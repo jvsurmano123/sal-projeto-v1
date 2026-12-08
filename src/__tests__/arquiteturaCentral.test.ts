@@ -78,6 +78,20 @@ const arvoreProibida = {
   'apps/central/src/plataforma/supabase.ts': 'export const banco = 1;\n',
   'apps/central/src/app/rotas.ts': "import { banco } from '../plataforma/supabase';\nexport const rotas = banco;\n",
   'apps/central/src/app/usa-legado.ts': "import { legado } from '../../../../src/legado';\nexport const l = legado;\n",
+  'apps/central/src/main.tsx': "import './app/aplicacao';\nimport './app/usa-testes';\n",
+  'apps/central/src/app/aplicacao.ts':
+    "import { exemplos } from '../plataforma/memoria/exemplos';\nexport const aplicacao = exemplos;\n",
+  'apps/central/src/app/usa-testes.ts':
+    "import { testes } from '@central/aplicacao/testes';\nexport const t = testes;\n",
+  'apps/central/src/plataforma/memoria/exemplos/index.ts': 'export const exemplos = 1;\n',
+  'packages/aplicacao/package.json': JSON.stringify({
+    name: '@central/aplicacao',
+    version: '0.0.0',
+    type: 'module',
+    exports: { '.': './src/index.ts', './testes': './src/testes/index.ts' },
+  }),
+  'packages/aplicacao/src/index.ts': 'export const aplicacao = 1;\n',
+  'packages/aplicacao/src/testes/index.ts': 'export const testes = 1;\n',
   'apps/central/src/funcionalidades/carteira/telas/Tela.ts':
     "import { banco } from '../../../plataforma/supabase';\nexport const tela = banco;\n",
   'apps/central/src/funcionalidades/carteira/dados/consulta.ts':
@@ -148,6 +162,16 @@ const casosProibidos = [
     para: /^apps\/central\/src\/plataforma\/supabase\.ts$/,
   },
   {
+    regra: 'composicao-de-producao-sem-exemplo',
+    de: 'apps/central/src/main.tsx',
+    para: /^apps\/central\/src\/plataforma\/memoria\/exemplos\/index\.ts$/,
+  },
+  {
+    regra: 'composicao-de-producao-sem-exemplo',
+    de: 'apps/central/src/main.tsx',
+    para: /^packages\/aplicacao\/src\/testes\/index\.ts$/,
+  },
+  {
     regra: 'function-usa-composicao',
     de: 'supabase/functions/lancar/index.ts',
     para: /^supabase\/functions\/_compartilhado\/adaptadores\/banco\.ts$/,
@@ -162,7 +186,9 @@ let proibida: Resultado;
 let permitida: Resultado;
 
 beforeAll(() => {
-  pastaProibida = montarArvore(arvoreProibida);
+  pastaProibida = montarArvore(arvoreProibida, {
+    'node_modules/@central/aplicacao': '../../packages/aplicacao',
+  });
   pastaPermitida = montarArvore(arvorePermitida, {
     'packages/aplicacao/node_modules/@central/dominio': '../../../dominio',
   });
@@ -174,15 +200,15 @@ afterAll(() => {
   for (const pasta of [pastaProibida, pastaPermitida]) if (pasta) rmSync(pasta, { recursive: true, force: true });
 });
 
-describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 11 regras de fronteira no dependency-cruiser', () => {
-  it('a configuração tem exatamente as 11 regras da ADR 0010, todas como erro', () => {
-    expect(regras.map((regra) => regra.name)).toEqual(casosProibidos.map((caso) => caso.regra));
+describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 12 regras de fronteira no dependency-cruiser', () => {
+  it('a configuração tem exatamente as 12 regras da ADR 0010 e do A6, todas como erro', () => {
+    expect([...new Set(casosProibidos.map((caso) => caso.regra))]).toEqual(regras.map((regra) => regra.name));
     expect(regras.every((regra) => regra.severity === 'error')).toBe(true);
   });
 
   it.each(casosProibidos)('$regra: a importação proibida de $de vira erro', ({ regra, de, para }) => {
     const achadas = proibida.violacoes.filter((violacao) => violacao.rule.name === regra && violacao.from === de);
-    expect(achadas.map((violacao) => violacao.to)).toEqual([expect.stringMatching(para)]);
+    expect(achadas.map((violacao) => violacao.to)).toContainEqual(expect.stringMatching(para));
     expect(achadas[0].rule.severity).toBe('error');
   });
 

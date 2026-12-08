@@ -1,6 +1,7 @@
 import { Botao } from '@central/ui';
 import type { ReactNode } from 'react';
-import type { SituacaoDaLeitura } from '../dados/useLeitura.ts';
+import type { ErroDaLeitura, SituacaoDaLeitura } from '../dados/useLeitura.ts';
+import { Indisponivel } from './Indisponivel.tsx';
 
 function Espera({ rotulo }: { readonly rotulo: string }) {
   return (
@@ -22,12 +23,15 @@ const TEXTO_DO_ERRO: Readonly<Record<string, { readonly titulo: string; readonly
   sem_permissao: { titulo: 'Sem permissão', texto: 'O seu papel não abre estes dados.' },
 };
 
-export function AvisoDeFalha({ codigo, aoTentar }: { readonly codigo: string; readonly aoTentar: () => void }) {
-  const { titulo, texto } = TEXTO_DO_ERRO[codigo] ?? {
+export function AvisoDeFalha({ erro, aoTentar }: { readonly erro: ErroDaLeitura; readonly aoTentar: () => void }) {
+  if (erro.codigo === 'indisponivel') {
+    return <Indisponivel motivo={erro.motivo ?? 'Esta leitura ainda não vem do banco.'} />;
+  }
+  const { titulo, texto } = TEXTO_DO_ERRO[erro.codigo] ?? {
     titulo: 'O servidor não respondeu',
     texto: 'Nada foi perdido. Tente de novo em alguns minutos.',
   };
-  const neutro = codigo === 'sem_conexao';
+  const neutro = erro.codigo === 'sem_conexao';
   return (
     <div className="flex max-w-[560px] flex-col items-start gap-4">
       <div
@@ -51,6 +55,6 @@ export function ConteudoDaLeitura<T>(props: {
 }) {
   const { situacao, atualizar } = props.leitura;
   if (situacao.tipo === 'carregando') return <Espera rotulo={props.rotulo} />;
-  if (situacao.tipo === 'falhou') return <AvisoDeFalha codigo={situacao.erro.codigo} aoTentar={atualizar} />;
+  if (situacao.tipo === 'falhou') return <AvisoDeFalha erro={situacao.erro} aoTentar={atualizar} />;
   return props.children(situacao.valor);
 }
