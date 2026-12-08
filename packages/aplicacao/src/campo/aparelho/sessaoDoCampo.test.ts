@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { falha, modulosDoCampo, sucesso } from '@central/dominio';
+import { describe, expect, it, vi } from 'vitest';
+import { falha, modulosDoCampo, sucesso, type Resultado } from '@central/dominio';
 import { usuarioDoCampo } from '@central/dominio/testes';
+import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import {
   criarAbrirCampo,
   criarSairDoCampo,
@@ -17,7 +18,14 @@ const PERFIL: PerfilDoCampo = {
   guardadoEm: '2026-12-03T10:00:00.000Z',
 };
 
-function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo | null = null, falhasAoRegistrar = 0) {
+type OpcoesDeMontagem = {
+  readonly guardado?: PerfilDoCampo | null;
+  readonly falhasAoRegistrar?: number;
+  readonly registroLento?: (() => Promise<Resultado<null, FalhaDeConexao>>) | null;
+};
+
+function montar(resposta: PerfilDoCampo | ErroDoPerfil, opcoes: OpcoesDeMontagem = {}) {
+  const { guardado = null, falhasAoRegistrar = 0, registroLento = null } = opcoes;
   let noAparelho = guardado;
   let saiu = false;
   let registros = 0;
@@ -40,6 +48,7 @@ function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo 
     },
     registrarAparelho: () => {
       registros += 1;
+      if (registroLento !== null) return registroLento();
       return Promise.resolve(
         registros <= falhasAoRegistrar ? falha({ codigo: 'falha_no_servidor' as const }) : sucesso(null),
       );
@@ -64,23 +73,51 @@ describe('abrir o campo', () => {
   it('D-987 · no login com sinal, o aparelho é gravado no nome da pessoa', async () => {
     const campo = montar(PERFIL);
     await campo.abrir();
-    expect(campo.registros()).toBe(1);
+    await vi.waitFor(() => {
+      expect(campo.registros()).toBe(1);
+    });
   });
 
   it('D-987 · falha passageira no registro do aparelho é tentada de novo', async () => {
-    const campo = montar(PERFIL, null, 1);
+    const campo = montar(PERFIL, { falhasAoRegistrar: 1 });
     expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
-    expect(campo.registros()).toBe(2);
+    await vi.waitFor(() => {
+      expect(campo.registros()).toBe(2);
+    });
+  });
+
+  it('C1.2 · com o servidor lento, o campo abre sem esperar o registro e ele continua depois', async () => {
+    let liberar: () => void = () => undefined;
+    const registroPreso = new Promise<Resultado<null, FalhaDeConexao>>((resolver) => {
+      liberar = () => {
+        resolver(sucesso(null));
+      };
+    });
+    const campo = montar(PERFIL, { registroLento: () => registroPreso });
+
+    const abertura = await Promise.race([
+      campo.abrir(),
+      new Promise<never>((_, rejeitar) => {
+        setTimeout(() => {
+          rejeitar(new Error('a abertura esperou o registro do aparelho'));
+        }, 100);
+      }),
+    ]);
+
+    expect(abertura).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
+    expect(campo.registros()).toBe(1);
+    liberar();
+    await Promise.resolve();
   });
 
   it('sem internet, não grava o aparelho e abre com o perfil guardado', async () => {
-    const campo = montar({ codigo: 'sem_conexao' }, PERFIL);
+    const campo = montar({ codigo: 'sem_conexao' }, { guardado: PERFIL });
     await campo.abrir();
     expect(campo.registros()).toBe(0);
   });
 
   it('sem internet, abre com o perfil guardado no aparelho (D-209: sem limite de dias offline)', async () => {
-    const campo = montar({ codigo: 'sem_conexao' }, PERFIL);
+    const campo = montar({ codigo: 'sem_conexao' }, { guardado: PERFIL });
     expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'aparelho' });
   });
 
@@ -94,7 +131,7 @@ describe('abrir o campo', () => {
       ...PERFIL,
       usuario: usuarioDoCampo('vaqueiro', ['f-1'], { lancar_rebanho: 'desliga' }),
     };
-    const campo = montar({ codigo: 'sem_conexao' }, guardado);
+    const campo = montar({ codigo: 'sem_conexao' }, { guardado });
     const abertura = await campo.abrir();
 
     expect(abertura).toEqual({ tipo: 'pronto', perfil: guardado, origem: 'aparelho' });
@@ -103,7 +140,7 @@ describe('abrir o campo', () => {
   });
 
   it('sessão encerrada no servidor esquece o perfil guardado e pede para entrar de novo', async () => {
-    const campo = montar({ codigo: 'sem_sessao' }, PERFIL);
+    const campo = montar({ codigo: 'sem_sessao' }, { guardado: PERFIL });
     expect(await campo.abrir()).toEqual({ tipo: 'sem_sessao' });
     expect(campo.noAparelho()).toBeNull();
   });
@@ -114,7 +151,7 @@ describe('abrir o campo', () => {
   });
 
   it('sair esquece o perfil do aparelho e encerra a sessão', async () => {
-    const campo = montar(PERFIL, PERFIL);
+    const campo = montar(PERFIL, { guardado: PERFIL });
     await campo.sair();
     expect(campo.noAparelho()).toBeNull();
     expect(campo.saiu()).toBe(true);
