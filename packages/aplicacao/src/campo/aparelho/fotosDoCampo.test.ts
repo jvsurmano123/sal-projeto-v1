@@ -3,6 +3,7 @@ import { falha, sucesso, type FatoDoCampo } from '@central/dominio';
 import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import {
   AGORA_NO_CAMPO,
+  criarAutoresDoCampoEmMemoria,
   criarCofreDoCampoEmMemoria,
   criarGeradorDeIdEmMemoria,
   criarLancamentosEmMemoria,
@@ -61,6 +62,7 @@ function montar() {
   const cofreFotos = criarCofreDeFotosEmMemoria();
   const registrar = criarRegistrarLancamento({
     lancamentos,
+    autores: criarAutoresDoCampoEmMemoria({}),
     relogio,
     ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
   });
@@ -98,7 +100,6 @@ function montar() {
   const sincronizar = () =>
     criarSincronizarCampo({ cofre: cofreCampo, servidor: servidorCampo, relogio })({
       fazendaId: I.fazenda,
-      autorId: usuario.id,
     });
   return {
     cofreFotos,

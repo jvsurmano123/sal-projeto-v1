@@ -17,9 +17,10 @@ const PERFIL: PerfilDoCampo = {
   guardadoEm: '2026-12-03T10:00:00.000Z',
 };
 
-function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo | null = null) {
+function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo | null = null, falhasAoRegistrar = 0) {
   let noAparelho = guardado;
   let saiu = false;
+  let registros = 0;
   const guarda: GuardaDoPerfil = {
     lerUltimo: () => Promise.resolve(noAparelho),
     guardar: (perfil) => {
@@ -37,12 +38,19 @@ function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo 
       saiu = true;
       return Promise.resolve();
     },
+    registrarAparelho: () => {
+      registros += 1;
+      return Promise.resolve(
+        registros <= falhasAoRegistrar ? falha({ codigo: 'falha_no_servidor' as const }) : sucesso(null),
+      );
+    },
   };
   return {
     abrir: criarAbrirCampo({ guarda, servidor }),
     sair: criarSairDoCampo({ guarda, servidor }),
     noAparelho: () => noAparelho,
     saiu: () => saiu,
+    registros: () => registros,
   };
 }
 
@@ -51,6 +59,24 @@ describe('abrir o campo', () => {
     const campo = montar(PERFIL);
     expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
     expect(campo.noAparelho()).toEqual(PERFIL);
+  });
+
+  it('D-987 · no login com sinal, o aparelho é gravado no nome da pessoa', async () => {
+    const campo = montar(PERFIL);
+    await campo.abrir();
+    expect(campo.registros()).toBe(1);
+  });
+
+  it('D-987 · falha passageira no registro do aparelho é tentada de novo', async () => {
+    const campo = montar(PERFIL, null, 1);
+    expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
+    expect(campo.registros()).toBe(2);
+  });
+
+  it('sem internet, não grava o aparelho e abre com o perfil guardado', async () => {
+    const campo = montar({ codigo: 'sem_conexao' }, PERFIL);
+    await campo.abrir();
+    expect(campo.registros()).toBe(0);
   });
 
   it('sem internet, abre com o perfil guardado no aparelho (D-209: sem limite de dias offline)', async () => {

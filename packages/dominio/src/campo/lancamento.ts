@@ -178,6 +178,7 @@ export type EnvelopeDoLancamento = {
   readonly payloadVersao: typeof VERSAO_DO_PAYLOAD_DO_CAMPO;
   readonly regraVersao: string;
   readonly versoesConhecidas: Readonly<Record<string, number>>;
+  readonly autorId?: string | undefined;
 };
 
 export type LancamentoDoCampo = EnvelopeDoLancamento & FatoDoCampo;

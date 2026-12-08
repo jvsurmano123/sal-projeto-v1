@@ -117,8 +117,12 @@ function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDo
 export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
   const servidor = criarServidorEmMemoria(inicial);
   const { estado } = servidor;
+  let leiturasDoPacote = 0;
   const repositorio: RepositorioDosLancamentos = {
-    lerPacote: (fazendaId) => Promise.resolve(sucesso(fazendaId === estado.pacote.fazendaId ? estado.pacote : null)),
+    lerPacote: (fazendaId) => {
+      leiturasDoPacote += 1;
+      return Promise.resolve(sucesso(fazendaId === estado.pacote.fazendaId ? estado.pacote : null));
+    },
     gravar: gravarEmMemoria(servidor),
     lerParaDecidir: (_, eventoId) => {
       const gravado = estado.gravados.get(eventoId);
@@ -134,6 +138,7 @@ export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
     ...repositorio,
     pacoteAtual: () => estado.pacote,
     gravados: () => [...estado.gravados.values()],
+    leiturasDoPacote: () => leiturasDoPacote,
     recusarPorCorrida: (vezes: number) => {
       estado.recusasPorCorrida = vezes;
     },

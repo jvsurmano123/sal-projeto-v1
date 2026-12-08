@@ -128,6 +128,7 @@ export {
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
 export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
+export { criarAutoresDoCampoEmMemoria, type AutorEmMemoria, type ParEmMemoria } from './autoresEmMemoria.ts';
 export { criarCofreDeFotosEmMemoria, criarServidorDeFotosEmMemoria } from './fotosEmMemoria.ts';
 export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';
 export {
