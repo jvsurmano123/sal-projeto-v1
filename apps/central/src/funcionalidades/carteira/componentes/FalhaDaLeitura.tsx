@@ -1,10 +1,16 @@
 import { Botao } from '@central/ui';
+import { Indisponivel } from '../../comum/componentes/Indisponivel.tsx';
 
 export function FalhaDaLeitura(props: {
-  readonly erro: { readonly codigo: string };
+  readonly erro: { readonly codigo: string; readonly motivo?: string };
   readonly oQue: string;
   readonly aoTentarDeNovo: () => void;
 }) {
+  if (props.erro.codigo === 'indisponivel') {
+    return (
+      <Indisponivel motivo={props.erro.motivo ?? `A leitura de ${props.oQue.toLowerCase()} ainda não vem do banco.`} />
+    );
+  }
   const semSinal = props.erro.codigo === 'sem_conexao';
   return (
     <div className="flex max-w-[560px] flex-col items-start gap-4">
