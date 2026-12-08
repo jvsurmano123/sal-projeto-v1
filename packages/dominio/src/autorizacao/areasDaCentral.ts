@@ -1,3 +1,4 @@
+import type { PermissaoDaFazenda } from '../gestao/equipe.ts';
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 import type { PerfilDaFazenda } from './matrizDePermissoes.ts';
 
@@ -16,7 +17,7 @@ export function podeAbrirArea(papeis: ReadonlyArray<PapelNaEquipeMaxima>, area: 
 
 export type PapelDaPessoaNaFazenda = PerfilDaFazenda | 'dono_cliente';
 
-export type AreaDaFazenda = 'painel' | 'valores' | 'aprovacoes' | 'equipe' | 'campo' | 'configuracoes';
+export type AreaDaFazenda = 'painel' | 'valores' | 'aprovacoes' | 'equipe' | 'campo' | 'configuracoes' | 'pbc';
 
 const TODAS_AS_AREAS = ['painel', 'valores', 'aprovacoes', 'equipe', 'campo', 'configuracoes'] as const;
 
@@ -34,4 +35,13 @@ const AREAS_DO_PERFIL = {
 
 export function podeAbrirAreaDaFazenda(papel: PapelDaPessoaNaFazenda, area: AreaDaFazenda): boolean {
   return AREAS_DO_PERFIL[papel].some((permitida) => permitida === area);
+}
+
+export type PessoaNaCascaDaFazenda = {
+  readonly papel: PapelDaPessoaNaFazenda;
+  readonly permissoes: ReadonlyArray<PermissaoDaFazenda>;
+};
+
+export function areaDaFazendaLiberada(pessoa: PessoaNaCascaDaFazenda, area: AreaDaFazenda): boolean {
+  return area === 'pbc' ? pessoa.permissoes.includes('ver_pbc') : podeAbrirAreaDaFazenda(pessoa.papel, area);
 }

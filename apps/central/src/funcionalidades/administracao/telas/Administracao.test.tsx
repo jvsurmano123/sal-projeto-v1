@@ -2,6 +2,7 @@ import type { Contrato, PedidoDeAprovacao, PessoaDaFazenda, UsuarioParaAutorizar
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
 
 const EU = ADMIN_DA_FAZENDA_DE_TESTE.usuarioId;
 const FAZENDA = 'f1';
@@ -54,7 +55,15 @@ function abrirFazenda(perfil: 'admin' | 'gerente', caminho: string) {
     flags: CENTRAL_COMPLETA,
     caminho,
     estadoInicial: { tipo: 'ativa', sessao: { usuarioId: EU } },
-    fazendasDaPessoa: [{ fazendaId: FAZENDA, nome: 'Serra Dourada', clienteNome: 'Agropecuária', papel: perfil }],
+    fazendasDaPessoa: [
+      {
+        fazendaId: FAZENDA,
+        nome: 'Serra Dourada',
+        clienteNome: 'Agropecuária',
+        papel: perfil,
+        permissoes: permissoesDaPessoaNaFazenda(perfil),
+      },
+    ],
     gestao: {
       autor,
       pedidos: [PEDIDO],
