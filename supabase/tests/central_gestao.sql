@@ -17,6 +17,7 @@ BEGIN;
 \set acao   'a9600000-0000-0000-0000-000000000001'
 \set vis    'a9600000-0000-0000-0000-000000000002'
 \set ped    'a9600000-0000-0000-0000-000000000003'
+\set ped2   'a9600000-0000-0000-0000-000000000005'
 \set con    'a9600000-0000-0000-0000-000000000004'
 \set k1     'a9700000-0000-0000-0000-000000000001'
 \set k2     'a9700000-0000-0000-0000-000000000002'
@@ -223,6 +224,33 @@ SELECT pg_temp.confere('D-050 · consultor só lê a si mesmo', '1|1', pg_temp.e
 SELECT pg_temp.como(:'gest', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator o gestor não lê nomes da equipe', '0', split_part(pg_temp.equipe_que_le(), '|', 2));
 SELECT pg_temp.confere('D-740 · sem segundo fator o gestor só lê a própria linha da equipe', '1', split_part(pg_temp.equipe_que_le(), '|', 1));
+RESET ROLE;
+
+SELECT central.guardar_pedido_de_aprovacao(gen_random_uuid(), :'vaq', 0, '{}',
+  jsonb_build_object('id', :'ped2', 'fazenda_id', :'faz_a', 'versao', 1, 'tipo', 'abate', 'titulo', '10 novilhas',
+    'detalhe', '', 'solicitante_id', :'vaq', 'solicitado_em', now(), 'situacao', 'pendente', 'motivo', NULL,
+    'decidido_por', NULL, 'decidido_em', NULL));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'ger');
+SELECT pg_temp.confere('D-716 · gerente sem exceção lê a fila de aprovação de outro solicitante', '1',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped2'));
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-716 · vaqueiro sem exceção não lê a fila de outro solicitante', '0',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped'));
+RESET ROLE;
+
+UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"aprovar","estado":"desliga"}]'
+  WHERE usuario_id = :'ger' AND fazenda_id = :'faz_a';
+UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"aprovar","estado":"liga"}]'
+  WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'ger');
+SELECT pg_temp.confere('D-716 · gerente com aprovar desligada não lê a fila de aprovação', '0',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped2'));
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-716 · vaqueiro com aprovar ligada passa a ler a fila de outro solicitante', '1',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped'));
 RESET ROLE;
 
 \ir replica_local/fim.sql
