@@ -152,7 +152,7 @@ END
 $$;
 
 CREATE FUNCTION central.guardar_curral(
-  p_curral_id uuid, p_fazenda_id uuid, p_retiro_id uuid, p_sistema_id uuid DEFAULT NULL, p_nome text, p_novo boolean, p_autor_id uuid
+  p_curral_id uuid, p_fazenda_id uuid, p_retiro_id uuid, p_nome text, p_novo boolean, p_autor_id uuid, p_sistema_id uuid DEFAULT NULL
 )
 RETURNS timestamptz
 LANGUAGE plpgsql
@@ -493,7 +493,7 @@ $$;
 
 REVOKE ALL ON FUNCTION central.guardar_retiro(uuid, uuid, text, boolean, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.inativar_retiro(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION central.guardar_curral(uuid, uuid, uuid, uuid, text, boolean, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION central.guardar_curral(uuid, uuid, uuid, text, boolean, uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.inativar_curral(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.guardar_cocho(uuid, uuid, uuid, text, boolean, boolean, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.inativar_cocho(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
@@ -505,7 +505,7 @@ REVOKE ALL ON FUNCTION central.definir_capatazes_do_retiro(uuid, uuid, uuid[], u
 
 GRANT EXECUTE ON FUNCTION central.guardar_retiro(uuid, uuid, text, boolean, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION central.inativar_retiro(uuid, uuid, uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION central.guardar_curral(uuid, uuid, uuid, uuid, text, boolean, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION central.guardar_curral(uuid, uuid, uuid, text, boolean, uuid, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION central.inativar_curral(uuid, uuid, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION central.guardar_cocho(uuid, uuid, uuid, text, boolean, boolean, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION central.inativar_cocho(uuid, uuid, uuid) TO service_role;

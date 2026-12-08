@@ -102,18 +102,18 @@ SELECT pg_temp.confere('D-064 · sistema de terminação com nome repetido é re
     'a8500000-0000-0000-0000-0000000000a2', :'faz_a', ' CONFINAMENTO ', :'cons_a')));
 
 SELECT pg_temp.confere('D-064 · curral criado no retiro e no sistema da fazenda', 'ok',
-  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, %L, true, %L)',
-    :'cur_a', :'faz_a', :'ret_a', :'sis_a', 'Curral 1', :'cons_a')));
+  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, true, %L, %L)',
+    :'cur_a', :'faz_a', :'ret_a', 'Curral 1', :'cons_a', :'sis_a')));
 SELECT pg_temp.confere('D-064 · curral com nome repetido no retiro é recusado', '23P01',
-  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, %L, true, %L)',
-    'a8600000-0000-0000-0000-0000000000a2', :'faz_a', :'ret_a', :'sis_a', ' curral 1 ', :'cons_a')));
+  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, true, %L, %L)',
+    'a8600000-0000-0000-0000-0000000000a2', :'faz_a', :'ret_a', ' curral 1 ', :'cons_a', :'sis_a')));
 SELECT pg_temp.confere('D-820 · curral em retiro de outra fazenda é recusado', '23503',
-  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, %L, true, %L)',
-    'a8600000-0000-0000-0000-0000000000a3', :'faz_a', :'ret_b', NULL, 'Curral 2', :'cons_a')));
+  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, true, %L, %L)',
+    'a8600000-0000-0000-0000-0000000000a3', :'faz_a', :'ret_b', 'Curral 2', :'cons_a', NULL)));
 SELECT pg_temp.confere('D-064 · sistema de outra fazenda no curral é recusado', '23503',
-  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, %L, true, %L)',
-    'a8600000-0000-0000-0000-0000000000a4', :'faz_a', :'ret_a', :'sis_b', 'Curral 3', :'cons_a')));
-SELECT central.guardar_curral(:'cur_a', :'faz_a', :'ret_a', :'sis_a', 'Curral do fundo', false, :'cons_a');
+  pg_temp.tenta(format('SELECT central.guardar_curral(%L, %L, %L, %L, true, %L, %L)',
+    'a8600000-0000-0000-0000-0000000000a4', :'faz_a', :'ret_a', 'Curral 3', :'cons_a', :'sis_b')));
+SELECT central.guardar_curral(:'cur_a', :'faz_a', :'ret_a', 'Curral do fundo', false, :'cons_a', :'sis_a');
 SELECT pg_temp.confere('D-064 · curral é renomeado e troca de sistema', 'Curral do fundo|' || :'sis_a',
   (SELECT nome || '|' || sistema_de_terminacao_id FROM central.curral WHERE id = :'cur_a'));
 
