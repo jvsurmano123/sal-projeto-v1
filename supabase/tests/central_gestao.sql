@@ -17,6 +17,7 @@ BEGIN;
 \set acao   'a9600000-0000-0000-0000-000000000001'
 \set vis    'a9600000-0000-0000-0000-000000000002'
 \set ped    'a9600000-0000-0000-0000-000000000003'
+\set ped2   'a9600000-0000-0000-0000-000000000005'
 \set con    'a9600000-0000-0000-0000-000000000004'
 \set k1     'a9700000-0000-0000-0000-000000000001'
 \set k2     'a9700000-0000-0000-0000-000000000002'
@@ -187,6 +188,22 @@ SELECT central.guardar_usuario_fazenda(gen_random_uuid(), :'adm', 2, '{}',
 SELECT pg_temp.confere('D-053 · reativar devolve o vínculo', '1',
   (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'vaq'));
 
+SELECT central.guardar_usuario_fazenda(gen_random_uuid(), :'adm', 3, '{}',
+  jsonb_build_object('id', :'uf_vaq', 'fazenda_id', :'faz_a', 'usuario_id', :'vaq', 'versao', 4, 'perfil', 'vaqueiro',
+    'retiros', '[]'::jsonb,
+    'excecoes', jsonb_build_array(jsonb_build_object('permissao', 'lancar_cocho', 'estado', 'desliga')),
+    'ativo', true));
+SELECT pg_temp.confere('D-716 · D-216 · a mudança de exceção fica guardada e entra na auditoria com antes, depois, autor e via api',
+  'desliga|[]|1',
+  (SELECT excecoes -> 0 ->> 'estado' FROM central.usuario_fazenda WHERE id = :'uf_vaq')
+  || '|' || (SELECT (antes -> 'excecoes')::text FROM central.auditoria
+    WHERE tabela = 'usuario_fazenda' AND registro_id = :'uf_vaq' AND operacao = 'update'
+      AND depois -> 'excecoes' -> 0 ->> 'estado' = 'desliga' LIMIT 1)
+  || '|' || (SELECT count(*) FROM central.auditoria
+    WHERE tabela = 'usuario_fazenda' AND registro_id = :'uf_vaq' AND operacao = 'update'
+      AND autor_id = :'adm' AND via = 'api' AND antes -> 'excecoes' = '[]'::jsonb
+      AND depois -> 'excecoes' -> 0 ->> 'permissao' = 'lancar_cocho')::text);
+
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cons_o', 'gc4@gestao.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES (:'cons_o', 'Consultor de outra região', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg_o', 'Outra região');
@@ -207,6 +224,33 @@ SELECT pg_temp.confere('D-050 · consultor só lê a si mesmo', '1|1', pg_temp.e
 SELECT pg_temp.como(:'gest', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator o gestor não lê nomes da equipe', '0', split_part(pg_temp.equipe_que_le(), '|', 2));
 SELECT pg_temp.confere('D-740 · sem segundo fator o gestor só lê a própria linha da equipe', '1', split_part(pg_temp.equipe_que_le(), '|', 1));
+RESET ROLE;
+
+SELECT central.guardar_pedido_de_aprovacao(gen_random_uuid(), :'vaq', 0, '{}',
+  jsonb_build_object('id', :'ped2', 'fazenda_id', :'faz_a', 'versao', 1, 'tipo', 'abate', 'titulo', '10 novilhas',
+    'detalhe', '', 'solicitante_id', :'vaq', 'solicitado_em', now(), 'situacao', 'pendente', 'motivo', NULL,
+    'decidido_por', NULL, 'decidido_em', NULL));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'ger');
+SELECT pg_temp.confere('D-716 · gerente sem exceção lê a fila de aprovação de outro solicitante', '1',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped2'));
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-716 · vaqueiro sem exceção não lê a fila de outro solicitante', '0',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped'));
+RESET ROLE;
+
+UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"aprovar","estado":"desliga"}]'
+  WHERE usuario_id = :'ger' AND fazenda_id = :'faz_a';
+UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"aprovar","estado":"liga"}]'
+  WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'ger');
+SELECT pg_temp.confere('D-716 · gerente com aprovar desligada não lê a fila de aprovação', '0',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped2'));
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-716 · vaqueiro com aprovar ligada passa a ler a fila de outro solicitante', '1',
+  (SELECT count(*)::text FROM central.pedido_de_aprovacao WHERE id = :'ped'));
 RESET ROLE;
 
 \ir replica_local/fim.sql

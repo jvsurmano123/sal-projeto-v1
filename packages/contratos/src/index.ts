@@ -134,6 +134,7 @@ export {
   esquemaDoPedidoDoAlerta,
   esquemaDoPedidoDoContrato,
   esquemaDoRegistroGravado,
+  excecoesDaLinha,
 } from './gestao.ts';
 export {
   esquemaDaLinhaDaAcao,
