@@ -187,6 +187,22 @@ SELECT central.guardar_usuario_fazenda(gen_random_uuid(), :'adm', 2, '{}',
 SELECT pg_temp.confere('D-053 · reativar devolve o vínculo', '1',
   (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'vaq'));
 
+SELECT central.guardar_usuario_fazenda(gen_random_uuid(), :'adm', 3, '{}',
+  jsonb_build_object('id', :'uf_vaq', 'fazenda_id', :'faz_a', 'usuario_id', :'vaq', 'versao', 4, 'perfil', 'vaqueiro',
+    'retiros', '[]'::jsonb,
+    'excecoes', jsonb_build_array(jsonb_build_object('permissao', 'lancar_cocho', 'estado', 'desliga')),
+    'ativo', true));
+SELECT pg_temp.confere('D-716 · D-216 · a mudança de exceção fica guardada e entra na auditoria com antes, depois, autor e via api',
+  'desliga|[]|1',
+  (SELECT excecoes -> 0 ->> 'estado' FROM central.usuario_fazenda WHERE id = :'uf_vaq')
+  || '|' || (SELECT (antes -> 'excecoes')::text FROM central.auditoria
+    WHERE tabela = 'usuario_fazenda' AND registro_id = :'uf_vaq' AND operacao = 'update'
+      AND depois -> 'excecoes' -> 0 ->> 'estado' = 'desliga' LIMIT 1)
+  || '|' || (SELECT count(*) FROM central.auditoria
+    WHERE tabela = 'usuario_fazenda' AND registro_id = :'uf_vaq' AND operacao = 'update'
+      AND autor_id = :'adm' AND via = 'api' AND antes -> 'excecoes' = '[]'::jsonb
+      AND depois -> 'excecoes' -> 0 ->> 'permissao' = 'lancar_cocho')::text);
+
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cons_o', 'gc4@gestao.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES (:'cons_o', 'Consultor de outra região', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg_o', 'Outra região');
