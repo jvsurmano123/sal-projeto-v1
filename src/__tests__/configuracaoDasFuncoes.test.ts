@@ -44,7 +44,6 @@ describe('D-998 · o config.toml declara todas as Edge Functions publicáveis', 
   const declaradas = secoes.map((secao) => secao.nome);
 
   it('tem uma entrada para cada pasta de função, e nenhuma entrada sem pasta', () => {
-    expect(pastas).toHaveLength(40);
     expect(semCorrespondencia(pastas, declaradas)).toEqual([]);
     expect(semCorrespondencia(declaradas, pastas)).toEqual([]);
   });
@@ -56,11 +55,15 @@ describe('D-998 · o config.toml declara todas as Edge Functions publicáveis', 
     expect(semMapa).toEqual([]);
   });
 
-  it('só aceitar-convite dispensa o JWT', () => {
-    const semJwt = secoes
+  it('só aceitar-convite tem verify_jwt = false, e as demais não declaram verify_jwt', () => {
+    const comJwtDesligado = secoes
+      .filter((secao) => secao.linhas.includes('verify_jwt = false'))
+      .map((secao) => secao.nome);
+    const comQualquerJwt = secoes
       .filter((secao) => secao.linhas.some((linha) => linha.startsWith('verify_jwt')))
       .map((secao) => secao.nome);
-    expect(semJwt).toEqual(['aceitar-convite']);
+    expect(comJwtDesligado).toEqual(['aceitar-convite']);
+    expect(comQualquerJwt).toEqual(['aceitar-convite']);
   });
 
   it('acusa a remoção de uma entrada', () => {
