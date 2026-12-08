@@ -1,10 +1,22 @@
-import { sucesso } from '@central/dominio';
+import { permissoesEfetivas, sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import { criarAutenticadorEmMemoria } from '../../testes/index.ts';
 import { criarLerFazendasDaPessoa, type FazendaDaPessoa } from './lerFazendasDaPessoa.ts';
 
-const BOA_VISTA: FazendaDaPessoa = { fazendaId: 'b', nome: 'Boa Vista', clienteNome: 'Santa Luzia', papel: 'admin' };
-const AURORA: FazendaDaPessoa = { fazendaId: 'a', nome: 'Aurora', clienteNome: 'Santa Luzia', papel: 'gerente' };
+const BOA_VISTA: FazendaDaPessoa = {
+  fazendaId: 'b',
+  nome: 'Boa Vista',
+  clienteNome: 'Santa Luzia',
+  papel: 'admin',
+  permissoes: permissoesEfetivas('admin', []),
+};
+const AURORA: FazendaDaPessoa = {
+  fazendaId: 'a',
+  nome: 'Aurora',
+  clienteNome: 'Santa Luzia',
+  papel: 'gerente',
+  permissoes: permissoesEfetivas('gerente', []),
+};
 
 function ler(fazendas: ReadonlyArray<FazendaDaPessoa>, estado: 'ativa' | 'sem_sessao' = 'ativa') {
   return criarLerFazendasDaPessoa({

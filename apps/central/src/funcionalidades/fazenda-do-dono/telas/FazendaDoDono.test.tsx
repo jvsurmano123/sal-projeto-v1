@@ -2,6 +2,7 @@ import type { PapelDaPessoaNaFazenda } from '@central/dominio';
 import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
 
 configure({ asyncUtilTimeout: 5_000 });
 
@@ -30,7 +31,15 @@ async function abrir(papel: PapelDaPessoaNaFazenda, trecho: string) {
     flags: CENTRAL_COMPLETA,
     caminho: `/fazenda/f1/${trecho}`,
     estadoInicial: { tipo: 'ativa', sessao: { usuarioId: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId } },
-    fazendasDaPessoa: [{ fazendaId: 'f1', nome: 'Serra Dourada', clienteNome: 'Agropecuária', papel }],
+    fazendasDaPessoa: [
+      {
+        fazendaId: 'f1',
+        nome: 'Serra Dourada',
+        clienteNome: 'Agropecuária',
+        papel,
+        permissoes: permissoesDaPessoaNaFazenda(papel),
+      },
+    ],
   });
   await screen.findByRole('navigation', { name: 'Navegação principal' });
   await waitFor(() => {
@@ -146,7 +155,15 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
       flags: CENTRAL_COMPLETA,
       caminho: '/fazenda/f1/avaliacao',
       estadoInicial: { tipo: 'ativa', sessao: { usuarioId: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId } },
-      fazendasDaPessoa: [{ fazendaId: 'f1', nome: 'Serra Dourada', clienteNome: 'Agropecuária', papel: 'admin' }],
+      fazendasDaPessoa: [
+        {
+          fazendaId: 'f1',
+          nome: 'Serra Dourada',
+          clienteNome: 'Agropecuária',
+          papel: 'admin',
+          permissoes: permissoesDaPessoaNaFazenda('admin'),
+        },
+      ],
       gestao: {
         autor: {
           id: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId,
