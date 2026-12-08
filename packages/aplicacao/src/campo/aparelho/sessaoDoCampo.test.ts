@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { falha, sucesso } from '@central/dominio';
+import { falha, modulosDoCampo, sucesso } from '@central/dominio';
 import { usuarioDoCampo } from '@central/dominio/testes';
 import {
   criarAbrirCampo,
@@ -61,6 +61,19 @@ describe('abrir o campo', () => {
   it('sem internet e sem perfil guardado, avisa que precisa de sinal na primeira vez', async () => {
     const campo = montar({ codigo: 'sem_conexao' });
     expect(await campo.abrir()).toEqual({ tipo: 'sem_internet_e_sem_perfil' });
+  });
+
+  it('D-716 · o perfil lido do aparelho leva as exceções e esconde o módulo desligado', async () => {
+    const guardado: PerfilDoCampo = {
+      ...PERFIL,
+      usuario: usuarioDoCampo('vaqueiro', ['f-1'], { lancar_rebanho: 'desliga' }),
+    };
+    const campo = montar({ codigo: 'sem_conexao' }, guardado);
+    const abertura = await campo.abrir();
+
+    expect(abertura).toEqual({ tipo: 'pronto', perfil: guardado, origem: 'aparelho' });
+    if (abertura.tipo !== 'pronto') return;
+    expect(modulosDoCampo(abertura.perfil.usuario, 'f-1', [{ id: 'f-1' }])).not.toContain('rebanho');
   });
 
   it('sessão encerrada no servidor esquece o perfil guardado e pede para entrar de novo', async () => {
