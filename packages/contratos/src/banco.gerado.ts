@@ -256,6 +256,46 @@ export type Database = {
           },
         ];
       };
+      aparelho_da_pessoa: {
+        Row: {
+          aparelho_id: string;
+          fazenda_id: string;
+          registrado_em: string;
+          segredo_hash: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aparelho_id: string;
+          fazenda_id: string;
+          registrado_em?: string;
+          segredo_hash: string;
+          usuario_id: string;
+        };
+        Update: {
+          aparelho_id?: string;
+          fazenda_id?: string;
+          registrado_em?: string;
+          segredo_hash?: string;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'aparelho_da_pessoa_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'aparelho_da_pessoa_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       aprovacao_do_documento: {
         Row: {
           comentario_decisao: string | null;
@@ -5034,6 +5074,21 @@ export type Database = {
         };
         Returns: Json;
       };
+      gravar_lancamento_do_campo_em_nome: {
+        Args: {
+          p_agregados: string[];
+          p_aparelho_id: string;
+          p_autor_id: string;
+          p_decisao: string;
+          p_detalhe: Json;
+          p_efeitos: Json;
+          p_evento: Json;
+          p_segredo_hash: string;
+          p_sequencia: number;
+          p_sessao_id: string;
+        };
+        Returns: Json;
+      };
       guardar_acao_do_plano: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -5123,6 +5178,10 @@ export type Database = {
         Returns: undefined;
       };
       inativar_pastos: { Args: { p_autor_id: string; p_fazenda_id: string; p_pasto_ids: string[] }; Returns: string };
+      lancamento_na_janela_do_campo: {
+        Args: { p_dia: string; p_fuso: string; p_registrado_em: string };
+        Returns: boolean;
+      };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
@@ -5222,6 +5281,10 @@ export type Database = {
       registrar_ajuste_do_padrao_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
+      };
+      registrar_aparelho_da_pessoa: {
+        Args: { p_aparelho_id: string; p_segredo_hash: string; p_usuario_id: string };
+        Returns: number;
       };
       registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
       registrar_entrega: {

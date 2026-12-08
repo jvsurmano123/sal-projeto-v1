@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { esquemaDeRespostaDaFuncao, esquemaDosEventosRegistrados } from '@central/contratos';
+import {
+  converterParaAVersaoAtual,
+  esquemaDeRespostaDaFuncao,
+  esquemaDoLancamentoDoCampo,
+  esquemaDosEventosRegistrados,
+} from '@central/contratos';
 import type { FatoDoCampo } from '@central/dominio';
 import { IDS_DO_CAMPO, lancamentoDeTeste } from '@central/dominio/testes';
 import { montarServidorDoCampoEmMemoria } from '../_compartilhado/testes/campoEmMemoria.ts';
@@ -7,6 +12,7 @@ import { chamarFuncao, FAZENDA_DE_OUTRA_CARTEIRA } from '../_compartilhado/teste
 import { definirRegistrarEventos } from './registrarEventos.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDosEventosRegistrados);
+const SEGREDO = 'a'.repeat(43);
 
 const DISTRIBUICAO: FatoDoCampo = {
   tipo: 'distribuicao',
@@ -35,7 +41,7 @@ const DISTRIBUICAO_RETROATIVA: FatoDoCampo = {
 };
 
 function remessa(...eventos: ReadonlyArray<unknown>) {
-  return { fazendaId: IDS_DO_CAMPO.fazenda, aparelhoId: 'celular-a', eventos };
+  return { fazendaId: IDS_DO_CAMPO.fazenda, aparelhoId: 'celular-a', segredoDoAparelho: SEGREDO, eventos };
 }
 
 async function enviar(funcao: ReturnType<typeof definirRegistrarEventos>, corpo: unknown) {
@@ -121,9 +127,42 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'acao_fora_do_perfil']]);
   });
 
+  await t.step('ENG-093 · um evento com payload de versão anterior é convertido e gravado', async () => {
+    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz');
+    const antigo = { ...lancamentoDeTeste(DISTRIBUICAO), payloadVersao: 2 };
+    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(antigo));
+    assert.deepEqual(resultados, [['aceito', 'primeira_vez', null]]);
+    assert.equal(lancamentos.gravados()[0]?.lancamento.payloadVersao, 3);
+  });
+
+  await t.step('ENG-093 · cada versão aceita tem conversor e versão sem conversor é recusada', () => {
+    const base = lancamentoDeTeste(DISTRIBUICAO);
+    const versao1 = converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 1 }));
+    const versao2 = converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 2 }));
+    if ('codigo' in versao1) throw new Error(versao1.codigo);
+    if ('codigo' in versao2) throw new Error(versao2.codigo);
+    assert.equal(versao1.payloadVersao, 3);
+    assert.equal(versao2.payloadVersao, 3);
+    assert.equal(esquemaDoLancamentoDoCampo.safeParse({ ...base, payloadVersao: 4 }).success, true);
+    assert.deepEqual(converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 4 })), {
+      codigo: 'payload_versao_desconhecida',
+      versao: 4,
+    });
+  });
+
+  await t.step('ENG-093 · versão futura volta como payload_versao_desconhecida', async () => {
+    const { servidor } = montarServidorDoCampoEmMemoria('capataz');
+    const futuro = { ...lancamentoDeTeste(DISTRIBUICAO), payloadVersao: 4 };
+    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(futuro));
+    assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'payload_versao_desconhecida']]);
+  });
+
   await t.step('defeito ao gravar fica para tentar de novo', async () => {
     const { servidor } = montarServidorDoCampoEmMemoria('capataz');
-    const comDefeito = { ...servidor, registrarLancamento: () => Promise.reject(new Error('banco fora')) };
+    const comDefeito = {
+      ...servidor,
+      registrarLancamentos: () => Promise.reject(new Error('banco fora')),
+    };
     const resultados = await enviar(definirRegistrarEventos(comDefeito), remessa(lancamentoDeTeste(DISTRIBUICAO)));
     assert.deepEqual(resultados, [['nao_processado', 'primeira_vez', 'falha_no_servidor']]);
   });
@@ -132,5 +171,13 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     const funcao = definirRegistrarEventos(montarServidorDoCampoEmMemoria('capataz').servidor);
     assert.equal((await chamarFuncao(funcao, remessa())).status, 400);
     assert.equal((await chamarFuncao(funcao, remessa(lancamentoDeTeste(DISTRIBUICAO)), '')).status, 401);
+  });
+
+  await t.step('D-995 · o retroativo fora da janela vira recusa permanente com o motivo', async () => {
+    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('admin');
+    const fora = lancamentoDeTeste(DISTRIBUICAO_RETROATIVA, { diaFato: '2026-10-01' });
+    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(fora));
+    assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'fora_da_janela_do_campo']]);
+    assert.equal(lancamentos.gravados().length, 0);
   });
 });
