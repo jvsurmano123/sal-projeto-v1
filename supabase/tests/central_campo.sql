@@ -246,7 +246,7 @@ SELECT pg_temp.confere('D-995 · o lançamento de 62 dias entra', 'aceito',
 
 SELECT pg_temp.confere('D-995 · registro de 70 dias com o dia do próprio registro entra', 'aceito',
   (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
-    pg_temp.chuva(:'ev_16', :'faz_a', 16, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 70, now() - interval '70 days'),
+    pg_temp.chuva(:'ev_16', :'faz_a', 16, jsonb_build_object('retiro:' || :'ret_a', 5), (now() AT TIME ZONE 'America/Cuiaba')::date - 70, now() - interval '70 days'),
     :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', NULL, pg_temp.seq(:'faz_a')) r));
 
 SELECT pg_temp.confere('D-995 · o lançamento de 63 dias é recusado e não fica no livro', 'recusado|fora_da_janela_do_campo|0',
