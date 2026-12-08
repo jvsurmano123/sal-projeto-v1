@@ -30,6 +30,7 @@ DECLARE
   v_conflitos jsonb;
   v_fuso text;
   v_autor_ativo boolean;
+  v_autor_desativado boolean := false;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('central.campo:' || v_fazenda::text, 0));
   SELECT * INTO v_existente FROM central.evento WHERE id = v_id;
@@ -55,6 +56,7 @@ BEGIN
   IF v_autor_ativo IS DISTINCT FROM true THEN
     v_decisao := 'em_revisao';
     v_motivo := 'autor_desativado';
+    v_autor_desativado := true;
   ELSE
     IF NOT EXISTS (
       SELECT 1 FROM central.vinculo_fazenda vf WHERE vf.usuario_id = p_autor_id AND vf.fazenda_id = v_fazenda
@@ -74,7 +76,8 @@ BEGIN
 
   SELECT jsonb_agg(DISTINCT x.agregado) INTO v_conflitos
   FROM central.evento_agregado x
-  WHERE x.fazenda_id = v_fazenda AND x.agregado = ANY (p_agregados)
+  WHERE NOT v_autor_desativado
+    AND x.fazenda_id = v_fazenda AND x.agregado = ANY (p_agregados)
     AND x.versao > coalesce((p_evento -> 'versoesConhecidas' ->> x.agregado)::integer, 0)
     AND x.aparelho_id IS DISTINCT FROM p_aparelho_id;
   IF v_conflitos IS NOT NULL THEN

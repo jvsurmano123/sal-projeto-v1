@@ -150,7 +150,7 @@ INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, reg
 SELECT pg_temp.confere('D-987 · autor com o par registrado antes do lançamento entra',
   'aceito|' || :'outro',
   (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
-    pg_temp.chuva(:'ev_4', :'faz_a', 4), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
+    pg_temp.chuva(:'ev_4', :'faz_a', 4, jsonb_build_object('retiro:' || :'ret_a', 3)), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT autor_id::text FROM central.evento WHERE id = :'ev_4'));
 
@@ -192,7 +192,7 @@ SELECT pg_temp.confere('D-987 · autor com par no aparelho mas de outra fazenda 
 
 SELECT pg_temp.confere('D-995 · o lançamento de 62 dias entra', 'aceito',
   (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
-    pg_temp.chuva(:'ev_9', :'faz_a', 9, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 62),
+    pg_temp.chuva(:'ev_9', :'faz_a', 9, jsonb_build_object('retiro:' || :'ret_a', 4), (now() AT TIME ZONE 'America/Cuiaba')::date - 62),
     :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r));
 
 SELECT pg_temp.confere('D-995 · o lançamento de 63 dias é recusado e não fica no livro', 'recusado|fora_da_janela_do_campo|0',
