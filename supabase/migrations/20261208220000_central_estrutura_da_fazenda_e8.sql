@@ -152,7 +152,7 @@ END
 $$;
 
 CREATE FUNCTION central.guardar_curral(
-  p_curral_id uuid, p_fazenda_id uuid, p_retiro_id uuid, p_sistema_id uuid, p_nome text, p_novo boolean, p_autor_id uuid
+  p_curral_id uuid, p_fazenda_id uuid, p_retiro_id uuid, p_sistema_id uuid DEFAULT NULL, p_nome text, p_novo boolean, p_autor_id uuid
 )
 RETURNS timestamptz
 LANGUAGE plpgsql

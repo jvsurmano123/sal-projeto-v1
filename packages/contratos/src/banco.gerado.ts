@@ -5226,7 +5226,7 @@ export type Database = {
           p_nome: string;
           p_novo: boolean;
           p_retiro_id: string;
-          p_sistema_id: string;
+          p_sistema_id?: string;
         };
         Returns: string;
       };

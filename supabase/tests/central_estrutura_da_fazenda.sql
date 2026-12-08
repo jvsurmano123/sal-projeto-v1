@@ -155,7 +155,6 @@ SELECT pg_temp.confere('D-064 · o pacote do campo traz currais e sistemas de te
   (SELECT count(*) FROM jsonb_array_elements(central.pacote_do_campo(:'faz_a') -> 'currais'))::text
   || '|' || (SELECT count(*) FROM jsonb_array_elements(central.pacote_do_campo(:'faz_a') -> 'sistemasDeTerminacao'))::text);
 
-SELECT central.definir_capatazes_do_retiro(:'ret_a', :'faz_a', ARRAY[]::uuid[], :'cons_a');
 SELECT pg_temp.confere('D-991 · capataz não fica sem nenhum retiro', '23514|{a8300000-0000-0000-0000-0000000000a1}',
   pg_temp.tenta(format('SELECT central.definir_capatazes_do_retiro(%L, %L, ARRAY[]::uuid[], %L)',
     :'ret_a', :'faz_a', :'cons_a'))

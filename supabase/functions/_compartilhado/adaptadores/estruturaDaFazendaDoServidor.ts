@@ -51,7 +51,7 @@ async function gravar(cliente: ClienteDoServidor, servidor: PedidoDaEstruturaNoS
       return await cliente.rpc('guardar_curral', {
         p_curral_id: servidor.id,
         p_retiro_id: comando.retiroId,
-        p_sistema_id: comando.sistemaDeTerminacaoId,
+        ...(comando.sistemaDeTerminacaoId === null ? {} : { p_sistema_id: comando.sistemaDeTerminacaoId }),
         ...base,
       });
     case 'salvar_pluviometro':
