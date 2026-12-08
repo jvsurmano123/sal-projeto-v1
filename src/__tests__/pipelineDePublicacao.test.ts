@@ -34,7 +34,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
 
   it('a aprovação do dono vem antes de aplicar e o aplicador confere de novo', () => {
     expect(publicar).toMatch(/\n {2}homologacao-aprovar-destrutivas:\n[\s\S]*?needs\.homologacao-avaliar\.outputs\.atual == 'true' && needs\.homologacao-avaliar\.outputs\.destrutivas == 'true'/);
-    expect(publicar).toMatch(/\n {2}producao-aprovar-destrutivas:\n[\s\S]*?if: \$\{\{ needs\.producao-avaliar\.outputs\.destrutivas == 'true' \}\}/);
+    expect(publicar).toMatch(/\n {2}producao-aprovar-destrutivas:\n[\s\S]*?needs\.producao-avaliar\.outputs\.destrutivas == 'true'/);
     expect(publicar).toContain(
       "MIGRATIONS_DESTRUTIVAS_APROVADAS: ${{ needs.homologacao-aprovar-destrutivas.result == 'success' }}",
     );
@@ -132,9 +132,68 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     }
   });
 
+  it('nenhum job depende do success() implícito: todo needs tem if explícito com !cancelled()', () => {
+    const jobs = new Map<string, string>();
+    let dentroDeJobs = false;
+    let atual: string | undefined;
+    for (const linha of publicar.split('\n')) {
+      if (/^jobs:\s*$/.test(linha)) {
+        dentroDeJobs = true;
+        continue;
+      }
+      if (!dentroDeJobs) continue;
+      const cabecalho = /^ {2}([a-z][\w-]*):\s*$/.exec(linha);
+      if (cabecalho !== null) {
+        atual = cabecalho[1];
+        jobs.set(atual, '');
+        continue;
+      }
+      if (atual !== undefined) jobs.set(atual, `${jobs.get(atual)}\n${linha}`);
+    }
+
+    const comNeeds = [...jobs.entries()].filter(([, corpo]) => /^ {4}needs:/m.test(corpo));
+    expect(comNeeds.map(([nome]) => nome).sort()).toEqual([
+      'homologacao',
+      'homologacao-aprovar-destrutivas',
+      'producao',
+      'producao-aprovar-destrutivas',
+      'producao-avaliar',
+    ]);
+
+    for (const [nome, corpo] of comNeeds) {
+      const condicao = /^ {4}if: (.+)$/m.exec(corpo)?.[1] ?? '';
+      expect(condicao, `${nome} precisa de if com !cancelled()`).toContain('!cancelled()');
+      expect(condicao, `${nome} precisa checar o resultado do job anterior`).toMatch(/needs\.[\w-]+\.result/);
+      const necessarios = (/^ {4}needs: (.+)$/m.exec(corpo)?.[1] ?? '')
+        .replace(/[[\]]/g, '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item !== '');
+      for (const anterior of necessarios) {
+        if (anterior.endsWith('-aprovar-destrutivas')) {
+          expect(condicao, `${nome} precisa aceitar ${anterior} pulado`).toContain(
+            `needs.${anterior}.result == 'skipped'`,
+          );
+        }
+      }
+    }
+  });
+
+  it('a produção avalia logo depois da homologação, mesmo sem aprovação destrutiva', () => {
+    const producaoAvaliar = publicar.slice(
+      publicar.indexOf('\n  producao-avaliar:\n'),
+      publicar.indexOf('\n  producao-aprovar-destrutivas:\n'),
+    );
+    expect(producaoAvaliar).toContain('needs: homologacao');
+    expect(producaoAvaliar).toContain(
+      "if: ${{ !cancelled() && needs.homologacao.result == 'success' }}",
+    );
+    expect(producaoAvaliar).not.toMatch(/^ {4}if: \$\{\{ success\(\)/m);
+  });
+
   it('respeita o cancelamento do dono e não usa always()', () => {
     expect(publicar).not.toContain('always()');
-    expect(publicar.match(/!cancelled\(\)/g)).toHaveLength(2);
+    expect(publicar.match(/!cancelled\(\)/g)).toHaveLength(5);
   });
 
   it('pula o site da produção quando o projeto está pausado, com aviso', () => {
