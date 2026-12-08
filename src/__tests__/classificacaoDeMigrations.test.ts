@@ -61,7 +61,7 @@ describe('D-998 · lista de comandos permitidos', () => {
     ['REVOKE', 'REVOKE ALL ON central.x FROM anon;'],
     ['INSERT de semente', "INSERT INTO central.x (nome) VALUES ('semente');"],
     ['SELECT de relógio', 'SELECT cron.schedule(\'job\', \'0 * * * *\', \'SELECT 1\');'],
-    ['SELECT de configuração', "SELECT set_config('search_path', '', false);"],
+    ['INSERT idempotente', "INSERT INTO central.x (nome) VALUES ('semente') ON CONFLICT (nome) DO NOTHING;"],
     ['COMMENT ON', 'COMMENT ON TABLE central.x IS \'assunto\';'],
     ['NOTIFY do PostgREST', "NOTIFY pgrst, 'reload schema';"],
   ])('%s passa', (_caso, sql) => {
@@ -85,8 +85,32 @@ describe('D-998 · comandos que desviam para a aprovação do dono', () => {
     ['ADD COLUMN NOT NULL sem DEFAULT', 'ALTER TABLE central.x ADD COLUMN nome text NOT NULL;', /NOT NULL sem DEFAULT/],
     ['CREATE EXTENSION', 'CREATE EXTENSION IF NOT EXISTS pg_net;', /fora da lista/],
     ['comando desconhecido', 'VACUUM central.x;', /fora da lista/],
+    ['SELECT solto', 'SELECT set_config(\'search_path\', \'\', false);', /fora da lista/],
+    ['upsert', "INSERT INTO central.x (id) VALUES ('a') ON CONFLICT (id) DO UPDATE SET nome = 'b';", /DO UPDATE/],
   ])('%s desvia', (_caso, sql, esperado) => {
     expect(motivo(sql)).toMatch(esperado);
+  });
+});
+
+describe('D-998 · os furos que a revisão do PR #478 mostrou', () => {
+  it('função com DELETE no corpo não serve de esconderijo para o SELECT que a chama', () => {
+    const sql = `CREATE OR REPLACE FUNCTION central.f() RETURNS void LANGUAGE sql AS $$ DELETE FROM central.x $$;
+SELECT central.f();`;
+    expect(permitido(sql)).toHaveLength(1);
+    expect(rotulo(sql)).toMatch(/^SELECT/);
+  });
+
+  it('INSERT com ON CONFLICT ... DO UPDATE desvia, porque altera a linha que já existe', () => {
+    expect(motivo("INSERT INTO central.x (id) VALUES ('a') ON CONFLICT (id) DO UPDATE SET nome = 'b';")).toMatch(
+      /DO UPDATE/,
+    );
+    expect(permitido("INSERT INTO central.x (id) VALUES ('a') ON CONFLICT (id) DO NOTHING;")).toEqual([]);
+  });
+
+  it('o escape de barra invertida na string E não esconde o comando seguinte', () => {
+    const sql = "SELECT E'a\\'b';\nDROP TABLE central.x;";
+    const problemas = comandosForaDosPermitidos(sql);
+    expect(problemas.map((problema) => problema.motivo)).toContain('DROP remove o que já existe');
   });
 });
 

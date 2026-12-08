@@ -3,9 +3,10 @@ import { join } from 'node:path';
 
 export const CRIACAO_PERMITIDA = /^CREATE (?:OR REPLACE )?(?:UNIQUE )?(?:TABLE|INDEX|VIEW|FUNCTION|POLICY)\b/;
 export const CRIACAO_DE_ESTRUTURA = /^CREATE (?:OR REPLACE )?(?:CONSTRAINT )?(?:TRIGGER|SCHEMA|TYPE)\b/;
-export const ESCRITA_DE_ENTRADA = /^(?:GRANT|REVOKE|INSERT|SELECT|COMMENT ON)\b/;
+export const ESCRITA_DE_ENTRADA = /^(?:GRANT|REVOKE|INSERT|COMMENT ON)\b/;
 export const ALTERACAO_PERMITIDA =
   /^ALTER TABLE "?[\w.]+"? (?:ADD COLUMN|ADD CONSTRAINT|ENABLE ROW LEVEL SECURITY|FORCE ROW LEVEL SECURITY|ALTER COLUMN "?\w+"? SET DEFAULT)\b/i;
+export const UPSERT = /^INSERT\b[\s\S]*\bON CONFLICT\b[\s\S]*\bDO UPDATE\b/i;
 
 const ALTER_TABLE = /^ALTER TABLE "?[\w.]+"? ([\s\S]+)$/i;
 const ACAO_QUE_VIOLA_A_LISTA = [
@@ -40,7 +41,26 @@ export function comandosDoSql(sql) {
       atual += ' ';
       continue;
     }
-    if (caractere === "'" || caractere === '"') {
+    if (caractere === "'") {
+      const escapavel = stringEscapavel(sql, indice);
+      let fim = indice + 1;
+      while (fim < sql.length) {
+        if (escapavel && sql[fim] === '\\') {
+          fim += 2;
+          continue;
+        }
+        if (sql[fim] === caractere && sql[fim + 1] === caractere) {
+          fim += 2;
+          continue;
+        }
+        if (sql[fim] === caractere) break;
+        fim += 1;
+      }
+      atual += sql.slice(indice, fim + 1);
+      indice = fim + 1;
+      continue;
+    }
+    if (caractere === '"') {
       let fim = indice + 1;
       while (fim < sql.length) {
         if (sql[fim] === caractere && sql[fim + 1] === caractere) {
@@ -84,6 +104,13 @@ export function rotuloDoComando(comando) {
 }
 
 const identidade = (nome) => nome.replace(/"/g, '').toLowerCase();
+
+const stringEscapavel = (sql, indice) => {
+  const anterior = sql[indice - 1];
+  if (anterior !== 'e' && anterior !== 'E') return false;
+  const antes = sql[indice - 2];
+  return antes === undefined || !/[A-Za-z0-9_$]/.test(antes);
+};
 
 function leituraDaRemocao(comando) {
   const politica = /^DROP POLICY (?:IF EXISTS )?"?([\w]+)"? ON "?([\w.]+)"?/i.exec(comando);
@@ -151,6 +178,10 @@ export function classificarComando(comando) {
   const remocao = leituraDaRemocao(limpo);
   if (remocao !== undefined) return { tipo: 'remocao', ...remocao };
   if (/^DROP\b/i.test(limpo)) return { tipo: 'proibido', motivo: 'DROP remove o que já existe' };
+
+  if (UPSERT.test(limpo)) {
+    return { tipo: 'proibido', motivo: 'INSERT com ON CONFLICT ... DO UPDATE altera a linha que já existe' };
+  }
 
   const criacao = leituraDaCriacao(limpo);
   if (criacao !== undefined) return { tipo: 'criacao', ...criacao };
