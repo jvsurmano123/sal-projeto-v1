@@ -113,6 +113,25 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toMatch(/if: \$\{\{ steps\.ponta\.outputs\.atual == 'true' \}\}/);
   });
 
+  it('cada job de publicação confere de novo a ponta da main depois do checkout', () => {
+    expect(publicar.match(/name: Conferir de novo se a execução é a ponta da main/g)).toHaveLength(2);
+    expect(publicar.match(/uma run antiga não publica; a execução da ponta cobre\./g)).toHaveLength(2);
+    const recortes: Array<[string, string]> = [
+      ['\n  homologacao:\n', '\n  producao-avaliar:\n'],
+      ['\n  producao:\n', ''],
+    ];
+    for (const [inicio, fim] of recortes) {
+      const de = publicar.indexOf(inicio);
+      const ate = fim === '' ? publicar.length : publicar.indexOf(fim);
+      const job = publicar.slice(de, ate);
+      const checkout = job.indexOf('actions/checkout@');
+      const reconferencia = job.indexOf('Conferir de novo se a execução é a ponta da main');
+      expect(checkout, inicio).toBeGreaterThan(-1);
+      expect(reconferencia, inicio).toBeGreaterThan(checkout);
+      expect(job.slice(0, reconferencia), inicio).not.toContain('scripts/aplicar-migrations-nucleo.mjs');
+    }
+  });
+
   it('respeita o cancelamento do dono e não usa always()', () => {
     expect(publicar).not.toContain('always()');
     expect(publicar.match(/!cancelled\(\)/g)).toHaveLength(2);

@@ -77,6 +77,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Conferir de novo se a execução é a ponta da main
+        run: |
+          ponta="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$ponta" != "$SHA_DA_EXECUCAO" ]; then
+            echo "::error::$SHA_DA_EXECUCAO não é mais a ponta da main ($ponta): uma run antiga não publica; a execução da ponta cobre."
+            exit 1
+          fi
       - uses: ./.github/actions/preparo
       - name: Aplicar as migrations do núcleo
         env:
@@ -210,6 +217,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Conferir de novo se a execução é a ponta da main
+        run: |
+          ponta="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$ponta" != "$SHA_DA_EXECUCAO" ]; then
+            echo "::error::$SHA_DA_EXECUCAO não é mais a ponta da main ($ponta): uma run antiga não publica; a execução da ponta cobre."
+            exit 1
+          fi
       - uses: ./.github/actions/preparo
       - name: Aplicar as migrations do núcleo
         env:
