@@ -68,6 +68,7 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'vaq', 'vaq@campo.teste', now()),
   (:'adm', 'adm@campo.teste', now()),
   (:'adm_b', 'admb@campo.teste', now()),
+  (:'outro', 'outro@campo.teste', now()),
   (:'ex', 'ex@campo.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'vaq', 'Vaqueiro da Boa Vista', 'fazenda', false),
