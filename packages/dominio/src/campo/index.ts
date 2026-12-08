@@ -61,6 +61,12 @@ export {
 } from './rotaDoCampo.ts';
 export { diaNaFazenda, hojeDoLancamento } from './hojeDoLancamento.ts';
 export {
+  DIAS_DE_HISTORICO_NO_APARELHO,
+  foraDaJanelaDoCampo,
+  lancamentoForaDaJanelaDoCampo,
+  type ErroDaJanelaDoCampo,
+} from './janelaDoCampo.ts';
+export {
   alocarTransferencia,
   cabecasDaTransferencia,
   pastosBloqueadosPorTransferencia,

@@ -5,6 +5,7 @@ import {
   excecoesParaAutorizar,
   type PapelDaMaxima,
   type PerfilDaFazenda,
+  type UsuarioParaAutorizar,
   type VinculoComAFazenda,
 } from '@central/dominio';
 import type { LeitorDoUsuarioParaAutorizar } from '../autenticacao.ts';
@@ -17,6 +18,11 @@ type LinhaDoPerfil = {
   readonly perfil: string;
   readonly retiros: ReadonlyArray<string>;
   readonly excecoes: unknown;
+};
+
+export type AutorLidoDoBanco = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly ativo: boolean;
 };
 
 const PAPEIS_DO_VINCULO = [
@@ -70,27 +76,34 @@ function linhasOuDefeito<Linhas>(resposta: RespostaDoBanco<Linhas>): Linhas | nu
   return resposta.data;
 }
 
-export function criarLeitorDoUsuarioSupabase(cliente: ClienteDoServidor): LeitorDoUsuarioParaAutorizar {
-  return async (usuarioId) => {
-    const [usuario, vinculos, perfis, equipe] = await Promise.all([
-      cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
-      cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
-      cliente
-        .from('usuario_fazenda')
-        .select('fazenda_id, perfil, retiros, excecoes')
-        .eq('usuario_id', usuarioId)
-        .eq('ativo', true),
-      cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
-    ]);
-    const ativo = linhasOuDefeito(usuario)?.ativo === true;
-    const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
-    const linhasDosPerfis = linhasOuDefeito(perfis) ?? [];
-    const papeis = (linhasOuDefeito(equipe) ?? []).map((linha) => linha.papel);
-    if (!ativo) return { id: usuarioId, vinculos: [], equipeMaxima: [] };
-    return {
+export async function lerAutorComAtivo(
+  cliente: ClienteDoServidor,
+  usuarioId: string,
+): Promise<AutorLidoDoBanco> {
+  const [usuario, vinculos, perfis, equipe] = await Promise.all([
+    cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
+    cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
+    cliente
+      .from('usuario_fazenda')
+      .select('fazenda_id, perfil, retiros, excecoes')
+      .eq('usuario_id', usuarioId)
+      .eq('ativo', true),
+    cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
+  ]);
+  const ativo = linhasOuDefeito(usuario)?.ativo === true;
+  if (!ativo) return { usuario: { id: usuarioId, vinculos: [], equipeMaxima: [] }, ativo: false };
+  const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
+  const linhasDosPerfis = linhasOuDefeito(perfis) ?? [];
+  return {
+    ativo: true,
+    usuario: {
       id: usuarioId,
       vinculos: linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, linhasDosPerfis)),
-      equipeMaxima: papeis.filter(ehPapelNaEquipeMaxima),
-    };
+      equipeMaxima: (linhasOuDefeito(equipe) ?? []).map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima),
+    },
   };
+}
+
+export function criarLeitorDoUsuarioSupabase(cliente: ClienteDoServidor): LeitorDoUsuarioParaAutorizar {
+  return async (usuarioId) => (await lerAutorComAtivo(cliente, usuarioId)).usuario;
 }

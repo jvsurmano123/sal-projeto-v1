@@ -1,5 +1,10 @@
 import type { ErroDoPerfil, PerfilDoCampo } from '@central/aplicacao';
-import { excecoesDaLinha } from '@central/contratos';
+import {
+  esquemaDeRegistrarAparelho,
+  esquemaDeRespostaDaFuncao,
+  esquemaDoAparelhoRegistrado,
+  excecoesDaLinha,
+} from '@central/contratos';
 import {
   ehPapelNaEquipeMaxima,
   excecoesParaAutorizar,
@@ -110,4 +115,12 @@ export async function lerPerfilDoCampo(
     fazendas: fazendas.data.map(({ id, nome }) => ({ id, nome })),
     guardadoEm: agora().toISOString(),
   });
+}
+
+export async function registrarAparelhoNaCentral(cliente: ClienteSupabase, aparelhoId: string): Promise<void> {
+  const corpo = esquemaDeRegistrarAparelho.safeParse({ aparelhoId });
+  if (!corpo.success) return;
+  const chamada = await cliente.functions.invoke<unknown>('registrar-aparelho', { body: corpo.data });
+  if (chamada.error !== null) return;
+  esquemaDeRespostaDaFuncao(esquemaDoAparelhoRegistrado).safeParse(chamada.data);
 }

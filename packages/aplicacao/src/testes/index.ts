@@ -127,7 +127,7 @@ export {
   type GeradorDoPdfEmMemoria,
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
-export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
+export { AGORA_NO_CAMPO, criarAutoresDoCampoEmMemoria, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
 export { criarCofreDeFotosEmMemoria, criarServidorDeFotosEmMemoria } from './fotosEmMemoria.ts';
 export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';
 export {

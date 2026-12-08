@@ -4,17 +4,22 @@ import {
   paraInstante,
   sucesso,
   type EfeitosDoLancamento,
+  type ExcecoesDoUsuario,
   type LoteDoCampo,
   type PacoteDoCampo,
+  type PerfilDaFazenda,
   type SituacaoDoEvento,
 } from '@central/dominio';
+import { IDS_DO_CAMPO, usuarioDoCampo } from '@central/dominio/testes';
 import type {
+  AutoresDoCampo,
   CofreDoCampo,
   CorrecaoDoItem,
   GravacaoDoLancamento,
   ItemDaFila,
   LancamentoGravado,
   MarcacaoDoItem,
+  ParDoAparelho,
   RepositorioDosLancamentos,
 } from '../campo/index.ts';
 
@@ -117,8 +122,12 @@ function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDo
 export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
   const servidor = criarServidorEmMemoria(inicial);
   const { estado } = servidor;
+  let leiturasDoPacote = 0;
   const repositorio: RepositorioDosLancamentos = {
-    lerPacote: (fazendaId) => Promise.resolve(sucesso(fazendaId === estado.pacote.fazendaId ? estado.pacote : null)),
+    lerPacote: (fazendaId) => {
+      leiturasDoPacote += 1;
+      return Promise.resolve(sucesso(fazendaId === estado.pacote.fazendaId ? estado.pacote : null));
+    },
     gravar: gravarEmMemoria(servidor),
     lerParaDecidir: (_, eventoId) => {
       const gravado = estado.gravados.get(eventoId);
@@ -134,8 +143,57 @@ export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
     ...repositorio,
     pacoteAtual: () => estado.pacote,
     gravados: () => [...estado.gravados.values()],
+    leiturasDoPacote: () => leiturasDoPacote,
     recusarPorCorrida: (vezes: number) => {
       estado.recusasPorCorrida = vezes;
+    },
+  };
+}
+
+export type AutorEmMemoria = {
+  readonly perfil: PerfilDaFazenda;
+  readonly ativo?: boolean;
+  readonly excecoes?: ExcecoesDoUsuario;
+};
+
+export type ParEmMemoria = ParDoAparelho & { readonly registradoEm: string };
+
+export function criarAutoresDoCampoEmMemoria(
+  autores: Readonly<Record<string, AutorEmMemoria>>,
+  pares: ReadonlyArray<ParEmMemoria> = [],
+): AutoresDoCampo {
+  const registro = [...pares];
+  return {
+    lerAutor: (usuarioId) => {
+      const autor = autores[usuarioId];
+      if (autor === undefined) return Promise.resolve(sucesso(null));
+      return Promise.resolve(
+        sucesso({
+          usuario: { ...usuarioDoCampo(autor.perfil, [IDS_DO_CAMPO.retiroNorte], autor.excecoes), id: usuarioId },
+          ativo: autor.ativo ?? true,
+        }),
+      );
+    },
+    lerParDoAparelho: (par) => {
+      const achado = registro.find(
+        ({ aparelhoId, usuarioId, fazendaId }) =>
+          aparelhoId === par.aparelhoId && usuarioId === par.usuarioId && fazendaId === par.fazendaId,
+      );
+      return Promise.resolve(sucesso(achado === undefined ? null : { registradoEm: achado.registradoEm }));
+    },
+    registrarAparelho: ({ aparelhoId, usuarioId }) => {
+      if (autores[usuarioId] === undefined) return Promise.resolve(sucesso(0));
+      const existe = registro.some(
+        (par) => par.aparelhoId === aparelhoId && par.usuarioId === usuarioId && par.fazendaId === IDS_DO_CAMPO.fazenda,
+      );
+      if (existe) return Promise.resolve(sucesso(0));
+      registro.push({
+        aparelhoId,
+        usuarioId,
+        fazendaId: IDS_DO_CAMPO.fazenda,
+        registradoEm: new Date(AGORA_NO_CAMPO).toISOString(),
+      });
+      return Promise.resolve(sucesso(1));
     },
   };
 }

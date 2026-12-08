@@ -6,8 +6,12 @@ export function lerQuantidade(texto: string): number | null {
 }
 
 export function diaAnterior(dia: string): string {
+  return diasAntes(dia, 1);
+}
+
+export function diasAntes(dia: string, dias: number): string {
   const data = new Date(`${dia}T12:00:00Z`);
-  data.setUTCDate(data.getUTCDate() - 1);
+  data.setUTCDate(data.getUTCDate() - dias);
   return data.toISOString().slice(0, 10);
 }
 

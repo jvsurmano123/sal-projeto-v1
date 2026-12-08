@@ -3,12 +3,13 @@ import { type FatoDoCampo, type UsuarioParaAutorizar } from '@central/dominio';
 import { IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import {
   AGORA_NO_CAMPO,
+  criarAutoresDoCampoEmMemoria,
   criarGeradorDeIdEmMemoria,
   criarLancamentosEmMemoria,
   criarRelogioEmMemoria,
 } from '../../testes/index.ts';
 import { criarDecidirLancamento } from './decidirLancamento.ts';
-import { criarRegistrarLancamento } from './registrarLancamento.ts';
+import { criarRegistrarLancamento, criarRegistrarLancamentos } from './registrarLancamento.ts';
 
 const DISTRIBUICAO: FatoDoCampo = {
   tipo: 'distribuicao',
@@ -41,16 +42,18 @@ const TRANSFERENCIA: FatoDoCampo = {
 const OUTRO_USUARIO = '00000000-0000-4000-8018-000000000099';
 const admin: UsuarioParaAutorizar = { ...usuarioDoCampo('admin'), id: OUTRO_USUARIO };
 
-function montar(pacote = pacoteDoCampoDeTeste({ versoes: {} })) {
+function montar(pacote = pacoteDoCampoDeTeste({ versoes: {} }), autores = criarAutoresDoCampoEmMemoria({})) {
   const lancamentos = criarLancamentosEmMemoria(pacote);
   const dependencias = {
     lancamentos,
+    autores,
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
   };
   return {
     lancamentos,
     registrar: criarRegistrarLancamento(dependencias),
+    registrarVarios: criarRegistrarLancamentos(dependencias),
     decidir: criarDecidirLancamento(dependencias),
   };
 }
@@ -137,6 +140,123 @@ describe('D-206 · D-713 · registrar lançamento do campo no servidor', () => {
       ok: false,
       erro: { codigo: 'falha_no_servidor' },
     });
+  });
+});
+
+describe('D-897 · uma remessa lê o pacote uma vez e relê só quando precisa refazer', () => {
+  const COMENTARIO = (indice: number): FatoDoCampo => ({
+    tipo: 'acao_comentada',
+    payload: { acaoId: I.acao, texto: `comentário ${String(indice)}` },
+  });
+
+  function remessa(quantidade: number) {
+    const { registrarVarios, lancamentos } = montar();
+    const feitos = Array.from({ length: quantidade }, (_, indice) => lancamentoDeTeste(COMENTARIO(indice)));
+    return { registrarVarios, lancamentos, feitos };
+  }
+
+  it('50 eventos aceitos leem o pacote uma vez só', async () => {
+    const { registrarVarios, lancamentos, feitos } = remessa(50);
+    const resultados = await registrarVarios({
+      usuario: usuarioDoCampo('capataz'),
+      aparelhoId: 'celular-a',
+      lancamentos: feitos,
+    });
+    expect(resultados).toHaveLength(50);
+    expect(resultados.every(({ ok }) => ok)).toBe(true);
+    expect(lancamentos.leiturasDoPacote()).toBe(1);
+    expect(lancamentos.gravados()).toHaveLength(50);
+  });
+
+  it('um refazer relê o pacote uma vez e continua a remessa', async () => {
+    const { registrarVarios, lancamentos, feitos } = remessa(2);
+    lancamentos.recusarPorCorrida(1);
+    const resultados = await registrarVarios({
+      usuario: usuarioDoCampo('capataz'),
+      aparelhoId: 'celular-a',
+      lancamentos: feitos,
+    });
+    expect(resultados.every(({ ok }) => ok)).toBe(true);
+    expect(lancamentos.leiturasDoPacote()).toBe(2);
+    expect(lancamentos.gravados()).toHaveLength(2);
+  });
+
+  it('D-995 · 62 dias atrás ainda entra', async () => {
+    const { registrar } = montar();
+    const limite = lancamentoDeTeste(DISTRIBUICAO, { diaFato: '2026-10-02' });
+    expect(await registrar(comando(limite))).toMatchObject({ ok: true, valor: { situacao: 'aceito' } });
+  });
+
+  it('D-995 · 63 dias atrás é recusado com o limite da janela', async () => {
+    const { registrar, lancamentos } = montar();
+    const fora = lancamentoDeTeste(DISTRIBUICAO, { diaFato: '2026-10-01' });
+    expect(await registrar(comando(fora))).toEqual({
+      ok: false,
+      erro: { codigo: 'fora_da_janela_do_campo', limite: 62 },
+    });
+    expect(lancamentos.gravados()).toHaveLength(0);
+  });
+});
+
+describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () => {
+  const OUTRA_PESSOA = '00000000-0000-4000-8018-000000000099';
+
+  function comAutor(pares: Parameters<typeof criarAutoresDoCampoEmMemoria>[1], ativo = true) {
+    return montar(
+      pacoteDoCampoDeTeste({ versoes: {} }),
+      criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz', ativo } }, pares),
+    );
+  }
+
+  it('aceita o autor registrado no aparelho antes do lançamento', async () => {
+    const { registrar, lancamentos } = comAutor([
+      {
+        aparelhoId: 'celular-a',
+        usuarioId: OUTRA_PESSOA,
+        fazendaId: I.fazenda,
+        registradoEm: '2026-12-03T11:00:00.000Z',
+      },
+    ]);
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar(comando(deOutraPessoa))).toMatchObject({ ok: true, valor: { situacao: 'aceito' } });
+    expect(lancamentos.gravados()[0]?.autorId).toBe(OUTRA_PESSOA);
+  });
+
+  it('recusa quando o par não existe no aparelho', async () => {
+    const { registrar, lancamentos } = comAutor([]);
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_fora_do_aparelho' } });
+    expect(lancamentos.gravados()).toHaveLength(0);
+  });
+
+  it('recusa quando o par foi registrado depois do lançamento', async () => {
+    const { registrar } = comAutor([
+      {
+        aparelhoId: 'celular-a',
+        usuarioId: OUTRA_PESSOA,
+        fazendaId: I.fazenda,
+        registradoEm: '2026-12-03T13:00:00.000Z',
+      },
+    ]);
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_fora_do_aparelho' } });
+  });
+
+  it('D-986 · autor desativado vai para a revisão em vez de entrar direto', async () => {
+    const { registrar, lancamentos } = comAutor(
+      [
+        {
+          aparelhoId: 'celular-a',
+          usuarioId: OUTRA_PESSOA,
+          fazendaId: I.fazenda,
+          registradoEm: '2026-12-03T11:00:00.000Z',
+        },
+      ],
+      false,
+    );
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar(comando(deOutraPessoa))).toMatchObject({ ok: true, valor: { situacao: 'em_revisao' } });
+    expect(lancamentos.gravados()[0]?.motivoDaRevisao).toEqual({ codigo: 'autor_desativado' });
   });
 });
 

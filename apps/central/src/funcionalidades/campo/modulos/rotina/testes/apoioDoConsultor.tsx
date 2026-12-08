@@ -46,7 +46,11 @@ export async function abrirComoConsultor(rota: string) {
       guardar: () => Promise.resolve(),
       esquecer: () => Promise.resolve(),
     },
-    perfil: { lerPerfil: () => Promise.resolve(sucesso(perfil)), sair: () => Promise.resolve() },
+    perfil: {
+      lerPerfil: () => Promise.resolve(sucesso(perfil)),
+      sair: () => Promise.resolve(),
+      registrarAparelho: () => Promise.resolve(),
+    },
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: {
       gerar: () => {

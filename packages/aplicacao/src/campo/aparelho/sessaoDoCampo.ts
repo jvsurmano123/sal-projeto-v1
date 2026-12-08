@@ -23,6 +23,7 @@ export type GuardaDoPerfil = {
 export type ServidorDoPerfil = {
   readonly lerPerfil: () => Promise<Resultado<PerfilDoCampo, ErroDoPerfil>>;
   readonly sair: () => Promise<void>;
+  readonly registrarAparelho: () => Promise<void>;
 };
 
 export type AberturaDoCampo =
@@ -41,6 +42,7 @@ export function criarAbrirCampo({ guarda, servidor }: DependenciasDaSessaoDoCamp
     const lido = await servidor.lerPerfil();
     if (lido.ok) {
       await guarda.guardar(lido.valor);
+      await servidor.registrarAparelho();
       return { tipo: 'pronto', perfil: lido.valor, origem: 'servidor' };
     }
     if (lido.erro.codigo === 'sem_sessao') {

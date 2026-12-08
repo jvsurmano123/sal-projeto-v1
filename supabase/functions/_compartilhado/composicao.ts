@@ -40,7 +40,7 @@ import { comporRetiros } from './adaptadores/retirosDoServidor.ts';
 import { comporSugestoes } from './adaptadores/sugestoesDoServidor.ts';
 import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
 import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts';
-import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
+import { criarRepositorioDosLancamentosSupabase, criarAutoresDoCampoSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
@@ -145,6 +145,7 @@ export function comporLancamentosDoCampo(
   const cliente = criarClienteDoServidor(ambiente);
   return ligarLancamentosDoCampo(criarLeitorDoUsuarioSupabase(cliente), {
     lancamentos: criarRepositorioDosLancamentosSupabase(cliente),
+    autores: criarAutoresDoCampoSupabase(cliente),
     relogio: relogioDoServidor,
     ids: geradorDeIdDoServidor,
   });

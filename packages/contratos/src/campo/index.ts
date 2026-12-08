@@ -10,10 +10,20 @@ export {
   type EventoRegistradoNaResposta,
   type EventosRegistrados,
   type LancamentoDecidido,
+  type LancamentoRecebidoDoCampo,
   type RegistrarEventos,
 } from './lancamento.ts';
 export { esquemaDoPacoteDoCampo } from './pacote.ts';
 export {
+  esquemaDeRegistrarAparelho,
+  esquemaDoAparelhoRegistrado,
+  type AparelhoRegistrado,
+  type RegistrarAparelho,
+} from './aparelho.ts';
+export {
+  converterParaAVersaoAtual,
+  type ErroDaVersaoDoPayload,
+} from './versaoDoPayload.ts';export {
   esquemaDaFichaDaBatida,
   esquemaDeFichaDaBatida,
   type FichaDaBatida,
