@@ -61,6 +61,26 @@ describe('D-716 · D-053 · a exceção gravada pela equipe vale para a ação d
     });
   });
 
+  it('D-053 · desligar a distribuição também recusa a distribuição retroativa do admin', () => {
+    const admin = daFazenda('admin', excecoesParaAutorizar(excecoesDe('lancar_cocho', 'desliga')));
+
+    expect(autorizar(admin, { tipo: 'lancar_distribuicao_retroativa' }, FAZENDA)).toEqual({
+      ok: false,
+      erro: {
+        codigo: 'acao_desligada_para_o_usuario',
+        acao: 'lancar_distribuicao_retroativa',
+        fazendaId: FAZENDA.id,
+      },
+    });
+  });
+
+  it('D-053 · ligar a distribuição não concede a retroativa a quem não a tem na matriz', () => {
+    const capataz = daFazenda('capataz', excecoesParaAutorizar(excecoesDe('lancar_cocho', 'liga')));
+
+    expect(autorizar(capataz, { tipo: 'lancar_distribuicao', retiroId: RETIRO }, FAZENDA).ok).toBe(true);
+    expect(autorizar(capataz, { tipo: 'lancar_distribuicao_retroativa' }, FAZENDA).ok).toBe(false);
+  });
+
   it('ligar a batida de quem não lança por padrão libera a ação', () => {
     const vaqueiro = daFazenda('vaqueiro', excecoesParaAutorizar(excecoesDe('lancar_batida', 'liga')));
 

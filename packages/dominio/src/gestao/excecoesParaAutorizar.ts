@@ -18,6 +18,7 @@ export function excecoesParaAutorizar(excecoes: ReadonlyArray<ExcecaoDePermissao
   const porAcao: Partial<Record<TipoDeAcao, 'liga' | 'desliga'>> = {};
   for (const { permissao, estado } of excecoes) {
     for (const acao of ACOES_DA_PERMISSAO[permissao]) porAcao[acao] = estado;
+    if (permissao === 'lancar_cocho' && estado === 'desliga') porAcao.lancar_distribuicao_retroativa = 'desliga';
   }
   return porAcao;
 }
