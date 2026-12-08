@@ -1,11 +1,9 @@
 import { z } from 'zod';
-import { autorizar, falha, sucesso, type Resultado } from '@central/dominio';
+import { autorizar, falha, sucesso } from '@central/dominio';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
-import { paraJson } from '../_compartilhado/paraJson.ts';
-import { falhaNaFuncao, type FalhaNaFuncao } from '../_compartilhado/resposta.ts';
-import { abrirPedidoNaFazenda } from '../_compartilhado/documentosDoNucleo.ts';
-import { comporDocumentosDoCliente } from '../_compartilhado/composicao.ts';
+import type { ServidorDaProjecaoDoCliente } from '../_compartilhado/projecoesDoCliente.ts';
+import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -31,23 +29,29 @@ const esquema = z.object({
 type Entrada = z.infer<typeof esquema>;
 type Saida = { readonly id: string };
 
-export function definirGuardarGiroDeConfinamento(): DefinicaoDaFuncao<Entrada, Saida> {
-  const { cliente, servidor } = comporDocumentosDoCliente();
+export function definirGuardarGiroDeConfinamento(
+  servidor: ServidorDaProjecaoDoCliente<string>,
+): DefinicaoDaFuncao<Entrada, Saida> {
   return {
     nome: 'guardar-giro-de-confinamento',
     entrada: esquema,
-    executar: async (entrada, { usuario }): Promise<Resultado<Saida, FalhaNaFuncao>> => {
-      const pedido = await abrirPedidoNaFazenda(servidor, usuario.id, entrada.fazendaId);
-      if (!pedido.ok) return pedido;
-      const autorizado = autorizar(pedido.valor.autor, { tipo: 'editar_pan' }, pedido.valor.fazenda);
+    executar: async (entrada, { usuario }) => {
+      const [autor, fazenda] = await Promise.all([
+        servidor.lerUsuarioParaAutorizar(usuario.id),
+        servidor.lerFazenda(entrada.fazendaId),
+      ]);
+      if (fazenda === undefined) {
+        return falha(falhaNaFuncao('sem_permissao', { codigo: 'sem_vinculo_com_a_fazenda' }));
+      }
+      const autorizado = autorizar(autor, { tipo: 'editar_pan' }, fazenda);
       if (!autorizado.ok) return falha(falhaDoCasoDeUso(autorizado.erro));
-      const salvo = await cliente.rpc('guardar_giro_de_confinamento', {
-        p_fazenda_id: entrada.fazendaId,
-        p_giro: paraJson(entrada.giro),
-        p_autor_id: usuario.id,
+      const gravado = await servidor.gravar({
+        fazendaId: entrada.fazendaId,
+        conteudo: entrada.giro,
+        autorId: usuario.id,
       });
-      if (salvo.error !== null) return falha(falhaNaFuncao('regra', { codigo: 'falha_ao_gravar_giro' }));
-      return sucesso({ id: salvo.data });
+      if (!gravado.ok) return gravado;
+      return sucesso({ id: gravado.valor });
     },
   };
 }

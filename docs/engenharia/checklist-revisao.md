@@ -65,6 +65,13 @@
 - [ ] Function: valida (Zod) → autentica/autoriza → aplica (domínio) → grava → audita → loga (ENG-025, ENG-171, ENG-080, ENG-150)
 - [ ] Testes de contrato: 200, 400, 401, 403, idempotência (ENG-103)
 
+**Pipeline (D-1004)**
+- [ ] `uses:` de terceiro fixado pelo SHA, com a tag no comentário; `pnpm verificar:actions` verde (ENG-120)
+- [ ] Segredos: gitleaks verde no diff e no histórico; nenhum segredo em log, PR ou exemplo (ENG-170)
+- [ ] Dependências: `pnpm auditar:dependencias` verde; exceção nova tem pacote, advisory e motivo em `scripts/auditoria-excecoes.json` (ENG-208)
+- [ ] Migrations: versão posterior à última da `main`; `pnpm verificar:migrations` verde (ENG-070)
+- [ ] Functions: pasta nova entrou no `config.toml` com `import_map`; só `aceitar-convite` tem `verify_jwt = false` (D-998)
+
 **Tela e componente** — aprovação do coordenador (D-924, ENG-135); o dono pode pedir para revisar
 - [ ] Prancheta T-xxx aprovada no Paper, citada no PR e no metadado `export const prancheta` da tela; componente de `@central/ui` exporta `noPaper` (ENG-161, ENG-166)
 - [ ] Valores extraídos do Paper (`get_computed_styles`/`get_jsx`), nunca de screenshot (ENG-163)

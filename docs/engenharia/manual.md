@@ -531,7 +531,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 **ENG-070 · Migrations versionadas, pequenas e revisáveis.** Toda mudança de banco é um arquivo em `supabase/migrations/AAAAMMDDHHMMSS_descricao_em_portugues.sql`, criado com `supabase migration new`. Uma migration trata **um assunto**, **não tem comentário** (ENG-199) e é **só para frente**. O porquê vai no **nome do arquivo** e no **PR**: as migrations do schema `central` se chamam `AAAAMMDDHHMMSS_central_<assunto>.sql`, com a decisão principal no fim quando houver (ex.: `20261210120000_central_cria_livro_de_eventos_d707.sql`); `COMMENT ON` também não é usado para explicar o porquê, porque a descrição das tabelas vive no modelo de dados (spec 0003). Só para frente quer dizer: migration já aplicada nunca é editada; corrigir é escrever outra. Aplicação em homologação e produção só por pipeline, nunca à mão (D-731). O **MCP do Supabase serve só para consultar** e entender o banco (estrutura, advisors, logs); nenhuma mudança de banco é aplicada por ele (decisão do dono, [seção 18](#18-pontos-para-o-dono)).
 - Por quê: D-731; revisão possível pelo dono e por agente.
-- Como verificar: (alvo) passo do CI que falha se um arquivo de migration já presente na `main` foi alterado; job `banco` aplica todas as migrations numa réplica limpa (já existe); (alvo) `scripts/verificar-comentarios.mjs` falha com `--` ou `/*` fora de texto nas migrations `*_central_*.sql`; revisão recusa mudança de banco sem arquivo de migration no PR.
+- Como verificar: (alvo) passo do CI que falha se um arquivo de migration já presente na `main` foi alterado; `pnpm verificar:migrations` (job `banco`) recusa migration nova com versão menor ou igual à última da `main` e diz qual arquivo renomear; job `banco` aplica todas as migrations numa réplica limpa (já existe); (alvo) `scripts/verificar-comentarios.mjs` falha com `--` ou `/*` fora de texto nas migrations `*_central_*.sql`; revisão recusa mudança de banco sem arquivo de migration no PR.
 
 **ENG-071 · RLS sempre.** Toda tabela do schema `central` tem RLS ligado e ao menos uma política de leitura por vínculo (ADR 0009). Toda tabela com dado de fazenda tem `fazenda_id` (modelo §1).
 - Por quê: o RLS é a barreira final mesmo com erro no código (D-714).
@@ -710,13 +710,16 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 | Testes unitários e de componente | ✅ bloqueia | + testes dos pacotes novos |
 | Cobertura | ✅ piso global 62/54/64/64 | + `@central/dominio` ≥ 90% (D-734) e `apps/central` ≥ 70% |
 | Banco: migrations numa réplica limpa + testes SQL | ✅ bloqueia (job `banco`) | + RLS do `central` perfil a perfil, tipos gerados (ENG-076), migration antiga alterada (ENG-070) |
-| Contrato das Edge Functions | ❌ não existe | bloqueia (ENG-103) |
+| Ordem das migrations | ✅ bloqueia (job `banco`, `pnpm verificar:migrations`) | bloqueia (ENG-070, D-998) |
+| Contrato das Edge Functions | ✅ existe (job `edge-functions`) | bloqueia (ENG-103) |
 | Build | ✅ bloqueia | — |
 | Orçamento de desempenho | ⚠️ `verificar:bundle` existe (limite 500 KB), **fora do CI** | bloqueia: JS inicial ≤ 250 KB comprimido e abertura ≤ 3 s no Android de entrada simulado (D-743) |
 | Acessibilidade automática | ❌ não existe | bloqueia: `jsx-a11y` + axe no Storybook e nos e2e sem violação séria (ENG-053) |
 | Regressão visual | ❌ não existe | **não adotada**, decisão do dono; a garantia visual é a comparação lado a lado no PR (ENG-107, ENG-165) |
 | E2E offline | ❌ fora do CI | bloqueia nos fluxos de campo (ENG-106) |
-| Segredos (`gitleaks`) e auditoria de dependências | ❌ não existe | bloqueia (ENG-170, ENG-208) |
+| Actions fixadas pelo SHA (D-1004) | ✅ bloqueia (passo `qualidade`, `pnpm verificar:actions`) | bloqueia (D-1004, ENG-120) |
+| Segredos (`gitleaks`) | ✅ bloqueia (check obrigatório da `main`) | bloqueia (ENG-170) |
+| Auditoria de dependências (`pnpm audit --prod`) | ✅ bloqueia (passo `qualidade`) | bloqueia (ENG-208) |
 | Commits | ❌ não existe | bloqueia (ENG-131); tamanho do PR **sem limite**, decisão do dono (ENG-132) |
 
 - Por quê: D-734, D-743; o dono revisa regra de negócio e tela, não formatação (D-800).
@@ -928,7 +931,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-170 · Segredos fora do código.** Chaves e tokens ficam nos secrets das Edge Functions e da Vercel. Chave `service_role`/`secret` nunca vai para o front (o build já recusa). Nada de segredo em código, log, issue, PR ou captura de tela.
 - Por quê: `AGENTS.md`.
-- Como verificar: `scripts/verificar-env.mjs` no build (já existe); (alvo) `gitleaks` no CI.
+- Como verificar: `scripts/verificar-env.mjs` no build (já existe); `gitleaks` no job `segredos` do CI, com `.gitleaks.toml` e `.gitleaksignore` só para o histórico anterior ao check.
 
 **ENG-171 · Autenticar e autorizar em toda Edge Function.** Toda function verifica o JWT do usuário (ou o token delegado do agente, D-717), carrega os vínculos e chama `autorizar` antes de qualquer leitura com credencial de servidor ou escrita.
 - Por quê: com credencial de servidor, o RLS não protege; a autorização tem de acontecer no código (ADR 0009).
@@ -1068,7 +1071,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-208 · Auditoria de segurança das dependências.** O CI falha com vulnerabilidade alta ou crítica em dependência de produção.
 - Por quê: OWASP (componentes vulneráveis).
-- Como verificar: (alvo) `pnpm audit --prod --audit-level=high` no CI.
+- Como verificar: `pnpm auditar:dependencias` no CI, que roda `pnpm audit --prod` e falha em alta ou crítica fora de `scripts/auditoria-excecoes.json` (cada exceção com pacote, advisory e motivo). As dependências das Edge Functions (`supabase/functions/deno.json` e `deno.lock`: zod, `@supabase/supabase-js`, `pdf-lib`) ficam **fora** do `pnpm audit`; o caminho previsto é um passo próprio que leia o `deno.lock` com um scanner de advisory, numa tarefa de CI depois do dia D.
 
 **ENG-209 · Remover o que não se usa.** Dependência sem uso sai no mesmo PR em que deixou de ser usada.
 - Por quê: menos superfície de ataque e de atualização.
