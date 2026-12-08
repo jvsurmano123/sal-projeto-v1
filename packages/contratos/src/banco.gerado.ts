@@ -5305,6 +5305,7 @@ export type Database = {
         Returns: undefined;
       };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
+      ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
       verificar_limites_do_plano_gratuito: {
         Args: { p_arquivos_bytes?: number; p_banco_bytes?: number };

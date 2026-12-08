@@ -92,6 +92,7 @@ const API_PUBLICA = [
   'aplicarEventoDoEstoque',
   'aplicarLancamento',
   'aprovarAjuste',
+  'areaDaFazendaLiberada',
   'areaEfetiva',
   'areaJaFeitaDoTrato',
   'arrobasDePesoVivo',
