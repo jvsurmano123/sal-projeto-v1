@@ -55,7 +55,8 @@ BEGIN
   SELECT u.ativo INTO v_autor_ativo FROM central.usuario u WHERE u.id = p_autor_id;
   IF v_autor_ativo IS DISTINCT FROM true THEN
     v_decisao := 'em_revisao';
-    v_motivo := 'autor_desativado';
+    v_motivo := 'invalido_no_servidor';
+    v_detalhe := v_detalhe || jsonb_build_object('motivo', 'autor_desativado');
     v_autor_desativado := true;
   ELSE
     IF NOT EXISTS (
