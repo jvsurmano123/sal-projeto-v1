@@ -74,7 +74,7 @@ async function atenderSemDeixarEscapar<Entrada, Saida>(
   try {
     return await atender(execucao, chegada);
   } catch (erro) {
-    relatarDefeito(execucao, erro);
+    await relatarDefeito(execucao, erro);
     const resposta = responderFalha(falhaNaFuncao('defeito', { codigo: 'defeito_interno' }));
     return { resposta, log: chegada.log, erroTipo: tipoDoErro(erro) };
   }
@@ -99,21 +99,21 @@ async function atender<Entrada, Saida>(
   const entrada = await lerEntrada(requisicao, definicao.entrada);
   if (!entrada.ok) return { resposta: responderFalha(entrada.erro), log: logDoUsuario };
   const resultado = await definicao.executar(entrada.valor, { usuario, log: logDoUsuario });
-  relatarDefeitoDoResultado(execucao, resultado);
+  await relatarDefeitoDoResultado(execucao, resultado);
   const resposta = resultado.ok ? responderSucesso(resultado.valor) : responderFalha(resultado.erro);
   return { resposta, log: logDoUsuario };
 }
 
-function relatarDefeitoDoResultado<Entrada, Saida>(
+async function relatarDefeitoDoResultado<Entrada, Saida>(
   execucao: Execucao<Entrada, Saida>,
   resultado: Resultado<Saida, FalhaNaFuncao>,
-): void {
+): Promise<void> {
   if (resultado.ok || resultado.erro.tipo !== 'defeito') return;
-  relatarDefeito(execucao, new Error(resultado.erro.erros[0].codigo));
+  await relatarDefeito(execucao, new Error(resultado.erro.erros[0].codigo));
 }
 
-function relatarDefeito<Entrada, Saida>(execucao: Execucao<Entrada, Saida>, erro: unknown): void {
-  void execucao.dependencias.rastrearErro
+async function relatarDefeito<Entrada, Saida>(execucao: Execucao<Entrada, Saida>, erro: unknown): Promise<void> {
+  await execucao.dependencias.rastrearErro
     .capturar(erro, { funcao: execucao.definicao.nome, requisicaoId: execucao.requisicaoId })
     .catch(() => undefined);
 }

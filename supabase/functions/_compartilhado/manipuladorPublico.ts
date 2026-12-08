@@ -59,8 +59,8 @@ export function criarManipuladorPublico<Entrada, Saida>(
       versaoApp: null,
       aparelhoId: null,
     });
-    const resposta = await atender(definicao, requisicao, log).catch((erro: unknown) => {
-      void dependencias.rastrearErro.capturar(erro, { funcao: definicao.nome, requisicaoId }).catch(() => undefined);
+    const resposta = await atender(definicao, requisicao, log).catch(async (erro: unknown) => {
+      await dependencias.rastrearErro.capturar(erro, { funcao: definicao.nome, requisicaoId }).catch(() => undefined);
       return responderFalha(falhaNaFuncao('defeito', { codigo: 'defeito_interno' }));
     });
     const extras = { duracaoMs: Math.round(dependencias.agoraEmMs() - inicio), status: resposta.status };

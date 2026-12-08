@@ -46,4 +46,42 @@ describe('ENG-151 · o beforeSend não deixa sair e-mail, nome nem corpo de requ
     expect(limpo.request).toBeUndefined();
     expect(limpo.message).toBe('falha sem dados pessoais');
   });
+
+  it('não deixa sair código de convite nem token de recuperação de senha', () => {
+    const urlDoConvite =
+      'https://central.maxima.test/convite/ABC123?x=1#access_token=token-de-acesso&refresh_token=token-de-renovacao';
+    const evento: ErrorEvent = {
+      event_id: 'evento-3',
+      type: undefined,
+      request: { url: urlDoConvite, method: 'GET', query_string: 'x=1' },
+      breadcrumbs: [
+        {
+          category: 'navigation',
+          message: 'navegou para o convite',
+          data: {
+            from: urlDoConvite,
+            to: 'https://central.maxima.test/entrar/nova-senha?code=abc#access_token=token-de-acesso',
+          },
+        },
+        { category: 'console', message: 'pessoa@fazenda.test falhou' },
+      ],
+    };
+
+    const limpo = limparEventoDeErro(evento);
+
+    expect(limpo.request).toEqual({ url: 'https://central.maxima.test/convite/[codigo]', method: 'GET' });
+    expect(limpo.breadcrumbs).toEqual([
+      {
+        category: 'navigation',
+        data: {
+          from: 'https://central.maxima.test/convite/[codigo]',
+          to: 'https://central.maxima.test/entrar/nova-senha',
+        },
+      },
+    ]);
+    const texto = JSON.stringify(limpo);
+    for (const segredo of ['ABC123', 'access_token', 'refresh_token', 'pessoa@fazenda.test']) {
+      expect(texto).not.toContain(segredo);
+    }
+  });
 });
