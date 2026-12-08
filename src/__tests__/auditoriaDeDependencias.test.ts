@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advisoriesBloqueantes, excecoesSemUso, excecoesDoTexto } from '../../scripts/auditar-dependencias.mjs';
+import { advisoriesBloqueantes, erroDaAuditoria, excecoesSemUso, excecoesDoTexto } from '../../scripts/auditar-dependencias.mjs';
 
 const EXCECOES = excecoesDoTexto(
   JSON.stringify({
@@ -50,5 +50,21 @@ describe('ENG-208 · auditoria de produção bloqueia alta e crítica fora das e
 
   it('aceita relatório sem advisories', () => {
     expect(advisoriesBloqueantes({ actions: [], advisories: {} }, EXCECOES)).toEqual([]);
+  });
+});
+
+describe('ENG-208 · auditoria falha fechada quando o pnpm audit não responde', () => {
+  it('recusa a saída com erro do registry', () => {
+    expect(erroDaAuditoria({ error: { code: 'ECONNREFUSED' } })).toContain('ECONNREFUSED');
+  });
+
+  it('recusa a saída sem o objeto de advisories', () => {
+    expect(erroDaAuditoria({ actions: [] })).toBeDefined();
+    expect(erroDaAuditoria({ advisories: [] })).toBeDefined();
+    expect(erroDaAuditoria(null)).toBeDefined();
+  });
+
+  it('aceita a saída normal', () => {
+    expect(erroDaAuditoria({ actions: [], advisories: {} })).toBeUndefined();
   });
 });

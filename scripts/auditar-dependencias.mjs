@@ -15,6 +15,22 @@ export function excecoesDoTexto(conteudo) {
   return Array.isArray(lido.excecoes) ? lido.excecoes : [];
 }
 
+export function erroDaAuditoria(relatorio) {
+  if (typeof relatorio !== 'object' || relatorio === null) {
+    return 'a saída do pnpm audit não é um objeto';
+  }
+  if ('error' in relatorio) {
+    const erro = relatorio.error;
+    const codigo = typeof erro === 'object' && erro !== null && 'code' in erro ? String(erro.code) : 'desconhecido';
+    return `o pnpm audit respondeu com erro (${codigo})`;
+  }
+  const advisories = relatorio.advisories;
+  if (typeof advisories !== 'object' || advisories === null || Array.isArray(advisories)) {
+    return 'a saída do pnpm audit não trouxe advisories';
+  }
+  return undefined;
+}
+
 export function advisoriesBloqueantes(relatorio, excecoes) {
   const advisories = Object.values(relatorio?.advisories ?? {});
   const liberados = new Set(excecoes.flatMap((excecao) => excecao.advisories.map((id) => `${excecao.pacote}:${id}`)));
@@ -51,6 +67,12 @@ function lerAuditoria() {
 
 function principal() {
   const relatorio = JSON.parse(lerAuditoria());
+  const erro = erroDaAuditoria(relatorio);
+  if (erro !== undefined) {
+    console.error(`ENG-208: não foi possível auditar as dependências: ${erro}.`);
+    process.exitCode = 1;
+    return;
+  }
   const excecoes = excecoesDoTexto(readFileSync(ARQUIVO_DAS_EXCECOES, 'utf8'));
   const bloqueantes = advisoriesBloqueantes(relatorio, excecoes);
   const semUso = excecoesSemUso(relatorio, excecoes);

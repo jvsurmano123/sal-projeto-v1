@@ -15,6 +15,27 @@ describe('D-1004 · ENG-120 · toda action de terceiro é fixada pelo SHA', () =
     expect(problemasNoTexto('      - uses: dorny/paths-filter@main', 'ci.yml')).toHaveLength(1);
   });
 
+  it('recusa o ramo mesmo com comentário de várias palavras', () => {
+    expect(problemasNoTexto('      - uses: evil/x@main # TODO fixar depois', 'ci.yml')).toHaveLength(1);
+    expect(problemasNoTexto(`      - uses: actions/checkout@${SHA} # TODO fixar depois`, 'ci.yml')).toHaveLength(1);
+  });
+
+  it('lê a tag na frente do comentário de várias palavras', () => {
+    expect(problemasNoTexto(`      - uses: actions/checkout@${SHA} # v4.4.0 fixar depois`, 'ci.yml')).toEqual([]);
+  });
+
+  it('recusa a forma de fluxo sem SHA', () => {
+    expect(problemasNoTexto('      - {uses: evil/x@main}', 'ci.yml')).toHaveLength(1);
+  });
+
+  it('aceita a forma de fluxo fixada pelo SHA com a tag', () => {
+    expect(problemasNoTexto(`      - {uses: actions/checkout@${SHA}} # v4.4.0`, 'ci.yml')).toEqual([]);
+  });
+
+  it('recusa a linha com uses: que não é interpretada', () => {
+    expect(problemasNoTexto('      - uses: evil/x@main, with: { fetch-depth: 0 }', 'ci.yml')).toHaveLength(1);
+  });
+
   it('recusa SHA sem a tag legível, para a revisão saber a versão', () => {
     expect(problemasNoTexto(`      - uses: actions/checkout@${SHA}`, 'ci.yml')).toHaveLength(1);
   });
