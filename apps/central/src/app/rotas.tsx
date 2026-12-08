@@ -164,9 +164,13 @@ export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas)
 const ELEMENTO_DE_ERRO = <ErroDaRota />;
 
 function comTelaDeErro(rotas: ReadonlyArray<RouteObject>): RouteObject[] {
-  return rotas.map((rota) => {
-    const comErro: RouteObject = { ...rota, errorElement: rota.errorElement ?? ELEMENTO_DE_ERRO };
-    if (rota.children === undefined) return comErro;
-    return { ...comErro, children: comTelaDeErro(rota.children) };
+  return rotas.map((rota): RouteObject => {
+    const errorElement = rota.errorElement ?? ELEMENTO_DE_ERRO;
+    if (rota.index === true) return { ...rota, errorElement };
+    return {
+      ...rota,
+      errorElement,
+      ...(rota.children === undefined ? {} : { children: comTelaDeErro(rota.children) }),
+    };
   });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Event } from '@sentry/react';
+import type { ErrorEvent } from '@sentry/react';
 import { criarRastreio } from './criarRastreio.ts';
 import { limparEventoDeErro } from './rastreadorSentry.ts';
 
@@ -16,8 +16,9 @@ describe('ENG-152 · D-1000 · sem DSN o rastreio é nulo e o SDK não é carreg
 
 describe('ENG-151 · o beforeSend não deixa sair e-mail, nome nem corpo de requisição', () => {
   it('mantém só o id do usuário e a url e o método da requisição', () => {
-    const evento: Event = {
+    const evento: ErrorEvent = {
       event_id: 'evento-1',
+      type: undefined,
       user: { id: 'usuario-1', email: 'pessoa@fazenda.test', username: 'Fulano de Tal', ip_address: '10.0.0.1' },
       request: {
         url: 'https://central.maxima.test/fazendas/0190f3a2/lotacao',
@@ -38,7 +39,8 @@ describe('ENG-151 · o beforeSend não deixa sair e-mail, nome nem corpo de requ
   });
 
   it('evento sem usuário e sem requisição continua sem esses campos', () => {
-    const limpo = limparEventoDeErro({ event_id: 'evento-2', message: 'falha sem dados pessoais' });
+    const evento: ErrorEvent = { event_id: 'evento-2', type: undefined, message: 'falha sem dados pessoais' };
+    const limpo = limparEventoDeErro(evento);
 
     expect(limpo.user).toBeUndefined();
     expect(limpo.request).toBeUndefined();

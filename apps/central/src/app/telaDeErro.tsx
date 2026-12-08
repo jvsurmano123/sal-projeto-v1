@@ -2,7 +2,7 @@ import { CircleX } from 'lucide-react';
 
 export type TelaDeErroProps = {
   readonly aoTentarDeNovo: () => void;
-  readonly codigo?: string;
+  readonly codigo?: string | undefined;
 };
 
 export function TelaDeErro({ aoTentarDeNovo, codigo }: TelaDeErroProps) {

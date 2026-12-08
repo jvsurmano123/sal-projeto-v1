@@ -71,7 +71,7 @@ export function Aplicacao({
         if (!ativo) return;
         setCarregada({
           casosDeUso: modulo.comporCasosDeUso(ambiente, window.localStorage),
-          campo: modulo.comporCampoDoApp(ambiente.supabase, window),
+          campo: modulo.comporCampo(ambiente, window),
           rastreio: modulo.comporRastreio(ambiente.rastreio, window.localStorage),
         });
       })
