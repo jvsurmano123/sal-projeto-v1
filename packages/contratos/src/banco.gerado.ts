@@ -5223,6 +5223,7 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
+      registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
@@ -5309,8 +5310,10 @@ export type Database = {
         Args: { p_arquivos_bytes?: number; p_banco_bytes?: number };
         Returns: {
           avisado: boolean;
+          avisar_a: string[];
           capacidade_bytes: number;
           limite: string;
+          no_aviso: boolean;
           percentual: number;
           usado_bytes: number;
         }[];

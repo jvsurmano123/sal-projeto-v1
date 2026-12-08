@@ -322,7 +322,15 @@ CREATE FUNCTION central.verificar_limites_do_plano_gratuito(
   p_banco_bytes bigint DEFAULT NULL,
   p_arquivos_bytes bigint DEFAULT NULL
 )
-RETURNS TABLE (limite text, capacidade_bytes bigint, usado_bytes bigint, percentual numeric, avisado boolean)
+RETURNS TABLE (
+  limite text,
+  capacidade_bytes bigint,
+  usado_bytes bigint,
+  percentual numeric,
+  no_aviso boolean,
+  avisado boolean,
+  avisar_a uuid[]
+)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
@@ -331,7 +339,6 @@ DECLARE
   v_limite central.limite_do_plano_gratuito;
   v_usado bigint;
   v_percentual numeric;
-  v_avisado boolean;
   v_pessoas uuid[];
 BEGIN
   IF (p_banco_bytes IS NOT NULL AND p_banco_bytes < 0) OR (p_arquivos_bytes IS NOT NULL AND p_arquivos_bytes < 0) THEN
@@ -347,39 +354,55 @@ BEGIN
       ELSE coalesce(p_arquivos_bytes, central.tamanho_dos_arquivos())
     END;
     v_percentual := round(v_usado * 100.0 / v_limite.capacidade_bytes, 1);
-    v_avisado := v_limite.avisado_em IS NOT NULL;
-
-    IF NOT v_avisado AND v_percentual >= v_limite.percentual_de_aviso THEN
-      v_pessoas := central.pessoas_da_diretoria_e_do_suporte();
-      IF cardinality(v_pessoas) > 0 THEN
-        PERFORM central.avisar(
-          v_pessoas,
-          NULL,
-          'limite_do_plano',
-          v_limite.id,
-          'warning',
-          'Plano gratuito do Supabase em ' || v_percentual::text || '%',
-          'O limite de ' || CASE v_limite.limite WHEN 'banco' THEN 'banco de dados' ELSE 'arquivos' END
-            || ' chegou a ' || v_percentual::text || '% da capacidade gratuita.');
-        UPDATE central.limite_do_plano_gratuito SET avisado_em = now() WHERE id = v_limite.id;
-        v_avisado := true;
-      END IF;
-    END IF;
+    v_pessoas := CASE
+      WHEN v_limite.avisado_em IS NULL AND v_percentual >= v_limite.percentual_de_aviso
+        THEN central.pessoas_da_diretoria_e_do_suporte()
+      ELSE '{}'::uuid[]
+    END;
 
     UPDATE central.limite_do_plano_gratuito
     SET medido_bytes = v_usado, medido_em = now()
     WHERE id = v_limite.id;
 
-    RETURN QUERY SELECT v_limite.limite, v_limite.capacidade_bytes, v_usado, v_percentual, v_avisado;
+    RETURN QUERY SELECT
+      v_limite.limite,
+      v_limite.capacidade_bytes,
+      v_usado,
+      v_percentual,
+      (v_percentual >= v_limite.percentual_de_aviso),
+      (v_limite.avisado_em IS NOT NULL),
+      v_pessoas;
   END LOOP;
 END
 $$;
 REVOKE ALL ON FUNCTION central.verificar_limites_do_plano_gratuito(bigint, bigint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.verificar_limites_do_plano_gratuito(bigint, bigint) TO service_role;
 
-ALTER TABLE central.aviso_do_usuario DROP CONSTRAINT aviso_do_usuario_origem_ck;
-ALTER TABLE central.aviso_do_usuario ADD CONSTRAINT aviso_do_usuario_origem_ck
-  CHECK (origem IN ('alerta', 'pedido_de_aprovacao', 'decisao_do_pedido', 'entrega', 'limite_do_plano'));
+CREATE FUNCTION central.registrar_aviso_do_limite(p_limite text)
+RETURNS timestamptz
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_avisado_em timestamptz;
+BEGIN
+  UPDATE central.limite_do_plano_gratuito
+  SET avisado_em = coalesce(avisado_em, now())
+  WHERE limite = p_limite
+  RETURNING avisado_em INTO v_avisado_em;
+
+  IF v_avisado_em IS NULL THEN
+    RAISE EXCEPTION 'central.registrar_aviso_do_limite: limite desconhecido (%)', p_limite
+      USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+
+  RETURN v_avisado_em;
+END
+$$;
+REVOKE ALL ON FUNCTION central.registrar_aviso_do_limite(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.registrar_aviso_do_limite(text) TO service_role;
+
 
 INSERT INTO central.servico_externo (servico, ligado, tipo_de_limite, limite, somente_no_cliente) VALUES
   ('email', true, 'quantidade_por_dia', 200, false),

@@ -148,20 +148,26 @@ SELECT pg_temp.confere('D-740 · sem segundo fator a diretoria não lê os servi
   (SELECT count(*)::text FROM central.servico_externo));
 RESET ROLE;
 
-SELECT pg_temp.confere('D-1000 · abaixo de 70% não avisa ninguém', '0|0',
+SELECT pg_temp.confere('D-1000 · abaixo de 70% o medidor não aponta ninguém para avisar', '0',
   (SELECT count(*)::text FROM central.verificar_limites_do_plano_gratuito(300000000, 0)
-   WHERE avisado) || '|' || (SELECT count(*)::text FROM central.aviso_do_usuario WHERE origem = 'limite_do_plano'));
-SELECT pg_temp.confere('D-1000 · aos 70% do banco o aviso vai para a diretoria', 'banco|114.4|true',
-  (SELECT v.limite || '|' || v.percentual::text || '|' || v.avisado::text
+   WHERE cardinality(avisar_a) > 0));
+SELECT pg_temp.confere('D-1000 · aos 70% do banco a decisão aponta a diretoria', 'banco|114.4|true|true|1',
+  (SELECT v.limite || '|' || v.percentual::text || '|' || v.no_aviso::text || '|' || (NOT v.avisado)::text
+          || '|' || cardinality(v.avisar_a)::text
    FROM central.verificar_limites_do_plano_gratuito(600000000, 0) v WHERE v.limite = 'banco'));
-SELECT pg_temp.confere('D-1000 · o aviso é criado uma vez só para a mesma pessoa e limite', '1',
-  (SELECT count(*)::text FROM central.aviso_do_usuario
-   WHERE origem = 'limite_do_plano' AND usuario_id = :'dire'));
-SELECT pg_temp.confere('D-1000 · rodar de novo não duplica o aviso', '1|2',
-  (SELECT count(*)::text FROM central.aviso_do_usuario WHERE origem = 'limite_do_plano') || '|' ||
-  (SELECT count(*)::text FROM central.verificar_limites_do_plano_gratuito(700000000, 0)));
-SELECT pg_temp.confere('D-1000 · o limite avisado fica marcado', 'true',
-  (SELECT (avisado_em IS NOT NULL)::text FROM central.limite_do_plano_gratuito WHERE limite = 'banco'));
+SELECT pg_temp.confere('D-1000 · quem o gancho aponta é a diretoria', :'dire',
+  (SELECT v.avisar_a[1]::text FROM central.verificar_limites_do_plano_gratuito(600000000, 0) v
+   WHERE v.limite = 'banco'));
+CREATE TEMP TABLE aviso_do_banco AS SELECT central.registrar_aviso_do_limite('banco') AS em;
+SELECT pg_temp.confere('D-1000 · registrar o aviso devolve a data em que ele aconteceu', 'true',
+  (SELECT (em IS NOT NULL)::text FROM aviso_do_banco));
+SELECT pg_temp.confere('D-1000 · registrado, o medidor não aponta mais ninguém para avisar', '0|true',
+  (SELECT cardinality(v.avisar_a)::text || '|' || v.avisado::text
+   FROM central.verificar_limites_do_plano_gratuito(700000000, 0) v WHERE v.limite = 'banco'));
+SELECT pg_temp.confere('D-1000 · registrar de novo não muda a data do aviso', 'true',
+  (SELECT (central.registrar_aviso_do_limite('banco') = (SELECT em FROM aviso_do_banco))::text));
+SELECT pg_temp.confere('D-1000 · limite fora da lista é erro de chamada', '22023',
+  pg_temp.tenta($$SELECT central.registrar_aviso_do_limite('trafego')$$));
 SELECT pg_temp.confere('D-1000 · o limite de arquivos continua sem aviso', 'false',
   (SELECT (avisado_em IS NOT NULL)::text FROM central.limite_do_plano_gratuito WHERE limite = 'arquivos'));
 

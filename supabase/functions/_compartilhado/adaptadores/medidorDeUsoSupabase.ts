@@ -27,8 +27,8 @@ function montarEstado(linhas: ReadonlyArray<LinhaDoEstado>): EstadoDosServicos {
   return estado;
 }
 
-function linhasRecebidas<T>(dados: ReadonlyArray<T> | null): ReadonlyArray<T> {
-  return dados ?? [];
+function linhasRecebidas<T>(recebidas: ReadonlyArray<T> | null): ReadonlyArray<T> {
+  return recebidas ?? [];
 }
 
 function reservaDaLinha(linha: LinhaDaReserva): ReservaDeConsumo {
