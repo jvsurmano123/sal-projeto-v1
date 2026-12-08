@@ -172,11 +172,13 @@ Deno.test('ENG-103 · ENG-156 · contrato do manipulador das Edge Functions', as
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'defeito_interno' }] });
     assert.equal(texto.includes('cpf'), false);
     assert.equal(errosRastreados.length, 1);
-    assert.deepEqual(errosRastreados[0]?.contexto, {
+    const [primeiroErro] = errosRastreados;
+    assert.ok(primeiroErro !== undefined);
+    assert.deepEqual(primeiroErro.contexto, {
       funcao: 'lancar-de-teste',
       requisicaoId: ID_DA_REQUISICAO_DE_TESTE,
     });
-    assert.ok(errosRastreados[0]?.erro instanceof TypeError);
+    assert.ok(primeiroErro.erro instanceof TypeError);
   });
 
   await t.step('método diferente de POST: 405', async () => {
