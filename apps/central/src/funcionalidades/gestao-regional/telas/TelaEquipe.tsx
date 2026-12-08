@@ -4,7 +4,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Filtros, GradeDeNumeros, Numero, useLeitura, type TomDoNumero } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { GavetaDoConsultor } from '../componentes/GavetaDoConsultor.tsx';
 import {
   colunasDaEquipe,
@@ -91,7 +91,7 @@ function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
 function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
   const [filtro, setFiltro] = useState<FiltroDaEquipe>('todos');
   const [aberto, setAberto] = useState<ConsultorDaEquipe | null>(null);
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('Exportar a equipe ainda não está disponível. Nada é simulado.');
   const linhas = filtrarEquipe(equipe.consultores, filtro);
   return (
     <>
@@ -111,7 +111,7 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
             <Botao
               variante="secundario"
               onClick={() => {
-                aviso.registrar('Exportação da equipe pedida');
+                indisponivel.tentar();
               }}
             >
               Exportar
@@ -119,7 +119,7 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
           ) : undefined
         }
       />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <p className="text-[13px] leading-5 text-muted-foreground">
         Clicar no nome abre a gaveta do consultor. Horas = visitas + escritório estimado. O gestor só vê, comenta e
         aprova: não edita planos dos clientes (D-338). Gestor vê só a região dele (D-050, D-867).

@@ -1,6 +1,9 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { DESPESAS } from '../../../plataforma/memoria/exemplos/consultorDeRotina.ts';
+import { consultorDeExemplo } from '../../../app/composicaoDeExemplo';
 
 configure({ asyncUtilTimeout: 5_000 });
 
@@ -151,6 +154,32 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     await abrir('/notificacoes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Notificações' })).toBeTruthy();
     expect(screen.queryByText(/push e WhatsApp/)).toBeNull();
+  });
+
+  it('D-963 · relatório e envio do mês mostram Indisponível', async () => {
+    const despesas = {
+      ...DESPESAS,
+      lancamentos: DESPESAS.lancamentos.map((lancamento) => ({ ...lancamento, fotos: 1 })),
+    };
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: {
+        ...consultorDeExemplo,
+        leitores: {
+          ...consultorDeExemplo.leitores,
+          lerDespesas: () => Promise.resolve(sucesso(despesas)),
+        },
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Relatório de reembolso (PDF)' }));
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar para aprovação' }));
+    expect(
+      await screen.findByText('Enviar o mês para aprovação ainda não está disponível. Nada é simulado.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(NADA_GRAVADO)).toBeNull();
   });
 
   it('D-963 · a implantação não promete funcionar offline nem importar sem sinal', async () => {

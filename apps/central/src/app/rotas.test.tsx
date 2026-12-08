@@ -57,4 +57,25 @@ describe('D-732 · ENG-017 · rotas da Central atrás da flag de cada bloco', ()
     expect(await screen.findByText('Indisponível')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Página não encontrada' })).toBeNull();
   });
+
+  it('com as três flags ligadas, o atalho do campo chega ao portão do campo sem laço', async () => {
+    const { roteador } = abrirCentral({
+      estadoInicial: { tipo: 'ativa', sessao: { usuarioId: CONSULTOR_DE_TESTE.usuarioId } },
+      papeis: {},
+      fazendasDaPessoa: [
+        {
+          fazendaId: FAZENDA_EXEMPLO.fazendaId,
+          nome: FAZENDA_EXEMPLO.nome,
+          clienteNome: FAZENDA_EXEMPLO.clienteNome,
+          papel: 'capataz',
+        },
+      ],
+      flags: TRES_FLAGS,
+      caminho: `/fazenda/${FAZENDA_EXEMPLO.fazendaId}/campo`,
+    });
+
+    expect(await screen.findByText('O aparelho ainda não tem os dados da fazenda')).toBeTruthy();
+    expect(roteador.state.location.pathname.startsWith('/campo')).toBe(true);
+    expect(screen.queryByRole('heading', { name: 'Página não encontrada' })).toBeNull();
+  });
 });

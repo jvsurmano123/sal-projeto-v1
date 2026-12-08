@@ -2,7 +2,7 @@ import type { CategoriaDaDespesa } from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { AvisoDoEnvio, useEnvio, useIndisponivel } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { ResumoDasDespesas, semComprovante, TabelaDasDespesas } from '../componentes/DespesasDoMes.tsx';
 import { GavetaDeDespesa, type DespesaDoFormulario } from '../componentes/GavetaDeDespesa.tsx';
@@ -74,24 +74,19 @@ function useLancarDespesa(despesas: DespesasDoMes, atualizar: () => void) {
       },
     });
   };
-  return { lancamentos: [...locais, ...despesas.lancamentos], aviso, setAviso, lancar, situacao: envio.situacao };
+  return { lancamentos: [...locais, ...despesas.lancamentos], aviso, lancar, situacao: envio.situacao };
 }
 
 function CorpoDasDespesas(props: { readonly despesas: DespesasDoMes; readonly atualizar: () => void }) {
   const { despesas } = props;
-  const { lancamentos, aviso, setAviso, lancar, situacao } = useLancarDespesa(despesas, props.atualizar);
+  const { lancamentos, aviso, lancar, situacao } = useLancarDespesa(despesas, props.atualizar);
+  const relatorio = useIndisponivel('O relatório de reembolso em PDF ainda não está disponível. Nada é simulado.');
+  const envioDoMes = useIndisponivel('Enviar o mês para aprovação ainda não está disponível. Nada é simulado.');
   const [gaveta, setGaveta] = useState<'fechada' | 'aberta'>('fechada');
   const faltam = semComprovante(lancamentos);
   return (
     <>
-      {despesas.envio === null ? null : (
-        <FaixaDoPrazo
-          envio={despesas.envio}
-          aoGerarRelatorio={() => {
-            setAviso('O relatório de reembolso em PDF não foi gerado.');
-          }}
-        />
-      )}
+      {despesas.envio === null ? null : <FaixaDoPrazo envio={despesas.envio} aoGerarRelatorio={relatorio.tentar} />}
       <div className="flex flex-wrap gap-3">
         <Botao
           variante="secundario"
@@ -101,16 +96,13 @@ function CorpoDasDespesas(props: { readonly despesas: DespesasDoMes; readonly at
         >
           Lançar despesa
         </Botao>
-        <Botao
-          disabled={faltam > 0}
-          onClick={() => {
-            setAviso('O mês não foi enviado para aprovação.');
-          }}
-        >
+        <Botao disabled={faltam > 0} onClick={envioDoMes.tentar}>
           {faltam > 0 ? `Anexe ${String(faltam)} foto(s) para enviar` : 'Enviar para aprovação'}
         </Botao>
       </div>
       <AvisoDeExemplo mensagem={aviso} />
+      {relatorio.aviso}
+      {envioDoMes.aviso}
       <AvisoDoEnvio situacao={situacao} />
       <ResumoDasDespesas lancamentos={lancamentos} valorPorKm={despesas.valorPorKm} />
       <TabelaDasDespesas lancamentos={lancamentos} mes={despesas.mes} />

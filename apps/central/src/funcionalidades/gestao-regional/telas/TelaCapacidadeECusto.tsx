@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, useLeitura } from '../../comum';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { BarraDeCarga, percentualSeHouverBase, textoDoPercentual } from '../componentes/BarraDeCarga.tsx';
 import { colunasDoCusto, SeloSoDiretoria, totalDoCusto, type VisaoDoCusto } from '../componentes/TabelaDeCusto.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
@@ -70,7 +70,7 @@ function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; 
 export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerCapacidadeEMargem);
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('A planilha de custo ainda não está disponível. Nada é simulado.');
   const titulo = visao === 'margem' ? 'Margem por cliente' : 'Capacidade e custo por cliente';
   const area = visao === 'margem' ? 'Diretoria' : 'Gestão';
   const pronta = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor : null;
@@ -83,7 +83,7 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
         acao={
           <Botao
             onClick={() => {
-              aviso.registrar('Planilha de custo pedida');
+              indisponivel.tentar();
             }}
           >
             <Download aria-hidden="true" className="size-4" />
@@ -91,7 +91,7 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
           </Botao>
         }
       />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo os custos…">
         {(exemplo) => <ConteudoDoCusto exemplo={exemplo} visao={visao} />}
       </ConteudoDaLeitura>
