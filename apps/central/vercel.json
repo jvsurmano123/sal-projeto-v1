@@ -3,13 +3,8 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages ../../pnpm-lock.yaml ../../pnpm-workspace.yaml",
   "git": {
-    "deploymentEnabled": {
-      "*": false,
-      "**": false,
-      "main": true
-    }
+    "deploymentEnabled": false
   },
   "headers": [
     {

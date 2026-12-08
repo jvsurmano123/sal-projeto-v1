@@ -21,7 +21,12 @@ import {
 import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ligarCasosDeUso, type CasosDeUso } from './composicao';
-import { paginaDoClienteDeExemplo, ligarPadroesEmMemoria, exemplosDaCentral } from './composicaoDeExemplo';
+import {
+  consultorDeExemplo,
+  exemplosDaCentral,
+  ligarPadroesEmMemoria,
+  paginaDoClienteDeExemplo,
+} from './composicaoDeExemplo';
 import { ProvedorDeCasosDeUso, useCasosDeUso } from './ProvedorDeCasosDeUso';
 
 function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
@@ -61,6 +66,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       }),
       acesso: criarAcessoEmMemoria().adaptadores,
       exemplos: exemplosDaCentral,
+      consultor: consultorDeExemplo,
     });
 
     render(

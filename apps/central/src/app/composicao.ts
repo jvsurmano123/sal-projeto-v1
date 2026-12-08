@@ -28,11 +28,7 @@ import {
 } from '@central/aplicacao';
 import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
-import {
-  comandosDoConsultorIndisponiveis,
-  exemplosIndisponiveis,
-  paginaDoClienteIndisponivel,
-} from '../plataforma/indisponivel/index.ts';
+import { exemplosIndisponiveis, paginaDoClienteIndisponivel } from '../plataforma/indisponivel/index.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
@@ -108,7 +104,7 @@ export type AdaptadoresDaCentral = {
   readonly acesso: AdaptadoresDoAcesso;
   readonly padroesDocumentais: PadroesDocumentaisNaCentral;
   readonly regiao?: LeitoresDaRegiao;
-  readonly consultor?: ConsultorReal;
+  readonly consultor: ConsultorReal;
   readonly fazendaDoDono?: LeitoresDaFazendaDoDono;
   readonly exemplos: ExemplosDaCentral;
 };
@@ -139,10 +135,10 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     exemplos: {
       ...adaptadores.exemplos,
       gestao: { ...adaptadores.exemplos.gestao, ...adaptadores.regiao },
-      consultor: { ...adaptadores.exemplos.consultor, ...adaptadores.consultor?.leitores },
+      consultor: { ...adaptadores.exemplos.consultor, ...adaptadores.consultor.leitores },
       fazenda: { ...adaptadores.exemplos.fazenda, ...adaptadores.fazendaDoDono },
     },
-    consultor: adaptadores.consultor?.comandos ?? comandosDoConsultorIndisponiveis,
+    consultor: adaptadores.consultor.comandos,
     ...ligarCasosDeUsoDosPadroes(adaptadores),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),

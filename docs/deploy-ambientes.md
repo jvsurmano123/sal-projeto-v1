@@ -45,96 +45,176 @@ A Central tem o seu modelo, `apps/central/.env.example` (copie para `apps/centra
 `VITE_FLAG_BLOCO_CAMPO` e `VITE_FLAG_NUCLEO`, opcionais. As regras são as mesmas do app atual e ficam em
 `@central/contratos` (#211): sem uma variável obrigatória, com URL fora de `https://<projeto>.supabase.co`
 (ou local) ou com chave de serviço, o `dev`, o `build` e o `preview` param na partida dizendo o nome da
-variável, nunca o valor. No projeto da Vercel da Central, as três obrigatórias entram em Production,
-Preview e Development (`VITE_ENDERECO_DO_APP_ATUAL` é o link do app atual em produção). As Edge Functions
-validam `SUPABASE_URL` e `SUPABASE_ANON_KEY`, injetadas pelo Supabase, antes de atender
+variável, nunca o valor. No projeto da Vercel da Central, as três obrigatórias entram em **Production** e só nela:
+o site sobe pelo pipeline, com `vercel pull --environment=production` (o Preview fica desligado em cada variável). As
+Edge Functions validam `SUPABASE_URL` e `SUPABASE_ANON_KEY`, injetadas pelo Supabase, antes de atender
 (`supabase/functions/README.md`).
 
-## Central Máxima em produção (issue 356)
+## Central Máxima em produção
 
-A Central entra em produção num **endereço próprio**, num projeto da Vercel separado do app atual. O app
-atual continua com o mesmo projeto (**rotasmaxima**), o mesmo `vercel.json` da raiz, o mesmo build e as mesmas
-rotas. As migrations do núcleo (schemas `central`, `seguranca` e `migracao`) chegam ao banco de produção **só
-pelo pipeline** (D-731, ENG-070), com a aprovação do dono a cada execução.
+A Central publica num **projeto de produção próprio** (D-1002), num endereço da Vercel separado do app atual. Cada
+merge na `main` publica sozinho, primeiro na homologação e depois na produção, sempre com o mesmo SHA (D-998).
 
-Tudo o que está nesta seção fica pronto no repositório. **Quem cria os segredos, aprova e executa é o dono.**
-Nenhum agente acessa o banco de produção, cria segredo ou mexe na Vercel.
-
-### O que já está no repositório
-
-| Peça | Onde | O que faz |
+| Ambiente | Projeto Supabase | Projeto da Vercel |
 | --- | --- | --- |
-| Aplicador das migrations do núcleo | `scripts/aplicar-migrations-nucleo.mjs` | Lê `supabase_migrations.schema_migrations` e aplica, em ordem, só as migrations `AAAAMMDDHHMMSS_central_*.sql` e `AAAAMMDDHHMMSS_migracao_*.sql` que faltam. Cada uma roda numa transação junto com o registro da versão no histórico: ou entra inteira e registrada, ou não entra. Recusa migration com versão anterior à última do núcleo já aplicada (só para frente). Em produção, só roda dentro do GitHub Actions, na `main`, com o endereço da execução do workflow |
-| Workflow das migrations | `.github/workflows/migrations-nucleo-producao.yml` | Manual (`workflow_dispatch`), só na `main`, no runner `ubuntu-24.04`, no environment protegido `producao`. Modo `plano` lista as pendentes sem gravar (transação somente leitura); modo `aplicar` grava. O resultado vai para o resumo da execução |
-| Projeto da Vercel da Central | `apps/central/vercel.json` | Build do `apps/central` (`vite build`, saída `dist`), deploy só da `main`, rotas do PWA, cache e cabeçalhos de segurança (CSP só com o próprio endereço, o Supabase e as fontes do Google). O build é pulado quando o commit não mexe no `apps/central`, nos `packages` nem no lockfile |
-| Validação na partida | `apps/central/src/app/ambiente.ts` (issue 211) | Sem variável obrigatória, com URL fora do Supabase ou com chave de serviço, o build da Vercel para e o deploy anterior continua no ar |
-| Teste de fumaça | `apps/central/fumaca/` e `.github/workflows/fumaca-central.yml` | Contra a URL informada: entra com e-mail, senha e o código do app autenticador (2FA), vê a carteira e abre uma fazenda na aba Pastos. Só lê; não grava nada |
+| Homologação (D-997) | `znbkwjirbxcnujlgzkfa` (`central-maxima-teste`, `sa-east-1`) | `central-maxima-homologacao` (`prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo`) |
+| Produção (D-1005, D-1006) | `ayilvxvjutisbaukhmyw` (`central-maxima-producao`, `us-west-2`) | `central-maxima` (`prj_4VjkuG2AoGiqcdcTy0jx6o1Vu8g4`) |
 
-Por que um aplicador próprio e não `supabase db push`: o histórico de migrations de produção foi copiado de
-outro projeto e diverge do repositório (`supabase/migrations/README.md`). O `db push` tentaria aplicar as
-migrations antigas do app atual (`0000`…`0048`). O aplicador olha só as do núcleo e registra cada uma no mesmo
-histórico que a CLI usa.
+O projeto do app antigo (`vyqhrmmhimrrmdufnzdn`) e o `omnbwnwskhckqgekqidx` **nunca** são destino de migration,
+de Vault nem de função: o aplicador e os scripts do pipeline recusam os dois pelo ref.
 
-### O que o dono cria (uma vez)
+### O workflow de publicação
 
-**No GitHub** (Settings > Environments > New environment):
+[`.github/workflows/publicar.yml`](../.github/workflows/publicar.yml) substitui o `migrations-nucleo-producao.yml` e o
+`fumaca-central.yml`. Ele dispara quando o **CI termina verde** numa execução de push da `main`, no environment do
+ambiente, e roda em fila (`concurrency: publicar`, `cancel-in-progress: false`).
 
-1. Environment `producao`, com **Required reviewers** = o dono e **Deployment branches** = só `main`.
-2. Segredos do environment `producao` (os nomes são estes; os valores, só o dono vê):
+Em cada ambiente, nesta ordem, e para no primeiro passo que falhar:
 
-| Segredo | Valor |
+1. **Classificar** as migrations pendentes contra a lista de permitidos (abaixo). Se alguma desvia, a execução para
+   no job `*-aprovar-destrutivas`, que usa o environment `producao-destrutiva` e espera o dono aprovar.
+2. **Aplicar** as migrations (`scripts/aplicar-migrations-nucleo.mjs --aplicar`). O aplicador confere a lista de novo
+   antes de gravar: sem a aprovação do passo 1, ele recusa.
+3. **Vault do `pg_net`** (`scripts/gravar-vault-do-pg-net.mjs`).
+4. **Expor o schema `central`** na API (`scripts/expor-schema-central.mjs`).
+5. **Publicar todas as Edge Functions** com a CLI fixada em `2.122.1`.
+6. **Build do site no Actions** e `vercel deploy --prebuilt --prod`, com `--meta sha_da_execucao=<sha>`.
+7. **Fumaça** (`FUMACA_*`), que na homologação bloqueia a produção.
+8. **Sonda das funções**: cada função tem de responder 204 ou 401, nunca 404.
+
+Antes de tudo, o pipeline confere se o SHA da execução ainda é a **ponta da `main`** (`git ls-remote`). Se não for
+— um "Re-run" de uma execução antiga, por exemplo —, ele emite `::warning::` e termina verde sem publicar nada, para
+não devolver funções e site a código velho.
+
+A homologação é um job, e a produção só começa quando ela inteira termina. O resumo da execução tem só nomes de
+passo, códigos e totais: nenhum nome de fazenda, pessoa ou valor.
+
+A CLI do Supabase é a `2.122.1`, a mesma de `scripts/banco.sh` e do `supabase/functions/README.md`, e a da Vercel é
+fixada por versão exata no próprio workflow (`vercel@68.9.0`). Toda action de terceiro é fixada pelo SHA (D-1004).
+
+### Environments e nomes cadastrados
+
+Os três environments existem, restritos à `main`. `producao` **não** tem revisor (D-998); `producao-destrutiva` tem o
+dono como revisor e **nenhum segredo** — é só a trava.
+
+| Nome | Tipo | `homologacao` | `producao` |
+| --- | --- | --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | secret | token do projeto de homologação | token do projeto de produção |
+| `SUPABASE_PROJECT_REF` | variável | `znbkwjirbxcnujlgzkfa` | `ayilvxvjutisbaukhmyw` |
+| `BANCO_URL` | secret (Session pooler) | conexão do projeto de homologação | conexão do projeto de produção |
+| `SUPABASE_SECRET_KEY` | secret | chave secreta da homologação | chave secreta da produção |
+| `VERCEL_TOKEN` | secret | token do time | token do time |
+| `VERCEL_ORG_ID` | variável | `team_ndhFCg3fEeT54N5OMicQA9rw` | `team_ndhFCg3fEeT54N5OMicQA9rw` |
+| `VERCEL_PROJECT_ID` | variável | `prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo` | `prj_4VjkuG2AoGiqcdcTy0jx6o1Vu8g4` |
+| `FUMACA_EMAIL`, `FUMACA_SENHA`, `FUMACA_SEGREDO_TOTP` | secret | conta de teste do A3 | conta de teste própria |
+| `FUMACA_FAZENDA` | variável (opcional) | fazenda que a fumaça abre | fazenda que a fumaça abre |
+
+O segredo antigo `PRODUCAO_BANCO_URL` foi apagado; o aplicador lê `BANCO_URL`. Os `FUMACA_*` da homologação ainda não
+existem: **sem eles, o passo de fumaça é pulado com um aviso** (`::warning::`) e a publicação segue, nos dois
+ambientes. Assim que o A3 criar a conta de teste, basta cadastrar os três segredos.
+
+Nenhuma Edge Function lê segredo próprio hoje: `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são
+injetadas pelo runtime do Supabase. Quando uma função passar a usar um segredo, ele entra no environment e no passo
+de publicação das funções — não há passo vazio esperando por isso.
+
+### Lista de comandos permitidos nas migrations
+
+O classificador (`scripts/classificar-comandos.mjs`) lê cada comando da migration. Só passa o que **acrescenta** e não
+altera nem remove o que já existe:
+
+- `CREATE` de tabela, índice, view (inclusive `OR REPLACE`), função (inclusive `OR REPLACE`), política, gatilho,
+  schema e tipo;
+- `ALTER TABLE ... ADD COLUMN` anulável ou com padrão, `ADD CONSTRAINT`, `ENABLE`/`FORCE ROW LEVEL SECURITY`,
+  `ALTER COLUMN ... SET DEFAULT`;
+- `GRANT`, `REVOKE`, `INSERT` de semente, `SELECT` (inclusive `cron.schedule`, `set_config`), `COMMENT ON` e
+  `NOTIFY`;
+- **troca no mesmo arquivo**: `DROP POLICY`/`DROP TRIGGER` (ou `cron.unschedule`) seguido de `CREATE POLICY`/
+  `CREATE TRIGGER` (ou `cron.schedule`) com o **mesmo nome e na mesma tabela**.
+
+Desviam: `DROP` sem a recriação correspondente, `UPDATE`, `DELETE`, `TRUNCATE`, `ALTER COLUMN TYPE`, bloco `DO`,
+`RENAME`, `SET NOT NULL`, `DROP COLUMN`, `DROP CONSTRAINT`, `DISABLE ROW LEVEL SECURITY` e qualquer comando que o
+classificador não reconheça (falha fechada). A regra é a mesma nos dois ambientes.
+
+**O que a classificação não pega.** A lista é conferida por **sintaxe**, comando a comando: ela pega engano, não
+má-fé. Uma função criada na própria migration e chamada dentro de um comando permitido — `INSERT ... SELECT f()`,
+`DEFAULT f()`, `CHECK (f())` — não é detectada, porque o comando de fora está na lista e o corpo da função não roda
+no momento da migration. A barreira contra efeito colateral escondido dentro de função continua sendo a revisão do
+PR (D-1004) e o manual (ENG-078, `SECURITY DEFINER` com linha em `supabase/SEGURANCA.md`).
+
+**Primeira publicação.** As 77 migrations que já estão na `main` incluem `UPDATE` de semente, blocos `DO`, `DROP
+CONSTRAINT` e `ALTER COLUMN TYPE`. Por isso o primeiro `Publicar` para uma vez em `producao-destrutiva` para o dono
+aprovar, em cada ambiente. Dali em diante, só uma migration nova fora da lista volta a pedir aprovação; o
+classificador lista no log e no resumo qual arquivo e qual comando desviou.
+
+### Vault do `pg_net`
+
+Depois de aplicar as migrations, o pipeline grava no Vault do projeto, de forma idempotente (`vault.create_secret`
+para o que falta e `vault.update_secret` para o que existe, pelo nome):
+
+| Nome no Vault | Valor |
 | --- | --- |
-| `PRODUCAO_BANCO_URL` | Conexão do **Session pooler** do projeto de produção (painel do Supabase > Connect): `postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`. Os runners do GitHub não têm IPv6; por isso o Session pooler |
-| `FUMACA_EMAIL` | E-mail de uma conta da equipe Máxima usada só para o teste de fumaça, com ao menos uma fazenda na carteira |
-| `FUMACA_SENHA` | Senha dessa conta |
-| `FUMACA_SEGREDO_TOTP` | A chave do app autenticador dessa conta (o texto de "Não consegue ler? Digite esta chave no app", em base32), guardada no momento de ligar o 2FA |
+| `central_url` | `https://<ref>.supabase.co` |
+| `central_chave_secreta` | o `SUPABASE_SECRET_KEY` do environment |
 
-3. Variável opcional do environment: `FUMACA_FAZENDA`, o nome da fazenda que a fumaça abre (sem ela, abre a
-   primeira da carteira).
+O valor vai por `COPY ... FROM STDIN`, não na instrução SQL, e o script nunca imprime nem devolve o segredo: um erro
+do banco não tem como ecoar o valor no log. Nada disso entra em migration — a migration do D1 só lê o Vault.
 
-**No Supabase de produção** (painel, depois das migrations aplicadas):
+### Expor o schema `central` na API
 
-1. Settings > API > **Exposed schemas**: acrescentar `central` (o `migracao` e o `seguranca` **não** entram).
-2. Authentication > Multi-Factor: **TOTP** ligado (cadastro e verificação), como no `supabase/config.toml`.
+O projeto de produção nasce sem o `central` nos schemas expostos. Depois da primeira aplicação das migrations, o
+pipeline chama `PATCH /v1/projects/<ref>/postgrest` na Management API com a lista atual mais o `central`, preservando
+o que já estava lá (`public`, `graphql_public`). É idempotente: se o `central` já está na lista, não há `PATCH`. Os
+schemas `seguranca` e `migracao` **não** são expostos. A resposta da API carrega o `jwt_secret` do projeto: o script
+lê só o `db_schema` e nunca imprime o corpo.
 
-**Na Vercel** (novo projeto, sem tocar no **rotasmaxima**):
+### Site sem deploy pelo Git
 
-1. Add New > Project > o mesmo repositório, nome sugerido `central-maxima`, **Root Directory** `apps/central`
-   (o framework, o build e a saída vêm do `apps/central/vercel.json`).
-2. Settings > Environment Variables, em **Production**: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (as
-   mesmas do app atual: a chave é a **anon/publishable**, nunca a `service_role`), `VITE_ENDERECO_DO_APP_ATUAL`
-   (o link do app atual em produção) e `VITE_FLAG_NUCLEO=ligada` (liga a casca com a carteira).
-3. Settings > Domains: o domínio próprio da Central (ex.: `central.<domínio da Máxima>`).
+O deploy pelo Git está desligado no `apps/central/vercel.json` (`git.deploymentEnabled: false`) e o `ignoreCommand`
+saiu. O site só sobe pelo passo 6 do workflow, sempre com o SHA da execução. Assim, um merge que só mexe em docs não
+pula uma mudança de app que ainda não subiu, e a Vercel não publica nada por conta própria.
 
-### Ordem da publicação
+O primeiro deploy de um projeto novo ainda precisa de um `vercel deploy` manual, feito pelo dono, para criar o
+projeto e o domínio; depois disso, só o workflow publica.
 
-1. Unir o PR com as migrations na `main` (CI verde: o job `banco` aplica tudo numa réplica limpa).
-2. Actions > **Migrations do núcleo em produção** > Run workflow > modo `plano`. Aprovar a execução (o GitHub
-   pede a aprovação do environment `producao`). Conferir no resumo a lista de pendentes.
-3. Run workflow de novo com modo `aplicar` e aprovar. O resumo lista cada migration aplicada. Rodar `plano` de
-   novo deve mostrar `0 migration(s) pendente(s)`.
-4. Expor o schema `central` na API (acima).
-5. Criar o projeto da Vercel e o domínio (acima). O primeiro deploy sai da `main`.
-6. Actions > **Fumaça da Central** > Run workflow com a URL da Central (`https://…`, sem caminho) e aprovar.
-   Verde = entrou com 2FA, viu a carteira e abriu uma fazenda.
+### Antes do aceite: o site de produção fica pausado
 
-Para rodar a fumaça de outra máquina: `FUMACA_URL=… FUMACA_EMAIL=… FUMACA_SENHA=… FUMACA_SEGREDO_TOTP=…
-pnpm --filter @central/app test:fumaca` (o Chromium do Playwright precisa estar instalado). A configuração
-recusa URL sem `https` (salvo `localhost`) e diz qual variável falta, nunca o valor.
+O projeto `central-maxima` está **pausado** até o aceite (F2). Antes de publicar o site, o pipeline consulta o
+projeto na API da Vercel (`GET /v9/projects/<id>`): se ele estiver pausado, `pull`, `build`, `deploy` e a fumaça são
+pulados, o resumo mostra `::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado`, a
+sonda continua rodando e a execução termina verde — banco e funções seguem publicados a cada merge. Se a consulta
+falhar (token, 401, 5xx), o passo falha: pausa não vira desculpa para nunca publicar. Ao despausar (Vercel >
+Settings > General > Unpause Project), o merge seguinte publica o site sem mais nada a mudar.
+
+### Fila de execuções
+
+O grupo de `concurrency` é único e não cancela a execução em curso. O GitHub mantém **uma** execução pendente por
+grupo: com mais de dois merges em sequência, a do meio pode ser descartada. Isso não perde conteúdo, porque cada
+execução aplica **todas** as migrations pendentes e publica o site do seu próprio SHA — a execução seguinte
+reconcilia o que ficou para trás. Se o descarte incomodar, o próximo passo é um workflow que processe uma fila
+própria; não é necessário agora.
 
 ### Volta atrás
 
-O app atual não depende de nada da Central: projeto da Vercel separado, e os schemas do núcleo não são
-referenciados pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem mudança**.
+O app atual não depende de nada da Central: projeto da Vercel separado, e os schemas do núcleo não são referenciados
+pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem mudança**.
 
 | O que deu errado | Como voltar |
 | --- | --- |
-| Deploy novo da Central com defeito | Vercel > projeto da Central > Deployments > o deploy anterior > **Instant Rollback**. Volta na hora; o próximo push na `main` publica de novo |
-| Build da Central falhou (variável faltando ou chave errada) | Nada a desfazer: a Vercel não publica e o deploy anterior continua no ar. Corrigir a variável e usar **Redeploy** |
-| Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos **Exposed schemas**: a API deixa de servir o núcleo na hora, sem apagar dado |
-| Uma migration falhou no `aplicar` | Ela foi desfeita inteira (transação) e não entrou no histórico; as anteriores ficaram aplicadas e registradas. O resumo da execução diz qual falhou. Corrigir com uma **migration nova** (nunca editar a antiga), passar pelo CI e rodar o workflow de novo |
-| Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo workflow. Migration destrutiva (apagar tabela ou schema do núcleo) exige o plano de volta no PR e a aprovação do dono |
-| Desistir do núcleo antes de ter dado real | Migration nova que apaga os schemas `central`, `seguranca` e `migracao` e remove as versões do núcleo de `supabase_migrations.schema_migrations`, aprovada pelo dono e aplicada pelo workflow. Antes dela, dump dos três schemas (`pg_dump --schema=central --schema=seguranca --schema=migracao`, pelo Session pooler, com a conexão como em `PRODUCAO_BANCO_URL` e a senha só por variável de ambiente, nunca em argumento) |
+| Deploy novo da Central com defeito | Vercel > projeto da Central > Deployments > o deploy anterior > **Instant Rollback**. Volta na hora; o próximo merge publica de novo |
+| Build do site falhou (variável faltando ou chave errada) | Nada a desfazer: a Vercel não publica e o deploy anterior continua no ar. Corrigir a variável e rodar o `Publicar` de novo |
+| Migration falhou no `aplicar` | Ela foi desfeita inteira (transação) e não entrou no histórico; as anteriores ficaram aplicadas. O resumo diz qual falhou. Corrigir com uma **migration nova** (nunca editar a antiga) e mergear |
+| Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo pipeline. Migration destrutiva exige a aprovação do dono |
+| A fumaça falhou na homologação | A produção não roda. Corrigir, mergear na `main`; a homologação publica de novo e, verde, a produção segue |
+| Expor o `central` deixou a API pior | `PATCH` na Management API tirando o `central` da lista; a API deixa de servir o núcleo na hora, sem apagar dado |
+| Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos schemas expostos |
+
+### O que o dono faz uma vez
+
+1. Os três environments (`homologacao`, `producao`, `producao-destrutiva`) e os nomes da tabela acima — já feitos
+   em 08/12/2026.
+2. A conta de teste e os `FUMACA_*` da homologação, quando o A3 entregar a semente.
+3. O primeiro `vercel deploy` manual do projeto de produção, para criar o projeto e o domínio.
+4. Acompanhar o primeiro `Publicar` depois do merge, que vai pedir a aprovação de `producao-destrutiva` uma vez.
 
 ## Observações
 
