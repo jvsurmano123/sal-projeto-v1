@@ -1,0 +1,55 @@
+import type { MedidorDeUso } from '../servicos-externos/portas.ts';
+
+export type CriarMedidorDeUso = () => MedidorDeUso | Promise<MedidorDeUso>;
+
+async function verificarReserva(medidor: MedidorDeUso): Promise<string | undefined> {
+  const primeira = await medidor.reservar({ servico: 'email', quantidadeOuCusto: 150 });
+  if (!primeira.ok) throw new Error('reservar dentro do limite devia responder');
+  if (!primeira.valor.liberado) throw new Error('a primeira reserva devia ser liberada');
+  if (typeof primeira.valor.reservaId !== 'string') {
+    throw new Error('a reserva liberada devia trazer o id para confirmar depois');
+  }
+  return primeira.valor.reservaId;
+}
+
+async function verificarRecusas(medidor: MedidorDeUso): Promise<void> {
+  const barrada = await medidor.reservar({ servico: 'email', quantidadeOuCusto: 60 });
+  if (!barrada.ok || barrada.valor.liberado || barrada.valor.motivo !== 'limite_diario') {
+    throw new Error('o que passa do limite diário devia ser barrado com o motivo');
+  }
+  const desligado = await medidor.reservar({ servico: 'ia', quantidadeOuCusto: 1 });
+  if (!desligado.ok || desligado.valor.liberado || desligado.valor.motivo !== 'servico_desligado') {
+    throw new Error('chave desligada devia recusar com o motivo');
+  }
+}
+
+async function verificarSoCliente(medidor: MedidorDeUso): Promise<void> {
+  const doCliente = await medidor.reservar({ servico: 'sentry', quantidadeOuCusto: 1 });
+  if (!doCliente.ok) throw new Error('serviço só cliente devia responder');
+  if (!doCliente.valor.liberado) throw new Error('serviço só cliente devia obedecer apenas à chave');
+  if (doCliente.valor.reservaId !== undefined) {
+    throw new Error('serviço só cliente não devia abrir reserva no servidor');
+  }
+}
+
+async function verificarConfirmacao(medidor: MedidorDeUso, reservaId: string | undefined): Promise<void> {
+  if (reservaId === undefined) return;
+  const confirmada = await medidor.confirmar({ reservaId, quantidadeOuCusto: 120 });
+  if (!confirmada.ok) throw new Error('confirmar o consumo real devia responder');
+}
+
+async function verificarEstado(medidor: MedidorDeUso): Promise<void> {
+  const estado = await medidor.estado();
+  if (!estado.ok) throw new Error('ler a chave dos serviços devia responder');
+  if (estado.valor.email !== true) throw new Error('e-mail devia aparecer ligado');
+  if (estado.valor.ia !== false) throw new Error('IA devia aparecer desligada');
+}
+
+export async function verificarContratoDoMedidorDeUso(criar: CriarMedidorDeUso): Promise<void> {
+  const medidor = await criar();
+  const reservaId = await verificarReserva(medidor);
+  await verificarRecusas(medidor);
+  await verificarSoCliente(medidor);
+  await verificarConfirmacao(medidor, reservaId);
+  await verificarEstado(medidor);
+}
