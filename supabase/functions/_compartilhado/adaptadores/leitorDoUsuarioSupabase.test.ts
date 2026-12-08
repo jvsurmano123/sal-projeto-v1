@@ -17,7 +17,15 @@ const RESPOSTAS: RespostasDoPostgrest = {
       { fazenda_id: FAZENDA_B, papel_vinculo: 'consultor_responsavel' },
       { fazenda_id: FAZENDA_B, papel_vinculo: 'papel_que_nao_existe' },
     ]),
-  usuario_fazenda: () => Response.json([{ fazenda_id: FAZENDA_A, perfil: 'capataz', retiros: [RETIRO] }]),
+  usuario_fazenda: () =>
+    Response.json([
+      {
+        fazenda_id: FAZENDA_A,
+        perfil: 'capataz',
+        retiros: [RETIRO],
+        excecoes: [{ permissao: 'lancar_cocho', estado: 'desliga' }],
+      },
+    ]),
   equipe_maxima: () => Response.json([{ papel: 'consultor' }, { papel: 'estagiario' }]),
 };
 
@@ -31,11 +39,44 @@ async function lerCom(respostas: RespostasDoPostgrest) {
 }
 
 Deno.test('D-714 · ADR 0009 · #344 · o servidor lê do banco o usuário que vai ser autorizado', async (t) => {
-  await t.step('junta os vínculos, o perfil e os retiros da fazenda e os papéis ativos na equipe Máxima', async () => {
-    assert.deepEqual(await lerCom(RESPOSTAS), {
+  await t.step(
+    'junta os vínculos, o perfil, os retiros e as exceções da fazenda e os papéis ativos na equipe Máxima',
+    async () => {
+      assert.deepEqual(await lerCom(RESPOSTAS), {
+        id: USUARIO,
+        vinculos: [
+          {
+            papel: 'usuario_fazenda',
+            fazendaId: FAZENDA_A,
+            perfil: 'capataz',
+            retiros: [RETIRO],
+            excecoes: { lancar_distribuicao: 'desliga', lancar_distribuicao_retroativa: 'desliga' },
+          },
+          { papel: 'consultor_responsavel', fazendaId: FAZENDA_B },
+        ],
+        equipeMaxima: ['consultor'],
+      });
+    },
+  );
+
+  await t.step('D-716 · exceção fora da lista conhecida é ignorada e não muda o perfil', async () => {
+    const lido = await lerCom({
+      ...RESPOSTAS,
+      usuario_fazenda: () =>
+        Response.json([
+          {
+            fazenda_id: FAZENDA_A,
+            perfil: 'capataz',
+            retiros: [RETIRO],
+            excecoes: [{ permissao: 'permissao_que_nao_existe', estado: 'liga' }, { permissao: 'lancar_batida' }],
+          },
+        ]),
+    });
+
+    assert.deepEqual(lido, {
       id: USUARIO,
       vinculos: [
-        { papel: 'usuario_fazenda', fazendaId: FAZENDA_A, perfil: 'capataz', retiros: [RETIRO] },
+        { papel: 'usuario_fazenda', fazendaId: FAZENDA_A, perfil: 'capataz', retiros: [RETIRO], excecoes: {} },
         { papel: 'consultor_responsavel', fazendaId: FAZENDA_B },
       ],
       equipeMaxima: ['consultor'],

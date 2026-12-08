@@ -1,6 +1,6 @@
 import type { EnvelopeDoLancamento, FatoDoCampo, LancamentoDoCampo } from '../campo/lancamento.ts';
 import type { LinhaDoLote, PacoteDoCampo } from '../campo/pacoteDoCampo.ts';
-import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
+import type { PerfilDaFazenda, ExcecoesDoUsuario, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import { IDS_DO_CAMPO as I } from './idsDoCampoDeTeste.ts';
 import { CADASTRO_DO_CAMPO_DE_TESTE, ROTINA_DO_CAMPO_DE_TESTE } from './cadastroDoCampoDeTeste.ts';
 
@@ -90,10 +90,19 @@ export function lancamentoDeTeste(fato: FatoDoCampo, mudancas: Partial<EnvelopeD
 export function usuarioDoCampo(
   perfil: PerfilDaFazenda,
   retiros: ReadonlyArray<string> = [I.retiroNorte],
+  excecoes?: ExcecoesDoUsuario,
 ): UsuarioParaAutorizar {
   return {
     id: I.usuario,
-    vinculos: [{ papel: 'usuario_fazenda', fazendaId: I.fazenda, perfil, retiros }],
+    vinculos: [
+      {
+        papel: 'usuario_fazenda',
+        fazendaId: I.fazenda,
+        perfil,
+        retiros,
+        ...(excecoes === undefined ? {} : { excecoes }),
+      },
+    ],
     equipeMaxima: [],
   };
 }

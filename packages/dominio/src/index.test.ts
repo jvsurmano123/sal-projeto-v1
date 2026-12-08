@@ -202,6 +202,7 @@ const API_PUBLICA = [
   'errosDaTabelaDeForrageiras',
   'estaPertoDeRenovar',
   'estaVedadoNoDia',
+  'excecoesParaAutorizar',
   'expiracaoDoConvite',
   'falha',
   'fatosQueContam',
