@@ -22,7 +22,8 @@ CREATE TABLE central.servico_externo (
   CONSTRAINT servico_externo_limite_por_pessoa_ck CHECK (
     limite_por_pessoa IS NULL
     OR (limite_por_pessoa >= 0 AND tipo_de_limite <> 'sem_limite')
-  )
+  ),
+  CONSTRAINT servico_externo_somente_no_cliente_ck CHECK (somente_no_cliente = (servico IN ('sentry', 'satelite')))
 );
 
 CREATE TABLE central.consumo_de_servico (
@@ -269,7 +270,7 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'central.confirmar_consumo: reserva desconhecida (%)', p_reserva_id
-      USING ERRCODE = 'invalid_parameter_value';
+      USING ERRCODE = 'no_data_found';
   END IF;
 
   IF v_reserva.confirmado_em IS NOT NULL THEN

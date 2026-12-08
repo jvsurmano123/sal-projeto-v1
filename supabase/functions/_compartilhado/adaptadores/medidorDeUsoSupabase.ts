@@ -7,9 +7,15 @@ import {
   type ReservaDeConsumo,
   type ServicoExterno,
 } from '@central/dominio';
-import type { EstadoDosServicos, MedidorDeUso } from '@central/aplicacao';
+import type { CodigoDeFalhaAoConfirmar, EstadoDosServicos, MedidorDeUso } from '@central/aplicacao';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
+
+const FALHA_AO_CONFIRMAR_PELO_SQLSTATE: Readonly<Record<string, CodigoDeFalhaAoConfirmar>> = {
+  P0002: 'reserva_desconhecida',
+  '55000': 'reserva_ja_confirmada',
+  '22023': 'acima_da_reserva',
+};
 
 type LinhaDaReserva = { liberado: boolean; motivo: string | null; reserva_id: string | null };
 
@@ -59,7 +65,9 @@ export function criarMedidorDeUsoSupabase(cliente: ClienteDoServidor): MedidorDe
         p_reserva_id: confirmacao.reservaId,
         p_quantidade_ou_custo: confirmacao.quantidadeOuCusto,
       });
-      return resposta.error === null ? sucesso(null) : falha(falhaDoSupabase(resposta.status));
+      if (resposta.error === null) return sucesso(null);
+      const codigo = FALHA_AO_CONFIRMAR_PELO_SQLSTATE[resposta.error.code];
+      return falha(codigo === undefined ? falhaDoSupabase(resposta.status) : { codigo });
     },
     estado: async () => {
       const resposta = await cliente.from('estado_dos_servicos').select('servico, ligado');

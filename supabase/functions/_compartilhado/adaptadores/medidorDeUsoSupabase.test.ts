@@ -5,10 +5,15 @@ import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarMedidorDeUsoSupabase } from './medidorDeUsoSupabase.ts';
 
 const RESERVA = '0190f3a2-7c4e-7a10-9b1d-0000000000ab';
+const SEGUNDA_RESERVA = '0190f3a2-7c4e-7a10-9b1d-0000000000ac';
 const PESSOA = '0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70';
 
 function medidor(url: string) {
   return criarMedidorDeUsoSupabase(criarClienteDoServidor({ urlDoSupabase: url, ...AMBIENTE_DO_POSTGREST_FALSO }));
+}
+
+function erroDoPostgrest(codigo: string) {
+  return Response.json({ code: codigo, message: 'falha de teste', details: '', hint: '' }, { status: 400 });
 }
 
 Deno.test('D-996 · D-1000 · medidor de uso no Supabase', async (t) => {
@@ -18,10 +23,17 @@ Deno.test('D-996 · D-1000 · medidor de uso no Supabase', async (t) => {
       [{ liberado: false, motivo: 'limite_diario', reserva_id: null }],
       [{ liberado: false, motivo: 'servico_desligado', reserva_id: null }],
       [{ liberado: true, motivo: null, reserva_id: null }],
+      [{ liberado: true, motivo: null, reserva_id: SEGUNDA_RESERVA }],
+    ];
+    const confirmacoes = [
+      () => new Response(null, { status: 204 }),
+      () => erroDoPostgrest('55000'),
+      () => erroDoPostgrest('P0002'),
+      () => erroDoPostgrest('22023'),
     ];
     const respostas = {
       'rpc/reservar_consumo': () => Response.json(reservas.shift() ?? []),
-      'rpc/confirmar_consumo': () => new Response(null, { status: 204 }),
+      'rpc/confirmar_consumo': () => (confirmacoes.shift() ?? (() => new Response(null, { status: 204 })))(),
       estado_dos_servicos: () =>
         Response.json([
           { servico: 'email', ligado: true },
@@ -75,6 +87,16 @@ Deno.test('D-996 · D-1000 · medidor de uso no Supabase', async (t) => {
         async () => medidor(url).reservar({ servico: 'email', quantidadeOuCusto: 1 }),
         /motivo de recusa desconhecido/,
       );
+    });
+  });
+
+  await t.step('erro de confirmação que o medidor não conhece vira falha de servidor', async () => {
+    const respostas = { 'rpc/confirmar_consumo': () => erroDoPostgrest('XX000') };
+
+    await comPostgrestFalso(respostas, async (url) => {
+      const resultado = await medidor(url).confirmar({ reservaId: RESERVA, quantidadeOuCusto: 1 });
+
+      assert.deepEqual(resultado, { ok: false, erro: { codigo: 'falha_no_servidor' } });
     });
   });
 

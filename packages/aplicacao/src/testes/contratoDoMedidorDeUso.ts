@@ -1,5 +1,7 @@
 import type { MedidorDeUso } from '../servicos-externos/portas.ts';
 
+const RESERVA_INEXISTENTE = '00000000-0000-0000-0000-000000000000';
+
 export type CriarMedidorDeUso = () => MedidorDeUso | Promise<MedidorDeUso>;
 
 async function verificarReserva(medidor: MedidorDeUso): Promise<string | undefined> {
@@ -32,10 +34,34 @@ async function verificarSoCliente(medidor: MedidorDeUso): Promise<void> {
   }
 }
 
+async function verificarRecusaDaConfirmacao(medidor: MedidorDeUso, reservaId: string): Promise<void> {
+  const deNovo = await medidor.confirmar({ reservaId, quantidadeOuCusto: 120 });
+  if (deNovo.ok || deNovo.erro.codigo !== 'reserva_ja_confirmada') {
+    throw new Error('confirmar duas vezes devia falhar com reserva_ja_confirmada');
+  }
+  const desconhecida = await medidor.confirmar({ reservaId: RESERVA_INEXISTENTE, quantidadeOuCusto: 1 });
+  if (desconhecida.ok || desconhecida.erro.codigo !== 'reserva_desconhecida') {
+    throw new Error('reserva desconhecida devia falhar com reserva_desconhecida');
+  }
+}
+
+async function verificarAcimaDaReserva(medidor: MedidorDeUso): Promise<void> {
+  const segunda = await medidor.reservar({ servico: 'email', quantidadeOuCusto: 10 });
+  if (!segunda.ok || !segunda.valor.liberado || segunda.valor.reservaId === undefined) {
+    throw new Error('a segunda reserva de e-mail devia ser liberada');
+  }
+  const acima = await medidor.confirmar({ reservaId: segunda.valor.reservaId, quantidadeOuCusto: 20 });
+  if (acima.ok || acima.erro.codigo !== 'acima_da_reserva') {
+    throw new Error('confirmar acima do reservado devia falhar com acima_da_reserva');
+  }
+}
+
 async function verificarConfirmacao(medidor: MedidorDeUso, reservaId: string | undefined): Promise<void> {
   if (reservaId === undefined) return;
   const confirmada = await medidor.confirmar({ reservaId, quantidadeOuCusto: 120 });
   if (!confirmada.ok) throw new Error('confirmar o consumo real devia responder');
+  await verificarRecusaDaConfirmacao(medidor, reservaId);
+  await verificarAcimaDaReserva(medidor);
 }
 
 async function verificarEstado(medidor: MedidorDeUso): Promise<void> {

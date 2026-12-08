@@ -48,6 +48,11 @@ SELECT pg_temp.confere('D-1000 · o plano gratuito guarda o banco e os arquivos'
   (SELECT string_agg(limite, '|' ORDER BY limite) || '|' ||
           string_agg(capacidade_bytes::text, '|' ORDER BY limite) FROM central.limite_do_plano_gratuito));
 
+SELECT pg_temp.confere('D-1000 · só satélite e Sentry são serviços só cliente', 'satelite|sentry',
+  (SELECT string_agg(servico, '|' ORDER BY servico) FROM central.servico_externo WHERE somente_no_cliente));
+SELECT pg_temp.confere('D-1000 · só cliente é do serviço, não da tela: marcar e-mail como só cliente é recusado', '23514',
+  pg_temp.tenta($$UPDATE central.servico_externo SET somente_no_cliente = true WHERE servico = 'email'$$));
+
 SELECT pg_temp.confere('D-1000 · chave desligada recusa a reserva com o motivo', 'false|servico_desligado|',
   pg_temp.reserva('ia', 10));
 SELECT pg_temp.confere('D-1000 · chave desligada não grava consumo', '0',
@@ -109,6 +114,8 @@ SELECT pg_temp.confere('D-1000 · serviço fora da lista é erro de configuraç�
   pg_temp.tenta($$SELECT central.reservar_consumo('fax', 1)$$));
 SELECT pg_temp.confere('D-1000 · quantidade negativa é erro de chamada', '22023',
   pg_temp.tenta($$SELECT central.reservar_consumo('clima', -1)$$));
+SELECT pg_temp.confere('D-1000 · confirmar uma reserva que não existe é reserva desconhecida', 'P0002',
+  pg_temp.tenta($$SELECT central.confirmar_consumo(gen_random_uuid(), 1)$$));
 
 CREATE TEMP TABLE reserva AS
   SELECT r.reserva_id AS id FROM central.reservar_consumo('clima', 10) r;

@@ -1,1 +1,1 @@
-export type { EstadoDosServicos, MedidorDeUso } from './portas.ts';
+export type { CodigoDeFalhaAoConfirmar, ErroAoConfirmar, EstadoDosServicos, MedidorDeUso } from './portas.ts';

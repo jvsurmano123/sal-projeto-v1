@@ -1,16 +1,18 @@
 import {
   ErroInterno,
   FUSO_UTC,
+  falha,
   paraDiaDaFazenda,
   sucesso,
   type ConfirmacaoDeConsumo,
   type MotivoDeRecusa,
   type PedidoDeReserva,
   type ReservaDeConsumo,
+  type Resultado,
   type ServicoExterno,
 } from '@central/dominio';
 import type { Relogio } from '../compartilhado/portas.ts';
-import type { EstadoDosServicos, MedidorDeUso } from '../servicos-externos/portas.ts';
+import type { ErroAoConfirmar, EstadoDosServicos, MedidorDeUso } from '../servicos-externos/portas.ts';
 
 export type TipoDeLimite = 'reais_por_mes' | 'quantidade_por_dia' | 'quantidade_por_mes' | 'sem_limite';
 
@@ -159,19 +161,20 @@ function reservarNoMedidor(estado: EstadoDoMedidor, pedido: PedidoDeReserva): Re
   return { liberado: true, reservaId: consumo.id };
 }
 
-function confirmarNoConsumo(confirmacao: ConfirmacaoDeConsumo, estado: EstadoDoMedidor): null {
+function confirmarNoConsumo(
+  confirmacao: ConfirmacaoDeConsumo,
+  estado: EstadoDoMedidor,
+): Resultado<null, ErroAoConfirmar> {
   const consumo = estado.consumos.find((item) => item.id === confirmacao.reservaId);
-  if (consumo === undefined) throw new ErroInterno(`reserva desconhecida: ${confirmacao.reservaId}`);
-  if (consumo.confirmado) throw new ErroInterno(`reserva já confirmada: ${confirmacao.reservaId}`);
+  if (consumo === undefined) return falha({ codigo: 'reserva_desconhecida' });
+  if (consumo.confirmado) return falha({ codigo: 'reserva_ja_confirmada' });
   const emReais = estado.servicos.get(consumo.servico)?.tipoDeLimite === 'reais_por_mes';
   const reservado = emReais ? consumo.custo : consumo.quantidade;
-  if (confirmacao.quantidadeOuCusto > reservado) {
-    throw new ErroInterno(`consumo acima da reserva: ${confirmacao.reservaId}`);
-  }
+  if (confirmacao.quantidadeOuCusto > reservado) return falha({ codigo: 'acima_da_reserva' });
   consumo.custo = emReais ? confirmacao.quantidadeOuCusto : 0;
   consumo.quantidade = emReais ? 0 : confirmacao.quantidadeOuCusto;
   consumo.confirmado = true;
-  return null;
+  return sucesso(null);
 }
 
 export function criarMedidorDeUsoEmMemoria(configuracao: {
@@ -188,7 +191,7 @@ export function criarMedidorDeUsoEmMemoria(configuracao: {
     servicos: estado.servicos,
     consumos: estado.consumos,
     reservar: (pedido) => Promise.resolve(sucesso(reservarNoMedidor(estado, pedido))),
-    confirmar: (confirmacao) => Promise.resolve(sucesso(confirmarNoConsumo(confirmacao, estado))),
+    confirmar: (confirmacao) => Promise.resolve(confirmarNoConsumo(confirmacao, estado)),
     estado: () => Promise.resolve(sucesso(montarEstado(estado.servicos))),
   };
 }
