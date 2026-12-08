@@ -154,7 +154,7 @@ export function TelaImplantacao() {
       origemDe={origemDosDados}
       sobretitulo="Carteira › Implantação"
       titulo="Assistente de implantação"
-      descricao="Cada etapa salva sozinha · dá para parar e voltar depois. Funciona sem sinal."
+      descricao="Cada etapa salva sozinha · dá para parar e voltar depois."
     >
       {(implantacao, atualizar) => <CorpoDaImplantacao implantacao={implantacao} atualizar={atualizar} />}
     </TelaDeExemplo>

@@ -101,8 +101,7 @@ export function EtapaDosPastos(props: {
           Importar KML, KMZ ou GeoJSON
         </Botao>
         <span className="text-[13px] text-muted-foreground">
-          Sem internet, o importado fica guardado no aparelho e é salvo quando conectar. Pastos que já existem são
-          pulados.
+          Pastos que já existem são pulados. A importação precisa de internet.
         </span>
       </div>
       <LinhasDosPastos pastos={props.pastos} retiros={props.retiros} aoMudar={props.aoMudar} />
@@ -166,9 +165,7 @@ export function EtapaDeAbrir(props: { readonly implantacao: ImplantacaoDaFazenda
           </li>
         ))}
       </ul>
-      <p className="text-[13px] text-muted-foreground">
-        Dá para abrir a fazenda sem sinal; o envio acontece quando conectar.
-      </p>
+      <p className="text-[13px] text-muted-foreground">Abrir a fazenda e enviar o cadastro precisa de internet.</p>
       <div>
         {props.implantacao.origem === 'banco' ? (
           <LinkComoBotao para={caminhoNaFazenda(props.implantacao.fazendaId, 'inicio')}>Abrir a fazenda</LinkComoBotao>

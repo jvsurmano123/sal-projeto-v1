@@ -116,7 +116,7 @@ function rotasDoNucleo(flags: Flags): RouteObject[] {
   const completa = flags.centralCompleta === 'ligada';
   return [
     { path: '/', element: <Navigate replace to={completa ? CAMINHOS_DA_MAXIMA.meuDia : CAMINHO_DA_CARTEIRA} /> },
-    ...(completa ? rotasDaFazenda() : []),
+    ...(completa ? rotasDaFazenda(flags.blocoCampo) : []),
     ...(completa ? rotasDaCascaCompleta() : rotasDaCascaDoNucleo()),
   ];
 }

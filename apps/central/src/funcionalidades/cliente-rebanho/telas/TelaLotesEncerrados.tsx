@@ -1,47 +1,12 @@
-import type { DadosDosEncerradosDaTelaDeRebanho, LoteEncerradoDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao } from '@central/ui';
-import { useState } from 'react';
+import type { DadosDosEncerradosDaTelaDeRebanho } from '@central/aplicacao';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, TabelaDeLeitura, useDadosDaTela } from '../../cliente/index.ts';
+import { Indisponivel } from '../../comum';
 import { decimal, inteiro } from '../componentes/formatar.ts';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-213' as const;
 
-function ConfirmarReabertura(props: {
-  readonly lote: LoteEncerradoDaTelaDeRebanho;
-  readonly aoCancelar: () => void;
-  readonly aoConfirmar: () => void;
-}) {
-  const { lote } = props;
-  const cabecas = inteiro(lote.zerados);
-  return (
-    <section
-      aria-label={`Reabrir o lote ${lote.id}`}
-      className="flex flex-col gap-3 border-l-3 border-status-warning bg-card p-4"
-    >
-      <h3 className="text-sm font-semibold text-foreground">
-        Reabrir o lote {lote.id} · {lote.nome}?
-      </h3>
-      <p className="text-sm leading-5 text-foreground">
-        O lote volta para as listas com {cabecas} cabeças, o número que tinha quando foi encerrado. Se esses animais já
-        estão em outro lote, eles passam a contar duas vezes no rebanho. Se o pasto {lote.pasto} já tiver outro lote
-        ativo, transfira ou encerre aquele antes.
-      </p>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Botao variante="secundario" onClick={props.aoCancelar}>
-          Cancelar
-        </Botao>
-        <Botao onClick={props.aoConfirmar}>Reabrir com {cabecas} cabeças</Botao>
-      </div>
-    </section>
-  );
-}
-
-function TabelaDosEncerrados(props: {
-  readonly encerrados: DadosDosEncerradosDaTelaDeRebanho['encerrados'];
-  readonly aoReabrir: (lote: LoteEncerradoDaTelaDeRebanho) => void;
-}) {
+function TabelaDosEncerrados(props: { readonly encerrados: DadosDosEncerradosDaTelaDeRebanho['encerrados'] }) {
   return (
     <TabelaDeLeitura
       rotulo="Lotes encerrados"
@@ -70,22 +35,6 @@ function TabelaDosEncerrados(props: {
               `${decimal(lote.gmdCicloKg, 2)} kg`
             ),
         },
-        {
-          id: 'acao',
-          titulo: 'Ação',
-          tipo: 'texto',
-          celula: (lote) => (
-            <Botao
-              variante="texto"
-              aria-label={`Reabrir ${lote.id}`}
-              onClick={() => {
-                props.aoReabrir(lote);
-              }}
-            >
-              Reabrir
-            </Botao>
-          ),
-        },
       ]}
     />
   );
@@ -94,30 +43,16 @@ function TabelaDosEncerrados(props: {
 export function TelaLotesEncerrados() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rebanho.encerrados);
-  const [reabrindo, setReabrindo] = useState<LoteEncerradoDaTelaDeRebanho>();
-  const { aviso, simular } = useSimulacao();
   return (
     <PaginaDaAba titulo="Rebanho" leitura={leitura}>
       {(conjunto) => (
         <>
+          <Indisponivel motivo="Reabrir um lote ainda não grava no banco. Nada é simulado." />
           <p className="text-sm leading-5 text-muted-foreground">
             Lotes encerrados saem das listas, mas distribuições, mortes, nascimentos e pesagens continuam nos
-            relatórios. Só o administrador reabre um lote.
+            relatórios.
           </p>
-          <TabelaDosEncerrados encerrados={conjunto.encerrados} aoReabrir={setReabrindo} />
-          {reabrindo === undefined ? null : (
-            <ConfirmarReabertura
-              lote={reabrindo}
-              aoCancelar={() => {
-                setReabrindo(undefined);
-              }}
-              aoConfirmar={() => {
-                simular();
-                setReabrindo(undefined);
-              }}
-            />
-          )}
-          {aviso}
+          <TabelaDosEncerrados encerrados={conjunto.encerrados} />
         </>
       )}
     </PaginaDaAba>

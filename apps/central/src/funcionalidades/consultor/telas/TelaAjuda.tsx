@@ -3,7 +3,7 @@ import { WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Cartao, Entrada, Vazio } from '../../comum';
-import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { AjudaDoConsultor, TemaDeAjuda } from '../tipos.ts';
 
 export const prancheta = 'T-410' as const;
@@ -54,6 +54,7 @@ export function TelaAjuda() {
   return (
     <TelaDeExemplo
       ler={exemplos.consultor.lerAjuda}
+      origemDe={origemDosDados}
       sobretitulo="Planejamento e apoio"
       titulo="Ajuda"
       descricao="Perguntas frequentes e tutoriais."
