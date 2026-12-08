@@ -15,16 +15,20 @@ const raiz = resolve(__dirname, '../..');
 const pastaDasMigrations = join(raiz, 'supabase/migrations');
 const URL_LOCAL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const URL_DE_PRODUCAO =
-  'postgresql://postgres.vyqhrmmhimrrmdufnzdn:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
+  'postgresql://postgres.ayilvxvjutisbaukhmyw:senha@aws-0-us-west-2.pooler.supabase.com:5432/postgres';
 const URL_DE_HOMOLOGACAO =
-  'postgresql://postgres.abcdefghijklmnopqrst:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
+  'postgresql://postgres.znbkwjirbxcnujlgzkfa:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
+const URL_DO_APP_ANTIGO =
+  'postgresql://postgres.vyqhrmmhimrrmdufnzdn:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres';
 const EXECUCAO = 'https://github.com/jvsurmano123/sal-projeto-v1/actions/runs/123456';
 const PIPELINE_DA_MAIN = {
   MIGRATIONS_AMBIENTE: 'producao',
+  SUPABASE_PROJECT_REF: 'ayilvxvjutisbaukhmyw',
   GITHUB_ACTIONS: 'true',
   GITHUB_REF: 'refs/heads/main',
   MIGRATIONS_EXECUCAO: EXECUCAO,
 };
+const HOMOLOGACAO = { MIGRATIONS_AMBIENTE: 'homologacao', SUPABASE_PROJECT_REF: 'znbkwjirbxcnujlgzkfa' };
 
 const migracao = (versao: string, nome = 'central_assunto') => ({ arquivo: `${versao}_${nome}.sql`, versao, nome });
 
@@ -126,15 +130,27 @@ describe('D-731 · issue 356 · produção só pelo workflow da main aprovado pe
     );
   });
 
-  it('homologação não pode ser o projeto de produção e precisa confirmar o ref', () => {
-    const homologacao = { MIGRATIONS_AMBIENTE: 'homologacao', MIGRATIONS_HOMOLOGACAO_REF: 'abcdefghijklmnopqrst' };
-    expect(resolverDestinoDasMigrations(URL_DE_HOMOLOGACAO, homologacao).ambiente).toBe('homologacao');
+  it.each([
+    ['vyqhrmmhimrrmdufnzdn', URL_DO_APP_ANTIGO],
+    ['omnbwnwskhckqgekqidx', 'postgresql://postgres.omnbwnwskhckqgekqidx:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres'],
+  ])('o projeto do app antigo (%s) é recusado como destino', (_ref, url) => {
+    expect(resolverDestinoDasMigrations(url, PIPELINE_DA_MAIN).erro).toMatch(/app antigo/);
+    expect(resolverDestinoDasMigrations(url, HOMOLOGACAO).erro).toMatch(/app antigo/);
+  });
+
+  it('produção exige SUPABASE_PROJECT_REF no projeto de produção da Central (D-1002)', () => {
     expect(
-      resolverDestinoDasMigrations(URL_DE_PRODUCAO, {
-        ...homologacao,
-        MIGRATIONS_HOMOLOGACAO_REF: 'vyqhrmmhimrrmdufnzdn',
-      }).erro,
-    ).toMatch(/é o de produção/);
+      resolverDestinoDasMigrations(URL_DE_PRODUCAO, { ...PIPELINE_DA_MAIN, SUPABASE_PROJECT_REF: 'znbkwjirbxcnujlgzkfa' })
+        .erro,
+    ).toMatch(/SUPABASE_PROJECT_REF/);
+  });
+
+  it('homologação exige o projeto de homologação nos dois lados', () => {
+    expect(resolverDestinoDasMigrations(URL_DE_HOMOLOGACAO, HOMOLOGACAO).ambiente).toBe('homologacao');
+    expect(resolverDestinoDasMigrations(URL_DE_HOMOLOGACAO, { ...HOMOLOGACAO, SUPABASE_PROJECT_REF: '' }).erro).toMatch(
+      /SUPABASE_PROJECT_REF/,
+    );
+    expect(resolverDestinoDasMigrations(URL_DE_PRODUCAO, HOMOLOGACAO).erro).toMatch(/homologação/);
   });
 });
 
@@ -179,5 +195,53 @@ describe('D-731 · issue 356 · plano e aplicação', () => {
       /modo "forcar"/,
     );
     expect(banco.entradas).toEqual([]);
+  });
+});
+
+describe('D-998 · migration fora da lista de permitidos só com a aprovação do dono', () => {
+  it('no projeto do pipeline, aplicar sem aprovação é recusado e nada é gravado', () => {
+    const banco = bancoSimulado([]);
+    const resultado = rodarMigrationsDoNucleo({
+      url: URL_DE_PRODUCAO,
+      ambiente: PIPELINE_DA_MAIN,
+      modo: 'aplicar',
+      raiz,
+      executar: banco.executar,
+    });
+    expect(resultado.ok).toBe(false);
+    expect(resultado.erro).toMatch(/fora da lista de permitidos/);
+    expect(resultado.erro).toMatch(/producao-destrutiva/);
+    expect(banco.entradas.some((sql) => sql.includes('INSERT INTO supabase_migrations'))).toBe(false);
+  });
+
+  it('a homologação tem a mesma trava do que a produção', () => {
+    const banco = bancoSimulado([]);
+    const resultado = rodarMigrationsDoNucleo({
+      url: URL_DE_HOMOLOGACAO,
+      ambiente: HOMOLOGACAO,
+      modo: 'aplicar',
+      raiz,
+      executar: banco.executar,
+    });
+    expect(resultado.ok).toBe(false);
+    expect(resultado.erro).toMatch(/fora da lista de permitidos/);
+  });
+
+  it('com a aprovação do environment producao-destrutiva, aplica todas na ordem', () => {
+    const banco = bancoSimulado([]);
+    const resultado = rodarMigrationsDoNucleo({
+      url: URL_DE_PRODUCAO,
+      ambiente: { ...PIPELINE_DA_MAIN, MIGRATIONS_DESTRUTIVAS_APROVADAS: 'true' },
+      modo: 'aplicar',
+      raiz,
+      executar: banco.executar,
+    });
+    expect(resultado.ok).toBe(true);
+    expect(resultado.aplicadas?.length).toBe(doRepositorio().length);
+  });
+
+  it('no banco local a trava não atrapalha o desenvolvimento', () => {
+    const banco = bancoSimulado([]);
+    expect(rodarMigrationsDoNucleo({ url: URL_LOCAL, raiz, modo: 'aplicar', executar: banco.executar }).ok).toBe(true);
   });
 });
