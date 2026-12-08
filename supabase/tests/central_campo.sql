@@ -148,6 +148,10 @@ INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, reg
   ('aparelho-w', :'outro', :'faz_a', now() - interval '1 hour'),
   ('aparelho-v', :'adm_b', :'faz_a', now() - interval '1 hour');
 
+SELECT central.gravar_lancamento_do_campo_em_nome(
+  pg_temp.chuva(:'ev_4', :'faz_a', 4, jsonb_build_object('retiro:' || :'ret_a', 3)), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
+  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) AS resposta_ev_4;
+
 SELECT pg_temp.confere('D-987 · autor com o par registrado antes do lançamento entra',
   'aceito|-|1|' || :'outro',
   (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
