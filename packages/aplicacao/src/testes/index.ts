@@ -145,3 +145,12 @@ export {
   type OpcoesDoAcessoEmMemoria,
 } from './acessoEmMemoria.ts';
 export { CONTEUDOS_DA_VERSAO_1_DOS_PADROES, padroesDocumentaisNaVersao1 } from './padroesDocumentaisNaVersao1.ts';
+export { verificarContratoDoMedidorDeUso } from './contratoDoMedidorDeUso.ts';
+export {
+  criarMedidorDeUsoEmMemoria,
+  type ConsumoEmMemoria,
+  type DefinicaoDeServico,
+  type MedidorDeUsoEmMemoria,
+  type ServicoEmMemoria,
+  type TipoDeLimite,
+} from './medidorEmMemoria.ts';

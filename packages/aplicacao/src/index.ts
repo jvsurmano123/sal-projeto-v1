@@ -30,3 +30,4 @@ export * from './gestao/index.ts';
 export * from './sanitario/index.ts';
 export * from './tratos/index.ts';
 export * from './acesso/index.ts';
+export type * from './servicos-externos/index.ts';
