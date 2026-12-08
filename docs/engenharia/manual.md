@@ -92,7 +92,8 @@
 │   └── central/                    # PWA da Central (React + Vite), D-703
 │       ├── src/
 │       │   ├── app/                # bootstrap, rotas, provedores, cascas S-01 a S-04, flags (D-732)
-│       │   │   ├── composicao.ts   # COMPOSIÇÃO do celular: liga adaptadores às portas (ENG-214, ADR 0010)
+│       │   │   ├── composicao.ts   # COMPOSIÇÃO de produção do celular: liga adaptadores reais às portas (ENG-214, ADR 0010)
+│       │   │   ├── composicaoDeExemplo.ts # COMPOSIÇÃO de exemplo do celular: só para testes e Storybook
 │       │   │   └── ProvedorDeCasosDeUso.tsx  # entrega os casos de uso às telas (useCasosDeUso)
 │       │   ├── funcionalidades/    # UMA pasta por funcionalidade (ENG-013)
 │       │   │   └── <funcionalidade>/
@@ -227,7 +228,7 @@ Proibido: `dominio` importar qualquer pacote; `aplicacao` importar outro pacote 
 
 A arquitetura completa, com diagrama, o exemplo que serve de molde ("Lançar distribuição no cocho") e a escolha das ferramentas, está na [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md). As regras abaixo são o que o revisor confere.
 
-**ENG-210 · Quatro camadas, dependência só para dentro.** O código da Central tem quatro camadas: **domínio** (`@central/dominio`), **aplicação** (`@central/aplicacao`), **adaptadores** (`apps/central/src/plataforma/`, `funcionalidades/*/`, `supabase/functions/`) e **composição** (`app/composicao.ts`, `_compartilhado/composicao.ts`). A composição importa adaptadores e aplicação; adaptadores importam aplicação e domínio; a aplicação importa só o domínio; o domínio não importa nada. Nenhuma seta volta.
+**ENG-210 · Quatro camadas, dependência só para dentro.** O código da Central tem quatro camadas: **domínio** (`@central/dominio`), **aplicação** (`@central/aplicacao`), **adaptadores** (`apps/central/src/plataforma/`, `funcionalidades/*/`, `supabase/functions/`) e **composição** (`app/composicao.ts` de produção, `app/composicaoDeExemplo.ts` só para testes e Storybook, e `_compartilhado/composicao.ts`). A composição importa adaptadores e aplicação; adaptadores importam aplicação e domínio; a aplicação importa só o domínio; o domínio não importa nada. Nenhuma seta volta.
 - Por quê: a regra fica protegida de mudanças de plataforma, e o mesmo caso de uso roda no celular, no servidor e no teste (ADR 0006, ADR 0010).
 - Como verificar: (alvo) `dependency-cruiser` com as regras da ADR 0010, seção 9, no passo `arquitetura` do CI, bloqueante; `package.json` da `aplicacao` só declara `@central/dominio`.
 
@@ -243,9 +244,9 @@ A arquitetura completa, com diagrama, o exemplo que serve de molde ("Lançar dis
 - Por quê: regra em adaptador não roda nos outros ambientes e não é testada pelo domínio.
 - Como verificar: revisão procura `if` de negócio em `plataforma/` e `_compartilhado/adaptadores/`; suíte de contrato da porta (ENG-223).
 
-**ENG-214 · Uma composição por ambiente.** Os adaptadores são criados e ligados às fábricas dos casos de uso em **um lugar só por ambiente**: `apps/central/src/app/composicao.ts` (celular), `supabase/functions/_compartilhado/composicao.ts` (servidor) e a função `montarCenario` de cada teste. As telas recebem os casos de uso por `useCasosDeUso()` (de `app/ProvedorDeCasosDeUso.tsx`); nenhuma tela, componente ou Edge Function cria adaptador.
-- Por quê: um lugar só para ver "o que está ligado a quê" em cada ambiente; trocar um adaptador é mudar uma linha.
-- Como verificar: (alvo) `dependency-cruiser`: só `app/composicao.ts` importa `plataforma/` dentro de `app/`; telas, componentes e formulários não importam `plataforma/`; Edge Function de comando não importa `_compartilhado/adaptadores/` (ADR 0010, seção 9).
+**ENG-214 · Uma composição de produção por ambiente.** Os adaptadores são criados e ligados às fábricas dos casos de uso em **um lugar só por ambiente**: `apps/central/src/app/composicao.ts` (celular), `supabase/functions/_compartilhado/composicao.ts` (servidor) e a função `montarCenario` de cada teste. No celular existe também a composição de exemplo, `apps/central/src/app/composicaoDeExemplo.ts`: ela vale só para testes e Storybook, pode importar `@central/aplicacao/testes` e os exemplos, e a de produção não importa exemplo nenhum. As telas recebem os casos de uso por `useCasosDeUso()` (de `app/ProvedorDeCasosDeUso.tsx`); nenhuma tela, componente ou Edge Function cria adaptador.
+- Por quê: um lugar só para ver "o que está ligado a quê" em cada ambiente; trocar um adaptador é mudar uma linha; e a produção nunca mostra dado de exemplo (D-963, D-982).
+- Como verificar: (alvo) `dependency-cruiser`: dentro de `app/`, só `composicao.ts` e `composicaoDeExemplo.ts` importam `plataforma/`; `composicao.ts` não importa `plataforma/memoria/exemplos/`, `plataforma/exemplo/`, os módulos de exemplo nem `@central/aplicacao/testes`; telas, componentes e formulários não importam `plataforma/`; Edge Function de comando não importa `_compartilhado/adaptadores/` (ADR 0010, seção 9).
 
 **ENG-215 · Sem framework de injeção de dependência.** Injeção é manual: a fábrica recebe um objeto `dependencias` e devolve a função do caso de uso. Proibido container de DI, decorators, `reflect-metadata`, classe de serviço singleton e localizador de serviço global.
 - Por quê: o ligamento fica explícito e revisável; decorators ficam fora de `erasableSyntaxOnly` (ENG-041) e complicam o Deno.

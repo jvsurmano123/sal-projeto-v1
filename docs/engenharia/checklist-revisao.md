@@ -25,7 +25,7 @@
 - [ ] A tela, o componente ou o formulário chama o banco, o Supabase ou `plataforma/` direto? (tem de ser não; leitura só por `dados/` → `plataforma/leitura/`) (ENG-214, ENG-015)
 - [ ] Portas pequenas (até 5 operações), com tipos do domínio, nome do glossário e versão em memória em `testes/` (ENG-212, ENG-224)
 - [ ] Adaptador novo passa na suíte de contrato da porta e não tem regra (ENG-213, ENG-223)
-- [ ] Adaptadores ligados só em `app/composicao.ts` ou `_compartilhado/composicao.ts`; sem framework de DI (ENG-214, ENG-215)
+- [ ] Adaptadores ligados só em `app/composicao.ts`, `app/composicaoDeExemplo.ts` (testes e Storybook) ou `_compartilhado/composicao.ts`; a composição de produção não importa exemplo; sem framework de DI (ENG-214, ENG-215)
 - [ ] Hora e id só pelas portas `Relogio` e `GeradorDeId` (ENG-216)
 - [ ] Alguma interface, classe abstrata ou porta tem uma implementação só, sem motivo de ENG-217? (tem de ser não) (ENG-218)
 - [ ] Invariantes do agregado ficam no módulo dele, com teste (ENG-219)
