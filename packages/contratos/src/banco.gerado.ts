@@ -5161,6 +5161,7 @@ export type Database = {
         Returns: undefined;
       };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
+      ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
     };
     Enums: {
