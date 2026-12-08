@@ -1,23 +1,24 @@
 BEGIN;
 
-\set adm     'f0000000-0000-0000-0000-0000000000a1'
-\set ger     'f0000000-0000-0000-0000-0000000000a2'
-\set cap     'f0000000-0000-0000-0000-0000000000a3'
-\set vaq     'f0000000-0000-0000-0000-0000000000a4'
-\set sup     'f0000000-0000-0000-0000-0000000000a5'
-\set lei     'f0000000-0000-0000-0000-0000000000a6'
-\set dono    'f0000000-0000-0000-0000-0000000000a7'
-\set cons    'f0000000-0000-0000-0000-0000000000a8'
-\set sem     'f0000000-0000-0000-0000-0000000000d1'
-\set reg     'f1000000-0000-0000-0000-0000000000a1'
-\set cli     'f2000000-0000-0000-0000-0000000000a1'
-\set faz     'f3000000-0000-0000-0000-0000000000a1'
-\set doc_pub 'f4000000-0000-0000-0000-000000000001'
-\set ver_pub 'f5000000-0000-0000-0000-000000000001'
-\set doc_ras 'f4000000-0000-0000-0000-000000000002'
-\set ver_ras 'f5000000-0000-0000-0000-000000000002'
-\set ent     'f6000000-0000-0000-0000-000000000001'
-\set sha     'b7d1c2e3f4a596870123456789abcdef0123456789abcdef0123456789abcdef'
+\set adm        'f0000000-0000-0000-0000-0000000000a1'
+\set ger        'f0000000-0000-0000-0000-0000000000a2'
+\set cap        'f0000000-0000-0000-0000-0000000000a3'
+\set vaq        'f0000000-0000-0000-0000-0000000000a4'
+\set sup        'f0000000-0000-0000-0000-0000000000a5'
+\set lei        'f0000000-0000-0000-0000-0000000000a6'
+\set dono       'f0000000-0000-0000-0000-0000000000a7'
+\set cons       'f0000000-0000-0000-0000-0000000000a8'
+\set sem        'f0000000-0000-0000-0000-0000000000d1'
+\set reg        'f1000000-0000-0000-0000-0000000000a1'
+\set cli        'f2000000-0000-0000-0000-0000000000a1'
+\set faz        'f3000000-0000-0000-0000-0000000000a1'
+\set doc_ras    'f4000000-0000-0000-0000-000000000002'
+\set ver_ras    'f5000000-0000-0000-0000-000000000002'
+\set doc_pan    'f4000000-0000-0000-0000-000000000003'
+\set ver_pan    'f5000000-0000-0000-0000-000000000003'
+\set item_pan   'f7000000-0000-0000-0000-000000000001'
+\set ent        'f6000000-0000-0000-0000-000000000001'
+\set sha        'b7d1c2e3f4a596870123456789abcdef0123456789abcdef0123456789abcdef'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -84,61 +85,66 @@ FROM (VALUES (:'adm', 'usuario_fazenda', 'usuario_fazenda'), (:'ger', 'usuario_f
              (:'dono', 'dono_cliente', 'cliente_socio'),
              (:'cons', 'consultor_responsavel', 'equipe_maxima')) AS u(id, papel, origem);
 
-INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
-  (:'doc_pub', :'faz', 'pan', 2027),
-  (:'doc_ras', :'faz', 'plano_tatico', 2027);
-INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES
-  (:'ver_pub', :'faz', :'doc_pub', 1),
-  (:'ver_ras', :'faz', :'doc_ras', 1);
+INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES (:'doc_ras', :'faz', 'plano_tatico', 2027);
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_ras', :'faz', :'doc_ras', 1);
 
+INSERT INTO central.documento (id, fazenda_id, tipo, ano)
+SELECT :'doc_pan', :'faz', 'pan', extract(year FROM now() AT TIME ZONE 'America/Cuiaba')::int;
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_pan', :'faz', :'doc_pan', 1);
 UPDATE central.documento_versao
   SET estado = 'publicada', vigente_desde = '2027-01-10', publicado_por = :'cons'::uuid, publicado_em = now()
-  WHERE id = :'ver_pub';
-UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_pub' WHERE id = :'doc_pub';
+  WHERE id = :'ver_pan';
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_pan' WHERE id = :'doc_pan';
+INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, sem_suplementacao)
+SELECT :'item_pan', :'faz', :'ver_pan', c.id, 1, true
+FROM central.categoria_animal c ORDER BY c.ordem, c.id LIMIT 1;
 
 INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256, arquivo_bytes, entregue_por)
-VALUES (:'ent', :'faz', :'ver_pub', :'faz' || '/' || :'ent' || '.pdf', :'sha', 184320, :'cons');
+VALUES (:'ent', :'faz', :'ver_pan', :'faz' || '/' || :'ent' || '.pdf', :'sha', 184320, :'cons');
 
 INSERT INTO central.entrega_leitura (entrega_id, fazenda_id, usuario_id) VALUES (:'ent', :'faz', :'lei');
 
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'adm');
-SELECT pg_temp.confere('D-058 · o admin vê a função e o PBC com as entregas e os documentos publicados', 'true|1|2|2|1',
+SELECT pg_temp.confere('D-058 · o admin vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'ger');
-SELECT pg_temp.confere('D-058 · o gerente vê a função e o PBC com as entregas e os documentos publicados', 'true|1|2|2|1',
+SELECT pg_temp.confere('D-058 · o gerente vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'lei');
-SELECT pg_temp.confere('D-058 · o só leitura vê a função e o PBC com as entregas e os documentos publicados', 'true|1|2|2|1',
+SELECT pg_temp.confere('D-058 · o só leitura vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'cap');
-SELECT pg_temp.confere('D-058 · o capataz não vê a função, as entregas nem o documento publicado', 'false|0|1|1|0',
-  pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-058 · o capataz não vê a função nem as entregas, e segue lendo os documentos da fazenda',
+  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
 
-SELECT pg_temp.confere('D-058 · o capataz continua lendo o rascunho do plano (o gate é só do publicado)', '1',
-  (SELECT count(*)::text FROM central.documento WHERE id = :'doc_ras'));
+SELECT pg_temp.confere('D-058 · o capataz lê o PAN publicado da fazenda (a regra de PBC não fecha o documento)', '1',
+  (SELECT count(*)::text FROM central.documento WHERE id = :'doc_pan'));
+
+SELECT pg_temp.confere('D-058 · o capataz recebe a instrução de PAN no pacote do campo',
+  'true', (jsonb_array_length(central.pacote_do_campo(:'faz') -> 'pan') > 0)::text);
 
 SELECT pg_temp.confere('D-058 · o capataz sem a permissão não registra a leitura da entrega', '42501',
   pg_temp.tenta(format('SELECT central.marcar_entrega_lida(%L)', :'ent')));
 
 SELECT pg_temp.como(:'vaq');
-SELECT pg_temp.confere('D-058 · o vaqueiro não vê a função, as entregas nem o documento publicado', 'false|0|1|1|0',
-  pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-058 · o vaqueiro não vê a função nem as entregas, e segue lendo os documentos da fazenda',
+  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'sup');
-SELECT pg_temp.confere('D-058 · o suplementador não vê a função, as entregas nem o documento publicado', 'false|0|1|1|0',
-  pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-058 · o suplementador não vê a função nem as entregas, e segue lendo os documentos da fazenda',
+  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'dono');
-SELECT pg_temp.confere('D-058 · o dono do cliente vê a função e o PBC com as entregas e os documentos publicados', 'true|1|2|2|1',
+SELECT pg_temp.confere('D-058 · o dono do cliente vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'cons');
-SELECT pg_temp.confere('D-058 · o consultor da Máxima continua vendo a função e o PBC com tudo', 'true|1|2|2|1',
+SELECT pg_temp.confere('D-058 · o consultor da Máxima continua vendo a função, as entregas e os documentos', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'sem');
@@ -159,12 +165,12 @@ UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"ver_pbc","estado":
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'ger');
-SELECT pg_temp.confere('D-716 · o gerente com ver_pbc desligada perde a função, as entregas e os documentos publicados',
-  'false|0|1|1|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-716 · o gerente com ver_pbc desligada perde a função e as entregas, e segue lendo os documentos',
+  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'cap');
-SELECT pg_temp.confere('D-716 · o capataz com ver_pbc ligada ganha a função, as entregas e os documentos publicados',
-  'true|1|2|2|1', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-716 · o capataz com ver_pbc ligada ganha a função e as entregas', 'true|1|2|2|1',
+  pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.confere('D-173 · o capataz com a permissão ligada passa a registrar a leitura da entrega', 'ok',
   pg_temp.tenta(format('SELECT central.marcar_entrega_lida(%L)', :'ent')));

@@ -48,24 +48,6 @@ CREATE POLICY entrega_leitura_le_por_vinculo ON central.entrega_leitura
   FOR SELECT TO authenticated
   USING (central.ve_pbc_e_entregas(fazenda_id));
 
-DROP POLICY documento_le_por_vinculo ON central.documento;
-
-CREATE POLICY documento_le_por_vinculo ON central.documento
-  FOR SELECT TO authenticated
-  USING (
-    fazenda_id IN (SELECT vf.fazenda_id FROM central.vinculo_fazenda vf WHERE vf.usuario_id = (SELECT auth.uid()))
-    AND (estado <> 'publicado' OR central.ve_pbc_e_entregas(fazenda_id))
-  );
-
-DROP POLICY documento_versao_le_por_vinculo ON central.documento_versao;
-
-CREATE POLICY documento_versao_le_por_vinculo ON central.documento_versao
-  FOR SELECT TO authenticated
-  USING (
-    fazenda_id IN (SELECT vf.fazenda_id FROM central.vinculo_fazenda vf WHERE vf.usuario_id = (SELECT auth.uid()))
-    AND (estado <> 'publicada' OR central.ve_pbc_e_entregas(fazenda_id))
-  );
-
 CREATE OR REPLACE FUNCTION central.marcar_entrega_lida(p_entrega_id uuid)
 RETURNS timestamptz
 LANGUAGE plpgsql
