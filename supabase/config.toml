@@ -150,3 +150,33 @@ import_map = "./functions/deno.json"
 [functions.aceitar-convite]
 import_map = "./functions/deno.json"
 verify_jwt = false
+
+[functions.aprovar-documento]
+import_map = "./functions/deno.json"
+
+[functions.decidir-sugestao]
+import_map = "./functions/deno.json"
+
+[functions.distribuir-carteira]
+import_map = "./functions/deno.json"
+
+[functions.ficha-da-batida]
+import_map = "./functions/deno.json"
+
+[functions.gerir-retiro]
+import_map = "./functions/deno.json"
+
+[functions.guardar-dieta-planejada]
+import_map = "./functions/deno.json"
+
+[functions.guardar-geometria-pasto]
+import_map = "./functions/deno.json"
+
+[functions.guardar-giro-de-confinamento]
+import_map = "./functions/deno.json"
+
+[functions.responder-satisfacao]
+import_map = "./functions/deno.json"
+
+[functions.salvar-documento-do-cliente]
+import_map = "./functions/deno.json"
