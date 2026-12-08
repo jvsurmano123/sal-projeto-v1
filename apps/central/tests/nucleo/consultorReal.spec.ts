@@ -1,20 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { aceitarTermoSeAparecer, entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 import { PAGINA_DA_SERRA_DOURADA } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
 const CONSULTORA_B = 'consultora-b@maxima.test';
 const QA = 'QA-CONSULTOR-20261204';
-
-async function aceitarTermoSeAparecer(page: import('@playwright/test').Page) {
-  const aceite = page.getByRole('checkbox', { name: /Li e aceito o termo de uso/ });
-  await aceite.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => undefined);
-  if ((await aceite.count()) === 0) return;
-  await aceite.check();
-  await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
-  await expect(aceite).toHaveCount(0, { timeout: 20_000 });
-}
 
 test.describe.configure({ mode: 'serial' });
 
