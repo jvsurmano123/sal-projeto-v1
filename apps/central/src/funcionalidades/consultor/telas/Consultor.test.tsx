@@ -2,8 +2,8 @@ import { configure, fireEvent, screen, waitFor, within } from '@testing-library/
 import { sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
-import { DESPESAS } from '../../../plataforma/memoria/exemplos/consultorDeRotina.ts';
 import { consultorDeExemplo } from '../../../app/composicaoDeExemplo';
+import type { DespesasDoMes } from '../tipos.ts';
 
 configure({ asyncUtilTimeout: 5_000 });
 
@@ -157,9 +157,16 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
   });
 
   it('D-963 · relatório e envio do mês mostram Indisponível', async () => {
-    const despesas = {
-      ...DESPESAS,
-      lancamentos: DESPESAS.lancamentos.map((lancamento) => ({ ...lancamento, fotos: 1 })),
+    const despesas: DespesasDoMes = {
+      origem: 'exemplo',
+      mes: 'novembro',
+      hoje: '2026-12-02',
+      envio: { prazo: '30/11', aprovador: 'Gestor da região', mesAnterior: 'outubro' },
+      valorPorKm: 1.2,
+      visitas: [],
+      lancamentos: [
+        { id: 'l1', dia: '28/11', visita: 'Visita', tipo: 'Pedágio', detalhe: '', km: 0, fotos: 1, valor: 40 },
+      ],
     };
     abrirComoPapel('consultor', '/despesas', {
       flags: CENTRAL_COMPLETA,
