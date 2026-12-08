@@ -149,11 +149,13 @@ INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, reg
   ('aparelho-v', :'adm_b', :'faz_a', now() - interval '1 hour');
 
 SELECT pg_temp.confere('D-987 · autor com o par registrado antes do lançamento entra',
-  'aceito|' || :'outro',
-  (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
+  'aceito|-|1|' || :'outro',
+  (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
+   FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_4', :'faz_a', 4, jsonb_build_object('retiro:' || :'ret_a', 3)), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
-  || '|' || (SELECT autor_id::text FROM central.evento WHERE id = :'ev_4'));
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_4')
+  || '|' || (SELECT coalesce(autor_id::text, '-') FROM central.evento WHERE id = :'ev_4'));
 
 SELECT pg_temp.confere('D-987 · sem o par no aparelho o lançamento é recusado', 'recusado|autor_fora_do_aparelho|0',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
@@ -168,21 +170,25 @@ SELECT pg_temp.confere('D-987 · par registrado depois do lançamento não vale'
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_6'));
 
 UPDATE central.usuario SET ativo = false WHERE id = :'outro';
-SELECT pg_temp.confere('D-986 · autor desativado com par válido vai para a revisão', 'em_revisao|invalido_no_servidor|autor_desativado',
-  (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
+SELECT pg_temp.confere('D-986 · autor desativado com par válido vai para a revisão', 'em_revisao|-|1|invalido_no_servidor|autor_desativado',
+  (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
+   FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_7', :'faz_a', 7), :'outro', :'adm', 'aparelho-w', 'aceito', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
-  || '|' || (SELECT motivo || '|' || (detalhe ->> 'motivo') FROM central.evento_revisao WHERE evento_id = :'ev_7'));
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_7')
+  || '|' || (SELECT coalesce(motivo, '-') || '|' || coalesce(detalhe ->> 'motivo', '-') FROM central.evento_revisao WHERE evento_id = :'ev_7'));
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 
 INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em)
 VALUES ('aparelho-t', :'outro', :'faz_a', now() - interval '1 hour');
 UPDATE central.usuario SET ativo = false WHERE id = :'outro';
-SELECT pg_temp.confere('D-986 · autor desativado vai para revisão mesmo com o dia fora da janela', 'em_revisao|invalido_no_servidor|autor_desativado',
-  (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
+SELECT pg_temp.confere('D-986 · autor desativado vai para revisão mesmo com o dia fora da janela', 'em_revisao|-|1|invalido_no_servidor|autor_desativado',
+  (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
+   FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_13', :'faz_a', 13, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 70),
     :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
-  || '|' || (SELECT motivo || '|' || (detalhe ->> 'motivo') FROM central.evento_revisao WHERE evento_id = :'ev_13'));
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_13')
+  || '|' || (SELECT coalesce(motivo, '-') || '|' || coalesce(detalhe ->> 'motivo', '-') FROM central.evento_revisao WHERE evento_id = :'ev_13'));
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 
 SELECT pg_temp.confere('D-987 · autor com par no aparelho mas de outra fazenda é recusado',
