@@ -8,6 +8,7 @@ export type PropsPainelDoRetroativo = PropsInterruptor & {
   readonly dia: string;
   readonly ontem: string;
   readonly valido: boolean;
+  readonly foraDaJanela: boolean;
   readonly aoMudarDia: (dia: string) => void;
 };
 
@@ -29,7 +30,15 @@ function Interruptor({ ligado, aoAlternar }: PropsInterruptor) {
   );
 }
 
-export function PainelDoRetroativo({ ligado, aoAlternar, dia, ontem, valido, aoMudarDia }: PropsPainelDoRetroativo) {
+export function PainelDoRetroativo({
+  ligado,
+  aoAlternar,
+  dia,
+  ontem,
+  valido,
+  foraDaJanela,
+  aoMudarDia,
+}: PropsPainelDoRetroativo) {
   return (
     <section
       aria-label="Lançamento retroativo"
@@ -68,6 +77,11 @@ export function PainelDoRetroativo({ ligado, aoAlternar, dia, ontem, valido, aoM
             Escolha um dia anterior a hoje.
           </p>
         )}
+        {foraDaJanela ? (
+          <p role="alert" className="text-base leading-6 font-semibold text-status-danger">
+            O celular guarda 62 dias. Este dia já saiu da janela e o servidor vai recusar o lançamento.
+          </p>
+        ) : null}
       </div>
     </section>
   );
