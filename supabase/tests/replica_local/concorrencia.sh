@@ -95,4 +95,24 @@ grep 'B=' "$SAIDA_DIR/b3" | grep -q 'CONFLITO_TENTE_NOVAMENTE' \
   && OK=0
 confere "deadlock vira CONFLITO_TENTE_NOVAMENTE (success:false) e nada da transferência fica gravado" $OK "$SAIDA_DIR/a3" "$SAIDA_DIR/b3"
 
+# 4. Duas reservas de consumo que juntas passam do limite de e-mail ───────────
+estado "TRUNCATE central.consumo_de_servico" > /dev/null
+"${PSQLD[@]}" -At > "$SAIDA_DIR/a4" 2>&1 <<SQL &
+BEGIN;
+SELECT 'A=' || r.liberado::text || '|' || coalesce(r.motivo, '') FROM central.reservar_consumo('email', 150) r;
+SELECT pg_sleep(2);
+COMMIT;
+SQL
+sleep 0.5
+"${PSQLD[@]}" -At > "$SAIDA_DIR/b4" 2>&1 <<SQL
+SELECT 'B=' || r.liberado::text || '|' || coalesce(r.motivo, '') FROM central.reservar_consumo('email', 100) r;
+SQL
+wait
+OK=1
+grep -q 'A=true|' "$SAIDA_DIR/a4" \
+  && grep -q 'B=false|limite_diario' "$SAIDA_DIR/b4" \
+  && [ "$(estado "SELECT coalesce(sum(quantidade), 0)::text FROM central.consumo_de_servico WHERE servico = 'email'")" = "150.00" ] \
+  && OK=0
+confere "duas reservas de e-mail em paralelo: só a que cabe no limite de 200 entra e a outra é barrada" $OK "$SAIDA_DIR/a4" "$SAIDA_DIR/b4"
+
 echo "     OK: $TOTAL cenário(s) de concorrência passaram"

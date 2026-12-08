@@ -1,3 +1,4 @@
+import type { MedidorDeUso } from '@central/aplicacao';
 import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasSupabase.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
@@ -45,6 +46,7 @@ import {
   criarAutoresDoCampoSupabase,
 } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
+import { criarMedidorDeUsoSupabase } from './adaptadores/medidorDeUsoSupabase.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
@@ -161,6 +163,10 @@ export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoS
 
 export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
   return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
+}
+
+export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): MedidorDeUso {
+  return criarMedidorDeUsoSupabase(criarClienteDoServidor(ambiente));
 }
 
 export function comporGerirRetiro(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
