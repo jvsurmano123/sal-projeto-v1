@@ -155,7 +155,7 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
           casos.editarCabecasPlanejadas({ ...pedido(usuario), categoria, mes, cabecas, revisao: revisao.current }),
         ),
       ),
-    publicar: () => agir((usuario) => casos.publicarPan({ ...pedido(usuario), versaoEsperada })),
+    publicar: () => agir((usuario) => guardar(casos.publicarPan({ ...pedido(usuario), versaoEsperada }))),
   };
 }
 

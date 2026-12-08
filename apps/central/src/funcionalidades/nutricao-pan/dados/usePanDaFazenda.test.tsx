@@ -30,6 +30,7 @@ import {
   paginaDoClienteDeExemplo,
 } from '../../../app/composicaoDeExemplo.ts';
 import { ProvedorDeCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
+import { semearPan } from '../telas/panDeTeste.tsx';
 import { usePanDaFazenda } from './usePanDaFazenda.ts';
 
 const FAZENDA = 'fazenda-exemplo';
@@ -189,5 +190,35 @@ describe('D-724 · revisão do PAN guardada pelo hook de edição', () => {
 
     expect(revisoesPedidas).toEqual([revisaoInicial, revisaoInicial + 1]);
     expect(pan.pans.revisao(FAZENDA, ANO)).toBe(revisaoInicial + 2);
+  });
+
+  it('a edição logo depois de publicar usa a revisão que a publicação gravou', async () => {
+    const { pan, casosDeUso } = montarPan();
+    await semearPan(pan);
+    const revisaoAntesDaPublicacao = pan.pans.revisao(FAZENDA, ANO);
+    const revisoesPedidas: number[] = [];
+    const comEspiao: CasosDeUso = {
+      ...casosDeUso,
+      editarCelulaDoPan: (comando) => {
+        revisoesPedidas.push(comando.revisao);
+        return casosDeUso.editarCelulaDoPan(comando);
+      },
+    };
+
+    const { result } = renderHook(() => usePanDaFazenda(FAZENDA, ANO), { wrapper: comProvedor(comEspiao) });
+
+    await waitFor(() => {
+      expect(result.current.leitura.tipo).toBe('pronto');
+    });
+
+    await act(async () => {
+      const publicado = await result.current.publicar();
+      expect(publicado.ok).toBe(true);
+      const editado = await result.current.editarCelula('garrote', 2, PRIMEIRA_CELULA);
+      expect(editado.ok).toBe(true);
+    });
+
+    expect(revisoesPedidas).toEqual([revisaoAntesDaPublicacao + 1]);
+    expect(pan.pans.revisao(FAZENDA, ANO)).toBe(revisaoAntesDaPublicacao + 2);
   });
 });
