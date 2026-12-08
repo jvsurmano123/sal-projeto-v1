@@ -38,7 +38,8 @@ test('consultor lê rebanho, nutrição e projeção no banco de teste', async (
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/compras-e-vendas`);
   await expect(page.getByText('Nenhuma compra ou venda no período.')).toBeVisible();
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/lotes-em-massa`);
-  await expect(page.getByRole('button', { name: /Cadastrar/ })).toBeVisible();
+  await expect(page.getByText('O cadastro de lotes em massa ainda não grava no banco. Nada é simulado.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cadastrar/ })).toHaveCount(0);
 
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/fechamento-de-consumo`);
   await expect(page.getByRole('region', { name: 'Documento Fechamento de consumo' })).toBeVisible();
