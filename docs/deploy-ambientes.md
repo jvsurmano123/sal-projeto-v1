@@ -86,6 +86,11 @@ Antes de tudo, o pipeline confere se o SHA da execução ainda é a **ponta da `
 — um "Re-run" de uma execução antiga, por exemplo —, ele emite `::warning::` e termina verde sem publicar nada, para
 não devolver funções e site a código velho.
 
+Cada job que tem `needs` traz um `if:` próprio, com `!cancelled()` e o resultado do job anterior. Sem isso o GitHub
+propaga o "skipped" pela cadeia de `needs`, mesmo transitivamente: foi o que fez a produção nunca rodar quando a
+homologação não pedia aprovação de migration destrutiva (A2.2). Os jobs `*-aprovar-destrutivas` podem ser pulados,
+e quem depende deles aceita `success` **ou** `skipped`.
+
 A homologação é um job, e a produção só começa quando ela inteira termina. O resumo da execução tem só nomes de
 passo, códigos e totais: nenhum nome de fazenda, pessoa ou valor.
 
