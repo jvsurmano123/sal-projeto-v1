@@ -36,7 +36,6 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
         tipo: 'salvar_cocho',
         fazendaId: FAZENDA,
         pastoId: PASTO,
-        curralId: null,
         nome: 'Cocho 1',
         principal: true,
         modo: 'criar',
@@ -94,7 +93,7 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'nome_repetido' }] });
   });
 
-  await t.step('cocho sem local é recusado na entrada', async () => {
+  await t.step('cocho sem pasto é recusado na entrada', async () => {
     const funcao = definirGerirEstrutura(servidorQueGrava, () => Promise.resolve(CONSULTOR));
     const { status } = await chamarFuncao(funcao, {
       chave: CURRAL,
@@ -103,7 +102,6 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
         tipo: 'salvar_cocho',
         fazendaId: FAZENDA,
         pastoId: null,
-        curralId: null,
         nome: 'Cocho 1',
         principal: false,
         modo: 'criar',
