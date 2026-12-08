@@ -2,5 +2,13 @@
 useDefault = true
 
 [[allowlists]]
-description = "Skills de terceiro removidas do repositório (histórico anterior a este check)"
+description = "Skills de terceiro em .kilo/, removidas da árvore nesses commits históricos"
+condition = "AND"
 paths = ['''^\.kilo/''']
+commits = [
+  "05b6a0aeb028db25a5421756bdc34c9d149d9d36",
+  "7a28b6767dd5d80976993ecf6655e031f2587f4d",
+  "28a221904caa60d9988951f26fb5b04c83774bab",
+  "94530f465dd6d4e3e52d8eb3e5c1d14700410446",
+  "f3ff58f7b57cd6d71bcde049fa13ca5bd6abc5dd",
+]
