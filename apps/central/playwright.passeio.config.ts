@@ -32,6 +32,7 @@ export default defineConfig({
       VITE_ENDERECO_DO_APP_ATUAL: 'http://localhost:5173/',
       VITE_FLAG_NUCLEO: 'ligada',
       VITE_FLAG_CENTRAL_COMPLETA: 'ligada',
+      VITE_FLAG_BLOCO_CAMPO: 'ligada',
     },
     timeout: MINUTOS_PARA_SUBIR_O_SERVIDOR * MILISEGUNDOS_POR_MINUTO,
   },

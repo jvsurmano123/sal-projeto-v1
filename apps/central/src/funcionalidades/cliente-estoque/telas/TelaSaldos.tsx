@@ -2,7 +2,8 @@ import type { DadosDosSaldosDaTelaDeEstoque } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { useIndisponivel } from '../../comum';
 import { CorpoDosSaldos } from '../componentes/CorpoDosSaldos.tsx';
 import { DialogoDeEstoque, type ModoDoEstoque } from '../componentes/DialogoDeEstoque.tsx';
 
@@ -54,7 +55,9 @@ export function TelaSaldos() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.estoque.saldos);
   const [aberto, setAberto] = useState<Aberto | null>(null);
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const { aviso, tentar: simular } = useIndisponivel(
+    'A nova batida, a entrada de estoque e o novo insumo ainda não gravam no banco. Nada é simulado.',
+  );
   const { estado } = leitura;
   return (
     <PaginaDaAba

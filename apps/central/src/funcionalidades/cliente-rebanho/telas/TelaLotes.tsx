@@ -1,15 +1,10 @@
 import type { DadosDosLotesDaTelaDeRebanho, SituacaoDoLoteDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
+import { Indisponivel } from '../../comum';
 import { CartoesDosLotes, TabelaDosLotes } from '../componentes/TabelaDosLotes.tsx';
 import { ResumoDosLotes } from '../componentes/ResumoDosLotes.tsx';
-import { useAcoesDoLote } from '../componentes/useAcoesDoLote.tsx';
-import { DialogoDeAcao } from '../componentes/DialogoDeAcao.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-210' as const;
 
@@ -94,60 +89,23 @@ function filtrar(conjunto: DadosDosLotesDaTelaDeRebanho, filtros: Filtros) {
   );
 }
 
-type Painel = 'nascimento' | 'novo-lote';
-
-const PAINEIS: Record<Painel, Omit<Parameters<typeof DialogoDeAcao>[0], 'aoFechar' | 'aoConfirmar'>> = {
-  nascimento: {
-    titulo: 'Registrar nascimento',
-    descricao: 'Informe o lote e a quantidade de nascimentos.',
-    campos: [
-      { rotulo: 'Lote', valor: '' },
-      { rotulo: 'Quantidade', valor: '1' },
-    ],
-    rotuloDeConfirmar: 'Registrar',
-  },
-  'novo-lote': {
-    titulo: 'Novo lote',
-    descricao: 'Informe o nome e a quantidade de cabeças.',
-    campos: [
-      { rotulo: 'Nome do lote', valor: '' },
-      { rotulo: 'Cabeças', valor: '' },
-    ],
-    rotuloDeConfirmar: 'Criar lote',
-  },
-};
-
 function ConteudoDosLotes(props: { readonly lotes: DadosDosLotesDaTelaDeRebanho; readonly fazendaId: string }) {
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS);
-  const { aviso, simular } = useSimulacao();
-  const { abrir, dialogos } = useAcoesDoLote(simular);
   const visiveis = filtrar(props.lotes, filtros);
   return (
     <>
+      <Indisponivel motivo="Novo lote, nascimento, cadastro em massa e as ações do lote ainda não gravam no banco. Nada é simulado." />
       <ResumoDosLotes lotes={props.lotes.lotes} consumoTotalKgDia={props.lotes.consumoTotalKgDia} />
       <FiltrosDosLotes lotes={props.lotes} filtros={filtros} aoMudar={setFiltros} />
       <div className="hidden lg:block">
-        <TabelaDosLotes
-          fazendaId={props.fazendaId}
-          lotes={visiveis}
-          abrir={abrir}
-          acoes={
-            <Botao variante="secundario" onClick={simular}>
-              Exportar Excel
-            </Botao>
-          }
-        />
+        <TabelaDosLotes fazendaId={props.fazendaId} lotes={visiveis} />
       </div>
       <div className="lg:hidden">
         <CartoesDosLotes fazendaId={props.fazendaId} lotes={visiveis} />
       </div>
       <p className="text-[13px] leading-[18px] text-muted-foreground">
-        O nome do lote abre o detalhe (T-211). &quot;⋯&quot; = Registrar morte, Transferir, Pesagem, Encerrar lote
-        (D-854). Lote ainda não enviado fica com ações bloqueadas. Selo único por lote: Com problema › Reversão pendente
-        › Não enviado.
+        O nome do lote abre o detalhe (T-211). Selo único por lote: Com problema › Reversão pendente › Não enviado.
       </p>
-      {aviso}
-      {dialogos}
     </>
   );
 }
@@ -155,53 +113,9 @@ function ConteudoDosLotes(props: { readonly lotes: DadosDosLotesDaTelaDeRebanho;
 export function TelaLotes() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rebanho.lotes);
-  const [painel, setPainel] = useState<Painel>();
-  const { aviso, simular } = useSimulacao();
   return (
-    <PaginaDaAba
-      titulo="Rebanho"
-      leitura={leitura}
-      acoes={
-        <>
-          <Link
-            to={enderecoDaFazenda(leitura.fazendaId, 'lotes-em-massa')}
-            className="inline-flex h-10 items-center border border-input bg-card px-4 text-sm font-medium hover:border-foreground hover:bg-secondary"
-          >
-            Cadastro em massa
-          </Link>
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              setPainel('nascimento');
-            }}
-          >
-            Registrar nascimento
-          </Botao>
-          <Botao
-            onClick={() => {
-              setPainel('novo-lote');
-            }}
-          >
-            + Novo lote
-          </Botao>
-        </>
-      }
-    >
-      {(lotes) => (
-        <>
-          <ConteudoDosLotes lotes={lotes} fazendaId={leitura.fazendaId} />
-          {aviso}
-          {painel === undefined ? null : (
-            <DialogoDeAcao
-              {...PAINEIS[painel]}
-              aoFechar={() => {
-                setPainel(undefined);
-              }}
-              aoConfirmar={simular}
-            />
-          )}
-        </>
-      )}
+    <PaginaDaAba titulo="Rebanho" leitura={leitura}>
+      {(lotes) => <ConteudoDosLotes lotes={lotes} fazendaId={leitura.fazendaId} />}
     </PaginaDaAba>
   );
 }

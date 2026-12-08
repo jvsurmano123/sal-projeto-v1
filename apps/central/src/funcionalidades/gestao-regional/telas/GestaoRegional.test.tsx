@@ -246,3 +246,27 @@ describe('T-305 e T-306 · telas lidas do banco', () => {
     expect(screen.getAllByText('sem base').length).toBeGreaterThan(0);
   });
 });
+
+describe('D-963 · exportar e gerar relatório mostram Indisponível, sem "nada foi gravado"', () => {
+  it.each([
+    ['gestor', '/gestao/capacidade', 'Exportar planilha'],
+    ['diretoria', '/diretoria/custo-de-ia', 'Editar cotas'],
+    ['gestor', '/gestao/previsao-de-nucleo', 'Exportar planilha'],
+    ['gestor', '/gestao/satisfacao', 'Exportar'],
+    ['gestor', '/gestao/carteira', 'Exportar'],
+    ['gestor', '/gestao/equipe', 'Exportar'],
+    ['gestor', '/gestao/relatorio-gerencial', 'Gerar PDF'],
+  ] as const)('%s · %s · o botão "%s" mostra Indisponível', async (papel, caminho, botao) => {
+    abrir(papel, caminho);
+    fireEvent.click(await screen.findByRole('button', { name: botao }));
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect(screen.queryByText(/Exemplo: nada foi gravado/)).toBeNull();
+  });
+
+  it('a planilha do relatório gerencial também mostra Indisponível', async () => {
+    abrir('gestor', '/gestao/relatorio-gerencial');
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar planilha (Excel)' }));
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect(screen.queryByText(/Exemplo: nada foi gravado/)).toBeNull();
+  });
+});

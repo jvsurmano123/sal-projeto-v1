@@ -29,8 +29,8 @@ const TENTATIVAS_DE_REGISTRO_DO_APARELHO = 2;
 
 async function registrarAparelho(servidor: ServidorDoPerfil): Promise<void> {
   for (let tentativa = 0; tentativa < TENTATIVAS_DE_REGISTRO_DO_APARELHO; tentativa += 1) {
-    const registrado = await servidor.registrarAparelho();
-    if (registrado.ok) return;
+    const registrado = await servidor.registrarAparelho().catch(() => null);
+    if (registrado?.ok === true) return;
   }
 }
 
@@ -50,7 +50,7 @@ export function criarAbrirCampo({ guarda, servidor }: DependenciasDaSessaoDoCamp
     const lido = await servidor.lerPerfil();
     if (lido.ok) {
       await guarda.guardar(lido.valor);
-      await registrarAparelho(servidor);
+      void registrarAparelho(servidor);
       return { tipo: 'pronto', perfil: lido.valor, origem: 'servidor' };
     }
     if (lido.erro.codigo === 'sem_sessao') {

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { useIndisponivel } from '../../comum';
 import { AcoesDoPbc } from '../componentes/AcoesDoPbc.tsx';
 import { BlocoDoPbc, type VisaoDoPbc } from '../componentes/BlocoDoPbc.tsx';
 import { DialogoDoPeriodo } from '../componentes/DialogoDoPeriodo.tsx';
@@ -16,7 +17,6 @@ import {
   NotasNosIndicadores,
   VisoesInternas,
 } from '../componentes/NotasEVisoes.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-200' as const;
 
@@ -151,7 +151,9 @@ export function TelaPbc() {
   const [comparar, setComparar] = useState<'sim' | 'nao'>('nao');
   const [periodo, setPeriodo] = useState<string>();
   const [escolhendo, setEscolhendo] = useState<'sim' | 'nao'>('nao');
-  const { aviso, simular } = useSimulacao();
+  const { aviso, tentar: simular } = useIndisponivel(
+    'Exportar o PBC e as ações do painel ainda não gravam no banco. Nada é simulado.',
+  );
   const periodoAtual = periodo ?? (leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo.periodo : 'Período');
   return (
     <PaginaDaAba

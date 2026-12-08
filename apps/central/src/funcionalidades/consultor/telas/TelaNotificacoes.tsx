@@ -73,9 +73,7 @@ function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: Notific
               }}
             />
           </div>
-          <p className="text-sm text-muted-foreground">
-            Críticos chegam na hora por push e WhatsApp; o resto vem aqui e no resumo diário por e-mail.
-          </p>
+          <p className="text-sm text-muted-foreground">Os avisos ficam aqui dentro da Central.</p>
         </div>
       </Abas>
       <CartaoDosCanaisDeAviso origem={notificacoes.origem} />

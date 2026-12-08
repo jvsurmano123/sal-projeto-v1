@@ -5,7 +5,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Filtros, useLeitura, Vazio } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { GraficoDoNucleo } from '../componentes/GraficoDoNucleo.tsx';
 import { TabelaDoNucleo, totaisPorMes } from '../componentes/TabelaDoNucleo.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
@@ -74,7 +74,7 @@ function ConteudoDoNucleo({ nucleo }: { readonly nucleo: NucleoDaRegiaoDeExemplo
 export function TelaNucleoDaRegiao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerNucleoDaRegiao);
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('A planilha da previsão de núcleo ainda não está disponível. Nada é simulado.');
   const topo = topoDaLeitura(leitura.situacao, () => ' · só previsão (D-118)');
   return (
     <MolduraDaPagina>
@@ -85,7 +85,7 @@ export function TelaNucleoDaRegiao() {
         acao={
           <Botao
             onClick={() => {
-              aviso.registrar('Planilha da previsão pedida');
+              indisponivel.tentar();
             }}
           >
             <Download aria-hidden="true" className="size-4" />
@@ -94,7 +94,7 @@ export function TelaNucleoDaRegiao() {
         }
       />
       <AbasDaHome />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a previsão…">
         {(nucleo) => <ConteudoDoNucleo nucleo={nucleo} />}
       </ConteudoDaLeitura>

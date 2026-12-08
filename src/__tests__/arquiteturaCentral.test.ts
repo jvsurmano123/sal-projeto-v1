@@ -180,6 +180,19 @@ const casosProibidos = [
   { regra: 'sem-ciclos', de: 'packages/dominio/src/ciclo-a.ts', para: /^packages\/dominio\/src\/ciclo-b\.ts$/ },
 ];
 
+type CasoAgrupado = { readonly regra: string; readonly de: string; readonly esperadas: ReadonlyArray<RegExp> };
+
+const casosAgrupados: ReadonlyArray<CasoAgrupado> = (() => {
+  const grupos = new Map<string, { regra: string; de: string; esperadas: RegExp[] }>();
+  for (const caso of casosProibidos) {
+    const chave = `${caso.regra}|${caso.de}`;
+    const grupo = grupos.get(chave) ?? { regra: caso.regra, de: caso.de, esperadas: [] };
+    grupo.esperadas.push(caso.para);
+    grupos.set(chave, grupo);
+  }
+  return [...grupos.values()];
+})();
+
 let pastaProibida = '';
 let pastaPermitida = '';
 let proibida: Resultado;
@@ -206,9 +219,11 @@ describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 12 regras de fronteira 
     expect(regras.every((regra) => regra.severity === 'error')).toBe(true);
   });
 
-  it.each(casosProibidos)('$regra: a importação proibida de $de vira erro', ({ regra, de, para }) => {
+  it.each(casosAgrupados)('$regra: a importação proibida de $de vira erro', ({ regra, de, esperadas }) => {
     const achadas = proibida.violacoes.filter((violacao) => violacao.rule.name === regra && violacao.from === de);
-    expect(achadas.map((violacao) => violacao.to)).toContainEqual(expect.stringMatching(para));
+    const destinos = achadas.map((violacao) => violacao.to).sort();
+    expect(destinos).toHaveLength(esperadas.length);
+    for (const esperada of esperadas) expect(destinos).toContainEqual(expect.stringMatching(esperada));
     expect(achadas[0].rule.severity).toBe('error');
   });
 

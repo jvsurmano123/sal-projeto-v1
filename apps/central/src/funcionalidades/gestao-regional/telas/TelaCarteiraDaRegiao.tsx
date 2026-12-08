@@ -5,7 +5,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, Filtros, useLeitura } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { colunasDaCarteira, filtrarCarteira, type FiltroDaCarteira } from '../componentes/colunasDaCarteira.tsx';
 import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
@@ -82,7 +82,7 @@ function ResumoDaSaude({ carteira }: { readonly carteira: CarteiraDaRegiaoDeExem
 
 function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoDeExemplo }) {
   const [filtro, setFiltro] = useState<FiltroDaCarteira>('todos');
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('Exportar a carteira da região ainda não está disponível. Nada é simulado.');
   return (
     <>
       <ResumoDaSaude carteira={carteira} />
@@ -100,7 +100,7 @@ function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoD
             <Botao
               variante="secundario"
               onClick={() => {
-                aviso.registrar('Exportação da carteira pedida');
+                indisponivel.tentar();
               }}
             >
               Exportar
@@ -108,7 +108,7 @@ function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoD
           ) : undefined
         }
       />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <p className="text-[13px] leading-5 text-muted-foreground">
         Gestor e diretoria veem a nota completa, com satisfação (D-643); o consultor vê a mesma carteira sem a
         satisfação. "Cliente em risco" = saúde baixa + renovação próxima (D-624).

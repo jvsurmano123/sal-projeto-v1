@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, Filtros, useLeitura } from '../../comum';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { ouSemBase, SemBase } from '../componentes/SemBase.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
@@ -170,7 +170,7 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
 export function TelaSatisfacao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerSatisfacao);
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('Exportar a satisfação ainda não está disponível. Nada é simulado.');
   const topo = topoDaLeitura(leitura.situacao, ({ trimestre }) => ` · ${trimestre}`);
   return (
     <MolduraDaPagina>
@@ -182,14 +182,14 @@ export function TelaSatisfacao() {
           <Botao
             variante="secundario"
             onClick={() => {
-              aviso.registrar('Exportação da satisfação pedida');
+              indisponivel.tentar();
             }}
           >
             Exportar
           </Botao>
         }
       />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a satisfação…">
         {(exemplo) => <ConteudoDaSatisfacao exemplo={exemplo} />}
       </ConteudoDaLeitura>
