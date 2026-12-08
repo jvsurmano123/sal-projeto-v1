@@ -27,6 +27,20 @@ describe('D-058 · módulos que cada perfil vê na grade do campo', () => {
     expect(modulosDoCampo(usuarioDoCampo('admin'), 'outra-fazenda', RETIROS)).toEqual([]);
   });
 
+  it('D-716 · com a exceção desligada, o módulo some da grade mesmo no perfil que o veria', () => {
+    const vaqueiroSemRebanho = usuarioDoCampo('vaqueiro', [I.retiroNorte], { lancar_rebanho: 'desliga' });
+    const modulos = modulosDoCampo(vaqueiroSemRebanho, I.fazenda, RETIROS);
+
+    expect(modulos).not.toContain('rebanho');
+    expect(modulos).toContain('pasto');
+  });
+
+  it('D-716 · ligar uma exceção mostra o módulo que o perfil não veria', () => {
+    const vaqueiroComBatida = usuarioDoCampo('vaqueiro', [I.retiroNorte], { lancar_batida: 'liga' });
+
+    expect(modulosDoCampo(vaqueiroComBatida, I.fazenda, RETIROS)).toContain('batida');
+  });
+
   it('D-057 · capataz lança só nos retiros dele', () => {
     expect(retirosDoUsuario(usuarioDoCampo('capataz', [I.retiroNorte]), I.fazenda, RETIROS)).toEqual([I.retiroNorte]);
     expect(retirosDoUsuario(usuarioDoCampo('gerente'), I.fazenda, RETIROS)).toHaveLength(2);
