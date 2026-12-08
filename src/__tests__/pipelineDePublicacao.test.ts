@@ -33,7 +33,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
   });
 
   it('a aprovação do dono vem antes de aplicar e o aplicador confere de novo', () => {
-    expect(publicar).toMatch(/\n {2}homologacao-aprovar-destrutivas:\n[\s\S]*?if: \$\{\{ needs\.homologacao-avaliar\.outputs\.destrutivas == 'true' \}\}/);
+    expect(publicar).toMatch(/\n {2}homologacao-aprovar-destrutivas:\n[\s\S]*?needs\.homologacao-avaliar\.outputs\.atual == 'true' && needs\.homologacao-avaliar\.outputs\.destrutivas == 'true'/);
     expect(publicar).toMatch(/\n {2}producao-aprovar-destrutivas:\n[\s\S]*?if: \$\{\{ needs\.producao-avaliar\.outputs\.destrutivas == 'true' \}\}/);
     expect(publicar).toContain(
       "MIGRATIONS_DESTRUTIVAS_APROVADAS: ${{ needs.homologacao-aprovar-destrutivas.result == 'success' }}",
@@ -83,10 +83,51 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
   });
 
   it('a fumaça só roda com os segredos e, sem eles, o aviso aparece', () => {
-    expect(publicar).toContain("if: ${{ env.FUMACA_EMAIL != '' && env.FUMACA_SENHA != '' && env.FUMACA_SEGREDO_TOTP != '' }}");
-    expect(publicar).toContain("if: ${{ env.FUMACA_EMAIL == '' || env.FUMACA_SENHA == '' || env.FUMACA_SEGREDO_TOTP == '' }}");
-    expect(publicar.match(/::warning::/g)).toHaveLength(2);
+    expect(publicar.match(/id: tem_fumaca/g)).toHaveLength(2);
+    expect(publicar.match(/presente=true/g)).toHaveLength(2);
+    expect(publicar.match(/steps\.tem_fumaca\.outputs\.presente/g)).toHaveLength(4);
+    expect(publicar.match(/::warning::/g)?.length).toBe(4);
     expect(publicar).toContain('FUMACA_URL: ${{ steps.site.outputs.endereco }}');
+  });
+
+  it('os segredos FUMACA_* ficam só no passo que os lê', () => {
+    const linhas = publicar.split('\n');
+    const comSegredo = linhas.filter((linha) => /FUMACA_(EMAIL|SENHA|SEGREDO_TOTP): \$\{\{ secrets\./.test(linha));
+    expect(comSegredo).toHaveLength(12);
+    expect(publicar).not.toMatch(/^\s{4}env:\n(?:.*\n)*?\s+FUMACA_EMAIL: \$\{\{ secrets/m);
+  });
+
+  it('roda com pipefail, para o tee não esconder a falha do deploy', () => {
+    expect(publicar).toMatch(/defaults:\n\s+run:\n\s+shell: bash/);
+    expect(publicar).toContain(`endereco="$(grep -Eo 'https://[^ ]+\\.vercel\\.app' "$RUNNER_TEMP/site.txt" | tail -n1)"`);
+    expect(publicar).toContain('if [ -z "$endereco" ]; then');
+    expect(publicar).toContain('::error::');
+  });
+
+  it('só publica quando a execução ainda é a ponta da main', () => {
+    expect(publicar).toMatch(/id: ponta/);
+    expect(publicar).toContain('git ls-remote origin refs/heads/main');
+    expect(publicar).toContain('echo "atual=false" >> "$GITHUB_OUTPUT"');
+    expect(publicar).toContain("needs.homologacao-avaliar.outputs.atual == 'true'");
+    expect(publicar).toContain("needs.producao-avaliar.outputs.destrutivas == 'true'");
+    expect(publicar).toMatch(/if: \$\{\{ steps\.ponta\.outputs\.atual == 'true' \}\}/);
+  });
+
+  it('respeita o cancelamento do dono e não usa always()', () => {
+    expect(publicar).not.toContain('always()');
+    expect(publicar.match(/!cancelled\(\)/g)).toHaveLength(2);
+  });
+
+  it('pula o site da produção quando o projeto está pausado, com aviso', () => {
+    expect(publicar).toMatch(/id: pausado/);
+    expect(publicar).toContain('node scripts/estado-do-site-na-vercel.mjs');
+    expect(publicar).toContain('::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado');
+    expect(publicar.match(/steps\.pausado\.outputs\.pausado != 'true'/g)?.length).toBe(6);
+  });
+
+  it('o gatilho exige o repositório de origem e a consulta do Vault mostra só o SQLSTATE', () => {
+    expect(publicar).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
+    expect(ler('scripts/gravar-vault-do-pg-net.mjs')).toContain('SQLSTATE');
   });
 
   it('não lê o segredo antigo PRODUCAO_BANCO_URL', () => {

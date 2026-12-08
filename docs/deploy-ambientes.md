@@ -82,6 +82,10 @@ Em cada ambiente, nesta ordem, e para no primeiro passo que falhar:
 7. **Fumaça** (`FUMACA_*`), que na homologação bloqueia a produção.
 8. **Sonda das funções**: cada função tem de responder 204 ou 401, nunca 404.
 
+Antes de tudo, o pipeline confere se o SHA da execução ainda é a **ponta da `main`** (`git ls-remote`). Se não for
+— um "Re-run" de uma execução antiga, por exemplo —, ele emite `::warning::` e termina verde sem publicar nada, para
+não devolver funções e site a código velho.
+
 A homologação é um job, e a produção só começa quando ela inteira termina. O resumo da execução tem só nomes de
 passo, códigos e totais: nenhum nome de fazenda, pessoa ou valor.
 
@@ -168,10 +172,12 @@ projeto e o domínio; depois disso, só o workflow publica.
 
 ### Antes do aceite: o site de produção fica pausado
 
-O projeto `central-maxima` está **pausado** até o aceite (F2). Migrations e funções seguem sendo publicadas no
-projeto novo a cada merge; o passo do site da produção falha enquanto o projeto estiver pausado, e a sequência para
-ali — o site anterior continua no ar. Ao despausar (Vercel > Settings > General > Unpause Project), o merge seguinte
-publica o site sem mais nada a mudar.
+O projeto `central-maxima` está **pausado** até o aceite (F2). Antes de publicar o site, o pipeline consulta o
+projeto na API da Vercel (`GET /v9/projects/<id>`): se ele estiver pausado, `pull`, `build`, `deploy` e a fumaça são
+pulados, o resumo mostra `::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado`, a
+sonda continua rodando e a execução termina verde — banco e funções seguem publicados a cada merge. Se a consulta
+falhar (token, 401, 5xx), o passo falha: pausa não vira desculpa para nunca publicar. Ao despausar (Vercel >
+Settings > General > Unpause Project), o merge seguinte publica o site sem mais nada a mudar.
 
 ### Fila de execuções
 
