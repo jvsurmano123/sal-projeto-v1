@@ -26,27 +26,17 @@ import {
   type RepositorioDoPadraoDeManejo,
   type SegundoFator,
 } from '@central/aplicacao';
-import {
-  criarImportacaoDaFazendaExemploEmMemoria,
-  criarLotacaoDaFazendaExemploEmMemoria,
-  criarPanDaFazendaExemploEmMemoria,
-  criarPastosDaFazendaExemploEmMemoria,
-  criarPlanejamentoDaFazendaExemploEmMemoria,
-  criarVinculosDeConsultorResponsavelEmMemoria,
-} from '@central/aplicacao/testes';
+import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
-import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
-import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
-import { paginaDoClienteDeExemplo } from '../plataforma/exemplo';
-import { comandosDoConsultorDeExemplo, exemplosDaCentral } from '../plataforma/memoria/exemplos/index.ts';
+import { exemplosIndisponiveis, paginaDoClienteIndisponivel } from '../plataforma/indisponivel/index.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
-import { escolherConsultor, type ConsultorReal } from './composicaoDoConsultor.ts';
+import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAcessoSupabase } from '../plataforma/supabase/acessoSupabase.ts';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
 import { clienteSupabaseCompartilhado } from '../plataforma/supabase/clienteSupabase';
 import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
-import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
+import type { ExemplosDaCentral } from './tiposDaComposicao.ts';
 import { criarAdaptadoresDaGestaoSupabase } from '../plataforma/supabase/gestaoSupabase.ts';
 import { criarPadroesDocumentaisSupabase } from '../plataforma/supabase/padroesDocumentaisSupabase.ts';
 import {
@@ -54,7 +44,10 @@ import {
   type LeitoresDaGestaoRegional,
 } from '../plataforma/supabase/leitorDaGestaoRegionalSupabase.ts';
 import { criarLeitorDaRegiaoSupabase } from '../plataforma/supabase/leitorDaRegiaoSupabase.ts';
-import { fazendaDoDonoReal, type LeitoresDaFazendaDoDono } from '../plataforma/supabase/fazendaDoDono';
+import {
+  criarLeitorDaFazendaDoDonoSupabase,
+  type LeitoresDaFazendaDoDono,
+} from '../plataforma/supabase/fazendaDoDono/leitorDaFazendaDoDonoSupabase.ts';
 import { criarLeitorDasFazendasDaPessoaSupabase } from '../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
@@ -66,12 +59,11 @@ import { comandosDoClienteDisponiveis } from '../plataforma/supabase/cliente-reb
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 import {
-  nucleoReal,
+  criarNucleoReal,
   type LeitoresReaisDaPagina,
   type TrocarComandos,
 } from '../plataforma/supabase/nucleo/nucleoReal.ts';
 import { ligarCasosDeUsoDaGestao, type AdaptadoresDaGestao } from './composicaoDaGestao.ts';
-import { flags, type EstadoDaFlag } from './flags';
 import {
   ligarCasosDeUsoDaImportacao,
   ligarCasosDeUsoDaLotacao,
@@ -83,6 +75,8 @@ import {
   type AdaptadoresDaPastagem,
   type AdaptadoresDoPan,
 } from './composicaoDoNucleo.ts';
+
+export type { ExemplosDaCentral } from './tiposDaComposicao.ts';
 
 export type AdaptadoresDaCentral = {
   readonly autenticador: Autenticador;
@@ -110,8 +104,9 @@ export type AdaptadoresDaCentral = {
   readonly acesso: AdaptadoresDoAcesso;
   readonly padroesDocumentais: PadroesDocumentaisNaCentral;
   readonly regiao?: LeitoresDaRegiao;
-  readonly consultor?: ConsultorReal;
+  readonly consultor: ConsultorReal;
   readonly fazendaDoDono?: LeitoresDaFazendaDoDono;
+  readonly exemplos: ExemplosDaCentral;
 };
 
 export type LeitoresDaRegiao = Partial<
@@ -138,12 +133,12 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     ...ligarCasosDeUsoDaGestao(adaptadores),
     padroesDocumentais: adaptadores.padroesDocumentais,
     exemplos: {
-      ...exemplosDaCentral,
-      gestao: { ...exemplosDaCentral.gestao, ...adaptadores.regiao },
-      consultor: { ...exemplosDaCentral.consultor, ...adaptadores.consultor?.leitores },
-      fazenda: { ...exemplosDaCentral.fazenda, ...adaptadores.fazendaDoDono },
+      ...adaptadores.exemplos,
+      gestao: { ...adaptadores.exemplos.gestao, ...adaptadores.regiao },
+      consultor: { ...adaptadores.exemplos.consultor, ...adaptadores.consultor.leitores },
+      fazenda: { ...adaptadores.exemplos.fazenda, ...adaptadores.fazendaDoDono },
     },
-    consultor: adaptadores.consultor?.comandos ?? comandosDoConsultorDeExemplo,
+    consultor: adaptadores.consultor.comandos,
     ...ligarCasosDeUsoDosPadroes(adaptadores),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),
@@ -157,41 +152,6 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     novaChaveDeEntrega: ids.gerar,
     paginaDoCliente: adaptadores.paginaDoCliente,
     ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
-  };
-}
-
-function fazendaExemploEmMemoria() {
-  const planejamento = criarPlanejamentoDaFazendaExemploEmMemoria();
-  return {
-    lotacao: { ...criarLotacaoDaFazendaExemploEmMemoria(), padroes: planejamento.padroes },
-    planejamento,
-  };
-}
-
-export type PadroesEmMemoria = ReturnType<typeof criarPadroesDaFazendaExemplo>;
-
-export function criarPadroesEmMemoria(): PadroesEmMemoria {
-  return criarPadroesDaFazendaExemplo();
-}
-
-export function ligarPadroesEmMemoria(
-  papeis: LeitorDePapeisNaEquipeMaxima,
-  carteira: LeitorDaCarteira,
-  padroes: PadroesEmMemoria = criarPadroesEmMemoria(),
-) {
-  return { usuarios: criarLeitorDoUsuarioPelaCarteira({ papeis, carteira }), ...padroes };
-}
-
-export { paginaDoClienteDeExemplo };
-
-function adaptadoresEmMemoria(papeis: LeitorDePapeisNaEquipeMaxima, carteira: LeitorDaCarteira) {
-  return {
-    vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
-    ...fazendaExemploEmMemoria(),
-    pan: criarPanDaFazendaExemploEmMemoria(),
-    pastagem: criarPastosDaFazendaExemploEmMemoria(),
-    ...ligarPadroesEmMemoria(papeis, carteira),
-    importacao: criarImportacaoDaFazendaExemploEmMemoria(),
   };
 }
 
@@ -213,15 +173,11 @@ export function paginaComLeitoresReais(
   };
 }
 
-export function comporCasosDeUso(
-  ambiente: Ambiente,
-  armazenamento: Storage,
-  nucleo: EstadoDaFlag = flags.nucleo,
-): CasosDeUso {
+export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): CasosDeUso {
   const cliente = clienteSupabaseCompartilhado(ambiente.supabase);
   const papeis = criarLeitorDePapeisSupabase(cliente);
   const carteira = criarLeitorDaCarteiraSupabase(cliente);
-  const real = nucleoReal(nucleo, cliente);
+  const real = criarNucleoReal(cliente);
   const casosDeUso = ligarCasosDeUso({
     autenticador: criarAutenticadorSupabase(cliente, armazenamento),
     papeis,
@@ -230,33 +186,29 @@ export function comporCasosDeUso(
     relogio: relogioDoAparelho,
     carteira,
     fazendasDaPessoa: criarLeitorDasFazendasDaPessoaSupabase(cliente),
-    ...(real?.adaptadores ?? adaptadoresEmMemoria(papeis, carteira)),
-    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: real?.resumir ?? resumirComFazendaExemplo },
+    ...real.adaptadores,
+    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: real.resumir },
     ids: geradorDeIdDoAparelho,
-    paginaDoCliente: paginaComLeitoresReais(paginaDoClienteDeExemplo, real?.paginaDoCliente),
+    paginaDoCliente: paginaComLeitoresReais(paginaDoClienteIndisponivel, real.paginaDoCliente),
     comandosDoCliente: criarComandosDaPaginaDoCliente(cliente),
     gestao: criarAdaptadoresDaGestaoSupabase(cliente),
     acesso: criarAcessoSupabase(cliente),
     padroesDocumentais: criarPadroesDocumentaisSupabase(cliente),
-    regiao: escolherLeitoresDaRegiao(nucleo, () => ({
+    regiao: {
       ...criarLeitorDaRegiaoSupabase(cliente, relogioDoAparelho),
       ...criarLeitorDaGestaoRegionalSupabase(cliente, relogioDoAparelho),
-    })),
-    ...escolherConsultor(nucleo, () => criarConsultorSupabase(cliente, relogioDoAparelho)),
-    ...fazendaDoDonoReal(nucleo, cliente, relogioDoAparelho),
+    },
+    consultor: criarConsultorSupabase(cliente, relogioDoAparelho),
+    fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho),
+    exemplos: exemplosIndisponiveis,
   });
-  return { ...casosDeUso, ...real?.comandos };
+  return { ...casosDeUso, ...real.comandos };
 }
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 
-export function escolherLeitoresDaRegiao(
-  nucleo: EstadoDaFlag,
-  criarReais: () => Required<LeitoresDaRegiao>,
-): LeitoresDaRegiao {
-  if (nucleo === 'desligada') return {};
-  return criarReais();
+export function comporCampo(ambiente: Ambiente, janela: Window) {
+  return comporCampoNoAparelho(clienteSupabaseCompartilhado(ambiente.supabase), janela);
 }
 
 export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';
-export { comporCampoDoApp } from '../plataforma/campo/comporCampoDoApp.ts';

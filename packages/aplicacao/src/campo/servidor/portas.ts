@@ -2,8 +2,10 @@ import type {
   EfeitosDoLancamento,
   LancamentoDoCampo,
   PacoteDoCampo,
+  RecusaNaFazenda,
   Resultado,
   SituacaoDoEvento,
+  UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Leitura } from '../../compartilhado/portas.ts';
@@ -13,7 +15,9 @@ export type DecisaoDoServidor = 'aceito' | 'em_revisao' | 'aguardando_aprovacao'
 export type GravacaoDoLancamento = {
   readonly lancamento: LancamentoDoCampo;
   readonly autorId: string;
+  readonly sessaoId: string;
   readonly aparelhoId: string;
+  readonly segredoHash: string;
   readonly decisao: DecisaoDoServidor;
   readonly motivoDaRevisao: { readonly codigo: string; readonly campo?: string } | null;
   readonly agregados: ReadonlyArray<string>;
@@ -26,7 +30,59 @@ export type LancamentoGravado = {
   readonly repeticao: 'primeira_vez' | 'ja_gravado';
 };
 
-export type FalhaDaGravacaoDoLancamento = FalhaDeConexao | { readonly codigo: 'chave_reutilizada' };
+export type FalhaDaGravacaoDoLancamento =
+  | FalhaDeConexao
+  | { readonly codigo: 'chave_reutilizada' }
+  | { readonly codigo: 'autor_fora_do_aparelho' }
+  | { readonly codigo: 'autor_de_outra_fazenda' }
+  | { readonly codigo: 'fora_da_janela_do_campo' };
+
+export type ErroDeRegistrarLancamento =
+  RecusaNaFazenda | FalhaDaGravacaoDoLancamento | { readonly codigo: 'fazenda_nao_encontrada' };
+
+export type AutorDoCampo = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly ativo: boolean;
+};
+
+export type ParDoAparelho = {
+  readonly aparelhoId: string;
+  readonly usuarioId: string;
+  readonly fazendaId: string;
+};
+
+export type ParDoAparelhoGravado = {
+  readonly registradoEm: string;
+  readonly segredoHash: string;
+};
+
+export type RegistroDoAparelho = {
+  readonly aparelhoId: string;
+  readonly usuarioId: string;
+  readonly segredoHash: string;
+};
+
+export type ComandoDeRegistrarLancamento = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly aparelhoId: string;
+  readonly segredoHash?: string | undefined;
+  readonly lancamento: LancamentoDoCampo;
+};
+
+export type ComandoDeRegistrarLancamentos = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly aparelhoId: string;
+  readonly segredoHash?: string | undefined;
+  readonly lancamentos: ReadonlyArray<LancamentoDoCampo>;
+};
+
+export type ResultadoDeUmLancamento = Resultado<LancamentoGravado, ErroDeRegistrarLancamento>;
+
+export type AutoresDoCampo = {
+  readonly lerAutor: (usuarioId: string) => Leitura<AutorDoCampo | null>;
+  readonly lerParDoAparelho: (par: ParDoAparelho) => Leitura<ParDoAparelhoGravado | null>;
+  readonly registrarAparelho: (registro: RegistroDoAparelho) => Leitura<number>;
+};
 
 export type LancamentoParaDecidir = {
   readonly lancamento: LancamentoDoCampo;

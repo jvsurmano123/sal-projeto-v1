@@ -25,7 +25,7 @@
 - [ ] A tela, o componente ou o formulário chama o banco, o Supabase ou `plataforma/` direto? (tem de ser não; leitura só por `dados/` → `plataforma/leitura/`) (ENG-214, ENG-015)
 - [ ] Portas pequenas (até 5 operações), com tipos do domínio, nome do glossário e versão em memória em `testes/` (ENG-212, ENG-224)
 - [ ] Adaptador novo passa na suíte de contrato da porta e não tem regra (ENG-213, ENG-223)
-- [ ] Adaptadores ligados só em `app/composicao.ts` ou `_compartilhado/composicao.ts`; sem framework de DI (ENG-214, ENG-215)
+- [ ] Adaptadores ligados só em `app/composicao.ts`, `app/composicaoDeExemplo.ts` (testes e Storybook) ou `_compartilhado/composicao.ts`; a composição de produção não importa exemplo; sem framework de DI (ENG-214, ENG-215)
 - [ ] Hora e id só pelas portas `Relogio` e `GeradorDeId` (ENG-216)
 - [ ] Alguma interface, classe abstrata ou porta tem uma implementação só, sem motivo de ENG-217? (tem de ser não) (ENG-218)
 - [ ] Invariantes do agregado ficam no módulo dele, com teste (ENG-219)
@@ -65,8 +65,13 @@
 - [ ] Function: valida (Zod) → autentica/autoriza → aplica (domínio) → grava → audita → loga (ENG-025, ENG-171, ENG-080, ENG-150)
 - [ ] Testes de contrato: 200, 400, 401, 403, idempotência (ENG-103)
 
-**Pipeline (D-1004)**
+**Pipeline (D-1004)** — aprovação do coordenador; passa pelo revisor dedicado com este checklist
 - [ ] `uses:` de terceiro fixado pelo SHA, com a tag no comentário; `pnpm verificar:actions` verde (ENG-120)
+- [ ] Sequência: banco → funções → site, no mesmo SHA, com a homologação inteira antes da produção; `needs` entre os jobs, sem passo pulado por engano (D-998)
+- [ ] Classificação: todo comando novo cai na lista de permitidos do `scripts/classificar-comandos.mjs` ou desvia para o environment `producao-destrutiva`; troca `DROP`+`CREATE` só com o mesmo nome e a mesma tabela; o que o classificador não reconhece desvia (falha fechada)
+- [ ] Environments: `homologacao` e `producao` só leem os nomes combinados (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `BANCO_URL`, `SUPABASE_SECRET_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`); `producao-destrutiva` não tem segredo; o projeto do app antigo é recusado como destino (D-1002)
+- [ ] SHA fixo: o checkout e o site usam o SHA da execução (`workflow_run.head_sha`, `--meta sha_da_execucao`), e o deploy pelo Git continua desligado no `apps/central/vercel.json`
+- [ ] Resumo sem dados: a execução mostra nomes de passo, códigos e totais, nunca nome de fazenda, pessoa ou valor; segredo não aparece em log, nem em erro do banco
 - [ ] Segredos: gitleaks verde no diff e no histórico; nenhum segredo em log, PR ou exemplo (ENG-170)
 - [ ] Dependências: `pnpm auditar:dependencias` verde; exceção nova tem pacote, advisory e motivo em `scripts/auditoria-excecoes.json` (ENG-208)
 - [ ] Migrations: versão posterior à última da `main`; `pnpm verificar:migrations` verde (ENG-070)

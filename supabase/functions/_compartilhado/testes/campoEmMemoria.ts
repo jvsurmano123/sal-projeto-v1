@@ -1,16 +1,38 @@
 import { criarGeradorDeIdEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import { AGORA_NO_CAMPO, criarLancamentosEmMemoria } from '@central/aplicacao/testes/lancamentosEmMemoria.ts';
-import { excecoesParaAutorizar, type ExcecaoDePermissao, type PerfilDaFazenda } from '@central/dominio';
+import {
+  criarAutoresDoCampoEmMemoria,
+  type AutorEmMemoria,
+  type ParEmMemoria,
+} from '@central/aplicacao/testes/autoresEmMemoria.ts';
+import {
+  excecoesParaAutorizar,
+  type ExcecaoDePermissao,
+  type ExcecoesDoUsuario,
+  type PerfilDaFazenda,
+} from '@central/dominio';
 import { IDS_DO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
+import { USUARIO_DE_TESTE } from './dependenciasEmMemoria.ts';
 import { ligarLancamentosDoCampo } from '../lancamentosDoCampo.ts';
+
+export type OpcoesDoServidorEmMemoria = {
+  readonly autores?: Readonly<Record<string, AutorEmMemoria>>;
+  readonly pares?: ReadonlyArray<ParEmMemoria>;
+};
+
+function autoresDoTeste(perfil: PerfilDaFazenda, excecoes: ExcecoesDoUsuario, opcoes: OpcoesDoServidorEmMemoria) {
+  return criarAutoresDoCampoEmMemoria(opcoes.autores ?? { [USUARIO_DE_TESTE.id]: { perfil, excecoes } }, opcoes.pares);
+}
 
 export function montarServidorDoCampoEmMemoria(
   perfilInicial: PerfilDaFazenda,
   excecoesGravadas: ReadonlyArray<ExcecaoDePermissao> = [],
+  opcoes: OpcoesDoServidorEmMemoria = {},
 ) {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
   const excecoes = excecoesParaAutorizar(excecoesGravadas);
   let perfil = perfilInicial;
+  const autores = autoresDoTeste(perfilInicial, excecoes, opcoes);
   const servidor = ligarLancamentosDoCampo(
     (usuarioId) =>
       Promise.resolve({
@@ -19,15 +41,13 @@ export function montarServidorDoCampoEmMemoria(
       }),
     {
       lancamentos,
+      autores,
       relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
       ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
     },
   );
-  return {
-    lancamentos,
-    servidor,
-    trocarPerfil: (novo: PerfilDaFazenda) => {
-      perfil = novo;
-    },
+  const trocarPerfil = (novo: PerfilDaFazenda) => {
+    perfil = novo;
   };
+  return { lancamentos, servidor, autores, trocarPerfil };
 }

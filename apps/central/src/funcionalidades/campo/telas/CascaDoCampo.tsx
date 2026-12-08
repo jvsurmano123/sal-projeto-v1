@@ -20,7 +20,7 @@ export function CascaDoCampo() {
           ({ situacao, autorId }) => situacao === 'aguardando_envio' && autorId === perfil.usuarioId,
         ).length
       : 0;
-  const { online, semSinalDesde, envio, sincronizar } = useSincronizacao(fazendaId, perfil.usuarioId, pendentes);
+  const { online, semSinalDesde, envio, sincronizar } = useSincronizacao(fazendaId, pendentes);
   useEffect(aplicarTemaGuardado, []);
   if (leitura.tipo === 'pronta') {
     return (

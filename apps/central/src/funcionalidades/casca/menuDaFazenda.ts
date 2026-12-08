@@ -1,4 +1,10 @@
-import { podeAbrirAreaDaFazenda, type AreaDaFazenda, type PapelDaPessoaNaFazenda } from '@central/dominio';
+import {
+  areaDaFazendaLiberada,
+  podeAbrirAreaDaFazenda,
+  type AreaDaFazenda,
+  type PapelDaPessoaNaFazenda,
+  type PermissaoDaFazenda,
+} from '@central/dominio';
 import {
   CalendarDays,
   CircleHelp,
@@ -28,8 +34,8 @@ type ItemDaFazenda = Omit<ItemDeMenu, 'para' | 'ativoTambemEm'> & {
 
 type GrupoDaFazenda = { readonly titulo: string; readonly itens: ReadonlyArray<ItemDaFazenda> };
 
-const INICIO: ItemDaFazenda = { trecho: 'inicio', rotulo: 'Início', icone: House, area: 'painel' };
-const ENTREGAS: ItemDaFazenda = { trecho: 'entregas', rotulo: 'Entregas', icone: FileCheck2, area: 'painel' };
+const INICIO: ItemDaFazenda = { trecho: 'inicio', rotulo: 'Início', icone: House, area: 'pbc' };
+const ENTREGAS: ItemDaFazenda = { trecho: 'entregas', rotulo: 'Entregas', icone: FileCheck2, area: 'pbc' };
 const ACOES: ItemDaFazenda = { trecho: 'acoes', rotulo: 'Ações', icone: ListChecks, area: 'painel' };
 const APROVACOES: ItemDaFazenda = {
   trecho: 'aprovacoes',
@@ -57,7 +63,7 @@ const GRUPOS: ReadonlyArray<GrupoDaFazenda> = [
       ENTREGAS,
       ACOES,
       APROVACOES,
-      { trecho: 'documentos', rotulo: 'Documentos', icone: Folder, area: 'painel' },
+      { trecho: 'documentos', rotulo: 'Documentos', icone: Folder, area: 'pbc' },
       { trecho: 'linha-do-tempo', rotulo: 'Linha do tempo', icone: History, area: 'painel' },
       { trecho: 'distribuicoes', rotulo: 'Histórico de distribuições', icone: Truck, area: 'painel' },
     ],
@@ -72,12 +78,20 @@ const GRUPOS: ReadonlyArray<GrupoDaFazenda> = [
   },
 ];
 
-export type PessoaNaFazenda = { readonly fazendaId: string; readonly papel: PapelDaPessoaNaFazenda };
+export type PessoaNaFazenda = {
+  readonly fazendaId: string;
+  readonly papel: PapelDaPessoaNaFazenda;
+  readonly permissoes: ReadonlyArray<PermissaoDaFazenda>;
+};
 
-function itensLiberados({ fazendaId, papel }: PessoaNaFazenda, itens: ReadonlyArray<ItemDaFazenda>) {
+function itensLiberados(pessoa: PessoaNaFazenda, itens: ReadonlyArray<ItemDaFazenda>) {
   return itens
-    .filter(({ area }) => podeAbrirAreaDaFazenda(papel, area))
-    .map(({ trecho, rotulo, icone }): ItemDeMenu => ({ para: caminhoNaFazenda(fazendaId, trecho), rotulo, icone }));
+    .filter(({ area }) => areaDaFazendaLiberada(pessoa, area))
+    .map(({ trecho, rotulo, icone }): ItemDeMenu => ({
+      para: caminhoNaFazenda(pessoa.fazendaId, trecho),
+      rotulo,
+      icone,
+    }));
 }
 
 export function gruposDaFazenda(pessoa: PessoaNaFazenda) {

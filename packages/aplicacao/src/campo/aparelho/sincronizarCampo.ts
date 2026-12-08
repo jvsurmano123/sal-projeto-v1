@@ -9,7 +9,7 @@ export type DependenciasDeSincronizarCampo = {
   readonly relogio: Relogio;
 };
 
-export type ComandoDeSincronizarCampo = { readonly fazendaId: string; readonly autorId: string };
+export type ComandoDeSincronizarCampo = { readonly fazendaId: string };
 
 const LANCAMENTOS_POR_ENVIO = 25;
 
@@ -27,14 +27,14 @@ function partes(itens: ReadonlyArray<ItemDaFila>): ReadonlyArray<ReadonlyArray<I
 
 async function enviarFila(
   { cofre, servidor, relogio }: DependenciasDeSincronizarCampo,
-  { fazendaId, autorId }: ComandoDeSincronizarCampo,
+  fazendaId: string,
 ): Promise<Resultado<null, FalhaDeConexao>> {
   const fila = await cofre.lerFila(fazendaId);
-  const aguardando = fila.filter((item) => item.situacao === 'aguardando_envio' && item.autorId === autorId);
+  const aguardando = fila.filter((item) => item.situacao === 'aguardando_envio');
   for (const parte of partes(aguardando)) {
     const enviado = await servidor.registrar(
       fazendaId,
-      parte.map(({ lancamento }) => lancamento),
+      parte.map(({ lancamento, autorId }) => ({ ...lancamento, autorId })),
     );
     if (!enviado.ok) return enviado;
     const enviadoEm = new Date(relogio.agora()).toISOString();
@@ -59,7 +59,7 @@ async function atualizarSituacoes(
 
 export function criarSincronizarCampo(dependencias: DependenciasDeSincronizarCampo) {
   return async (comando: ComandoDeSincronizarCampo): Promise<Resultado<null, FalhaDeConexao>> => {
-    const enviado = await enviarFila(dependencias, comando);
+    const enviado = await enviarFila(dependencias, comando.fazendaId);
     if (!enviado.ok) return enviado;
     const pacote = await dependencias.servidor.lerPacote(comando.fazendaId);
     if (!pacote.ok) return pacote;
