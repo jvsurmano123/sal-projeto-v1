@@ -55,15 +55,17 @@ BEGIN
   IF v_autor_ativo IS DISTINCT FROM true THEN
     v_decisao := 'em_revisao';
     v_motivo := 'autor_desativado';
-  ELSIF NOT EXISTS (
-    SELECT 1 FROM central.vinculo_fazenda vf WHERE vf.usuario_id = p_autor_id AND vf.fazenda_id = v_fazenda
-  ) THEN
-    RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'autor_de_outra_fazenda');
-  END IF;
+  ELSE
+    IF NOT EXISTS (
+      SELECT 1 FROM central.vinculo_fazenda vf WHERE vf.usuario_id = p_autor_id AND vf.fazenda_id = v_fazenda
+    ) THEN
+      RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'autor_de_outra_fazenda');
+    END IF;
 
-  SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = v_fazenda;
-  IF v_fuso IS NULL OR NOT central.lancamento_na_janela_do_campo(v_fuso, v_dia) THEN
-    RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'fora_da_janela_do_campo');
+    SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = v_fazenda;
+    IF v_fuso IS NULL OR NOT central.lancamento_na_janela_do_campo(v_fuso, v_dia) THEN
+      RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'fora_da_janela_do_campo');
+    END IF;
   END IF;
 
   IF coalesce((SELECT max(a.sequencia) FROM central.evento_agregado a WHERE a.fazenda_id = v_fazenda), 0) <> p_sequencia THEN
