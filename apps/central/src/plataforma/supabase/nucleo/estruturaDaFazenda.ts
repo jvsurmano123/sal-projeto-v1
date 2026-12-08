@@ -89,10 +89,13 @@ function pastoDaTela(
 
 function retiroDaTela(
   lido: LidoDaEstrutura,
-  retiro: RetiroLido,
-  pastosDoRetiro: readonly PastoLido[],
-  retiroDoPasto: ReadonlyMap<string, string>,
+  entrada: {
+    readonly retiro: RetiroLido;
+    readonly pastosDoRetiro: readonly PastoLido[];
+    readonly retiroDoPasto: ReadonlyMap<string, string>;
+  },
 ): RetiroDaTelaDeCadastro {
+  const { retiro, pastosDoRetiro, retiroDoPasto } = entrada;
   return {
     id: retiro.id,
     nome: retiro.nome,
@@ -140,12 +143,11 @@ export function estruturaDaFazenda(lido: LidoDaEstrutura): DadosDaEstruturaDaTel
   return {
     fazenda: lido.fazenda ?? 'Fazenda sem nome',
     retiros: lido.retiros.map((retiro) =>
-      retiroDaTela(
-        lido,
+      retiroDaTela(lido, {
         retiro,
-        lido.pastos.filter((pasto) => pasto.retiro_id === retiro.id),
+        pastosDoRetiro: lido.pastos.filter((pasto) => pasto.retiro_id === retiro.id),
         retiroDoPasto,
-      ),
+      }),
     ),
     pastos: lido.pastos.map((pasto) => pastoDaTela(lido, pasto, cochos)),
     currais: lido.currais.map(curralDaTela),

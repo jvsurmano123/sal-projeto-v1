@@ -74,6 +74,7 @@ async function gravarPoligonos(pedido: PedidoDeGravacao): Promise<ResultadoDaGra
   let criados = 0;
   let pulados = 0;
   for (const poligono of escolhidos) {
+    if (poligono.retiroId === null) continue;
     if (pastoExistente(estrutura.pastos, poligono.nome, poligono.retiroId) !== null) {
       pulados += 1;
       continue;

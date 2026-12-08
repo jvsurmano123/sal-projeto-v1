@@ -24,8 +24,23 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
   await t.step('cria curral, cocho, pluviômetro e sistema de terminação', async () => {
     const funcao = definirGerirEstrutura(servidorQueGrava, () => Promise.resolve(CONSULTOR));
     const comandos = [
-      { tipo: 'salvar_curral', fazendaId: FAZENDA, retiroId: RETIRO, sistemaDeTerminacaoId: null, nome: 'Curral 1', modo: 'criar' },
-      { tipo: 'salvar_cocho', fazendaId: FAZENDA, pastoId: PASTO, curralId: null, nome: 'Cocho 1', principal: true, modo: 'criar' },
+      {
+        tipo: 'salvar_curral',
+        fazendaId: FAZENDA,
+        retiroId: RETIRO,
+        sistemaDeTerminacaoId: null,
+        nome: 'Curral 1',
+        modo: 'criar',
+      },
+      {
+        tipo: 'salvar_cocho',
+        fazendaId: FAZENDA,
+        pastoId: PASTO,
+        curralId: null,
+        nome: 'Cocho 1',
+        principal: true,
+        modo: 'criar',
+      },
       { tipo: 'salvar_pluviometro', fazendaId: FAZENDA, retiroId: RETIRO, nome: 'Pluviômetro 1', modo: 'criar' },
       { tipo: 'salvar_sistema_de_terminacao', fazendaId: FAZENDA, nome: 'Confinamento', modo: 'criar' },
     ];
@@ -39,7 +54,14 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
   await t.step('edita e inativa', async () => {
     const funcao = definirGerirEstrutura(servidorQueGrava, () => Promise.resolve(CONSULTOR));
     const comandos = [
-      { tipo: 'salvar_curral', fazendaId: FAZENDA, retiroId: RETIRO, sistemaDeTerminacaoId: null, nome: 'Curral do fundo', modo: 'editar' },
+      {
+        tipo: 'salvar_curral',
+        fazendaId: FAZENDA,
+        retiroId: RETIRO,
+        sistemaDeTerminacaoId: null,
+        nome: 'Curral do fundo',
+        modo: 'editar',
+      },
       { tipo: 'inativar_curral', fazendaId: FAZENDA },
       { tipo: 'inativar_cocho', fazendaId: FAZENDA },
       { tipo: 'inativar_pluviometro', fazendaId: FAZENDA },
@@ -59,7 +81,14 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
     const { status, corpo } = await chamarFuncao(funcao, {
       chave: CURRAL,
       id: CURRAL,
-      comando: { tipo: 'salvar_curral', fazendaId: FAZENDA, retiroId: RETIRO, sistemaDeTerminacaoId: null, nome: 'Curral 1', modo: 'criar' },
+      comando: {
+        tipo: 'salvar_curral',
+        fazendaId: FAZENDA,
+        retiroId: RETIRO,
+        sistemaDeTerminacaoId: null,
+        nome: 'Curral 1',
+        modo: 'criar',
+      },
     });
     assert.equal(status, 422);
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'nome_repetido' }] });
@@ -70,7 +99,15 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
     const { status } = await chamarFuncao(funcao, {
       chave: CURRAL,
       id: CURRAL,
-      comando: { tipo: 'salvar_cocho', fazendaId: FAZENDA, pastoId: null, curralId: null, nome: 'Cocho 1', principal: false, modo: 'criar' },
+      comando: {
+        tipo: 'salvar_cocho',
+        fazendaId: FAZENDA,
+        pastoId: null,
+        curralId: null,
+        nome: 'Cocho 1',
+        principal: false,
+        modo: 'criar',
+      },
     });
     assert.equal(status, 400);
   });

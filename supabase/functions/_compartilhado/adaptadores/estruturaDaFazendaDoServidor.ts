@@ -52,15 +52,7 @@ function argumentosDaGravacao(pedido: ComandoDeGravacao, servidor: PedidoDaEstru
   }
   if (pedido.tipo === 'salvar_pluviometro')
     return { p_pluviometro_id: servidor.id, p_retiro_id: pedido.retiroId, ...base };
-  const pastoId = pedido.local.local === 'pasto' ? pedido.local.pastoId : null;
-  const curralId = pedido.local.local === 'curral' ? pedido.local.curralId : null;
-  return {
-    p_cocho_id: servidor.id,
-    p_pasto_id: pastoId,
-    p_curral_id: curralId,
-    p_principal: pedido.principal,
-    ...base,
-  };
+  return { p_cocho_id: servidor.id, p_pasto_id: pedido.pastoId, p_principal: pedido.principal, ...base };
 }
 
 type ComandoDaEstrutura = PedidoDaEstrutura['comando'];

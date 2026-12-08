@@ -96,15 +96,21 @@ export type PedidoDoFormularioDeCocho = {
   readonly principal: boolean;
 };
 
+function estadoInicialDoCocho(cocho: CochoDaTelaDeCadastro | null, opcoes: ReadonlyArray<{ readonly valor: string }>) {
+  if (cocho !== null) return { pastoId: cocho.pastoId, nome: cocho.nome, principal: cocho.principal };
+  return { pastoId: opcoes[0]?.valor ?? '', nome: '', principal: false };
+}
+
 function FormularioDeCocho(props: {
   readonly pastos: readonly PastoDaTelaDeCadastro[];
   readonly cocho: CochoDaTelaDeCadastro | null;
   readonly aoSalvar: (pedido: PedidoDoFormularioDeCocho) => void;
 }) {
   const opcoes = props.pastos.map((pasto) => ({ valor: pasto.id, rotulo: pasto.nome }));
-  const [pastoId, setPastoId] = useState(props.cocho?.pastoId ?? opcoes[0]?.valor ?? '');
-  const [nome, setNome] = useState(props.cocho?.nome ?? '');
-  const [principal, setPrincipal] = useState(props.cocho?.principal ?? false);
+  const iniciais = estadoInicialDoCocho(props.cocho, opcoes);
+  const [pastoId, setPastoId] = useState(iniciais.pastoId);
+  const [nome, setNome] = useState(iniciais.nome);
+  const [principal, setPrincipal] = useState(iniciais.principal);
   return (
     <div className="flex flex-col gap-3 border border-border bg-secondary p-3">
       <Seletor rotulo="Pasto do cocho" valor={pastoId} opcoes={opcoes} aoMudar={setPastoId} />

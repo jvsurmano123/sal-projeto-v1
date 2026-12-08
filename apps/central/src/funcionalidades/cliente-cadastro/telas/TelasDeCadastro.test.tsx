@@ -3,7 +3,7 @@ import { sucesso } from '@central/dominio';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel } from '../../../app/cenarioDeTeste';
-import { paginaDoClienteDeExemplo } from '../../../app/composicao';
+import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
 import { ESTRUTURA_DE_EXEMPLO } from '../../../plataforma/exemplo/cadastro/estrutura.ts';
 
 const BASE = '/fazendas/fazenda-exemplo';

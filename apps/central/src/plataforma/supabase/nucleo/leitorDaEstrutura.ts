@@ -19,6 +19,52 @@ export function forrageirasDosPastos(
   });
 }
 
+function consultarEstrutura(cliente: ClienteSupabase, fazendaId: string) {
+  return Promise.all([
+    cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
+    cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+    cliente
+      .from('pasto')
+      .select('id, retiro_id, nome, area_oficial_ha')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
+    cliente
+      .from('curral')
+      .select('id, retiro_id, nome, sistema_de_terminacao_id')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
+    cliente
+      .from('cocho')
+      .select('id, nome, pasto_id, principal')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
+    cliente
+      .from('pluviometro')
+      .select('id, retiro_id, nome')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
+    cliente
+      .from('sistema_de_terminacao')
+      .select('id, nome')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
+    cliente
+      .from('usuario_fazenda')
+      .select('usuario_id, retiros')
+      .eq('fazenda_id', fazendaId)
+      .eq('perfil', 'capataz')
+      .eq('ativo', true),
+    cliente.from('raca_fazenda').select('id').eq('fazenda_id', fazendaId).eq('ativo', true),
+    cliente.from('pasto_parametro').select('pasto_id, forrageira_id').eq('fazenda_id', fazendaId).eq('ativo', true),
+    cliente.from('forrageira').select('id, nome'),
+  ]);
+}
+
 export function criarLeitorDaEstrutura(cliente: ClienteSupabase) {
   return async (fazendaId: string): Leitura<DadosDaTela<DadosDaEstruturaDaTelaDeCadastro>> => {
     const [
@@ -33,49 +79,7 @@ export function criarLeitorDaEstrutura(cliente: ClienteSupabase) {
       racas,
       parametros,
       forrageiras,
-    ] = await Promise.all([
-      cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-      cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
-      cliente
-        .from('pasto')
-        .select('id, retiro_id, nome, area_oficial_ha')
-        .eq('fazenda_id', fazendaId)
-        .eq('ativo', true)
-        .order('nome'),
-      cliente
-        .from('curral')
-        .select('id, retiro_id, nome, sistema_de_terminacao_id')
-        .eq('fazenda_id', fazendaId)
-        .eq('ativo', true)
-        .order('nome'),
-      cliente
-        .from('cocho')
-        .select('id, nome, pasto_id, principal')
-        .eq('fazenda_id', fazendaId)
-        .eq('ativo', true)
-        .order('nome'),
-      cliente
-        .from('pluviometro')
-        .select('id, retiro_id, nome')
-        .eq('fazenda_id', fazendaId)
-        .eq('ativo', true)
-        .order('nome'),
-      cliente
-        .from('sistema_de_terminacao')
-        .select('id, nome')
-        .eq('fazenda_id', fazendaId)
-        .eq('ativo', true)
-        .order('nome'),
-      cliente
-        .from('usuario_fazenda')
-        .select('usuario_id, retiros')
-        .eq('fazenda_id', fazendaId)
-        .eq('perfil', 'capataz')
-        .eq('ativo', true),
-      cliente.from('raca_fazenda').select('id').eq('fazenda_id', fazendaId).eq('ativo', true),
-      cliente.from('pasto_parametro').select('pasto_id, forrageira_id').eq('fazenda_id', fazendaId).eq('ativo', true),
-      cliente.from('forrageira').select('id, nome'),
-    ]);
+    ] = await consultarEstrutura(cliente, fazendaId);
     const respostas = [
       fazenda,
       retiros,

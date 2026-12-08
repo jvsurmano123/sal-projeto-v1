@@ -98,6 +98,18 @@ function erroDoPasto(nome: string, retiroId: string, area: string): string | und
   return undefined;
 }
 
+function valoresIniciaisDoPasto(props: {
+  readonly retiros: readonly RetiroDaTelaDeCadastro[];
+  readonly pasto: PastoDaTelaDeCadastro | null;
+  readonly retiroPadraoId: string | undefined;
+}) {
+  if (props.pasto !== null) {
+    return { nome: props.pasto.nome, retiroId: props.pasto.retiroId, area: String(props.pasto.areaHa) };
+  }
+  const padrao = props.retiroPadraoId === undefined ? (props.retiros[0]?.id ?? '') : props.retiroPadraoId;
+  return { nome: '', retiroId: padrao, area: '' };
+}
+
 export function DialogoDePasto(props: {
   readonly retiros: readonly RetiroDaTelaDeCadastro[];
   readonly pasto: PastoDaTelaDeCadastro | null;
@@ -105,9 +117,10 @@ export function DialogoDePasto(props: {
   readonly aoFechar: () => void;
   readonly aoConfirmar: (pasto: { readonly nome: string; readonly retiroId: string; readonly areaHa: number }) => void;
 }) {
-  const [nome, setNome] = useState(props.pasto?.nome ?? '');
-  const [retiroId, setRetiroId] = useState(props.pasto?.retiroId ?? props.retiroPadraoId ?? props.retiros[0]?.id ?? '');
-  const [area, setArea] = useState(props.pasto === null ? '' : String(props.pasto.areaHa));
+  const iniciais = valoresIniciaisDoPasto(props);
+  const [nome, setNome] = useState(iniciais.nome);
+  const [retiroId, setRetiroId] = useState(iniciais.retiroId);
+  const [area, setArea] = useState(iniciais.area);
   const [erro, setErro] = useState<string>();
   const salvar = () => {
     const encontrado = erroDoPasto(nome, retiroId, area);
