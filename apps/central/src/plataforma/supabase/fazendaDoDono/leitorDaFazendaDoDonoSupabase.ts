@@ -8,6 +8,7 @@ import type {
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao } from '../nucleo/chamarFuncao.ts';
 import { criarLeitorDosSaldos } from '../nucleo/leitorDosSaldos.ts';
+import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { avisosDaFazenda } from './avisosDaFazenda.ts';
 import { lerAjustes, lerPreferencias, salvarAjustes } from './configuracaoDaFazenda.ts';
 import { lerLinhasDasEntregas, linhasDa, lerFuso } from './consultasDaFazenda.ts';
@@ -43,9 +44,21 @@ function doBanco<T>(conteudo: T): Resultado<LidoDaFazenda<T>, ErroDeExemplo> {
   return sucesso({ origem: 'banco', conteudo });
 }
 
-async function lerEntregas(cliente: ClienteSupabase, fazendaId: string) {
+async function confereOPbc(cliente: ClienteSupabase, fazendaId: string): Promise<Resultado<true, ErroDeExemplo>> {
+  const resposta = await cliente.rpc('ve_pbc_e_entregas', { p_fazenda_id: fazendaId });
+  if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+  return resposta.data ? sucesso(true) : falha({ codigo: 'sem_permissao' });
+}
+
+async function lerEntregasDoBanco(cliente: ClienteSupabase, fazendaId: string) {
   const linhas = await lerLinhasDasEntregas(cliente, fazendaId);
   return linhas.ok ? sucesso(entregasDaFazenda(linhas.valor)) : linhas;
+}
+
+async function lerEntregas(cliente: ClienteSupabase, fazendaId: string) {
+  const permitido = await confereOPbc(cliente, fazendaId);
+  if (!permitido.ok) return permitido;
+  return lerEntregasDoBanco(cliente, fazendaId);
 }
 
 async function lerRevisoes(cliente: ClienteSupabase, fazendaId: string) {
@@ -54,6 +67,8 @@ async function lerRevisoes(cliente: ClienteSupabase, fazendaId: string) {
 }
 
 async function lerDocumentos(cliente: ClienteSupabase, fazendaId: string, agora: number) {
+  const permitido = await confereOPbc(cliente, fazendaId);
+  if (!permitido.ok) return permitido;
   const [fuso, documentos] = await Promise.all([
     lerFuso(cliente, fazendaId),
     cliente
@@ -78,7 +93,7 @@ async function lerDocumentos(cliente: ClienteSupabase, fazendaId: string, agora:
 async function lerAvisos(cliente: ClienteSupabase, fazendaId: string, agora: number) {
   const [fuso, entregas, revisoes, pedidos, eventos, acoes] = await Promise.all([
     lerFuso(cliente, fazendaId),
-    lerEntregas(cliente, fazendaId),
+    lerEntregasDoBanco(cliente, fazendaId),
     lerRevisoes(cliente, fazendaId),
     cliente.from('pedido_de_aprovacao').select('id').eq('fazenda_id', fazendaId).eq('situacao', 'pendente'),
     cliente.from('evento').select('id').eq('fazenda_id', fazendaId).eq('situacao', 'aguardando_aprovacao'),
@@ -132,8 +147,10 @@ export function criarLeitorDaFazendaDoDonoSupabase(
   const saldos = criarLeitorDosSaldos(cliente, relogio);
   const pbc = criarLeitorDoPbc({ cliente, relogio });
   return {
-    lerInicio: comOrigem(async (fazendaId) =>
-      lerInicioDaFazenda({
+    lerInicio: comOrigem(async (fazendaId) => {
+      const permitido = await confereOPbc(cliente, fazendaId);
+      if (!permitido.ok) return permitido;
+      return lerInicioDaFazenda({
         cliente,
         fazendaId,
         agora: relogio.agora(),
@@ -141,8 +158,8 @@ export function criarLeitorDaFazendaDoDonoSupabase(
           const lido = await pbc(fazendaId);
           return lido.ok ? sucesso(lido.valor.conteudo) : falha(lido.erro);
         },
-      }),
-    ),
+      });
+    }),
     lerEntregas: comOrigem((fazendaId) => lerEntregas(cliente, fazendaId)),
     lerRevisoes: comOrigem((fazendaId) => lerRevisoes(cliente, fazendaId)),
     lerEstoque: comOrigem(async (fazendaId) => {

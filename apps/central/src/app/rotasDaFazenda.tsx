@@ -9,18 +9,23 @@ const FAZENDA = '/src/funcionalidades/fazenda-do-dono/index.ts';
 const ROTINA = '/src/funcionalidades/rotina/index.ts';
 const ADMINISTRACAO = '/src/funcionalidades/administracao/index.ts';
 
-function rotasDoPainel(): RouteObject[] {
+function rotasDoPbc(): RouteObject[] {
   return [
     { path: 'inicio', ...telaSobDemanda(FAZENDA, 'TelaInicio') },
+    { path: 'entregas', ...telaSobDemanda(FAZENDA, 'TelaEntregas') },
+    { path: 'documentos', ...telaSobDemanda(FAZENDA, 'TelaDocumentos') },
+  ];
+}
+
+function rotasDoPainel(): RouteObject[] {
+  return [
     { path: 'rebanho', ...telaSobDemanda(FAZENDA, 'TelaRebanho') },
     { path: 'pastagem', ...telaSobDemanda(FAZENDA, 'TelaPastagem') },
     { path: 'nutricao', ...telaSobDemanda(FAZENDA, 'TelaNutricao') },
     { path: 'plano-tatico', ...telaSobDemanda(FAZENDA, 'TelaPlanoTatico') },
     { path: 'estoque', ...telaSobDemanda(FAZENDA, 'TelaEstoque') },
-    { path: 'entregas', ...telaSobDemanda(FAZENDA, 'TelaEntregas') },
     { path: 'acoes', ...telaSobDemanda(ROTINA, 'TelaAcoesDaFazenda') },
     { path: 'revisoes', ...telaSobDemanda(FAZENDA, 'TelaRevisoes') },
-    { path: 'documentos', ...telaSobDemanda(FAZENDA, 'TelaDocumentos') },
     { path: 'linha-do-tempo', ...telaSobDemanda(FAZENDA, 'TelaLinhaDoTempo') },
     { path: 'distribuicoes', ...telaSobDemanda(FAZENDA, 'TelaDistribuicoes') },
     { path: 'ajuda', ...telaSobDemanda(FAZENDA, 'TelaAjuda') },
@@ -45,6 +50,7 @@ function rotasDaCascaDaFazenda(blocoCampo: EstadoDaFlag): RouteObject[] {
       element: <CascaDaFazenda />,
       children: [
         { index: true, element: <Navigate replace to="inicio" /> },
+        daFazenda('pbc', rotasDoPbc()),
         daFazenda('painel', rotasDoPainel()),
         daFazenda('aprovacoes', [{ path: 'aprovacoes', ...telaSobDemanda(ADMINISTRACAO, 'TelaAprovacoesDaFazenda') }]),
         daFazenda('equipe', [{ path: 'equipe', ...telaSobDemanda(ADMINISTRACAO, 'TelaEquipeDaFazenda') }]),

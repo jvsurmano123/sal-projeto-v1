@@ -365,7 +365,10 @@ SELECT pg_temp.confere('D-715 · suplementador da fazenda A lê os cochos da A',
 SELECT pg_temp.confere('D-715 · suplementador da fazenda A não lê os cochos da B', '0',
   (SELECT count(*)::text FROM central.cocho WHERE fazenda_id = :'faz_b'));
 SELECT pg_temp.confere('D-715 · suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
-  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t
+  WHERE t.nome <> 'entrega' ORDER BY t.nome;
+SELECT pg_temp.confere('D-058 · o suplementador não vê as entregas da A', 'false|false',
+  pg_temp.ve('entrega', :'faz_a', :'faz_b'));
 SELECT pg_temp.confere('D-715 · suplementador da A lê só o próprio usuario', :'sup_a',
   (SELECT string_agg(id::text, ',') FROM central.usuario));
 
@@ -461,7 +464,8 @@ SELECT pg_temp.confere('D-740 · diretoria técnica só com a senha (aal1) não 
 
 SELECT pg_temp.como_sem_segundo_fator(:'sup_a');
 SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
-  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t
+  WHERE t.nome <> 'entrega' ORDER BY t.nome;
 
 SELECT pg_temp.como_sem_segundo_fator(:'dono_a');
 SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: dono do cliente A, ' || t.nome || ': lê a A e não a B', 'true|false',
