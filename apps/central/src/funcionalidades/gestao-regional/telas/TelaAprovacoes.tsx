@@ -2,7 +2,7 @@ import { Abas } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { AvisoDoEnvio, ConteudoDaLeitura, Vazio, useEnvio, useLeitura } from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, Vazio, useEnvio, useIndisponivel, useLeitura } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { DetalheDaEntrega, type DecisaoDaEntrega } from '../componentes/DetalheDaEntrega.tsx';
 import { PainelDeDespesas } from '../componentes/PainelDeDespesas.tsx';
@@ -99,6 +99,9 @@ function PainelDasDespesas(props: {
 function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
   const { gestao } = useCasosDeUso();
   const aviso = useNadaGravado();
+  const despesas = useIndisponivel(
+    'A decisão de despesas e km e o relatório de reembolso ainda não estão disponíveis. Nada é simulado.',
+  );
   const { situacao, enviar } = useEnvio(aoGravar);
   const decidir: Decidir = ({ id, decisao, comentario, titulo }) => {
     if (aprovacoes.origem === 'exemplo') {
@@ -111,13 +114,13 @@ function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
     }
     enviar(gestao.enviarAprovacao, { id, comando: { tipo: 'rejeitar', motivo: comentario } });
   };
-  return { aviso, situacao, decidir };
+  return { aviso, despesas, situacao, decidir };
 }
 
 function ConteudoDasAprovacoes(props: { readonly aprovacoes: AprovacoesDeExemplo; readonly aoGravar: () => void }) {
   const { aprovacoes } = props;
   const [aba, setAba] = useState('entregas');
-  const { aviso, situacao, decidir } = useDecisao(aprovacoes, props.aoGravar);
+  const { aviso, despesas, situacao, decidir } = useDecisao(aprovacoes, props.aoGravar);
   const abas = [
     { id: 'entregas', rotulo: `Entregas (${String(aprovacoes.entregas.length)})` },
     { id: 'despesas', rotulo: `Despesas e km (${String(aprovacoes.despesas.length)})` },
@@ -125,12 +128,18 @@ function ConteudoDasAprovacoes(props: { readonly aprovacoes: AprovacoesDeExemplo
   return (
     <>
       <AvisoNadaGravado acao={aviso.acao} />
+      {despesas.aviso}
       <AvisoDoEnvio situacao={situacao} />
       <Abas rotulo="Tipo de aprovação" abas={abas} ativa={aba} aoMudar={setAba}>
         {aba === 'entregas' ? (
           <PainelDasEntregas aprovacoes={aprovacoes} aoDecidir={decidir} />
         ) : (
-          <PainelDasDespesas aprovacoes={aprovacoes} aoDecidir={aviso.registrar} />
+          <PainelDasDespesas
+            aprovacoes={aprovacoes}
+            aoDecidir={() => {
+              despesas.tentar();
+            }}
+          />
         )}
       </Abas>
     </>
