@@ -1,5 +1,5 @@
 import type { FazendaDaPessoa } from '@central/aplicacao';
-import { podeAbrirAreaDaFazenda, type AreaDaFazenda } from '@central/dominio';
+import { areaDaFazendaLiberada, type AreaDaFazenda } from '@central/dominio';
 import { useState, type ReactNode } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -19,7 +19,9 @@ import { PularParaOConteudo } from './CascaDoPc.tsx';
 export const prancheta = 'S-03' as const;
 
 function primeiroTrecho(fazenda: FazendaDaPessoa) {
-  return podeAbrirAreaDaFazenda(fazenda.papel, 'painel') ? 'inicio' : 'campo';
+  if (areaDaFazendaLiberada(fazenda, 'pbc')) return 'inicio';
+  if (areaDaFazendaLiberada(fazenda, 'campo')) return 'campo';
+  return 'rebanho';
 }
 
 function CascaAberta(props: { readonly atual: FazendaDaPessoa; readonly fazendas: ReadonlyArray<FazendaDaPessoa> }) {
@@ -107,12 +109,18 @@ export function CascaDaFazenda() {
 
 export function PortaoDaFazenda({ area, children }: { readonly area: AreaDaFazenda; readonly children?: ReactNode }) {
   const fazenda = useFazendaDaSessao();
-  if (podeAbrirAreaDaFazenda(fazenda.papel, area)) return children ?? <Outlet />;
+  if (areaDaFazendaLiberada(fazenda, area)) return children ?? <Outlet />;
+  const titulo =
+    area === 'pbc'
+      ? 'O PBC e as entregas não estão liberados'
+      : area === 'painel'
+        ? 'O painel é do dono e do gerente'
+        : 'Esta área é do dono';
   return (
     <MolduraDaPagina>
       <AvisoDaTela
         nivel={1}
-        titulo={area === 'painel' ? 'O painel é do dono e do gerente' : 'Esta área é do dono'}
+        titulo={titulo}
         acoes={
           <LinkComoBotao para={caminhoNaFazenda(fazenda.fazendaId, primeiroTrecho(fazenda))}>
             Voltar ao início
