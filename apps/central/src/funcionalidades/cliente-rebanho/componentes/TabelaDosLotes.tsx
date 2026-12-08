@@ -1,13 +1,9 @@
 import type { LoteDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao, TabelaDensa, type ColunaDaTabela } from '@central/ui';
-import type { ReactNode } from 'react';
+import { TabelaDensa, type ColunaDaTabela } from '@central/ui';
 import { Link } from 'react-router';
-import type { AcaoDoLote } from './useAcoesDoLote.tsx';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { decimal, inteiro, somar } from './formatar.ts';
 import { SeloDoLote } from './SeloDoLote.tsx';
-
-type Abrir = (acao: AcaoDoLote, lote: LoteDaTelaDeRebanho) => void;
 
 export function textoDaUa(lote: LoteDaTelaDeRebanho) {
   return `${lote.uaEstimada === 'sim' ? '≈ ' : ''}${inteiro(lote.ua)}`;
@@ -22,32 +18,7 @@ function textoDoSuplemento(lote: LoteDaTelaDeRebanho) {
   return lote.suplemento ?? <span className="text-muted-foreground">sem plano no PAN</span>;
 }
 
-function AcoesDaLinha({ lote, abrir }: { readonly lote: LoteDaTelaDeRebanho; readonly abrir: Abrir }) {
-  if (lote.situacao === 'nao-enviado') return <span className="text-muted-foreground">bloqueadas</span>;
-  return (
-    <span className="inline-flex items-center gap-1">
-      <Botao
-        variante="texto"
-        onClick={() => {
-          abrir('editar', lote);
-        }}
-      >
-        Editar
-      </Botao>
-      <Botao
-        variante="texto"
-        aria-label={`Mais ações do lote ${lote.id}`}
-        onClick={() => {
-          abrir('mais', lote);
-        }}
-      >
-        ⋯
-      </Botao>
-    </span>
-  );
-}
-
-function colunas(fazendaId: string, abrir: Abrir): readonly ColunaDaTabela<LoteDaTelaDeRebanho>[] {
+function colunas(fazendaId: string): readonly ColunaDaTabela<LoteDaTelaDeRebanho>[] {
   return [
     { id: 'codigo', titulo: 'Código', tipo: 'texto', celula: (lote) => lote.id, ordenarPor: (lote) => lote.id },
     {
@@ -83,20 +54,14 @@ function colunas(fazendaId: string, abrir: Abrir): readonly ColunaDaTabela<LoteD
       celula: (lote) => (lote.metaGramas === null ? '—' : inteiro(lote.metaGramas)),
     },
     { id: 'situacao', titulo: 'Situação', tipo: 'texto', celula: (lote) => <SeloDoLote situacao={lote.situacao} /> },
-    { id: 'acoes', titulo: 'Ações', tipo: 'texto', celula: (lote) => <AcoesDaLinha lote={lote} abrir={abrir} /> },
   ];
 }
 
-export function TabelaDosLotes(props: {
-  readonly fazendaId: string;
-  readonly lotes: readonly LoteDaTelaDeRebanho[];
-  readonly abrir: Abrir;
-  readonly acoes: ReactNode;
-}) {
+export function TabelaDosLotes(props: { readonly fazendaId: string; readonly lotes: readonly LoteDaTelaDeRebanho[] }) {
   return (
     <TabelaDensa
       rotulo="Lotes"
-      colunas={colunas(props.fazendaId, props.abrir)}
+      colunas={colunas(props.fazendaId)}
       linhas={props.lotes}
       chaveDaLinha={(lote) => lote.id}
       busca={{ rotulo: 'Buscar por código ou nome', textoDaLinha: (lote) => `${lote.id} ${lote.nome}` }}
@@ -109,7 +74,6 @@ export function TabelaDosLotes(props: {
         cabecas: inteiro(somar(linhas.map((lote) => lote.cabecas))),
         ua: `${linhas.some((lote) => lote.uaEstimada === 'sim') ? '≈ ' : ''}${inteiro(somar(linhas.map((lote) => lote.ua)))}`,
       })}
-      acoes={props.acoes}
     />
   );
 }

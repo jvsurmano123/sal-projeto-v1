@@ -12,7 +12,7 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 
 export type PanCarregado = {
@@ -125,8 +125,8 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
   const revisaoLida = lido?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO;
   const versaoEsperada = lido?.versaoPublicada ?? null;
   const revisao = useRef(revisaoLida);
-  useEffect(() => {
-    revisao.current = revisaoLida;
+  useLayoutEffect(() => {
+    revisao.current = Math.max(revisao.current, revisaoLida);
   }, [revisaoLida]);
   const guardar = async (resultado: Promise<ResultadoDaAcao>) => {
     const guardado = await resultado;
@@ -155,7 +155,7 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
           casos.editarCabecasPlanejadas({ ...pedido(usuario), categoria, mes, cabecas, revisao: revisao.current }),
         ),
       ),
-    publicar: () => agir((usuario) => casos.publicarPan({ ...pedido(usuario), versaoEsperada })),
+    publicar: () => agir((usuario) => guardar(casos.publicarPan({ ...pedido(usuario), versaoEsperada }))),
   };
 }
 

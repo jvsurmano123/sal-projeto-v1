@@ -57,9 +57,7 @@ export function TelaAgenda() {
   };
   return (
     <MolduraDaPagina>
-      <CabecalhoDaPagina titulo="Agenda">
-        Você monta livremente; a Central avisa visita fora da frequência e entrega atrasada.
-      </CabecalhoDaPagina>
+      <CabecalhoDaPagina titulo="Agenda">Você monta a agenda da semana livremente.</CabecalhoDaPagina>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BarraDaSemana
           dias={dias}

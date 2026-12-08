@@ -173,7 +173,11 @@ export type TemaDeAjuda = {
   readonly perguntas: ReadonlyArray<PerguntaDeAjuda>;
 };
 
-export type AjudaDoConsultor = { readonly temas: ReadonlyArray<TemaDeAjuda>; readonly contato: string };
+export type AjudaDoConsultor = {
+  readonly origem: OrigemDosDados;
+  readonly temas: ReadonlyArray<TemaDeAjuda>;
+  readonly contato: string;
+};
 
 export type PerfilDoConsultor = {
   readonly origem: OrigemDosDados;
