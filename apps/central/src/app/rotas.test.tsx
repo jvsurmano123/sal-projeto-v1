@@ -1,6 +1,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { abrirCentral, SESSAO_DO_CONSULTOR } from './cenarioDeTeste';
+import { abrirCentral, CONSULTOR_DE_TESTE, FAZENDA_EXEMPLO, SESSAO_DO_CONSULTOR } from './cenarioDeTeste';
+import type { Flags } from './flags';
+
+const TRES_FLAGS: Flags = { blocoCampo: 'ligada', nucleo: 'ligada', centralCompleta: 'ligada' };
 
 describe('D-732 · ENG-017 · rotas da Central atrás da flag de cada bloco', () => {
   it('a raiz abre o início da Central para quem entrou', async () => {
@@ -27,5 +30,31 @@ describe('D-732 · ENG-017 · rotas da Central atrás da flag de cada bloco', ()
 
     expect(await screen.findByRole('heading', { name: 'Página não encontrada' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Voltar ao início' }).getAttribute('href')).toBe('/');
+  });
+
+  it('com as três flags ligadas, a raiz leva para Meu dia', async () => {
+    abrirCentral({ ...SESSAO_DO_CONSULTOR, flags: TRES_FLAGS });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Meu dia' })).toBeTruthy();
+  });
+
+  it('com o bloco do campo desligado, o atalho do campo mostra Indisponível em vez de entrar em laço', async () => {
+    abrirCentral({
+      estadoInicial: { tipo: 'ativa', sessao: { usuarioId: CONSULTOR_DE_TESTE.usuarioId } },
+      papeis: {},
+      fazendasDaPessoa: [
+        {
+          fazendaId: FAZENDA_EXEMPLO.fazendaId,
+          nome: FAZENDA_EXEMPLO.nome,
+          clienteNome: FAZENDA_EXEMPLO.clienteNome,
+          papel: 'capataz',
+        },
+      ],
+      flags: { blocoCampo: 'desligada', nucleo: 'ligada', centralCompleta: 'ligada' },
+      caminho: `/fazenda/${FAZENDA_EXEMPLO.fazendaId}/campo`,
+    });
+
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Página não encontrada' })).toBeNull();
   });
 });

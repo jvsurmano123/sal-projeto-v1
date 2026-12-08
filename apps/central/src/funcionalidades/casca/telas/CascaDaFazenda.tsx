@@ -59,7 +59,7 @@ function SemFazenda() {
   return (
     <MolduraDaPagina>
       <AvisoDaTela nivel={1} titulo="Você ainda não está em nenhuma fazenda" acoes={<BotaoSair />}>
-        Peça um convite ao dono da fazenda ou à consultora da Máxima. O convite chega no número do seu celular.
+        Peça um convite ao dono da fazenda ou à consultora da Máxima.
       </AvisoDaTela>
     </MolduraDaPagina>
   );

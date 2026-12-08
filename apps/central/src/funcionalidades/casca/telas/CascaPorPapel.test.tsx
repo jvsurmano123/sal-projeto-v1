@@ -92,4 +92,16 @@ describe('S-03 · D-052 · casca da fazenda', () => {
     await screen.findByRole('navigation', { name: 'Navegação principal' });
     expect(roteador.state.location.pathname).toBe('/fazenda/f1/inicio');
   });
+
+  it('D-963 · quem não tem fazenda vê o convite sem a promessa do celular', async () => {
+    abrirCentral({
+      flags: CENTRAL_COMPLETA,
+      caminho: '/fazenda',
+      estadoInicial: { tipo: 'ativa', sessao: { usuarioId: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId } },
+      fazendasDaPessoa: [],
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Você ainda não está em nenhuma fazenda' })).toBeTruthy();
+    expect(screen.queryByText(/número do seu celular/)).toBeNull();
+  });
 });

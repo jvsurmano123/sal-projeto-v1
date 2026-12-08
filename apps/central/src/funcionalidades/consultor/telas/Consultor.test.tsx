@@ -146,4 +146,25 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     ).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
+
+  it('D-963 · a tela de notificações não promete push nem WhatsApp', async () => {
+    await abrir('/notificacoes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Notificações' })).toBeTruthy();
+    expect(screen.queryByText(/push e WhatsApp/)).toBeNull();
+  });
+
+  it('D-963 · a implantação não promete funcionar offline nem importar sem sinal', async () => {
+    await abrir('/implantacao/f1');
+    expect(screen.queryByText(/Funciona sem sinal/)).toBeNull();
+
+    for (let passo = 0; passo < 2; passo += 1) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Avançar' }));
+    }
+    expect(screen.queryByText(/Sem internet, o importado fica guardado/)).toBeNull();
+
+    for (let passo = 2; passo < 7; passo += 1) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Avançar' }));
+    }
+    expect(screen.queryByText(/sem sinal/i)).toBeNull();
+  });
 });

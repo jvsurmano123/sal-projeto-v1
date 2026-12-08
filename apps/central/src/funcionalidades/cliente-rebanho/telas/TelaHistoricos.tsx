@@ -1,11 +1,10 @@
 import type { DadosDosHistoricosDaTelaDeRebanho, TipoDeEventoDoRebanhoDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { ChipDeFiltro, FaixaDeNumeros, Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
 import { inteiro } from '../componentes/formatar.ts';
+import { Indisponivel } from '../../comum';
 import { MesDoHistorico } from '../componentes/MesDoHistorico.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-215' as const;
 
@@ -82,18 +81,13 @@ function Filtros(props: {
 function Historico({ historico }: { readonly historico: DadosDosHistoricosDaTelaDeRebanho }) {
   const [tipo, setTipo] = useState<Tipo>('todos');
   const [lote, setLote] = useState('');
-  const { aviso, simular } = useSimulacao();
   const visiveis = historico.eventos.filter(
     (evento) => (tipo === 'todos' || evento.tipo === tipo) && (lote === '' || evento.lote === lote),
   );
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <Filtros historico={historico} tipo={tipo} lote={lote} aoTipo={setTipo} aoLote={setLote} />
-        <Botao variante="secundario" onClick={simular}>
-          Exportar Excel
-        </Botao>
-      </div>
+      <Indisponivel motivo="Reverter ou descartar evento e exportar para Excel ainda não gravam no banco. Nada é simulado." />
+      <Filtros historico={historico} tipo={tipo} lote={lote} aoTipo={setTipo} aoLote={setLote} />
       <Resumo historico={historico} />
       {historico.meses.map((mes, indice) => (
         <MesDoHistorico
@@ -101,14 +95,11 @@ function Historico({ historico }: { readonly historico: DadosDosHistoricosDaTela
           mes={mes}
           eventos={visiveis.filter((evento) => evento.mes === mes.id)}
           abertoNoInicio={indice === 0 ? 'sim' : 'nao'}
-          aoAgir={simular}
         />
       ))}
       <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Reverter (só administrador) devolve os animais ao lote. Evento ainda no aparelho pode ser descartado. &quot;Com
-        problema&quot; abre a correção da pendência.
+        &quot;Com problema&quot; abre a correção da pendência.
       </p>
-      {aviso}
     </>
   );
 }

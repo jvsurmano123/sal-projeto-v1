@@ -122,6 +122,7 @@ export const IMPLANTACAO: ImplantacaoDaFazenda = {
 };
 
 export const AJUDA: AjudaDoConsultor = {
+  origem: 'exemplo',
   contato: 'Fale com a coordenação da Máxima pelo WhatsApp da equipe.',
   temas: [
     {

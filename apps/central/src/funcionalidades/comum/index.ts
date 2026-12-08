@@ -10,6 +10,7 @@ export {
   Vazio,
   type TomDoNumero,
 } from './componentes/Superficies.tsx';
+export { useIndisponivel } from './dados/useIndisponivel.tsx';
 export { useLeitura, type ErroDaLeitura, type SituacaoDaLeitura } from './dados/useLeitura.ts';
 export { textoDoDia, textoDoMes, textoDoNumero, textoEmReais } from './formatos.ts';
 export { AvisoDoEnvio } from './componentes/AvisoDoEnvio.tsx';

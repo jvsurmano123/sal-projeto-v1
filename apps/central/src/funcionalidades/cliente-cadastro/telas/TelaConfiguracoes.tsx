@@ -2,11 +2,14 @@ import type { DadosDasConfiguracoesDaTelaDeCadastro, GravadorDasConfiguracoesDaF
 import { Botao, cn, NumeroComUnidade } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { useIndisponivel } from '../../comum';
 import { ListaDeRacas } from '../componentes/ListaDeRacas.tsx';
 import { OndeAparecem } from '../componentes/OndeAparecem.tsx';
 import { type AvisoDasConfiguracoes, useGravacaoDasConfiguracoes } from '../componentes/useGravacaoDasConfiguracoes.ts';
 import { erroDaCapacidade, erroDoPeso, numeroDe } from '../componentes/validacaoDasConfiguracoes.ts';
+
+const AVISO_INDISPONIVEL = 'Salvar as configurações ainda não grava no banco. Nada é simulado.';
 
 export const prancheta = 'T-284' as const;
 
@@ -89,7 +92,7 @@ function Formulario(props: {
   const [capacidade, setCapacidade] = useState(String(conteudo.capacidadeDoVeiculoSacos));
   const [racas, setRacas] = useState(conteudo.racas);
   const [mostrarErros, setMostrarErros] = useState<'sim' | 'nao'>('nao');
-  const { aviso: avisoSimulado, simular } = useSimulacaoDeGravacao();
+  const { aviso: avisoSimulado, tentar: simular } = useIndisponivel(AVISO_INDISPONIVEL);
   const { salvando, salvar } = useGravacaoDasConfiguracoes({
     gravador,
     fazendaId,

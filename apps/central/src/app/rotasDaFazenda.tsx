@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
-import { CAMINHO_DA_FAZENDA, CascaDaFazenda, TelaMaisDaFazenda } from '../funcionalidades/casca';
+import { CAMINHO_DA_FAZENDA, CascaDaFazenda, MolduraDaPagina, TelaMaisDaFazenda } from '../funcionalidades/casca';
+import { Indisponivel } from '../funcionalidades/comum';
+import type { EstadoDaFlag } from './flags';
 import { daFazenda } from './rotasPorPapel.tsx';
 import { telaSobDemanda } from './telasSobDemanda.ts';
 
@@ -27,7 +29,15 @@ function rotasDoPainel(): RouteObject[] {
   ];
 }
 
-function rotasDaCascaDaFazenda(): RouteObject[] {
+function CampoSemBloco() {
+  return (
+    <MolduraDaPagina>
+      <Indisponivel motivo="O bloco do campo no celular está desligado nesta versão. Use o app atual para lançar no campo." />
+    </MolduraDaPagina>
+  );
+}
+
+function rotasDaCascaDaFazenda(blocoCampo: EstadoDaFlag): RouteObject[] {
   return [
     { path: CAMINHO_DA_FAZENDA, element: <CascaDaFazenda /> },
     {
@@ -39,7 +49,12 @@ function rotasDaCascaDaFazenda(): RouteObject[] {
         daFazenda('aprovacoes', [{ path: 'aprovacoes', ...telaSobDemanda(ADMINISTRACAO, 'TelaAprovacoesDaFazenda') }]),
         daFazenda('equipe', [{ path: 'equipe', ...telaSobDemanda(ADMINISTRACAO, 'TelaEquipeDaFazenda') }]),
         daFazenda('configuracoes', [{ path: 'configuracoes', ...telaSobDemanda(FAZENDA, 'TelaConfiguracoes') }]),
-        daFazenda('campo', [{ path: 'campo', element: <Navigate replace to="/campo" /> }]),
+        daFazenda('campo', [
+          {
+            path: 'campo',
+            element: blocoCampo === 'ligada' ? <Navigate replace to="/campo" /> : <CampoSemBloco />,
+          },
+        ]),
         { path: 'notificacoes', ...telaSobDemanda(FAZENDA, 'TelaNotificacoes') },
         { path: 'perfil', ...telaSobDemanda(FAZENDA, 'TelaPerfil') },
         { path: 'mais', element: <TelaMaisDaFazenda /> },
@@ -48,6 +63,6 @@ function rotasDaCascaDaFazenda(): RouteObject[] {
   ];
 }
 
-export function rotasDaFazenda(): RouteObject[] {
-  return rotasDaCascaDaFazenda();
+export function rotasDaFazenda(blocoCampo: EstadoDaFlag): RouteObject[] {
+  return rotasDaCascaDaFazenda(blocoCampo);
 }

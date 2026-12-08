@@ -92,7 +92,7 @@ describe('T-284 · configurações da fazenda', () => {
     fireEvent.change(peso, { target: { value: '25' } });
     fireEvent.change(screen.getByLabelText('Capacidade do veículo'), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }));
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
+    expect(screen.getByText('Indisponível')).toBeTruthy();
   });
 
   it('adiciona e exclui raças sem repetir', async () => {
