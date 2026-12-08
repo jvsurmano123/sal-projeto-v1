@@ -66,7 +66,7 @@ As policies RLS da tabela `farms` existem apenas no banco (e no dump de réplica
 
 ## Núcleo da Central (`central`, `seguranca` e `migracao`) em produção
 
-As migrations `AAAAMMDDHHMMSS_central_*.sql` e `AAAAMMDDHHMMSS_migracao_*.sql` vão para produção **só** pelo workflow `.github/workflows/migrations-nucleo-producao.yml` (D-731), com a aprovação do dono, usando `scripts/aplicar-migrations-nucleo.mjs` (`pnpm migrations:nucleo`, que por padrão só lista as pendentes). Ele não usa `supabase db push`, por causa do histórico divergente descrito acima, e registra cada versão do núcleo em `supabase_migrations.schema_migrations` na mesma transação da migration. Passo a passo e volta atrás: `docs/deploy-ambientes.md`.
+As migrations `AAAAMMDDHHMMSS_central_*.sql` e `AAAAMMDDHHMMSS_migracao_*.sql` vão para produção **só** pelo workflow `.github/workflows/publicar.yml` (D-998, ajustando a D-731), na sequência automática da `main` e com a aprovação do dono quando o comando sai da lista de permitidos, usando `scripts/aplicar-migrations-nucleo.mjs` (`pnpm migrations:nucleo`, que por padrão só lista as pendentes) e o classificador `scripts/classificar-comandos.mjs`. Ele não usa `supabase db push`, por causa do histórico divergente descrito acima, e registra cada versão do núcleo em `supabase_migrations.schema_migrations` na mesma transação da migration. Passo a passo e volta atrás: `docs/deploy-ambientes.md`.
 
 ## Migrations em PRs abertos
 
