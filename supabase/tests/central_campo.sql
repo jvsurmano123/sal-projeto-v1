@@ -148,9 +148,11 @@ INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, reg
   ('aparelho-w', :'outro', :'faz_a', now() - interval '1 hour'),
   ('aparelho-v', :'adm_b', :'faz_a', now() - interval '1 hour');
 
-SELECT central.gravar_lancamento_do_campo_em_nome(
+INSERT INTO passo SELECT 'ev_4', central.gravar_lancamento_do_campo_em_nome(
   pg_temp.chuva(:'ev_4', :'faz_a', 4, jsonb_build_object('retiro:' || :'ret_a', 3)), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
-  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) AS resposta_ev_4;
+  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'));
+SELECT pg_temp.confere('D-987 · o primeiro envio do autor do aparelho é aceito', 'aceito|false',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM passo WHERE nome = 'ev_4'));
 
 SELECT pg_temp.confere('D-987 · autor com o par registrado antes do lançamento entra',
   'aceito|-|1|' || :'outro',
@@ -174,9 +176,11 @@ SELECT pg_temp.confere('D-987 · par registrado depois do lançamento não vale'
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_6'));
 
 UPDATE central.usuario SET ativo = false WHERE id = :'outro';
-SELECT central.gravar_lancamento_do_campo_em_nome(
+INSERT INTO passo SELECT 'ev_7', central.gravar_lancamento_do_campo_em_nome(
   pg_temp.chuva(:'ev_7', :'faz_a', 7), :'outro', :'adm', 'aparelho-w', 'aceito', NULL,
-  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) AS resposta_ev_7;
+  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'));
+SELECT pg_temp.confere('D-986 · o primeiro envio do autor desativado vai para revisão', 'em_revisao|false',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM passo WHERE nome = 'ev_7'));
 SELECT pg_temp.confere('D-986 · autor desativado com par válido vai para a revisão', 'em_revisao|-|1|invalido_no_servidor|autor_desativado',
   (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
    FROM central.gravar_lancamento_do_campo_em_nome(
@@ -189,9 +193,11 @@ UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em)
 VALUES ('aparelho-t', :'outro', :'faz_a', now() - interval '1 hour');
 UPDATE central.usuario SET ativo = false WHERE id = :'outro';
-SELECT central.gravar_lancamento_do_campo_em_nome(
+INSERT INTO passo SELECT 'ev_13', central.gravar_lancamento_do_campo_em_nome(
   pg_temp.chuva(:'ev_13', :'faz_a', 13, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 70),
-  :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) AS resposta_ev_13;
+  :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'));
+SELECT pg_temp.confere('D-986 · o primeiro envio do autor desativado fora da janela vai para revisão', 'em_revisao|false',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM passo WHERE nome = 'ev_13'));
 SELECT pg_temp.confere('D-986 · autor desativado vai para revisão mesmo com o dia fora da janela', 'em_revisao|-|1|invalido_no_servidor|autor_desativado',
   (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
    FROM central.gravar_lancamento_do_campo_em_nome(

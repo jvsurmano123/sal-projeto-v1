@@ -5048,10 +5048,7 @@ export type Database = {
         Returns: undefined;
       };
       inativar_pastos: { Args: { p_autor_id: string; p_fazenda_id: string; p_pasto_ids: string[] }; Returns: string };
-      lancamento_na_janela_do_campo: {
-        Args: { p_dia: string; p_fuso: string };
-        Returns: boolean;
-      };
+      lancamento_na_janela_do_campo: { Args: { p_dia: string; p_fuso: string }; Returns: boolean };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
@@ -5151,10 +5148,7 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
-      registrar_aparelho_da_pessoa: {
-        Args: { p_aparelho_id: string; p_usuario_id: string };
-        Returns: number;
-      };
+      registrar_aparelho_da_pessoa: { Args: { p_aparelho_id: string; p_usuario_id: string }; Returns: number };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
