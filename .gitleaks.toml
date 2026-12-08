@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Skills de terceiro removidas do repositório (histórico anterior a este check)"
+paths = ['''^\.kilo/''']

@@ -41,8 +41,8 @@ jobs:
       functions: ${{ steps.filtro.outputs.functions }}
       ci: ${{ steps.filtro.outputs.ci }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3.0.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filtro
         with:
           filters: |
@@ -74,13 +74,32 @@ jobs:
               - 'eslint.config.js'
               - '.dependency-cruiser.json'
 
+  segredos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: gitleaks 8.30.1 verificado pelo SHA-256
+        run: |
+          curl -sSLo "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Segredos no histórico do PR e da main (ENG-170)
+        run: "$RUNNER_TEMP/gitleaks git --config .gitleaks.toml --redact --no-banner ."
+
   qualidade:
     needs: mudancas
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
+      - name: Actions de terceiro fixadas pelo SHA (D-1004, ENG-120)
+        run: pnpm verificar:actions
+      - name: Auditoria das dependências de produção (ENG-208)
+        run: pnpm auditar:dependencias
       - name: Código novo sem comentários (ENG-199)
         run: pnpm verificar:comentarios
       - name: Lint do legado (informativo, D-735)
@@ -98,7 +117,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Testes do legado com cobertura (limites em vitest.config.ts)
         run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
@@ -108,7 +127,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
         run: pnpm test:dominio
@@ -122,7 +141,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Build do app atual
         run: pnpm run build
@@ -132,7 +151,7 @@ jobs:
         run: pnpm --filter @central/app build
       - name: Guardar o build da Central para o orçamento de tamanho
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: central-dist
           path: apps/central/dist
@@ -144,10 +163,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: central-dist
           path: apps/central/dist
@@ -160,7 +179,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
         run: pnpm arquitetura
@@ -174,8 +193,8 @@ jobs:
       run:
         working-directory: supabase/functions
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: 2.1.4
       - name: deno check do domínio, da aplicação, dos contratos e do _compartilhado (ENG-011)
@@ -189,7 +208,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Instalar o Chromium do Playwright
         run: pnpm --filter @central/app exec playwright install --with-deps chromium
@@ -202,7 +221,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Instalar o Chromium do Playwright
         run: pnpm --filter @central/ui exec playwright install --with-deps chromium
@@ -220,11 +239,15 @@ jobs:
       CENTRAL_BANCO_PROJETO: sal-ci-banco
       CENTRAL_BANCO_DESLOCAMENTO: '1000'
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Ordem das migrations contra a main (ENG-070, D-998)
+        run: pnpm verificar:migrations
       - name: Derrubar sobra de execução anterior do banco do CI
         run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
@@ -265,7 +288,7 @@ jobs:
       CENTRAL_BANCO_PROJETO: sal-ci-acesso
       CENTRAL_BANCO_DESLOCAMENTO: '2000'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Derrubar sobra de execução anterior do banco do CI
         run: pnpm banco:derrubar
@@ -294,7 +317,7 @@ jobs:
         run: pnpm banco:derrubar
       - name: Guardar o relatório dos E2E que falharam
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: central-acesso-relatorio
           path: apps/central/test-results/
