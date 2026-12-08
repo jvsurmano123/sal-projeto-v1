@@ -135,6 +135,12 @@ Desviam: `DROP` sem a recriação correspondente, `UPDATE`, `DELETE`, `TRUNCATE`
 `RENAME`, `SET NOT NULL`, `DROP COLUMN`, `DROP CONSTRAINT`, `DISABLE ROW LEVEL SECURITY` e qualquer comando que o
 classificador não reconheça (falha fechada). A regra é a mesma nos dois ambientes.
 
+**O que a classificação não pega.** A lista é conferida por **sintaxe**, comando a comando: ela pega engano, não
+má-fé. Uma função criada na própria migration e chamada dentro de um comando permitido — `INSERT ... SELECT f()`,
+`DEFAULT f()`, `CHECK (f())` — não é detectada, porque o comando de fora está na lista e o corpo da função não roda
+no momento da migration. A barreira contra efeito colateral escondido dentro de função continua sendo a revisão do
+PR (D-1004) e o manual (ENG-078, `SECURITY DEFINER` com linha em `supabase/SEGURANCA.md`).
+
 **Primeira publicação.** As 77 migrations que já estão na `main` incluem `UPDATE` de semente, blocos `DO`, `DROP
 CONSTRAINT` e `ALTER COLUMN TYPE`. Por isso o primeiro `Publicar` para uma vez em `producao-destrutiva` para o dono
 aprovar, em cada ambiente. Dali em diante, só uma migration nova fora da lista volta a pedir aprovação; o
