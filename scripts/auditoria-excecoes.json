@@ -120,7 +120,7 @@
     {
       "pacote": "dompurify",
       "advisories": ["GHSA-hrxw-jjj6-2g2j"],
-      "motivo": "Transitiva de jspdf no PDF de entrega. O caminho sanitiza só o HTML montado pelo sistema (ENG-207)."
+      "motivo": "Transitiva de jspdf nos relatórios do app legado. O código usa autoTable, não doc.html(), então o DOMPurify não é chamado (ENG-207)."
     },
     {
       "pacote": "unzipper",
