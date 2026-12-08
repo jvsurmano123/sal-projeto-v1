@@ -21,6 +21,19 @@ const DISTRIBUICAO: FatoDoCampo = {
   },
 };
 
+const DISTRIBUICAO_RETROATIVA: FatoDoCampo = {
+  tipo: 'distribuicao',
+  payload: {
+    cochoId: IDS_DO_CAMPO.cochoBuriti,
+    loteId: IDS_DO_CAMPO.loteGarrotes,
+    suplementoId: IDS_DO_CAMPO.mineral,
+    sacos: 5,
+    instrucaoSacos: 1,
+    modo: 'retroativo',
+    detalhes: { cochoRuim: false, reservatorio: null, observacao: null, local: null },
+  },
+};
+
 function remessa(...eventos: ReadonlyArray<unknown>) {
   return { fazendaId: IDS_DO_CAMPO.fazenda, aparelhoId: 'celular-a', eventos };
 }
@@ -65,7 +78,9 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
   await t.step(
     'D-716 · com a distribuição desligada para o capataz, o servidor recusa com o motivo da exceção',
     async () => {
-      const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz', { lancar_distribuicao: 'desliga' });
+      const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz', [
+        { permissao: 'lancar_cocho', estado: 'desliga' },
+      ]);
       const resultados = await enviar(definirRegistrarEventos(servidor), remessa(lancamentoDeTeste(DISTRIBUICAO)));
       assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'acao_desligada_para_o_usuario']]);
       assert.equal(lancamentos.gravados().length, 0);
@@ -80,9 +95,30 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
   });
 
   await t.step('D-716 · ligar a distribuição para o vaqueiro libera o lançamento no servidor', async () => {
-    const { servidor } = montarServidorDoCampoEmMemoria('vaqueiro', { lancar_distribuicao: 'liga' });
+    const { servidor } = montarServidorDoCampoEmMemoria('vaqueiro', [{ permissao: 'lancar_cocho', estado: 'liga' }]);
     const resultados = await enviar(definirRegistrarEventos(servidor), remessa(lancamentoDeTeste(DISTRIBUICAO)));
     assert.deepEqual(resultados, [['aceito', 'primeira_vez', null]]);
+  });
+
+  await t.step('D-053 · admin com a distribuição desligada tem o retroativo recusado', async () => {
+    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('admin', [
+      { permissao: 'lancar_cocho', estado: 'desliga' },
+    ]);
+    const resultados = await enviar(
+      definirRegistrarEventos(servidor),
+      remessa(lancamentoDeTeste(DISTRIBUICAO_RETROATIVA, { diaFato: '2026-12-01' })),
+    );
+    assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'acao_desligada_para_o_usuario']]);
+    assert.equal(lancamentos.gravados().length, 0);
+  });
+
+  await t.step('D-053 · ligar a distribuição para o capataz não concede o retroativo', async () => {
+    const { servidor } = montarServidorDoCampoEmMemoria('capataz', [{ permissao: 'lancar_cocho', estado: 'liga' }]);
+    const resultados = await enviar(
+      definirRegistrarEventos(servidor),
+      remessa(lancamentoDeTeste(DISTRIBUICAO_RETROATIVA, { diaFato: '2026-12-01' })),
+    );
+    assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'acao_fora_do_perfil']]);
   });
 
   await t.step('defeito ao gravar fica para tentar de novo', async () => {
