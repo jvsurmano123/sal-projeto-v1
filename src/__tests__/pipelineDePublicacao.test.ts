@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const raiz = resolve(__dirname, '../..');
+const ler = (caminho: string) => readFileSync(resolve(raiz, caminho), 'utf8');
+const publicar = ler('.github/workflows/publicar.yml');
+
+const versaoDaCliDoSupabase = /^VERSAO_CLI=(.+)$/m.exec(ler('scripts/banco.sh'))?.[1] ?? '';
+const versaoDaCliDaVercel = /vercel@(\d+\.\d+\.\d+)/.exec(publicar)?.[1] ?? '';
+
+describe('D-998 · D-1004 · o workflow de publicação', () => {
+  it('substitui os dois workflows antigos e dispara depois do CI, na main', () => {
+    expect(() => ler('.github/workflows/migrations-nucleo-producao.yml')).toThrow();
+    expect(() => ler('.github/workflows/fumaca-central.yml')).toThrow();
+    expect(publicar).toMatch(/^name: Publicar$/m);
+    expect(publicar).toMatch(/workflow_run:\n\s+workflows: \[CI\]\n\s+types: \[completed\]\n\s+branches: \[main\]/);
+    expect(publicar).toMatch(/github\.event\.workflow_run\.conclusion == 'success'/);
+    expect(publicar).not.toMatch(/workflow_dispatch/);
+    expect(publicar).not.toMatch(/^\s+inputs:/m);
+  });
+
+  it('roda em fila, sem cancelar a execução em curso', () => {
+    expect(publicar).toMatch(/concurrency:\n\s+group: publicar\n\s+cancel-in-progress: false/);
+  });
+
+  it('publica a homologação antes da produção, cada uma no seu environment', () => {
+    expect(publicar).toMatch(/homologacao-avaliar:[\s\S]*?environment: homologacao/);
+    expect(publicar).toMatch(/\n {2}homologacao:\n[\s\S]*?needs: \[homologacao-avaliar, homologacao-aprovar-destrutivas\]/);
+    expect(publicar).toMatch(/\n {2}producao-avaliar:\n[\s\S]*?needs: homologacao\n/);
+    expect(publicar).toMatch(/\n {2}producao:\n[\s\S]*?needs: \[producao-avaliar, producao-aprovar-destrutivas\]/);
+    expect(publicar).toMatch(/environment: producao-destrutiva/);
+  });
+
+  it('a aprovação do dono vem antes de aplicar e o aplicador confere de novo', () => {
+    expect(publicar).toMatch(/\n {2}homologacao-aprovar-destrutivas:\n[\s\S]*?needs\.homologacao-avaliar\.outputs\.atual == 'true' && needs\.homologacao-avaliar\.outputs\.destrutivas == 'true'/);
+    expect(publicar).toMatch(/\n {2}producao-aprovar-destrutivas:\n[\s\S]*?if: \$\{\{ needs\.producao-avaliar\.outputs\.destrutivas == 'true' \}\}/);
+    expect(publicar).toContain(
+      "MIGRATIONS_DESTRUTIVAS_APROVADAS: ${{ needs.homologacao-aprovar-destrutivas.result == 'success' }}",
+    );
+    expect(publicar).toContain(
+      "MIGRATIONS_DESTRUTIVAS_APROVADAS: ${{ needs.producao-aprovar-destrutivas.result == 'success' }}",
+    );
+    expect(publicar.match(/scripts\/classificar-migrations\.mjs/g)).toHaveLength(2);
+    expect(publicar.match(/scripts\/aplicar-migrations-nucleo\.mjs --aplicar/g)).toHaveLength(2);
+  });
+
+  it('aplica banco, funções e site, nessa ordem, no mesmo SHA', () => {
+    const homologacao = publicar.slice(publicar.indexOf('\n  homologacao:'), publicar.indexOf('\n  producao-avaliar:'));
+    const posicoes = [
+      homologacao.indexOf('scripts/aplicar-migrations-nucleo.mjs --aplicar'),
+      homologacao.indexOf('functions deploy'),
+      homologacao.indexOf('vercel@'),
+      homologacao.indexOf('test:fumaca'),
+      homologacao.indexOf('scripts/sondar-funcoes.mjs'),
+    ];
+    expect(posicoes).toEqual([...posicoes].sort((a, b) => a - b));
+    expect(posicoes.every((posicao) => posicao > 0)).toBe(true);
+    expect(publicar.match(/ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/g)).toHaveLength(4);
+    expect(publicar).toContain('SHA_DA_EXECUCAO: ${{ github.event.workflow_run.head_sha }}');
+    expect(publicar).toContain('--meta sha_da_execucao="$SHA_DA_EXECUCAO"');
+  });
+
+  it('o site sobe pelo vercel deploy --prebuilt --prod, com a CLI fixada', () => {
+    expect(versaoDaCliDaVercel).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(publicar.match(/vercel@\d+\.\d+\.\d+/g)).toEqual(
+      Array.from({ length: 6 }, () => `vercel@${versaoDaCliDaVercel}`),
+    );
+    expect(publicar).toMatch(/vercel@\d+\.\d+\.\d+ pull --yes --environment=production/);
+    expect(publicar).toMatch(/vercel@\d+\.\d+\.\d+ build --prod/);
+    expect(publicar.match(/vercel@\d+\.\d+\.\d+ deploy --prebuilt --prod/g)).toHaveLength(2);
+  });
+
+  it('as funções sobem com a CLI do Supabase na versão do supabase/functions/README.md', () => {
+    expect(versaoDaCliDoSupabase).toBe('2.122.1');
+    expect(publicar).toContain(`supabase@${versaoDaCliDoSupabase} functions deploy`);
+    expect(ler('supabase/functions/README.md')).toContain(versaoDaCliDoSupabase);
+  });
+
+  it('grava o Vault e expõe o schema central nos dois ambientes', () => {
+    expect(publicar.match(/scripts\/gravar-vault-do-pg-net\.mjs/g)).toHaveLength(2);
+    expect(publicar.match(/scripts\/expor-schema-central\.mjs/g)).toHaveLength(2);
+  });
+
+  it('a fumaça só roda com os segredos e, sem eles, o aviso aparece', () => {
+    expect(publicar.match(/id: tem_fumaca/g)).toHaveLength(2);
+    expect(publicar.match(/presente=true/g)).toHaveLength(2);
+    expect(publicar.match(/steps\.tem_fumaca\.outputs\.presente/g)).toHaveLength(4);
+    expect(publicar.match(/::warning::/g)?.length).toBe(4);
+    expect(publicar).toContain('FUMACA_URL: ${{ steps.site.outputs.endereco }}');
+  });
+
+  it('os segredos FUMACA_* ficam só no passo que os lê', () => {
+    const linhas = publicar.split('\n');
+    const comSegredo = linhas.filter((linha) => /FUMACA_(EMAIL|SENHA|SEGREDO_TOTP): \$\{\{ secrets\./.test(linha));
+    expect(comSegredo).toHaveLength(12);
+    expect(publicar).not.toMatch(/^\s{4}env:\n(?:.*\n)*?\s+FUMACA_EMAIL: \$\{\{ secrets/m);
+  });
+
+  it('roda com pipefail, para o tee não esconder a falha do deploy', () => {
+    expect(publicar).toMatch(/defaults:\n\s+run:\n\s+shell: bash/);
+    expect(publicar).toContain(`endereco="$(grep -Eo 'https://[^ ]+\\.vercel\\.app' "$RUNNER_TEMP/site.txt" | tail -n1)"`);
+    expect(publicar).toContain('if [ -z "$endereco" ]; then');
+    expect(publicar).toContain('::error::');
+  });
+
+  it('só publica quando a execução ainda é a ponta da main', () => {
+    expect(publicar).toMatch(/id: ponta/);
+    expect(publicar).toContain('git ls-remote origin refs/heads/main');
+    expect(publicar).toContain('echo "atual=false" >> "$GITHUB_OUTPUT"');
+    expect(publicar).toContain("needs.homologacao-avaliar.outputs.atual == 'true'");
+    expect(publicar).toContain("needs.producao-avaliar.outputs.destrutivas == 'true'");
+    expect(publicar).toMatch(/if: \$\{\{ steps\.ponta\.outputs\.atual == 'true' \}\}/);
+  });
+
+  it('cada job de publicação confere de novo a ponta da main depois do checkout', () => {
+    expect(publicar.match(/name: Conferir de novo se a execução é a ponta da main/g)).toHaveLength(2);
+    expect(publicar.match(/uma run antiga não publica; a execução da ponta cobre\./g)).toHaveLength(2);
+    const recortes: Array<[string, string]> = [
+      ['\n  homologacao:\n', '\n  producao-avaliar:\n'],
+      ['\n  producao:\n', ''],
+    ];
+    for (const [inicio, fim] of recortes) {
+      const de = publicar.indexOf(inicio);
+      const ate = fim === '' ? publicar.length : publicar.indexOf(fim);
+      const job = publicar.slice(de, ate);
+      const checkout = job.indexOf('actions/checkout@');
+      const reconferencia = job.indexOf('Conferir de novo se a execução é a ponta da main');
+      expect(checkout, inicio).toBeGreaterThan(-1);
+      expect(reconferencia, inicio).toBeGreaterThan(checkout);
+      expect(job.slice(0, reconferencia), inicio).not.toContain('scripts/aplicar-migrations-nucleo.mjs');
+    }
+  });
+
+  it('respeita o cancelamento do dono e não usa always()', () => {
+    expect(publicar).not.toContain('always()');
+    expect(publicar.match(/!cancelled\(\)/g)).toHaveLength(2);
+  });
+
+  it('pula o site da produção quando o projeto está pausado, com aviso', () => {
+    expect(publicar).toMatch(/id: pausado/);
+    expect(publicar).toContain('node scripts/estado-do-site-na-vercel.mjs');
+    expect(publicar).toContain('::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado');
+    expect(publicar.match(/steps\.pausado\.outputs\.pausado != 'true'/g)?.length).toBe(6);
+  });
+
+  it('o gatilho exige o repositório de origem e a consulta do Vault mostra só o SQLSTATE', () => {
+    expect(publicar).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
+    expect(ler('scripts/gravar-vault-do-pg-net.mjs')).toContain('SQLSTATE');
+  });
+
+  it('não lê o segredo antigo PRODUCAO_BANCO_URL', () => {
+    expect(publicar).not.toContain('PRODUCAO_BANCO_URL');
+    expect(publicar.match(/secrets\.BANCO_URL/g)).toHaveLength(6);
+    expect(publicar).toContain('vars.SUPABASE_PROJECT_REF');
+  });
+
+  it('o projeto Vercel da Central não publica mais pelo Git', () => {
+    const vercel = JSON.parse(ler('apps/central/vercel.json')) as {
+      ignoreCommand?: string;
+      git?: { deploymentEnabled?: unknown };
+    };
+    expect(vercel.ignoreCommand).toBeUndefined();
+    expect(vercel.git?.deploymentEnabled).toBe(false);
+  });
+});

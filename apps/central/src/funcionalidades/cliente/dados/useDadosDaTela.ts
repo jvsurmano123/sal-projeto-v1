@@ -1,10 +1,10 @@
-import type { DadosDaTela, FalhaDeConexao, LeitorDaTela } from '@central/aplicacao';
+import type { DadosDaTela, FalhaDaTela, LeitorDaTela } from '@central/aplicacao';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 
 export type EstadoDosDados<T> =
   | { readonly tipo: 'carregando' }
-  | { readonly tipo: 'falhou'; readonly erro: FalhaDeConexao }
+  | { readonly tipo: 'falhou'; readonly erro: FalhaDaTela }
   | ({ readonly tipo: 'pronta' } & DadosDaTela<T>);
 
 export type LeituraDaTela<T> = {
