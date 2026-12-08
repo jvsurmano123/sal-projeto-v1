@@ -91,13 +91,13 @@ INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALU
 INSERT INTO central.documento (id, fazenda_id, tipo, ano)
 SELECT :'doc_pan', :'faz', 'pan', extract(year FROM now() AT TIME ZONE 'America/Cuiaba')::int;
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_pan', :'faz', :'doc_pan', 1);
+INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, sem_suplementacao)
+SELECT :'item_pan', :'faz', :'ver_pan', c.id, 1, true
+FROM central.categoria_animal c ORDER BY c.ordem, c.id LIMIT 1;
 UPDATE central.documento_versao
   SET estado = 'publicada', vigente_desde = '2027-01-10', publicado_por = :'cons'::uuid, publicado_em = now()
   WHERE id = :'ver_pan';
 UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_pan' WHERE id = :'doc_pan';
-INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, sem_suplementacao)
-SELECT :'item_pan', :'faz', :'ver_pan', c.id, 1, true
-FROM central.categoria_animal c ORDER BY c.ordem, c.id LIMIT 1;
 
 INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256, arquivo_bytes, entregue_por)
 VALUES (:'ent', :'faz', :'ver_pan', :'faz' || '/' || :'ent' || '.pdf', :'sha', 184320, :'cons');
