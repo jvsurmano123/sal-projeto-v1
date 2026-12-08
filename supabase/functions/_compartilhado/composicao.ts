@@ -183,6 +183,7 @@ export {
   comporDocumentosDoNucleo,
 } from './adaptadores/composicaoDosDocumentos.ts';
 export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
+export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';
