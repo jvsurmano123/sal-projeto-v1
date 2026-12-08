@@ -710,13 +710,16 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 | Testes unitários e de componente | ✅ bloqueia | + testes dos pacotes novos |
 | Cobertura | ✅ piso global 62/54/64/64 | + `@central/dominio` ≥ 90% (D-734) e `apps/central` ≥ 70% |
 | Banco: migrations numa réplica limpa + testes SQL | ✅ bloqueia (job `banco`) | + RLS do `central` perfil a perfil, tipos gerados (ENG-076), migration antiga alterada (ENG-070) |
-| Contrato das Edge Functions | ❌ não existe | bloqueia (ENG-103) |
+| Ordem das migrations | ✅ bloqueia (job `banco`, `pnpm verificar:migrations`) | bloqueia (ENG-070, D-998) |
+| Contrato das Edge Functions | ✅ existe (job `edge-functions`) | bloqueia (ENG-103) |
 | Build | ✅ bloqueia | — |
 | Orçamento de desempenho | ⚠️ `verificar:bundle` existe (limite 500 KB), **fora do CI** | bloqueia: JS inicial ≤ 250 KB comprimido e abertura ≤ 3 s no Android de entrada simulado (D-743) |
 | Acessibilidade automática | ❌ não existe | bloqueia: `jsx-a11y` + axe no Storybook e nos e2e sem violação séria (ENG-053) |
 | Regressão visual | ❌ não existe | **não adotada**, decisão do dono; a garantia visual é a comparação lado a lado no PR (ENG-107, ENG-165) |
 | E2E offline | ❌ fora do CI | bloqueia nos fluxos de campo (ENG-106) |
-| Segredos (`gitleaks`) e auditoria de dependências | ✅ bloqueia (job `segredos` e passo `qualidade`) | bloqueia (ENG-170, ENG-208) |
+| Actions fixadas pelo SHA (D-1004) | ✅ bloqueia (passo `qualidade`, `pnpm verificar:actions`) | bloqueia (D-1004, ENG-120) |
+| Segredos (`gitleaks`) | ✅ bloqueia (check obrigatório da `main`) | bloqueia (ENG-170) |
+| Auditoria de dependências (`pnpm audit --prod`) | ✅ bloqueia (passo `qualidade`) | bloqueia (ENG-208) |
 | Commits | ❌ não existe | bloqueia (ENG-131); tamanho do PR **sem limite**, decisão do dono (ENG-132) |
 
 - Por quê: D-734, D-743; o dono revisa regra de negócio e tela, não formatação (D-800).
@@ -1068,7 +1071,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-208 · Auditoria de segurança das dependências.** O CI falha com vulnerabilidade alta ou crítica em dependência de produção.
 - Por quê: OWASP (componentes vulneráveis).
-- Como verificar: `pnpm auditar:dependencias` no CI, que roda `pnpm audit --prod` e falha em alta ou crítica fora de `scripts/auditoria-excecoes.json` (cada exceção com pacote, advisory e motivo).
+- Como verificar: `pnpm auditar:dependencias` no CI, que roda `pnpm audit --prod` e falha em alta ou crítica fora de `scripts/auditoria-excecoes.json` (cada exceção com pacote, advisory e motivo). As dependências das Edge Functions (`supabase/functions/deno.json` e `deno.lock`: zod, `@supabase/supabase-js`, `pdf-lib`) ficam **fora** do `pnpm audit`; o caminho previsto é um passo próprio que leia o `deno.lock` com um scanner de advisory, numa tarefa de CI depois do dia D.
 
 **ENG-209 · Remover o que não se usa.** Dependência sem uso sai no mesmo PR em que deixou de ser usada.
 - Por quê: menos superfície de ataque e de atualização.
