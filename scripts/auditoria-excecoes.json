@@ -40,7 +40,7 @@
         "GHSA-qhgm-jj2j-75wj",
         "GHSA-x8j4-g9rr-8j87"
       ],
-      "motivo": "Dependência direta do app da Central. A correção vem com a subida de versão da atualização semanal (ENG-207)."
+      "motivo": "Dependência direta do app da Central. O app é SPA no navegador (createBrowserRouter), sem SSR, RSC nem dados hidratados do servidor, então as falhas de SSR, RSC e do turbo-stream não se aplicam; o ReDoS de matchPath recebe os padrões de rota do próprio app. A correção vem com a subida de versão da atualização semanal (ENG-207)."
     },
     {
       "pacote": "@babel/plugin-transform-modules-systemjs",
@@ -108,11 +108,6 @@
       "motivo": "Transitiva de @tailwindcss/vite. Só roda no build, nunca no site publicado (ENG-207)."
     },
     {
-      "pacote": "zod",
-      "advisories": ["GHSA-mrhx-c7xc-m3w5"],
-      "motivo": "Dependência direta. A correção vem com a subida de versão da atualização semanal (ENG-207)."
-    },
-    {
       "pacote": "cross-spawn",
       "advisories": ["GHSA-ghv9-86vm-4v8m", "GHSA-m6qr-m48x-3xhh", "GHSA-w3gc-668g-rf8f"],
       "motivo": "Transitiva de vite-plugin-pwa. Só roda no build (ENG-207)."
@@ -125,7 +120,7 @@
     {
       "pacote": "unzipper",
       "advisories": ["GHSA-2756-j7rr-9464"],
-      "motivo": "Transitiva de exceljs na leitura de planilha. O arquivo vem do próprio usuário da fazenda (ENG-207)."
+      "motivo": "Transitiva de exceljs, que no app roda só no navegador pelo campo browser (dist/exceljs.min.js), sem sistema de arquivos; unzipper é o caminho Node e não entra no bundle. A correção vem com a subida de versão da atualização semanal (ENG-207)."
     }
   ]
 }
