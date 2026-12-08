@@ -59,7 +59,7 @@ jobs:
 
   homologacao-aprovar-destrutivas:
     needs: homologacao-avaliar
-    if: ${{ needs.homologacao-avaliar.outputs.atual == 'true' && needs.homologacao-avaliar.outputs.destrutivas == 'true' }}
+    if: ${{ !cancelled() && needs.homologacao-avaliar.result == 'success' && needs.homologacao-avaliar.outputs.atual == 'true' && needs.homologacao-avaliar.outputs.destrutivas == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: producao-destrutiva
@@ -177,6 +177,7 @@ jobs:
 
   producao-avaliar:
     needs: homologacao
+    if: ${{ !cancelled() && needs.homologacao.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: producao
@@ -199,7 +200,7 @@ jobs:
 
   producao-aprovar-destrutivas:
     needs: producao-avaliar
-    if: ${{ needs.producao-avaliar.outputs.destrutivas == 'true' }}
+    if: ${{ !cancelled() && needs.producao-avaliar.result == 'success' && needs.producao-avaliar.outputs.destrutivas == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: producao-destrutiva
