@@ -1,6 +1,5 @@
 import {
   autorizar,
-  diaNaFazenda,
   falha,
   hojeDoLancamento,
   type LancamentoDoCampo,
@@ -9,19 +8,32 @@ import {
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
-import { autorIdDoLancamento, jaGravadoNoPacote, resolverAutor, type Autor } from './autorDoLancamento.ts';
+import {
+  autorIdDoLancamento,
+  autorParaGravacao,
+  jaGravadoNoPacote,
+  resolverAutor,
+  type Autor,
+} from './autorDoLancamento.ts';
 import { avaliar, emRevisao, type Avaliacao } from './avaliacaoDoLancamento.ts';
+import { comandoDaGravacao, type ResultadoDaTentativa, type Tentativa } from './comandoDaGravacao.ts';
 import { pacoteComGravacao } from './pacoteDoLancamento.ts';
 import type {
   AutoresDoCampo,
+  ComandoDeRegistrarLancamento,
+  ComandoDeRegistrarLancamentos,
   ErroDeRegistrarLancamento,
-  GravacaoDoLancamento,
-  LancamentoGravado,
   RepositorioDosLancamentos,
+  ResultadoDeUmLancamento,
 } from './portas.ts';
 import { TENTATIVAS_DE_GRAVACAO } from './tentativas.ts';
 
-export type { ErroDeRegistrarLancamento } from './portas.ts';
+export type {
+  ComandoDeRegistrarLancamento,
+  ComandoDeRegistrarLancamentos,
+  ErroDeRegistrarLancamento,
+  ResultadoDeUmLancamento,
+} from './portas.ts';
 
 export type DependenciasDosLancamentos = {
   readonly lancamentos: RepositorioDosLancamentos;
@@ -32,31 +44,6 @@ export type DependenciasDosLancamentos = {
 export type DependenciasDeRegistrarLancamento = DependenciasDosLancamentos & {
   readonly autores: AutoresDoCampo;
 };
-
-export type ComandoDeRegistrarLancamento = {
-  readonly usuario: UsuarioParaAutorizar;
-  readonly aparelhoId: string;
-  readonly lancamento: LancamentoDoCampo;
-};
-
-export type ComandoDeRegistrarLancamentos = {
-  readonly usuario: UsuarioParaAutorizar;
-  readonly aparelhoId: string;
-  readonly lancamentos: ReadonlyArray<LancamentoDoCampo>;
-};
-
-export type ResultadoDeUmLancamento = Resultado<LancamentoGravado, ErroDeRegistrarLancamento>;
-
-type Tentativa = {
-  readonly resultado: ResultadoDeUmLancamento;
-  readonly pacote: PacoteDoCampo;
-};
-
-type ResultadoDaTentativa =
-  | { readonly tipo: 'refazer' }
-  | { readonly tipo: 'erro'; readonly resultado: ResultadoDeUmLancamento }
-  | { readonly tipo: 'gravado'; readonly resultado: ResultadoDeUmLancamento; readonly pacote: PacoteDoCampo };
-
 type PedidoDeGravacao = {
   readonly dependencias: DependenciasDeRegistrarLancamento;
   readonly comando: ComandoDeRegistrarLancamento;
@@ -71,47 +58,10 @@ type PedidoDoEvento = {
   readonly dependencias: DependenciasDeRegistrarLancamento;
   readonly usuario: UsuarioParaAutorizar;
   readonly aparelhoId: string;
+  readonly segredoHash?: string | undefined;
   readonly lancamento: LancamentoDoCampo;
   readonly pacotes: Pacotes;
 };
-
-function autorParaGravacao(
-  comando: ComandoDeRegistrarLancamento,
-  autor: Resultado<Autor, ErroDeRegistrarLancamento>,
-): Autor {
-  if (autor.ok) return autor.valor;
-  const { usuario, lancamento } = comando;
-  return { usuario, ativo: true, autorId: autorIdDoLancamento(lancamento, usuario) };
-}
-
-type PedidoDaGravacao = {
-  readonly comando: ComandoDeRegistrarLancamento;
-  readonly pacote: PacoteDoCampo;
-  readonly avaliacao: Pick<Avaliacao, 'decisao' | 'motivoDaRevisao' | 'agregados' | 'efeitos'>;
-  readonly autorId: string;
-};
-
-function comandoDaGravacao({ comando, pacote, avaliacao, autorId }: PedidoDaGravacao): GravacaoDoLancamento {
-  return {
-    lancamento: comando.lancamento,
-    autorId,
-    sessaoId: comando.usuario.id,
-    aparelhoId: comando.aparelhoId,
-    sequencia: pacote.sequencia,
-    decisao: avaliacao.decisao,
-    motivoDaRevisao: avaliacao.motivoDaRevisao,
-    agregados: avaliacao.agregados,
-    efeitos: avaliacao.efeitos,
-  };
-}
-
-function horasDoLancamento(relogio: Relogio, fuso: string, registradoEm: string) {
-  const agora = relogio.agora();
-  return {
-    hojeDoRegistro: hojeDoLancamento(registradoEm, agora, fuso),
-    hojeNoServidor: diaNaFazenda(agora, fuso),
-  };
-}
 
 type PedidoDaGravacaoAvaliada = {
   readonly dependencias: DependenciasDeRegistrarLancamento;
@@ -131,6 +81,9 @@ async function gravarAvaliacao({
   const gravado = await dependencias.lancamentos.gravar(comandoDaGravacao({ comando, pacote, avaliacao, autorId }));
   if (!gravado.ok) return { tipo: 'erro', resultado: gravado };
   if (gravado.valor === 'refazer') return { tipo: 'refazer' };
+  if (gravado.valor.repeticao === 'ja_gravado') {
+    return { tipo: 'gravado', resultado: { ok: true, valor: gravado.valor }, pacote };
+  }
   const pacoteAtualizado = pacoteComGravacao({
     pacote,
     lancamento: comando.lancamento,
@@ -151,13 +104,9 @@ async function tentarGravar({
 }: PedidoDeGravacao): Promise<ResultadoDaTentativa> {
   if (!autor.ok && !jaGravado) return { tipo: 'erro', resultado: autor };
   const { lancamento } = comando;
-  const { hojeDoRegistro, hojeNoServidor } = horasDoLancamento(
-    dependencias.relogio,
-    pacote.fuso,
-    lancamento.registradoEm,
-  );
+  const hojeDoRegistro = hojeDoLancamento(lancamento.registradoEm, dependencias.relogio.agora(), pacote.fuso);
   const autorEfetivo = autorParaGravacao(comando, autor);
-  const avaliado = avaliar({ pacote, lancamento, autor: autorEfetivo, hojeDoRegistro, hojeNoServidor });
+  const avaliado = avaliar({ pacote, lancamento, autor: autorEfetivo, hojeDoRegistro });
   if (!avaliado.ok && !jaGravado) return { tipo: 'erro', resultado: avaliado };
   const avaliacao = avaliado.ok ? avaliado.valor : emRevisao(pacote, lancamento, { codigo: 'texto_obrigatorio' });
   return gravarAvaliacao({ dependencias, comando, pacote, avaliacao, autorId: autorEfetivo.autorId });
@@ -168,11 +117,20 @@ async function procurarAutor(
   comando: ComandoDeRegistrarLancamento,
   pacote: PacoteDoCampo,
 ): Promise<{ readonly autor: Resultado<Autor, ErroDeRegistrarLancamento>; readonly jaGravado: boolean }> {
-  const { usuario, aparelhoId, lancamento } = comando;
+  const { usuario, aparelhoId, segredoHash, lancamento } = comando;
   const autorId = autorIdDoLancamento(lancamento, usuario);
   const jaGravado = jaGravadoNoPacote(pacote, lancamento, autorId);
   if (jaGravado) return { autor: { ok: true, valor: { usuario, ativo: true, autorId } }, jaGravado };
-  return { autor: await resolverAutor({ autores: dependencias.autores, usuario, aparelhoId, lancamento }), jaGravado };
+  return {
+    autor: await resolverAutor({
+      autores: dependencias.autores,
+      usuario,
+      aparelhoId,
+      segredoHash: segredoHash ?? null,
+      lancamento,
+    }),
+    jaGravado,
+  };
 }
 
 type PedidoDeRecarga = {
@@ -226,6 +184,7 @@ async function registrarUmEvento({
   dependencias,
   usuario,
   aparelhoId,
+  segredoHash,
   lancamento,
   pacotes,
 }: PedidoDoEvento): Promise<ResultadoDeUmLancamento> {
@@ -236,7 +195,7 @@ async function registrarUmEvento({
   if (lido.valor === null) return falha({ codigo: 'fazenda_nao_encontrada' });
   const tentado = await gravarComRetentativa({
     dependencias,
-    comando: { usuario, aparelhoId, lancamento },
+    comando: { usuario, aparelhoId, segredoHash, lancamento },
     pacoteInicial: lido.valor,
     recarregar: () => lerPacote({ dependencias, pacotes, fazendaId: lancamento.fazendaId, origem: 'servidor' }),
   });
@@ -248,12 +207,13 @@ export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarL
   return async ({
     usuario,
     aparelhoId,
+    segredoHash,
     lancamentos,
   }: ComandoDeRegistrarLancamentos): Promise<ReadonlyArray<ResultadoDeUmLancamento>> => {
     const pacotes: Pacotes = new Map();
     const resultados: ResultadoDeUmLancamento[] = [];
     for (const lancamento of lancamentos) {
-      resultados.push(await registrarUmEvento({ dependencias, usuario, aparelhoId, lancamento, pacotes }));
+      resultados.push(await registrarUmEvento({ dependencias, usuario, aparelhoId, segredoHash, lancamento, pacotes }));
     }
     return resultados;
   };
@@ -265,6 +225,7 @@ export function criarRegistrarLancamento(dependencias: DependenciasDeRegistrarLa
     const [resultado] = await registrarVarios({
       usuario: comando.usuario,
       aparelhoId: comando.aparelhoId,
+      segredoHash: comando.segredoHash,
       lancamentos: [comando.lancamento],
     });
     return resultado ?? falha({ codigo: 'fazenda_nao_encontrada' });

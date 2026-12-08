@@ -95,7 +95,7 @@ export function criarCampoDeTeste({
     perfil: {
       lerPerfil: () => Promise.resolve(online ? sucesso(perfilDoCampo) : falha({ codigo: 'sem_conexao' as const })),
       sair: () => Promise.resolve(),
-      registrarAparelho: () => Promise.resolve(),
+      registrarAparelho: () => Promise.resolve(sucesso(null)),
     },
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: idsEmSequencia(),

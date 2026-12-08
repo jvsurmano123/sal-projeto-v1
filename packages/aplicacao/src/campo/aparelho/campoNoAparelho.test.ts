@@ -40,6 +40,7 @@ const VENDA: FatoDoCampo = {
 
 const usuario = usuarioDoCampo('capataz');
 const OUTRA_PESSOA = '01900000-0000-4000-8018-000000000099';
+const SEGREDO_HASH = 'a'.repeat(64);
 type Rede = 'ligada' | 'caida' | 'resposta_perdida';
 
 function montar() {
@@ -52,6 +53,14 @@ function montar() {
       usuarioId: OUTRA_PESSOA,
       fazendaId: I.fazenda,
       registradoEm: '2026-12-03T13:00:00.000Z',
+      segredoHash: SEGREDO_HASH,
+    },
+    {
+      aparelhoId: 'celular-a',
+      usuarioId: usuario.id,
+      fazendaId: I.fazenda,
+      registradoEm: '2026-12-03T10:00:00.000Z',
+      segredoHash: SEGREDO_HASH,
     },
   ]);
   const registrar = criarRegistrarLancamento({
@@ -71,7 +80,7 @@ function montar() {
       if (rede === 'caida') return falha({ codigo: 'sem_conexao' });
       const resultados: ResultadoDoEnvio[] = [];
       for (const lancamento of enviados) {
-        const gravado = await registrar({ usuario, aparelhoId: 'celular-a', lancamento });
+        const gravado = await registrar({ usuario, aparelhoId: 'celular-a', segredoHash: SEGREDO_HASH, lancamento });
         resultados.push({ id: lancamento.id, situacao: gravado.ok ? gravado.valor.situacao : 'recusado', erro: null });
       }
       return rede === 'resposta_perdida' ? falha({ codigo: 'sem_conexao' }) : sucesso(resultados);

@@ -25,6 +25,7 @@ export type {
   LancamentoGravado,
   LancamentoParaDecidir,
   ParDoAparelho,
+  ParDoAparelhoGravado,
   RegistroDoAparelho,
   RepositorioDosLancamentos,
 } from './servidor/portas.ts';

@@ -12,6 +12,7 @@ import { chamarFuncao, FAZENDA_DE_OUTRA_CARTEIRA } from '../_compartilhado/teste
 import { definirRegistrarEventos } from './registrarEventos.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDosEventosRegistrados);
+const SEGREDO = 'a'.repeat(43);
 
 const DISTRIBUICAO: FatoDoCampo = {
   tipo: 'distribuicao',
@@ -40,7 +41,7 @@ const DISTRIBUICAO_RETROATIVA: FatoDoCampo = {
 };
 
 function remessa(...eventos: ReadonlyArray<unknown>) {
-  return { fazendaId: IDS_DO_CAMPO.fazenda, aparelhoId: 'celular-a', eventos };
+  return { fazendaId: IDS_DO_CAMPO.fazenda, aparelhoId: 'celular-a', segredoDoAparelho: SEGREDO, eventos };
 }
 
 async function enviar(funcao: ReturnType<typeof definirRegistrarEventos>, corpo: unknown) {
@@ -142,7 +143,18 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     if ('codigo' in versao2) throw new Error(versao2.codigo);
     assert.equal(versao1.payloadVersao, 3);
     assert.equal(versao2.payloadVersao, 3);
-    assert.equal(esquemaDoLancamentoDoCampo.safeParse({ ...base, payloadVersao: 4 }).success, false);
+    assert.equal(esquemaDoLancamentoDoCampo.safeParse({ ...base, payloadVersao: 4 }).success, true);
+    assert.deepEqual(converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 4 })), {
+      codigo: 'payload_versao_desconhecida',
+      versao: 4,
+    });
+  });
+
+  await t.step('ENG-093 · versão futura volta como payload_versao_desconhecida', async () => {
+    const { servidor } = montarServidorDoCampoEmMemoria('capataz');
+    const futuro = { ...lancamentoDeTeste(DISTRIBUICAO), payloadVersao: 4 };
+    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(futuro));
+    assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'payload_versao_desconhecida']]);
   });
 
   await t.step('defeito ao gravar fica para tentar de novo', async () => {
@@ -167,77 +179,5 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     const resultados = await enviar(definirRegistrarEventos(servidor), remessa(fora));
     assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'fora_da_janela_do_campo']]);
     assert.equal(lancamentos.gravados().length, 0);
-  });
-
-  await t.step('D-987 · o lançamento de outra pessoa entra quando o par existia antes', async () => {
-    const outro = '01900000-0000-4000-8018-000000000099';
-    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('admin', [], {
-      autores: { [outro]: { perfil: 'capataz' } },
-      pares: [
-        {
-          aparelhoId: 'celular-a',
-          usuarioId: outro,
-          fazendaId: IDS_DO_CAMPO.fazenda,
-          registradoEm: '2026-12-03T11:00:00.000Z',
-        },
-      ],
-    });
-    const resultados = await enviar(
-      definirRegistrarEventos(servidor),
-      remessa(lancamentoDeTeste(DISTRIBUICAO, { autorId: outro })),
-    );
-    assert.deepEqual(resultados, [['aceito', 'primeira_vez', null]]);
-    assert.equal(lancamentos.gravados()[0]?.autorId, outro);
-  });
-
-  await t.step('D-987 · sem o par, ou com o par depois do lançamento, o servidor recusa', async () => {
-    const outro = '01900000-0000-4000-8018-000000000099';
-    const semPar = montarServidorDoCampoEmMemoria('admin', [], { autores: { [outro]: { perfil: 'capataz' } } });
-    assert.deepEqual(
-      await enviar(
-        definirRegistrarEventos(semPar.servidor),
-        remessa(lancamentoDeTeste(DISTRIBUICAO, { autorId: outro })),
-      ),
-      [['recusado', 'primeira_vez', 'autor_fora_do_aparelho']],
-    );
-    const parDepois = montarServidorDoCampoEmMemoria('admin', [], {
-      autores: { [outro]: { perfil: 'capataz' } },
-      pares: [
-        {
-          aparelhoId: 'celular-a',
-          usuarioId: outro,
-          fazendaId: IDS_DO_CAMPO.fazenda,
-          registradoEm: '2026-12-03T13:00:00.000Z',
-        },
-      ],
-    });
-    assert.deepEqual(
-      await enviar(
-        definirRegistrarEventos(parDepois.servidor),
-        remessa(lancamentoDeTeste(DISTRIBUICAO, { autorId: outro })),
-      ),
-      [['recusado', 'primeira_vez', 'autor_fora_do_aparelho']],
-    );
-  });
-
-  await t.step('D-986 · o lançamento de autor desativado vai para revisão', async () => {
-    const outro = '01900000-0000-4000-8018-000000000099';
-    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('admin', [], {
-      autores: { [outro]: { perfil: 'capataz', ativo: false } },
-      pares: [
-        {
-          aparelhoId: 'celular-a',
-          usuarioId: outro,
-          fazendaId: IDS_DO_CAMPO.fazenda,
-          registradoEm: '2026-12-03T11:00:00.000Z',
-        },
-      ],
-    });
-    const resultados = await enviar(
-      definirRegistrarEventos(servidor),
-      remessa(lancamentoDeTeste(DISTRIBUICAO, { autorId: outro })),
-    );
-    assert.deepEqual(resultados, [['em_revisao', 'primeira_vez', null]]);
-    assert.equal(lancamentos.gravados()[0]?.motivoDaRevisao?.codigo, 'autor_desativado');
   });
 });

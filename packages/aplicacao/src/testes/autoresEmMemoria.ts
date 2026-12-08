@@ -10,7 +10,10 @@ export type AutorEmMemoria = {
   readonly fazendaId?: string;
 };
 
-export type ParEmMemoria = ParDoAparelho & { readonly registradoEm: string };
+export type ParEmMemoria = ParDoAparelho & {
+  readonly registradoEm: string;
+  readonly segredoHash: string;
+};
 
 function usuarioDoAutorEmMemoria(usuarioId: string, autor: AutorEmMemoria): UsuarioParaAutorizar {
   const usuario = usuarioDoCampo(autor.perfil, [IDS_DO_CAMPO.retiroNorte], autor.excecoes);
@@ -32,12 +35,18 @@ function parDoRegistro(registro: ReadonlyArray<ParEmMemoria>, par: ParDoAparelho
 function registrarPar(
   registro: ParEmMemoria[],
   autores: Readonly<Record<string, AutorEmMemoria>>,
-  { aparelhoId, usuarioId }: RegistroDoAparelho,
+  { aparelhoId, usuarioId, segredoHash }: RegistroDoAparelho,
 ): number {
   if (autores[usuarioId] === undefined) return 0;
   const fazendaId = IDS_DO_CAMPO.fazenda;
   if (parDoRegistro(registro, { aparelhoId, usuarioId, fazendaId }) !== undefined) return 0;
-  registro.push({ aparelhoId, usuarioId, fazendaId, registradoEm: new Date(AGORA_NO_CAMPO).toISOString() });
+  registro.push({
+    aparelhoId,
+    usuarioId,
+    fazendaId,
+    registradoEm: new Date(AGORA_NO_CAMPO).toISOString(),
+    segredoHash,
+  });
   return 1;
 }
 
@@ -55,7 +64,9 @@ export function criarAutoresDoCampoEmMemoria(
     },
     lerParDoAparelho: (par) => {
       const achado = parDoRegistro(registro, par);
-      return Promise.resolve(sucesso(achado === undefined ? null : { registradoEm: achado.registradoEm }));
+      return Promise.resolve(
+        sucesso(achado === undefined ? null : { registradoEm: achado.registradoEm, segredoHash: achado.segredoHash }),
+      );
     },
     registrarAparelho: (registroDoAparelho) => {
       return Promise.resolve(sucesso(registrarPar(registro, autores, registroDoAparelho)));

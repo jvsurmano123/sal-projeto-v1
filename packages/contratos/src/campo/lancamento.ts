@@ -1,4 +1,4 @@
-import { VERSAO_DO_PAYLOAD_DO_CAMPO, type LancamentoDoCampo } from '@central/dominio';
+import type { LancamentoDoCampo } from '@central/dominio';
 import { z } from 'zod';
 import { esquemasDaRotina } from './payloadsDaRotina.ts';
 import { esquemasDoEstoque } from './payloadsDoEstoque.ts';
@@ -15,7 +15,7 @@ const envelope = {
   fazendaId: z.uuid(),
   diaFato: z.iso.date(),
   registradoEm: z.iso.datetime({ offset: true }),
-  payloadVersao: z.number().int().min(1).max(VERSAO_DO_PAYLOAD_DO_CAMPO),
+  payloadVersao: z.number().int().min(1),
   regraVersao: z.string().min(1),
   versoesConhecidas: z.record(z.string(), z.number().int().min(0)),
   autorId: z.uuid().optional(),
@@ -54,6 +54,7 @@ export const TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS = 50;
 export const esquemaDeRegistrarEventos = z.strictObject({
   fazendaId: z.uuid(),
   aparelhoId: z.string().min(1).max(100),
+  segredoDoAparelho: z.string().min(32).max(128).optional(),
   eventos: z.array(z.unknown()).min(1).max(TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS),
 });
 

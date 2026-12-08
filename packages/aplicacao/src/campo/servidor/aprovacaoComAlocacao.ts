@@ -51,6 +51,7 @@ async function gravarRealocado({
     autorId: usuarioId,
     sessaoId: usuarioId,
     aparelhoId: 'central',
+    segredoHash: '',
     decisao: 'aceito',
     motivoDaRevisao: null,
     agregados: agregadosDoLancamento(pacote, realocado),

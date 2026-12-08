@@ -1,4 +1,4 @@
-import type { ErroDoPerfil, PerfilDoCampo } from '@central/aplicacao';
+import type { ErroDoPerfil, FalhaDeConexao, PerfilDoCampo } from '@central/aplicacao';
 import {
   esquemaDeRegistrarAparelho,
   esquemaDeRespostaDaFuncao,
@@ -14,6 +14,7 @@ import {
   type Resultado,
   type VinculoComAFazenda,
 } from '@central/dominio';
+import { FunctionsFetchError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { falhaDaConsulta } from '../supabase/respostaDaLeitura.ts';
 
@@ -117,14 +118,20 @@ export async function lerPerfilDoCampo(
   });
 }
 
-export async function registrarAparelhoNaCentral(cliente: ClienteSupabase, aparelhoId: string): Promise<void> {
-  const corpo = esquemaDeRegistrarAparelho.safeParse({ aparelhoId });
-  if (!corpo.success) return;
-  try {
-    const chamada = await cliente.functions.invoke<unknown>('registrar-aparelho', { body: corpo.data });
-    if (chamada.error !== null) return;
-    esquemaDeRespostaDaFuncao(esquemaDoAparelhoRegistrado).safeParse(chamada.data);
-  } catch {
-    return;
+export async function registrarAparelhoNaCentral(
+  cliente: ClienteSupabase,
+  aparelhoId: string,
+  segredo: string,
+): Promise<Resultado<null, FalhaDeConexao>> {
+  const corpo = esquemaDeRegistrarAparelho.safeParse({ aparelhoId, segredoDoAparelho: segredo });
+  if (!corpo.success) return falha({ codigo: 'falha_no_servidor' });
+  const chamada = await cliente.functions.invoke<unknown>('registrar-aparelho', { body: corpo.data });
+  if (chamada.error !== null) {
+    return falha(
+      chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
+    );
   }
+  const lida = esquemaDeRespostaDaFuncao(esquemaDoAparelhoRegistrado).safeParse(chamada.data);
+  if (!lida.success || !lida.data.ok) return falha({ codigo: 'falha_no_servidor' });
+  return sucesso(null);
 }

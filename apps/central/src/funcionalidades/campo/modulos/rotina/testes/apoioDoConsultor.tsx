@@ -18,7 +18,7 @@ function servidorDoPerfilDeTeste(perfil: PerfilDoCampo) {
   return {
     lerPerfil: () => Promise.resolve(sucesso(perfil)),
     sair: () => Promise.resolve(),
-    registrarAparelho: () => Promise.resolve(),
+    registrarAparelho: () => Promise.resolve(sucesso(null)),
   };
 }
 

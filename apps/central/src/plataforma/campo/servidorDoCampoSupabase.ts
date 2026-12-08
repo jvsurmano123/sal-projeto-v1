@@ -34,12 +34,17 @@ function resultadoDoEvento(
 
 type Remessa = { readonly fazendaId: string; readonly lancamentos: ReadonlyArray<LancamentoDoCampo> };
 
+type IdentidadeDoAparelho = {
+  readonly aparelhoId: () => string;
+  readonly segredo: () => string;
+};
+
 async function registrar(
   cliente: ClienteSupabase,
-  aparelhoId: () => string,
+  { aparelhoId, segredo }: IdentidadeDoAparelho,
   { fazendaId, lancamentos }: Remessa,
 ): Promise<Resultado<ReadonlyArray<ResultadoDoEnvio>, FalhaDeConexao>> {
-  const corpo = { fazendaId, aparelhoId: aparelhoId(), eventos: lancamentos };
+  const corpo = { fazendaId, aparelhoId: aparelhoId(), segredoDoAparelho: segredo(), eventos: lancamentos };
   const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: corpo });
   if (chamada.error !== null) {
     return falha(
@@ -92,7 +97,11 @@ async function fichaDaBatida(
   return sucesso(lida.data.dados);
 }
 
-export function criarServidorDoCampoSupabase(cliente: ClienteSupabase, aparelhoId: () => string): ServidorDoCampo {
+export function criarServidorDoCampoSupabase(
+  cliente: ClienteSupabase,
+  aparelhoId: () => string,
+  segredo: () => string,
+): ServidorDoCampo {
   return {
     lerPacote: async (fazendaId) => {
       const { data, error, status } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
@@ -100,7 +109,7 @@ export function criarServidorDoCampoSupabase(cliente: ClienteSupabase, aparelhoI
       const lido = esquemaDoPacoteDoCampo.safeParse(data);
       return lido.success ? sucesso(lido.data) : falha({ codigo: 'falha_no_servidor' });
     },
-    registrar: (fazendaId, lancamentos) => registrar(cliente, aparelhoId, { fazendaId, lancamentos }),
+    registrar: (fazendaId, lancamentos) => registrar(cliente, { aparelhoId, segredo }, { fazendaId, lancamentos }),
     decidir: (comando) => decidir(cliente, comando),
     fichaDaBatida: (ficha) => fichaDaBatida(cliente, ficha),
   };

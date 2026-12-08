@@ -1,6 +1,6 @@
 import type {
-  AutoresDoCampo,
   FalhaDaGravacaoDoLancamento,
+  GravacaoDoLancamento,
   LancamentoGravado,
   LancamentoParaDecidir,
   RepositorioDosLancamentos,
@@ -15,7 +15,6 @@ import { ErroInterno, falha, sucesso, type Resultado } from '@central/dominio';
 import { z } from 'zod';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
-import { lerAutorComAtivo } from './leitorDoUsuarioSupabase.ts';
 
 const CHAVE_JA_USADA_COM_OUTRO_CONTEUDO = '23505';
 
@@ -98,21 +97,39 @@ function resultadoDaGravacao(data: unknown): Resultado<LancamentoGravado | 'refa
   });
 }
 
+function argumentosDaGravacao(gravacao: GravacaoDoLancamento) {
+  const {
+    lancamento,
+    autorId,
+    sessaoId,
+    aparelhoId,
+    segredoHash,
+    decisao,
+    motivoDaRevisao,
+    agregados,
+    efeitos,
+    sequencia,
+  } = gravacao;
+  return {
+    p_evento: emJson(lancamento),
+    p_autor_id: autorId,
+    p_sessao_id: sessaoId,
+    p_aparelho_id: aparelhoId,
+    p_decisao: decisao,
+    p_detalhe: emJson(motivoDaRevisao ?? {}),
+    p_agregados: [...agregados],
+    p_efeitos: emJson(efeitos ?? {}),
+    p_segredo_hash: segredoHash,
+    p_sequencia: sequencia,
+  };
+}
+
 function gravar(cliente: ClienteDoServidor): RepositorioDosLancamentos['gravar'] {
   return async (gravacao) => {
-    const { lancamento, autorId, sessaoId, aparelhoId, decisao, motivoDaRevisao, agregados, efeitos, sequencia } =
-      gravacao;
-    const { data, error, status } = await cliente.rpc('gravar_lancamento_do_campo_em_nome', {
-      p_evento: emJson(lancamento),
-      p_autor_id: autorId,
-      p_sessao_id: sessaoId,
-      p_aparelho_id: aparelhoId,
-      p_decisao: decisao,
-      p_detalhe: emJson(motivoDaRevisao ?? {}),
-      p_agregados: [...agregados],
-      p_efeitos: emJson(efeitos ?? {}),
-      p_sequencia: sequencia,
-    });
+    const { data, error, status } = await cliente.rpc(
+      'gravar_lancamento_do_campo_em_nome',
+      argumentosDaGravacao(gravacao),
+    );
     if (error?.code === CHAVE_JA_USADA_COM_OUTRO_CONTEUDO) return falha({ codigo: 'chave_reutilizada' });
     if (error !== null) return falha(falhaDoSupabase(status));
     return resultadoDaGravacao(data);
@@ -149,35 +166,6 @@ function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir
   };
 }
 
-function autores(cliente: ClienteDoServidor): AutoresDoCampo {
-  return {
-    lerAutor: async (usuarioId) => {
-      try {
-        return sucesso(await lerAutorComAtivo(cliente, usuarioId));
-      } catch {
-        return falha({ codigo: 'falha_no_servidor' });
-      }
-    },
-    lerParDoAparelho: async ({ aparelhoId, usuarioId, fazendaId }) => {
-      const { data, error, status } = await cliente
-        .from('aparelho_da_pessoa')
-        .select('registrado_em')
-        .match({ aparelho_id: aparelhoId, usuario_id: usuarioId, fazenda_id: fazendaId })
-        .maybeSingle();
-      if (error !== null) return falha(falhaDoSupabase(status));
-      return sucesso(data === null ? null : { registradoEm: new Date(data.registrado_em).toISOString() });
-    },
-    registrarAparelho: async ({ aparelhoId, usuarioId }) => {
-      const { data, error, status } = await cliente.rpc('registrar_aparelho_da_pessoa', {
-        p_aparelho_id: aparelhoId,
-        p_usuario_id: usuarioId,
-      });
-      if (error !== null) return falha(falhaDoSupabase(status));
-      return sucesso(typeof data === 'number' ? data : 0);
-    },
-  };
-}
-
 export function criarRepositorioDosLancamentosSupabase(cliente: ClienteDoServidor): RepositorioDosLancamentos {
   return {
     lerPacote: lerPacote(cliente),
@@ -185,8 +173,4 @@ export function criarRepositorioDosLancamentosSupabase(cliente: ClienteDoServido
     lerParaDecidir: lerParaDecidir(cliente),
     decidir: decidir(cliente),
   };
-}
-
-export function criarAutoresDoCampoSupabase(cliente: ClienteDoServidor): AutoresDoCampo {
-  return autores(cliente);
 }

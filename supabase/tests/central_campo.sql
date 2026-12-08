@@ -25,6 +25,11 @@ BEGIN;
 \set ev_11   'f6000000-0000-0000-0000-00000000c011'
 \set ev_12   'f6000000-0000-0000-0000-00000000c012'
 \set ev_13   'f6000000-0000-0000-0000-00000000c013'
+\set ev_14   'f6000000-0000-0000-0000-00000000c014'
+\set ev_15   'f6000000-0000-0000-0000-00000000c015'
+\set ev_16   'f6000000-0000-0000-0000-00000000c016'
+\set segredo_hash 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+\set segredo_errado 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -142,15 +147,23 @@ SELECT pg_temp.confere('decidir de novo não reaplica', 'true',
   (SELECT r ->> 'repetido' FROM central.decidir_lancamento_do_campo(:'ev_2', :'faz_a', :'adm', 'aprovado', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'), now()) r));
 
-INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em) VALUES
-  ('aparelho-x', :'outro', :'faz_a', now() - interval '1 hour'),
-  ('aparelho-z', :'outro', :'faz_a', now() + interval '1 hour'),
-  ('aparelho-w', :'outro', :'faz_a', now() - interval '1 hour'),
-  ('aparelho-v', :'adm_b', :'faz_a', now() - interval '1 hour');
+INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em, segredo_hash) VALUES
+  ('aparelho-x', :'outro', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-x', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-z', :'outro', :'faz_a', now() + interval '1 hour', :'segredo_hash'),
+  ('aparelho-z', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-w', :'outro', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-w', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-v', :'adm_b', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-v', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-u', :'outro', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-u', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-s', :'outro', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-s', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash');
 
 INSERT INTO passo SELECT 'ev_4', central.gravar_lancamento_do_campo_em_nome(
   pg_temp.chuva(:'ev_4', :'faz_a', 4, jsonb_build_object('retiro:' || :'ret_a', 3)), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
-  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'));
+  ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a'));
 SELECT pg_temp.confere('D-987 · o primeiro envio do autor do aparelho é aceito', 'aceito|false',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM passo WHERE nome = 'ev_4'));
 
@@ -159,50 +172,63 @@ SELECT pg_temp.confere('D-987 · autor com o par registrado antes do lançamento
   (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
    FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_4', :'faz_a', 4, jsonb_build_object('retiro:' || :'ret_a', 3)), :'outro', :'adm', 'aparelho-x', 'aceito', NULL,
-    ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
+    ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_4')
   || '|' || (SELECT coalesce(autor_id::text, '-') FROM central.evento WHERE id = :'ev_4'));
 
 SELECT pg_temp.confere('D-987 · sem o par no aparelho o lançamento é recusado', 'recusado|autor_fora_do_aparelho|0',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_5', :'faz_a', 5), :'outro', :'adm', 'aparelho-y', 'aceito', NULL,
-    ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
+    ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_5'));
 
 SELECT pg_temp.confere('D-987 · par registrado depois do lançamento não vale', 'recusado|autor_fora_do_aparelho|0',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_6', :'faz_a', 6), :'outro', :'adm', 'aparelho-z', 'aceito', NULL,
-    ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
+    ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_6'));
+
+SELECT pg_temp.confere('D-987 · sem o segredo do aparelho o lançamento de outro autor é recusado', 'recusado|autor_fora_do_aparelho|0',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_14', :'faz_a', 14), :'outro', :'adm', 'aparelho-u', 'aceito', NULL,
+    ARRAY['retiro:' || :'ret_a'], '{}', NULL, pg_temp.seq(:'faz_a')) r)
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_14'));
+
+SELECT pg_temp.confere('D-987 · com o segredo errado o lançamento de outro autor é recusado', 'recusado|autor_fora_do_aparelho|0',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_15', :'faz_a', 15), :'outro', :'adm', 'aparelho-s', 'aceito', NULL,
+    ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_errado', pg_temp.seq(:'faz_a')) r)
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_15'));
 
 UPDATE central.usuario SET ativo = false WHERE id = :'outro';
 INSERT INTO passo SELECT 'ev_7', central.gravar_lancamento_do_campo_em_nome(
   pg_temp.chuva(:'ev_7', :'faz_a', 7), :'outro', :'adm', 'aparelho-w', 'aceito', NULL,
-  ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'));
+  ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a'));
 SELECT pg_temp.confere('D-986 · o primeiro envio do autor desativado vai para revisão', 'em_revisao|false',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM passo WHERE nome = 'ev_7'));
 SELECT pg_temp.confere('D-986 · autor desativado com par válido vai para a revisão', 'em_revisao|-|1|invalido_no_servidor|autor_desativado',
   (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
    FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_7', :'faz_a', 7), :'outro', :'adm', 'aparelho-w', 'aceito', NULL,
-    ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
+    ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_7')
   || '|' || (SELECT coalesce(motivo, '-') || '|' || coalesce(detalhe ->> 'motivo', '-') FROM central.evento_revisao WHERE evento_id = :'ev_7'));
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 
-INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em)
-VALUES ('aparelho-t', :'outro', :'faz_a', now() - interval '1 hour');
+INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em, segredo_hash)
+VALUES ('aparelho-t', :'outro', :'faz_a', now() - interval '1 hour', :'segredo_hash'),
+  ('aparelho-t', :'adm', :'faz_a', now() - interval '1 hour', :'segredo_hash');
 UPDATE central.usuario SET ativo = false WHERE id = :'outro';
 INSERT INTO passo SELECT 'ev_13', central.gravar_lancamento_do_campo_em_nome(
   pg_temp.chuva(:'ev_13', :'faz_a', 13, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 70),
-  :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a'));
+  :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a'));
 SELECT pg_temp.confere('D-986 · o primeiro envio do autor desativado fora da janela vai para revisão', 'em_revisao|false',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM passo WHERE nome = 'ev_13'));
 SELECT pg_temp.confere('D-986 · autor desativado vai para revisão mesmo com o dia fora da janela', 'em_revisao|-|1|invalido_no_servidor|autor_desativado',
   (SELECT coalesce(r ->> 'situacao', 'nulo') || '|' || coalesce(r ->> 'erro', '-')
    FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_13', :'faz_a', 13, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 70),
-    :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
+    :'outro', :'adm', 'aparelho-t', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_13')
   || '|' || (SELECT coalesce(motivo, '-') || '|' || coalesce(detalhe ->> 'motivo', '-') FROM central.evento_revisao WHERE evento_id = :'ev_13'));
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
@@ -211,17 +237,22 @@ SELECT pg_temp.confere('D-987 · autor com par no aparelho mas de outra fazenda 
   'recusado|autor_de_outra_fazenda',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_8', :'faz_a', 8), :'adm_b', :'adm', 'aparelho-v', 'aceito', NULL,
-    ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r));
+    ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r));
 
 SELECT pg_temp.confere('D-995 · o lançamento de 62 dias entra', 'aceito',
   (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_9', :'faz_a', 9, jsonb_build_object('retiro:' || :'ret_a', 4), (now() AT TIME ZONE 'America/Cuiaba')::date - 62),
-    :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r));
+    :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r));
+
+SELECT pg_temp.confere('D-995 · registro de 70 dias com o dia do próprio registro entra', 'aceito',
+  (SELECT r ->> 'situacao' FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_16', :'faz_a', 16, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 70, now() - interval '70 days'),
+    :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', NULL, pg_temp.seq(:'faz_a')) r));
 
 SELECT pg_temp.confere('D-995 · o lançamento de 63 dias é recusado e não fica no livro', 'recusado|fora_da_janela_do_campo|0',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
     pg_temp.chuva(:'ev_10', :'faz_a', 10, '{}', (now() AT TIME ZONE 'America/Cuiaba')::date - 63),
-    :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', pg_temp.seq(:'faz_a')) r)
+    :'vaq', :'vaq', 'aparelho-y', 'aceito', NULL, ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_10'));
 
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao,
@@ -247,6 +278,16 @@ SELECT pg_temp.confere('ADR 0009 · vaqueiro não grava direto: só a função d
     NULL, ARRAY[]::text[], '{}', 0)$s$, :'faz_a', :'vaq'))
   || '|' || pg_temp.tenta(format($s$SELECT central.decidir_lancamento_do_campo(%L, %L, %L, 'aprovado', NULL, ARRAY[]::text[],
     '{}', 0, now())$s$, :'ev_2', :'faz_a', :'vaq')));
+
+SELECT pg_temp.confere('D-987 · authenticated não lê nem escreve o aparelho da pessoa e não executa as RPCs',
+  '42501|42501|42501|42501',
+  pg_temp.tenta('SELECT * FROM central.aparelho_da_pessoa')
+  || '|' || pg_temp.tenta(format($s$INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, segredo_hash)
+    VALUES ('x', %L, %L, 'h')$s$, :'vaq', :'faz_a'))
+  || '|' || pg_temp.tenta(format($s$SELECT central.registrar_aparelho_da_pessoa('x', %L, 'h')$s$, :'vaq'))
+  || '|' || pg_temp.tenta(format($s$SELECT central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(gen_random_uuid(), %L, 1), %L, %L, 'x', 'aceito', NULL, ARRAY[]::text[], '{}', 'h', 0)$s$,
+    :'faz_a', :'vaq', :'vaq')));
 
 SELECT pg_temp.como(:'adm_b');
 SELECT pg_temp.confere('ADR 0009 · admin de outra fazenda não vê nada do pacote da Boa Vista', '0|0',

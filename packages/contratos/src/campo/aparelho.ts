@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const esquemaDeRegistrarAparelho = z.strictObject({
   aparelhoId: z.string().min(1).max(100),
+  segredoDoAparelho: z.string().min(32).max(128).optional(),
 });
 
 export const esquemaDoAparelhoRegistrado = z.strictObject({

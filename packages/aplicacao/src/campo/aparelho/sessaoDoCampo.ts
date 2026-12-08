@@ -1,6 +1,5 @@
 import { sucesso, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
-
 export type FazendaDoPerfil = { readonly id: string; readonly nome: string };
 
 export type PerfilDoCampo = {
@@ -23,8 +22,17 @@ export type GuardaDoPerfil = {
 export type ServidorDoPerfil = {
   readonly lerPerfil: () => Promise<Resultado<PerfilDoCampo, ErroDoPerfil>>;
   readonly sair: () => Promise<void>;
-  readonly registrarAparelho: () => Promise<void>;
+  readonly registrarAparelho: () => Promise<Resultado<null, FalhaDeConexao>>;
 };
+
+const TENTATIVAS_DE_REGISTRO_DO_APARELHO = 2;
+
+async function registrarAparelho(servidor: ServidorDoPerfil): Promise<void> {
+  for (let tentativa = 0; tentativa < TENTATIVAS_DE_REGISTRO_DO_APARELHO; tentativa += 1) {
+    const registrado = await servidor.registrarAparelho();
+    if (registrado.ok) return;
+  }
+}
 
 export type AberturaDoCampo =
   | { readonly tipo: 'pronto'; readonly perfil: PerfilDoCampo; readonly origem: 'servidor' | 'aparelho' }
@@ -42,7 +50,7 @@ export function criarAbrirCampo({ guarda, servidor }: DependenciasDaSessaoDoCamp
     const lido = await servidor.lerPerfil();
     if (lido.ok) {
       await guarda.guardar(lido.valor);
-      void servidor.registrarAparelho();
+      await registrarAparelho(servidor);
       return { tipo: 'pronto', perfil: lido.valor, origem: 'servidor' };
     }
     if (lido.erro.codigo === 'sem_sessao') {

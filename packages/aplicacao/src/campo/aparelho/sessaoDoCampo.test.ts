@@ -17,7 +17,7 @@ const PERFIL: PerfilDoCampo = {
   guardadoEm: '2026-12-03T10:00:00.000Z',
 };
 
-function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo | null = null) {
+function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo | null = null, falhasAoRegistrar = 0) {
   let noAparelho = guardado;
   let saiu = false;
   let registros = 0;
@@ -40,7 +40,9 @@ function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo 
     },
     registrarAparelho: () => {
       registros += 1;
-      return Promise.resolve();
+      return Promise.resolve(
+        registros <= falhasAoRegistrar ? falha({ codigo: 'falha_no_servidor' as const }) : sucesso(null),
+      );
     },
   };
   return {
@@ -63,6 +65,12 @@ describe('abrir o campo', () => {
     const campo = montar(PERFIL);
     await campo.abrir();
     expect(campo.registros()).toBe(1);
+  });
+
+  it('D-987 · falha passageira no registro do aparelho é tentada de novo', async () => {
+    const campo = montar(PERFIL, null, 1);
+    expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
+    expect(campo.registros()).toBe(2);
   });
 
   it('sem internet, não grava o aparelho e abre com o perfil guardado', async () => {

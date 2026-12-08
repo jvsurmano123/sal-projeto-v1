@@ -16,6 +16,7 @@ import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
 import { criarConexaoDoNavegador } from './conexaoDoNavegador.ts';
 import { criarGuardaDoPerfilDexie } from './guardaDoPerfilDexie.ts';
 import { idDoAparelho } from './idDoAparelho.ts';
+import { segredoDoAparelho } from './segredoDoAparelho.ts';
 import { criarLeitorDeGuiasSupabase } from './leitorDeGuiasSupabase.ts';
 import { lerPerfilDoCampo, registrarAparelhoNaCentral } from './perfilDoCampoSupabase.ts';
 import { criarServidorDeFotosSupabase } from './servidorDeFotosSupabase.ts';
@@ -37,9 +38,10 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
   const banco = abrirBancoDoAparelho();
   const conexao = criarConexaoDoNavegador(janela);
   const aparelhoId = idDoAparelho(janela.localStorage);
+  const segredo = segredoDoAparelho(janela.localStorage);
   return ligarCampoNoAparelho({
     cofre: criarCofreDoCampoDexie(banco),
-    servidor: criarServidorDoCampoSupabase(cliente, aparelhoId),
+    servidor: criarServidorDoCampoSupabase(cliente, aparelhoId, segredo),
     cofreFotos: criarCofreDeFotosDexie(banco),
     servidorDeFotos: criarServidorDeFotosSupabase(cliente),
     guarda: criarGuardaDoPerfilDexie(banco),
@@ -49,7 +51,7 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
         const { error } = await cliente.auth.signOut();
         if (error !== null) await cliente.auth.signOut({ scope: 'local' });
       },
-      registrarAparelho: () => registrarAparelhoNaCentral(cliente, aparelhoId()),
+      registrarAparelho: () => registrarAparelhoNaCentral(cliente, aparelhoId(), segredo()),
     },
     relogio: relogioDoAparelho,
     ids: geradorDeIdDoAparelho,

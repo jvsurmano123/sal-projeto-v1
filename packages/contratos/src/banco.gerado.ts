@@ -261,6 +261,7 @@ export type Database = {
           aparelho_id: string;
           fazenda_id: string;
           registrado_em: string;
+          segredo_hash: string;
           usuario_id: string;
         };
         ComputedFields: never;
@@ -268,12 +269,14 @@ export type Database = {
           aparelho_id: string;
           fazenda_id: string;
           registrado_em?: string;
+          segredo_hash: string;
           usuario_id: string;
         };
         Update: {
           aparelho_id?: string;
           fazenda_id?: string;
           registrado_em?: string;
+          segredo_hash?: string;
           usuario_id?: string;
         };
         Relationships: [
@@ -5080,6 +5083,7 @@ export type Database = {
           p_detalhe: Json;
           p_efeitos: Json;
           p_evento: Json;
+          p_segredo_hash: string;
           p_sequencia: number;
           p_sessao_id: string;
         };
@@ -5174,7 +5178,10 @@ export type Database = {
         Returns: undefined;
       };
       inativar_pastos: { Args: { p_autor_id: string; p_fazenda_id: string; p_pasto_ids: string[] }; Returns: string };
-      lancamento_na_janela_do_campo: { Args: { p_dia: string; p_fuso: string }; Returns: boolean };
+      lancamento_na_janela_do_campo: {
+        Args: { p_dia: string; p_fuso: string; p_registrado_em: string };
+        Returns: boolean;
+      };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
@@ -5275,7 +5282,10 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
-      registrar_aparelho_da_pessoa: { Args: { p_aparelho_id: string; p_usuario_id: string }; Returns: number };
+      registrar_aparelho_da_pessoa: {
+        Args: { p_aparelho_id: string; p_segredo_hash: string; p_usuario_id: string };
+        Returns: number;
+      };
       registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
       registrar_entrega: {
         Args: {

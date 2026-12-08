@@ -23,7 +23,6 @@ type PedidoDeAvaliacao = {
   readonly lancamento: LancamentoDoCampo;
   readonly autor: Autor;
   readonly hojeDoRegistro: string;
-  readonly hojeNoServidor: string;
 };
 
 const ERROS_DE_PERMISSAO: ReadonlyArray<RecusaNaFazenda['codigo']> = [
@@ -81,13 +80,12 @@ export function avaliar({
   lancamento,
   autor,
   hojeDoRegistro,
-  hojeNoServidor,
 }: PedidoDeAvaliacao): Resultado<Avaliacao, ErroDeRegistrarLancamento> {
   if (!autor.ativo) return { ok: true, valor: emRevisao(pacote, lancamento, { codigo: 'autor_desativado' }) };
   const autorizado = autorizarLancamento(pacote, lancamento, autor.usuario);
   if (!autorizado.ok && ehRecusa(autorizado.erro)) return falha(autorizado.erro);
   if (!autorizado.ok) return { ok: true, valor: emRevisao(pacote, lancamento, autorizado.erro) };
-  const fora = foraDaJanelaDoCampo(lancamento.diaFato, hojeNoServidor);
+  const fora = foraDaJanelaDoCampo(lancamento.diaFato, hojeDoRegistro);
   if (fora !== null) return falha(fora);
   const aplicado = aplicarLancamento(pacote, lancamento, hojeDoRegistro);
   if (!aplicado.ok) return { ok: true, valor: emRevisao(pacote, lancamento, aplicado.erro) };

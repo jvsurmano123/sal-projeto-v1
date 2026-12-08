@@ -58,9 +58,13 @@ function montar(pacote = pacoteDoCampoDeTeste({ versoes: {} }), autores = criarA
   };
 }
 
+const SEGREDO_HASH = 'a'.repeat(64);
+const SEGREDO_HASH_ERRADO = 'b'.repeat(64);
+
 const comando = (lancamento = lancamentoDeTeste(DISTRIBUICAO), aparelhoId = 'celular-a') => ({
   usuario: usuarioDoCampo('capataz'),
   aparelhoId,
+  segredoHash: SEGREDO_HASH,
   lancamento,
 });
 
@@ -187,6 +191,15 @@ describe('D-897 · uma remessa lê o pacote uma vez e relê só quando precisa r
     expect(await registrar(comando(limite))).toMatchObject({ ok: true, valor: { situacao: 'aceito' } });
   });
 
+  it('D-995 · registro de 70 dias feito no próprio dia entra', async () => {
+    const { registrar } = montar();
+    const antigo = lancamentoDeTeste(COMENTARIO(2), {
+      diaFato: '2026-09-24',
+      registradoEm: '2026-09-24T12:00:00.000Z',
+    });
+    expect(await registrar(comando(antigo))).toMatchObject({ ok: true, valor: { situacao: 'aceito' } });
+  });
+
   it('D-995 · 63 dias atrás é recusado com o limite da janela', async () => {
     const { registrar, lancamentos } = montar();
     const fora = lancamentoDeTeste(COMENTARIO(1), { diaFato: '2026-10-01' });
@@ -198,6 +211,54 @@ describe('D-897 · uma remessa lê o pacote uma vez e relê só quando precisa r
   });
 });
 
+describe('D-897 · idempotência com efeito no estoque', () => {
+  const DISTRIBUICAO_DE = (sacos: number) =>
+    lancamentoDeTeste({ tipo: 'distribuicao', payload: { ...DISTRIBUICAO.payload, sacos } });
+  const comandoDaRemessa = (lancamentos: ReadonlyArray<ReturnType<typeof DISTRIBUICAO_DE>>) => ({
+    usuario: usuarioDoCampo('capataz'),
+    aparelhoId: 'celular-a',
+    lancamentos,
+  });
+  const saldo = (lancamentos: ReturnType<typeof montar>['lancamentos']) =>
+    lancamentos.pacoteAtual().suplementos.find(({ id }) => id === I.mineral)?.sacos;
+  const versao = (lancamentos: ReturnType<typeof montar>['lancamentos']) =>
+    lancamentos.pacoteAtual().versoes[`suplemento:${I.mineral}`];
+
+  it('um refazer no meio da remessa não consome o estoque duas vezes', async () => {
+    const { registrarVarios, lancamentos } = montar();
+    lancamentos.recusarPorCorrida(1);
+    const resultados = await registrarVarios(comandoDaRemessa([DISTRIBUICAO_DE(5), DISTRIBUICAO_DE(5)]));
+    expect(resultados.every(({ ok }) => ok)).toBe(true);
+    expect(saldo(lancamentos)).toBe(2);
+    expect(versao(lancamentos)).toBe(2);
+    expect(lancamentos.leiturasDoPacote()).toBe(2);
+  });
+
+  it('reenviar a mesma remessa devolve ja_gravado sem dobrar o efeito', async () => {
+    const { registrarVarios, lancamentos } = montar();
+    const remessa = comandoDaRemessa([DISTRIBUICAO_DE(5), DISTRIBUICAO_DE(5)]);
+    await registrarVarios(remessa);
+    const repetidos = await registrarVarios(remessa);
+    expect(repetidos.map((resultado) => (resultado.ok ? resultado.valor.repeticao : 'erro'))).toEqual([
+      'ja_gravado',
+      'ja_gravado',
+    ]);
+    expect(saldo(lancamentos)).toBe(2);
+    expect(versao(lancamentos)).toBe(2);
+  });
+
+  it('um evento novo depois dos repetidos aplica uma vez', async () => {
+    const { registrarVarios, lancamentos } = montar();
+    const remessa = comandoDaRemessa([DISTRIBUICAO_DE(5), DISTRIBUICAO_DE(5)]);
+    await registrarVarios(remessa);
+    await registrarVarios(remessa);
+    const novo = await registrarVarios(comandoDaRemessa([DISTRIBUICAO_DE(2)]));
+    expect(novo).toMatchObject([{ ok: true, valor: { situacao: 'aceito' } }]);
+    expect(saldo(lancamentos)).toBe(0);
+    expect(versao(lancamentos)).toBe(3);
+  });
+});
+
 describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () => {
   const OUTRA_PESSOA = '00000000-0000-4000-8018-000000000099';
 
@@ -205,9 +266,19 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
     pares: Parameters<typeof criarAutoresDoCampoEmMemoria>[1],
     situacao: 'ativa' | 'desativada' = 'ativa',
   ) {
+    const comSessao = [
+      ...(pares ?? []),
+      {
+        aparelhoId: 'celular-a',
+        usuarioId: I.usuario,
+        fazendaId: I.fazenda,
+        registradoEm: '2026-12-03T10:00:00.000Z',
+        segredoHash: SEGREDO_HASH,
+      },
+    ];
     return montar(
       pacoteDoCampoDeTeste({ versoes: {} }),
-      criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz', ativo: situacao === 'ativa' } }, pares),
+      criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz', ativo: situacao === 'ativa' } }, comSessao),
     );
   }
 
@@ -218,6 +289,7 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
         usuarioId: OUTRA_PESSOA,
         fazendaId: I.fazenda,
         registradoEm: '2026-12-03T11:00:00.000Z',
+        segredoHash: SEGREDO_HASH,
       },
     ]);
     const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
@@ -239,6 +311,7 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
         usuarioId: OUTRA_PESSOA,
         fazendaId: I.fazenda,
         registradoEm: '2026-12-03T13:00:00.000Z',
+        segredoHash: SEGREDO_HASH,
       },
     ]);
     const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
@@ -254,11 +327,53 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
           usuarioId: OUTRA_PESSOA,
           fazendaId: I.fazenda,
           registradoEm: '2026-12-03T11:00:00.000Z',
+          segredoHash: SEGREDO_HASH,
+        },
+        {
+          aparelhoId: 'celular-a',
+          usuarioId: I.usuario,
+          fazendaId: I.fazenda,
+          registradoEm: '2026-12-03T10:00:00.000Z',
+          segredoHash: SEGREDO_HASH,
         },
       ]),
     );
     const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
     expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_de_outra_fazenda' } });
+  });
+
+  it('recusa quando o segredo não vai na remessa', async () => {
+    const { registrar } = comAutor([
+      {
+        aparelhoId: 'celular-a',
+        usuarioId: OUTRA_PESSOA,
+        fazendaId: I.fazenda,
+        registradoEm: '2026-12-03T11:00:00.000Z',
+        segredoHash: SEGREDO_HASH,
+      },
+    ]);
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar({ ...comando(deOutraPessoa), segredoHash: undefined })).toEqual({
+      ok: false,
+      erro: { codigo: 'autor_fora_do_aparelho' },
+    });
+  });
+
+  it('recusa quando o segredo é de outro aparelho', async () => {
+    const { registrar } = comAutor([
+      {
+        aparelhoId: 'celular-a',
+        usuarioId: OUTRA_PESSOA,
+        fazendaId: I.fazenda,
+        registradoEm: '2026-12-03T11:00:00.000Z',
+        segredoHash: SEGREDO_HASH,
+      },
+    ]);
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar({ ...comando(deOutraPessoa), segredoHash: SEGREDO_HASH_ERRADO })).toEqual({
+      ok: false,
+      erro: { codigo: 'autor_fora_do_aparelho' },
+    });
   });
 
   it('D-986 · autor desativado vai para a revisão em vez de entrar direto', async () => {
@@ -269,6 +384,7 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
           usuarioId: OUTRA_PESSOA,
           fazendaId: I.fazenda,
           registradoEm: '2026-12-03T11:00:00.000Z',
+          segredoHash: SEGREDO_HASH,
         },
       ],
       'desativada',

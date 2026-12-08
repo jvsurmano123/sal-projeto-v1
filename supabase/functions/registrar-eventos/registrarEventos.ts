@@ -12,6 +12,7 @@ import { sucesso, type LancamentoDoCampo, type Resultado, type UsuarioParaAutori
 import type { ServidorDosLancamentos } from '../_compartilhado/lancamentosDoCampo.ts';
 import type { ContextoDaRequisicao, DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
+import { hashDoSegredo } from '../_compartilhado/segredoDoAparelho.ts';
 
 type Remessa = {
   readonly usuario: UsuarioParaAutorizar;
@@ -38,7 +39,8 @@ function semGravar(
 }
 
 function naoGravou(evento: EventoDaRemessa, erro: ErroDeRegistrarLancamento): EventoRegistradoNaResposta {
-  const ehPassageiro = erro.codigo === 'sem_conexao' || erro.codigo === 'falha_no_servidor';
+  const ehPassageiro =
+    erro.codigo === 'sem_conexao' || erro.codigo === 'falha_no_servidor' || erro.codigo === 'autor_fora_do_aparelho';
   return semGravar(evento, ehPassageiro ? 'nao_processado' : 'recusado', { codigo: erro.codigo, campo: null });
 }
 
@@ -95,13 +97,27 @@ function montarResposta(
   return [...resultados.values(), ...doLote].sort((a, b) => a.posicao - b.posicao);
 }
 
+function resultadosDaFalha(
+  resultados: ReadonlyMap<number, EventoRegistradoNaResposta>,
+  validos: ReadonlyArray<Valido>,
+): EventoRegistradoNaResposta[] {
+  return [...resultados.values(), ...falhaDaRemessa(validos, 'falha_no_servidor')].sort(
+    (a, b) => a.posicao - b.posicao,
+  );
+}
+
 async function executarRemessa(
   servidor: ServidorDosLancamentos,
-  { fazendaId, aparelhoId, eventos }: RegistrarEventos,
+  { fazendaId, aparelhoId, segredoDoAparelho, eventos }: RegistrarEventos,
   { usuario, log }: ContextoDaRequisicao,
 ): Promise<Resultado<EventosRegistrados, FalhaNaFuncao>> {
+  const segredoHash = segredoDoAparelho === undefined ? null : await hashDoSegredo(segredoDoAparelho);
   const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
-  const aparelho = await servidor.registrarAparelho({ aparelhoId, usuarioId: usuario.id });
+  const aparelho = await servidor.registrarAparelho({
+    aparelhoId,
+    usuarioId: usuario.id,
+    segredoHash: segredoHash ?? '',
+  });
   if (!aparelho.ok) log.relatarErro('aparelho da pessoa não registrado', { erroTipo: aparelho.erro.codigo });
   const remessa: Remessa = { usuario: autor, fazendaId, aparelhoId, log };
   const { resultados, validos } = separarEventos(eventos, fazendaId);
@@ -109,6 +125,7 @@ async function executarRemessa(
     const gravados = await servidor.registrarLancamentos({
       usuario: remessa.usuario,
       aparelhoId,
+      segredoHash: segredoHash ?? undefined,
       lancamentos: validos.map(({ lancamento }) => lancamento),
     });
     return sucesso({ resultados: montarResposta(resultados, validos, gravados) });
@@ -116,8 +133,7 @@ async function executarRemessa(
     remessa.log.relatarErro('lançamento do campo com defeito', {
       erroTipo: erro instanceof Error ? erro.name : typeof erro,
     });
-    const falhas = falhaDaRemessa(validos, 'falha_no_servidor');
-    return sucesso({ resultados: [...resultados.values(), ...falhas].sort((a, b) => a.posicao - b.posicao) });
+    return sucesso({ resultados: resultadosDaFalha(resultados, validos) });
   }
 }
 

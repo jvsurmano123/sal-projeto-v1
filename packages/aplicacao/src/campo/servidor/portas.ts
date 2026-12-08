@@ -17,6 +17,7 @@ export type GravacaoDoLancamento = {
   readonly autorId: string;
   readonly sessaoId: string;
   readonly aparelhoId: string;
+  readonly segredoHash: string;
   readonly decisao: DecisaoDoServidor;
   readonly motivoDaRevisao: { readonly codigo: string; readonly campo?: string } | null;
   readonly agregados: ReadonlyArray<string>;
@@ -50,14 +51,36 @@ export type ParDoAparelho = {
   readonly fazendaId: string;
 };
 
+export type ParDoAparelhoGravado = {
+  readonly registradoEm: string;
+  readonly segredoHash: string;
+};
+
 export type RegistroDoAparelho = {
   readonly aparelhoId: string;
   readonly usuarioId: string;
+  readonly segredoHash: string;
 };
+
+export type ComandoDeRegistrarLancamento = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly aparelhoId: string;
+  readonly segredoHash?: string | undefined;
+  readonly lancamento: LancamentoDoCampo;
+};
+
+export type ComandoDeRegistrarLancamentos = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly aparelhoId: string;
+  readonly segredoHash?: string | undefined;
+  readonly lancamentos: ReadonlyArray<LancamentoDoCampo>;
+};
+
+export type ResultadoDeUmLancamento = Resultado<LancamentoGravado, ErroDeRegistrarLancamento>;
 
 export type AutoresDoCampo = {
   readonly lerAutor: (usuarioId: string) => Leitura<AutorDoCampo | null>;
-  readonly lerParDoAparelho: (par: ParDoAparelho) => Leitura<{ readonly registradoEm: string } | null>;
+  readonly lerParDoAparelho: (par: ParDoAparelho) => Leitura<ParDoAparelhoGravado | null>;
   readonly registrarAparelho: (registro: RegistroDoAparelho) => Leitura<number>;
 };
 

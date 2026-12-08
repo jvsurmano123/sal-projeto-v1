@@ -1,18 +1,18 @@
-CREATE FUNCTION central.lancamento_na_janela_do_campo(p_fuso text, p_dia date)
+CREATE FUNCTION central.lancamento_na_janela_do_campo(p_fuso text, p_dia date, p_registrado_em timestamptz)
 RETURNS boolean
 LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  SELECT p_dia >= (now() AT TIME ZONE p_fuso)::date - 62
+  SELECT p_dia >= (p_registrado_em AT TIME ZONE p_fuso)::date - 62
 $$;
 
-REVOKE ALL ON FUNCTION central.lancamento_na_janela_do_campo(text, date) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION central.lancamento_na_janela_do_campo(text, date) TO service_role;
+REVOKE ALL ON FUNCTION central.lancamento_na_janela_do_campo(text, date, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.lancamento_na_janela_do_campo(text, date, timestamptz) TO service_role;
 
 CREATE FUNCTION central.gravar_lancamento_do_campo_em_nome(
   p_evento jsonb, p_autor_id uuid, p_sessao_id uuid, p_aparelho_id text, p_decisao text, p_detalhe jsonb, p_agregados text[],
-  p_efeitos jsonb, p_sequencia bigint
+  p_efeitos jsonb, p_segredo_hash text, p_sequencia bigint
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -43,10 +43,18 @@ BEGIN
   END IF;
 
   IF p_autor_id IS DISTINCT FROM p_sessao_id THEN
+    IF coalesce(p_segredo_hash, '') = '' THEN
+      RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'autor_fora_do_aparelho');
+    END IF;
     IF NOT EXISTS (
-      SELECT 1 FROM central.aparelho_da_pessoa a
+      SELECT 1
+      FROM central.aparelho_da_pessoa a
+      JOIN central.aparelho_da_pessoa s
+        ON s.aparelho_id = a.aparelho_id AND s.usuario_id = p_sessao_id AND s.fazenda_id = a.fazenda_id
       WHERE a.aparelho_id = p_aparelho_id AND a.usuario_id = p_autor_id AND a.fazenda_id = v_fazenda
         AND a.registrado_em < v_registrado_em
+        AND a.segredo_hash = p_segredo_hash
+        AND s.segredo_hash = p_segredo_hash
     ) THEN
       RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'autor_fora_do_aparelho');
     END IF;
@@ -66,7 +74,7 @@ BEGIN
     END IF;
 
     SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = v_fazenda;
-    IF v_fuso IS NULL OR NOT central.lancamento_na_janela_do_campo(v_fuso, v_dia) THEN
+    IF v_fuso IS NULL OR NOT central.lancamento_na_janela_do_campo(v_fuso, v_dia, v_registrado_em) THEN
       RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'fora_da_janela_do_campo');
     END IF;
   END IF;
@@ -106,9 +114,9 @@ BEGIN
 END
 $$;
 
-REVOKE ALL ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, uuid, text, text, jsonb, text[], jsonb, bigint)
+REVOKE ALL ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, uuid, text, text, jsonb, text[], jsonb, text, bigint)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, uuid, text, text, jsonb, text[], jsonb, bigint)
+GRANT EXECUTE ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, uuid, text, text, jsonb, text[], jsonb, text, bigint)
   TO service_role;
 
 CREATE OR REPLACE FUNCTION central.gravar_lancamento_do_campo(
@@ -120,6 +128,6 @@ LANGUAGE sql
 SET search_path = ''
 AS $$
   SELECT central.gravar_lancamento_do_campo_em_nome(
-    p_evento, p_autor_id, p_autor_id, p_aparelho_id, p_decisao, p_detalhe, p_agregados, p_efeitos, p_sequencia
+    p_evento, p_autor_id, p_autor_id, p_aparelho_id, p_decisao, p_detalhe, p_agregados, p_efeitos, NULL, p_sequencia
   )
 $$;
