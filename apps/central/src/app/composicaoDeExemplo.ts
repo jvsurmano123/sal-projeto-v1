@@ -25,3 +25,4 @@ export function ligarPadroesEmMemoria(
 ) {
   return { usuarios: criarLeitorDoUsuarioPelaCarteira({ papeis, carteira }), ...padroes };
 }
+export { ESTRUTURA_DE_EXEMPLO } from '../plataforma/exemplo/cadastro/estrutura.ts';

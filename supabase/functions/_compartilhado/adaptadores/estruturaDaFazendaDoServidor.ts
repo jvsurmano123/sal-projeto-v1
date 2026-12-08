@@ -8,12 +8,17 @@ import type {
 } from '../estruturaDaFazenda.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
+import { criarLeitorDoUsuarioSupabase } from './leitorDoUsuarioSupabase.ts';
 
 const NOME_JA_USADO = '23P01';
 const REFERENCIA_DE_OUTRA_FAZENDA = '23503';
 const CHAVE_JA_USADA_COM_OUTRO_CONTEUDO = '23505';
 const REGRA_RECUSADA = '23514';
 const SEM_PERMISSAO = '42501';
+
+type Comando = PedidoDaEstrutura['comando'];
+type ComandoDeGravacao = Extract<Comando, { tipo: `salvar_${string}` }>;
+type ComandoDeInativacao = Extract<Comando, { tipo: `inativar_${string}` }>;
 
 function erroDoCodigo(status: number, codigo: string | undefined): ErroDaEstrutura {
   if (codigo === NOME_JA_USADO) return { codigo: 'nome_repetido' };
@@ -24,56 +29,70 @@ function erroDoCodigo(status: number, codigo: string | undefined): ErroDaEstrutu
   return status === 401 || status === 403 ? { codigo: 'sem_permissao' } : { codigo: 'falha_no_servidor' };
 }
 
-function argumentosDaInativacao(pedido: ComandoDeInativacao, servidor: PedidoDaEstruturaNoServidor) {
-  const prefixo =
-    pedido.tipo === 'inativar_sistema_de_terminacao' ? 'p_sistema_id' : `p_${pedido.tipo.replace('inativar_', '')}_id`;
+function ehGravacao(comando: Comando): comando is ComandoDeGravacao {
+  return comando.tipo.startsWith('salvar_');
+}
+
+function baseDaGravacao(comando: ComandoDeGravacao, servidor: PedidoDaEstruturaNoServidor) {
   return {
-    [prefixo]: servidor.id,
-    p_fazenda_id: pedido.fazendaId,
+    p_fazenda_id: comando.fazendaId,
+    p_nome: comando.nome,
+    p_novo: comando.modo === 'criar',
     p_autor_id: servidor.autorId,
   };
 }
 
-function argumentosDaGravacao(pedido: ComandoDeGravacao, servidor: PedidoDaEstruturaNoServidor) {
-  const base = {
-    p_fazenda_id: pedido.fazendaId,
-    p_nome: pedido.nome,
-    p_novo: pedido.modo === 'criar',
-    p_autor_id: servidor.autorId,
-  };
-  if (pedido.tipo === 'salvar_sistema_de_terminacao') return { p_sistema_id: servidor.id, ...base };
-  if (pedido.tipo === 'salvar_curral') {
-    return {
-      p_curral_id: servidor.id,
-      p_retiro_id: pedido.retiroId,
-      p_sistema_id: pedido.sistemaDeTerminacaoId,
-      ...base,
-    };
+async function gravar(cliente: ClienteDoServidor, servidor: PedidoDaEstruturaNoServidor, comando: ComandoDeGravacao) {
+  const base = baseDaGravacao(comando, servidor);
+  switch (comando.tipo) {
+    case 'salvar_sistema_de_terminacao':
+      return await cliente.rpc('guardar_sistema_de_terminacao', { p_sistema_id: servidor.id, ...base });
+    case 'salvar_curral':
+      return await cliente.rpc('guardar_curral', {
+        p_curral_id: servidor.id,
+        p_retiro_id: comando.retiroId,
+        p_sistema_id: comando.sistemaDeTerminacaoId,
+        ...base,
+      });
+    case 'salvar_pluviometro':
+      return await cliente.rpc('guardar_pluviometro', {
+        p_pluviometro_id: servidor.id,
+        p_retiro_id: comando.retiroId,
+        ...base,
+      });
+    case 'salvar_cocho':
+      return await cliente.rpc('guardar_cocho', {
+        p_cocho_id: servidor.id,
+        p_pasto_id: comando.pastoId,
+        p_principal: comando.principal,
+        ...base,
+      });
   }
-  if (pedido.tipo === 'salvar_pluviometro')
-    return { p_pluviometro_id: servidor.id, p_retiro_id: pedido.retiroId, ...base };
-  return { p_cocho_id: servidor.id, p_pasto_id: pedido.pastoId, p_principal: pedido.principal, ...base };
 }
 
-type ComandoDaEstrutura = PedidoDaEstrutura['comando'];
-type ComandoDeInativacao = Extract<ComandoDaEstrutura, { tipo: `inativar_${string}` }>;
-type ComandoDeGravacao = Extract<ComandoDaEstrutura, { tipo: `salvar_${string}` }>;
-
-function ehInativacao(pedido: ComandoDaEstrutura): pedido is ComandoDeInativacao {
-  return pedido.tipo.startsWith('inativar_');
-}
-
-function nomeDaFuncao(pedido: ComandoDaEstrutura): string {
-  return pedido.tipo;
+async function inativar(
+  cliente: ClienteDoServidor,
+  servidor: PedidoDaEstruturaNoServidor,
+  comando: ComandoDeInativacao,
+) {
+  const base = { p_fazenda_id: comando.fazendaId, p_autor_id: servidor.autorId };
+  switch (comando.tipo) {
+    case 'inativar_sistema_de_terminacao':
+      return await cliente.rpc('inativar_sistema_de_terminacao', { p_sistema_id: servidor.id, ...base });
+    case 'inativar_curral':
+      return await cliente.rpc('inativar_curral', { p_curral_id: servidor.id, ...base });
+    case 'inativar_cocho':
+      return await cliente.rpc('inativar_cocho', { p_cocho_id: servidor.id, ...base });
+    case 'inativar_pluviometro':
+      return await cliente.rpc('inativar_pluviometro', { p_pluviometro_id: servidor.id, ...base });
+  }
 }
 
 function executar(cliente: ClienteDoServidor) {
   return async (servidor: PedidoDaEstruturaNoServidor): Promise<Resultado<ItemDaEstruturaGravado, ErroDaEstrutura>> => {
-    const { pedido } = servidor;
-    const argumentos = ehInativacao(pedido)
-      ? argumentosDaInativacao(pedido, servidor)
-      : argumentosDaGravacao(pedido, servidor);
-    const chamada = await cliente.rpc(nomeDaFuncao(pedido), argumentos);
+    const chamada = ehGravacao(servidor.pedido)
+      ? await gravar(cliente, servidor, servidor.pedido)
+      : await inativar(cliente, servidor, servidor.pedido);
     if (chamada.error !== null) return falha(erroDoCodigo(chamada.status, chamada.error.code));
     return sucesso({ id: servidor.id });
   };
@@ -107,10 +126,12 @@ function definir(cliente: ClienteDoServidor) {
 export function comporEstrutura(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): {
   readonly estrutura: ServidorDaEstrutura;
   readonly capatazes: ServidorDosCapatazes;
+  readonly lerUsuarioParaAutorizar: ReturnType<typeof criarLeitorDoUsuarioSupabase>;
 } {
   const cliente = criarClienteDoServidor(ambiente);
   return {
     estrutura: { executar: executar(cliente) },
     capatazes: { lerPessoas: lerPessoas(cliente), definir: definir(cliente) },
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
   };
 }
