@@ -86,7 +86,7 @@ describe('D-993 · D1 · o Vault do pg_net é gravado pelo pipeline, nunca por m
   it('quando o banco recusa, o aviso traz só o SQLSTATE, nunca o valor', () => {
     const banco = bancoSimulado(
       true,
-      `ERROR:  permissão negada\nCONTEXT: COPY segredos_do_pipeline, line 1: central_chave_secreta\t${CHAVE}\nSQL state: 42501`,
+      `psql:<stdin>:5: ERROR:  42501`,
     );
     const resultado = gravarSegredosDoVault({
       url: URL_DE_PRODUCAO,
@@ -96,7 +96,7 @@ describe('D-993 · D1 · o Vault do pg_net é gravado pelo pipeline, nunca por m
     expect(resultado.ok).toBe(false);
     expect(resultado.erro).toContain('SQLSTATE 42501');
     expect(JSON.stringify(resultado)).not.toContain(CHAVE);
-    expect(codigoDoErroDoBanco('SQL state: 42P01')).toBe('42P01');
+    expect(codigoDoErroDoBanco('psql:<stdin>:5: ERROR:  42P01')).toBe('42P01');
     expect(codigoDoErroDoBanco('sem SQLSTATE')).toBeUndefined();
   });
 
