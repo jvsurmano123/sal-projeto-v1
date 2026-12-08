@@ -3,6 +3,7 @@ import { falha, sucesso, type FatoDoCampo } from '@central/dominio';
 import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import {
   AGORA_NO_CAMPO,
+  criarAutoresDoCampoEmMemoria,
   criarCofreDoCampoEmMemoria,
   criarGeradorDeIdEmMemoria,
   criarLancamentosEmMemoria,
@@ -38,14 +39,33 @@ const VENDA: FatoDoCampo = {
 };
 
 const usuario = usuarioDoCampo('capataz');
+const OUTRA_PESSOA = '01900000-0000-4000-8018-000000000099';
+const SEGREDO_HASH = 'a'.repeat(64);
 type Rede = 'ligada' | 'caida' | 'resposta_perdida';
 
 function montar() {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
   const relogio = criarRelogioEmMemoria(AGORA_NO_CAMPO);
   const cofre = criarCofreDoCampoEmMemoria();
+  const autores = criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz' } }, [
+    {
+      aparelhoId: 'celular-a',
+      usuarioId: OUTRA_PESSOA,
+      fazendaId: I.fazenda,
+      registradoEm: '2026-12-03T13:00:00.000Z',
+      segredoHash: SEGREDO_HASH,
+    },
+    {
+      aparelhoId: 'celular-a',
+      usuarioId: usuario.id,
+      fazendaId: I.fazenda,
+      registradoEm: '2026-12-03T10:00:00.000Z',
+      segredoHash: SEGREDO_HASH,
+    },
+  ]);
   const registrar = criarRegistrarLancamento({
     lancamentos,
+    autores,
     relogio,
     ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
   });
@@ -60,7 +80,7 @@ function montar() {
       if (rede === 'caida') return falha({ codigo: 'sem_conexao' });
       const resultados: ResultadoDoEnvio[] = [];
       for (const lancamento of enviados) {
-        const gravado = await registrar({ usuario, aparelhoId: 'celular-a', lancamento });
+        const gravado = await registrar({ usuario, aparelhoId: 'celular-a', segredoHash: SEGREDO_HASH, lancamento });
         resultados.push({ id: lancamento.id, situacao: gravado.ok ? gravado.valor.situacao : 'recusado', erro: null });
       }
       return rede === 'resposta_perdida' ? falha({ codigo: 'sem_conexao' }) : sucesso(resultados);
@@ -79,8 +99,7 @@ function montar() {
     lancamentos,
     lancar: (fato: FatoDoCampo) =>
       criarLancarNoCampo({ cofre, relogio, ids })({ usuario, fazendaId: I.fazenda, diaFato: HOJE_NO_CAMPO, fato }),
-    sincronizar: () =>
-      criarSincronizarCampo({ cofre, servidor, relogio })({ fazendaId: I.fazenda, autorId: usuario.id }),
+    sincronizar: () => criarSincronizarCampo({ cofre, servidor, relogio })({ fazendaId: I.fazenda }),
     ler: async () => {
       const campo = await criarLerCampo({ cofre, relogio })(I.fazenda);
       if (campo === null) throw new Error('sem_pacote');
@@ -147,7 +166,7 @@ describe('D-202 · D-209 · D-713 · lançar sem internet e sincronizar depois',
     expect([depois.fila[0]?.situacao, cabecas(depois.foto)]).toEqual(['aguardando_aprovacao', 100]);
   });
 
-  it('não envia o que outra pessoa deixou no mesmo aparelho', async () => {
+  it('D-956 · envia a fila de dois autores no nome de cada um, sem deixar a pessoa logada editar a do outro', async () => {
     const campo = montar();
     await campo.sincronizar();
     await campo.lancar(DISTRIBUICAO);
@@ -155,10 +174,21 @@ describe('D-202 · D-209 · D-713 · lançar sem internet e sincronizar depois',
     if (item === undefined) throw new Error('fila_vazia');
     await campo.cofre.enfileirar({
       ...item,
-      autorId: 'outra-pessoa',
-      lancamento: { ...item.lancamento, id: '01900000-0000-7000-9000-000000009999' },
+      autorId: OUTRA_PESSOA,
+      lancamento: {
+        ...item.lancamento,
+        id: '01900000-0000-7000-9000-000000009999',
+        autorId: OUTRA_PESSOA,
+        registradoEm: '2026-12-03T13:30:00.000Z',
+      },
     });
     await campo.sincronizar();
-    expect((await campo.ler()).fila.map(({ situacao }) => situacao)).toEqual(['aceito', 'aguardando_envio']);
+    const fila = (await campo.ler()).fila;
+    expect(fila.map(({ autorId, situacao }) => [autorId, situacao])).toEqual([
+      [usuario.id, 'aceito'],
+      [OUTRA_PESSOA, 'aceito'],
+    ]);
+    expect(fila.filter(({ autorId }) => autorId === usuario.id)).toHaveLength(1);
+    expect(campo.lancamentos.gravados().map(({ autorId }) => autorId)).toEqual([usuario.id, OUTRA_PESSOA]);
   });
 });

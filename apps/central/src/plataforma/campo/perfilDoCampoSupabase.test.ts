@@ -43,4 +43,10 @@ describe('D-716 · o perfil lido no aparelho leva as exceções do vínculo', ()
       { papel: 'usuario_fazenda', fazendaId: 'fazenda-1', perfil: 'vaqueiro', retiros: ['retiro-1'], excecoes: {} },
     ]);
   });
+
+  it('D-987 · usuario_fazenda sem a linha de vinculo_fazenda não abre a fazenda', () => {
+    const vinculos = vinculosDasLinhas([], [{ fazenda_id: 'fazenda-1', perfil: 'admin', retiros: [], excecoes: [] }]);
+
+    expect(vinculos).toEqual([]);
+  });
 });

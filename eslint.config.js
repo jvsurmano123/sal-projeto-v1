@@ -20,7 +20,10 @@ const CONFIGURACOES_COM_DEFAULT = [
   'packages/ui/.storybook/*.ts',
   'packages/ui/src/**/*.stories.tsx',
 ]
-const CONVERSOES_DE_TIPO = ['packages/dominio/src/compartilhado/marca.ts']
+const CONVERSOES_DE_TIPO = [
+  'packages/dominio/src/compartilhado/marca.ts',
+  'packages/contratos/src/campo/versaoDoPayload.ts',
+]
 const RELOGIO_E_IDS = [
   'apps/central/src/plataforma/relogio.ts',
   'apps/central/src/plataforma/ids.ts',

@@ -2,9 +2,13 @@ export type { GeradorDeIdDeEvento, RegistradorDeEventos, RepositorioDeEventos } 
 export type { SituacaoNaFila } from '@central/dominio';
 export {
   criarRegistrarLancamento,
+  criarRegistrarLancamentos,
   type ComandoDeRegistrarLancamento,
+  type ComandoDeRegistrarLancamentos,
+  type DependenciasDeRegistrarLancamento,
   type DependenciasDosLancamentos,
   type ErroDeRegistrarLancamento,
+  type ResultadoDeUmLancamento,
 } from './servidor/registrarLancamento.ts';
 export {
   criarDecidirLancamento,
@@ -12,12 +16,17 @@ export {
   type ErroDeDecidirLancamento,
 } from './servidor/decidirLancamento.ts';
 export type {
+  AutorDoCampo,
+  AutoresDoCampo,
   DecisaoDoLancamento,
   DecisaoDoServidor,
   FalhaDaGravacaoDoLancamento,
   GravacaoDoLancamento,
   LancamentoGravado,
   LancamentoParaDecidir,
+  ParDoAparelho,
+  ParDoAparelhoGravado,
+  RegistroDoAparelho,
   RepositorioDosLancamentos,
 } from './servidor/portas.ts';
 export {

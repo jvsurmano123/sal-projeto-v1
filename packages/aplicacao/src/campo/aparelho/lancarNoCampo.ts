@@ -40,7 +40,7 @@ export type LancadoNoAparelho = { readonly id: string; readonly decisao: Decisao
 function montarLancamento(
   pacote: PacoteDoCampo,
   { fazendaId, diaFato, fato }: ComandoDeLancarNoCampo,
-  { id, registradoEm }: Pick<LancamentoDoCampo, 'id' | 'registradoEm'>,
+  { id, registradoEm, autorId }: Pick<LancamentoDoCampo, 'id' | 'registradoEm' | 'autorId'>,
 ): LancamentoDoCampo {
   return {
     id,
@@ -50,8 +50,13 @@ function montarLancamento(
     payloadVersao: VERSAO_DO_PAYLOAD_DO_CAMPO,
     regraVersao: VERSAO_DA_REGRA_DO_CAMPO,
     versoesConhecidas: versoesConhecidas(pacote, fato),
+    ...(autorId === undefined ? {} : { autorId }),
     ...fato,
   };
+}
+
+function identificacaoDoLancamento(ids: GeradorDeId, agora: number, autorId: string) {
+  return { id: ids.gerar(), registradoEm: new Date(agora).toISOString(), autorId };
 }
 
 export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancarNoCampo) {
@@ -64,8 +69,7 @@ export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancar
     if (!autorizado.ok) return autorizado;
     const agora = relogio.agora();
     const hoje = diaNaFazenda(agora, pacote.fuso);
-    const identificacao = { id: ids.gerar(), registradoEm: new Date(agora).toISOString() };
-    const lancamento = montarLancamento(pacote, comando, identificacao);
+    const lancamento = montarLancamento(pacote, comando, identificacaoDoLancamento(ids, agora, usuario.id));
     const aplicado = aplicarLancamento(foto, lancamento, hoje);
     if (!aplicado.ok) return aplicado;
     await cofre.enfileirar({

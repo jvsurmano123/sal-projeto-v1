@@ -14,6 +14,14 @@ import { ProvedorDoCampo } from '../../../dados/ProvedorDoCampo.tsx';
 import { rotasDoCampo } from '../../../rotas.tsx';
 import { I } from './apoio.ts';
 
+function servidorDoPerfilDeTeste(perfil: PerfilDoCampo) {
+  return {
+    lerPerfil: () => Promise.resolve(sucesso(perfil)),
+    sair: () => Promise.resolve(),
+    registrarAparelho: () => Promise.resolve(sucesso(null)),
+  };
+}
+
 export async function abrirComoConsultor(rota: string) {
   const pacote = pacoteDoCampoDeTeste({ versoes: {} });
   const cofre = criarCofreDoCampoEmMemoria();
@@ -46,7 +54,7 @@ export async function abrirComoConsultor(rota: string) {
       guardar: () => Promise.resolve(),
       esquecer: () => Promise.resolve(),
     },
-    perfil: { lerPerfil: () => Promise.resolve(sucesso(perfil)), sair: () => Promise.resolve() },
+    perfil: servidorDoPerfilDeTeste(perfil),
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: {
       gerar: () => {

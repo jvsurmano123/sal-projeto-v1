@@ -1,7 +1,7 @@
 import type { Resultado } from '@central/dominio';
 import { useCallback, useEffect, useState } from 'react';
 
-export type ErroDaLeitura = { readonly codigo: string };
+export type ErroDaLeitura = { readonly codigo: string; readonly motivo?: string };
 
 export type SituacaoDaLeitura<T> =
   | { readonly tipo: 'carregando' }

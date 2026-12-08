@@ -49,7 +49,9 @@ async function gravarRealocado({
   const gravado = await lancamentos.gravar({
     lancamento: realocado,
     autorId: usuarioId,
+    sessaoId: usuarioId,
     aparelhoId: 'central',
+    segredoHash: '',
     decisao: 'aceito',
     motivoDaRevisao: null,
     agregados: agregadosDoLancamento(pacote, realocado),

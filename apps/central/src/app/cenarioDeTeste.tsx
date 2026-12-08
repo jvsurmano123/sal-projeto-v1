@@ -48,13 +48,14 @@ import {
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
+import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
 import {
-  ligarCasosDeUso,
+  consultorDeExemplo,
+  exemplosDaCentral,
   ligarPadroesEmMemoria,
   paginaDoClienteDeExemplo,
-  type LeitoresDaRegiao,
   type PadroesEmMemoria,
-} from './composicao';
+} from './composicaoDeExemplo';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
@@ -63,7 +64,7 @@ import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoC
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
 
-export { criarPadroesEmMemoria } from './composicao';
+export { criarPadroesEmMemoria } from './composicaoDeExemplo';
 
 export const ENDERECO_DO_APP_ATUAL_DE_TESTE = 'https://app-atual.maxima.test/';
 
@@ -191,10 +192,11 @@ function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {
   });
 }
 
-function leitoresOpcionaisDo(cenario: CenarioDaCentral) {
+function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
   return {
+    exemplos: exemplosDaCentral,
+    consultor: cenario.consultor ?? consultorDeExemplo,
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
-    ...(cenario.consultor === undefined ? {} : { consultor: cenario.consultor }),
   };
 }
 
@@ -228,7 +230,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     gestao: gestaoDo(cenario),
     acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
     padroesDocumentais: padroesDocumentaisDo(cenario, relogio),
-    ...leitoresOpcionaisDo(cenario),
+    ...composicaoDeExemploDoCenario(cenario),
   });
   const roteador = createMemoryRouter(
     montarRotas({

@@ -8,7 +8,7 @@ import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { CartaoDoCocho } from './apoio/CartaoDoCocho.tsx';
 import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { diaEMes } from './apoio/datas.ts';
-import { diaAnterior } from './apoio/numeros.ts';
+import { diaAnterior, foraDaJanelaDoCampo } from './apoio/numeros.ts';
 import { PainelDoRetroativo } from './apoio/PainelDoRetroativo.tsx';
 import { foiLancada, useRotaDoRetiro } from './apoio/useRotaDoRetiro.ts';
 import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
@@ -54,6 +54,7 @@ export function TelaRetroativo() {
   const base = `/campo/${fazendaId}/distribuicao`;
   const permitido = autorizar(perfil.usuario, { tipo: 'lancar_distribuicao_retroativa' }, { id: fazendaId }).ok;
   const valido = dia !== '' && dia < campo.hoje;
+  const foraDaJanela = foraDaJanelaDoCampo(dia, campo.hoje);
   const ligado = modoCorrecao !== null;
   const retiro = campo.foto.retiros.find(({ id }) => id === retiroId)?.nome;
   const nome = perfil.nome ?? perfil.email.split('@')[0] ?? '';
@@ -66,6 +67,7 @@ export function TelaRetroativo() {
         dia={dia}
         ontem={ontem}
         valido={valido}
+        foraDaJanela={foraDaJanela}
         aoAlternar={() => {
           ligarModoCorrecao(ligado || !valido ? null : dia);
         }}

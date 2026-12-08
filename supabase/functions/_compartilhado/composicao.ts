@@ -1,3 +1,4 @@
+import type { MedidorDeUso } from '@central/aplicacao';
 import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasSupabase.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
@@ -41,7 +42,9 @@ import { comporSugestoes } from './adaptadores/sugestoesDoServidor.ts';
 import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
 import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
+import { criarAutoresDoCampoSupabase } from './adaptadores/autoresDoCampoSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
+import { criarMedidorDeUsoSupabase } from './adaptadores/medidorDeUsoSupabase.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
@@ -145,6 +148,7 @@ export function comporLancamentosDoCampo(
   const cliente = criarClienteDoServidor(ambiente);
   return ligarLancamentosDoCampo(criarLeitorDoUsuarioSupabase(cliente), {
     lancamentos: criarRepositorioDosLancamentosSupabase(cliente),
+    autores: criarAutoresDoCampoSupabase(cliente),
     relogio: relogioDoServidor,
     ids: geradorDeIdDoServidor,
   });
@@ -157,6 +161,10 @@ export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoS
 
 export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
   return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
+}
+
+export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): MedidorDeUso {
+  return criarMedidorDeUsoSupabase(criarClienteDoServidor(ambiente));
 }
 
 export function comporGerirRetiro(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
