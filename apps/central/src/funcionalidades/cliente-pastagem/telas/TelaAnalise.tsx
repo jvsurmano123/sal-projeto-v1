@@ -3,7 +3,7 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
+import { Indisponivel } from '../../comum';
 import { percentualDeAee, somaDeArea } from '../componentes/agrupamentos.ts';
 import { AreaPorRetiro, DistribuicaoDeAee, EficienciaDeArea } from '../componentes/CartoesDeArea.tsx';
 import {
@@ -96,7 +96,9 @@ export function TelaAnalise() {
       {(conteudo) => (
         <>
           <Corpo conteudo={conteudo} retiro={retiro} />
-          <AvisoSimulado ativo={simulado} />
+          {simulado === 'sim' ? (
+            <Indisponivel motivo="Exportar a análise ainda não está disponível. Nada é simulado." />
+          ) : null}
         </>
       )}
     </PaginaDaAba>

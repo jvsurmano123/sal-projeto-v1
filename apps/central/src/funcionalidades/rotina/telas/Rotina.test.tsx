@@ -80,6 +80,8 @@ describe('T-100 · meu dia', () => {
 describe('T-102 · T-104 · agenda e visita', () => {
   it('agenda uma visita e ela aparece na semana', async () => {
     abrir('/agenda');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agenda' })).toBeTruthy();
+    expect(screen.queryByText(/avisa visita fora da frequência/)).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: '+ Nova visita' }));
     await screen.findByRole('option', { name: 'Fazenda Exemplo' });
     escrever('Objetivo', 'Implantação');

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Numero, PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { AvisoDaGravacao } from '../componentes/AvisoDaGravacao.tsx';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
+import { Indisponivel } from '../../comum';
 import { contarAlteracoes, montarOperacaoDaTela } from '../componentes/calculosDosTratos.ts';
 import { DialogoDeOperacao, type OperacaoInformada } from '../componentes/DialogoDeOperacao.tsx';
 import { areaExecutada, numeroPtBr, situacaoDoTrato } from '../componentes/situacaoDoTrato.ts';
@@ -179,7 +179,9 @@ function Corpo(props: {
         A fazenda informa a execução no campo (data, área feita e quantidade, pode ser parcial). O insumo baixa do
         estoque. Área acima do pasto pede conferência.
       </p>
-      <AvisoSimulado ativo={plano.simulado} />
+      {plano.simulado === 'sim' ? (
+        <Indisponivel motivo="Salvar e publicar o plano de tratos ainda não grava no banco. Nada é simulado." />
+      ) : null}
       {props.nova === 'sim' || plano.editando !== undefined ? (
         <DialogoDeOperacao
           insumos={props.conteudo.insumos}

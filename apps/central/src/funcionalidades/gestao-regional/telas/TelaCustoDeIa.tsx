@@ -2,7 +2,7 @@ import { Botao, SeloDeStatus, TabelaDensa, type ColunaDaTabela } from '@central/
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { BarraDeUso, Cartao, ConteudoDaLeitura, GradeDeNumeros, Numero, textoEmReais, useLeitura } from '../../comum';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { CustoDeIaDeExemplo, PessoaDoCustoDeIa } from '../tiposDosCustos.ts';
 
@@ -131,7 +131,7 @@ function Conteudo({ exemplo }: { readonly exemplo: CustoDeIaDeExemplo }) {
 export function TelaCustoDeIa() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerCustoDeIa);
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('Editar as cotas de IA ainda não está disponível. Nada é simulado.');
   return (
     <MolduraDaPagina>
       <TopoDaTela
@@ -141,14 +141,14 @@ export function TelaCustoDeIa() {
           <Botao
             variante="secundario"
             onClick={() => {
-              aviso.registrar('Edição de cotas pedida');
+              indisponivel.tentar();
             }}
           >
             Editar cotas
           </Botao>
         }
       />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo o custo de IA…">
         {(exemplo) => <Conteudo exemplo={exemplo} />}
       </ConteudoDaLeitura>

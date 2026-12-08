@@ -52,7 +52,7 @@ describe('T-200 e T-201 · telas da aba Visão com dados de exemplo', () => {
     fireEvent.click(within(gaveta).getByRole('radio', { name: /Privada/ }));
     fireEvent.click(within(gaveta).getByRole('button', { name: 'Salvar nota' }));
 
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)').getAttribute('role')).toBe('status');
+    expect(screen.getByText('Indisponível')).toBeTruthy();
     expect(screen.getByText('Transferir o lote 07 quando sair a vedação.')).toBeTruthy();
   });
 

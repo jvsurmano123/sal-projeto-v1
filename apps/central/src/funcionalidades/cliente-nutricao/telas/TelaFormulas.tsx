@@ -8,7 +8,9 @@ import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { DialogoExcluirSuplemento } from '../componentes/DialogoExcluirSuplemento.tsx';
 import { ListaDeSuplementos, NovoSuplemento } from '../componentes/ListaDeSuplementos.tsx';
 import { PainelDaFormula, type LinhaDaFormula } from '../componentes/PainelDaFormula.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
+import { useIndisponivel } from '../../comum';
+
+const AVISO_INDISPONIVEL = 'Criar, salvar e excluir suplemento ainda não gravam no banco. Nada é simulado.';
 
 export const prancheta = 'T-222' as const;
 
@@ -34,7 +36,7 @@ function Formulas(props: { readonly conteudo: DadosDasFormulasDaTelaDeNutricao; 
   const [selecionadoId, setSelecionadoId] = useState(conteudo.suplementos[1]?.id ?? conteudo.suplementos[0]?.id ?? '');
   const [edicoes, setEdicoes] = useState<Edicoes>({});
   const [excluindo, setExcluindo] = useState<SuplementoDaTelaDeNutricao>();
-  const { aviso, simular } = useSimulacao();
+  const { aviso, tentar: simular } = useIndisponivel(AVISO_INDISPONIVEL);
   const selecionado = conteudo.suplementos.find((suplemento) => suplemento.id === selecionadoId);
   const linhas = selecionado === undefined ? [] : (edicoes[selecionado.id] ?? selecionado.ingredientes);
   const definir = (novas: readonly LinhaDaFormula[]) => {

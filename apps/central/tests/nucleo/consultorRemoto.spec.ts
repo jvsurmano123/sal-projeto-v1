@@ -1,19 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { aceitarTermoSeAparecer, entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 import { PAGINA_DA_SERRA_DOURADA } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
 const CONSULTORA_B = 'consultora-b@maxima.test';
-
-async function aceitarTermoSeAparecer(page: Page) {
-  const aceite = page.getByRole('checkbox', { name: /Li e aceito o termo de uso/ });
-  await aceite.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => undefined);
-  if ((await aceite.count()) === 0) return;
-  await aceite.check();
-  await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
-  await expect(aceite).toHaveCount(0, { timeout: 20_000 });
-}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -38,7 +29,8 @@ test('consultor lê rebanho, nutrição e projeção no banco de teste', async (
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/compras-e-vendas`);
   await expect(page.getByText('Nenhuma compra ou venda no período.')).toBeVisible();
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/lotes-em-massa`);
-  await expect(page.getByRole('button', { name: /Cadastrar/ })).toBeVisible();
+  await expect(page.getByText('O cadastro de lotes em massa ainda não grava no banco. Nada é simulado.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cadastrar/ })).toHaveCount(0);
 
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/fechamento-de-consumo`);
   await expect(page.getByRole('region', { name: 'Documento Fechamento de consumo' })).toBeVisible();
