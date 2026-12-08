@@ -145,3 +145,4 @@ export {
   type OpcoesDoAcessoEmMemoria,
 } from './acessoEmMemoria.ts';
 export { CONTEUDOS_DA_VERSAO_1_DOS_PADROES, padroesDocumentaisNaVersao1 } from './padroesDocumentaisNaVersao1.ts';
+export { criarRastreadorEmMemoria, type ErroRastreado, type RastreadorEmMemoria } from './rastreioEmMemoria.ts';

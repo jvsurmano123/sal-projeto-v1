@@ -60,7 +60,7 @@ async function chamar(entrada?: Pedido, opcoes?: OpcoesDasDependenciasEmMemoria)
   const resposta = await criarManipulador(funcaoDeTeste, dependencias)(pedido(entrada));
   const texto = await resposta.text();
   const corpo: unknown = texto ? JSON.parse(texto) : undefined;
-  return { resposta, corpo, texto, linhas: dependencias.linhas };
+  return { resposta, corpo, texto, linhas: dependencias.linhas, errosRastreados: dependencias.errosRastreados };
 }
 
 Deno.test('ENG-103 · ENG-156 · contrato do manipulador das Edge Functions', async (t) => {
@@ -158,18 +158,25 @@ Deno.test('ENG-103 · ENG-156 · contrato do manipulador das Edge Functions', as
       [422, 'acima_do_maximo'],
     ] as const;
     for (const [status, codigo] of esperados) {
-      const { resposta, corpo } = await chamar(comSacos(status));
+      const { resposta, corpo, errosRastreados } = await chamar(comSacos(status));
       assert.equal(resposta.status, status);
       assert.equal(esquemaDeFalhaDaFuncao.parse(corpo).erros[0]?.codigo, codigo);
+      assert.equal(errosRastreados.length, 0);
     }
   });
 
   await t.step('defeito: 500 com defeito_interno, sem pilha nem mensagem do erro na resposta', async () => {
-    const { resposta, corpo, texto } = await chamar(comSacos(500));
+    const { resposta, corpo, texto, errosRastreados } = await chamar(comSacos(500));
 
     assert.equal(resposta.status, 500);
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'defeito_interno' }] });
     assert.equal(texto.includes('cpf'), false);
+    assert.equal(errosRastreados.length, 1);
+    assert.deepEqual(errosRastreados[0]?.contexto, {
+      funcao: 'lancar-de-teste',
+      requisicaoId: ID_DA_REQUISICAO_DE_TESTE,
+    });
+    assert.ok(errosRastreados[0]?.erro instanceof TypeError);
   });
 
   await t.step('método diferente de POST: 405', async () => {

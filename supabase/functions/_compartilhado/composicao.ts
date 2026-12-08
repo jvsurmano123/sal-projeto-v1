@@ -1,5 +1,5 @@
 import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasSupabase.ts';
-import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
+import { lerAmbienteDoRastreio, lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
@@ -23,6 +23,7 @@ import {
   lerDocumentoDoPadraoDeManejo,
 } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
+import { criarRastreioDoSentry } from './adaptadores/rastreioDoSentry.ts';
 import {
   criarLeitorDosRetirosSupabase,
   criarRepositorioDePastosSupabase,
@@ -42,15 +43,20 @@ import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
 import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
+import type { RastreadorDeErros } from '@central/aplicacao';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
 
-export function comporServidor(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): DependenciasDaFuncao {
+export function comporServidor(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+  rastrearErro: RastreadorDeErros = criarRastreioDoSentry(lerAmbienteDoRastreio()),
+): DependenciasDaFuncao {
   return {
     verificarSessao: criarVerificadorDeSessaoSupabase(ambiente),
     exigeSegundoFator: criarConsultaDoSegundoFatorSupabase(criarClienteDoServidor(ambiente)),
     escreverLog: escreverLogNoConsole,
+    rastrearErro,
     agoraEmMs: agoraEmMsDoServidor,
     novoIdDeRequisicao,
   };

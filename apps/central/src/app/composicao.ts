@@ -34,7 +34,6 @@ import {
   criarPlanejamentoDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
 } from '@central/aplicacao/testes';
-import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
 import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
@@ -259,6 +258,5 @@ export function escolherLeitoresDaRegiao(
   return criarReais();
 }
 
-export function comporCampo(ambiente: Ambiente, janela: Window) {
-  return comporCampoNoAparelho(clienteSupabaseCompartilhado(ambiente.supabase), janela);
-}
+export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';
+export { comporCampoDoApp } from '../plataforma/campo/comporCampoDoApp.ts';

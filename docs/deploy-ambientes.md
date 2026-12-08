@@ -136,6 +136,56 @@ referenciados pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual se
 | Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo workflow. Migration destrutiva (apagar tabela ou schema do núcleo) exige o plano de volta no PR e a aprovação do dono |
 | Desistir do núcleo antes de ter dado real | Migration nova que apaga os schemas `central`, `seguranca` e `migracao` e remove as versões do núcleo de `supabase_migrations.schema_migrations`, aprovada pelo dono e aplicada pelo workflow. Antes dela, dump dos três schemas (`pg_dump --schema=central --schema=seguranca --schema=migracao`, pelo Session pooler, com a conexão como em `PRODUCAO_BANCO_URL` e a senha só por variável de ambiente, nunca em argumento) |
 
+## Erros (Sentry)
+
+O rastreio de erros é o Sentry (D-1000, ENG-152), atrás de uma porta com dois adaptadores: o do Sentry, que só
+liga quando há DSN, e o nulo, que não carrega o SDK e não envia nada. Sem DSN nada quebra: a tela de erro com
+"Tentar de novo" continua aparecendo e o erro só vai para o log.
+
+### Variáveis
+
+| Onde | Variável | Valor |
+| --- | --- | --- |
+| Vercel da Central (Production) | `VITE_SENTRY_DSN` | DSN público do projeto do Sentry |
+| Vercel da Central (Production) | `VITE_AMBIENTE` | `producao` |
+| Vercel da Central (Preview) | `VITE_SENTRY_DSN` | DSN do **mesmo** projeto (o Sentry separa por ambiente) e `VITE_AMBIENTE=homologacao` |
+| Segredos das Edge Functions | `SENTRY_DSN` | o mesmo DSN; sem ele, as funções não enviam nada |
+| Segredos das Edge Functions | `SENTRY_ENVIRONMENT` | `producao` (ou `homologacao` no projeto de teste) |
+| Segredos das Edge Functions | `SENTRY_RELEASE` | SHA do commit implantado |
+
+A `release` do app sai sozinha do build (`VERCEL_GIT_COMMIT_SHA`); localmente fica `local`. O `VITE_SENTRY_DSN`
+é público por desenho (só permite enviar evento para o projeto); nenhuma chave de API do Sentry entra no
+front-end.
+
+### O que é enviado
+
+- **App:** erro de renderização (o `ErrorBoundary` da raiz das rotas), erro de carregamento de rota e
+  `unhandledrejection`, com `environment`, `release` e as tags `prancheta` (da casca/rota) e `fazenda_id`, e o
+  usuário só pelo `id`.
+- **Funções:** só o caminho do 500 (`defeito_interno`), com as tags `funcao` e `requisicao_id`. Erro de regra
+  (`Resultado` com falha) **não** vai para o Sentry.
+- **Privacidade (ENG-151):** `sendDefaultPii: false` e o `beforeSend` remove e-mail, nome, cookies, cabeçalhos e
+  corpo de requisição; ficam só o id do usuário e a URL. Nome e e-mail nunca saem.
+
+### Alertas (configuração no painel do Sentry)
+
+Criar no projeto, uma vez, com o filtro `environment:producao` (e o equivalente para homologação):
+
+1. **Novo problema** — Alerts > Create Alert > **Issues** > "When: A new issue is created", ação de e-mail/Slack
+   para o time. É o alerta de "apareceu coisa nova".
+2. **Pico de erros** — Alerts > Create Alert > **Issues** > "When: The issue is seen more than `20` times in
+   `1h`" (ajustar depois de ver o volume real), mesma ação. É o alerta de "erro em massa" (D-733, ENG-153).
+
+Separar por ambiente é o que permite homologação ser barulhenta sem acordar ninguém em produção. Sem os dois
+alertas cadastrados, o ticket A5 não fecha o critério de "alertas no Sentry" (a configuração é do dono; o
+repositório só entrega as tags e o DSN).
+
+### CSP
+
+O `connect-src` do `apps/central/vercel.json` já permite `https://*.ingest.sentry.io` e
+`https://*.ingest.us.sentry.io` (região padrão e US). Se o projeto do Sentry estiver em outra região de
+ingestão, acrescente só o domínio dela; nada além dos domínios de ingestão entra no CSP.
+
 ## Observações
 
 - A chave anon é pública por desenho (a proteção do banco é o RLS) e continua no histórico antigo do git.

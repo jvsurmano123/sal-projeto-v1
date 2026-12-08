@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import process from 'node:process';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { lerAmbiente } from './src/app/ambiente.ts';
@@ -34,6 +35,9 @@ function validarAmbienteNaPartida(): Plugin {
 }
 
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_VERSAO_DO_APP': JSON.stringify(process.env['VERCEL_GIT_COMMIT_SHA'] ?? 'local'),
+  },
   plugins: [validarAmbienteNaPartida(), react(), tailwindcss(), VitePWA(opcoesDoPwa)],
   server: { port: PORTA_DE_DESENVOLVIMENTO, strictPort: true },
   preview: { port: PORTA_DA_PREVIA, strictPort: true },

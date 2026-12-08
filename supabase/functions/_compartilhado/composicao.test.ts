@@ -6,6 +6,7 @@ import {
   comporRevisaoDaImportacao,
   comporServidor,
 } from './composicao.ts';
+import { criarRastreioDoSentry } from './adaptadores/rastreioDoSentry.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -16,11 +17,18 @@ const AMBIENTE_DE_TESTE = {
 };
 
 Deno.test('ADR 0010 · ENG-214 · a composição do servidor entrega as dependências do manipulador', async (t) => {
-  const dependencias = comporServidor(AMBIENTE_DE_TESTE);
+  const dependencias = comporServidor(
+    AMBIENTE_DE_TESTE,
+    criarRastreioDoSentry({ ambiente: 'homologacao', versao: 'teste' }),
+  );
 
   await t.step('D-740 · a sessão e o segundo fator são conferidos pelos adaptadores do Supabase', () => {
     assert.equal(typeof dependencias.verificarSessao, 'function');
     assert.equal(typeof dependencias.exigeSegundoFator, 'function');
+  });
+
+  await t.step('ENG-152 · sem SENTRY_DSN o rastreio do servidor fica desligado', async () => {
+    assert.equal(await dependencias.rastrearErro.capturar(new Error('falhou')), undefined);
   });
 
   await t.step('cada requisição ganha um id uuid novo', () => {

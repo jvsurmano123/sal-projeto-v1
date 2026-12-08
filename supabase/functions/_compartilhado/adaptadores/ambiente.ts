@@ -37,3 +37,23 @@ export function lerAmbienteDoServidor(lerVariavel: LerVariavel = (nome) => Deno.
     chaveDeServico: leitura.variaveis.SUPABASE_SERVICE_ROLE_KEY,
   };
 }
+
+export type AmbienteDoRastreio = {
+  readonly dsn?: string;
+  readonly ambiente: 'homologacao' | 'producao';
+  readonly versao: string;
+};
+
+export function lerAmbienteDoRastreio(lerVariavel: LerVariavel = (nome) => Deno.env.get(nome)): AmbienteDoRastreio {
+  const dsn = textoOpcional(lerVariavel('SENTRY_DSN'));
+  return {
+    ...(dsn === undefined ? {} : { dsn }),
+    ambiente: textoOpcional(lerVariavel('SENTRY_ENVIRONMENT')) === 'homologacao' ? 'homologacao' : 'producao',
+    versao: textoOpcional(lerVariavel('SENTRY_RELEASE')) ?? 'local',
+  };
+}
+
+function textoOpcional(valor: string | undefined): string | undefined {
+  const limpo = valor?.trim();
+  return limpo === undefined || limpo.length === 0 ? undefined : limpo;
+}
