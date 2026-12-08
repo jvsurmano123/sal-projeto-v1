@@ -1,0 +1,253 @@
+name: Publicar
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SHA_DA_EXECUCAO: ${{ github.event.workflow_run.head_sha }}
+  EXECUCAO_DO_PIPELINE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  homologacao-avaliar:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: homologacao
+    outputs:
+      destrutivas: ${{ steps.classificar.outputs.destrutivas }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Classificar as migrations pendentes contra a lista de permitidos
+        id: classificar
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: homologacao
+          MIGRATIONS_EXECUCAO: ${{ env.EXECUCAO_DO_PIPELINE }}
+        run: node scripts/classificar-migrations.mjs
+
+  homologacao-aprovar-destrutivas:
+    needs: homologacao-avaliar
+    if: ${{ needs.homologacao-avaliar.outputs.destrutivas == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: producao-destrutiva
+    steps:
+      - name: Aprovação do dono registrada
+        run: echo "migration fora da lista de permitidos aprovada no environment producao-destrutiva"
+
+  homologacao:
+    needs: [homologacao-avaliar, homologacao-aprovar-destrutivas]
+    if: ${{ always() && needs.homologacao-avaliar.result == 'success' && (needs.homologacao-aprovar-destrutivas.result == 'success' || needs.homologacao-aprovar-destrutivas.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: homologacao
+    env:
+      FUMACA_EMAIL: ${{ secrets.FUMACA_EMAIL }}
+      FUMACA_SENHA: ${{ secrets.FUMACA_SENHA }}
+      FUMACA_SEGREDO_TOTP: ${{ secrets.FUMACA_SEGREDO_TOTP }}
+      FUMACA_FAZENDA: ${{ vars.FUMACA_FAZENDA }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: ./.github/actions/preparo
+      - name: Aplicar as migrations do núcleo
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: homologacao
+          MIGRATIONS_EXECUCAO: ${{ env.EXECUCAO_DO_PIPELINE }}
+          MIGRATIONS_DESTRUTIVAS_APROVADAS: ${{ needs.homologacao-aprovar-destrutivas.result == 'success' }}
+        run: node scripts/aplicar-migrations-nucleo.mjs --aplicar
+      - name: Gravar a URL e a chave do pg_net no Vault
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MIGRATIONS_AMBIENTE: homologacao
+        run: node scripts/gravar-vault-do-pg-net.mjs
+      - name: Expor o schema central na API
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MIGRATIONS_AMBIENTE: homologacao
+        run: node scripts/expor-schema-central.mjs
+      - name: Publicar todas as Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: npx --yes supabase@2.122.1 functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Buscar as variáveis do projeto na Vercel
+        working-directory: apps/central
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.9.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
+      - name: Build do site no Actions
+        working-directory: apps/central
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.9.0 build --prod --token "$VERCEL_TOKEN"
+      - name: Publicar o site com o SHA da execução
+        id: site
+        working-directory: apps/central
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@68.9.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN" \
+            --meta sha_da_execucao="$SHA_DA_EXECUCAO" --meta origem=github-actions | tee "$RUNNER_TEMP/site.txt"
+          echo "endereco=$(grep -Eo 'https://[^ ]+' "$RUNNER_TEMP/site.txt" | tail -n1)" >> "$GITHUB_OUTPUT"
+      - name: Fumaça da homologação
+        if: ${{ env.FUMACA_EMAIL != '' && env.FUMACA_SENHA != '' && env.FUMACA_SEGREDO_TOTP != '' }}
+        env:
+          FUMACA_URL: ${{ steps.site.outputs.endereco }}
+        run: |
+          pnpm --filter @central/app exec playwright install --with-deps chromium
+          pnpm --filter @central/app test:fumaca
+      - name: "Aviso: a fumaça foi pulada por falta dos segredos FUMACA_*"
+        if: ${{ env.FUMACA_EMAIL == '' || env.FUMACA_SENHA == '' || env.FUMACA_SEGREDO_TOTP == '' }}
+        run: |
+          echo "FUMACA_EMAIL, FUMACA_SENHA e FUMACA_SEGREDO_TOTP não estão no environment homologacao: a fumaça foi pulada e a publicação segue."
+          echo "::warning::Fumaça da homologação pulada: cadastre os segredos FUMACA_* no environment homologacao."
+      - name: Sonda das funções
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: homologacao
+        run: node scripts/sondar-funcoes.mjs
+
+  producao-avaliar:
+    needs: homologacao
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: producao
+    outputs:
+      destrutivas: ${{ steps.classificar.outputs.destrutivas }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Classificar as migrations pendentes contra a lista de permitidos
+        id: classificar
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: producao
+          MIGRATIONS_EXECUCAO: ${{ env.EXECUCAO_DO_PIPELINE }}
+        run: node scripts/classificar-migrations.mjs
+
+  producao-aprovar-destrutivas:
+    needs: producao-avaliar
+    if: ${{ needs.producao-avaliar.outputs.destrutivas == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: producao-destrutiva
+    steps:
+      - name: Aprovação do dono registrada
+        run: echo "migration fora da lista de permitidos aprovada no environment producao-destrutiva"
+
+  producao:
+    needs: [producao-avaliar, producao-aprovar-destrutivas]
+    if: ${{ always() && needs.producao-avaliar.result == 'success' && (needs.producao-aprovar-destrutivas.result == 'success' || needs.producao-aprovar-destrutivas.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: producao
+    env:
+      FUMACA_EMAIL: ${{ secrets.FUMACA_EMAIL }}
+      FUMACA_SENHA: ${{ secrets.FUMACA_SENHA }}
+      FUMACA_SEGREDO_TOTP: ${{ secrets.FUMACA_SEGREDO_TOTP }}
+      FUMACA_FAZENDA: ${{ vars.FUMACA_FAZENDA }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: ./.github/actions/preparo
+      - name: Aplicar as migrations do núcleo
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: producao
+          MIGRATIONS_EXECUCAO: ${{ env.EXECUCAO_DO_PIPELINE }}
+          MIGRATIONS_DESTRUTIVAS_APROVADAS: ${{ needs.producao-aprovar-destrutivas.result == 'success' }}
+        run: node scripts/aplicar-migrations-nucleo.mjs --aplicar
+      - name: Gravar a URL e a chave do pg_net no Vault
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MIGRATIONS_AMBIENTE: producao
+        run: node scripts/gravar-vault-do-pg-net.mjs
+      - name: Expor o schema central na API
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MIGRATIONS_AMBIENTE: producao
+        run: node scripts/expor-schema-central.mjs
+      - name: Publicar todas as Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: npx --yes supabase@2.122.1 functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Buscar as variáveis do projeto na Vercel
+        working-directory: apps/central
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.9.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
+      - name: Build do site no Actions
+        working-directory: apps/central
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.9.0 build --prod --token "$VERCEL_TOKEN"
+      - name: Publicar o site com o SHA da execução
+        id: site
+        working-directory: apps/central
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@68.9.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN" \
+            --meta sha_da_execucao="$SHA_DA_EXECUCAO" --meta origem=github-actions | tee "$RUNNER_TEMP/site.txt"
+          echo "endereco=$(grep -Eo 'https://[^ ]+' "$RUNNER_TEMP/site.txt" | tail -n1)" >> "$GITHUB_OUTPUT"
+      - name: Fumaça da produção
+        if: ${{ env.FUMACA_EMAIL != '' && env.FUMACA_SENHA != '' && env.FUMACA_SEGREDO_TOTP != '' }}
+        env:
+          FUMACA_URL: ${{ steps.site.outputs.endereco }}
+        run: |
+          pnpm --filter @central/app exec playwright install --with-deps chromium
+          pnpm --filter @central/app test:fumaca
+      - name: "Aviso: a fumaça foi pulada por falta dos segredos FUMACA_*"
+        if: ${{ env.FUMACA_EMAIL == '' || env.FUMACA_SENHA == '' || env.FUMACA_SEGREDO_TOTP == '' }}
+        run: |
+          echo "FUMACA_EMAIL, FUMACA_SENHA e FUMACA_SEGREDO_TOTP não estão no environment producao: a fumaça foi pulada e a publicação segue."
+          echo "::warning::Fumaça da produção pulada: cadastre os segredos FUMACA_* no environment producao."
+      - name: Sonda das funções
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: producao
+        run: node scripts/sondar-funcoes.mjs

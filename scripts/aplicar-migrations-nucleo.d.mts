@@ -8,6 +8,10 @@ export declare const MIGRATION_DO_NUCLEO: RegExp;
 export declare const EXECUCAO_DO_PIPELINE: RegExp;
 export declare const RAMO_DE_PRODUCAO: string;
 export declare const MODOS: ReadonlyArray<string>;
+export declare const APROVACAO_DE_DESTRUTIVAS: string;
+export declare const PROJETO_DE_PRODUCAO: string;
+export declare const PROJETO_DE_HOMOLOGACAO: string;
+export declare const PROJETOS_DO_APP_ANTIGO: ReadonlyArray<string>;
 export declare const CONSULTA_DO_HISTORICO: string;
 export declare const CONSULTA_DAS_VERSOES: string;
 
