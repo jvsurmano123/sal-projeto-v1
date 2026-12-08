@@ -18,6 +18,12 @@ const recusar = (erro) => ({ ok: false, erro });
 const escaparParaCopy = (valor) =>
   valor.replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
 
+export const SQLSTATE = /SQL state: ([0-9A-Z]{5})/;
+
+export function codigoDoErroDoBanco(erro) {
+  return SQLSTATE.exec(erro ?? '')?.[1];
+}
+
 export function sqlDoVault({ url, chave }) {
   const valores = new Map([
     [SEGREDO_DA_URL, url],
@@ -26,7 +32,8 @@ export function sqlDoVault({ url, chave }) {
   const linhas = SEGREDOS_DO_VAULT.map(({ nome, descricao }) =>
     [nome, valores.get(nome), descricao].map(escaparParaCopy).join('\t'),
   );
-  return `CREATE TEMP TABLE segredos_do_pipeline (nome text PRIMARY KEY, valor text NOT NULL, descricao text NOT NULL);
+  return `\\set VERBOSITY verbose
+CREATE TEMP TABLE segredos_do_pipeline (nome text PRIMARY KEY, valor text NOT NULL, descricao text NOT NULL);
 COPY segredos_do_pipeline (nome, valor, descricao) FROM STDIN;
 ${linhas.join('\n')}
 \\.
@@ -58,7 +65,11 @@ export function gravarSegredosDoVault({ url, ambiente = {}, executar }) {
   const rodarSql = criarExecutorDeSql(remoto.conexao, executar);
   const resultado = rodarSql(sqlDoVault({ url: entrada.url, chave: entrada.chave }));
   if (!resultado.ok) {
-    return recusar(`não consegui gravar ${SEGREDOS_DO_VAULT.map((segredo) => segredo.nome).join(' e ')} no Vault.`);
+    const codigo = codigoDoErroDoBanco(resultado.erro);
+    const sufixo = codigo === undefined ? '' : ` (SQLSTATE ${codigo})`;
+    return recusar(
+      `não consegui gravar ${SEGREDOS_DO_VAULT.map((segredo) => segredo.nome).join(' e ')} no Vault${sufixo}.`,
+    );
   }
   return { ok: true, url: entrada.url, segredos: SEGREDOS_DO_VAULT.map((segredo) => segredo.nome) };
 }

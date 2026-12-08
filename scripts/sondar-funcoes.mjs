@@ -7,6 +7,7 @@ import { PROJETOS_DA_CENTRAL, urlDoProjeto } from './projetos-da-central.mjs';
 export const PASTA_DAS_FUNCOES = 'supabase/functions';
 export const PASTA_COMPARTILHADA = '_compartilhado';
 export const RESPOSTAS_ACEITAS = [204, 401];
+export const ESPERA_MAXIMA_MS = 15000;
 
 const recusar = (erro) => ({ ok: false, erro });
 
@@ -23,10 +24,10 @@ export async function sondarFuncoes({ url, funcoes, buscar = fetch }) {
     const endereco = `${url}/functions/v1/${nome}`;
     let status;
     try {
-      const resposta = await buscar(endereco, { method: 'OPTIONS' });
+      const resposta = await buscar(endereco, { method: 'OPTIONS', signal: AbortSignal.timeout(ESPERA_MAXIMA_MS) });
       status = resposta.status;
     } catch {
-      return recusar(`a sonda não alcançou ${endereco}.`);
+      return recusar(`a sonda não alcançou ${endereco} em ${ESPERA_MAXIMA_MS / 1000} s.`);
     }
     resultados.push({ nome, status, ok: RESPOSTAS_ACEITAS.includes(status) });
   }

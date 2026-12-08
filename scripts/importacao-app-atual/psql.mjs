@@ -58,6 +58,10 @@ export function criarExecutorDeSql(conexao, executar = spawnSync) {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    return { ok: resultado.status === 0, saida: String(resultado.stdout ?? '').trim() };
+    return {
+      ok: resultado.status === 0,
+      saida: String(resultado.stdout ?? '').trim(),
+      erro: String(resultado.stderr ?? '').trim(),
+    };
   };
 }

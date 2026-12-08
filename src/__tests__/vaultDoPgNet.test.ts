@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SEGREDO_DA_CHAVE,
   SEGREDO_DA_URL,
+  codigoDoErroDoBanco,
   conferirEntrada,
   gravarSegredosDoVault,
   sqlDoVault,
@@ -12,12 +13,12 @@ const URL_DE_PRODUCAO =
   'postgresql://postgres.ayilvxvjutisbaukhmyw:senha@aws-0-us-west-2.pooler.supabase.com:5432/postgres';
 const CHAVE = 'chave-secreta-de-teste';
 
-function bancoSimulado(falhar = false) {
+function bancoSimulado(falhar = false, erroDoBanco = '') {
   const entradas: Array<{ programa: string; sql: string | undefined }> = [];
   const executar: ExecutorDoImportador = (programa, _argumentos, opcoes) => {
     if (opcoes.input === undefined) return { status: programa === 'psql' ? 0 : 1 };
     entradas.push({ programa, sql: opcoes.input });
-    return { status: falhar ? 3 : 0, stdout: '' };
+    return { status: falhar ? 3 : 0, stdout: '', stderr: falhar ? erroDoBanco : '' };
   };
   return { executar, entradas };
 }
@@ -80,6 +81,23 @@ describe('D-993 · D1 · o Vault do pg_net é gravado pelo pipeline, nunca por m
     });
     expect(resultado.ok).toBe(false);
     expect(banco.entradas).toEqual([]);
+  });
+
+  it('quando o banco recusa, o aviso traz só o SQLSTATE, nunca o valor', () => {
+    const banco = bancoSimulado(
+      true,
+      `ERROR:  permissão negada\nCONTEXT: COPY segredos_do_pipeline, line 1: central_chave_secreta\t${CHAVE}\nSQL state: 42501`,
+    );
+    const resultado = gravarSegredosDoVault({
+      url: URL_DE_PRODUCAO,
+      ambiente: { SUPABASE_SECRET_KEY: CHAVE },
+      executar: banco.executar,
+    });
+    expect(resultado.ok).toBe(false);
+    expect(resultado.erro).toContain('SQLSTATE 42501');
+    expect(JSON.stringify(resultado)).not.toContain(CHAVE);
+    expect(codigoDoErroDoBanco('SQL state: 42P01')).toBe('42P01');
+    expect(codigoDoErroDoBanco('sem SQLSTATE')).toBeUndefined();
   });
 
   it('quando o banco recusa, o erro não carrega o valor do segredo', () => {
