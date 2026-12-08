@@ -50,7 +50,7 @@ Deno.test('D-714 · ADR 0009 · #344 · o servidor lê do banco o usuário que v
             fazendaId: FAZENDA_A,
             perfil: 'capataz',
             retiros: [RETIRO],
-            excecoes: { lancar_distribuicao: 'desliga' },
+            excecoes: { lancar_distribuicao: 'desliga', lancar_distribuicao_retroativa: 'desliga' },
           },
           { papel: 'consultor_responsavel', fazendaId: FAZENDA_B },
         ],
