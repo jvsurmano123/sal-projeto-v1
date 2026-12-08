@@ -14,6 +14,7 @@ import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
 import { criarRepositorioDosPadroesDocumentaisSupabase } from './adaptadores/repositorioDosPadroesDocumentaisSupabase.ts';
+import { criarRepositorioDosPadroesDeTabelaSupabase } from './adaptadores/repositorioDosPadroesDeTabelaSupabase.ts';
 import {
   criarLeitorDaCorrecaoPelaChaveSupabase,
   criarRepositorioDeCadastroDoNucleoSupabase,
@@ -47,6 +48,7 @@ import type { DependenciasDaFuncao } from './manipulador.ts';
 import { criarMedidorDeUsoSupabase } from './adaptadores/medidorDeUsoSupabase.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
+import type { ServidorDosPadroesDeTabela } from './padroesDeTabela.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
 
 export function comporServidor(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): DependenciasDaFuncao {
@@ -71,6 +73,17 @@ export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDo
         forrageiras: criarRepositorioDasForrageirasSupabase(cliente, autorId),
         relogio: relogioDoServidor,
       }),
+  };
+}
+
+export function comporPadroesDeTabela(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDosPadroesDeTabela {
+  const cliente = criarClienteDoServidor(ambiente);
+  return {
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    repositorio: criarRepositorioDosPadroesDeTabelaSupabase(cliente),
+    relogio: relogioDoServidor,
   };
 }
 

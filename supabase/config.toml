@@ -135,6 +135,9 @@ import_map = "./functions/deno.json"
 [functions.gerir-padrao-documental]
 import_map = "./functions/deno.json"
 
+[functions.gerir-padrao-de-tabela]
+import_map = "./functions/deno.json"
+
 [functions.registrar-despesa]
 import_map = "./functions/deno.json"
 
