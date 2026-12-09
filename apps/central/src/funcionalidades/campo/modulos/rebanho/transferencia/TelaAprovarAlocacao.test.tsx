@@ -5,16 +5,19 @@ import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../../../testes/renderizar
 
 const EVENTO = '01900000-0000-7000-9000-0000000000aa';
 
-function pacoteComPedido() {
+function pacoteComPedido(
+  capatazes: ReadonlyArray<{ readonly usuarioId: string; readonly retiros: ReadonlyArray<string> }> = [],
+) {
   return pacoteDoCampoDeTeste({
     versoes: {},
+    capatazes,
     eventos: [
       {
         id: EVENTO,
         tipo: 'transferencia',
         diaFato: HOJE_NO_CAMPO,
         registradoEm: '2026-12-03T12:00:00.000Z',
-        autorId: I.usuario,
+        autorId: '00000000-0000-4000-8018-000000000099',
         situacao: 'aguardando_aprovacao',
         payload: {
           loteId: I.loteGarrotes,
@@ -48,6 +51,30 @@ describe('T-543 · aprovar e alocar a transferência', () => {
     expect(screen.getByLabelText('Cabeças').hasAttribute('disabled')).toBe(false);
   });
 
+  it('D-967 · o capataz do retiro de destino recebe o pedido', async () => {
+    await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}/rebanho/transferencias`,
+      perfil: 'capataz',
+      pacote: pacoteComPedido([{ usuarioId: I.usuario, retiros: [I.retiroNorte] }]),
+      online: true,
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Gado chegando' })).toBeTruthy();
+    expect(await screen.findByText('Aprovar e alocar')).toBeTruthy();
+  });
+
+  it('D-967 · admin não recebe antes dos dois dias quando há capataz no destino', async () => {
+    await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}/rebanho/transferencias`,
+      perfil: 'admin',
+      pacote: pacoteComPedido([{ usuarioId: I.usuario, retiros: [I.retiroNorte] }]),
+      online: true,
+    });
+
+    expect(await screen.findByText('Sem permissão')).toBeTruthy();
+    expect(screen.queryByText('Aprovar e alocar')).toBeNull();
+  });
+
   it('quem não aprova vê a explicação e não a lista', async () => {
     await renderizarNoCampo({
       caminho: `/campo/${I.fazenda}/rebanho/transferencias`,
@@ -57,6 +84,6 @@ describe('T-543 · aprovar e alocar a transferência', () => {
     });
 
     expect(await screen.findByText('Sem permissão')).toBeTruthy();
-    expect(screen.queryByText('Gado chegando')).toBeNull();
+    expect(screen.queryByText('Aprovar e alocar')).toBeNull();
   });
 });
