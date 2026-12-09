@@ -81,6 +81,7 @@ export function TelaTransferencia() {
         estado={estado}
         aoMudar={controle.setEstado}
         precisaDeAprovacao={controle.precisaDeAprovacao}
+        decisao={controle.decisao}
         online={online}
         resultado={{
           salvo: lancamento.salvo,

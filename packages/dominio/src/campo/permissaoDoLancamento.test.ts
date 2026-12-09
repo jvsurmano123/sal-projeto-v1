@@ -141,6 +141,48 @@ describe('D-058 · quem pode lançar cada fato do campo', () => {
     ]);
   });
 
+  it('D-058 · o capataz só transfere direto no retiro dele', () => {
+    const autorizado = autorizarLancamento(
+      pacoteDoCampoDeTeste(),
+      FATOS.transferencia,
+      usuarioDoCampo('capataz', [I.retiroSul]),
+    );
+    expect(autorizado).toMatchObject({ erro: { codigo: 'retiro_fora_do_escopo', retiroId: I.retiroNorte } });
+  });
+
+  it('D-716 · quem teve lançar rebanho desligado não move o lote', () => {
+    const autorizado = autorizarLancamento(
+      pacoteDoCampoDeTeste(),
+      FATOS.transferencia,
+      usuarioDoCampo('vaqueiro', [I.retiroNorte], { lancar_rebanho: 'desliga' }),
+    );
+    expect(autorizado).toMatchObject({ erro: { codigo: 'acao_desligada_para_o_usuario' } });
+  });
+
+  it('um destino no mesmo retiro e outro fora pede aprovação', () => {
+    const misto: FatoDoCampo = {
+      tipo: 'transferencia',
+      payload: {
+        loteId: I.loteGarrotes,
+        destinos: [
+          {
+            pastoId: I.pastoIpe,
+            juntarComLoteId: null,
+            novoNome: null,
+            linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 60 }],
+          },
+          {
+            pastoId: I.pastoSul,
+            juntarComLoteId: null,
+            novoNome: null,
+            linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 40 }],
+          },
+        ],
+      },
+    };
+    expect(decisao('vaqueiro', misto)).toBe(APROVA);
+  });
+
   it('o capataz só lança no retiro dele', () => {
     expect(decisao('capataz', FATOS.morte, [I.retiroSul])).toBe('retiro_fora_do_escopo');
     expect(decisao('capataz', FATOS.distribuicao, [I.retiroSul])).toBe('retiro_fora_do_escopo');

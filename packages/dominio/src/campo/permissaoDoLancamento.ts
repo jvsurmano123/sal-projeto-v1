@@ -47,7 +47,8 @@ function acoesDaTransferencia(
   const retirosDeDestino = destinos.map((destino) => retiroDoPasto(pacote, destino.pastoId));
   if (retirosDeDestino.some((retiro) => retiro === undefined)) return recusar('pasto_nao_encontrado', 'destinos');
   const todosNoMesmoRetiro = retirosDeDestino.every((retiro) => retiro === retiroDaOrigem);
-  return sucesso([{ tipo: todosNoMesmoRetiro ? 'transferir_no_mesmo_retiro' : 'transferir_entre_pastos' }]);
+  if (!todosNoMesmoRetiro) return sucesso([{ tipo: 'transferir_entre_pastos' }]);
+  return sucesso([{ tipo: 'transferir_no_mesmo_retiro' }, { tipo: 'lancar_rebanho', retiroId: retiroDaOrigem }]);
 }
 
 const ACOES: AcoesPorTipo = {

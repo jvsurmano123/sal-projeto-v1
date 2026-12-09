@@ -23,10 +23,11 @@ export function useTransferencia() {
   const origem = lotes.find(({ id }) => id === estado.loteId);
   const payload =
     origem === undefined ? undefined : { loteId: origem.id, destinos: destinosDoPayload(campo.foto, origem, estado) };
-  const precisaDeAprovacao =
-    payload !== undefined &&
-    decisaoDaTransferencia({ pacote: campo.foto, payload, usuario: perfil.usuario, fazendaId }) ===
-      'pode_com_aprovacao';
+  const decisao =
+    payload === undefined
+      ? null
+      : decisaoDaTransferencia({ pacote: campo.foto, payload, usuario: perfil.usuario, fazendaId });
+  const precisaDeAprovacao = decisao === 'pode_com_aprovacao';
   const base = `/campo/${fazendaId}/rebanho`;
   const irPara = (passo: PassoDaTransferencia) => {
     setEstado({ ...estado, passo });
@@ -47,6 +48,7 @@ export function useTransferencia() {
     lancamento,
     base,
     precisaDeAprovacao,
+    decisao,
     oQueFalta: oQueFaltaNoPasso(campo.foto, origem, estado),
     voltar: () => {
       if (estado.passo === 'origem') void navegar(base);
