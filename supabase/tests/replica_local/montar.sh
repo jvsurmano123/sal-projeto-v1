@@ -186,7 +186,7 @@ aplica "$MIG/20261123182034_remove_schemas_backup.sql"   # hotfix #48: no-op sem
 aplica "$MIG/20261127120000_plano_tatico.sql"   # Plano tático (issue #135); NÃO aplicada em produção
 aplica "$MIG/20261127120000_plano_tatico.sql"   # idempotente
 
-echo ">> Stubs de pg_cron, pg_net e Vault quando a réplica não os tem"
+echo ">> Stubs de pg_cron e pg_net quando a réplica não os tem"
 "${PSQL[@]}" <<'SQL'
 CREATE SCHEMA IF NOT EXISTS cron;
 CREATE TABLE IF NOT EXISTS cron.job (
@@ -237,35 +237,6 @@ BEGIN
       INSERT INTO net.http_request_queue (method, url, headers, body, timeout_milliseconds)
       VALUES ('POST', url, headers, convert_to(body::text, 'UTF8'), timeout_milliseconds)
       RETURNING id $b$ $f$;
-  END IF;
-END $$;
-CREATE SCHEMA IF NOT EXISTS vault;
-CREATE TABLE IF NOT EXISTS vault.secrets (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text UNIQUE,
-  description text,
-  secret text NOT NULL
-);
-DO $$
-BEGIN
-  IF to_regclass('vault.decrypted_secrets') IS NULL THEN
-    EXECUTE $v$CREATE VIEW vault.decrypted_secrets AS
-      SELECT id, name, description, secret AS decrypted_secret FROM vault.secrets $v$;
-  END IF;
-END $$;
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'vault' AND p.proname = 'create_secret') THEN
-    EXECUTE $f$CREATE FUNCTION vault.create_secret(p_secret text, p_name text, p_description text DEFAULT NULL)
-      RETURNS uuid LANGUAGE sql AS $b$
-      INSERT INTO vault.secrets (name, description, secret) VALUES (p_name, p_description, p_secret)
-      RETURNING id $b$ $f$;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'vault' AND p.proname = 'update_secret') THEN
-    EXECUTE $f$CREATE FUNCTION vault.update_secret(p_id uuid, p_secret text, p_name text DEFAULT NULL, p_description text DEFAULT NULL)
-      RETURNS void LANGUAGE sql AS $b$
-      UPDATE vault.secrets SET secret = p_secret, name = coalesce(p_name, name), description = coalesce(p_description, description)
-      WHERE id = p_id $b$ $f$;
   END IF;
 END $$;
 SQL
