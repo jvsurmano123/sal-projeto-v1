@@ -20,11 +20,16 @@ RAIZ="$(cd "$AQUI/../../.." && pwd)"
 MIG="$RAIZ/supabase/migrations"
 TESTES="$RAIZ/supabase/tests"
 
+. "$AQUI/lerListas.sh"
 TESTES_ESTADO_FINAL=()
-mapfile -t TESTES_ESTADO_FINAL < <(grep -v '^[[:space:]]*$' "$AQUI/testes_estado_final.txt")
+while IFS= read -r linha; do
+  TESTES_ESTADO_FINAL+=("$linha")
+done < <(ler_lista "$AQUI/testes_estado_final.txt")
 # Rodam no banco com dados comitados (sal_dados), mais abaixo.
 TESTES_COM_DADOS=()
-mapfile -t TESTES_COM_DADOS < <(grep -v '^[[:space:]]*$' "$AQUI/testes_com_dados.txt")
+while IFS= read -r linha; do
+  TESTES_COM_DADOS+=("$linha")
+done < <(ler_lista "$AQUI/testes_com_dados.txt")
 
 # Trava: arquivo novo em supabase/tests/ sem entrar numa das listas ficaria fora do CI sem ninguém ver.
 for f in "$TESTES"/*.sql; do
