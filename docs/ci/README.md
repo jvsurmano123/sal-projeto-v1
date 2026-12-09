@@ -1,6 +1,6 @@
 # CI · como o pipeline roda e o que bloqueia
 
-Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). O passo comum de preparo (pnpm, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas` nem `edge-functions` (que não usam Node/pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
+Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). A medição da fazenda grande tem workflow próprio, [`.github/workflows/campo-grande.yml`](../../.github/workflows/campo-grande.yml), fora da conclusão do CI que a publicação espera. O passo comum de preparo (pnpm, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas` nem `edge-functions` (que não usam Node/pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
 
 ## Onde cada job roda
 
@@ -34,6 +34,21 @@ comandos permitidos e a volta atrás estão em [`docs/deploy-ambientes.md`](../d
 A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da **#462**, que traz o `--coverage` e o piso. O #451 está fechado e entregou só `packages/dominio` (PR #453).
 
 O orçamento de tamanho usa a mesma meta do **#450**, já alinhada lá: **≤ 250 KB gzip** no JS inicial da Central.
+
+## Fazenda grande (workflow separado)
+
+A medição da fazenda grande (C3, D-232, D-990) fica em
+[`campo-grande.yml`](../../.github/workflows/campo-grande.yml), **fora** do `ci.yml` e da conclusão do CI que o
+`publicar.yml` espera. Ela roda:
+
+- em PR que toca só o campo: testes, telas e plataforma do campo, pacotes do campo, gerador, proxy e migrations com
+  `campo` ou `pacote` no nome do arquivo;
+- no agendamento noturno, na `main`;
+- manualmente, por `workflow_dispatch`.
+
+O job não é check obrigatório e não bloqueia nem atrasa a publicação. O artefato `central-campo-grande-medicoes`
+guarda só os dois JSONs de números (`fazenda-grande-banco.json` e `fazenda-grande-aparelho.json`); o pacote usado na
+medição e o `test-results` ficam fora do artefato.
 
 ## Publicação, depois do CI
 

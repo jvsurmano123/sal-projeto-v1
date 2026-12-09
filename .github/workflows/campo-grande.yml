@@ -1,0 +1,114 @@
+name: Campo grande
+
+on:
+  pull_request:
+    paths:
+      - 'apps/central/tests/campo/**'
+      - 'apps/central/tests/campo-grande/**'
+      - 'apps/central/playwright.campo*.config.ts'
+      - 'apps/central/package.json'
+      - 'apps/central/src/funcionalidades/campo/**'
+      - 'apps/central/src/plataforma/campo/**'
+      - 'packages/aplicacao/src/campo/**'
+      - 'packages/contratos/src/campo/**'
+      - 'packages/dominio/src/campo/**'
+      - 'scripts/banco.sh'
+      - 'scripts/fazendaGrande.js'
+      - 'scripts/gerar-fazenda-grande.mjs'
+      - 'scripts/proxy-gzip.mjs'
+      - 'scripts/resumir-medicoes.mjs'
+      - 'supabase/config.toml'
+      - 'supabase/migrations/*campo*.sql'
+      - 'supabase/migrations/*pacote*.sql'
+      - '.github/workflows/campo-grande.yml'
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: campo-grande-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CENTRAL_PORTA_DESENVOLVIMENTO: '5280'
+  CENTRAL_PORTA_PREVIA: '5281'
+  VITE_SUPABASE_URL: https://example.supabase.co
+  VITE_SUPABASE_ANON_KEY: dummy
+  VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
+  VITE_AMBIENTE: producao
+
+jobs:
+  central-campo-grande:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-campo-grande
+      CENTRAL_BANCO_DESLOCAMENTO: '4000'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/preparo
+      - name: Conferir que o gerador é determinístico com a semente fixa
+        run: node scripts/gerar-fazenda-grande.mjs --conferir
+      - name: Derrubar sobra de execução anterior do banco do CI
+        run: pnpm banco:derrubar
+      - name: Subir o Supabase local enxuto com as Edge Functions
+        run: pnpm banco:subir
+      - name: Réplica + migrations, com o schema central exposto na API local
+        run: pnpm banco:testar
+      - name: Confirmar que o Supabase local serve as Edge Functions para o E2E
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          for tentativa in 1 2 3 4 5 6; do
+            codigo="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/registrar-eventos" \
+              -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -H 'Content-Type: application/json' -d '{}')"
+            echo "tentativa $tentativa: registrar-eventos respondeu HTTP $codigo"
+            if [ "$codigo" != "404" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "ERRO: o supabase start não serve as Edge Functions (D-990)"
+          exit 1
+      - name: Seed da fazenda típica
+        run: pnpm banco:semear
+      - name: Gerar a fazenda grande e medir o pacote e a RPC
+        run: node scripts/gerar-fazenda-grande.mjs
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      - name: Medir a primeira abertura e o envio de 500 na fazenda grande
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          node scripts/proxy-gzip.mjs --alvo "$API_URL" --porta 54350 &
+          PROXY_GZIP=$!
+          trap 'kill "$PROXY_GZIP" 2>/dev/null || true' EXIT
+          for tentativa in 1 2 3 4 5 6; do
+            codigo="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:54350/auth/v1/health" || true)"
+            echo "proxy tentativa $tentativa: HTTP $codigo"
+            if [ "$codigo" != "000" ]; then break; fi
+            sleep 1
+          done
+          codigo="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:54350/auth/v1/token?grant_type=password" \
+            -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \
+            -d '{"email":"admin@fazendagrande.test","password":"semente-local-207"}' || true)"
+          echo "proxy login: HTTP $codigo"
+          if [ "$codigo" != "200" ]; then
+            echo "ERRO: o proxy gzip não entregou o login ao Auth local"
+            exit 1
+          fi
+          API_URL="http://127.0.0.1:54350" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo-grande
+      - name: Publicar as medições no resumo (só números)
+        if: always()
+        run: node scripts/resumir-medicoes.mjs
+      - name: Guardar as medições (só números)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: central-campo-grande-medicoes
+          path: |
+            medicoes/fazenda-grande-banco.json
+            medicoes/fazenda-grande-aparelho.json
+          retention-days: 7
+      - name: Derrubar o Supabase local
+        if: always()
+        run: pnpm banco:derrubar
