@@ -3022,6 +3022,46 @@ export type Database = {
           },
         ];
       };
+      km_padrao: {
+        Row: {
+          id: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          valor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          valor: number;
+        };
+        Update: {
+          id?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'km_padrao_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: true;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'km_padrao_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: true;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
       limite_do_plano_gratuito: {
         Row: {
           avisado_em: string | null;
@@ -3052,46 +3092,6 @@ export type Database = {
           percentual_de_aviso?: number;
         };
         Relationships: [];
-      };
-      km_padrao: {
-        Row: {
-          id: string;
-          ordem: number;
-          padrao_tipo: string;
-          padrao_versao_id: string;
-          valor: number;
-        };
-        ComputedFields: never;
-        Insert: {
-          id: string;
-          ordem: number;
-          padrao_tipo?: string;
-          padrao_versao_id: string;
-          valor: number;
-        };
-        Update: {
-          id?: string;
-          ordem?: number;
-          padrao_tipo?: string;
-          padrao_versao_id?: string;
-          valor?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'km_padrao_padrao_versao_id_fk';
-            columns: ['padrao_versao_id', 'padrao_tipo'];
-            isOneToOne: false;
-            referencedRelation: 'padrao_versao';
-            referencedColumns: ['id', 'tipo'];
-          },
-          {
-            foreignKeyName: 'km_padrao_padrao_versao_id_fk';
-            columns: ['padrao_versao_id', 'padrao_tipo'];
-            isOneToOne: false;
-            referencedRelation: 'padrao_versao_vigente';
-            referencedColumns: ['id', 'tipo'];
-          },
-        ];
       };
       lote: {
         Row: {
