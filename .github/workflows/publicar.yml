@@ -130,6 +130,8 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: npx --yes vercel@68.9.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
+      - name: Conferir o VITE_AMBIENTE da homologação no build
+        run: node scripts/verificar-ambiente-do-build.mjs apps/central/.vercel/.env.production.local homologacao
       - name: Build do site no Actions
         working-directory: apps/central
         env:
@@ -284,6 +286,9 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: npx --yes vercel@68.9.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
+      - name: Conferir o VITE_AMBIENTE da produção no build
+        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        run: node scripts/verificar-ambiente-do-build.mjs apps/central/.vercel/.env.production.local producao
       - name: Build do site no Actions
         if: ${{ steps.pausado.outputs.pausado != 'true' }}
         working-directory: apps/central
@@ -292,6 +297,9 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: npx --yes vercel@68.9.0 build --prod --token "$VERCEL_TOKEN"
+      - name: Conferir que o build de produção não tem a faixa da homologação
+        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        run: node scripts/verificar-faixa-de-ambiente.mjs apps/central/.vercel/output
       - name: Publicar o site com o SHA da execução
         id: site
         if: ${{ steps.pausado.outputs.pausado != 'true' }}

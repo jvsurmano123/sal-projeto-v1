@@ -339,9 +339,9 @@ liga quando há DSN, e o nulo, que não carrega o SDK e não envia nada. Sem DSN
 
 | Onde | Variável | Valor |
 | --- | --- | --- |
-| Vercel da Central (Production) | `VITE_SENTRY_DSN` | DSN público do projeto do Sentry |
-| Vercel da Central (Production) | `VITE_AMBIENTE` | `producao` |
-| Vercel da Central (Preview) | `VITE_SENTRY_DSN` | DSN do **mesmo** projeto (o Sentry separa por ambiente) e `VITE_AMBIENTE=homologacao` |
+| Vercel da Central de homologação (`central-maxima-homologacao`, **Production**) | `VITE_SENTRY_DSN` | DSN do **mesmo** projeto do Sentry, com `VITE_AMBIENTE=homologacao` |
+| Vercel da Central de produção (`central-maxima`, **Production**) | `VITE_SENTRY_DSN` | DSN público do projeto do Sentry |
+| Vercel da Central de produção (`central-maxima`, **Production**) | `VITE_AMBIENTE` | `producao` |
 | Segredos das Edge Functions | `SENTRY_DSN` | o mesmo DSN; sem ele, as funções não enviam nada |
 | Segredos das Edge Functions | `SENTRY_ENVIRONMENT` | `producao` (ou `homologacao` no projeto de teste) |
 | Segredos das Edge Functions | `SENTRY_RELEASE` | SHA do commit implantado |

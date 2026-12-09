@@ -36,6 +36,14 @@ describe('D-1004 · ENG-120 · toda action de terceiro é fixada pelo SHA', () =
     expect(problemasNoTexto('      - uses: evil/x@main, with: { fetch-depth: 0 }', 'ci.yml')).toHaveLength(1);
   });
 
+  it('recusa uses com espaço antes dos dois-pontos', () => {
+    expect(problemasNoTexto(`      - uses : actions/checkout@${SHA} # v4.4.0`, 'ci.yml')).toHaveLength(1);
+  });
+
+  it('recusa a chave uses entre aspas', () => {
+    expect(problemasNoTexto(`      - "uses": actions/checkout@${SHA} # v4.4.0`, 'ci.yml')).toHaveLength(1);
+  });
+
   it('recusa SHA sem a tag legível, para a revisão saber a versão', () => {
     expect(problemasNoTexto(`      - uses: actions/checkout@${SHA}`, 'ci.yml')).toHaveLength(1);
   });
