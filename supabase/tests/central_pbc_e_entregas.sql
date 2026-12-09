@@ -110,7 +110,7 @@ SELECT pg_temp.como(:'adm');
 SELECT pg_temp.confere('D-058 · o admin vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
 SELECT pg_temp.confere('D-1009 · o admin recebe o PBC do servidor', 'Fazenda Boa Vista|true',
-  (central.pbc_da_fazenda(:'faz') ->> 'fazenda' ->> 'nome') || '|' ||
+  ((central.pbc_da_fazenda(:'faz') -> 'fazenda') ->> 'nome') || '|' ||
   (central.pbc_da_fazenda(:'faz') IS NOT NULL)::text);
 
 SELECT pg_temp.como(:'ger');
