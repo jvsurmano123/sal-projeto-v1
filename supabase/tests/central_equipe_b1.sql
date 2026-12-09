@@ -137,7 +137,7 @@ RESET ROLE;
 
 SELECT pg_temp.como(:'dire');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.confere('a diretoria lê a auditoria', 'sim',
+SELECT pg_temp.confere('a diretoria lê a auditoria', 'true',
   (SELECT (count(*) > 0)::text FROM central.auditoria));
 RESET ROLE;
 
