@@ -187,7 +187,7 @@ Deno.test(
   },
 );
 
-Deno.test('D-922 · D-921 · o PDF do PAN usa o R$/kg e o peso do saco guardados na versão publicada', async () => {
+Deno.test('D-047 · D-922 · D-921 · o PDF do PAN usa o R$/kg, o peso do saco e as categorias guardados na versão publicada', async () => {
   const { textos } = await lerEGerar(
     {
       ...rotasDaVersao(versaoPublicada()),
