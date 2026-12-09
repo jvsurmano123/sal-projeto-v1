@@ -175,6 +175,7 @@ export type EventoDoPacote = {
   readonly tipo: string;
   readonly diaFato: string;
   readonly registradoEm: string;
+  readonly sincronizadoEm?: string | undefined;
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
   readonly payload: Readonly<Record<string, unknown>>;
