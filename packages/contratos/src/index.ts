@@ -165,6 +165,17 @@ export {
   type RespostaDoPadraoDocumental,
 } from './padroesDocumentais.ts';
 export {
+  esquemaDaRespostaDoPadraoDeTabela,
+  esquemaDoConteudoDoPadraoDeTabela,
+  esquemaDoPedidoDoPadraoDeTabela,
+  esquemaDoTipoDePadraoDeTabela,
+  TIPOS_DE_PADRAO_DE_TABELA,
+  type ConteudoDoPadraoDeTabela,
+  type PedidoDoPadraoDeTabela,
+  type RespostaDoPadraoDeTabela,
+  type TipoDePadraoDeTabela,
+} from './padroesDeTabela.ts';
+export {
   esquemaDoAceiteDoConvite,
   esquemaDoAlvoDoConvite,
   esquemaDoConviteAberto,

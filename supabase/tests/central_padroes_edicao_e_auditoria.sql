@@ -156,6 +156,10 @@ SELECT pg_temp.confere('D-048 · o ajuste aponta para a versão vigente do padr�
   (SELECT string_agg(a.chave || ':' || a.valor || ':' || v.numero || ':' || a.ativo, ',' ORDER BY a.chave)
    FROM central.padrao_ajuste_fazenda a JOIN central.padrao_versao v ON v.id = a.padrao_versao_id
    WHERE a.fazenda_id = :'faz_a'));
+SELECT pg_temp.confere('D-048 · ajuste com valor diferente do publicado afeta o benchmark', 'true|2',
+  (SELECT bool_and(afeta_benchmark)::text FROM central.padrao_ajuste_fazenda
+   WHERE fazenda_id = :'faz_a' AND ativo)
+  || '|' || (SELECT count(*) FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a' AND ativo));
 SELECT pg_temp.confere('ENG-090 · repetir o mesmo ajuste devolve o mesmo registro e não grava de novo', 'true|2|5',
   ((SELECT central.registrar_ajuste_do_padrao_da_fazenda(:'faz_a', '{"oferta_forragem_seca": 0.060, "consumo_pv": 0.03}',
       'Seca longa no Pantanal', :'consultor'))
@@ -179,6 +183,17 @@ SELECT pg_temp.confere('D-216 · cada inativação e cada ajuste novo tem a sua 
      FROM central.auditoria WHERE tabela = 'padrao_ajuste_fazenda'
      GROUP BY operacao) t));
 
+SELECT pg_temp.confere('D-048 · ajuste igual ao publicado é gravado com o valor do padrão', 'ok',
+  pg_temp.tenta(format('SELECT central.registrar_ajuste_do_padrao_da_fazenda(%L, %L, %L, %L)', :'faz_a',
+    (SELECT jsonb_build_object('oferta_forragem_aguas', oferta_forragem_aguas,
+       'oferta_forragem_seca', oferta_forragem_seca, 'consumo_pv', consumo_pv,
+       'mes_inicio_aguas', mes_inicio_aguas)::text
+     FROM central.parametro_manejo pm JOIN central.padrao_versao v ON v.id = pm.padrao_versao_id
+     WHERE v.tipo = 'parametros_manejo' AND v.estado = 'publicada' ORDER BY v.numero DESC LIMIT 1),
+    'Igual ao padrão publicado', :'consultor')));
+SELECT pg_temp.confere('D-048 · ajuste igual ao publicado fica sem efeito no benchmark', 'false|4',
+  (SELECT bool_or(afeta_benchmark)::text FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a' AND ativo)
+  || '|' || (SELECT count(*) FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a' AND ativo));
 SELECT pg_temp.confere('ENG-177 · nem a Edge Function altera ou apaga a auditoria', '42501|42501',
   pg_temp.tenta('UPDATE central.auditoria SET via = ''sistema''')
   || '|' || pg_temp.tenta('DELETE FROM central.auditoria'));
