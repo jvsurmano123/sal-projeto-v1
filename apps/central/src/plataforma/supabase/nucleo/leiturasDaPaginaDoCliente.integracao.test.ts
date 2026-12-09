@@ -13,7 +13,7 @@ import { criarLeitorDoContrato } from './leitorDoContrato.ts';
 import { criarLeitorDaGestaoSupabase } from '../leitorDaGestaoSupabase.ts';
 
 const esquemaDosEventosDoPacote = z.object({
-  eventos: z.array(z.object({ sincronizadoEm: z.string().optional() }).passthrough()),
+  eventos: z.array(z.looseObject({ sincronizadoEm: z.string().optional() })),
 });
 
 function eventosDoPacote(data: unknown): ReadonlyArray<{ readonly sincronizadoEm?: string }> {
