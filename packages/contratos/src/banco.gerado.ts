@@ -5440,10 +5440,7 @@ export type Database = {
       };
     };
     Functions: {
-      abrir_alertas_do_motor: {
-        Args: { p_aberto_em: string; p_alertas: Json; p_fazenda_id: string };
-        Returns: number;
-      };
+      abrir_alertas_do_motor: { Args: { p_aberto_em: string; p_alertas: Json; p_fazenda_id: string }; Returns: number };
       abrir_comando_da_gestao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_registro_id: string; p_tabela: string };
         Returns: boolean;
