@@ -17,6 +17,11 @@ export const CONSUMIDORES_DOS_PADROES = {
   recomendacoes: { tela: 'T-610', padrao: 'Recomendações padrão', consumidor: null },
 } as const satisfies Readonly<Record<string, ConsumidorDoPadrao>>;
 
+export const CONSUMIDOR_DOS_INSUMOS = 'E5 (estoque)' as const;
+
+export const AVISO_DOS_INSUMOS =
+  'Publicado aqui; as fazendas ainda não escolhem insumo pelo catálogo. Consumidor previsto: E5 (estoque).';
+
 export const PADROES_DA_TELA_600 = ['forrageiras', 'manejo', 'categorias', 'racas', 'causas'] as const;
 
 export const CONSUMIDORES_DA_TELA_600 = {

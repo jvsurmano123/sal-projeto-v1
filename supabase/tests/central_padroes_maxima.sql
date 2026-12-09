@@ -56,7 +56,7 @@ END $$;
 CREATE TEMP TABLE tabela_de_padrao (nome text PRIMARY KEY, linhas_v1 int) ON COMMIT DROP;
 GRANT SELECT ON tabela_de_padrao TO anon, authenticated, service_role;
 INSERT INTO tabela_de_padrao VALUES
-  ('padrao_versao', 14), ('categoria_animal', 19), ('forrageira', 14), ('parametro_manejo', 1),
+  ('padrao_versao', 15), ('categoria_animal', 19), ('forrageira', 14), ('parametro_manejo', 1),
   ('tamanho_maximo_lote', 5), ('curva_ganho', 5);
 
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
