@@ -121,6 +121,8 @@ const API_PUBLICA = [
   'calcularFechamentoDeConsumo',
   'calcularPan',
   'calendarioDasEpocas',
+  'canaisDaJornada',
+  'canaisDoAviso',
   'canaisDoTipo',
   'canalLigadoEmTodos',
   'capacidadeDeSuporteDaFazenda',

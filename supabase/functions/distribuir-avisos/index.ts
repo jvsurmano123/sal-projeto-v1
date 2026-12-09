@@ -1,4 +1,4 @@
-import { comporDistribuidor } from '../_compartilhado/avisos.ts';
+import { comporDistribuidor } from '../_compartilhado/composicao.ts';
 import { servirFuncaoSemUsuario } from '../_compartilhado/servirSemUsuario.ts';
 import { definirDistribuirAvisos } from './distribuirAvisos.ts';
 

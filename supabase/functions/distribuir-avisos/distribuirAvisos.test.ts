@@ -20,7 +20,7 @@ function repositorio(estado: Estado): RepositorioDosAvisos {
     lerParaResumo: () => Promise.resolve(sucesso([])),
     emailLigado: () => Promise.resolve(sucesso(estado.emailLigado)),
     marcarEntrega: (avisoId, canal, situacao) => {
-      if (estado.falharCentral && canal === 'central') return Promise.resolve(falha({ codigo: 'falha_de_rede' }));
+      if (estado.falharCentral && canal === 'central') return Promise.resolve(falha({ codigo: 'sem_conexao' }));
       estado.entregas.set(`${avisoId}|${canal}`, situacao);
       return Promise.resolve(sucesso(null));
     },
