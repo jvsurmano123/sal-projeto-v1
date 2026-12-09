@@ -30,7 +30,7 @@
 
 **Revisor** (ENG-234)
 - [ ] O parecer traz a tabela comportamento esperado × teste × veredito, montada a partir das decisões D-xxx e dos critérios de aceite antes de olhar os testes
-- [ ] APPROVE só com todo critério coberto e cada divergência entre decisão e código corrigida ou virada ticket filho
+- [ ] APPROVE quando cada critério de aceite está coberto ou virou ticket filho registrado, e cada divergência entre decisão e código foi corrigida ou virou ticket filho. REQUEST_CHANGES fica para segurança, perda de dado ou quebra.
 
 **Arquitetura (ADR 0010)**
 - [ ] O PR diz o caminho: `camadas completas (a/b/c)` ou `direto`, e o critério confere (ENG-217)
@@ -38,7 +38,7 @@
 - [ ] O caso de uso depende só de portas e do domínio, nunca de `apps/`, `supabase/`, Supabase, Dexie, Zod ou React (ENG-210, ENG-225)
 - [ ] A tela, o componente ou o formulário chama o banco, o Supabase ou `plataforma/` direto? (tem de ser não; leitura só por `dados/` → `plataforma/leitura/`) (ENG-214, ENG-015)
 - [ ] Portas pequenas (até 5 operações), com tipos do domínio, nome do glossário e versão em memória em `testes/` (ENG-212, ENG-224)
-- [ ] Adaptador novo ou alterado passa na suíte de contrato da porta, contra o dublê e contra o adaptador real; o dublê não aceita nem devolve o que o banco não aceita ou não devolve; o adaptador não tem regra (ENG-213, ENG-223)
+- [ ] Adaptador novo do app passa na suíte de contrato da porta, contra o dublê e contra o adaptador real; adaptador alterado ou das Edge Functions sem suíte vira nota com ticket filho (alvo); o dublê não aceita nem devolve o que o banco não aceita ou não devolve; o adaptador não tem regra (ENG-213, ENG-223)
 - [ ] Adaptadores ligados só em `app/composicao.ts`, `app/composicaoDeExemplo.ts` (testes e Storybook) ou `_compartilhado/composicao.ts`; a composição de produção não importa exemplo; sem framework de DI (ENG-214, ENG-215)
 - [ ] Hora e id só pelas portas `Relogio` e `GeradorDeId` (ENG-216)
 - [ ] Alguma interface, classe abstrata ou porta tem uma implementação só, sem motivo de ENG-217? (tem de ser não) (ENG-218)
