@@ -1,4 +1,5 @@
 import { criarDiaDaFazenda } from '../compartilhado/datas.ts';
+import { agregadosDoLancamento } from './agregadosDoLancamento.ts';
 import { sucesso } from '../compartilhado/resultado.ts';
 import { aplicarDistribuicao } from './aplicarDistribuicao.ts';
 import { aplicarAjuste, aplicarBaixa, aplicarBatida, aplicarEntrada } from './aplicarEstoque.ts';
@@ -21,6 +22,7 @@ import {
   aplicarVedacao,
 } from './aplicarRotina.ts';
 import { aplicarTransferencia } from './aplicarTransferencia.ts';
+import { transferenciasPendentes } from './transferenciaPendente.ts';
 import { recusar, type AplicacaoNoPacote, type ContextoDoFato } from './apoio.ts';
 import type { FatoDoTipo, LancamentoDoCampo, PayloadsDoCampo, TipoDeLancamento } from './lancamento.ts';
 import type { PacoteDoCampo, SituacaoDoEvento } from './pacoteDoCampo.ts';
@@ -58,6 +60,24 @@ const REGRAS: Regras = {
   acao_comentada: aplicarComentario,
 };
 
+const PREFIXO_DO_AGREGADO_DO_LOTE = 'lote:';
+
+function loteACaminho(
+  pacote: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+  eventoEmDecisaoId: string | undefined,
+): string | undefined {
+  const aCaminho = new Set(
+    transferenciasPendentes(pacote)
+      .filter(({ eventoId }) => eventoId !== lancamento.id && eventoId !== eventoEmDecisaoId)
+      .map(({ loteId }) => loteId),
+  );
+  return agregadosDoLancamento(pacote, lancamento)
+    .filter((agregado) => agregado.startsWith(PREFIXO_DO_AGREGADO_DO_LOTE))
+    .map((agregado) => agregado.slice(PREFIXO_DO_AGREGADO_DO_LOTE.length))
+    .find((loteId) => aCaminho.has(loteId));
+}
+
 function aplicarFato<T extends TipoDeLancamento>(
   pacote: PacoteDoCampo,
   fato: FatoDoTipo<T>,
@@ -66,14 +86,35 @@ function aplicarFato<T extends TipoDeLancamento>(
   return REGRAS[fato.tipo](pacote, fato.payload, contexto);
 }
 
+type ContextoDaAplicacao = { readonly hoje: string; readonly eventoEmDecisaoId?: string };
+
+function aplicarComContexto(
+  pacote: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+  contexto: ContextoDaAplicacao,
+): AplicacaoNoPacote {
+  const { hoje, eventoEmDecisaoId } = contexto;
+  if (!criarDiaDaFazenda(lancamento.diaFato).ok) return recusar('dia_invalido', 'diaFato');
+  if (lancamento.tipo !== 'vedacao' && lancamento.diaFato > hoje) return recusar('dia_no_futuro', 'diaFato');
+  const bloqueado = loteACaminho(pacote, lancamento, eventoEmDecisaoId);
+  if (bloqueado !== undefined) return recusar('lote_a_caminho', 'loteId');
+  return aplicarFato(pacote, lancamento, { id: lancamento.id, dia: lancamento.diaFato, hoje });
+}
+
 export function aplicarLancamento(
   pacote: PacoteDoCampo,
   lancamento: LancamentoDoCampo,
   hoje: string,
 ): AplicacaoNoPacote {
-  if (!criarDiaDaFazenda(lancamento.diaFato).ok) return recusar('dia_invalido', 'diaFato');
-  if (lancamento.tipo !== 'vedacao' && lancamento.diaFato > hoje) return recusar('dia_no_futuro', 'diaFato');
-  return aplicarFato(pacote, lancamento, { id: lancamento.id, dia: lancamento.diaFato, hoje });
+  return aplicarComContexto(pacote, lancamento, { hoje });
+}
+
+export function aplicarLancamentoEmDecisao(
+  pacote: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+  contexto: { readonly hoje: string; readonly eventoEmDecisaoId: string },
+): AplicacaoNoPacote {
+  return aplicarComContexto(pacote, lancamento, contexto);
 }
 
 export function anotarNoHistorico(

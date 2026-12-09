@@ -4,7 +4,14 @@ import type { LancamentoDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo, SituacaoDoEvento } from './pacoteDoCampo.ts';
 
 export type SituacaoNaFila =
-  'aguardando_envio' | 'aceito' | 'em_revisao' | 'aguardando_aprovacao' | 'rejeitado' | 'anulado' | 'recusado';
+  | 'aguardando_envio'
+  | 'aceito'
+  | 'em_revisao'
+  | 'aguardando_aprovacao'
+  | 'rejeitado'
+  | 'anulado'
+  | 'recusado'
+  | 'aguardando_revisao';
 
 export type LancamentoNaFila = {
   readonly lancamento: LancamentoDoCampo;
@@ -14,7 +21,7 @@ export type LancamentoNaFila = {
   readonly situacao: SituacaoNaFila;
 };
 
-const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado'];
+const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado', 'aguardando_revisao'];
 
 function situacaoSoNoHistorico({ situacao, decisao }: LancamentoNaFila): SituacaoDoEvento | undefined {
   if (situacao === 'em_revisao' || situacao === 'aguardando_aprovacao') return situacao;
