@@ -87,7 +87,6 @@ export type PoligonoDaTelaDeCadastro = {
   readonly nome: string;
   readonly retiroId: string | null;
   readonly areaHa: number;
-  readonly capacidadeUa: number | null;
   readonly pontos: string;
 };
 

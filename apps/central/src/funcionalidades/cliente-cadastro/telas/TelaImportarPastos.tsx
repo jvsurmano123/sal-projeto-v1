@@ -38,7 +38,6 @@ function montarImportacao(
     nome: importado.nome,
     retiroId: estrutura.retiros[0]?.id ?? '',
     areaHa: importado.areaHa,
-    capacidadeUa: null,
     pontos: pontos.get(importado.id) ?? '',
   }));
   return {

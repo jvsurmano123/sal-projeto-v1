@@ -63,10 +63,16 @@ describe('T-283 · importação de pastos', () => {
     expect(lido.valor[0]?.areaHa).toBeGreaterThan(100);
   });
 
+  it('recusa arquivo acima de 10 MB antes de ler', async () => {
+    const grande = new ArrayBuffer(10 * 1024 * 1024 + 1);
+    const lido = await lerImportacao('grande.kmz', grande);
+    expect(lido.ok ? '' : lido.erro).toContain('10 MB');
+  });
+
   it('recusa KMZ sem KML dentro', async () => {
     const kmz = zipSync({ 'leia-me.txt': strToU8('sem kml') });
     const lido = await lerImportacao('pastos.kmz', kmz.buffer);
-    expect(lido.ok ? '' : lido.erro).toContain('nenhum arquivo KML');
+    expect(lido.ok ? '' : lido.erro).toContain('não tem um KML dentro');
   });
 
   it('separa por retiro quando o nome do polígono começa com o nome do retiro', () => {

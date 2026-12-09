@@ -105,6 +105,7 @@ describe('T-283 · importar pastos', () => {
     expect(await screen.findByText('1 polígonos detectados')).toBeTruthy();
     expect(screen.getByLabelText('Nome do pasto Pasto Sem Cadastro')).toBeTruthy();
     expect(screen.getByText(/≈ .* ha/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Capacidade \(UA\)/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Salvar tudo (1)' })).toBeTruthy();
   });
 });

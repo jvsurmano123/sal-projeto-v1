@@ -22,18 +22,22 @@ const linha = z.object({
 const cadastro = {
   retiros: z.array(z.object({ id: z.string(), nome: z.string() })),
   pastos: z.array(z.object({ id: z.string(), nome: z.string(), retiroId: z.string(), areaHa: numeroOuNulo })),
-  currais: z.array(
-    z.object({
-      id: z.string(),
-      nome: z.string(),
-      retiroId: z.string(),
-      sistemaDeTerminacaoId: textoOuNulo,
-    }),
-  ),
-  sistemasDeTerminacao: z.array(z.object({ id: z.string(), nome: z.string() })),
-  capatazes: z.array(z.object({ usuarioId: z.string(), retiros: z.array(z.string()) })),
+  currais: z
+    .array(
+      z.object({
+        id: z.string(),
+        nome: z.string(),
+        retiroId: z.string(),
+        sistemaDeTerminacaoId: textoOuNulo,
+      }),
+    )
+    .default([]),
+  sistemasDeTerminacao: z.array(z.object({ id: z.string(), nome: z.string() })).default([]),
+  capatazes: z.array(z.object({ usuarioId: z.string(), retiros: z.array(z.string()) })).default([]),
   vedacoes: z.array(z.object({ pastoId: z.string(), inicio: z.string(), fim: z.string(), motivo: z.string() })),
-  cochos: z.array(z.object({ id: z.string(), nome: z.string(), pastoId: z.string(), principal: z.boolean() })),
+  cochos: z.array(
+    z.object({ id: z.string(), nome: z.string(), pastoId: z.string(), principal: z.boolean().default(false) }),
+  ),
   cochosDosLotes: z.array(
     z.object({ loteId: z.string(), cochoId: z.string(), suplementoId: z.string(), categorias: z.array(z.string()) }),
   ),
@@ -108,7 +112,7 @@ const estoque = {
   ),
 };
 
-export const esquemaDoPacoteDoCampo: z.ZodType<PacoteDoCampo> = z.object({
+const esquemaBase = z.object({
   fazendaId: z.string(),
   nome: z.string(),
   fuso: z.string(),
@@ -119,3 +123,5 @@ export const esquemaDoPacoteDoCampo: z.ZodType<PacoteDoCampo> = z.object({
   ...estoque,
   ...esquemasDaRotinaNoPacote,
 });
+
+export const esquemaDoPacoteDoCampo: z.ZodType<PacoteDoCampo, z.input<typeof esquemaBase>> = esquemaBase;

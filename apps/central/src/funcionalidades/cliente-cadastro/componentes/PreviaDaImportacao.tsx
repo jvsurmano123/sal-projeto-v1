@@ -121,13 +121,7 @@ function PoligonosEscolhidos(props: { readonly rascunho: Rascunho }): ReadonlyAr
   return props.rascunho.incluidos.map((poligono) => {
     const edicao = props.rascunho.itens[poligono.id];
     if (edicao === undefined) return poligono;
-    const capacidade = Number(edicao.capacidade.replace(',', '.'));
-    return {
-      ...poligono,
-      nome: edicao.nome.trim(),
-      retiroId: edicao.retiroId,
-      capacidadeUa: Number.isFinite(capacidade) && capacidade > 0 ? capacidade : null,
-    };
+    return { ...poligono, nome: edicao.nome.trim(), retiroId: edicao.retiroId };
   });
 }
 

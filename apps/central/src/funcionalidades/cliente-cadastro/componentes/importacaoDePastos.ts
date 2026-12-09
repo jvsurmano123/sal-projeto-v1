@@ -95,12 +95,15 @@ async function descompactarKmz(bytes: ArrayBuffer): Promise<Resultado<string, st
   const { unzipSync, strFromU8 } = await import('fflate');
   let arquivos: Record<string, Uint8Array>;
   try {
-    arquivos = unzipSync(new Uint8Array(bytes));
+    arquivos = unzipSync(new Uint8Array(bytes), {
+      filter: (arquivo) =>
+        arquivo.name.toLowerCase().endsWith('.kml') && arquivo.originalSize <= LIMITE_DO_KML_DESCOMPACTADO_EM_BYTES,
+    });
   } catch {
     return falha('O KMZ não pôde ser descompactado. Confira se o arquivo está íntegro.');
   }
   const kml = Object.entries(arquivos).find(([nome]) => nome.toLowerCase().endsWith('.kml'));
-  if (kml === undefined) return falha('O KMZ não tem nenhum arquivo KML dentro.');
+  if (kml === undefined) return falha('O KMZ não tem um KML dentro (ou o KML passa de 20 MB).');
   return sucesso(strFromU8(kml[1]));
 }
 
@@ -108,6 +111,9 @@ export async function lerImportacao(
   nomeDoArquivo: string,
   bytes: ArrayBuffer,
 ): Promise<Resultado<readonly PastoImportado[], string>> {
+  if (bytes.byteLength > LIMITE_DO_ARQUIVO_EM_BYTES) {
+    return falha('O arquivo passa de 10 MB. Envie um KML ou KMZ menor.');
+  }
   const minusculo = nomeDoArquivo.toLowerCase();
   if (minusculo.endsWith('.kmz')) {
     const kml = await descompactarKmz(bytes);
@@ -140,6 +146,9 @@ export function separarPorRetiro(
   const procurado = normalizar(nome);
   return retiros.find((retiro) => procurado.startsWith(normalizar(retiro.nome)))?.id ?? null;
 }
+
+const LIMITE_DO_ARQUIVO_EM_BYTES = 10 * 1024 * 1024;
+const LIMITE_DO_KML_DESCOMPACTADO_EM_BYTES = 20 * 1024 * 1024;
 
 const LARGURA_DO_MAPA = 320;
 const ALTURA_DO_MAPA = 280;
