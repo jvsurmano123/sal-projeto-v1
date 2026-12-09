@@ -5500,6 +5500,7 @@ export type Database = {
         Returns: string;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       gravar_conteudo_da_carga_suporte: {
@@ -5781,6 +5782,10 @@ export type Database = {
         Returns: boolean;
       };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      projetar_visita_do_campo: {
+        Args: { p_autor_id: string; p_dia: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       publicar_documento: {
         Args: {
           p_ano?: number;
