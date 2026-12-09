@@ -70,11 +70,7 @@ AS $$
             ORDER BY fi.inclusao DESC)
           FROM central.formula_ingrediente fi WHERE fi.formula_versao_id = fv.id), '[]'::jsonb)) ORDER BY fo.suplemento_id, fv.numero)
       FROM central.formula_versao fv JOIN central.formula fo ON fo.id = fv.formula_id WHERE fo.fazenda_id = f.id), '[]'::jsonb),
-    'pan', coalesce((SELECT jsonb_agg(jsonb_build_object('categoriaId', i.categoria_id, 'mes', i.mes, 'suplementoId', i.suplemento_id,
-        'semSuplementacao', i.sem_suplementacao, 'gCabDia', i.g_cab_dia))
-      FROM central.documento d JOIN central.pan_item i ON i.documento_versao_id = d.versao_publicada_id
-      WHERE d.fazenda_id = f.id AND d.tipo = 'pan'
-        AND d.ano = extract(year FROM now() AT TIME ZONE f.fuso)::int), '[]'::jsonb),
+    'pan', central.pan_do_pacote(f.id),
     'insumos', coalesce((SELECT jsonb_agg(jsonb_build_object('id', i.id, 'nome', i.nome, 'tipo', i.tipo,
         'quilos', coalesce((SELECT sd.quilos FROM central.estoque_saldo sd WHERE sd.insumo_fazenda_id = i.id), 0)) ORDER BY i.nome)
       FROM central.insumo_fazenda i WHERE i.fazenda_id = f.id AND i.ativo), '[]'::jsonb),

@@ -25,9 +25,10 @@ INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, sincr
   (:'evento', :'fazenda', 'transferencia', current_date, '2026-12-01 10:00:00+00', '2026-12-01 09:00:00+00', :'autor',
    'api', '{}'::jsonb, 1, 'aguardando_aprovacao', '1');
 
-SELECT pg_temp.confere('C4.1 · o pacote do campo leva o sincronizadoEm do evento', 'true|true',
+SELECT pg_temp.confere('C4.1 · o pacote do campo leva o sincronizadoEm do evento e mantém o PAN', 'true|true|true',
   ((central.pacote_do_campo(:'fazenda') -> 'eventos' -> 0 ->> 'sincronizadoEm') IS NOT NULL)::text || '|' ||
   (((central.pacote_do_campo(:'fazenda') -> 'eventos' -> 0 ->> 'sincronizadoEm')::timestamptz =
-    '2026-12-01 09:00:00+00'::timestamptz))::text);
+    '2026-12-01 09:00:00+00'::timestamptz))::text || '|' ||
+  ((central.pacote_do_campo(:'fazenda') ? 'pan'))::text);
 
 \ir replica_local/fim.sql
