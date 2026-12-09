@@ -110,7 +110,9 @@ export type FalhaDasPreferencias =
 export type PreferenciasDaConta = {
   readonly ler: () => Promise<Resultado<PreferenciasDoUsuario, FalhaDasPreferencias>>;
   readonly salvar: (preferencias: PreferenciasDoUsuario) => Promise<Resultado<number, FalhaDasPreferencias>>;
-  readonly lerServicos: () => Promise<Resultado<EstadoDosServicos, FalhaDasPreferencias>>;
+  readonly lerServicos: () => Promise<
+    Resultado<{ readonly servicos: EstadoDosServicos; readonly temEmail: boolean }, FalhaDasPreferencias>
+  >;
 };
 
 export type AdaptadoresDoAcesso = {

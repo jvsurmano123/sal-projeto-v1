@@ -89,9 +89,9 @@ export function useServicosDaConta(origem: OrigemDasPreferencias): ServicosDaCon
         return;
       }
       setServicos({
-        email: lido.valor.email === true,
-        push: lido.valor.push === true,
-        whatsapp: lido.valor.whatsapp === true,
+        email: lido.valor.servicos.email === true && lido.valor.temEmail,
+        push: lido.valor.servicos.push === true,
+        whatsapp: lido.valor.servicos.whatsapp === true,
       });
     });
   }, [acesso, origem]);

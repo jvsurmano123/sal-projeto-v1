@@ -14,6 +14,7 @@ export type ResumoDaDistribuicao = {
   readonly avisos: number;
   readonly emails: number;
   readonly semCota: number;
+  readonly descartados: number;
   readonly falhas: number;
 };
 
@@ -36,9 +37,14 @@ type Marcacao = {
   readonly situacao: SituacaoDaEntrega;
 };
 
-type ResultadoDoEmail = { readonly emails: number; readonly semCota: number; readonly falhas: number };
+type ResultadoDoEmail = {
+  readonly emails: number;
+  readonly semCota: number;
+  readonly descartados: number;
+  readonly falhas: number;
+};
 
-const ZERO: ResultadoDoEmail = { emails: 0, semCota: 0, falhas: 0 };
+const ZERO: ResultadoDoEmail = { emails: 0, semCota: 0, descartados: 0, falhas: 0 };
 const LIMITE_DE_AVISOS = 200;
 const CANAIS_DESTA_CAMADA: ReadonlyArray<CanalDoAviso> = ['central', 'email'];
 
@@ -114,26 +120,40 @@ async function marcarCandidatos(
   }
 }
 
+async function dispensarEmail(repositorio: RepositorioDosAvisos, grupo: Grupo): Promise<ResultadoDoEmail> {
+  const semDecisao = grupo.avisos.filter((aviso) => !aviso.entregues.includes('email'));
+  await marcarCandidatos(repositorio, semDecisao, 'descartado');
+  return { emails: 0, semCota: 0, descartados: semDecisao.length, falhas: 0 };
+}
+
 async function entregarEmail(
   dependencias: DependenciasDoDistribuidor,
   grupo: Grupo,
   email: 'ligado' | 'desligado',
 ): Promise<ResultadoDoEmail> {
   const candidatos = grupo.avisos.filter(podeReceberEmail);
-  if (email === 'desligado' || candidatos.length === 0 || grupo.email === null) return ZERO;
+  if (email === 'desligado' || candidatos.length === 0 || grupo.email === null) {
+    return dispensarEmail(dependencias.avisos, grupo);
+  }
   const envio = await dependencias.enviarEmail({
     para: grupo.email,
     assunto: assuntoDoGrupo(grupo),
     texto: textoDoGrupo(grupo),
     tipo: 'aviso',
   });
-  const situacao: SituacaoDaEntrega = envio.ok ? 'entregue' : envio.erro.codigo === 'sem_cota' ? 'sem_cota' : 'falhou';
-  await marcarCandidatos(dependencias.avisos, candidatos, situacao);
-  return situacao === 'entregue'
-    ? { emails: 1, semCota: 0, falhas: 0 }
-    : situacao === 'sem_cota'
-      ? { emails: 0, semCota: candidatos.length, falhas: 0 }
-      : { emails: 0, semCota: 0, falhas: candidatos.length };
+  if (!envio.ok) {
+    const situacao: SituacaoDaEntrega = envio.erro.codigo === 'sem_cota' ? 'sem_cota' : 'falhou';
+    await marcarCandidatos(dependencias.avisos, candidatos, situacao);
+    return situacao === 'sem_cota'
+      ? { emails: 0, semCota: candidatos.length, descartados: 0, falhas: 0 }
+      : { emails: 0, semCota: 0, descartados: 0, falhas: candidatos.length };
+  }
+  if (envio.valor.situacao === 'descartado') {
+    await marcarCandidatos(dependencias.avisos, candidatos, 'descartado');
+    return { emails: 0, semCota: 0, descartados: candidatos.length, falhas: 0 };
+  }
+  await marcarCandidatos(dependencias.avisos, candidatos, 'entregue');
+  return { emails: 1, semCota: 0, descartados: 0, falhas: 0 };
 }
 
 async function enviarResumo(dependencias: DependenciasDoDistribuidor, grupo: Grupo): Promise<ResultadoDoEmail> {
@@ -145,9 +165,11 @@ async function enviarResumo(dependencias: DependenciasDoDistribuidor, grupo: Gru
     texto: textoDoGrupo(grupo),
     tipo: 'resumo',
   });
-  if (envio.ok && envio.valor.situacao === 'enviado') return { emails: 1, semCota: 0, falhas: 0 };
-  if (envio.ok) return { emails: 0, semCota: grupo.avisos.length, falhas: 0 };
-  return { emails: 0, semCota: 0, falhas: grupo.avisos.length };
+  if (envio.ok && envio.valor.situacao === 'enviado') return { emails: 1, semCota: 0, descartados: 0, falhas: 0 };
+  if (envio.ok) {
+    return { emails: 0, semCota: 0, descartados: grupo.avisos.length, falhas: 0 };
+  }
+  return { emails: 0, semCota: 0, descartados: 0, falhas: grupo.avisos.length };
 }
 
 export function criarDistribuirAvisos(dependencias: DependenciasDoDistribuidor) {
@@ -161,6 +183,7 @@ export function criarDistribuirAvisos(dependencias: DependenciasDoDistribuidor) 
     let avisos = 0;
     let emails = 0;
     let semCota = 0;
+    let descartados = 0;
     let falhas = 0;
     for (const grupo of agrupar(pendentes.valor)) {
       avisos += grupo.avisos.length;
@@ -168,9 +191,10 @@ export function criarDistribuirAvisos(dependencias: DependenciasDoDistribuidor) 
       const resultado = await entregarEmail(dependencias, grupo, ligado.valor ? 'ligado' : 'desligado');
       emails += resultado.emails;
       semCota += resultado.semCota;
+      descartados += resultado.descartados;
       falhas += resultado.falhas;
     }
-    return sucesso({ avisos, emails, semCota, falhas });
+    return sucesso({ avisos, emails, semCota, descartados, falhas });
   };
 }
 
@@ -184,15 +208,17 @@ export function criarResumirAvisos(dependencias: DependenciasDoDistribuidor) {
     if (!ligado.ok) return ligado;
     let emails = 0;
     let semCota = 0;
+    let descartados = 0;
     let falhas = 0;
     if (ligado.valor) {
       for (const grupo of agrupar(avisos.valor)) {
         const resultado = await enviarResumo(dependencias, grupo);
         emails += resultado.emails;
         semCota += resultado.semCota;
+        descartados += resultado.descartados;
         falhas += resultado.falhas;
       }
     }
-    return sucesso({ avisos: avisos.valor.length, emails, semCota, falhas });
+    return sucesso({ avisos: avisos.valor.length, emails, semCota, descartados, falhas });
   };
 }

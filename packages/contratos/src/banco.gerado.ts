@@ -5531,6 +5531,7 @@ export type Database = {
       };
       avisar_fato_de_aviso: { Args: Record<PropertyKey, never>; Returns: unknown };
       avisar_padrao_publicado: { Args: Record<PropertyKey, never>; Returns: unknown };
+      avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_revisao_da_importacao: {
@@ -5619,6 +5620,7 @@ export type Database = {
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
+      enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -5871,6 +5873,10 @@ export type Database = {
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       marcar_avisos_como_lidos: { Args: { p_ids: string[] }; Returns: number };
+      marcar_entrega_do_aviso: {
+        Args: { p_aviso_id: string; p_canal: string; p_situacao: string };
+        Returns: undefined;
+      };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };

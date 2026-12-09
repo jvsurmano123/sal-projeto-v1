@@ -3,6 +3,7 @@ BEGIN;
 \set u1    'f9000000-0000-0000-0000-0000000000a1'
 \set u2    'f9000000-0000-0000-0000-0000000000a2'
 \set cons  'f9000000-0000-0000-0000-0000000000c1'
+\set u3    'f9000000-0000-0000-0000-0000000000a3'
 \set cli   'f9100000-0000-0000-0000-0000000000a1'
 \set faz   'f9200000-0000-0000-0000-0000000000a1'
 \set acao  'f9300000-0000-0000-0000-0000000000a1'
@@ -26,11 +27,13 @@ GRANT EXECUTE ON FUNCTION pg_temp.confere(text, text, text), pg_temp.como(uuid) 
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'u1', 'u1@avisos.teste', now()),
   (:'u2', 'u2@avisos.teste', now()),
-  (:'cons', 'cons@avisos.teste', now());
+  (:'cons', 'cons@avisos.teste', now()),
+  (:'u3', 'u3@avisos.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'u1', 'Pessoa da fazenda', 'fazenda', false),
   (:'u2', 'Outra pessoa da fazenda', 'fazenda', false),
-  (:'cons', 'Consultora', 'maxima', false);
+  (:'cons', 'Consultora', 'maxima', false),
+  (:'u3', 'Pessoa da carga', 'fazenda', false);
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli', 'Cliente dos avisos', '11222333000181', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
@@ -94,6 +97,22 @@ SELECT pg_temp.confere('D-047 · publicar um padrão cria o aviso para os consul
 INSERT INTO central.entrega_do_aviso (id, aviso_id, canal, situacao, enviado_em)
 SELECT gen_random_uuid(), a.id, 'email', 'entregue', now() FROM central.aviso_do_usuario a
 WHERE a.usuario_id = :'u1' AND a.origem = 'alerta' LIMIT 1;
+
+INSERT INTO central.aviso_do_usuario (usuario_id, origem, origem_id, ocorrencia, gravidade, titulo, texto, assunto)
+SELECT :'u3', 'nps', gen_random_uuid(), 'carga:' || g, 'info', 'Carga ' || g, 'texto', 'nps'
+FROM generate_series(1, 200) g;
+INSERT INTO central.entrega_do_aviso (aviso_id, canal, situacao, tentativas, enviado_em)
+SELECT a.id, c.canal, 'entregue', 1, now()
+FROM central.aviso_do_usuario a CROSS JOIN (VALUES ('central'), ('email')) c(canal)
+WHERE a.usuario_id = :'u3';
+INSERT INTO central.aviso_do_usuario (usuario_id, origem, origem_id, ocorrencia, gravidade, titulo, texto, assunto)
+VALUES (:'u3', 'nps', gen_random_uuid(), 'novo', 'info', 'Aviso novo', 'texto', 'nps');
+SELECT pg_temp.confere(
+  'D-194 · mais de 200 avisos entregues não escondem o aviso novo',
+  'true|false|1',
+  (EXISTS (SELECT 1 FROM central.avisos_pendentes(1000) j WHERE j ->> 'titulo' = 'Aviso novo'))::text
+  || '|' || (EXISTS (SELECT 1 FROM central.avisos_pendentes(1000) j WHERE j ->> 'titulo' LIKE 'Carga %'))::text
+  || '|' || (SELECT count(*)::text FROM central.avisos_pendentes(1000) j WHERE j ->> 'usuario_id' = :'u3'));
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;

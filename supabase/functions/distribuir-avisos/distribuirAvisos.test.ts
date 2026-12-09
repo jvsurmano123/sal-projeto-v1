@@ -45,7 +45,7 @@ function aviso(mudancas: Partial<AvisoPendente> = {}): AvisoPendente {
 
 type Chamada = { para: string; assunto: string; texto: string; tipo: string };
 
-function enviador(resultado: 'enviado' | 'sem_cota', chamadas: Chamada[]) {
+function enviador(resultado: 'enviado' | 'sem_cota' | 'descartado', chamadas: Chamada[]) {
   return (pedido: { para: string; assunto: string; texto: string; tipo: string }) => {
     chamadas.push(pedido);
     return Promise.resolve(
@@ -85,7 +85,7 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 0);
     assert.equal(e.entregas.get('a1|central'), 'entregue');
-    assert.equal(e.entregas.get('a1|email'), undefined);
+    assert.equal(e.entregas.get('a1|email'), 'descartado');
   });
 
   await t.step('a falha de um canal não segura o outro', async () => {
@@ -126,5 +126,19 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 0);
     assert.equal(e.entregas.get('a1|central'), 'entregue');
+    assert.equal(e.entregas.get('a1|email'), 'descartado');
+  });
+
+  await t.step('o resumo descartado fica como descartado, não como entregue', async () => {
+    const chamadas: Chamada[] = [];
+    const e = estado([aviso()]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('descartado', chamadas),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(chamadas.length, 1);
+    assert.equal(resultado.valor.descartados, 1);
+    assert.equal(e.entregas.get('a1|email'), 'descartado');
   });
 });

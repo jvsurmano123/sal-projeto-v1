@@ -10,6 +10,7 @@ export const esquemaDaDistribuicao = z.strictObject({
   avisos: z.number().int().nonnegative(),
   emails: z.number().int().nonnegative(),
   semCota: z.number().int().nonnegative(),
+  descartados: z.number().int().nonnegative(),
   falhas: z.number().int().nonnegative(),
 });
 
