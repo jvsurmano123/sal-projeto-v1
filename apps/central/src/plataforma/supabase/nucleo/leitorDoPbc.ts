@@ -12,9 +12,9 @@ import {
   type LinhaDaAcao,
   type LinhaDaEntrega,
   type LinhaDaFazenda,
+  type LinhaDoDocumento,
 } from './auxiliaresDoPbc.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
-import { lerCategoriasDaVersao } from './categoriasDaVersao.ts';
 import { lerComplementosDoPbc } from './consultasDoPbc.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import { lerPastosDaFazenda } from './lerPastosDaFazenda.ts';
@@ -50,7 +50,7 @@ async function carregarCabecalho(
   const fazendaLida = await lerFazenda(cliente, fazendaId);
   if (!fazendaLida.ok) return fazendaLida;
   const fazenda = fazendaLida.valor;
-  const [atribuicao, documento, aparelhos, reais] = await Promise.all([
+  const [atribuicao, categorias, documento, aparelhos, reais] = await Promise.all([
     cliente
       .from('atribuicao_cliente')
       .select('usuario (nome)')
@@ -59,6 +59,7 @@ async function carregarCabecalho(
       .order('inicio', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    cliente.from('categoria_animal_vigente').select('codigo, nome'),
     cliente
       .from('documento')
       .select('versao_publicada_id')
@@ -71,18 +72,15 @@ async function carregarCabecalho(
     cliente.from('aparelho').select('pendentes').eq('fazenda_id', fazendaId),
     cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
   ]);
-  const falhaDasRespostas = falhaDaPrimeiraResposta([atribuicao, documento, aparelhos, reais]);
+  const falhaDasRespostas = falhaDaPrimeiraResposta([atribuicao, categorias, documento, aparelhos, reais]);
   if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);
-  const versaoDoPan = documento.data?.versao_publicada_id ?? null;
-  const categorias =
-    versaoDoPan === null ? { ok: true as const, valor: [] } : await lerCategoriasDaVersao(cliente, versaoDoPan);
-  if (!categorias.ok) return falha(falhaDaConsulta(categorias.status));
+  const documentos: ReadonlyArray<LinhaDoDocumento> = documento.data === null ? [] : [documento.data];
   return sucesso({
     fazenda,
     consultora:
       nomeDoObjeto(atribuicao.data === null ? null : Reflect.get(atribuicao.data, 'usuario')) ?? 'Equipe Máxima',
-    categorias: categorias.valor,
-    versaoDoPan,
+    categorias: categorias.data ?? [],
+    versaoDoPan: documentos[0]?.versao_publicada_id ?? null,
     aparelhos: aparelhos.data ?? [],
     reais: reais.data === true,
   });
