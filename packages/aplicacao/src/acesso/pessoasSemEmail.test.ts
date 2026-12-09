@@ -79,6 +79,7 @@ function contasFalsas(falha: 'criacao' | 'senha' | 'nenhuma' = 'nenhuma') {
           ? { ok: false as const, erro: { codigo: 'conta_existente' as const } }
           : { ok: true as const, valor: 'usuario-1' },
       ),
+    entrar: () => Promise.resolve({ ok: true as const, valor: 'usuario-1' }),
     desfazerConta: () => Promise.resolve(),
   } satisfies ContasDeAcesso;
   const contasDaPessoa = {
@@ -161,6 +162,7 @@ describe('criar pessoa sem e-mail (B3)', () => {
     };
     const contas = {
       criarConta: () => Promise.resolve({ ok: true as const, valor: 'usuario-1' }),
+      entrar: () => Promise.resolve({ ok: true as const, valor: 'usuario-1' }),
       desfazerConta: () => {
         desfez = true;
         return Promise.resolve();
