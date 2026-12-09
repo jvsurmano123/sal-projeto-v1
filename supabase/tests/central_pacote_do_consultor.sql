@@ -43,10 +43,11 @@ INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, 
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
   VALUES (gen_random_uuid(), :'cap', :'faz', 'usuario_fazenda', 'usuario_fazenda');
 
-INSERT INTO central.padrao_versao (id, tipo, numero, estado, vigente_desde, publicado_em)
-  VALUES (:'ver', 'roteiro_visita', 99, 'publicada', current_date, now());
+INSERT INTO central.padrao_versao (id, tipo, numero) VALUES (:'ver', 'roteiro_visita', 99);
 INSERT INTO central.padrao_documento (id, padrao_versao_id, padrao_tipo, conteudo)
   VALUES (:'doc', :'ver', 'roteiro_visita', '{"tipo":"roteiro_visita","secoes":[]}');
+UPDATE central.padrao_versao SET estado = 'publicada', vigente_desde = current_date, publicado_em = now()
+  WHERE id = :'ver';
 
 INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio)
   VALUES (:'vis', :'faz', 1, :'max', '2026-12-10', '08:00', 'Visita E1', 'agendada', '[]', '');
