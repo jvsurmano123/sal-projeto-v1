@@ -10,6 +10,11 @@ export const esquemaDoPedidoDoRetiro = z.strictObject({
       nome: z.string().trim().min(1).max(160),
     }),
     z.strictObject({ tipo: z.literal('inativar'), fazendaId: z.uuid() }),
+    z.strictObject({
+      tipo: z.literal('editar'),
+      fazendaId: z.uuid(),
+      nome: z.string().trim().min(1).max(160),
+    }),
   ]),
 });
 

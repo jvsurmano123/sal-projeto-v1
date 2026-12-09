@@ -6,30 +6,22 @@ import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 
 function executar(cliente: ClienteDoServidor) {
   return async (pedido: PedidoDoRetiroNoServidor): Promise<Resultado<RetiroGravado, ErroDoRetiro>> => {
-    if (pedido.tipo === 'criar') {
-      const criado = await cliente
-        .from('retiro')
-        .insert({ id: pedido.id, fazenda_id: pedido.fazendaId, nome: pedido.nome, ativo: true })
-        .select('id')
-        .single();
-      if (criado.error !== null) return falha({ codigo: 'falha_no_servidor' });
-      return sucesso({ id: criado.data.id, versao: 1 });
+    if (pedido.tipo === 'inativar') {
+      const inativado = await cliente.rpc('inativar_retiro', {
+        p_retiro_id: pedido.id,
+        p_fazenda_id: pedido.fazendaId,
+        p_autor_id: pedido.autorId,
+      });
+      return inativado.error === null ? sucesso({ id: pedido.id, versao: 1 }) : falha({ codigo: 'falha_no_servidor' });
     }
-    const inativado = await cliente
-      .from('retiro')
-      .update({ ativo: false })
-      .eq('id', pedido.id)
-      .eq('fazenda_id', pedido.fazendaId)
-      .select('id')
-      .single();
-    if (inativado.error !== null) return falha({ codigo: 'falha_no_servidor' });
-    const pastos = await cliente
-      .from('pasto')
-      .update({ ativo: false })
-      .eq('retiro_id', pedido.id)
-      .eq('fazenda_id', pedido.fazendaId);
-    if (pastos.error !== null) return falha({ codigo: 'falha_no_servidor' });
-    return sucesso({ id: inativado.data.id, versao: 1 });
+    const gravado = await cliente.rpc('guardar_retiro', {
+      p_retiro_id: pedido.id,
+      p_fazenda_id: pedido.fazendaId,
+      p_nome: pedido.nome,
+      p_novo: pedido.tipo === 'criar',
+      p_autor_id: pedido.autorId,
+    });
+    return gravado.error === null ? sucesso({ id: pedido.id, versao: 1 }) : falha({ codigo: 'falha_no_servidor' });
   };
 }
 

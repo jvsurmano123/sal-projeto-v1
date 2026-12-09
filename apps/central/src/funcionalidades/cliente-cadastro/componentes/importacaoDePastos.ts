@@ -1,24 +1,22 @@
-import type { PastoDaTelaDeCadastro } from '@central/aplicacao';
-import { falha, sucesso, type Resultado } from '@central/dominio';
-
-export type GeometriaImportada = {
-  readonly type: 'Polygon' | 'MultiPolygon';
-  readonly coordinates: unknown;
-};
+import { esquemaDaGeometriaDoPasto, type GeometriaDoPasto } from '@central/contratos';
+import { calcularAreaDoPoligono, falha, sucesso, type Resultado } from '@central/dominio';
 
 export type PastoImportado = {
   readonly id: string;
   readonly nome: string;
-  readonly geometria: GeometriaImportada;
+  readonly geometria: GeometriaDoPasto;
+  readonly areaHa: number;
 };
 
-export type PastoImportadoCasar = PastoImportado & { readonly pastoId: string | null };
+function geometriaValida(valor: unknown): GeometriaDoPasto | null {
+  const lida = esquemaDaGeometriaDoPasto.safeParse(valor);
+  return lida.success ? lida.data : null;
+}
 
-function ehGeometria(valor: unknown): valor is GeometriaImportada {
-  if (typeof valor !== 'object' || valor === null) return false;
-  const tipo: unknown = Reflect.get(valor, 'type');
-  const coordinates: unknown = Reflect.get(valor, 'coordinates');
-  return (tipo === 'Polygon' || tipo === 'MultiPolygon') && Array.isArray(coordinates);
+function pastoDe(id: string, nome: string, geometria: GeometriaDoPasto | null): readonly PastoImportado[] {
+  if (geometria === null) return [];
+  const area = calcularAreaDoPoligono(geometria);
+  return area.ok ? [{ id, nome, geometria, areaHa: area.valor }] : [];
 }
 
 function nomeDe(propriedades: unknown, padrao: string): string {
@@ -41,23 +39,20 @@ function deGeoJson(texto: string): Resultado<readonly PastoImportado[], string> 
       ? Reflect.get(lido, 'features')
       : tipo === 'Feature'
         ? [lido]
-        : ehGeometria(lido)
-          ? [{ type: 'Feature', geometry: lido, properties: null }]
-          : null;
+        : geometriaValida(lido) === null
+          ? null
+          : [{ type: 'Feature', geometry: lido, properties: null }];
   if (!Array.isArray(feicoes)) return falha('O GeoJSON não tem feições Polygon ou MultiPolygon.');
   const importados = feicoes.flatMap((feicao, indice) => {
     if (typeof feicao !== 'object' || feicao === null) return [];
-    const geometria: unknown = Reflect.get(feicao, 'geometry');
-    if (!ehGeometria(geometria)) return [];
-    return [
-      {
-        id: `geojson-${String(indice)}`,
-        nome: nomeDe(Reflect.get(feicao, 'properties'), `Polígono ${String(indice + 1)}`),
-        geometria,
-      },
-    ];
+    const geometria = geometriaValida(Reflect.get(feicao, 'geometry'));
+    return pastoDe(
+      `geojson-${String(indice)}`,
+      nomeDe(Reflect.get(feicao, 'properties'), `Polígono ${String(indice + 1)}`),
+      geometria,
+    );
   });
-  return importados.length === 0 ? falha('Nenhum polígono encontrado no GeoJSON.') : sucesso(importados);
+  return importados.length === 0 ? falha('Nenhum polígono válido encontrado no GeoJSON.') : sucesso(importados);
 }
 
 function anelDeCoordenadas(texto: string): ReadonlyArray<readonly [number, number]> {
@@ -88,19 +83,44 @@ function deKml(texto: string): Resultado<readonly PastoImportado[], string> {
         ? `Polígono ${String(indice + 1)}`
         : elementoNome.textContent.trim() || `Polígono ${String(indice + 1)}`;
     const elementoCoordenadas = placemark.getElementsByTagName('coordinates').item(0);
-    const coordenadas = elementoCoordenadas === null ? '' : elementoCoordenadas.textContent;
-    const anel = anelDeCoordenadas(coordenadas);
+    const anel = anelDeCoordenadas(elementoCoordenadas === null ? '' : elementoCoordenadas.textContent);
     if (anel.length < 4) return [];
-    return [{ id: `kml-${String(indice)}`, nome, geometria: { type: 'Polygon' as const, coordinates: [anel] } }];
+    const geometria = geometriaValida({ type: 'Polygon', coordinates: [anel] });
+    return pastoDe(`kml-${String(indice)}`, nome, geometria);
   });
-  return importados.length === 0 ? falha('Nenhum polígono encontrado no KML.') : sucesso(importados);
+  return importados.length === 0 ? falha('Nenhum polígono válido encontrado no KML.') : sucesso(importados);
 }
 
-export function lerImportacao(nomeDoArquivo: string, texto: string): Resultado<readonly PastoImportado[], string> {
-  if (nomeDoArquivo.toLowerCase().endsWith('.kmz')) {
-    return falha('Indisponível: KMZ exige descompactação e não há dependência aprovada para isso.');
+async function descompactarKmz(bytes: ArrayBuffer): Promise<Resultado<string, string>> {
+  const { unzipSync, strFromU8 } = await import('fflate');
+  let arquivos: Record<string, Uint8Array>;
+  try {
+    arquivos = unzipSync(new Uint8Array(bytes), {
+      filter: (arquivo) =>
+        arquivo.name.toLowerCase().endsWith('.kml') && arquivo.originalSize <= LIMITE_DO_KML_DESCOMPACTADO_EM_BYTES,
+    });
+  } catch {
+    return falha('O KMZ não pôde ser descompactado. Confira se o arquivo está íntegro.');
   }
-  return nomeDoArquivo.toLowerCase().endsWith('.kml') ? deKml(texto) : deGeoJson(texto);
+  const kml = Object.entries(arquivos).find(([nome]) => nome.toLowerCase().endsWith('.kml'));
+  if (kml === undefined) return falha('O KMZ não tem um KML dentro (ou o KML passa de 20 MB).');
+  return sucesso(strFromU8(kml[1]));
+}
+
+export async function lerImportacao(
+  nomeDoArquivo: string,
+  bytes: ArrayBuffer,
+): Promise<Resultado<readonly PastoImportado[], string>> {
+  if (bytes.byteLength > LIMITE_DO_ARQUIVO_EM_BYTES) {
+    return falha('O arquivo passa de 10 MB. Envie um KML ou KMZ menor.');
+  }
+  const minusculo = nomeDoArquivo.toLowerCase();
+  if (minusculo.endsWith('.kmz')) {
+    const kml = await descompactarKmz(bytes);
+    return kml.ok ? deKml(kml.valor) : kml;
+  }
+  const texto = new TextDecoder().decode(bytes);
+  return minusculo.endsWith('.kml') ? deKml(texto) : deGeoJson(texto);
 }
 
 function normalizar(nome: string): string {
@@ -111,12 +131,49 @@ function normalizar(nome: string): string {
     .toLowerCase();
 }
 
-export function casarComPastos(
-  importados: readonly PastoImportado[],
-  pastos: readonly PastoDaTelaDeCadastro[],
-): readonly PastoImportadoCasar[] {
-  return importados.map((importado) => {
-    const encontrado = pastos.find((pasto) => normalizar(pasto.nome) === normalizar(importado.nome));
-    return { ...importado, pastoId: encontrado?.id ?? null };
-  });
+export function pastoExistente(
+  pastos: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly retiroId: string }>,
+  nome: string,
+  retiroId: string,
+): string | null {
+  return pastos.find((pasto) => pasto.retiroId === retiroId && normalizar(pasto.nome) === normalizar(nome))?.id ?? null;
+}
+
+export function separarPorRetiro(
+  nome: string,
+  retiros: ReadonlyArray<{ readonly id: string; readonly nome: string }>,
+): string | null {
+  const procurado = normalizar(nome);
+  return retiros.find((retiro) => procurado.startsWith(normalizar(retiro.nome)))?.id ?? null;
+}
+
+const LIMITE_DO_ARQUIVO_EM_BYTES = 10 * 1024 * 1024;
+const LIMITE_DO_KML_DESCOMPACTADO_EM_BYTES = 20 * 1024 * 1024;
+
+const LARGURA_DO_MAPA = 320;
+const ALTURA_DO_MAPA = 280;
+const MARGEM_DO_MAPA = 16;
+
+function anelExterno(geometria: GeometriaDoPasto): ReadonlyArray<readonly [number, number]> {
+  return geometria.type === 'Polygon' ? (geometria.coordinates[0] ?? []) : (geometria.coordinates[0]?.[0] ?? []);
+}
+
+export function pontosDoMapa(
+  poligonos: ReadonlyArray<{ readonly id: string; readonly geometria: GeometriaDoPasto }>,
+): ReadonlyMap<string, string> {
+  const aneis = poligonos.map((poligono) => ({ id: poligono.id, anel: anelExterno(poligono.geometria) }));
+  const pontos = aneis.flatMap((item) => item.anel);
+  if (pontos.length === 0) return new Map();
+  const longitudes = pontos.map(([lng]) => lng);
+  const latitudes = pontos.map(([, lat]) => lat);
+  const minimoX = Math.min(...longitudes);
+  const maximoX = Math.max(...longitudes);
+  const minimoY = Math.min(...latitudes);
+  const maximoY = Math.max(...latitudes);
+  const escalaX = (LARGURA_DO_MAPA - 2 * MARGEM_DO_MAPA) / Math.max(maximoX - minimoX, Number.EPSILON);
+  const escalaY = (ALTURA_DO_MAPA - 2 * MARGEM_DO_MAPA) / Math.max(maximoY - minimoY, Number.EPSILON);
+  const escala = Math.min(escalaX, escalaY);
+  const projetar = ([lng, lat]: readonly [number, number]) =>
+    `${(MARGEM_DO_MAPA + (lng - minimoX) * escala).toFixed(1)},${(MARGEM_DO_MAPA + (maximoY - lat) * escala).toFixed(1)}`;
+  return new Map(aneis.map((item) => [item.id, item.anel.map(projetar).join(' ')]));
 }

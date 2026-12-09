@@ -210,6 +210,7 @@ export {
   comporDocumentosDoNucleo,
 } from './adaptadores/composicaoDosDocumentos.ts';
 export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
+export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
 export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
