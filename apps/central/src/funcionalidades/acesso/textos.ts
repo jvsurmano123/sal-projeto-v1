@@ -11,6 +11,9 @@ export const ROTULO_DO_PERFIL_CONVIDAVEL: Readonly<Record<PerfilConvidavel, stri
 const ROTULO_DO_PAPEL_DA_MAXIMA: Readonly<Record<PapelDaMaximaConvidavel, string>> = {
   consultor: 'Consultor da Máxima',
   gestor: 'Gestor de região da Máxima',
+  diretoria: 'Diretoria da Máxima',
+  diretoria_tecnica: 'Diretoria técnica da Máxima',
+  suporte: 'Suporte da Máxima',
 };
 
 export function textoDoPapel(alvo: AlvoDoConvite, nomesDosRetiros: ReadonlyArray<string>): string {

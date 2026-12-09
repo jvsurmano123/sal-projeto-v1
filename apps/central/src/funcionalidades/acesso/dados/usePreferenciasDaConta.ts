@@ -69,3 +69,31 @@ export function usePreferenciasDaConta(origem: OrigemDasPreferencias, textoDoFei
 
   return { estado, mensagem, salvando, salvar };
 }
+
+export type ServicosDaConta = {
+  readonly email: boolean;
+  readonly push: boolean;
+  readonly whatsapp: boolean;
+};
+
+const SERVICOS_DE_EXEMPLO: ServicosDaConta = { email: true, push: false, whatsapp: false };
+
+export function useServicosDaConta(origem: OrigemDasPreferencias): ServicosDaConta | null {
+  const { acesso } = useCasosDeUso();
+  const [servicos, setServicos] = useState<ServicosDaConta | null>(origem === 'banco' ? null : SERVICOS_DE_EXEMPLO);
+  useEffect(() => {
+    if (origem !== 'banco') return;
+    void acesso.preferencias.lerServicos().then((lido) => {
+      if (!lido.ok) {
+        setServicos(SERVICOS_DE_EXEMPLO);
+        return;
+      }
+      setServicos({
+        email: lido.valor.servicos.email === true && lido.valor.temEmail,
+        push: lido.valor.servicos.push === true,
+        whatsapp: lido.valor.servicos.whatsapp === true,
+      });
+    });
+  }, [acesso, origem]);
+  return servicos;
+}

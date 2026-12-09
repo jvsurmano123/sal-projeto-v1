@@ -14,6 +14,7 @@ export const NOME_DO_PAPEL: Record<PapelNaEquipeMaxima, string> = {
   gestor: 'Gestor',
   diretoria: 'Diretoria',
   diretoria_tecnica: 'Diretoria técnica',
+  suporte: 'Suporte',
 };
 
 export function ehDiretoriaTecnica(papeis: ReadonlyArray<PapelNaEquipeMaxima>) {
