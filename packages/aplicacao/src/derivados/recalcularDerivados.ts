@@ -3,6 +3,7 @@ import {
   falha,
   npsSemResposta,
   paraDiaDaFazenda,
+  podeLembrarDoNps,
   reconciliarAlertasDaFazenda,
   sucesso,
   transferenciaSemResposta,
@@ -152,9 +153,10 @@ async function fatoDoNps({
   Resultado<FatoDeAvisoGravado | null, FalhaDeConexao>
 > {
   const { trimestre, inicio } = trimestreDaFazenda(hoje);
-  const elegivel = await dependencias.nps.podeLembrar(fazenda.clienteId, inicio);
-  if (!elegivel.ok) return elegivel;
-  if (elegivel.valor === null) return sucesso(null);
+  const cliente = await dependencias.nps.lerCliente(fazenda.clienteId);
+  if (!cliente.ok) return cliente;
+  const elegivel = podeLembrarDoNps(cliente.valor, inicio);
+  if (elegivel === null) return sucesso(null);
   const resposta = await dependencias.nps.temRespostaDoTrimestre(fazenda.clienteId, trimestre);
   if (!resposta.ok) return resposta;
   const fato = npsSemResposta({
@@ -164,7 +166,7 @@ async function fatoDoNps({
     hoje,
     resposta: resposta.valor ? 'respondida' : 'sem_resposta',
   });
-  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.valor.primeiraFazendaId });
+  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.primeiraFazendaId });
 }
 
 async function registrarFatosDoMotor({
