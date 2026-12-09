@@ -7,10 +7,11 @@ import {
 } from '@central/aplicacao/testes';
 import { abrirComoPapel, AGORA_DE_TESTE, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
 
-const TELAS_DE_EXEMPLO = [
-  ['/padroes/categorias', 'Categorias animais'],
-  ['/padroes/insumos', 'Insumos e embalagens'],
-  ['/padroes/causas-e-racas', 'Causas de morte e raças'],
+const TELAS_DE_EXEMPLO = [['/padroes/insumos', 'Insumos e embalagens']] as const;
+
+const TELAS_DE_TABELA = [
+  ['/padroes/categorias', 'Categorias animais', 'Publicado v8'],
+  ['/padroes/causas-e-racas', 'Causas de morte e raças', 'Publicado v4'],
 ] as const;
 
 const TELAS_REAIS = [
@@ -34,13 +35,34 @@ async function criarRascunho(caminho: string) {
   fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
 }
 
-describe('T-601, T-604 e T-612 · padrões relacionais ainda não têm edição real', () => {
+describe('T-604 · insumos ainda não têm edição real', () => {
   it.each(TELAS_DE_EXEMPLO)('%s abre com o título "%s" e o estado de indisponível', async (caminho, titulo) => {
     abrir(caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
     expect(await screen.findByText('Indisponível')).toBeTruthy();
     expect(screen.getByText(/ainda não está ligada ao banco/)).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
+  });
+});
+
+describe('T-601 e T-612 · categorias, raças e causas lidas e publicadas de verdade (D-929)', () => {
+  it.each(TELAS_DE_TABELA)('%s mostra a versão vigente de "%s"', async (caminho, titulo, versao) => {
+    abrir(caminho);
+    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
+    expect(await screen.findByText(versao)).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
+  });
+
+  it('T-601 · editar a categoria e publicar pede a próxima versão', async () => {
+    abrir('/padroes/categorias');
+    fireEvent.change(await screen.findByLabelText('Categoria · vaca'), { target: { value: 'Vaca de cria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v9' }));
+    expect(await screen.findByText('Publicada a versão 9.')).toBeTruthy();
+  });
+
+  it('T-612 · as raças têm a própria versão vigente', async () => {
+    abrir('/padroes/causas-e-racas');
+    expect(await screen.findByText('Publicado v6')).toBeTruthy();
   });
 });
 
