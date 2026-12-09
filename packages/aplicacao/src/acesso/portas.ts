@@ -8,6 +8,7 @@ import type {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
+import type { EstadoDosServicos } from '../servicos-externos/portas.ts';
 
 export type DetalhesDoConvite = Convite & {
   readonly quemConvidou: string;
@@ -109,6 +110,7 @@ export type FalhaDasPreferencias =
 export type PreferenciasDaConta = {
   readonly ler: () => Promise<Resultado<PreferenciasDoUsuario, FalhaDasPreferencias>>;
   readonly salvar: (preferencias: PreferenciasDoUsuario) => Promise<Resultado<number, FalhaDasPreferencias>>;
+  readonly lerServicos: () => Promise<Resultado<EstadoDosServicos, FalhaDasPreferencias>>;
 };
 
 export type AdaptadoresDoAcesso = {

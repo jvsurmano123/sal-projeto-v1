@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import {
+  criarDistribuirAvisos,
+  type AvisoPendente,
+  type RepositorioDosAvisos,
+  type SituacaoDaEntrega,
+} from '@central/aplicacao';
+import { falha, sucesso } from '@central/dominio';
+
+type Estado = {
+  readonly avisos: ReadonlyArray<AvisoPendente>;
+  emailLigado: boolean;
+  falharCentral: boolean;
+  readonly entregas: Map<string, SituacaoDaEntrega>;
+};
+
+function repositorio(estado: Estado): RepositorioDosAvisos {
+  return {
+    lerPendentes: () => Promise.resolve(sucesso(estado.avisos)),
+    lerParaResumo: () => Promise.resolve(sucesso([])),
+    emailLigado: () => Promise.resolve(sucesso(estado.emailLigado)),
+    marcarEntrega: (avisoId, canal, situacao) => {
+      if (estado.falharCentral && canal === 'central') return Promise.resolve(falha({ codigo: 'falha_de_rede' }));
+      estado.entregas.set(`${avisoId}|${canal}`, situacao);
+      return Promise.resolve(sucesso(null));
+    },
+  };
+}
+
+function aviso(mudancas: Partial<AvisoPendente> = {}): AvisoPendente {
+  return {
+    id: 'a1',
+    usuarioId: 'u1',
+    tipo: 'alerta',
+    assunto: 'alerta',
+    ocorrencia: '1',
+    titulo: 'Mortalidade acima do normal',
+    texto: '6 mortes em 10 dias',
+    canais: { alerta: ['central', 'email'] },
+    email: 'pessoa@fazenda.com.br',
+    entregues: [],
+    ...mudancas,
+  };
+}
+
+type Chamada = { para: string; assunto: string; texto: string; tipo: string };
+
+function enviador(resultado: 'enviado' | 'sem_cota', chamadas: Chamada[]) {
+  return (pedido: { para: string; assunto: string; texto: string; tipo: string }) => {
+    chamadas.push(pedido);
+    return Promise.resolve(
+      resultado === 'enviado' ? sucesso({ situacao: 'enviado' as const }) : falha({ codigo: 'sem_cota' as const }),
+    );
+  };
+}
+
+function estado(avisos: ReadonlyArray<AvisoPendente>, mudancas: Partial<Estado> = {}): Estado {
+  return { avisos, emailLigado: true, falharCentral: false, entregas: new Map(), ...mudancas };
+}
+
+Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
+  await t.step('junta os avisos do mesmo assunto numa mensagem só', async () => {
+    const chamadas: Chamada[] = [];
+    const e = estado([aviso(), aviso({ id: 'a2', titulo: 'Estoque furando' })]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', chamadas),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(chamadas.length, 1);
+    assert.match(chamadas[0]?.texto ?? '', /Mortalidade acima do normal/);
+    assert.match(chamadas[0]?.texto ?? '', /Estoque furando/);
+    assert.equal(e.entregas.get('a1|email'), 'entregue');
+    assert.equal(e.entregas.get('a2|email'), 'entregue');
+    assert.equal(e.entregas.get('a1|central'), 'entregue');
+  });
+
+  await t.step('preferência desligada não manda e-mail', async () => {
+    const chamadas: Chamada[] = [];
+    const e = estado([aviso({ canais: { alerta: ['central'] } })]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', chamadas),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(chamadas.length, 0);
+    assert.equal(e.entregas.get('a1|central'), 'entregue');
+    assert.equal(e.entregas.get('a1|email'), undefined);
+  });
+
+  await t.step('a falha de um canal não segura o outro', async () => {
+    const chamadas: Chamada[] = [];
+    const e = estado([aviso()], { falharCentral: true });
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', chamadas),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(chamadas.length, 1);
+    assert.equal(resultado.valor.falhas, 1);
+    assert.equal(resultado.valor.emails, 1);
+    assert.equal(e.entregas.get('a1|email'), 'entregue');
+  });
+
+  await t.step('o limite diário de e-mail marca sem cota e não derruba os outros canais', async () => {
+    const chamadas: Chamada[] = [];
+    const e = estado([aviso()]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('sem_cota', chamadas),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(chamadas.length, 1);
+    assert.equal(resultado.valor.semCota, 1);
+    assert.equal(e.entregas.get('a1|email'), 'sem_cota');
+    assert.equal(e.entregas.get('a1|central'), 'entregue');
+  });
+
+  await t.step('quem não tem e-mail fica só no sino', async () => {
+    const chamadas: Chamada[] = [];
+    const e = estado([aviso({ email: null })]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', chamadas),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(chamadas.length, 0);
+    assert.equal(e.entregas.get('a1|central'), 'entregue');
+  });
+});

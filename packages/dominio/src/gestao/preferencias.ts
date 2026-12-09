@@ -1,4 +1,16 @@
-export const TIPOS_DE_AVISO = ['alerta', 'pedido_de_aprovacao', 'decisao_do_pedido', 'entrega'] as const;
+export const TIPOS_DE_AVISO = [
+  'alerta',
+  'pedido_de_aprovacao',
+  'decisao_do_pedido',
+  'entrega',
+  'lembrete_do_dia',
+  'nps',
+  'transferencia_a_receber',
+  'extrato_de_despesas',
+  'resposta_do_suporte',
+  'acao_atribuida_ou_vencendo',
+  'padrao_publicado',
+] as const;
 export const CANAIS_DO_AVISO = ['central', 'push', 'whatsapp', 'email'] as const;
 export const TEMAS_DA_PESSOA = ['aparelho', 'claro', 'escuro'] as const;
 
@@ -43,4 +55,117 @@ export function comCanalEmTodos(
       return [tipo, ligado === 'liga' ? [...sem, canal] : sem];
     }),
   );
+}
+
+export type DestinatariosDoAviso = {
+  readonly papeis: ReadonlyArray<string>;
+  readonly perfis: ReadonlyArray<string>;
+};
+
+export type LinhaDaJornadaDeAvisos = {
+  readonly tipo: TipoDeAviso;
+  readonly destinatarios: DestinatariosDoAviso;
+  readonly push: boolean;
+  readonly email: boolean;
+  readonly whatsapp: boolean;
+};
+
+export const JORNADA_DOS_AVISOS: ReadonlyArray<LinhaDaJornadaDeAvisos> = [
+  {
+    tipo: 'pedido_de_aprovacao',
+    destinatarios: { papeis: ['dono_cliente'], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: true,
+  },
+  {
+    tipo: 'alerta',
+    destinatarios: { papeis: ['consultor_responsavel', 'consultor_secundario'], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: true,
+  },
+  {
+    tipo: 'entrega',
+    destinatarios: { papeis: ['dono_cliente'], perfis: ['admin', 'gerente'] },
+    push: true,
+    email: true,
+    whatsapp: true,
+  },
+  {
+    tipo: 'lembrete_do_dia',
+    destinatarios: { papeis: [], perfis: ['capataz', 'vaqueiro', 'suplementador'] },
+    push: true,
+    email: true,
+    whatsapp: true,
+  },
+  {
+    tipo: 'nps',
+    destinatarios: { papeis: ['dono_cliente'], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: true,
+  },
+  {
+    tipo: 'decisao_do_pedido',
+    destinatarios: { papeis: [], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: false,
+  },
+  {
+    tipo: 'transferencia_a_receber',
+    destinatarios: { papeis: ['consultor_responsavel', 'consultor_secundario'], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: false,
+  },
+  {
+    tipo: 'extrato_de_despesas',
+    destinatarios: { papeis: ['dono_cliente'], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: false,
+  },
+  {
+    tipo: 'resposta_do_suporte',
+    destinatarios: { papeis: [], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: false,
+  },
+  {
+    tipo: 'acao_atribuida_ou_vencendo',
+    destinatarios: { papeis: [], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: false,
+  },
+  {
+    tipo: 'padrao_publicado',
+    destinatarios: { papeis: ['consultor_responsavel', 'consultor_secundario'], perfis: [] },
+    push: true,
+    email: true,
+    whatsapp: false,
+  },
+];
+
+export function canaisDaJornada(tipo: TipoDeAviso): ReadonlyArray<CanalDoAviso> {
+  const linha = JORNADA_DOS_AVISOS.find((item) => item.tipo === tipo);
+  if (linha === undefined) return ['central'];
+  return [
+    'central',
+    ...(linha.push ? (['push'] as const) : []),
+    ...(linha.email ? (['email'] as const) : []),
+    ...(linha.whatsapp ? (['whatsapp'] as const) : []),
+  ];
+}
+
+export function canaisDoAviso(
+  canais: CanaisPorTipoDeAviso,
+  tipo: TipoDeAviso,
+  disponiveis: ReadonlyArray<CanalDoAviso>,
+): ReadonlyArray<CanalDoAviso> {
+  const ligados = canaisDoTipo(canais, tipo);
+  return canaisDaJornada(tipo).filter((canal) => ligados.includes(canal) && disponiveis.includes(canal));
 }

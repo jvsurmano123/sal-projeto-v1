@@ -189,6 +189,7 @@ function criarPreferenciasEmMemoria(): PreferenciasDaConta {
       guardadas = { ...novas, versao: novas.versao + 1 };
       return Promise.resolve(sucesso(guardadas.versao));
     },
+    lerServicos: () => Promise.resolve(sucesso({ email: true, push: false, whatsapp: false })),
   };
 }
 

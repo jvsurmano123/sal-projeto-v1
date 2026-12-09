@@ -509,11 +509,13 @@ export type Database = {
       };
       aviso_do_usuario: {
         Row: {
+          assunto: string | null;
           criado_em: string;
           fazenda_id: string | null;
           gravidade: string;
           id: string;
           lida_em: string | null;
+          ocorrencia: string;
           origem: string;
           origem_id: string;
           texto: string;
@@ -522,11 +524,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assunto?: string | null;
           criado_em?: string;
           fazenda_id?: string | null;
           gravidade: string;
           id?: string;
           lida_em?: string | null;
+          ocorrencia?: string;
           origem: string;
           origem_id: string;
           texto: string;
@@ -534,11 +538,13 @@ export type Database = {
           usuario_id: string;
         };
         Update: {
+          assunto?: string | null;
           criado_em?: string;
           fazenda_id?: string | null;
           gravidade?: string;
           id?: string;
           lida_em?: string | null;
+          ocorrencia?: string;
           origem?: string;
           origem_id?: string;
           texto?: string;
@@ -1870,6 +1876,48 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'entrega';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      entrega_do_aviso: {
+        Row: {
+          aviso_id: string;
+          canal: string;
+          criado_em: string;
+          enviado_em: string | null;
+          erro: string | null;
+          id: string;
+          situacao: string;
+          tentativas: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aviso_id: string;
+          canal: string;
+          criado_em?: string;
+          enviado_em?: string | null;
+          erro?: string | null;
+          id?: string;
+          situacao?: string;
+          tentativas?: number;
+        };
+        Update: {
+          aviso_id?: string;
+          canal?: string;
+          criado_em?: string;
+          enviado_em?: string | null;
+          erro?: string | null;
+          id?: string;
+          situacao?: string;
+          tentativas?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'entrega_do_aviso_aviso_id_fk';
+            columns: ['aviso_id'];
+            isOneToOne: false;
+            referencedRelation: 'aviso_do_usuario';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -5466,6 +5514,23 @@ export type Database = {
         };
         Returns: undefined;
       };
+      avisar_acao_atribuida: { Args: Record<PropertyKey, never>; Returns: unknown };
+      avisar_com_ocorrencia: {
+        Args: {
+          p_assunto?: string;
+          p_fazenda_id: string;
+          p_gravidade: string;
+          p_ocorrencia: string;
+          p_origem: string;
+          p_origem_id: string;
+          p_texto: string;
+          p_titulo: string;
+          p_usuarios: string[];
+        };
+        Returns: undefined;
+      };
+      avisar_fato_de_aviso: { Args: Record<PropertyKey, never>; Returns: unknown };
+      avisar_padrao_publicado: { Args: Record<PropertyKey, never>; Returns: unknown };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_revisao_da_importacao: {
@@ -5552,6 +5617,7 @@ export type Database = {
         Returns: string;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };

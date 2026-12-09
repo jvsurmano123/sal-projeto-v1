@@ -1,13 +1,17 @@
 import type { FalhaDasPreferencias, PreferenciasDaConta } from '@central/aplicacao';
 import { esquemaDaLinhaDaPreferencia, type Json } from '@central/contratos';
 import {
+  ehServicoExterno,
   falha,
   PREFERENCIAS_SEM_ESCOLHA,
   sucesso,
   type CanaisPorTipoDeAviso,
   type PreferenciasDoUsuario,
   type Resultado,
+  type ServicoExterno,
 } from '@central/dominio';
+import type { EstadoDosServicos } from '@central/aplicacao';
+import { z } from 'zod';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
@@ -48,9 +52,23 @@ async function salvarPreferencias(
   return error.code === VERSAO_MUDOU ? falha({ codigo: 'registro_desatualizado' }) : falha(falhaDaConsulta(status));
 }
 
+const linhaDoServico = z.object({ servico: z.string(), ligado: z.boolean() });
+
+async function lerServicos(cliente: ClienteSupabase): Promise<Resultado<EstadoDosServicos, FalhaDasPreferencias>> {
+  const resposta = await cliente.from('estado_dos_servicos').select('servico, ligado');
+  if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+  const estado: Partial<Record<ServicoExterno, boolean>> = {};
+  for (const linha of resposta.data) {
+    const lida = linhaDoServico.safeParse(linha);
+    if (lida.success && ehServicoExterno(lida.data.servico)) estado[lida.data.servico] = lida.data.ligado;
+  }
+  return sucesso(estado);
+}
+
 export function criarPreferenciasDaContaSupabase(cliente: ClienteSupabase): PreferenciasDaConta {
   return {
     ler: () => lerPreferencias(cliente),
     salvar: (preferencias) => salvarPreferencias(cliente, preferencias),
+    lerServicos: () => lerServicos(cliente),
   };
 }
