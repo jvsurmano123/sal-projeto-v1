@@ -70,7 +70,7 @@ function comandosDaPastagem({ cliente }: DependenciasDosComandos) {
 function comandosDosPastos({ cliente, ids }: DependenciasDosComandos) {
   const cadastrarPasto = async ({ fazendaId, retiroId, nome, areaFormada }: ComandoDeCadastrarPasto) => {
     const pastoId = ids.gerar();
-    const corpo = {
+    const guardado = await chamarFuncao(cliente, 'guardar-pasto', {
       modo: 'cadastrar',
       pastoId,
       fazendaId,
@@ -79,8 +79,7 @@ function comandosDosPastos({ cliente, ids }: DependenciasDosComandos) {
       areaFormada,
       areaCalculadaHa: null,
       valeACalculada: false,
-    };
-    const guardado = await chamarFuncao(cliente, 'guardar-pasto', corpo);
+    });
     return guardado.ok ? sucesso({ pastoId }) : guardado;
   };
   const alterarCadastroDoPasto: Comando<ComandoDeAlterarCadastroDoPasto> = (pedido) => {
