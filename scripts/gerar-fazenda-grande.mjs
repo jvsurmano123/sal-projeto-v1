@@ -628,9 +628,10 @@ if (invocadoDiretamente) {
   }
   const medicoes = medir(validacao.conexao);
   mkdirSync(dirname(ARQUIVO_DA_MEDICAO), { recursive: true });
+  const { sql, ...resumo } = gerado;
   writeFileSync(
     ARQUIVO_DA_MEDICAO,
-    `${JSON.stringify({ ...gerado, ...medicoes, fazendaId: IDS.fazenda }, null, 2)}\n`,
+    `${JSON.stringify({ ...resumo, ...medicoes, fazendaId: IDS.fazenda }, null, 2)}\n`,
   );
   console.log(
     `ok: fazenda grande em ${validacao.destino} · ${String(medicoes.eventosNoPacote)} eventos no pacote · ` +

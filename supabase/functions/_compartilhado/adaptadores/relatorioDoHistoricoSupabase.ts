@@ -50,6 +50,18 @@ export function consultaDeAutores(autores: ReadonlyArray<string>): ReadonlyArray
   return autores.length === 0 ? null : autores;
 }
 
+export function nomesDaConsulta(
+  consulta: ReadonlyArray<string> | null,
+  resposta: {
+    readonly data: ReadonlyArray<{ readonly id: string; readonly nome: string }> | null;
+    readonly error: unknown;
+  },
+): ReadonlyMap<string, string> | null {
+  if (consulta === null) return new Map();
+  if (resposta.error !== null) return null;
+  return new Map((resposta.data ?? []).map((linha) => [linha.id, linha.nome]));
+}
+
 async function lerCadastro(cliente: ClienteDoServidor, fazendaId: string, autores: ReadonlyArray<string>) {
   const consulta = consultaDeAutores(autores);
   const [cochos, pastos, retiros, fazenda] = await Promise.all([
@@ -60,11 +72,13 @@ async function lerCadastro(cliente: ClienteDoServidor, fazendaId: string, autore
   ]);
   if (cochos.error !== null || pastos.error !== null || retiros.error !== null) return null;
   if (fazenda.error !== null || fazenda.data === null) return null;
-  const nomes =
-    consulta === null ? [] : ((await cliente.from('usuario').select('id, nome').in('id', consulta)).data ?? []);
+  const resposta =
+    consulta === null ? { data: [], error: null } : await cliente.from('usuario').select('id, nome').in('id', consulta);
+  const nomes = nomesDaConsulta(consulta, resposta);
+  if (nomes === null) return null;
   return {
     fazenda: fazenda.data.nome,
-    nomes: new Map(nomes.map((linha) => [linha.id, linha.nome])),
+    nomes,
     cochos: new Map(cochos.data.map((linha) => [linha.id, linha.pasto_id])),
     pastos: new Map(pastos.data.map((linha) => [linha.id, { nome: linha.nome, retiroId: linha.retiro_id }])),
     retiros: new Map(retiros.data.map((linha) => [linha.id, linha.nome])),
