@@ -128,6 +128,7 @@ export function criarContaDoAuthHttp(ambiente: AmbienteDoServidor): ContaDoAuthA
         headers: cabecalhosDaApi(ambiente),
         body: JSON.stringify(corpoDaAnonimizacao(conta, usuarioId)),
       });
+      await resposta.text();
       return resposta.ok;
     },
   };
