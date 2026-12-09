@@ -50,32 +50,32 @@ INSERT INTO central.equipe_maxima (id, usuario_id, papel, ativo) VALUES
 INSERT INTO central.preferencia_do_usuario (id, usuario_id, versao, tema, fotos_so_no_wifi, canais) VALUES
   (:'u1', :'u1', 1, 'aparelho', true, '{"alerta": ["central", "email"]}'::jsonb);
 
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'lembrete_do_dia', :'acao', '2026-12-09', 'info',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'lembrete_do_dia', :'acao', '2026-12-09', 'info',
   'Lembrete do dia', 'Distribuição de hoje', 'lembrete');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'lembrete_do_dia', :'acao', '2026-12-09', 'info',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'lembrete_do_dia', :'acao', '2026-12-09', 'info',
   'Lembrete do dia', 'Distribuição de hoje', 'lembrete');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'lembrete_do_dia', :'acao', '2026-12-10', 'info',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'lembrete_do_dia', :'acao', '2026-12-10', 'info',
   'Lembrete do dia', 'Distribuição de hoje', 'lembrete');
 SELECT pg_temp.confere('D-194 · o lembrete do dia se repete em dias diferentes e não duplica no mesmo dia', '2',
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'u1' AND origem = 'lembrete_do_dia'));
 
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'alerta', :'fato', 'aberto', 'danger',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'alerta', :'fato', 'aberto', 'danger',
   'Mortalidade acima do normal', '6 mortes em 10 dias', 'alerta');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'alerta', :'fato', 'reaberto', 'danger',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'alerta', :'fato', 'reaberto', 'danger',
   'Mortalidade acima do normal', '6 mortes em 10 dias', 'alerta');
 SELECT pg_temp.confere('D-192 · o alerta reaberto cria um aviso novo', '2',
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'u1' AND origem = 'alerta'));
 
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'nps', :'fato', 'nps:1', 'info', 'NPS', 'Responda', 'nps');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'transferencia_a_receber', :'fato', 'tr:1', 'warning',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'nps', :'fato', 'nps:1', 'info', 'NPS', 'Responda', 'nps');
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'transferencia_a_receber', :'fato', 'tr:1', 'warning',
   'Transferência', 'Receba o lote', 'transferencia');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'extrato_de_despesas', :'fato', 'ex:1', 'info',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'extrato_de_despesas', :'fato', 'ex:1', 'info',
   'Extrato', 'Extrato do mês', 'extrato');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'resposta_do_suporte', :'fato', 'su:1', 'info',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'resposta_do_suporte', :'fato', 'su:1', 'info',
   'Resposta do suporte', 'Chamado respondido', 'suporte');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'acao_atribuida_ou_vencendo', :'fato', 'ac:1', 'info',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'acao_atribuida_ou_vencendo', :'fato', 'ac:1', 'info',
   'Ação atribuída', 'Reformar cocho', 'acao');
-SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'codigo_provisorio', :'fato', 'cp:1', 'warning',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1']::uuid[], :'faz', 'codigo_provisorio', :'fato', 'cp:1', 'warning',
   'Código provisório', 'Cinco erros seguidos', 'codigo');
 SELECT pg_temp.confere('D-194 · os tipos novos do CHECK são aceitos', '6',
   (SELECT count(*)::text FROM central.aviso_do_usuario
