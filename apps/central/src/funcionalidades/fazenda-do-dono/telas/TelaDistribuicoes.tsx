@@ -90,13 +90,17 @@ function CorpoDasDistribuicoes(props: {
 
 export function TelaDistribuicoes() {
   const { exemplos } = useCasosDeUso();
+  const { fazenda } = usePermissoes();
   const [aviso, setAviso] = useState<string | null>(null);
   const [leitura, setLeitura] = useState(0);
   const [exportacao, setExportacao] = useState<ExportacaoVisivel | null>(null);
   const aoMudarExportacao = useCallback((visivel: ExportacaoVisivel) => {
     setExportacao(visivel);
   }, []);
-  const exportar = useCallback((saida: string) => exportarDoHistorico(exportacao, saida, setAviso), [exportacao]);
+  const exportar = useCallback(
+    (saida: string) => exportarDoHistorico({ exportacao, saida, fazendaId: fazenda.fazendaId, avisar: setAviso }),
+    [exportacao, fazenda.fazendaId],
+  );
   return (
     <TelaDaFazenda
       key={leitura}

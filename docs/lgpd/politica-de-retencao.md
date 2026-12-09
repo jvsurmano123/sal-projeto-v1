@@ -52,7 +52,9 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
 
 - O **telefone** da conta do Auth não é limpável pela API de administração: o GoTrue só aplica `phone` quando o valor
   é válido e não vazio (`adminUserUpdate`), e escrever direto no schema `auth` é desaconselhado pelo Supabase. O número
-  fica como resíduo na conta banida; quando o titular tiver telefone cadastrado, o atendimento registra isso no resumo.
+  fica como resíduo na conta banida.
+- A Central **não cadastra telefone no login**: o acesso é por e-mail (e o celular do campo não é credencial). Se o
+  login por SMS entrar, a anonimização terá de limpar o campo — e aí este resíduo sai da política.
 - Conferido na fonte do GoTrue: `user_metadata`/`app_metadata` apagam a chave quando ela vai como `null`, e a troca de
   e-mail atualiza o `identity_data` da identidade de e-mail (`identity.UpdateIdentityData`).
 

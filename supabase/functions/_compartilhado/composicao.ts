@@ -41,6 +41,8 @@ import { ligarAprovacaoDoDocumento, type ServidorDaAprovacao } from './aprovacao
 import { criarDependenciasDaAprovacao } from './adaptadores/aprovacaoDoDocumentoDoServidor.ts';
 import { gerarPdfDaFichaDaBatida } from './adaptadores/pdf-da-entrega/fichaDaBatida.ts';
 import { comporGeometriaDoPasto } from './adaptadores/geometriaDoPastoDoServidor.ts';
+import { criarGeradorDoRelatorio } from './adaptadores/relatorioDoHistoricoSupabase.ts';
+import { ligarRelatoriosDoHistorico, type ServidorDosRelatorios } from './relatoriosDoHistorico.ts';
 import { comporRetiros } from './adaptadores/retirosDoServidor.ts';
 import { comporSugestoes } from './adaptadores/sugestoesDoServidor.ts';
 import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
@@ -181,6 +183,13 @@ export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoS
 
 export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
   return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
+}
+
+export function comporRelatoriosDoHistorico(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDosRelatorios {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarRelatoriosDoHistorico(criarLeitorDoUsuarioSupabase(cliente), criarGeradorDoRelatorio(ambiente));
 }
 
 export function comporPedidosLgpd(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDosPedidosLgpd {

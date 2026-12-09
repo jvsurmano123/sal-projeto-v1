@@ -203,3 +203,4 @@ export {
   esquemaDosCanaisDeAviso,
 } from './configuracoes.ts';
 export * from './lgpd/index.ts';
+export * from './relatorios/index.ts';
