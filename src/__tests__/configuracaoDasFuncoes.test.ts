@@ -10,6 +10,7 @@ const FUNCOES_PUBLICAS_SEM_JWT = [
   'aceitar-convite',
   'distribuir-avisos',
   'recalcular-derivados',
+  'primeiro-acesso',
 ] as const;
 
 type SecaoDaFuncao = { readonly nome: string; readonly linhas: ReadonlyArray<string> };
