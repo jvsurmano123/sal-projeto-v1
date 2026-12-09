@@ -1,3 +1,4 @@
+import { falha } from '@central/dominio';
 import {
   criarAbrirFazendaDaCarteira,
   type AdaptadoresDoAcesso,
@@ -30,6 +31,7 @@ import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts'
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { exemplosIndisponiveis, paginaDoClienteIndisponivel } from '../plataforma/indisponivel/index.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
+import { criarPadroesDeTabelaSupabase } from '../plataforma/supabase/padroesDeTabelaSupabase.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAcessoSupabase } from '../plataforma/supabase/acessoSupabase.ts';
@@ -54,6 +56,7 @@ import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCa
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { ExemplosDaGestao } from '../funcionalidades/gestao-regional/portas.ts';
+import type { PadroesDeTabelaNaCentral } from '../funcionalidades/padroes-maxima/portas.ts';
 import { criarComandosDaPaginaDoCliente } from '../plataforma/supabase/cliente-rebanho/comandos.ts';
 import { comandosDoClienteDisponiveis } from '../plataforma/supabase/cliente-rebanho/comandosIndisponiveis.ts';
 import type { Ambiente } from './ambiente';
@@ -107,6 +110,7 @@ export type AdaptadoresDaCentral = {
   readonly consultor: ConsultorReal;
   readonly fazendaDoDono?: LeitoresDaFazendaDoDono;
   readonly exemplos: ExemplosDaCentral;
+  readonly padroesDeTabela?: PadroesDeTabelaNaCentral;
 };
 
 export type LeitoresDaRegiao = Partial<
@@ -150,6 +154,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     entregarDocumento: entregas.entregar,
     baixarEntrega: entregas.baixar,
     novaChaveDeEntrega: ids.gerar,
+    padroesDeTabela: adaptadores.padroesDeTabela ?? padroesDeTabelaIndisponiveis,
     paginaDoCliente: adaptadores.paginaDoCliente,
     ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
   };
@@ -201,9 +206,16 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     consultor: criarConsultorSupabase(cliente, relogioDoAparelho),
     fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho),
     exemplos: exemplosIndisponiveis,
+    padroesDeTabela: criarPadroesDeTabelaSupabase(cliente),
   });
   return { ...casosDeUso, ...real.comandos };
 }
+
+export const padroesDeTabelaIndisponiveis: PadroesDeTabelaNaCentral = {
+  lerResumo: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
+  lerConteudo: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
+  publicar: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
+};
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 

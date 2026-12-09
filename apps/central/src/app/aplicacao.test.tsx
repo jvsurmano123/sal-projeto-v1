@@ -7,6 +7,7 @@ import { FalhaAoAbrirACentral } from './falhaAoAbrirACentral.tsx';
 const AMBIENTE: Ambiente = {
   supabase: { url: 'https://example.supabase.co', chavePublica: 'dummy' },
   enderecoDoAppAtual: 'https://app.example.com/',
+  nome: 'producao',
 };
 
 const COMPOSICAO_INDISPONIVEL = () => Promise.reject(new Error('Failed to fetch dynamically imported module'));

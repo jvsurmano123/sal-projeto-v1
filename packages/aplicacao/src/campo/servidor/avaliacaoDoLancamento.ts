@@ -5,6 +5,7 @@ import {
   efeitosDoLancamento,
   falha,
   foraDaJanelaDoCampo,
+  sucesso,
   type ErroDoCampo,
   type LancamentoDoCampo,
   type PacoteDoCampo,
@@ -89,20 +90,39 @@ function motivoDoAutorDesativado(autor: Autor): {
   };
 }
 
+type Autorizacao =
+  | { readonly tipo: 'decidir'; readonly decisao: DecisaoDoServidor }
+  | { readonly tipo: 'revisar'; readonly avaliacao: Avaliacao };
+
+function autorizacaoOuRevisao({
+  pacote,
+  lancamento,
+  autor,
+}: PedidoDeAvaliacao): Resultado<Autorizacao, ErroDeRegistrarLancamento> {
+  if (!autor.ativo) {
+    return sucesso({ tipo: 'revisar', avaliacao: emRevisao(pacote, lancamento, motivoDoAutorDesativado(autor)) });
+  }
+  const autorizado = autorizarLancamento(pacote, lancamento, autor.usuario);
+  if (!autorizado.ok && ehRecusa(autorizado.erro)) return falha(autorizado.erro);
+  if (!autorizado.ok) return sucesso({ tipo: 'revisar', avaliacao: emRevisao(pacote, lancamento, autorizado.erro) });
+  return sucesso({ tipo: 'decidir', decisao: autorizado.valor === 'pode' ? 'aceito' : 'aguardando_aprovacao' });
+}
+
 export function avaliar({
   pacote,
   lancamento,
   autor,
   hojeDoRegistro,
 }: PedidoDeAvaliacao): Resultado<Avaliacao, ErroDeRegistrarLancamento> {
-  if (!autor.ativo) return { ok: true, valor: emRevisao(pacote, lancamento, motivoDoAutorDesativado(autor)) };
-  const autorizado = autorizarLancamento(pacote, lancamento, autor.usuario);
-  if (!autorizado.ok && ehRecusa(autorizado.erro)) return falha(autorizado.erro);
-  if (!autorizado.ok) return { ok: true, valor: emRevisao(pacote, lancamento, autorizado.erro) };
+  const autorizacao = autorizacaoOuRevisao({ pacote, lancamento, autor, hojeDoRegistro });
+  if (!autorizacao.ok) return autorizacao;
+  if (autorizacao.valor.tipo === 'revisar') return sucesso(autorizacao.valor.avaliacao);
   const fora = foraDaJanelaDoCampo(lancamento.diaFato, hojeDoRegistro);
   if (fora !== null) return falha(fora);
   const aplicado = aplicarLancamento(pacote, lancamento, hojeDoRegistro);
-  if (!aplicado.ok) return { ok: true, valor: emRevisao(pacote, lancamento, aplicado.erro) };
-  const decisao: DecisaoDoServidor = autorizado.valor === 'pode' ? 'aceito' : 'aguardando_aprovacao';
-  return { ok: true, valor: avaliacaoAceita({ pacote, lancamento, aplicado: aplicado.valor, decisao }) };
+  if (!aplicado.ok) {
+    if (aplicado.erro.codigo === 'lote_a_caminho') return falha({ codigo: 'lote_a_caminho' });
+    return sucesso(emRevisao(pacote, lancamento, aplicado.erro));
+  }
+  return sucesso(avaliacaoAceita({ pacote, lancamento, aplicado: aplicado.valor, decisao: autorizacao.valor.decisao }));
 }

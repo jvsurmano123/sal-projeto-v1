@@ -34,6 +34,8 @@
     "banco:tipos": "bash scripts/banco.sh tipos",
     "banco:tipos:conferir": "bash scripts/banco.sh conferir-tipos",
     "banco:semear": "node scripts/semear-banco.mjs",
+    "banco:semear-homologacao": "node scripts/semear-homologacao.mjs",
+    "banco:contagens-homologacao": "node scripts/semear-homologacao.mjs --contagens",
     "banco:semear-app-atual": "node scripts/semear-app-atual.mjs",
     "importar:app-atual": "node scripts/importar-app-atual.mjs",
     "importar:conferir": "node scripts/conferir-importacao.mjs",

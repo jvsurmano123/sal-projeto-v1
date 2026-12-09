@@ -89,7 +89,7 @@ function lerLinhasDosPadroes(cliente: ClienteDoServidor, versoes: VersoesVigente
 
 async function lerPadroesVigentes(cliente: ClienteDoServidor): Promise<PadroesVigentes> {
   const versoes = exigir(
-    await cliente.from('padrao_versao').select(COLUNAS_DA_VERSAO_DO_PADRAO).eq('estado', 'publicada'),
+    await cliente.from('padrao_versao_vigente').select(COLUNAS_DA_VERSAO_DO_PADRAO),
     versoesVigentesDasLinhas,
     'as versões vigentes dos padrões',
   );

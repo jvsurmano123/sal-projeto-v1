@@ -37,6 +37,22 @@ function linhaDoManejo(manejo: VisaoGeralDosPadroes['manejo']): LinhaDoPadrao {
   };
 }
 
+function linhaDaTabela(linha: {
+  readonly codigo: string;
+  readonly nome: string;
+  readonly endereco: string;
+  readonly resumo: { readonly versao: number; readonly publicadaEm: string } | null;
+}): LinhaDoPadrao {
+  return {
+    codigo: linha.codigo,
+    nome: linha.nome,
+    endereco: linha.endereco,
+    versaoEmUso: linha.resumo === null ? 'sem versão' : `v${String(linha.resumo.versao)}`,
+    publicada: linha.resumo === null ? '—' : formatarDia(linha.resumo.publicadaEm),
+    rascunho: undefined,
+  };
+}
+
 function linhaDasForrageiras(forrageiras: VisaoGeralDosPadroes['forrageiras']): LinhaDoPadrao {
   return {
     codigo: 'T-602',
@@ -55,10 +71,32 @@ function ConteudoDaVisaoGeral() {
     if (ehSemPermissao(leitura.erro)) return <SemPermissaoNosPadroes />;
     return <FalhaDaTela erro={leitura.erro} oQue="Os padrões" aoTentarDeNovo={tentarDeNovo} />;
   }
-  const { manejo, forrageiras } = leitura.valor;
+  const { manejo, forrageiras, tabelas } = leitura.valor;
+  const linhas = [linhaDasForrageiras(forrageiras), linhaDoManejo(manejo)];
+  if (tabelas !== null) {
+    linhas.push(
+      linhaDaTabela({
+        codigo: 'T-601',
+        nome: 'Categorias animais',
+        endereco: '/padroes/categorias',
+        resumo: tabelas.categorias,
+      }),
+    );
+    linhas.push(
+      linhaDaTabela({ codigo: 'T-612', nome: 'Raças', endereco: '/padroes/causas-e-racas', resumo: tabelas.racas }),
+    );
+    linhas.push(
+      linhaDaTabela({
+        codigo: 'T-612',
+        nome: 'Causas de morte',
+        endereco: '/padroes/causas-e-racas',
+        resumo: tabelas.causas,
+      }),
+    );
+  }
   return (
     <>
-      <TabelaDosPadroes linhas={[linhaDasForrageiras(forrageiras), linhaDoManejo(manejo)]} />
+      <TabelaDosPadroes linhas={linhas} />
       {manejo === null ? null : (
         <div className="max-w-[640px]">
           <h2 className="pb-3 font-display text-titulo-2 font-semibold text-foreground">
