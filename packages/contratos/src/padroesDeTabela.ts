@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+export const TIPOS_DE_PADRAO_DE_TABELA = ['categorias', 'racas', 'causas_morte'] as const;
+
+export const esquemaDoTipoDePadraoDeTabela = z.enum(TIPOS_DE_PADRAO_DE_TABELA);
+
+const codigo = z.string().regex(/^[a-z][a-z0-9_]*$/);
+const nome = z.string().trim().min(1);
+
+const categoria = z.strictObject({
+  codigo,
+  nome,
+  sexo: z.enum(['macho', 'femea']).nullable(),
+  uaReferencia: z.number().positive().nullable(),
+  classeTamanhoLote: z.enum(['bezerros', 'garrotes', 'engorda', 'bezerras', 'novilhas_vacas']).nullable(),
+  tecnica: z.boolean(),
+});
+
+const raca = z.strictObject({ codigo, nome });
+
+const causa = z.strictObject({
+  codigo,
+  nome,
+  grupo: z.enum(['doenca', 'intoxicacao', 'nutricional', 'reproducao', 'acidente', 'outros']),
+  exigeDescricao: z.boolean().optional(),
+});
+
+export const esquemaDoConteudoDoPadraoDeTabela = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('categorias'), categorias: z.array(categoria) }),
+  z.strictObject({ tipo: z.literal('racas'), racas: z.array(raca) }),
+  z.strictObject({ tipo: z.literal('causas_morte'), causasMorte: z.array(causa) }),
+]);
+
+export const esquemaDoPedidoDoPadraoDeTabela = z.strictObject({
+  tipo: esquemaDoTipoDePadraoDeTabela,
+  conteudo: esquemaDoConteudoDoPadraoDeTabela,
+  fuso: z.string().min(1),
+});
+
+export const esquemaDaRespostaDoPadraoDeTabela = z.strictObject({
+  tipo: esquemaDoTipoDePadraoDeTabela,
+  versaoVigente: z.number().int().min(1),
+});
+
+export type ConteudoDoPadraoDeTabela = z.infer<typeof esquemaDoConteudoDoPadraoDeTabela>;
+export type PedidoDoPadraoDeTabela = z.infer<typeof esquemaDoPedidoDoPadraoDeTabela>;
+export type RespostaDoPadraoDeTabela = z.infer<typeof esquemaDaRespostaDoPadraoDeTabela>;
+export type TipoDePadraoDeTabela = z.infer<typeof esquemaDoTipoDePadraoDeTabela>;
