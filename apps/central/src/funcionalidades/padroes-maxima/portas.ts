@@ -27,3 +27,15 @@ export type ExemplosDosPadroes = {
   readonly lerCausasERacas: LeituraDeExemplo<CausasERacasDeExemplo>;
   readonly lerTrilha: LeituraDeExemplo<TrilhaDeExemplo>;
 };
+
+export type ResumoDoPadraoDeTabela = { readonly versao: number; readonly publicadaEm: string };
+
+export type ResumoDosPadroesDeTabela = {
+  readonly categorias: ResumoDoPadraoDeTabela | null;
+  readonly racas: ResumoDoPadraoDeTabela | null;
+  readonly causas: ResumoDoPadraoDeTabela | null;
+};
+
+export type PadroesDeTabelaNaCentral = {
+  readonly lerResumo: () => Promise<Resultado<ResumoDosPadroesDeTabela, { readonly codigo: string }>>;
+};

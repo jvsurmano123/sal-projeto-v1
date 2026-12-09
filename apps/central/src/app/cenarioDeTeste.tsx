@@ -51,6 +51,7 @@ import {
   exemplosDaCentral,
   ligarPadroesEmMemoria,
   paginaDoClienteDeExemplo,
+  padroesDeTabelaDeExemplo,
   type PadroesEmMemoria,
 } from './composicaoDeExemplo';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
@@ -184,6 +185,7 @@ function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
   return {
     exemplos: exemplosDaCentral,
     consultor: cenario.consultor ?? consultorDeExemplo,
+    padroesDeTabela: padroesDeTabelaDeExemplo,
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
   };
 }

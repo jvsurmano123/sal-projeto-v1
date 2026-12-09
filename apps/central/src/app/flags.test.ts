@@ -62,10 +62,10 @@ describe('D-732 · ENG-017 · flags por bloco lidas só em app/flags.ts', () => 
     expect(leitoresDeFlag).toEqual(['/src/app/flags.ts']);
   });
 
-  it('só app/flags.ts e app/ambiente.ts leem import.meta.env', () => {
+  it('só app/flags.ts, app/ambiente.ts e app/ambienteDoBuild.ts leem import.meta.env', () => {
     const leitoresDoAmbiente = Object.entries(codigosDoApp)
       .filter(([, codigo]) => codigo.includes('import.meta.env'))
       .map(([caminho]) => caminho);
-    expect(leitoresDoAmbiente).toEqual(['/src/app/ambiente.ts', '/src/app/flags.ts']);
+    expect(leitoresDoAmbiente).toEqual(['/src/app/ambiente.ts', '/src/app/ambienteDoBuild.ts', '/src/app/flags.ts']);
   });
 });

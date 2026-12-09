@@ -29,6 +29,7 @@ export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compar
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
 export * from './distribuicao/index.ts';
 export * from './documento-versionado/index.ts';
+export * from './email/index.ts';
 export * from './estoque/index.ts';
 export * from './estrutura/index.ts';
 export * from './gestao/index.ts';

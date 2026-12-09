@@ -34,7 +34,7 @@ function metasDaMetodologia(): Resultado<MetasDaLotacao, FalhaDeConexao> {
 
 async function lerVersoesVigentes(cliente: ClienteSupabase) {
   return lerResposta(
-    await cliente.from('padrao_versao').select(COLUNAS_DA_VERSAO_DO_PADRAO).eq('estado', 'publicada'),
+    await cliente.from('padrao_versao_vigente').select(COLUNAS_DA_VERSAO_DO_PADRAO),
     versoesVigentesDasLinhas,
   );
 }
