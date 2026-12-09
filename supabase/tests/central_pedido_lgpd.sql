@@ -36,7 +36,11 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil)
   VALUES ('ba000000-0000-0000-0000-0000000000a1', :'admin', :'faz', 'admin'),
          ('ba000000-0000-0000-0000-0000000000a2', :'vaq', :'faz', 'vaqueiro');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
-  VALUES ('ba000000-0000-0000-0000-0000000000b1', :'admin', :'faz', 'usuario_fazenda', 'usuario_fazenda');
+  VALUES ('ba000000-0000-0000-0000-0000000000b1', :'admin', :'faz', 'usuario_fazenda', 'usuario_fazenda'),
+         ('ba000000-0000-0000-0000-0000000000b2', :'vaq', :'faz', 'usuario_fazenda', 'usuario_fazenda');
+INSERT INTO central.convite (id, alvo, fazenda_id, perfil, email, nome, criado_por, expira_em)
+  VALUES ('ba000000-0000-0000-0000-0000000000c9', 'fazenda', :'faz', 'vaqueiro',
+          'vaqueiro@pedido-lgpd.teste', 'Vaqueiro da fazenda', :'admin', now() + interval '7 days');
 
 SELECT pg_temp.confere('D-738 · o pedido da própria pessoa é aceito com prazo de 15 dias', 'ok',
   pg_temp.tenta(format(
@@ -85,6 +89,37 @@ SELECT set_config('request.jwt.claims', json_build_object('sub', :'dt', 'aal', '
 SELECT pg_temp.confere('D-738 · a diretoria sem vínculo com a fazenda não vê o pedido', '0',
   (SELECT count(*)::text FROM central.pedido_lgpd));
 
-RESET ROLE;
+SELECT pg_temp.confere('D-738 · a RPC recusa pedido de cópia (só exclusão anonimiza)', '23514',
+  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e1', :'admin')));
+
+INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES
+  ('ba000000-0000-0000-0000-0000000000e5', :'faz', :'dt', :'dt', 'exclusao', now() + interval '15 days'),
+  ('ba000000-0000-0000-0000-0000000000e6', :'faz', :'vaq', :'vaq', 'exclusao', now() + interval '15 days');
+
+SELECT pg_temp.confere('D-738 · titular da equipe Máxima é recusado na RPC (não é pessoa da fazenda)', '23001',
+  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e5', :'admin')));
+
+SELECT pg_temp.confere('D-738 · a RPC anonimiza o titular e fecha o pedido', 'ok',
+  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e6', :'admin')));
+
+SELECT pg_temp.confere('D-738 · o titular ficou com o marcador e a conta inativa', 'Pessoa anonimizada|t',
+  (SELECT nome FROM central.usuario WHERE id = :'vaq')
+  || '|' || (SELECT ativo::text FROM central.usuario WHERE id = :'vaq'));
+
+SELECT pg_temp.confere('D-738 · o convite do e-mail antigo fica anonimizado, sem apagar', '1|anonimizado+ba000000-0000-0000-0000-000000000003@invalido.local',
+  (SELECT count(*)::text FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9')
+  || '|' || (SELECT email FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9'));
+
+SELECT pg_temp.confere('D-738 · o pedido fica atendido com quem atendeu', 'atendido|ba000000-0000-0000-0000-000000000002',
+  (SELECT situacao FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6')
+  || '|' || (SELECT atendido_por_id::text FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6'));
+
+SELECT pg_temp.confere('D-738 · atender de novo o mesmo pedido é recusado e nada muda', '23001|Pessoa anonimizada',
+  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e6', :'admin'))
+  || '|' || (SELECT nome FROM central.usuario WHERE id = :'vaq'));
 
 \ir replica_local/fim.sql

@@ -5778,6 +5778,10 @@ export type Database = {
         Returns: undefined;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
+      anonimizar_titular: {
+        Args: { p_atendente_id: string; p_pedido_id: string };
+        Returns: undefined;
+      };
       situacao_dos_servicos: {
         Args: Record<PropertyKey, never>;
         Returns: {

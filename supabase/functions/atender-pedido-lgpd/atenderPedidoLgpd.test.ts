@@ -7,6 +7,7 @@ import { definirAtenderPedidoLgpd } from './atenderPedidoLgpd.ts';
 
 const PEDIDO = '0b000000-0000-4000-8000-0000000000e1';
 const PRAZO = '2026-12-24T12:00:00.000Z';
+const RESUMO = 'Dados pessoais anonimizados';
 
 function servidor(usuario: UsuarioParaAutorizar, aoAtender: () => void = () => undefined): ServidorDosPedidosLgpd {
   return {
@@ -16,8 +17,22 @@ function servidor(usuario: UsuarioParaAutorizar, aoAtender: () => void = () => u
       Promise.resolve({ ok: true, valor: { fazendaId: IDS_DO_CAMPO.fazenda, tipo: 'exclusao', situacao: 'aberto' } }),
     atender: () => {
       aoAtender();
-      return Promise.resolve({ ok: true, valor: { pedidoId: PEDIDO, prazoEm: PRAZO, resumo: 'anonimizado' } });
+      return Promise.resolve({ ok: true, valor: { pedidoId: PEDIDO, prazoEm: PRAZO, resumo: RESUMO } });
     },
+  };
+}
+
+function servidorComFalha(codigo: string): ServidorDosPedidosLgpd {
+  return {
+    ...servidor(usuarioDoCampo('admin')),
+    atender: () => Promise.resolve({ ok: false, erro: { codigo } }),
+  };
+}
+
+function servidorComRegistroRecusado(codigo: string): ServidorDosPedidosLgpd {
+  return {
+    ...servidor(usuarioDoCampo('admin')),
+    registrar: () => Promise.resolve({ ok: false, erro: { codigo } }),
   };
 }
 
@@ -53,7 +68,7 @@ Deno.test('E16 · pedido do titular (LGPD)', async (t) => {
     const { status, corpo } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
     assert.equal(status, 200);
     assert.equal(atendeu, 1);
-    assert.equal(JSON.stringify(corpo).includes('anonimizado'), true);
+    assert.equal(JSON.stringify(corpo).includes(RESUMO), true);
   });
 
   await t.step('o vaqueiro não atende o pedido de ninguém: 403 e nada é anonimizado', async () => {
@@ -66,6 +81,28 @@ Deno.test('E16 · pedido do titular (LGPD)', async (t) => {
     const { status } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
     assert.equal(status, 403);
     assert.equal(atendeu, 0);
+  });
+
+  await t.step('cópia ainda indisponível é 409, e o pedido continua aberto', async () => {
+    const funcao = definirAtenderPedidoLgpd(servidorComFalha('copia_ainda_indisponivel'));
+    const { status } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
+    assert.equal(status, 409);
+  });
+
+  await t.step('atender duas vezes é 409 (pedido já atendido)', async () => {
+    const funcao = definirAtenderPedidoLgpd(servidorComFalha('pedido_ja_atendido'));
+    const { status } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
+    assert.equal(status, 409);
+  });
+
+  await t.step('titular da equipe Máxima não registra pedido: 403', async () => {
+    const funcao = definirAtenderPedidoLgpd(servidorComRegistroRecusado('titular_invalido'));
+    const { status } = await chamarFuncao(funcao, {
+      acao: 'registrar',
+      fazendaId: IDS_DO_CAMPO.fazenda,
+      tipo: 'exclusao',
+    });
+    assert.equal(status, 403);
   });
 
   await t.step('entrada inválida e falta de sessão são recusadas', async () => {

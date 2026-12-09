@@ -1,58 +1,72 @@
 # Política de retenção e de pedidos do titular (LGPD)
 
 Vale para os dados da Central Máxima. As decisões que a sustentam são a D-738 (pedido do titular, registrado com
-prazo), a D-739 (retenção) e a D-958 (exportação e LGPD); a regra de engenharia é a ENG-180 do
-[manual](../engenharia/manual.md).
+prazo), a D-739 (retenção), a D-958 (exportação e LGPD) e a D-1007 (a auditoria guarda o dado pessoal pelo prazo legal);
+a regra de engenharia é a ENG-180 do [manual](../engenharia/manual.md).
 
-## Quem pode pedir
+## Quem pede e quem atende
 
-- **Cópia dos dados**: o próprio titular, a qualquer momento, pela tela de pedidos ou pelo contato com a Máxima.
-- **Exclusão dos dados pessoais**: o próprio titular ou o admin da fazenda em que ele está. O pedido de outra pessoa
-  fica registrado com quem pediu (`pedido_por_id`) e com o titular de quem se trata (`titular_id`).
-- Quem registra um pedido **não** o atende: o atendimento é da Máxima, e fica registrado com data e responsável.
-
-## Prazo
-
-- Todo pedido nasce com `prazo_em = pedido_em + 15 dias` (LGPD, art. 19, §1º) e situação `aberto`.
+- **Quem pede é o próprio titular**, e só pessoa da fazenda: `usuario.tipo = 'fazenda'` com vínculo ativo
+  (`usuario_fazenda` ou `dono_cliente`) naquela fazenda. Pessoa da equipe Máxima não é titular e é recusada.
+- **Quem atende é o admin da fazenda** — inclusive o próprio titular, quando ele é admin. Quando ele for o **único**
+  admin, o atendimento fica com a Máxima e o consultor é avisado.
 - Um pedido por tipo por pessoa e por fazenda: enquanto o anterior está aberto, o novo é recusado pelo banco.
-- O acompanhamento é pela tabela `central.pedido_lgpd` (situação, prazo, atendimento e resumo do que foi feito).
+- Todo pedido nasce com `prazo_em = pedido_em + 15 dias` (LGPD, art. 19, §1º) e situação `aberto`.
 
 ## Cópia (portabilidade)
 
-- O pacote da fazenda é gerado pelo admin: cadastro, rebanho, pastagens, estoque, eventos do período, pessoas e
-  documentos, em arquivo (planilha e PDF quando houver), com o mesmo conteúdo que as telas mostram.
-- O arquivo é entregue ao titular; nada é enviado para fora do ambiente da Central sem pedido dele.
+- O pacote da fazenda em arquivo **ainda não existe**. Até ele entrar, atender um pedido de cópia responde
+  "cópia ainda indisponível" e o pedido **continua aberto** — nada é marcado como atendido sem o arquivo na mão.
+- Quando o pacote entrar, ele reusa a exportação do E16 (planilha e PDFs) e é entregue ao titular.
 
 ## Exclusão: anonimizar, não apagar
 
 A Central **não apaga** o registro operacional. A auditoria é imutável e os cálculos (consumo, alertas, fechamento,
-retrospectiva) dependem dos lançamentos; apagar o evento quebraria o histórico da fazenda e a própria prova de que o
-pedido foi atendido.
+retrospectiva) dependem dos lançamentos; apagar o evento quebraria o histórico da fazenda.
 
-O que acontece, em tempo de execução, pela função `atender-pedido-lgpd` (nunca por migration):
+A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, atendente_id)` (SECURITY DEFINER,
+`search_path` vazio, só `service_role` executa), que numa transação:
 
 | Dado | O que acontece |
 | --- | --- |
-| Nome, e-mail e telefone em `central.usuario` | Viram o marcador de pessoa anonimizada; nenhum dado pessoal fica legível |
-| Conta do Auth | Desativada pela API de administração; não entra mais |
-| Eventos, lançamentos, distribuições, visitas | Ficam, com o autor **pseudonimizado** pelo marcador |
-| Documentos e arquivos com dado pessoal | Removidos do bucket quando o pedido é de exclusão |
-| Pedido em `central.pedido_lgpd` | Fica, com situação `atendido`, data, responsável e o resumo do que foi anonimizado |
+| `central.usuario` (nome, e-mail, telefone) | Viram o marcador de pessoa anonimizada; a conta fica inativa |
+| `central.convite` com o e-mail antigo | E-mail e nome viram o marcador (o convite **não** é apagado) |
+| Conta do Auth | E-mail reescrito para `anonimizado+<id>@invalido.local`, telefone vazio, metadados limpos e banimento |
+| Pedido em `central.pedido_lgpd` | Fica com situação `atendido`, data, responsável e o resumo do que foi anonimizado |
 
-- A função recusa atender duas vezes o mesmo pedido e recusa atender pedido de outra fazenda sem autorização.
-- A operação inteira é gravada em `central.auditoria`: quem pediu, quem atendeu, quando e o que foi anonimizado. O
-  resumo não repete dado pessoal.
-- A anonimização é irreversível: o marcador não guarda o valor anterior nem a chave para voltar.
+- Antes da função, a API de administração reescreve a conta do Auth de forma idempotente; se a função falhar, o pedido
+  continua `aberto` e o atendimento pode ser repetido.
+- Atender duas vezes o mesmo pedido é recusado (`pedido_ja_atendido`).
+- A exclusão vale para **todas as fazendas** da pessoa: o cadastro é único, e o marcador vale em qualquer vínculo.
+
+## O que continua pseudônimo (não é apagado)
+
+- `central.evento.autor_id` e `central.evento_revisao.detalhe`: o lançamento fica, e o autor passa a ser o marcador.
+  A revisão pode citar o nome antigo no texto livre, e isso é tratado caso a caso no atendimento.
+- `central.aparelho_da_pessoa` e `central.vinculo_fazenda`: ligam ids, não nomes; ficam para a auditoria de acesso.
+- `central.auditoria`: **guarda** o antes e o depois, inclusive o nome e o e-mail antigos, para cumprir obrigação legal
+  e permitir o exercício de direitos (D-1007). O acesso é restrito à equipe autorizada, e o prazo de guarda será
+  definido com o jurídico (D-739). O `auditar_escrita` e o `auditoria_recusar_mudanca` continuam como estão (D-216).
+
+## O que ainda não está pronto
+
+- **Arquivos**: a remoção de fotos, áudios e documentos do titular (buckets `campo-audios`, fotos de lançamento e
+  documentos) **não** está implementada. O pedido de exclusão anonimiza o cadastro e os convites, mas os arquivos
+  continuam nos buckets até o ticket de remoção de arquivos por titular entrar. Esta política não promete o que o
+  código não faz.
+- **Tela de pedidos**: depende de prancheta aprovada no Paper. Até lá o pedido entra pela função e é acompanhado pela
+  tabela `central.pedido_lgpd`.
 
 ## Retenção por tipo de dado
 
 | Dado | Prazo | Depois do prazo |
 | --- | --- | --- |
-| Eventos do livro (`central.evento`) e derivados | Enquanto a fazenda estiver ativa, para o histórico e os cálculos | Ficam; são anonimizados por pedido do titular, não por tempo |
+| Eventos do livro (`central.evento`) e derivados | Enquanto a fazenda estiver ativa | Ficam; são anonimizados por pedido do titular |
 | Áudios do campo (`campo-audios`) | 90 dias (D-954) | Job apaga o arquivo; o lançamento fica |
-| Fotos de lançamento | Enquanto a fazenda estiver ativa | Anonimizadas por pedido do titular |
+| Fotos de lançamento e documentos | Enquanto a fazenda estiver ativa | Anonimização por pedido; remoção de arquivo pendente (acima) |
 | Pedidos do titular (`central.pedido_lgpd`) | 5 anos, para provar o atendimento | Ficam; o resumo não tem dado pessoal |
-| Convites e sessões | Até o uso ou a expiração | Apagados pelo próprio fluxo |
+| Registros de auditoria (`central.auditoria`) | Prazo legal, a definir com o jurídico (D-739, D-1007) | Acesso restrito à equipe autorizada |
+| Convites e sessões | Até o uso ou a expiração | O convite fica anonimizado; a sessão expira |
 | Logs de função e de erro | 30 dias | Descartados pelo fornecedor do log |
 
 ## Consentimento e termo
@@ -61,10 +75,3 @@ O que acontece, em tempo de execução, pela função `atender-pedido-lgpd` (nun
   versão (D-215).
 - A revogação do consentimento de dados anonimizados não desfaz o que já foi publicado em comparativos agregados sem
   identificação; o pedido de exclusão dos dados pessoais vale a partir do atendimento.
-
-## O que ainda não está pronto
-
-- A **tela de pedidos** (menu e acompanhamento) depende de prancheta aprovada no Paper e ainda não existe; hoje o
-  pedido entra pela função e é acompanhado pela tabela.
-- O **pacote da fazenda em arquivo** reusa a exportação do E16 (planilha e PDFs); a versão única com todos os dados da
-  fazenda entra junto com a tela.
