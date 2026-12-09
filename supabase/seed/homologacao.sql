@@ -100,18 +100,26 @@ INSERT INTO central.regiao (id, nome)
 SELECT pg_temp.hid(1, r.n), r.nome FROM semente_regiao r
 ON CONFLICT DO NOTHING;
 
+CREATE TEMP TABLE semente_regiao_id AS
+SELECT r.n, g.id FROM semente_regiao r JOIN central.regiao g ON g.nome = r.nome;
+
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
 SELECT pg_temp.hid(2, c.n), c.nome, c.cpf_cnpj, 'juridica' FROM semente_cliente c
 ON CONFLICT DO NOTHING;
 
+CREATE TEMP TABLE semente_cliente_id AS
+SELECT c.n, g.id FROM semente_cliente c JOIN central.cliente g ON g.cpf_cnpj = c.cpf_cnpj;
+
 INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso, regiao_id)
-SELECT pg_temp.hid(3, c.n), pg_temp.hid(2, c.n), c.fazenda, c.municipio, c.uf, c.fuso, pg_temp.hid(1, c.regiao_n)
+SELECT pg_temp.hid(3, c.n), ci.id, c.fazenda, c.municipio, c.uf, c.fuso, ri.id
 FROM semente_cliente c
+JOIN semente_cliente_id ci ON ci.n = c.n
+JOIN semente_regiao_id ri ON ri.n = c.regiao_n
 ON CONFLICT DO NOTHING;
 
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id)
 SELECT pg_temp.hid(4, e.pessoa_n), c.id, e.papel,
-       CASE WHEN e.regiao_n IS NULL THEN NULL ELSE pg_temp.hid(1, e.regiao_n) END
+       CASE WHEN e.regiao_n IS NULL THEN NULL ELSE (SELECT id FROM semente_regiao_id WHERE n = e.regiao_n) END
 FROM semente_equipe e
 JOIN semente_pessoa p ON p.n = e.pessoa_n
 JOIN semente_conta c ON c.email = p.email
@@ -123,8 +131,9 @@ WHERE e.papel <> 'suporte'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
-SELECT pg_temp.hid(5, c.n), pg_temp.hid(2, c.n), t.id, 'responsavel', (date_trunc('year', now()) - interval '2 years')::date
+SELECT pg_temp.hid(5, c.n), ci.id, t.id, 'responsavel', (date_trunc('year', now()) - interval '2 years')::date
 FROM semente_cliente c
+JOIN semente_cliente_id ci ON ci.n = c.n
 JOIN semente_pessoa p ON p.n = c.consultor_n
 JOIN semente_conta t ON t.email = p.email
 ON CONFLICT DO NOTHING;
