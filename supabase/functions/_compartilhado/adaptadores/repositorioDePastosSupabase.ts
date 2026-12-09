@@ -33,7 +33,7 @@ function guardarPasto(cliente: ClienteDoServidor, modo: 'cadastrar' | 'alterar')
       p_retiro_id: pasto.retiroId,
       p_nome: pasto.nome,
       p_area_ha: pasto.areaFormada,
-      p_area_calculada_ha: pasto.areaCalculada,
+      p_area_calculada_ha: pasto.areaCalculada ?? 0,
       p_vale_a_calculada: pasto.valeACalculada,
       p_novo: modo === 'cadastrar',
       p_autor_id: pasto.autorId,
