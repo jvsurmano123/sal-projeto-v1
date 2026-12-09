@@ -43,14 +43,14 @@ $$;
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'equipe' || right(u, 2) || '@b1.teste', now()
 FROM unnest(ARRAY[:'dire', :'gest', :'cons', :'cons_o', :'exist', :'fazend', :'supr']) AS u;
-INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
-  (:'dire', 'Diretoria', 'maxima', true),
-  (:'gest', 'Gestor', 'maxima', true),
-  (:'cons', 'Consultor', 'maxima', true),
-  (:'cons_o', 'Consultor de fora', 'maxima', true),
-  (:'exist', 'Já tem conta', 'maxima', false),
-  (:'fazend', 'Usuário de fazenda', 'fazenda', false),
-  (:'supr', 'Suporte', 'maxima', true);
+INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio) VALUES
+  (:'dire', 'Diretoria', 'equipe01@b1.teste', 'maxima', true),
+  (:'gest', 'Gestor', 'equipe02@b1.teste', 'maxima', true),
+  (:'cons', 'Consultor', 'equipe03@b1.teste', 'maxima', true),
+  (:'cons_o', 'Consultor de fora', 'equipe04@b1.teste', 'maxima', true),
+  (:'exist', 'Já tem conta', 'equipe05@b1.teste', 'maxima', false),
+  (:'fazend', 'Usuário de fazenda', 'equipe06@b1.teste', 'fazenda', false),
+  (:'supr', 'Suporte', 'equipe07@b1.teste', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região B1'), (:'reg_o', 'Região de fora');
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'dire', 'diretoria', NULL),
