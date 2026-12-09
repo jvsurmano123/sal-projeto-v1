@@ -58,7 +58,7 @@ async function instrumentarAparelho(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.__medicoesDaFazendaGrande = { idbMs: 0 };
     const putOriginal = (loja: IDBObjectStore, valor: unknown, chave?: IDBValidKey): IDBRequest<IDBValidKey> =>
-      loja.put(valor, chave);
+      chave === undefined ? loja.put(valor) : loja.put(valor, chave);
     IDBObjectStore.prototype.put = function (
       this: IDBObjectStore,
       valor: unknown,
