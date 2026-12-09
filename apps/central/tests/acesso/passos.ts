@@ -93,3 +93,12 @@ export function umCodigoDeReserva(email: string, posicao: number): string {
   if (codigo === undefined) throw new Error(`Não há código de reserva guardado para ${email}.`);
   return codigo;
 }
+
+export async function aceitarTermoSeAparecer(pagina: Page) {
+  const aceite = pagina.getByRole('checkbox', { name: /Li e aceito o termo de uso/ });
+  await aceite.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => undefined);
+  if ((await aceite.count()) === 0) return;
+  await aceite.check();
+  await pagina.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await expect(aceite).toHaveCount(0, { timeout: 20_000 });
+}

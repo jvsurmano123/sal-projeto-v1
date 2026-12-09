@@ -116,7 +116,7 @@ function CorpoDaImplantacao(props: { readonly implantacao: ImplantacaoDaFazenda;
     <>
       <EtapasDoAssistente etapas={NOMES_DAS_ETAPAS} atual={etapa} />
       <EtapaAtual etapa={etapa} implantacao={implantacao} avisar={setAviso} comandos={comandos} />
-      <AvisoDeExemplo mensagem={aviso} />
+      <AvisoDeExemplo mensagem={aviso} origem={implantacao.origem} />
       <AvisoDoEnvio situacao={comandos.situacao} />
       <div className="flex flex-wrap gap-3">
         {etapa > 0 ? (
