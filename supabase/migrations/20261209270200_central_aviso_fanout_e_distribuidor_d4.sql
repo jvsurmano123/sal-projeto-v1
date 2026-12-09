@@ -35,7 +35,7 @@ BEGIN
   v_gravidade := CASE NEW.gravidade WHEN 'critico' THEN 'danger' ELSE 'warning' END;
   PERFORM central.avisar_com_ocorrencia(
     central.pessoas_da_fazenda_com_papel(NEW.fazenda_id, NEW.papeis_destinatarios, NEW.perfis_destinatarios),
-    NEW.fazenda_id, v_origem, NEW.origem_id, NEW.ocorrencia, v_gravidade, NEW.titulo, NEW.texto, NEW.tipo);
+    NEW.fazenda_id, v_origem, coalesce(NEW.origem_id, NEW.id), NEW.ocorrencia, v_gravidade, NEW.titulo, NEW.texto, NEW.tipo);
   RETURN NULL;
 END
 $$;
