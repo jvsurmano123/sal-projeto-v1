@@ -305,11 +305,17 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
     expect(lancamentos.gravados()).toHaveLength(0);
   });
 
-  it('D-987 · autor desativado sem par fica aguardando revisão em vez de reenviar para sempre', async () => {
+  it('D-987 · autor desativado sem par vai para revisão em nome da sessão, com o autor declarado', async () => {
     const { registrar, lancamentos } = comAutor([], 'desativada');
     const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
-    expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_desativado' } });
-    expect(lancamentos.gravados()).toHaveLength(0);
+    expect(await registrar(comando(deOutraPessoa))).toMatchObject({ ok: true, valor: { situacao: 'em_revisao' } });
+    const [gravado] = lancamentos.gravados();
+    expect(gravado?.autorId).toBe(usuarioDoCampo('capataz').id);
+    expect(gravado?.motivoDaRevisao).toEqual({
+      codigo: 'autor_desativado',
+      motivo: 'autor_desativado',
+      autor_declarado: OUTRA_PESSOA,
+    });
   });
 
   it('recusa quando o par foi registrado depois do lançamento', async () => {

@@ -1,5 +1,5 @@
 import type { LeitorDaCarteira, LeitorDePapeisNaEquipeMaxima } from '@central/aplicacao';
-import { sucesso } from '@central/dominio';
+import { falha, sucesso } from '@central/dominio';
 import type { ConteudoPublicadoDeTabela, PadroesDeTabelaNaCentral } from '../funcionalidades/padroes-maxima/portas.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
@@ -64,7 +64,10 @@ function conteudoDeExemplo(tipo: ConteudoPublicadoDeTabela['tipo']): ConteudoPub
 
 export const padroesDeTabelaDeExemplo: PadroesDeTabelaNaCentral = {
   lerResumo: () => Promise.resolve(sucesso(RESUMO_DE_EXEMPLO)),
-  lerConteudo: (tipo) => Promise.resolve(sucesso(conteudoDeExemplo(tipo))),
+  lerConteudo: (tipo) =>
+    tipo === 'km_padrao'
+      ? Promise.resolve(falha({ codigo: 'indisponivel' }))
+      : Promise.resolve(sucesso(conteudoDeExemplo(tipo))),
   publicar: (pedido) => Promise.resolve(sucesso(pedido.tipo === 'categorias' ? 9 : pedido.tipo === 'racas' ? 7 : 5)),
 };
 
