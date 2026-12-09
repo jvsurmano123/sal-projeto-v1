@@ -23,8 +23,15 @@ function refDaUrl(url) {
     const endereco = new URL(url);
     if (HOSTS_LOCAIS.has(endereco.hostname)) return { local: true, ref: null };
     const partes = endereco.hostname.split('.');
+    if (partes.length === 4 && partes[0] === 'db' && partes[2] === 'supabase' && partes[3] === 'co') {
+      return { local: false, ref: partes[1] ?? '' };
+    }
     if (partes.length === 3 && partes[1] === 'supabase' && partes[2] === 'co') {
       return { local: false, ref: partes[0] ?? '' };
+    }
+    if (endereco.hostname.endsWith('.pooler.supabase.com')) {
+      const [usuario, ref] = decodeURIComponent(endereco.username).split('.');
+      return { local: false, ref: usuario === 'postgres' && ref !== undefined ? ref : '' };
     }
     return { local: false, ref: '' };
   } catch {
@@ -177,18 +184,6 @@ export function cabecalhosDaApi(chave) {
   return chave.split('.').length === 3 ? { apikey: chave, Authorization: `Bearer ${chave}` } : { apikey: chave };
 }
 
-async function listarUsuarios(apiUrl, chave, buscar) {
-  const resposta = await buscar(`${apiUrl}/auth/v1/admin/users?page=1&per_page=200`, {
-    headers: cabecalhosDaApi(chave),
-  });
-  if (!resposta.ok) {
-    const corpo = await resposta.text();
-    return { ok: false, erro: `a API de administração recusou a lista de contas (${resposta.status}): ${corpo.slice(0, 200)}` };
-  }
-  const corpo = await resposta.json();
-  return { ok: true, usuarios: Array.isArray(corpo?.users) ? corpo.users : [] };
-}
-
 async function criarUsuario(apiUrl, chave, pessoa, senha, buscar) {
   const resposta = await buscar(`${apiUrl}/auth/v1/admin/users`, {
     method: 'POST',
@@ -226,23 +221,40 @@ export const PESSOAS = [
 ];
 
 export async function garantirContas(apiUrl, chave, senha, buscar = fetch) {
-  const lista = await listarUsuarios(apiUrl, chave, buscar);
-  if (!lista.ok) return lista;
-  const contas = [];
+  const recusadas = [];
   for (const [email, nome] of PESSOAS) {
-    const existente = lista.usuarios.find((usuario) => usuario?.email === email);
-    if (existente?.id !== undefined) {
-      contas.push({ email, id: existente.id });
-      continue;
-    }
-    const criado = await criarUsuario(apiUrl, chave, { email, nome }, senha, buscar);
-    if (!criado.ok) {
-      return { ok: false, erro: `a API de administração recusou a conta ${email} (${criado.status}).` };
-    }
-    const corpo = await criado.json();
-    if (corpo?.id === undefined) return { ok: false, erro: `a API de administração não devolveu o id da conta ${email}.` };
-    contas.push({ email, id: corpo.id });
+    const resposta = await criarUsuario(apiUrl, chave, { email, nome }, senha, buscar);
+    if (resposta.ok) continue;
+    const corpo = await resposta.text();
+    const jaExiste = resposta.status === 422 && /email_exists|already/i.test(corpo);
+    if (jaExiste) continue;
+    recusadas.push(`${email} (${resposta.status}): ${corpo.slice(0, 160)}`);
   }
+  if (recusadas.length > 0) {
+    return { ok: false, erro: `a API de administração recusou ${recusadas.join('; ')}.` };
+  }
+  return { ok: true };
+}
+
+export const SQL_DAS_CONTAS = (emails) =>
+  `SELECT coalesce(json_agg(json_build_object('email', email, 'id', id)), '[]'::json)::text FROM auth.users WHERE email IN (${emails
+    .map((email) => `'${email.replaceAll("'", "''")}'`)
+    .join(', ')});`;
+
+export function idsDasContas(url, executar = spawnSync) {
+  const resultado = executarSql(url, `${SQL_DAS_CONTAS(PESSOAS.map(([email]) => email))}\n`, executar);
+  if (!resultado.ok) return resultado;
+  const linha = resultado.saida.split('\n').filter((texto) => texto.trim() !== '').at(-1) ?? '';
+  let contas;
+  try {
+    contas = JSON.parse(linha);
+  } catch {
+    return { ok: false, erro: 'não foi possível ler as contas criadas no Auth.' };
+  }
+  const faltando = PESSOAS.map(([email]) => email).filter(
+    (email) => !contas.some((conta) => conta?.email === email),
+  );
+  if (faltando.length > 0) return { ok: false, erro: `o Auth não tem as contas: ${faltando.join(', ')}.` };
   return { ok: true, contas };
 }
 
@@ -280,7 +292,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     sair(api, '');
     sair(validarChaveSecreta(process.env.SUPABASE_SECRET_KEY ?? ''), '');
     sair(validarSenha(process.env.HOMOLOGACAO_SENHA_CONTAS ?? ''), '');
-    const contas = await garantirContas(process.env.API_URL, process.env.SUPABASE_SECRET_KEY, process.env.HOMOLOGACAO_SENHA_CONTAS);
+    sair(await garantirContas(process.env.API_URL, process.env.SUPABASE_SECRET_KEY, process.env.HOMOLOGACAO_SENHA_CONTAS), '');
+    const contas = idsDasContas(url);
     sair(contas, '');
     const sql = montarSemente(contas.contas, readFileSync(join(raiz, SEMENTE), 'utf8'));
     sair(executarSql(url, sql), '');
