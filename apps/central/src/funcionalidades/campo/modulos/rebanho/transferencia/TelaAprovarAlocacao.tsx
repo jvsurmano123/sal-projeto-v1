@@ -1,4 +1,4 @@
-import { autorizar, transferenciasPendentes } from '@central/dominio';
+import { conferirDecisaoDaTransferencia, paraInstante, transferenciasPendentes } from '@central/dominio';
 import { cn } from '@central/ui';
 import { CircleCheck, Clock } from 'lucide-react';
 import { useState } from 'react';
@@ -41,22 +41,46 @@ function ListaDePedidos({
   );
 }
 
+function SemPendencia({ voltarPara }: { readonly voltarPara: string }) {
+  return (
+    <TelaDoCampo titulo="Gado chegando" voltarPara={voltarPara}>
+      <EstadoDoCampo icone={CircleCheck} titulo="Nenhuma transferência pendente">
+        Quando outro retiro mandar gado, o pedido aparece aqui para aprovar e alocar.
+      </EstadoDoCampo>
+    </TelaDoCampo>
+  );
+}
+
+function SemPermissao({ voltarPara }: { readonly voltarPara: string }) {
+  return (
+    <TelaDoCampo titulo="Gado chegando" voltarPara={voltarPara}>
+      <EstadoDoCampo icone={Clock} titulo="Sem permissão">
+        A transferência é recebida pelo capataz do retiro de destino. Depois de dois dias, o gerente ou o dono também
+        pode receber.
+      </EstadoDoCampo>
+    </TelaDoCampo>
+  );
+}
+
 export function TelaAprovarAlocacao() {
   const { campo, fazendaId, perfil } = useFazendaNoCampo();
   const [escolhido, setEscolhido] = useState<string | null>(null);
-  const podeAprovar = autorizar(perfil.usuario, { tipo: 'aprovar' }, { id: fazendaId }).ok;
-  const pendentes = transferenciasPendentes(campo.foto);
+  const agora = paraInstante(Date.parse(campo.foto.geradoEm));
+  const todas = transferenciasPendentes(campo.foto);
+  const pendentes = todas.filter(
+    (pendente) =>
+      conferirDecisaoDaTransferencia({
+        usuario: perfil.usuario,
+        fazendaId,
+        pacote: campo.foto,
+        pendente,
+        agora,
+      }).ok,
+  );
   const selecionada = pendentes.find(({ eventoId }) => eventoId === escolhido);
   const voltarPara = `/campo/${fazendaId}/rebanho`;
-  if (!podeAprovar) {
-    return (
-      <TelaDoCampo titulo="Aprovar transferência" voltarPara={voltarPara}>
-        <EstadoDoCampo icone={Clock} titulo="Sem permissão">
-          A aprovação da transferência é do admin ou do gerente da fazenda.
-        </EstadoDoCampo>
-      </TelaDoCampo>
-    );
-  }
+  if (todas.length === 0) return <SemPendencia voltarPara={voltarPara} />;
+  if (pendentes.length === 0) return <SemPermissao voltarPara={voltarPara} />;
   if (selecionada !== undefined) {
     return (
       <TelaDoCampo titulo="Gado chegando" subtitulo="Aprovar e alocar" voltarPara={voltarPara}>
@@ -75,15 +99,10 @@ export function TelaAprovarAlocacao() {
       subtitulo={`${String(pendentes.length)} pedido(s) de transferência`}
       voltarPara={voltarPara}
     >
-      {pendentes.length === 0 ? (
-        <EstadoDoCampo icone={CircleCheck} titulo="Nenhuma transferência pendente">
-          Quando outro retiro mandar gado, o pedido aparece aqui para aprovar e alocar.
-        </EstadoDoCampo>
-      ) : (
-        <ListaDePedidos pendentes={pendentes} foto={campo.foto} aoEscolher={setEscolhido} />
-      )}
+      <ListaDePedidos pendentes={pendentes} foto={campo.foto} aoEscolher={setEscolhido} />
       <AvisoDoRebanho tom="informativo">
-        A soma das cabeças precisa fechar com o pedido. Os animais só mudam de pasto depois da aprovação.
+        O capataz do retiro de destino recebe e aloca. Depois de dois dias, o gerente ou o dono também pode receber. A
+        soma das cabeças precisa fechar com o pedido; os animais só mudam de pasto depois da aprovação.
       </AvisoDoRebanho>
     </TelaDoCampo>
   );
