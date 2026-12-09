@@ -1,5 +1,9 @@
 import { TIPOS_DO_ALERTA } from '../gestao/alerta.ts';
 import { DIAS_SEM_LANCAMENTO_PADRAO, formatarDiaBrasileiro } from './datas.ts';
+import { categoriasSemPlanoNoPan as alertasDeCategoriasSemPlanoNoPan } from './regras/categoriaSemPlanoNoPan.ts';
+import { estoqueAcabando as alertasDeEstoqueAcabando } from './regras/estoque.ts';
+import { mortalidadeAnormal as alertaDeMortalidadeAnormal } from './regras/mortalidade.ts';
+import { sanitarioAtrasado as alertasDeSanitarioAtrasado } from './regras/sanitario.ts';
 import type {
   AcaoParaAlerta,
   AlertaEsperado,
@@ -49,7 +53,20 @@ function alertasDasAcoesVencidas({
 }
 
 export function condicoesDeAlertaDaFazenda(entrada: EntradaDosAlertasDaFazenda): ReadonlyArray<AlertaEsperado> {
-  return [...alertaDaFazendaSemLancamentos(entrada), ...alertasDasAcoesVencidas(entrada)];
+  const mortes = entrada.mortes ?? [];
+  const rebanho = entrada.rebanho ?? 0;
+  const estoques = entrada.estoques ?? [];
+  const sanidades = entrada.sanidades ?? [];
+  const categorias = entrada.categoriasSemPlanoNoPan ?? [];
+  const limites = entrada.limites ?? null;
+  return [
+    ...alertaDaFazendaSemLancamentos(entrada),
+    ...alertasDasAcoesVencidas(entrada),
+    ...alertaDeMortalidadeAnormal({ mortes, rebanho, hoje: entrada.hoje, limites }),
+    ...alertasDeEstoqueAcabando({ estoques, limites }),
+    ...alertasDeSanitarioAtrasado({ sanidades, hoje: entrada.hoje }),
+    ...alertasDeCategoriasSemPlanoNoPan({ categorias }),
+  ];
 }
 
 export function condicoesDeAlertaComOPadrao(entrada: Omit<EntradaDosAlertasDaFazenda, 'diasSemLancamento'>) {
