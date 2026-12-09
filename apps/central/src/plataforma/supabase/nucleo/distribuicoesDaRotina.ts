@@ -86,6 +86,8 @@ export function distribuicoesDaRotina(linhas: LinhasDasDistribuicoes): DadosDoHi
   const retiros = new Set(lancamentos.map((lancamento) => lancamento.retiro));
   return {
     periodo: `${diaCompleto(linhas.inicio)} – ${diaCompleto(linhas.fim)}`,
+    inicio: linhas.inicio,
+    fim: linhas.fim,
     retiros: [...retiros].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     kgPorSaco: pesoUnico(linhas),
     sacosNoPeriodo: lancamentos.reduce((soma, lancamento) => soma + lancamento.sacosAdicionados, 0),

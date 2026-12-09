@@ -112,6 +112,8 @@ export type LancamentoDeDistribuicaoDaTelaDeRotina = {
 
 export type DadosDoHistoricoDeDistribuicoesDaTelaDeRotina = {
   readonly periodo: string;
+  readonly inicio?: string;
+  readonly fim?: string;
   readonly retiros: readonly string[];
   readonly kgPorSaco: number;
   readonly sacosNoPeriodo: number;

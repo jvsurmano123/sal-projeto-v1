@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { exportarRelatorio } from '../../comum/exportacao/relatorioDoHistorico.ts';
 import { baixarPlanilhaXlsx } from '../../comum/exportacao/planilha.ts';
 import type { OrigemDaLeitura } from '../portas.ts';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
@@ -19,9 +20,15 @@ export function useExportacaoVisivel(exportacao: ExportacaoVisivel, aoMudar: (at
   }, [aoMudar, historico, visiveis, origem]);
 }
 
+const MENSAGEM_DO_PDF: Readonly<Record<string, string>> = {
+  'Auditoria (PDF)': 'Auditoria em PDF gerada com os lançamentos do período.',
+  'Desvios (PDF)': 'Desvios em PDF gerados com os lançamentos do período.',
+};
+
 export async function exportarDoHistorico(
   exportacao: ExportacaoVisivel | null,
   saida: string,
+  fazendaId: string,
   avisar: (mensagem: string | null) => void,
 ) {
   if (exportacao === null) {
@@ -32,8 +39,29 @@ export async function exportarDoHistorico(
     avisar(SEM_DADOS_REAIS);
     return;
   }
-  if (saida !== 'Planilha (XLSX)') {
-    avisar('Indisponível: o relatório em PDF é gerado no servidor e a publicação dele ainda não aconteceu.');
+  const { inicio, fim } = exportacao.historico;
+  const mensagemDoPdf = MENSAGEM_DO_PDF[saida];
+  if (mensagemDoPdf !== undefined) {
+    if (inicio === undefined || fim === undefined) {
+      avisar('Indisponível: o período do histórico ainda não foi carregado.');
+      return;
+    }
+    avisar(null);
+    const resultado = await exportarRelatorio(
+      fazendaId,
+      saida === 'Auditoria (PDF)' ? 'auditoria' : 'desvios',
+      inicio,
+      fim,
+    );
+    avisar(
+      resultado === 'gerado'
+        ? mensagemDoPdf
+        : resultado === 'sem_dados'
+          ? 'Nada para exportar no período.'
+          : resultado === 'sem_permissao'
+            ? 'Indisponível: você não tem acesso a esta fazenda.'
+            : 'Não foi possível gerar o PDF agora. Tente de novo.',
+    );
     return;
   }
   const filtrado = { ...exportacao.historico, lancamentos: exportacao.visiveis };

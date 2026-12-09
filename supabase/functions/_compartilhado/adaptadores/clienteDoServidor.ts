@@ -12,3 +12,14 @@ export function criarClienteDoServidor(
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
+
+export function criarClienteDoUsuario(
+  ambiente: Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveAnonima'>,
+  token: string,
+): ClienteDoServidor {
+  return createClient<Database, 'central'>(ambiente.urlDoSupabase, ambiente.chaveAnonima, {
+    db: { schema: 'central' },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}

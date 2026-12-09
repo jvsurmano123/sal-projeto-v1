@@ -228,6 +228,8 @@ export type DistribuicaoLancada = {
 
 export type HistoricoDeDistribuicoes = {
   readonly periodo: string;
+  readonly inicio?: string;
+  readonly fim?: string;
   readonly retiros: ReadonlyArray<string>;
   readonly pastosAtendidos: number;
   readonly pastosTotal: number;

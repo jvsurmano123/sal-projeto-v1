@@ -120,6 +120,8 @@ export function distribuicoesDaFazenda(linhas: LinhasDasDistribuicoes): Historic
   const retiros = new Set(lancamentos.map((lancamento) => lancamento.retiro));
   return {
     periodo: `${diaCompleto(linhas.inicio)} – ${diaCompleto(linhas.fim)}`,
+    inicio: linhas.inicio,
+    fim: linhas.fim,
     retiros: [...retiros].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     pastosAtendidos: ativos.filter((pasto) => atendidos.has(pasto.id)).length,
     pastosTotal: ativos.length,

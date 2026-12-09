@@ -1,35 +1,58 @@
 import { cn } from '@central/ui';
-import { Download, LoaderCircle } from 'lucide-react';
+import { Download, FileText, LoaderCircle, Table } from 'lucide-react';
 import { useState } from 'react';
 
 const CELULA = 'flex h-10 items-center gap-2 px-3.5 text-sm font-medium text-foreground border-l border-border';
 
-export function PainelDeExportacao(props: { readonly vazio: 'sim' | 'nao'; readonly aoExportar: () => Promise<void> }) {
-  const [gerando, setGerando] = useState<'sim' | 'nao'>('nao');
-  const bloqueado = props.vazio === 'sim' || gerando === 'sim';
+type Saida = 'auditoria' | 'desvios' | 'planilha';
+
+const ROTULOS: Readonly<Record<Saida, string>> = {
+  auditoria: 'Auditoria (PDF)',
+  desvios: 'Desvios (PDF)',
+  planilha: 'Planilha (XLSX)',
+};
+
+function Icone({ saida, gerando }: { readonly saida: Saida; readonly gerando: boolean }) {
+  if (gerando) return <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />;
+  if (saida === 'planilha') return <Table aria-hidden="true" className="size-4" />;
+  return saida === 'auditoria' ? (
+    <Download aria-hidden="true" className="size-4" />
+  ) : (
+    <FileText aria-hidden="true" className="size-4" />
+  );
+}
+
+export function PainelDeExportacao(props: {
+  readonly vazio: 'sim' | 'nao';
+  readonly aoExportar: (saida: Saida) => Promise<void>;
+}) {
+  const [gerando, setGerando] = useState<Saida | null>(null);
+  const bloqueado = props.vazio === 'sim' || gerando !== null;
   return (
     <div role="group" aria-label="Exportar" className="flex flex-wrap items-center border border-input bg-card">
       <span className="flex h-10 items-center px-3.5 text-sm font-semibold text-foreground">Exportar</span>
-      <button
-        type="button"
-        disabled={bloqueado}
-        title={props.vazio === 'sim' ? 'Nada para exportar no período' : undefined}
-        aria-busy={gerando === 'sim'}
-        onClick={() => {
-          setGerando('sim');
-          void props.aoExportar().finally(() => {
-            setGerando('nao');
-          });
-        }}
-        className={cn(CELULA, 'cursor-pointer hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50')}
-      >
-        {gerando === 'sim' ? (
-          <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-        ) : (
-          <Download aria-hidden="true" className="size-4" />
-        )}
-        Planilha (XLSX)
-      </button>
+      {(Object.keys(ROTULOS) as ReadonlyArray<Saida>).map((saida) => (
+        <button
+          key={saida}
+          type="button"
+          disabled={bloqueado}
+          title={props.vazio === 'sim' ? 'Nada para exportar no período' : undefined}
+          aria-busy={gerando === saida}
+          onClick={() => {
+            setGerando(saida);
+            void props
+              .aoExportar(saida)
+              .catch(() => undefined)
+              .finally(() => {
+                setGerando(null);
+              });
+          }}
+          className={cn(CELULA, 'cursor-pointer hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50')}
+        >
+          <Icone saida={saida} gerando={gerando === saida} />
+          {ROTULOS[saida]}
+        </button>
+      ))}
     </div>
   );
 }
