@@ -55,6 +55,7 @@ export const capacidadeEMargemDeExemplo: CapacidadeEMargemDeExemplo = {
 };
 
 export const custoDeIaDeExemplo: CustoDeIaDeExemplo = {
+  origem: 'exemplo',
   periodo: 'novembro 2026',
   gasto: 2840,
   orcamento: 4000,
