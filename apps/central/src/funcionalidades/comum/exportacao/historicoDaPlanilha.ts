@@ -35,9 +35,14 @@ export type ResumoDoHistorico = {
   readonly diasDoPeriodo: number;
 };
 
+export type OrigemDaMeta = 'pan' | 'referencia';
+
+export type MetaDoLoteNaPlanilha = { readonly gramasPorCabeca: number; readonly origem: OrigemDaMeta };
+
 export type HistoricoParaPlanilha = {
   readonly resumo: ResumoDoHistorico;
   readonly lancamentos: ReadonlyArray<LancamentoNormalizado>;
+  readonly metasPorLote?: Readonly<Record<string, MetaDoLoteNaPlanilha>>;
 };
 
 export const ABAS_FIXAS = ['Resumo executivo', 'Logística', 'Desvios', 'Consumo bomba'];

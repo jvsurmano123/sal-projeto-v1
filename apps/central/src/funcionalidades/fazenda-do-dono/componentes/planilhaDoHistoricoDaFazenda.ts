@@ -59,9 +59,10 @@ export function historicoParaPlanilha(historico: HistoricoDeDistribuicoes): Hist
       atualizadoAs: historico.atualizadoAs,
       lancamentosComCochoRuim: historico.lancamentosComCochoRuim,
       retiros: historico.retiros,
-      diasDoPeriodo: DIAS_DO_HISTORICO_DA_PLANILHA,
+      diasDoPeriodo: historico.diasDoPeriodo ?? DIAS_DO_HISTORICO_DA_PLANILHA,
     },
     lancamentos,
+    metasPorLote: historico.metasPorLote ?? {},
   };
 }
 

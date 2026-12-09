@@ -46,12 +46,23 @@ function consultasDasDistribuicoes(cliente: ClienteSupabase, fazendaId: string, 
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
     cliente.from('embalagem').select('suplemento_id, peso_kg').eq('fazenda_id', fazendaId).eq('ativo', true),
     cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
-    cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
+    cliente.from('lote_composicao').select('lote_id, categoria_id, cabecas').eq('fazenda_id', fazendaId),
     cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
+    cliente
+      .from('documento')
+      .select('versao_publicada_id')
+      .eq('fazenda_id', fazendaId)
+      .eq('tipo', 'pan')
+      .not('versao_publicada_id', 'is', null),
+    cliente.from('pan_item').select('documento_versao_id, categoria_id, mes, g_cab_dia').eq('fazenda_id', fazendaId),
+    cliente
+      .from('pan_rebanho_planejado')
+      .select('documento_versao_id, categoria_id, mes, cabecas')
+      .eq('fazenda_id', fazendaId),
   ]);
 }
 
-function lerConsultas(consultas: Awaited<ReturnType<typeof consultasDasDistribuicoes>>) {
+function lerCadastro(consultas: Awaited<ReturnType<typeof consultasDasDistribuicoes>>) {
   const [eventos, cochos, pastos, retiros, embalagens, lotes, composicoes, suplementos] = consultas;
   const e = linhasDa(eventos);
   if (!e.ok) return e;
@@ -78,6 +89,31 @@ function lerConsultas(consultas: Awaited<ReturnType<typeof consultasDasDistribui
     composicoes: composicao.valor,
     suplementos: suplemento.valor,
   });
+}
+
+function lerPan(consultas: Awaited<ReturnType<typeof consultasDasDistribuicoes>>) {
+  const [, , , , , , , , panPublicados, panItens, panRebanho] = consultas;
+  const publicados = linhasDa(panPublicados);
+  if (!publicados.ok) return publicados;
+  const itens = linhasDa(panItens);
+  if (!itens.ok) return itens;
+  const rebanho = linhasDa(panRebanho);
+  if (!rebanho.ok) return rebanho;
+  return sucesso({
+    panPublicados: publicados.valor.flatMap((linha) =>
+      linha.versao_publicada_id === null ? [] : [{ versao_publicada_id: linha.versao_publicada_id }],
+    ),
+    panItens: itens.valor,
+    panRebanho: rebanho.valor,
+  });
+}
+
+function lerConsultas(consultas: Awaited<ReturnType<typeof consultasDasDistribuicoes>>) {
+  const cadastro = lerCadastro(consultas);
+  if (!cadastro.ok) return cadastro;
+  const pan = lerPan(consultas);
+  if (!pan.ok) return pan;
+  return sucesso({ ...cadastro.valor, ...pan.valor });
 }
 
 export async function lerLinhasDasDistribuicoes(
@@ -110,5 +146,8 @@ export async function lerLinhasDasDistribuicoes(
     lotes: lidas.valor.lotes,
     composicoes: lidas.valor.composicoes,
     suplementos: lidas.valor.suplementos,
+    panPublicados: lidas.valor.panPublicados,
+    panItens: lidas.valor.panItens,
+    panRebanho: lidas.valor.panRebanho,
   });
 }

@@ -39,6 +39,7 @@ const HISTORICO: HistoricoParaPlanilha = {
     retiros: ['Sede', 'Retiro Novo'],
     diasDoPeriodo: 30,
   },
+  metasPorLote: { Vacas: { gramasPorCabeca: 400, origem: 'pan' } },
   lancamentos: [
     LANCAMENTO,
     {
@@ -109,13 +110,23 @@ describe('D-844 · as abas do relatório do app atual (exportService.ts), coluna
       'Desvio (%)',
       'Análise visual',
     ]);
-    expect(desvios?.linhas).toHaveLength(1);
+    expect(desvios?.linhas).toHaveLength(3);
     const linha = desvios?.linhas[0] ?? [];
     expect(linha.slice(0, 5)).toEqual(['Sede', 'Pasto 01', 'Vacas', 120, 30]);
     expect(linha[5]).toBe(400);
     expect(typeof linha[6]).toBe('number');
     expect(typeof linha[7]).toBe('number');
     expect(String(linha[8]).endsWith('%')).toBe(true);
+    expect(desvios?.linhas.slice(1).map((nota) => String(nota[0]))).toEqual([
+      'Cabeças pela composição atual do lote, sem reconstrução histórica do rebanho',
+      'Dias do período exportado',
+    ]);
+  });
+
+  it('a meta de referência é marcada na célula quando o lote não tem PAN no mês', () => {
+    const semPan = { ...HISTORICO, metasPorLote: { Vacas: { gramasPorCabeca: 350, origem: 'referencia' as const } } };
+    const desvios = abasDoHistoricoDeDistribuicoes(semPan).find((aba) => aba.nome === 'Desvios');
+    expect(String(desvios?.linhas[0]?.[8]).includes('meta de referência')).toBe(true);
   });
 
   it('CONSUMO BOMBA: saldo anterior e atual, dias, consumo e consumo diário', () => {

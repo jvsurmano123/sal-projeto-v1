@@ -38,7 +38,10 @@ const BASE: LinhasDasDistribuicoes = {
   retiros: [{ id: 'r1', nome: 'Sede' }],
   pesos: [{ suplementoId: 's1', pesoKg: 30 }],
   lotes: [{ id: 'l1', nome: 'Vacas' }],
-  composicoes: [{ lote_id: 'l1', cabecas: 120 }],
+  composicoes: [{ lote_id: 'l1', categoria_id: 'k1', cabecas: 120 }],
+  panPublicados: [],
+  panItens: [],
+  panRebanho: [],
   suplementos: [{ id: 's1', consumo_referencia_g: 400 }],
   nomes: [{ usuarioId: 'u1', nome: 'Zé Luiz' }],
 };

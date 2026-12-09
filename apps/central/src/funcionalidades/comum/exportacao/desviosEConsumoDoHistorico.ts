@@ -1,4 +1,4 @@
-import { dataCurta, diasEntre, type LancamentoNormalizado } from './historicoDaPlanilha.ts';
+import { dataCurta, diasEntre, type LancamentoNormalizado, type MetaDoLoteNaPlanilha } from './historicoDaPlanilha.ts';
 import type { AbaDaPlanilha } from './planilha.ts';
 
 type LinhaDeDesvio = {
@@ -6,11 +6,25 @@ type LinhaDeDesvio = {
   readonly esperadoG: number;
   readonly realizadoG: number;
   readonly desvio: number;
+  readonly origemDaMeta: MetaDoLoteNaPlanilha['origem'];
 };
+
+function metaDoLote(
+  metas: Readonly<Record<string, MetaDoLoteNaPlanilha>>,
+  lote: string,
+  lancamento: LancamentoNormalizado,
+): MetaDoLoteNaPlanilha | undefined {
+  const meta = metas[lote];
+  if (meta !== undefined) return meta;
+  return lancamento.metaEmGramas === null
+    ? undefined
+    : { gramasPorCabeca: lancamento.metaEmGramas, origem: 'referencia' };
+}
 
 function desviosPorLote(
   lancamentos: ReadonlyArray<LancamentoNormalizado>,
   diasDoPeriodo: number,
+  metas: Readonly<Record<string, MetaDoLoteNaPlanilha>>,
 ): ReadonlyArray<LinhaDeDesvio> {
   const porLote = new Map<string, ReadonlyArray<LancamentoNormalizado>>();
   lancamentos.forEach((lancamento) => {
@@ -20,7 +34,9 @@ function desviosPorLote(
   });
   return [...porLote.values()].flatMap((doLote) => {
     const primeiro = doLote[0];
-    if (primeiro === undefined || primeiro.cabecas === null || primeiro.metaEmGramas === null) return [];
+    if (primeiro === undefined || primeiro.cabecas === null || primeiro.lote === null) return [];
+    const meta = metaDoLote(metas, primeiro.lote, primeiro);
+    if (meta === undefined || meta.gramasPorCabeca <= 0) return [];
     const diasAnimal = primeiro.cabecas * diasDoPeriodo;
     if (diasAnimal <= 0) return [];
     const entregueKg = doLote.reduce((soma, lancamento) => soma + (lancamento.pesoKg ?? 0), 0);
@@ -28,9 +44,10 @@ function desviosPorLote(
     return [
       {
         lancamento: primeiro,
-        esperadoG: primeiro.metaEmGramas,
+        esperadoG: meta.gramasPorCabeca,
         realizadoG,
-        desvio: (realizadoG - primeiro.metaEmGramas) / primeiro.metaEmGramas,
+        desvio: (realizadoG - meta.gramasPorCabeca) / meta.gramasPorCabeca,
+        origemDaMeta: meta.origem,
       },
     ];
   });
@@ -39,6 +56,7 @@ function desviosPorLote(
 export function abasDosDesvios(
   lancamentos: ReadonlyArray<LancamentoNormalizado>,
   diasDoPeriodo: number,
+  metas: Readonly<Record<string, MetaDoLoteNaPlanilha>>,
 ): AbaDaPlanilha {
   return {
     nome: 'Desvios',
@@ -53,17 +71,25 @@ export function abasDosDesvios(
       { titulo: 'Desvio (%)', largura: 12 },
       { titulo: 'Análise visual', largura: 18 },
     ],
-    linhas: desviosPorLote(lancamentos, diasDoPeriodo).map(({ lancamento, esperadoG, realizadoG, desvio }) => [
-      lancamento.retiro,
-      lancamento.pasto,
-      lancamento.lote,
-      lancamento.cabecas,
-      diasDoPeriodo,
-      Math.round(esperadoG),
-      Math.round(realizadoG),
-      Number((desvio * 100).toFixed(1)),
-      `${desvio > 0 ? '+' : ''}${(desvio * 100).toFixed(1)}%`,
-    ]),
+    linhas: [
+      ...desviosPorLote(lancamentos, diasDoPeriodo, metas).map(
+        ({ lancamento, esperadoG, realizadoG, desvio, origemDaMeta }) => [
+          lancamento.retiro,
+          lancamento.pasto,
+          lancamento.lote,
+          lancamento.cabecas,
+          diasDoPeriodo,
+          Math.round(esperadoG),
+          Math.round(realizadoG),
+          Number((desvio * 100).toFixed(1)),
+          origemDaMeta === 'pan'
+            ? `${desvio > 0 ? '+' : ''}${(desvio * 100).toFixed(1)}%`
+            : `meta de referência · ${desvio > 0 ? '+' : ''}${(desvio * 100).toFixed(1)}%`,
+        ],
+      ),
+      ['Cabeças pela composição atual do lote, sem reconstrução histórica do rebanho'],
+      ['Dias do período exportado'],
+    ],
   };
 }
 

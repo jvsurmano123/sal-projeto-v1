@@ -110,10 +110,14 @@ export type LancamentoDeDistribuicaoDaTelaDeRotina = {
   readonly autor?: string;
 };
 
+export type MetaDoLoteDaRotina = { readonly gramasPorCabeca: number; readonly origem: 'pan' | 'referencia' };
+
 export type DadosDoHistoricoDeDistribuicoesDaTelaDeRotina = {
   readonly periodo: string;
   readonly inicio?: string;
   readonly fim?: string;
+  readonly diasDoPeriodo?: number;
+  readonly metasPorLote?: Readonly<Record<string, MetaDoLoteDaRotina>>;
   readonly retiros: readonly string[];
   readonly kgPorSaco: number;
   readonly sacosNoPeriodo: number;

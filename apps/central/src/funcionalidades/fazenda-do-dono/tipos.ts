@@ -226,8 +226,17 @@ export type DistribuicaoLancada = {
   readonly envio: 'enviado' | 'aguardando' | 'problema';
 };
 
+export type OrigemDaMetaDoLote = 'pan' | 'referencia';
+
+export type MetaDoLote = {
+  readonly gramasPorCabeca: number;
+  readonly origem: OrigemDaMetaDoLote;
+};
+
 export type HistoricoDeDistribuicoes = {
   readonly periodo: string;
+  readonly diasDoPeriodo?: number;
+  readonly metasPorLote?: Readonly<Record<string, MetaDoLote>>;
   readonly inicio?: string;
   readonly fim?: string;
   readonly retiros: ReadonlyArray<string>;

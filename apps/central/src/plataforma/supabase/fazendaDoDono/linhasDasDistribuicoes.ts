@@ -26,6 +26,23 @@ export type LinhasDasDistribuicoes = {
   readonly pesos: ReadonlyArray<{ readonly suplementoId: string; readonly pesoKg: number }>;
   readonly nomes: ReadonlyArray<{ readonly usuarioId: string; readonly nome: string }>;
   readonly lotes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
-  readonly composicoes: ReadonlyArray<{ readonly lote_id: string; readonly cabecas: number }>;
+  readonly composicoes: ReadonlyArray<{
+    readonly lote_id: string;
+    readonly categoria_id: string;
+    readonly cabecas: number;
+  }>;
+  readonly panItens: ReadonlyArray<{
+    readonly documento_versao_id: string;
+    readonly categoria_id: string;
+    readonly mes: number;
+    readonly g_cab_dia: number | null;
+  }>;
+  readonly panRebanho: ReadonlyArray<{
+    readonly documento_versao_id: string;
+    readonly categoria_id: string;
+    readonly mes: number;
+    readonly cabecas: number;
+  }>;
+  readonly panPublicados: ReadonlyArray<{ readonly versao_publicada_id: string }>;
   readonly suplementos: ReadonlyArray<{ readonly id: string; readonly consumo_referencia_g: number | null }>;
 };

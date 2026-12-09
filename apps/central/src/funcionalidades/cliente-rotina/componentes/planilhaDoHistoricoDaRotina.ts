@@ -64,9 +64,10 @@ export function historicoParaPlanilha(historico: DadosDoHistoricoDeDistribuicoes
       atualizadoAs: `há ${String(historico.atualizadoHaMinutos)} min`,
       lancamentosComCochoRuim: historico.lancamentos.filter((lancamento) => lancamento.qualidade === 'ruim').length,
       retiros: historico.retiros,
-      diasDoPeriodo: DIAS_DO_HISTORICO_DA_PLANILHA,
+      diasDoPeriodo: historico.diasDoPeriodo ?? DIAS_DO_HISTORICO_DA_PLANILHA,
     },
     lancamentos,
+    metasPorLote: historico.metasPorLote ?? {},
   };
 }
 

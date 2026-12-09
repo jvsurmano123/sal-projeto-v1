@@ -5,6 +5,7 @@ import type {
 import { nomeDe } from '../fazendaDoDono/entregasDaFazenda.ts';
 import { diaCompleto, diaCurto, horaNoFuso } from '../fazendaDoDono/formatos.ts';
 import { numeroDo } from '../fazendaDoDono/lancamentosDoCampo.ts';
+import { diasDoPeriodoDe, metasDosLotes } from '../fazendaDoDono/metasDosLotes.ts';
 import { loteDoLancamento, pesoDoLancamento } from '../fazendaDoDono/payloadDaDistribuicao.ts';
 import type { LinhaDaDistribuicao, LinhasDasDistribuicoes } from '../fazendaDoDono/distribuicoesDaFazenda.ts';
 import { PESO_PADRAO_DO_SACO_KG } from './configuracaoDaFazenda.ts';
@@ -88,6 +89,14 @@ export function distribuicoesDaRotina(linhas: LinhasDasDistribuicoes): DadosDoHi
     periodo: `${diaCompleto(linhas.inicio)} – ${diaCompleto(linhas.fim)}`,
     inicio: linhas.inicio,
     fim: linhas.fim,
+    diasDoPeriodo: diasDoPeriodoDe(linhas),
+    metasPorLote: metasDosLotes(
+      linhas,
+      lancamentos.map((lancamento) => ({
+        loteId: lancamento.loteId ?? null,
+        metaEmGramas: lancamento.metaEmGramas ?? null,
+      })),
+    ),
     retiros: [...retiros].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     kgPorSaco: pesoUnico(linhas),
     sacosNoPeriodo: lancamentos.reduce((soma, lancamento) => soma + lancamento.sacosAdicionados, 0),
