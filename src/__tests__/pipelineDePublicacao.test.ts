@@ -200,7 +200,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toMatch(/id: pausado/);
     expect(publicar).toContain('node scripts/estado-do-site-na-vercel.mjs');
     expect(publicar).toContain('::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado');
-    expect(publicar.match(/steps\.pausado\.outputs\.pausado != 'true'/g)?.length).toBe(6);
+    expect(publicar.match(/steps\.pausado\.outputs\.pausado != 'true'/g)?.length).toBe(8);
   });
 
   it('o gatilho exige o repositório de origem e a consulta do Vault mostra só o SQLSTATE', () => {
