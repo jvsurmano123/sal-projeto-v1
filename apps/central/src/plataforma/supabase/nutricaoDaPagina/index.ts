@@ -27,7 +27,7 @@ import {
   type LinhaDoLoteComSuplemento,
   type LinhaDoSuplementoDaPagina,
 } from './formulas.ts';
-import { lerUltimoPanPublicado } from './pan.ts';
+import { lerPanPublicadoDoAno, lerUltimoPanPublicado } from './pan.ts';
 import { lerDietaDaPagina } from './dieta.ts';
 import { lerConfinamentoDaPagina } from './confinamento.ts';
 
@@ -66,7 +66,7 @@ async function carregarFechamento(
   const ano = Number(hoje.slice(0, 4));
   const mes = Number(hoje.slice(5, 7));
   const [pan, lotes, eventos, pessoas, versoes, formulas, suplementos, pesoDoSacoPadrao] = await Promise.all([
-    lerUltimoPanPublicado(cliente, fazendaId),
+    lerPanPublicadoDoAno(cliente, fazendaId, ano),
     cliente
       .from('lote')
       .select(
