@@ -50,8 +50,26 @@ type Versao = { readonly versao: number; readonly aparelhoId: string };
 
 type Gravado = GravacaoDoLancamento & { readonly situacao: SituacaoDoEvento };
 
+type EstadoEmMemoria = {
+  pacote: PacoteDoCampo;
+  gravados: Map<string, Gravado>;
+  versoes: Map<string, Versao>;
+  recusasPorCorrida: number;
+};
+
+function ehConflitoDeVersao(
+  estado: EstadoEmMemoria,
+  { lancamento, agregados, aparelhoId }: GravacaoDoLancamento,
+): boolean {
+  return agregados.some((agregado) => {
+    const atual = estado.versoes.get(agregado);
+    const conhecida = lancamento.versoesConhecidas[agregado] ?? 0;
+    return atual !== undefined && atual.versao > conhecida && atual.aparelhoId !== aparelhoId;
+  });
+}
+
 function criarServidorEmMemoria(inicial: PacoteDoCampo) {
-  const estado = {
+  const estado: EstadoEmMemoria = {
     pacote: inicial,
     gravados: new Map<string, Gravado>(),
     versoes: new Map<string, Versao>(),
@@ -66,18 +84,19 @@ function criarServidorEmMemoria(inicial: PacoteDoCampo) {
     const versoes = Object.fromEntries([...estado.versoes].map(([agregado, { versao }]) => [agregado, versao]));
     estado.pacote = { ...anotado, sequencia: anotado.sequencia + 1, versoes };
   };
-  const ehConflito = ({ lancamento, agregados, aparelhoId }: GravacaoDoLancamento) =>
-    agregados.some((agregado) => {
-      const atual = estado.versoes.get(agregado);
-      const conhecida = lancamento.versoesConhecidas[agregado] ?? 0;
-      return atual !== undefined && atual.versao > conhecida && atual.aparelhoId !== aparelhoId;
-    });
   const consumirRecusa = () => {
     if (estado.recusasPorCorrida === 0) return false;
     estado.recusasPorCorrida -= 1;
     return true;
   };
-  return { estado, aplicar, ehConflito, consumirRecusa };
+  const anotarPendente = (
+    lancamento: GravacaoDoLancamento['lancamento'],
+    autorId: string,
+    situacao: SituacaoDoEvento,
+  ) => {
+    estado.pacote = anotarNoHistorico(estado.pacote, lancamento, { autorId, situacao });
+  };
+  return { estado, aplicar, consumirRecusa, anotarPendente };
 }
 
 type ServidorEmMemoria = ReturnType<typeof criarServidorEmMemoria>;
@@ -85,8 +104,8 @@ type ServidorEmMemoria = ReturnType<typeof criarServidorEmMemoria>;
 function gravarEmMemoria({
   estado,
   aplicar,
-  ehConflito,
   consumirRecusa,
+  anotarPendente,
 }: ServidorEmMemoria): RepositorioDosLancamentos['gravar'] {
   return (gravacao) => {
     const existente = estado.gravados.get(gravacao.lancamento.id);
@@ -96,9 +115,10 @@ function gravarEmMemoria({
       return Promise.resolve(igual ? sucesso(repetido) : falha({ codigo: 'chave_reutilizada' as const }));
     }
     if (consumirRecusa()) return Promise.resolve(sucesso('refazer' as const));
-    const situacao = ehConflito(gravacao) ? 'em_revisao' : gravacao.decisao;
+    const situacao = ehConflitoDeVersao(estado, gravacao) ? 'em_revisao' : gravacao.decisao;
     estado.gravados.set(gravacao.lancamento.id, { ...gravacao, situacao });
     if (situacao === 'aceito') aplicar(gravacao, gravacao.autorId);
+    else anotarPendente(gravacao.lancamento, gravacao.autorId, situacao);
     return Promise.resolve(sucesso<LancamentoGravado>({ situacao, repeticao: 'primeira_vez' }));
   };
 }

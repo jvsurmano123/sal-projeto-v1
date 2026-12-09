@@ -22,6 +22,7 @@ export type OpcoesDoServidorEmMemoria = {
   readonly pares?: ReadonlyArray<ParEmMemoria>;
   readonly pacote?: PacoteDoCampo;
   readonly usuario?: UsuarioParaAutorizar;
+  readonly agora?: typeof AGORA_NO_CAMPO;
 };
 
 function autoresDoTeste(perfil: PerfilDaFazenda, excecoes: ExcecoesDoUsuario, opcoes: OpcoesDoServidorEmMemoria) {
@@ -48,7 +49,7 @@ export function montarServidorDoCampoEmMemoria(
     {
       lancamentos,
       autores,
-      relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
+      relogio: criarRelogioEmMemoria(opcoes.agora ?? AGORA_NO_CAMPO),
       ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
     },
   );

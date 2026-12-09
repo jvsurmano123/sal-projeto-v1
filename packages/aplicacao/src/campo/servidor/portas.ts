@@ -38,7 +38,10 @@ export type FalhaDaGravacaoDoLancamento =
   | { readonly codigo: 'fora_da_janela_do_campo' };
 
 export type ErroDeRegistrarLancamento =
-  RecusaNaFazenda | FalhaDaGravacaoDoLancamento | { readonly codigo: 'fazenda_nao_encontrada' };
+  | RecusaNaFazenda
+  | FalhaDaGravacaoDoLancamento
+  | { readonly codigo: 'fazenda_nao_encontrada' }
+  | { readonly codigo: 'lote_a_caminho' };
 
 export type AutorDoCampo = {
   readonly usuario: UsuarioParaAutorizar;

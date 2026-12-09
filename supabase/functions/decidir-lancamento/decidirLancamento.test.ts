@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
-import type { FatoDoCampo, UsuarioParaAutorizar } from '@central/dominio';
-import { IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
+import type { FatoDoCampo, Instante, UsuarioParaAutorizar } from '@central/dominio';
+import {
+  IDS_DO_CAMPO as I,
+  instanteDeTeste,
+  lancamentoDeTeste,
+  pacoteDoCampoDeTeste,
+  usuarioDoCampo,
+} from '@central/dominio/testes';
 import { montarServidorDoCampoEmMemoria } from '../_compartilhado/testes/campoEmMemoria.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirDecidirLancamento } from './decidirLancamento.ts';
@@ -14,7 +20,7 @@ const TRANSFERENCIA: FatoDoCampo = {
         pastoId: I.pastoSul,
         juntarComLoteId: null,
         novoNome: 'Garrotes do Sul',
-        linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 10 }],
+        linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
       },
     ],
   },
@@ -63,6 +69,7 @@ async function comPendente(
     readonly registradoEm?: string;
     readonly usuario?: UsuarioParaAutorizar;
     readonly autor?: UsuarioParaAutorizar;
+    readonly agora?: Instante;
   } = {},
 ) {
   const pacote = pacoteDoCampoDeTeste({
@@ -71,10 +78,11 @@ async function comPendente(
   const montado = montarServidorDoCampoEmMemoria('capataz', [], {
     pacote,
     usuario: opcoes.usuario ?? ADMIN,
+    ...(opcoes.agora === undefined ? {} : { agora: opcoes.agora }),
   });
   const lancamento = lancamentoDeTeste(fato, { registradoEm: opcoes.registradoEm ?? '2026-12-03T12:00:00.000Z' });
   await montado.servidor.registrarLancamento({
-    usuario: OUTRO_CAPATAZ,
+    usuario: opcoes.autor ?? usuarioDoCampo('capataz', [I.retiroNorte]),
     aparelhoId: 'celular-a',
     lancamento,
   });
@@ -97,7 +105,7 @@ Deno.test('D-967 · transferência entre retiros', async (t) => {
       const { funcao, pedido } = await comPendente(TRANSFERENCIA, { usuario });
       const { status, corpo } = await chamarFuncao(funcao, pedido);
       assert.equal(status, 403);
-      assert.equal(corpo.ok, false);
+      assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'transferencia_so_pelo_capataz_do_destino' }] });
     }
   });
 
@@ -106,13 +114,13 @@ Deno.test('D-967 · transferência entre retiros', async (t) => {
     assert.equal((await chamarFuncao(antes.funcao, antes.pedido)).status, 403);
     const depois = await comPendente(TRANSFERENCIA, {
       usuario: GERENTE,
-      registradoEm: '2026-11-30T12:00:00.000Z',
+      agora: instanteDeTeste('2026-12-05T14:00:00.000Z'),
     });
     assert.equal((await chamarFuncao(depois.funcao, depois.pedido)).status, 200);
     const proprio = await comPendente(TRANSFERENCIA, { usuario: usuarioDoCampo('capataz', [I.retiroSul]) });
     const { status, corpo } = await chamarFuncao(proprio.funcao, proprio.pedido);
     assert.equal(status, 403);
-    assert.equal(corpo.ok, false);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'nao_pode_decidir_o_proprio_lancamento' }] });
   });
 });
 
@@ -132,7 +140,7 @@ Deno.test('D-970 · compra, venda e abate', async (t) => {
     const gerente = await comPendente(VENDA, { usuario: GERENTE });
     const { status, corpo } = await chamarFuncao(gerente.funcao, gerente.pedido);
     assert.equal(status, 403);
-    assert.equal(corpo.ok, false);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'compra_venda_abate_so_admin_ou_dono' }] });
   });
 });
 
@@ -150,9 +158,7 @@ Deno.test('D-971 · ajuste de estoque', async (t) => {
 
 Deno.test('D-991 · negativa e lote a caminho', async (t) => {
   await t.step('a negativa entra na auditoria', async () => {
-    const { funcao, pedido, lancamentos } = await comPendente(TRANSFERENCIA, {
-      usuario: OUTRO_CAPATAZ,
-    });
+    const { funcao, pedido, lancamentos } = await comPendente(TRANSFERENCIA, { usuario: OUTRO_CAPATAZ });
     const { status } = await chamarFuncao(funcao, pedido);
     assert.equal(status, 403);
     assert.deepEqual(lancamentos.negativas().at(-1), {
@@ -177,7 +183,7 @@ Deno.test('D-991 · negativa e lote a caminho', async (t) => {
       },
     };
     const resultado = await servidor.registrarLancamento({
-      usuario: OUTRO_CAPATAZ,
+      usuario: usuarioDoCampo('capataz', [I.retiroNorte]),
       aparelhoId: 'celular-a',
       lancamento: lancamentoDeTeste(morte),
     });
