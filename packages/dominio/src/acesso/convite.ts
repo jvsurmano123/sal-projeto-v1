@@ -1,4 +1,3 @@
-import type { PapelNaEquipeMaxima } from '../autorizacao/acessoACentral.ts';
 import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/registro.ts';
@@ -10,10 +9,16 @@ const MS_DO_DIA = 86_400_000;
 const FORMATO_DO_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const PERFIS_CONVIDAVEIS = ['gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'] as const;
-export const PAPEIS_DA_MAXIMA_CONVIDAVEIS = ['consultor', 'gestor'] as const;
+export const PAPEIS_DA_MAXIMA_CONVIDAVEIS = [
+  'consultor',
+  'gestor',
+  'diretoria',
+  'diretoria_tecnica',
+  'suporte',
+] as const;
 
 export type PerfilConvidavel = (typeof PERFIS_CONVIDAVEIS)[number] & PerfilDaFazenda;
-export type PapelDaMaximaConvidavel = (typeof PAPEIS_DA_MAXIMA_CONVIDAVEIS)[number] & PapelNaEquipeMaxima;
+export type PapelDaMaximaConvidavel = (typeof PAPEIS_DA_MAXIMA_CONVIDAVEIS)[number];
 
 export type AlvoDoConvite =
   | {

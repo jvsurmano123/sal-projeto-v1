@@ -20,6 +20,7 @@ import type {
   DetalhesDoConvite,
   FalhaDaConta,
   FalhaDaGravacaoDoConvite,
+  FalhaDoLogin,
   RepositorioDeConvites,
 } from '../portas.ts';
 
@@ -31,7 +32,7 @@ export type DependenciasDosConvites = {
 };
 
 export type ErroDeConvidar = RecusaDoConvite | FalhaDaGravacaoDoConvite;
-export type ErroDoAceite = RecusaDoAceite | FalhaDaConta | FalhaDaGravacaoDoConvite;
+export type ErroDoAceite = RecusaDoAceite | FalhaDaConta | FalhaDoLogin | FalhaDaGravacaoDoConvite;
 
 const agoraEmTexto = (relogio: Relogio) => new Date(relogio.agora()).toISOString();
 
@@ -99,6 +100,18 @@ export function criarAbrirConvite(dependencias: Omit<DependenciasDosConvites, 'c
   };
 }
 
+async function contaParaAceitar(
+  dependencias: DependenciasDosConvites,
+  email: string,
+  senha: string,
+): Promise<Resultado<{ readonly id: string; readonly criada: boolean }, ErroDoAceite>> {
+  const conta = await dependencias.contas.criarConta(email, senha);
+  if (conta.ok) return sucesso({ id: conta.valor, criada: true });
+  if (conta.erro.codigo !== 'conta_existente') return conta;
+  const entrou = await dependencias.contas.entrar(email, senha);
+  return entrou.ok ? sucesso({ id: entrou.valor, criada: false }) : entrou;
+}
+
 export function criarAceitarConvite(dependencias: DependenciasDosConvites) {
   return async (pedido: {
     readonly token: string;
@@ -110,11 +123,10 @@ export function criarAceitarConvite(dependencias: DependenciasDosConvites) {
     const agora = agoraEmTexto(dependencias.relogio);
     const decidido = decidirAceiteDoConvite(lido.valor, { nome: pedido.nome, senha: pedido.senha, agora });
     if (!decidido.ok) return decidido;
-    const conta = await dependencias.contas.criarConta(decidido.valor.email, pedido.senha);
+    const conta = await contaParaAceitar(dependencias, decidido.valor.email, pedido.senha);
     if (!conta.ok) return conta;
-    const gravado = await dependencias.convites.aceitar(decidido.valor.id, conta.valor, pedido.nome.trim());
-    if (gravado.ok) return sucesso({ email: decidido.valor.email });
-    await dependencias.contas.desfazerConta(conta.valor);
-    return gravado;
+    const gravado = await dependencias.convites.aceitar(decidido.valor.id, conta.valor.id, pedido.nome.trim());
+    if (!gravado.ok && conta.valor.criada) await dependencias.contas.desfazerConta(conta.valor.id);
+    return gravado.ok ? sucesso({ email: decidido.valor.email }) : gravado;
   };
 }

@@ -1,0 +1,145 @@
+BEGIN;
+
+\set dire   'a9900000-0000-0000-0000-000000000001'
+\set gest   'a9900000-0000-0000-0000-000000000002'
+\set cons   'a9900000-0000-0000-0000-000000000003'
+\set cons_o 'a9900000-0000-0000-0000-000000000004'
+\set exist  'a9900000-0000-0000-0000-000000000005'
+\set fazend 'a9900000-0000-0000-0000-000000000006'
+\set reg    'a9910000-0000-0000-0000-000000000001'
+\set reg_o  'a9910000-0000-0000-0000-000000000002'
+\set nova   'a9910000-0000-0000-0000-000000000003'
+\set cv_dir 'a9920000-0000-0000-0000-000000000001'
+\set cv_out 'a9920000-0000-0000-0000-000000000002'
+\set cv_exi 'a9920000-0000-0000-0000-000000000003'
+
+CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
+GRANT ALL ON resultado TO anon, authenticated, service_role;
+GRANT ALL ON SEQUENCE resultado_n_seq TO anon, authenticated, service_role;
+
+CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
+$$;
+CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+CREATE FUNCTION pg_temp.como(p_uid text, p_nivel text DEFAULT 'aal2') RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
+$$;
+CREATE FUNCTION pg_temp.linha_do_convite(p_id text, p_email text, p_papel text, p_regiao text)
+RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('id', p_id, 'alvo', 'maxima', 'regiao_id', p_regiao, 'papel_maxima', p_papel,
+    'email', lower(p_email), 'nome', 'Convidado', 'expira_em', now() + interval '7 days')
+$$;
+CREATE FUNCTION pg_temp.resumo(p_semente text) RETURNS text LANGUAGE sql AS $$
+  SELECT repeat(md5(p_semente), 2)
+$$;
+
+INSERT INTO auth.users (id, email, email_confirmed_at)
+SELECT u::uuid, 'equipe' || right(u, 2) || '@b1.teste', now()
+FROM unnest(ARRAY[:'dire', :'gest', :'cons', :'cons_o', :'exist', :'fazend']) AS u;
+INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
+  (:'dire', 'Diretoria', 'maxima', true),
+  (:'gest', 'Gestor', 'maxima', true),
+  (:'cons', 'Consultor', 'maxima', true),
+  (:'cons_o', 'Consultor de fora', 'maxima', true),
+  (:'exist', 'Já tem conta', 'maxima', false),
+  (:'fazend', 'Usuário de fazenda', 'fazenda', false);
+INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região B1'), (:'reg_o', 'Região de fora');
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
+  (gen_random_uuid(), :'dire', 'diretoria', NULL),
+  (gen_random_uuid(), :'gest', 'gestor', :'reg'),
+  (gen_random_uuid(), :'cons', 'consultor', :'reg'),
+  (gen_random_uuid(), :'cons_o', 'consultor', :'reg_o');
+
+SELECT pg_temp.confere('D-999 · o papel suporte existe na equipe',
+  'ok', pg_temp.tenta(format('INSERT INTO central.equipe_maxima (id, usuario_id, papel) VALUES (gen_random_uuid(), %L, %L)', :'exist', 'suporte')));
+DELETE FROM central.equipe_maxima WHERE usuario_id = :'exist' AND papel = 'suporte';
+
+SELECT pg_temp.confere('diretoria convida consultor',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(:'cv_dir', 'novo1@b1.teste', 'consultor', :'reg'), pg_temp.resumo('cv_dir'))));
+SELECT pg_temp.confere('diretoria convida gestor',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo2@b1.teste', 'gestor', :'reg'), pg_temp.resumo('cv_gestor'))));
+SELECT pg_temp.confere('diretoria convida diretoria',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo3@b1.teste', 'diretoria', :'reg'), pg_temp.resumo('cv_diretoria'))));
+SELECT pg_temp.confere('diretoria convida diretoria técnica',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo4@b1.teste', 'diretoria_tecnica', :'reg'), pg_temp.resumo('cv_tecnica'))));
+SELECT pg_temp.confere('diretoria convida suporte',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo5@b1.teste', 'suporte', :'reg'), pg_temp.resumo('cv_suporte'))));
+
+SELECT pg_temp.confere('gestor convida consultor da própria região',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'gest', pg_temp.linha_do_convite(:'cv_out', 'novo6@b1.teste', 'consultor', :'reg'), pg_temp.resumo('cv_gest_ok'))));
+SELECT pg_temp.confere('gestor não convida outro gestor',
+  '42501', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'gest', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo7@b1.teste', 'gestor', :'reg'), pg_temp.resumo('g_gestor'))));
+SELECT pg_temp.confere('gestor não convida diretoria',
+  '42501', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'gest', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo8@b1.teste', 'diretoria', :'reg'), pg_temp.resumo('g_diretoria'))));
+SELECT pg_temp.confere('gestor não convida suporte',
+  '42501', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'gest', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo9@b1.teste', 'suporte', :'reg'), pg_temp.resumo('g_suporte'))));
+SELECT pg_temp.confere('gestor não convida consultor de outra região',
+  '42501', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'gest', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo10@b1.teste', 'consultor', :'reg_o'), pg_temp.resumo('g_outra'))));
+SELECT pg_temp.confere('consultor não convida',
+  '42501', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'cons', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo11@b1.teste', 'consultor', :'reg'), pg_temp.resumo('c_convida'))));
+SELECT pg_temp.confere('convite para quem já está na equipe é recusado',
+  '23514', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'equipe03@b1.teste', 'consultor', :'reg'), pg_temp.resumo('ja_equipe'))));
+SELECT pg_temp.confere('convite para usuário de fazenda é recusado',
+  '23514', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'equipe06@b1.teste', 'consultor', :'reg'), pg_temp.resumo('fazenda'))));
+
+SELECT pg_temp.confere('diretoria cria região',
+  'ok', pg_temp.tenta(format('SELECT central.criar_regiao(%L, %L, %L)', :'dire', :'nova', ' Região Nova ')));
+SELECT pg_temp.confere('diretoria renomeia região',
+  'ok', pg_temp.tenta(format('SELECT central.renomear_regiao(%L, %L, %L)', :'dire', :'nova', 'Região Renomeada')));
+SELECT pg_temp.confere('gestor não cria região',
+  '42501', pg_temp.tenta(format('SELECT central.criar_regiao(%L, %L, %L)', :'gest', gen_random_uuid()::text, 'Região do gestor')));
+SELECT pg_temp.confere('gestor não renomeia região',
+  '42501', pg_temp.tenta(format('SELECT central.renomear_regiao(%L, %L, %L)', :'gest', :'nova', 'Sequestrada')));
+SELECT pg_temp.confere('a região renomeada e a original ficam como ficaram',
+  'Região Renomeada|Região B1',
+  (SELECT string_agg(nome, '|' ORDER BY nome) FROM central.regiao WHERE id IN (:'nova', :'reg')));
+
+SELECT pg_temp.confere('diretoria convida o e-mail que já tem conta',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(:'cv_exi', 'equipe05@b1.teste', 'consultor', :'reg'), pg_temp.resumo('cv_exist'))));
+
+SELECT central.aceitar_convite(:'cv_exi', :'exist', 'Já tem conta');
+SELECT pg_temp.confere('D-947 · aceitar com conta existente não duplica usuario, liga o 2º fator e vincula',
+  '1|t|1|' || :'exist',
+  (SELECT format('%s|%s|%s|%s',
+    (SELECT count(*) FROM central.usuario WHERE email = 'equipe05@b1.teste'),
+    (SELECT dois_fatores_obrigatorio FROM central.usuario WHERE id = :'exist'),
+    (SELECT count(*) FROM central.equipe_maxima WHERE usuario_id = :'exist' AND ativo AND regiao_id = :'reg'),
+    (SELECT aceito_por FROM central.convite WHERE id = :'cv_exi'))));
+
+SELECT pg_temp.como(:'gest');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('RLS · gestor vê o convite da própria região e não o de fora',
+  '1|0',
+  (SELECT format('%s|%s',
+    (SELECT count(*) FROM central.convite WHERE id = :'cv_out'),
+    (SELECT count(*) FROM central.convite WHERE regiao_id = :'reg_o')))
+  || '');
+RESET ROLE;
+
+SELECT pg_temp.como(:'gest', 'aal1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('2º fator · sem aal2 o gestor não lê convite',
+  '0', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
+RESET ROLE;
+
+INSERT INTO resultado (teste, esperado, obtido)
+SELECT 'todos os testes do B1', count(*)::text, count(*) FILTER (WHERE esperado = obtido)::text FROM resultado;
+
+DO $$
+DECLARE v_falhas int;
+BEGIN
+  SELECT count(*) INTO v_falhas FROM resultado WHERE esperado <> obtido;
+  IF v_falhas > 0 THEN
+    RAISE EXCEPTION 'B1: % teste(s) falharam: %', v_falhas,
+      (SELECT string_agg(teste || ' (esperado ' || esperado || ', obtido ' || obtido || ')', '; ')
+       FROM resultado WHERE esperado <> obtido);
+  END IF;
+END $$;
+
+ROLLBACK;

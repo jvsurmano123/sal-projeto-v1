@@ -182,6 +182,11 @@ export function criarContasDeAcessoSupabase(cliente: ClienteDoServidor): ContasD
       if (error.code !== undefined && EMAIL_JA_CADASTRADO.has(error.code)) return falha({ codigo: 'conta_existente' });
       return falha({ codigo: 'falha_no_servidor' });
     },
+    entrar: async (email, senha) => {
+      const { data, error } = await cliente.auth.signInWithPassword({ email, password: senha });
+      if (error === null && data.user !== null) return sucesso(data.user.id);
+      return falha({ codigo: 'senha_invalida' });
+    },
     desfazerConta: async (usuarioId) => {
       await cliente.auth.admin.deleteUser(usuarioId);
     },

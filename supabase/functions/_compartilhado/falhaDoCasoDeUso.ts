@@ -8,6 +8,8 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   acao_fora_do_perfil: 'sem_permissao',
   retiro_fora_do_escopo: 'sem_permissao',
   acao_fora_do_papel_na_equipe: 'sem_permissao',
+  senha_invalida: 'entrada_invalida',
+  conta_existente: 'entrada_invalida',
   chave_reutilizada: 'conflito_de_versao',
   registro_desatualizado: 'conflito_de_versao',
   pedido_da_propria_pessoa: 'sem_permissao',
