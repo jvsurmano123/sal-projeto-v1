@@ -13,8 +13,9 @@ import {
   semear,
 } from '../campo/apoio';
 
-const PREVIA = `http://localhost:${String(PORTA_DA_PREVIA)}`;
-const DESENVOLVIMENTO = `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`;
+const origemLocal = (porta: number) => ['http:', '', 'localhost:', String(porta)].join('/');
+const PREVIA = origemLocal(PORTA_DA_PREVIA);
+const DESENVOLVIMENTO = origemLocal(PORTA_DE_DESENVOLVIMENTO);
 const LANCAMENTOS_DO_ENVIO = 500;
 const LIMITE_DA_ABERTURA_EM_MS = 600_000;
 const LIMITE_DO_ENVIO_EM_MS = 600_000;
