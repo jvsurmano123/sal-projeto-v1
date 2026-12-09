@@ -43,11 +43,11 @@ SELECT pg_temp.confere('D-929 · a versão vigente de causas tem a causa publica
 SELECT pg_temp.confere('D-929 · o pacote leva as categorias da versão vigente', 'boi_teste,vaca_teste',
   (SELECT string_agg(x ->> 'codigo', ',' ORDER BY x ->> 'codigo')
    FROM jsonb_array_elements(central.pacote_do_campo(:'faz') -> 'categorias') x));
-SELECT pg_temp.confere('D-929 · o pacote leva as raças da versão vigente', 'nelore_teste',
-  (SELECT string_agg(x ->> 'codigo', ',' ORDER BY x ->> 'codigo')
+SELECT pg_temp.confere('D-929 · o pacote leva as raças da versão vigente', 'Nelore teste',
+  (SELECT string_agg(x ->> 'nome', ',' ORDER BY x ->> 'nome')
    FROM jsonb_array_elements(central.pacote_do_campo(:'faz') -> 'racas') x));
-SELECT pg_temp.confere('D-929 · o pacote leva as causas da versão vigente', 'causa_teste',
-  (SELECT string_agg(x ->> 'codigo', ',' ORDER BY x ->> 'codigo')
+SELECT pg_temp.confere('D-929 · o pacote leva as causas da versão vigente', 'Causa teste',
+  (SELECT string_agg(x ->> 'nome', ',' ORDER BY x ->> 'nome')
    FROM jsonb_array_elements(central.pacote_do_campo(:'faz') -> 'causasDeMorte') x));
 SELECT pg_temp.confere('E8 · o pacote mantém currais, sistemas, capatazes e cochos', 'array|array|array|array',
   (SELECT string_agg(jsonb_typeof(central.pacote_do_campo(:'faz') -> chave), '|' ORDER BY ordem)
