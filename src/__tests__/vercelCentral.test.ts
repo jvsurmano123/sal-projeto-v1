@@ -54,14 +54,15 @@ afterAll(() => {
   rmSync(dist, { recursive: true, force: true });
 });
 
-describe('issue 356 · D-505 · o apps/central tem projeto próprio na Vercel e o app atual fica igual', () => {
+describe('issue 356 · D-505 · o apps/central tem projeto próprio na Vercel e nenhum projeto publica pelo Git', () => {
   it('a Central não publica pelo Git: o site sobe pelo pipeline, com o SHA da execução (D-998)', () => {
     expect(central.git?.deploymentEnabled).toBe(false);
     expect(central.ignoreCommand).toBeUndefined();
   });
 
-  it('o app atual continua publicando só a main, como antes', () => {
-    expect(appAtual.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
+  it('o app atual também deixa de publicar pelo Git; o pipeline é o único publicador', () => {
+    expect(appAtual.git?.deploymentEnabled).toBe(false);
+    expect(appAtual.ignoreCommand).toBeUndefined();
   });
 
   it('a Central constrói o próprio app (vite build do apps/central)', () => {
