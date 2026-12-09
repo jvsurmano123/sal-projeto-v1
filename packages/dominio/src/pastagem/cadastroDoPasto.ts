@@ -6,12 +6,16 @@ export type CadastroDoPastoInformado = {
   readonly nome: string;
   readonly retiroId: string;
   readonly areaFormada: number;
+  readonly areaCalculadaHa?: number | null;
+  readonly valeACalculada?: boolean;
 };
 
 export type CadastroDoPasto = {
   readonly nome: string;
   readonly retiroId: string;
   readonly areaFormada: Hectares;
+  readonly areaCalculada: Hectares | null;
+  readonly valeACalculada: boolean;
 };
 
 export type PastoJaCadastrado = { readonly pastoId: string; readonly nome: string };
@@ -26,7 +30,8 @@ export type ErroDoCadastroDoPasto =
   | { readonly codigo: 'nome_do_pasto_vazio' }
   | { readonly codigo: 'nome_do_pasto_repetido'; readonly nome: string }
   | { readonly codigo: 'retiro_desconhecido'; readonly retiroId: string }
-  | { readonly codigo: 'area_formada_invalida'; readonly informado: number };
+  | { readonly codigo: 'area_formada_invalida'; readonly informado: number }
+  | { readonly codigo: 'area_calculada_invalida'; readonly informado: number };
 
 function mesmoNome(primeiro: string, segundo: string): boolean {
   return primeiro.localeCompare(segundo, 'pt-BR', { sensitivity: 'base' }) === 0;
@@ -49,11 +54,25 @@ export function criarCadastroDoPasto(
   if (!contexto.retiros.includes(informado.retiroId)) {
     return falha({ codigo: 'retiro_desconhecido', retiroId: informado.retiroId });
   }
-  const areaFormada = criarHectares(informado.areaFormada);
+  const valeACalculada = informado.valeACalculada === true;
+  let areaCalculada: Hectares | null = null;
+  const calculadaInformada = informado.areaCalculadaHa;
+  if (calculadaInformada !== undefined && calculadaInformada !== null) {
+    const calculada = criarHectares(calculadaInformada);
+    if (!calculada.ok) {
+      return falha({ codigo: 'area_calculada_invalida', informado: calculadaInformada });
+    }
+    areaCalculada = calculada.valor;
+  }
+  if (valeACalculada && areaCalculada === null) {
+    return falha({ codigo: 'area_calculada_invalida', informado: calculadaInformada ?? 0 });
+  }
+  const areaFormada =
+    valeACalculada && areaCalculada !== null ? sucesso(areaCalculada) : criarHectares(informado.areaFormada);
   if (!areaFormada.ok) {
     return falha({ codigo: 'area_formada_invalida', informado: informado.areaFormada });
   }
-  return sucesso({ nome, retiroId: informado.retiroId, areaFormada: areaFormada.valor });
+  return sucesso({ nome, retiroId: informado.retiroId, areaFormada: areaFormada.valor, areaCalculada, valeACalculada });
 }
 
 export type PastoParaInativar = {
