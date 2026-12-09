@@ -5264,6 +5264,7 @@ export type Database = {
       aceitar_convite: { Args: { p_convite_id: string; p_nome: string; p_usuario_id: string }; Returns: undefined };
       aceitar_termo_de_uso: { Args: { p_versao: number }; Returns: string };
       acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
+      anonimizar_titular: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -5778,10 +5779,6 @@ export type Database = {
         Returns: undefined;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
-      anonimizar_titular: {
-        Args: { p_atendente_id: string; p_pedido_id: string };
-        Returns: undefined;
-      };
       situacao_dos_servicos: {
         Args: Record<PropertyKey, never>;
         Returns: {
