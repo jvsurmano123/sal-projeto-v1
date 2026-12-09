@@ -46,7 +46,8 @@ export const esquemaDoConteudoDoPadraoDeTabela = z.discriminatedUnion('tipo', [
 export const esquemaDoPedidoDoPadraoDeTabela = z.strictObject({
   tipo: esquemaDoTipoDePadraoDeTabela,
   conteudo: esquemaDoConteudoDoPadraoDeTabela,
-  fuso: z.string().min(1),
+  fuso: z.string().min(1).optional(),
+  chaveDePedido: z.string().min(1).max(200).optional(),
 });
 
 export const esquemaDaRespostaDoPadraoDeTabela = z.strictObject({
