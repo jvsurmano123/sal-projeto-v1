@@ -1,8 +1,8 @@
-import type {
+import {
   criarDistribuirAvisos,
   criarEnviarEmail,
   criarResumirAvisos,
-  RepositorioDosAvisos,
+  type RepositorioDosAvisos,
 } from '@central/aplicacao';
 
 export type ServidorDosAvisos = {
