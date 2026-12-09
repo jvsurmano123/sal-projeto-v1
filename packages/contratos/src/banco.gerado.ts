@@ -101,6 +101,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'acao_do_plano_retiro_id_fk';
+            columns: ['retiro_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'retiro';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
             foreignKeyName: 'acao_do_plano_validada_por_fk';
             columns: ['validada_por'];
             isOneToOne: false;
