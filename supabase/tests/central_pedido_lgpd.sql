@@ -89,6 +89,8 @@ SELECT set_config('request.jwt.claims', json_build_object('sub', :'dt', 'aal', '
 SELECT pg_temp.confere('D-738 · a diretoria sem vínculo com a fazenda não vê o pedido', '0',
   (SELECT count(*)::text FROM central.pedido_lgpd));
 
+RESET ROLE;
+
 SELECT pg_temp.confere('D-738 · a RPC recusa pedido de cópia (só exclusão anonimiza)', '23514',
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
     'ba000000-0000-0000-0000-0000000000e1', :'admin')));
