@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import { IDS_DO_CAMPO, usuarioDoCampo } from '@central/dominio/testes';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
+import { USUARIO_DE_TESTE } from '../_compartilhado/testes/dependenciasEmMemoria.ts';
 import type { ServidorDosPedidosLgpd } from '../_compartilhado/pedidosLgpd.ts';
 import { definirAtenderPedidoLgpd } from './atenderPedidoLgpd.ts';
 
@@ -14,7 +15,10 @@ function servidor(usuario: UsuarioParaAutorizar, aoAtender: () => void = () => u
     lerUsuarioParaAutorizar: (usuarioId) => Promise.resolve({ ...usuario, id: usuarioId }),
     registrar: () => Promise.resolve({ ok: true, valor: { pedidoId: PEDIDO, prazoEm: PRAZO } }),
     lerPedido: () =>
-      Promise.resolve({ ok: true, valor: { fazendaId: IDS_DO_CAMPO.fazenda, tipo: 'exclusao', situacao: 'aberto' } }),
+      Promise.resolve({
+        ok: true,
+        valor: { fazendaId: IDS_DO_CAMPO.fazenda, titularId: PEDIDO, tipo: 'exclusao', situacao: 'aberto' },
+      }),
     atender: () => {
       aoAtender();
       return Promise.resolve({ ok: true, valor: { pedidoId: PEDIDO, prazoEm: PRAZO, resumo: RESUMO } });
@@ -69,6 +73,29 @@ Deno.test('E16 · pedido do titular (LGPD)', async (t) => {
     assert.equal(status, 200);
     assert.equal(atendeu, 1);
     assert.equal(JSON.stringify(corpo).includes(RESUMO), true);
+  });
+
+  await t.step('o admin que é o próprio titular não atende: 403 e nada é anonimizado', async () => {
+    let atendeu = 0;
+    const base = servidor(usuarioDoCampo('admin'), () => {
+      atendeu += 1;
+    });
+    const funcao = definirAtenderPedidoLgpd({
+      ...base,
+      lerPedido: () =>
+        Promise.resolve({
+          ok: true,
+          valor: {
+            fazendaId: IDS_DO_CAMPO.fazenda,
+            titularId: USUARIO_DE_TESTE.id,
+            tipo: 'exclusao',
+            situacao: 'aberto',
+          },
+        }),
+    });
+    const { status } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
+    assert.equal(status, 403);
+    assert.equal(atendeu, 0);
   });
 
   await t.step('o vaqueiro não atende o pedido de ninguém: 403 e nada é anonimizado', async () => {

@@ -65,7 +65,7 @@ export type {
   SuplementoDoCampo,
   TratoDoCampo,
 } from './pacoteDoCampo.ts';
-export { acoesDoLancamento, autorizarLancamento } from './permissaoDoLancamento.ts';
+export { acoesDoLancamento, autorizarLancamento, decisaoDaTransferencia } from './permissaoDoLancamento.ts';
 export {
   idadeEmMeses,
   INTERVALO_PADRAO_DA_ROTA,
