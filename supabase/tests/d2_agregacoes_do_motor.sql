@@ -58,7 +58,7 @@ SELECT pg_temp.confere('D2 · as mortes somam mais de 1000 eventos no período',
   (SELECT sum(cabecas)::text FROM central.mortes_por_dia_no_periodo(:'fazenda', current_date - 365)));
 
 SELECT pg_temp.confere('D2 · o rebanho ativo soma mais de 1000 linhas de composição', '1001',
-  (SELECT total_de_cabecas_ativas(:'fazenda')::text));
+  (SELECT central.total_de_cabecas_ativas(:'fazenda')::text));
 
 SELECT pg_temp.confere('D2 · as categorias do rebanho vêm sem duplicar', '1',
   (SELECT count(*)::text FROM central.categorias_do_rebanho_ativo(:'fazenda')));
