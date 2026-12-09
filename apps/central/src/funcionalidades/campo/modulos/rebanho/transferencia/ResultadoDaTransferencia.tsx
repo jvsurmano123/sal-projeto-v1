@@ -22,6 +22,9 @@ type Caso = {
   readonly cor: string;
 };
 
+const TEXTO_AGUARDANDO =
+  'O pedido ficou salvo no aparelho. Os animais continuam na origem até o capataz do destino receber; depois de dois dias, o gerente ou o dono também pode receber.';
+
 function casoDoResultado({
   salvo,
   erro,
@@ -42,7 +45,7 @@ function casoDoResultado({
     return {
       icone: Clock,
       titulo: 'Aguardando aprovação',
-      texto: 'O pedido ficou salvo no aparelho. Os animais continuam na origem até o gestor aprovar.',
+      texto: TEXTO_AGUARDANDO,
       faixa: 'border-t-status-info',
       cor: 'text-status-info',
     };
