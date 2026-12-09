@@ -2,7 +2,7 @@ import type {
   DadosDoHistoricoDeDistribuicoesDaTelaDeRotina,
   LancamentoDeDistribuicaoDaTelaDeRotina,
 } from '@central/aplicacao';
-import type { AbaDaPlanilha } from '../../comum/exportacao/planilha.ts';
+import { nomeDeAbaUnico, type AbaDaPlanilha } from '../../comum/exportacao/planilha.ts';
 
 const QUALIDADE: Readonly<Record<'boa' | 'ruim', string>> = { boa: 'Boa', ruim: 'Ruim' };
 
@@ -94,13 +94,16 @@ function desvios(historico: DadosDoHistoricoDeDistribuicoesDaTelaDeRotina): AbaD
   };
 }
 
+const ABAS_FIXAS = ['Resumo', 'Lançamentos', 'Desvios'];
+
 function porRetiro(historico: DadosDoHistoricoDeDistribuicoesDaTelaDeRotina): ReadonlyArray<AbaDaPlanilha> {
+  const usados = new Set(ABAS_FIXAS.map((nome) => nome.toLocaleLowerCase('pt-BR')));
   return historico.retiros.flatMap((retiro) => {
     const doRetiro = historico.lancamentos.filter((lancamento) => lancamento.retiro === retiro);
     if (doRetiro.length === 0) return [];
     return [
       {
-        nome: retiro.slice(0, 31),
+        nome: nomeDeAbaUnico(retiro, usados),
         colunas: [
           { titulo: 'Data', largura: 18 },
           { titulo: 'Pasto', largura: 24 },

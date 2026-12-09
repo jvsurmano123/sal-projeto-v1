@@ -1,4 +1,4 @@
-import type { AbaDaPlanilha, LinhaDaPlanilha } from '../../comum/exportacao/planilha.ts';
+import { nomeDeAbaUnico, type AbaDaPlanilha, type LinhaDaPlanilha } from '../../comum/exportacao/planilha.ts';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
 
 const COCHO: Readonly<Record<DistribuicaoLancada['cocho'], string>> = {
@@ -101,13 +101,16 @@ function desvios(historico: HistoricoDeDistribuicoes): AbaDaPlanilha {
   };
 }
 
+const ABAS_FIXAS = ['Resumo', 'Lançamentos', 'Desvios'];
+
 function porRetiro(historico: HistoricoDeDistribuicoes): ReadonlyArray<AbaDaPlanilha> {
+  const usados = new Set(ABAS_FIXAS.map((nome) => nome.toLocaleLowerCase('pt-BR')));
   return historico.retiros.flatMap((retiro) => {
     const doRetiro = historico.lancamentos.filter((lancamento) => lancamento.retiro === retiro);
     if (doRetiro.length === 0) return [];
     return [
       {
-        nome: retiro.slice(0, 31),
+        nome: nomeDeAbaUnico(retiro, usados),
         colunas: [
           { titulo: 'Dia', largura: 18 },
           { titulo: 'Pasto', largura: 24 },
