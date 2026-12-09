@@ -18,6 +18,7 @@ export const esquemasDaVisita = {
     hora,
     local,
     em,
+    kmInicial: z.number().nonnegative().optional(),
   }),
   roteiro_item: z.strictObject({
     visitaId,
