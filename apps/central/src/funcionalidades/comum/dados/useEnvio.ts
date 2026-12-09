@@ -27,6 +27,7 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   cliente_sem_fazenda: 'Adicione pelo menos uma fazenda.',
   fazenda_repetida: 'Há duas fazendas com o mesmo nome.',
   cabecas_invalidas: 'Informe as cabeças com um número inteiro maior que zero.',
+  nome_repetido: 'Já existe um item ativo com esse nome neste local. Escolha outro nome.',
   registro_recusado: 'O servidor recusou: o nome ou o documento já existe, ou o item não é desta fazenda.',
   dados_de_exemplo: 'Dados de exemplo: nada foi gravado.',
 };

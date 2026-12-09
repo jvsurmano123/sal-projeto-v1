@@ -267,7 +267,7 @@ jobs:
           echo "::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado"
       - name: Conferir se a fumaça está configurada
         id: tem_fumaca
-        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}
         env:
           FUMACA_EMAIL: ${{ secrets.FUMACA_EMAIL }}
           FUMACA_SENHA: ${{ secrets.FUMACA_SENHA }}
@@ -279,7 +279,7 @@ jobs:
             echo "presente=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Buscar as variáveis do projeto na Vercel
-        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}
         working-directory: apps/central
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -287,10 +287,10 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: npx --yes vercel@68.9.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
       - name: Conferir o VITE_AMBIENTE da produção no build
-        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}
         run: node scripts/verificar-ambiente-do-build.mjs apps/central/.vercel/.env.production.local producao
       - name: Build do site no Actions
-        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}
         working-directory: apps/central
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -298,11 +298,11 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: npx --yes vercel@68.9.0 build --prod --token "$VERCEL_TOKEN"
       - name: Conferir que o build de produção não tem a faixa da homologação
-        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}
         run: node scripts/verificar-faixa-de-ambiente.mjs apps/central/.vercel/output
       - name: Publicar o site com o SHA da execução
         id: site
-        if: ${{ steps.pausado.outputs.pausado != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}
         working-directory: apps/central
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -318,7 +318,7 @@ jobs:
           fi
           echo "endereco=$endereco" >> "$GITHUB_OUTPUT"
       - name: Fumaça da produção
-        if: ${{ steps.pausado.outputs.pausado != 'true' && steps.tem_fumaca.outputs.presente == 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' && steps.tem_fumaca.outputs.presente == 'true' }}
         env:
           FUMACA_URL: ${{ steps.site.outputs.endereco }}
           FUMACA_EMAIL: ${{ secrets.FUMACA_EMAIL }}
@@ -329,7 +329,7 @@ jobs:
           pnpm --filter @central/app exec playwright install --with-deps chromium
           pnpm --filter @central/app test:fumaca
       - name: "Aviso: a fumaça foi pulada por falta dos segredos FUMACA_*"
-        if: ${{ steps.pausado.outputs.pausado != 'true' && steps.tem_fumaca.outputs.presente != 'true' }}
+        if: ${{ success() && steps.pausado.outputs.pausado == 'false' && steps.tem_fumaca.outputs.presente != 'true' }}
         run: |
           echo "FUMACA_EMAIL, FUMACA_SENHA e FUMACA_SEGREDO_TOTP não estão no environment producao: a fumaça foi pulada e a publicação segue."
           echo "::warning::Fumaça da produção pulada: cadastre os segredos FUMACA_* no environment producao."
