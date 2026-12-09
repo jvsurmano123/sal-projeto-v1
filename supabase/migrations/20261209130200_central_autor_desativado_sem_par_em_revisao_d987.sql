@@ -13,7 +13,7 @@ DECLARE
   v_dia date := (p_evento ->> 'diaFato')::date;
   v_existente central.evento;
   v_decisao text := p_decisao;
-  v_motivo text := coalesce(p_detalhe ->> 'motivo', 'invalido_no_servidor');
+  v_motivo text := 'invalido_no_servidor';
   v_detalhe jsonb := coalesce(p_detalhe, '{}'::jsonb);
   v_conflitos jsonb;
   v_fuso text;
@@ -45,7 +45,6 @@ BEGIN
         v_autor_declarado := p_autor_id;
         p_autor_id := p_sessao_id;
         v_decisao := 'em_revisao';
-        v_motivo := 'autor_desativado';
         v_detalhe := v_detalhe || jsonb_build_object('motivo', 'autor_desativado', 'autor_declarado', v_autor_declarado);
         v_autor_desativado := true;
       ELSE
