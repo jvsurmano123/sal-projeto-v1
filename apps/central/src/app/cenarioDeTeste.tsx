@@ -49,8 +49,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
 import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
 import {
-  consultorDeExemplo,
-  exemplosDaCentral,
+  composicaoDeExemploDoCenario,
   ligarPadroesEmMemoria,
   paginaDoClienteDeExemplo,
   type PadroesEmMemoria,
@@ -187,14 +186,6 @@ function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {
   });
 }
 
-function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
-  return {
-    exemplos: exemplosDaCentral,
-    consultor: cenario.consultor ?? consultorDeExemplo,
-    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
-  };
-}
-
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -255,11 +246,9 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     planejamento,
   };
 }
-
 export const SESSAO_DO_CONSULTOR = {
   estadoInicial: { tipo: 'ativa', sessao: { usuarioId: CONSULTOR_DE_TESTE.usuarioId } },
 } as const;
-
 export function abrirComoPapel(papel: PapelNaEquipeMaxima, caminho: string, cenario: CenarioDaCentral = {}) {
   return abrirCentral({
     ...SESSAO_DO_CONSULTOR,
