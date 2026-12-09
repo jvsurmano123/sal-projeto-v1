@@ -121,6 +121,8 @@ export function criarPadroesDeTabelaSupabase(cliente: ClienteSupabase): PadroesD
           return lerRacas(cliente, versao);
         case 'causas_morte':
           return lerCausas(cliente, versao);
+        case 'km_padrao':
+          return falha({ codigo: 'indisponivel' });
       }
     },
     publicar: async (pedido) => {
