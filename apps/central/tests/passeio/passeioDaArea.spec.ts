@@ -33,6 +33,45 @@ const PAPEIS = [
       `/fazendas/${SERRA}/planejamento-forrageiro`,
       `/fazendas/${SERRA}/pan`,
       `/fazendas/${SERRA}/ajustes-locais`,
+      `/fazendas/${SERRA}/pbc`,
+      `/fazendas/${SERRA}/linha-do-tempo`,
+      `/fazendas/${SERRA}/lotes`,
+      `/fazendas/${SERRA}/projecao-de-rebanho`,
+      `/fazendas/${SERRA}/lotes-encerrados`,
+      `/fazendas/${SERRA}/lotes-em-massa`,
+      `/fazendas/${SERRA}/historicos-do-rebanho`,
+      `/fazendas/${SERRA}/compras-e-vendas`,
+      `/fazendas/${SERRA}/fechamento-de-consumo`,
+      `/fazendas/${SERRA}/formulas`,
+      `/fazendas/${SERRA}/dieta-planejada`,
+      `/fazendas/${SERRA}/confinamento`,
+      `/fazendas/${SERRA}/mapa`,
+      `/fazendas/${SERRA}/tratos`,
+      `/fazendas/${SERRA}/areas-e-chuva`,
+      `/fazendas/${SERRA}/analise-de-pastagens`,
+      `/fazendas/${SERRA}/plano-tatico`,
+      `/fazendas/${SERRA}/calendario-sanitario`,
+      `/fazendas/${SERRA}/metas`,
+      `/fazendas/${SERRA}/saldos`,
+      `/fazendas/${SERRA}/projecao-de-insumos`,
+      `/fazendas/${SERRA}/tabela-de-precos`,
+      `/fazendas/${SERRA}/visitas`,
+      `/fazendas/${SERRA}/acoes`,
+      `/fazendas/${SERRA}/alertas`,
+      `/fazendas/${SERRA}/revisoes`,
+      `/fazendas/${SERRA}/sugestoes`,
+      `/fazendas/${SERRA}/distribuicoes`,
+      `/fazendas/${SERRA}/entregas`,
+      `/fazendas/${SERRA}/cofre`,
+      `/fazendas/${SERRA}/dossie`,
+      `/fazendas/${SERRA}/retrospectiva`,
+      `/fazendas/${SERRA}/estrutura`,
+      `/fazendas/${SERRA}/contrato`,
+      `/fazendas/${SERRA}/importar-pastos`,
+      `/fazendas/${SERRA}/configuracoes`,
+      '/visitas/00000000-0000-0000-0000-000000000000',
+      '/visitas/00000000-0000-0000-0000-000000000000/relatorio',
+      `/implantacao/${SERRA}`,
     ],
   },
   {
@@ -199,6 +238,10 @@ for (const papel of PAPEIS) {
       if (naoEncontrada > 0) problemas.push(`${caminho}: página não encontrada`);
       const negado = await nova.getByText('Esta área não está disponível para você').count();
       if (negado > 0) problemas.push(`${caminho}: sem permissão`);
+      const exemplo = await nova.getByText('Dados de exemplo').count();
+      if (exemplo > 0) problemas.push(`${caminho}: dado de exemplo em tela real`);
+      const simulado = await nova.getByText(/Simulado/).count();
+      if (simulado > 0) problemas.push(`${caminho}: simulado em tela real`);
       if (errosDePagina.length > 0) problemas.push(`${caminho}: ${errosDePagina.join(' | ')}`);
       await contexto.close();
     }

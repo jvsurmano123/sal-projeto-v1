@@ -312,6 +312,10 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:nucleo
+      - name: Passeio dos cinco papéis, com as três flags ligadas (D-963, #470, #473)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:passeio
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
