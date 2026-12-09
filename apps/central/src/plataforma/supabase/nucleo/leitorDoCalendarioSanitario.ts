@@ -110,7 +110,7 @@ function calendarioDoBanco(ano: number, lido: Lido) {
   return calendarioSanitarioDoLido({
     ano,
     revisao: lido.documento.data?.revisao ?? null,
-    categorias: lido.categorias.valor,
+    categorias: lido.categorias.valor.filter((categoria) => !categoria.tecnica),
     produtos: lido.produtos.data ?? [],
     publicada:
       publicada === undefined
