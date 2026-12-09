@@ -10,7 +10,7 @@ export function TelaInsumos() {
   return (
     <MolduraDaPagina>
       <h1 className="font-display text-titulo-1 font-semibold text-foreground">Insumos e embalagens</h1>
-      <Indisponivel motivo="Aguarda decisão do dono (pergunta 8 do doc): transformar insumos em padrão versionado ou manter catálogo editável." />
+      <Indisponivel motivo="A edição de insumos ainda não está ligada ao banco." />
     </MolduraDaPagina>
   );
 }
