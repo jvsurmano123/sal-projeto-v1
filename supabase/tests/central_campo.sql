@@ -122,9 +122,12 @@ VALUES (gen_random_uuid(), :'faz_a', 1, 'Ação do capataz', '', 'pastagem', 'me
 SELECT pg_temp.confere('D-955 · ação guarda o retiro quando a origem tem retiro', :'ret_a',
   (SELECT retiro_id::text FROM central.acao_do_plano WHERE titulo = 'Ação do retiro'));
 
+SELECT pg_temp.como(:'adm');
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('D-955 · o pacote do campo leva o retiro da ação', :'ret_a',
   (SELECT a ->> 'retiroId' FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a
    WHERE a ->> 'titulo' = 'Ação do retiro'));
+SET LOCAL ROLE service_role;
 
 SELECT pg_temp.confere('D-955 · ação com retiro inexistente é recusada', '23503', pg_temp.tenta(format($s$
   INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
@@ -304,7 +307,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'vaq');
-SELECT pg_temp.confere('ADR 0009 · vaqueiro baixa o pacote da própria fazenda', 'Fazenda Boa Vista|1',
+SELECT pg_temp.confere('ADR 0009 · vaqueiro baixa o pacote da própria fazenda', 'Fazenda Boa Vista|2',
   (SELECT central.pacote_do_campo(:'faz_a') ->> 'nome')
   || '|' || (SELECT jsonb_array_length(central.pacote_do_campo(:'faz_a') -> 'retiros')::text));
 SELECT pg_temp.confere('D-995 · o pacote corta em 62 dias e mantém o pendente antigo', 'true|false|true',
