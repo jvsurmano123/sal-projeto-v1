@@ -6,9 +6,9 @@ import {
 } from '@central/contratos';
 import { falha, sucesso } from '@central/dominio';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
+import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import { publicarPadraoDeTabela, type ServidorDosPadroesDeTabela } from '../_compartilhado/padroesDeTabela.ts';
-import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 
 export function definirGerirPadraoDeTabela(
   servidor: ServidorDosPadroesDeTabela,
@@ -24,14 +24,9 @@ export function definirGerirPadraoDeTabela(
         usuario,
         tipo: pedido.tipo,
         conteudo: pedido.conteudo,
-        fuso: pedido.fuso,
+        ...(pedido.chaveDePedido === undefined ? {} : { chaveDePedido: pedido.chaveDePedido }),
       });
-      if (!feito.ok) {
-        if (feito.erro.codigo === 'campo_invalido') {
-          return falha(falhaNaFuncao('entrada_invalida', { codigo: 'campo_invalido', campo: 'fuso' }));
-        }
-        return falha(falhaDoCasoDeUso(feito.erro));
-      }
+      if (!feito.ok) return falha(falhaDoCasoDeUso(feito.erro));
       return sucesso(esquemaDaRespostaDoPadraoDeTabela.parse({ tipo: pedido.tipo, versaoVigente: feito.valor }));
     },
   };

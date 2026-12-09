@@ -19,7 +19,7 @@ export function AvisoDeAprovacao({ decisao, cabecas, sentido = 'saida' }: PropsA
   if (decisao !== 'pode_com_aprovacao') return null;
   return (
     <AvisoDoRebanho tom="informativo">
-      Abate, compra e venda <strong>vão para a aprovação do dono</strong>. {fim(cabecas, sentido)}
+      Abate, compra e venda <strong>vão para a aprovação do admin ou do dono</strong>. {fim(cabecas, sentido)}
     </AvisoDoRebanho>
   );
 }

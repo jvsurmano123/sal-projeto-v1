@@ -27,7 +27,8 @@ type PedidoDePares = {
   readonly usuarioId: string;
   readonly autorId: string;
   readonly fazendaId: string;
-  readonly segredoHash: string;
+  readonly segredoHash: string | null;
+  readonly registradoEm: string;
 };
 
 export function autorIdDoLancamento(lancamento: LancamentoDoCampo, usuario: UsuarioParaAutorizar): string {
@@ -80,6 +81,14 @@ async function autorDaFazenda(
   return { ok: true, valor: { usuario: lido.valor.usuario, ativo: lido.valor.ativo } };
 }
 
+async function parValido(pedido: PedidoDePares): Promise<Resultado<boolean, ErroDeRegistrarLancamento>> {
+  if (pedido.segredoHash === null || pedido.segredoHash === '') return { ok: true, valor: false };
+  const pares = await paresDoAparelho(pedido);
+  if (!pares.ok) return pares;
+  if (pares.valor === null) return { ok: true, valor: false };
+  return { ok: true, valor: Date.parse(pares.valor.registradoEm) < Date.parse(pedido.registradoEm) };
+}
+
 export async function resolverAutor({
   autores,
   usuario,
@@ -89,21 +98,20 @@ export async function resolverAutor({
 }: PedidoDeAutor): Promise<Resultado<Autor, ErroDeRegistrarLancamento>> {
   const autorId = autorIdDoLancamento(lancamento, usuario);
   if (autorId === usuario.id) return { ok: true, valor: { usuario, ativo: true, autorId } };
-  if (segredoHash === null || segredoHash === '') return falha({ codigo: 'autor_fora_do_aparelho' });
-  const pares = await paresDoAparelho({
+  const autor = await autorDaFazenda(autores, autorId, lancamento.fazendaId);
+  if (!autor.ok) return autor;
+  const par = await parValido({
     autores,
     aparelhoId,
     usuarioId: usuario.id,
     autorId,
     fazendaId: lancamento.fazendaId,
     segredoHash,
+    registradoEm: lancamento.registradoEm,
   });
-  if (!pares.ok) return pares;
-  if (pares.valor === null) return falha({ codigo: 'autor_fora_do_aparelho' });
-  if (Date.parse(pares.valor.registradoEm) >= Date.parse(lancamento.registradoEm)) {
-    return falha({ codigo: 'autor_fora_do_aparelho' });
+  if (!par.ok) return par;
+  if (!par.valor) {
+    return falha({ codigo: autor.valor.ativo ? 'autor_fora_do_aparelho' : 'autor_desativado' });
   }
-  const autor = await autorDaFazenda(autores, autorId, lancamento.fazendaId);
-  if (!autor.ok) return autor;
   return { ok: true, valor: { ...autor.valor, autorId } };
 }
