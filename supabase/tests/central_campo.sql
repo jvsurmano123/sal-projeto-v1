@@ -99,6 +99,23 @@ INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, 
   (gen_random_uuid(), :'adm_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'outro', :'faz_a', 'usuario_fazenda', 'usuario_fazenda');
 INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret_a', :'faz_a', 'Sede'), (:'ret_b', :'faz_b', 'Córrego');
+
+INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+  situacao, criada_por)
+VALUES (:'ev_18', :'faz_a', 1, 'Ação avulsa', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq');
+SELECT pg_temp.confere('D-955 · ação avulsa fica sem retiro', '-', (SELECT coalesce(retiro_id::text, '-') FROM central.acao_do_plano WHERE id = :'ev_18'));
+
+INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+  situacao, criada_por, retiro_id)
+VALUES (gen_random_uuid(), :'faz_a', 1, 'Ação do retiro', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq', :'ret_a');
+SELECT pg_temp.confere('D-955 · ação guarda o retiro quando a origem tem retiro', :'ret_a',
+  (SELECT retiro_id::text FROM central.acao_do_plano WHERE titulo = 'Ação do retiro'));
+
+SELECT pg_temp.confere('D-955 · ação com retiro inexistente é recusada', '23503', pg_temp.tenta(format($s$
+  INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+    situacao, criada_por, retiro_id)
+  VALUES (gen_random_uuid(), %L, 1, 'Ação sem retiro', '', 'pastagem', 'media', 'avulsa', current_date, %L, 'aberta', %L, gen_random_uuid())
+$s$, :'faz_a', :'vaq', :'vaq')));
 INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha) VALUES
   (:'pas_a', :'faz_a', :'ret_a', 'Pasto da Aroeira', 40);
 

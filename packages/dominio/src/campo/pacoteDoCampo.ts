@@ -157,7 +157,7 @@ export type PluviometroDoCampo = { readonly id: string; readonly nome: string; r
 
 export type AcaoDoCampo = {
   readonly id: string;
-  readonly retiroId?: string | null;
+  readonly retiroId?: string | null | undefined;
   readonly titulo: string;
   readonly detalhe: string | null;
   readonly area: string;
