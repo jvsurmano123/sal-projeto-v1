@@ -102,6 +102,9 @@ const arvoreProibida = {
   'supabase/functions/_compartilhado/servir.ts':
     "import { adaptador } from './adaptadores/banco';\nexport const servir = adaptador;\n",
   'src/legado.ts': 'export const legado = 1;\n',
+  'apps/central/src/app/apoioDeTeste.ts': 'export const apoio = 1;\n',
+  'apps/central/src/app/usa-apoio-de-teste.ts':
+    "import { apoio } from './apoioDeTeste';\nexport const u = apoio;\n", 
   'node_modules/@supabase/supabase-js/package.json': pacoteFalso('@supabase/supabase-js', './index.js'),
   'node_modules/@supabase/supabase-js/index.js': 'export const createClient = () => 1;\n',
 };
@@ -177,6 +180,11 @@ const casosProibidos = [
     para: /^supabase\/functions\/_compartilhado\/adaptadores\/banco\.ts$/,
   },
   { regra: 'central-sem-legado', de: 'apps/central/src/app/usa-legado.ts', para: /^src\/legado\.ts$/ },
+  {
+    regra: 'producao-sem-apoio-de-teste',
+    de: 'apps/central/src/app/usa-apoio-de-teste.ts',
+    para: /^apps\/central\/src\/app\/apoioDeTeste\.ts$/,
+  },
   { regra: 'sem-ciclos', de: 'packages/dominio/src/ciclo-a.ts', para: /^packages\/dominio\/src\/ciclo-b\.ts$/ },
 ];
 
@@ -213,8 +221,8 @@ afterAll(() => {
   for (const pasta of [pastaProibida, pastaPermitida]) if (pasta) rmSync(pasta, { recursive: true, force: true });
 });
 
-describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 12 regras de fronteira no dependency-cruiser', () => {
-  it('a configuração tem exatamente as 12 regras da ADR 0010 e do A6, todas como erro', () => {
+describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 13 regras de fronteira no dependency-cruiser', () => {
+  it('a configuração tem exatamente as 13 regras da ADR 0010 e do A6, todas como erro', () => {
     expect([...new Set(casosProibidos.map((caso) => caso.regra))]).toEqual(regras.map((regra) => regra.name));
     expect(regras.every((regra) => regra.severity === 'error')).toBe(true);
   });
