@@ -54,6 +54,11 @@ export function criarContasEmMemoria(existentes: ReadonlyArray<string> = []) {
       emails.set(email, id);
       return Promise.resolve(sucesso(id));
     },
+    entrar: (email, senha) => {
+      const id = emails.get(email);
+      if (id === undefined) return Promise.resolve(falha({ codigo: 'senha_invalida' }));
+      return Promise.resolve(senha === '' ? falha({ codigo: 'senha_invalida' }) : sucesso(id));
+    },
     desfazerConta: (usuarioId) => {
       for (const [email, id] of emails) if (id === usuarioId) emails.delete(email);
       return Promise.resolve();

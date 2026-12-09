@@ -19,6 +19,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id: string | null;
           situacao: string;
           titulo: string;
           validada_em: string | null;
@@ -41,6 +42,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id?: string | null;
           situacao: string;
           titulo: string;
           validada_em?: string | null;
@@ -62,6 +64,7 @@ export type Database = {
           prazo?: string;
           prioridade?: string;
           responsavel_id?: string;
+          retiro_id?: string | null;
           situacao?: string;
           titulo?: string;
           validada_em?: string | null;
@@ -96,6 +99,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_retiro_id_fk';
+            columns: ['retiro_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'retiro';
+            referencedColumns: ['id', 'fazenda_id'];
           },
           {
             foreignKeyName: 'acao_do_plano_validada_por_fk';
@@ -5508,6 +5518,7 @@ export type Database = {
       };
       criar_convite: { Args: { p_autor_id: string; p_linha: Json; p_resumo: string }; Returns: undefined };
       criar_lote_da_implantacao: { Args: { p_autor_id: string; p_linha: Json }; Returns: undefined };
+      criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       custos_dos_insumos_que_posso_ver: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -5872,6 +5883,10 @@ export type Database = {
         Returns: boolean;
       };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      pode_ver_acao_do_plano: {
+        Args: { p_fazenda_id: string; p_responsavel_id: string; p_retiro_id: string };
+        Returns: boolean;
+      };
       projetar_visita_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -5974,6 +5989,7 @@ export type Database = {
         };
         Returns: string;
       };
+      renomear_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       reservar_consumo: {
         Args: { p_pessoa_id?: string; p_quantidade_ou_custo: number; p_servico: string };
         Returns: {
@@ -5982,6 +5998,7 @@ export type Database = {
           reserva_id: string;
         }[];
       };
+      retiro_da_origem: { Args: { p_origem: string; p_origem_id: string }; Returns: string };
       revogar_convite: { Args: { p_autor_id: string; p_id: string; p_versao_esperada: number }; Returns: undefined };
       salvar_minhas_preferencias: {
         Args: { p_canais: Json; p_fotos_so_no_wifi: boolean; p_tema: string; p_versao_esperada: number };

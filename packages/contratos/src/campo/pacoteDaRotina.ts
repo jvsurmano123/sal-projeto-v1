@@ -4,6 +4,7 @@ const textoOuNulo = z.string().nullable();
 
 const acao = z.object({
   id: z.string(),
+  retiroId: z.string().nullable().optional(),
   titulo: z.string(),
   detalhe: textoOuNulo,
   area: z.string(),

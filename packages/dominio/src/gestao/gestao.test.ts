@@ -51,6 +51,7 @@ const ACAO: AcaoDoPlano = {
   prioridade: 'alta',
   origem: 'avulsa',
   origemId: null,
+  retiroId: null,
   prazo: '2026-12-10',
   responsavelId: 'capataz',
   situacao: 'aberta',

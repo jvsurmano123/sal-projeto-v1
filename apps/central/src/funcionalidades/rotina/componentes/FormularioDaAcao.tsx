@@ -17,7 +17,10 @@ import { ROTULO_DA_AREA, ROTULO_DA_PRIORIDADE } from '../textos.ts';
 
 const PRAZO_SUGERIDO = 7;
 
-export type OrigemDaNovaAcao = Pick<AcaoDoPlano, 'origem' | 'origemId' | 'titulo'> & { readonly fazendaId: string };
+export type OrigemDaNovaAcao = Pick<AcaoDoPlano, 'origem' | 'origemId' | 'titulo'> & {
+  readonly fazendaId: string;
+  readonly retiroId?: string | null;
+};
 
 type Props = {
   readonly origem?: OrigemDaNovaAcao | undefined;
@@ -27,6 +30,10 @@ type Props = {
 
 function escolhida<V extends string>(valores: ReadonlyArray<V>, valor: string, padrao: V): V {
   return valores.find((candidato) => candidato === valor) ?? padrao;
+}
+
+function retiroDaOrigem(origem: OrigemDaNovaAcao | undefined): string | null {
+  return origem?.retiroId ?? null;
 }
 
 function useNovaAcao({ origem, aoGravar }: Props) {
@@ -42,6 +49,7 @@ function useNovaAcao({ origem, aoGravar }: Props) {
     prioridade: 'media',
     origem: origem?.origem ?? 'avulsa',
     origemId: origem?.origemId ?? null,
+    retiroId: retiroDaOrigem(origem),
     prazo: somarDias(gestao.hoje(), PRAZO_SUGERIDO),
     responsavelId: '',
   }));

@@ -1,4 +1,3 @@
-import type { PapelNaEquipeMaxima } from '../autorizacao/acessoACentral.ts';
 import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/registro.ts';
@@ -10,10 +9,16 @@ const MS_DO_DIA = 86_400_000;
 const FORMATO_DO_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const PERFIS_CONVIDAVEIS = ['gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'] as const;
-export const PAPEIS_DA_MAXIMA_CONVIDAVEIS = ['consultor', 'gestor'] as const;
+export const PAPEIS_DA_MAXIMA_CONVIDAVEIS = [
+  'consultor',
+  'gestor',
+  'diretoria',
+  'diretoria_tecnica',
+  'suporte',
+] as const;
 
 export type PerfilConvidavel = (typeof PERFIS_CONVIDAVEIS)[number] & PerfilDaFazenda;
-export type PapelDaMaximaConvidavel = (typeof PAPEIS_DA_MAXIMA_CONVIDAVEIS)[number] & PapelNaEquipeMaxima;
+export type PapelDaMaximaConvidavel = (typeof PAPEIS_DA_MAXIMA_CONVIDAVEIS)[number];
 
 export type AlvoDoConvite =
   | {
@@ -22,7 +27,7 @@ export type AlvoDoConvite =
       readonly perfil: PerfilConvidavel;
       readonly retiros: ReadonlyArray<string>;
     }
-  | { readonly tipo: 'maxima'; readonly papel: PapelDaMaximaConvidavel; readonly regiaoId: string };
+  | { readonly tipo: 'maxima'; readonly papel: PapelDaMaximaConvidavel; readonly regiaoId: string | null };
 
 export type SituacaoDoConvite = 'pendente' | 'aceito' | 'revogado';
 
@@ -49,6 +54,7 @@ export type RecusaDoConvite =
   | { readonly codigo: 'email_invalido' }
   | { readonly codigo: 'nome_obrigatorio' }
   | { readonly codigo: 'capataz_sem_retiro' }
+  | { readonly codigo: 'regiao_obrigatoria' }
   | { readonly codigo: 'acao_fora_do_papel_na_equipe' };
 
 export type RecusaDoAceite =
@@ -82,6 +88,16 @@ export function expiracaoDoConvite(agora: string): string {
   return new Date(Date.parse(agora) + VALIDADE_DO_CONVITE_EM_DIAS * MS_DO_DIA).toISOString();
 }
 
+function recusaDoAlvo(alvo: AlvoDoConvite): RecusaDoConvite | null {
+  if (alvo.tipo === 'fazenda' && alvo.perfil === 'capataz' && alvo.retiros.length === 0) {
+    return { codigo: 'capataz_sem_retiro' };
+  }
+  if (alvo.tipo === 'maxima' && (alvo.papel === 'consultor' || alvo.papel === 'gestor') && alvo.regiaoId === null) {
+    return { codigo: 'regiao_obrigatoria' };
+  }
+  return null;
+}
+
 export function decidirNovoConvite(
   pedido: PedidoDeConvite,
   contexto: { readonly autor: UsuarioParaAutorizar; readonly agora: string },
@@ -91,9 +107,8 @@ export function decidirNovoConvite(
   const email = normalizarEmail(pedido.email);
   if (!FORMATO_DO_EMAIL.test(email)) return falha({ codigo: 'email_invalido' });
   if (pedido.nome.trim() === '') return falha({ codigo: 'nome_obrigatorio' });
-  if (pedido.alvo.tipo === 'fazenda' && pedido.alvo.perfil === 'capataz' && pedido.alvo.retiros.length === 0) {
-    return falha({ codigo: 'capataz_sem_retiro' });
-  }
+  const recusa = recusaDoAlvo(pedido.alvo);
+  if (recusa !== null) return falha(recusa);
   return sucesso({
     id: pedido.id,
     versao: 1,
