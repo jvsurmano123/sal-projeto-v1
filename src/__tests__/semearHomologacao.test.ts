@@ -61,6 +61,14 @@ describe('D-997 · A3 · a semente da homologação só escreve no banco local o
     expect(validarDestino('postgresql://postgres:segredo@127.0.0.1:54322/postgres').ok).toBe(true);
   });
 
+  it('recusa o nome de banco que o libpq leria como URI', () => {
+    const resultado = validarDestino(
+      'postgresql://postgres:segredo@127.0.0.1:54322/postgresql%3A%2F%2Foutro-host%2Fpostgres',
+    );
+    expect(resultado.ok).toBe(false);
+    expect(resultado.erro).toMatch(/letras, números e _/);
+  });
+
   it('a API_URL acompanha o destino: Auth local com banco local, o projeto com a homologação', () => {
     expect(validarApiDaSemente('http://127.0.0.1:54321', 'local').ok).toBe(true);
     expect(validarApiDaSemente('https://example.supabase.co', 'local').ok).toBe(false);
