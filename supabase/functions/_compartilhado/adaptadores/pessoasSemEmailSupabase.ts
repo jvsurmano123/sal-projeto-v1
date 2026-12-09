@@ -242,9 +242,10 @@ export function criarRepositorioDePessoasSemEmailSupabase(
 
 export function criarContasDaPessoaSemEmailSupabase(
   cliente: ClienteDoServidor,
+  criarClienteDeLogin: Parameters<typeof criarContasDeAcessoSupabase>[1],
 ): ReturnType<typeof criarContasDeAcessoSupabase> & ContasDaPessoaSemEmail {
   return {
-    ...criarContasDeAcessoSupabase(cliente),
+    ...criarContasDeAcessoSupabase(cliente, criarClienteDeLogin),
     atualizarSenha: async (usuarioId, senha) => {
       try {
         const { error } = await cliente.auth.admin.updateUserById(usuarioId, { password: senha });
