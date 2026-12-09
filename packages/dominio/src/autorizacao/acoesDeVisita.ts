@@ -1,6 +1,6 @@
-import type { LinhaDaMatriz } from './matrizDePermissoes.ts';
+import type { PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
 
-export const VISITAR_FAZENDA: LinhaDaMatriz = {
+export const VISITAR_FAZENDA: Readonly<Record<PapelNaMatriz, Permissao>> = {
   admin: 'nao_pode',
   gerente: 'nao_pode',
   capataz: 'nao_pode',

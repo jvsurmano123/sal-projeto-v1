@@ -1,15 +1,9 @@
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
+import type { PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
 import { VISITAR_FAZENDA } from './acoesDeVisita.ts';
 
-export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
-
-export type PapelDaMaxima =
-  'consultor_responsavel' | 'consultor_secundario' | 'gestor_regiao' | 'diretoria' | 'diretoria_tecnica' | 'suporte';
-
-export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
-
-export type Permissao =
-  'pode' | 'pode_com_aprovacao' | 'nao_pode' | 'so_nos_retiros_dele' | 'so_o_proprio_evento' | 'so_se_responsavel';
+export type { PapelDaMaxima, PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
+export type { PerfilDaFazenda } from './perfilDaFazenda.ts';
 
 export type TipoDeAcao =
   | 'ver_a_fazenda'
