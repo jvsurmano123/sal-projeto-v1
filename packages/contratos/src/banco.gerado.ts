@@ -5561,6 +5561,7 @@ export type Database = {
         Returns: string;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
@@ -5819,6 +5820,10 @@ export type Database = {
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       marcar_avisos_como_lidos: { Args: { p_ids: string[] }; Returns: number };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
+      marcar_visita_incompleta: {
+        Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       mortes_por_dia_no_periodo: {
         Args: { p_desde: string; p_fazenda_id: string };
         Returns: { cabecas: number; dia_fato: string }[];
@@ -5852,6 +5857,10 @@ export type Database = {
         Returns: boolean;
       };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      projetar_visita_do_campo: {
+        Args: { p_autor_id: string; p_dia: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       publicar_documento: {
         Args: {
           p_ano?: number;
