@@ -89,7 +89,6 @@ export function comporPadroesDeTabela(
   return {
     lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
     repositorio: criarRepositorioDosPadroesDeTabelaSupabase(cliente),
-    relogio: relogioDoServidor,
   };
 }
 
