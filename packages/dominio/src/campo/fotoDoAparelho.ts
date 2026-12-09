@@ -21,7 +21,7 @@ export type LancamentoNaFila = {
   readonly situacao: SituacaoNaFila;
 };
 
-const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado', 'aguardando_revisao'];
+const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado'];
 
 function situacaoSoNoHistorico({ situacao, decisao }: LancamentoNaFila): SituacaoDoEvento | undefined {
   if (situacao === 'em_revisao' || situacao === 'aguardando_aprovacao') return situacao;
