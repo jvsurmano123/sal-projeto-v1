@@ -48,8 +48,17 @@ function ConfirmarDescarte({
   );
 }
 
-function FaixaDoResumo({ aguardando, problemas }: { readonly aguardando: number; readonly problemas: number }) {
+function FaixaDoResumo({
+  aguardando,
+  problemas,
+  revisao,
+}: {
+  readonly aguardando: number;
+  readonly problemas: number;
+  readonly revisao: number;
+}) {
   const comProblema = problemas > 0;
+  const comRevisao = revisao > 0;
   return (
     <p
       role="status"
@@ -64,6 +73,7 @@ function FaixaDoResumo({ aguardando, problemas }: { readonly aguardando: number;
       {comProblema
         ? `${String(aguardando)} aguardando · ${String(problemas)} com problema`
         : `${String(aguardando)} aguardando envio`}
+      {comRevisao ? ` · ${String(revisao)} aguardando revisão` : ''}
     </p>
   );
 }
@@ -172,6 +182,7 @@ export function TelaPendencias() {
   );
   const aguardando = meus.filter(({ situacao }) => situacao === 'aguardando_envio').length;
   const problemas = meus.filter(({ situacao }) => situacao === 'recusado' || situacao === 'rejeitado').length;
+  const revisao = meus.filter(({ situacao }) => situacao === 'aguardando_revisao').length;
   return (
     <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
       <CabecalhoDeTela
@@ -182,7 +193,7 @@ export function TelaPendencias() {
         }}
         acao={<Exportar />}
       />
-      <FaixaDoResumo aguardando={aguardando} problemas={problemas} />
+      <FaixaDoResumo aguardando={aguardando} problemas={problemas} revisao={revisao} />
       <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
         <BotaoDeEnviar />
         <AvisoDeOutros quantidade={deOutros.length} />

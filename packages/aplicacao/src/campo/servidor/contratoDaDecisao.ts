@@ -1,4 +1,10 @@
-import type { AlocacaoDaTransferencia, ErroDoCampo, RecusaNaFazenda, UsuarioParaAutorizar } from '@central/dominio';
+import type {
+  AlocacaoDaTransferencia,
+  ErroDaAprovacao,
+  ErroDoCampo,
+  RecusaNaFazenda,
+  UsuarioParaAutorizar,
+} from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { FalhaDaGravacaoDoLancamento } from './portas.ts';
 
@@ -13,6 +19,7 @@ export type ComandoDeDecidirLancamento = {
 
 export type ErroDeDecidirLancamento =
   | RecusaNaFazenda
+  | ErroDaAprovacao
   | FalhaDeConexao
   | FalhaDaGravacaoDoLancamento
   | ErroDoCampo
