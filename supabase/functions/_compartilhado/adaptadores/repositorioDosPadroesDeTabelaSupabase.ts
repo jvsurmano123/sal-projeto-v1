@@ -1,30 +1,21 @@
 import { falha, sucesso } from '@central/dominio';
-import type { TipoDePadraoDeTabela } from '@central/contratos';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import type { RepositorioDosPadroesDeTabela } from '../padroesDeTabela.ts';
 
 export function criarRepositorioDosPadroesDeTabelaSupabase(cliente: ClienteDoServidor): RepositorioDosPadroesDeTabela {
   return {
-    proximoNumero: async (tipo: TipoDePadraoDeTabela) => {
-      const { data, error } = await cliente
-        .from('padrao_versao')
-        .select('numero')
-        .eq('tipo', tipo)
-        .eq('estado', 'publicada')
-        .order('numero', { ascending: false })
-        .limit(1);
-      if (error !== null) return falha({ codigo: 'falha_no_servidor' });
-      return sucesso((data[0]?.numero ?? 0) + 1);
-    },
     publicar: async (pedido) => {
-      const { error } = await cliente.rpc('publicar_padrao_de_tabela', {
+      const { data, error } = await cliente.rpc('publicar_padrao_de_tabela_com_chave', {
         p_tipo: pedido.tipo,
-        p_numero: pedido.numero,
         p_conteudo: pedido.conteudo,
-        p_vigente_desde: pedido.vigenteDesde,
         p_autor_id: pedido.autorId,
+        ...(pedido.chaveDePedido === undefined ? {} : { p_chave: pedido.chaveDePedido }),
       });
-      return error === null ? sucesso(null) : falha({ codigo: 'falha_no_servidor' });
+      if (error !== null) return falha({ codigo: 'falha_no_servidor' });
+      const versao = await cliente.from('padrao_versao').select('numero').eq('id', data).maybeSingle();
+      return versao.error === null && versao.data !== null
+        ? sucesso(versao.data.numero)
+        : falha({ codigo: 'falha_no_servidor' });
     },
   };
 }
