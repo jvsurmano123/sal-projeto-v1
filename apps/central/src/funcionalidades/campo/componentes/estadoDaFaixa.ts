@@ -6,7 +6,6 @@ export type EstadoDaFaixa =
   | { readonly tipo: 'sem_sinal'; readonly pendentes: number }
   | { readonly tipo: 'envio_falhou'; readonly pendentes: number }
   | { readonly tipo: 'com_problema'; readonly problemas: number }
-  | { readonly tipo: 'revisao'; readonly revisao: number }
   | { readonly tipo: 'conflito'; readonly conflitos: number }
   | { readonly tipo: 'muitos_acumulados'; readonly pendentes: number }
   | { readonly tipo: 'aviso_forte'; readonly dias: number; readonly pendentes: number };
@@ -42,7 +41,6 @@ export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
   const meus = fila.filter((item) => item.autorId === autorId);
   const pendentes = meus.filter(({ situacao }) => situacao === 'aguardando_envio');
   const problemas = meus.filter(({ situacao }) => situacao === 'recusado').length;
-  const revisao = meus.filter(({ situacao }) => situacao === 'aguardando_revisao').length;
   const conflitos = meus.filter(({ situacao }) => situacao === 'em_revisao').length;
   const maisAntigo = pendentes.reduce<number | null>((menor, { lancamento }) => {
     const instante = Date.parse(lancamento.registradoEm);
@@ -51,7 +49,6 @@ export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
   const dias = maisAntigo === null ? 0 : Math.floor((agora - maisAntigo) / MS_POR_DIA);
   if (dias >= DIAS_PARA_O_AVISO_FORTE) return { tipo: 'aviso_forte', dias, pendentes: pendentes.length };
   if (problemas > 0) return { tipo: 'com_problema', problemas };
-  if (revisao > 0) return { tipo: 'revisao', revisao };
   if (conflitos > 0) return { tipo: 'conflito', conflitos };
   if (pendentes.length >= LIMITE_DE_ACUMULADOS) return { tipo: 'muitos_acumulados', pendentes: pendentes.length };
   return situacaoDoEnvio(pendentes.length, entrada) ?? { tipo: 'tudo_enviado', ultimoEnvioEm };
