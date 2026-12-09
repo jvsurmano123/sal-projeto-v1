@@ -122,7 +122,7 @@ function argumentosDaGravacao(gravacao: GravacaoDoLancamento) {
     p_sessao_id: sessaoId,
     p_aparelho_id: aparelhoId,
     p_decisao: decisao,
-    p_detalhe: emJson(motivoDaRevisao ?? {}),
+    p_detalhe: emJson({ ...(motivoDaRevisao ?? {}), autor_declarado: autorId }),
     p_agregados: [...agregados],
     p_efeitos: emJson(efeitos ?? {}),
     p_segredo_hash: segredoHash,

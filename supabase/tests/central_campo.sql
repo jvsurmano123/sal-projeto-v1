@@ -32,6 +32,7 @@ BEGIN;
 \set ev_17   'f6000000-0000-0000-0000-00000000c017'
 \set acao_avulsa 'f6000000-0000-0000-0000-00000000c0f1'
 \set ev_18   'f6000000-0000-0000-0000-00000000c018'
+\set ev_19   'f6000000-0000-0000-0000-00000000c019'
 \set segredo_hash 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 \set segredo_errado 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
@@ -267,6 +268,25 @@ SELECT pg_temp.confere('D-987 · autor inexistente sem par é recusado, não vai
     pg_temp.chuva(:'ev_18', :'faz_a', 18), 'f0000000-0000-4000-8000-0000000000ff', :'adm', 'aparelho-q', 'aceito', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_18'));
+
+SELECT pg_temp.confere('D-987 · reenvio por outra pessoa com o mesmo autor declarado é repetido', 'em_revisao|true|1',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_17', :'faz_a', 17), :'outro', :'vaq', 'aparelho-q', 'aceito',
+    jsonb_build_object('autor_declarado', :'outro'), ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_17'));
+
+SELECT pg_temp.confere('D-987 · reenvio com outro autor declarado é chave reutilizada', '23505',
+  pg_temp.tenta(format($s$SELECT central.gravar_lancamento_do_campo_em_nome(%L::jsonb, %L, %L, 'aparelho-q', 'aceito', %L::jsonb, ARRAY['retiro:' || %L], '{}', %L, %s)$s$,
+    pg_temp.chuva(:'ev_17', :'faz_a', 17)::text, :'adm', :'vaq', jsonb_build_object('autor_declarado', :'adm')::text, :'ret_a', :'segredo_hash', pg_temp.seq(:'faz_a'))));
+
+UPDATE central.usuario SET ativo = false WHERE id = :'adm_b';
+SELECT pg_temp.confere('D-987 · autor desativado de outra fazenda é recusado antes da troca', 'recusado|autor_de_outra_fazenda|0',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_19', :'faz_a', 19), :'adm_b', :'adm', 'aparelho-q', 'aceito',
+    jsonb_build_object('autor_declarado', :'adm_b'), ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_19'));
+UPDATE central.usuario SET ativo = true WHERE id = :'adm_b';
+
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 
 INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em, segredo_hash)
