@@ -50,6 +50,7 @@ import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import { criarAutoresDoCampoSupabase } from './adaptadores/autoresDoCampoSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
+import type { DependenciasDaFuncaoSemUsuario } from './manipuladorSemUsuario.ts';
 import type { RastreadorDeErros } from '@central/aplicacao';
 import { criarMedidorDeUsoSupabase } from './adaptadores/medidorDeUsoSupabase.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
@@ -69,6 +70,14 @@ export function comporServidor(
     agoraEmMs: agoraEmMsDoServidor,
     novoIdDeRequisicao,
   };
+}
+
+export function comporDependenciasSemUsuario(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+  rastrearErro: RastreadorDeErros = criarRastreioDoSentry(lerAmbienteDoRastreio()),
+): Omit<DependenciasDaFuncaoSemUsuario, 'chavesDeServico'> {
+  const { escreverLog, agoraEmMs, novoIdDeRequisicao } = comporServidor(ambiente, rastrearErro);
+  return { escreverLog, rastrearErro, agoraEmMs, novoIdDeRequisicao };
 }
 
 export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDosPadroesMaxima {

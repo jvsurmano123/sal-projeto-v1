@@ -1,5 +1,4 @@
-import { comporServidor } from './composicao.ts';
-import { lerAmbienteDoServidor } from './adaptadores/ambiente.ts';
+import { comporDependenciasSemUsuario } from './composicao.ts';
 import { criarManipuladorSemUsuario, type DefinicaoDaFuncaoSemUsuario } from './manipuladorSemUsuario.ts';
 
 function chavesAceitas(chaveDeServico: string): ReadonlyArray<string> {
@@ -13,10 +12,9 @@ export function servirFuncaoSemUsuario<Entrada, Saida>(
   definicao: DefinicaoDaFuncaoSemUsuario<Entrada, Saida>,
   chaveDeServico: string,
 ): void {
-  const ambiente = lerAmbienteDoServidor();
   Deno.serve(
     criarManipuladorSemUsuario(definicao, {
-      ...comporServidor(ambiente),
+      ...comporDependenciasSemUsuario(),
       chavesDeServico: chavesAceitas(chaveDeServico),
     }),
   );
