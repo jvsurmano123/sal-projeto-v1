@@ -1,7 +1,7 @@
 import type { FalhaDeConexao } from '@central/aplicacao';
 import { falha, sucesso, type EstoqueParaAlerta, type Resultado } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
-import { diaMenosDias, numeroDoPayload, textoDoPayload } from './apoioDosAlertasDoMotorSupabase.ts';
+import { diaMenosDias } from './apoioDosAlertasDoMotorSupabase.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import type { DiaDaFazenda } from '@central/dominio';
 
@@ -12,20 +12,12 @@ async function lerConsumoDiario(
   fazendaId: string,
   hoje: DiaDaFazenda,
 ): Promise<Resultado<ReadonlyMap<string, number>, FalhaDeConexao>> {
-  const { data, error, status } = await cliente
-    .from('evento')
-    .select('payload')
-    .eq('fazenda_id', fazendaId)
-    .eq('tipo', 'distribuicao')
-    .eq('situacao', 'aceito')
-    .gte('dia_fato', diaMenosDias(hoje, DIAS_DA_JANELA_DE_CONSUMO));
+  const { data, error, status } = await cliente.rpc('consumo_de_suplementos_no_periodo', {
+    p_fazenda_id: fazendaId,
+    p_desde: diaMenosDias(hoje, DIAS_DA_JANELA_DE_CONSUMO),
+  });
   if (error !== null) return falha(falhaDoSupabase(status));
-  const consumo = new Map<string, number>();
-  for (const evento of data) {
-    const id = textoDoPayload(evento.payload, 'suplementoId');
-    if (id !== null) consumo.set(id, (consumo.get(id) ?? 0) + numeroDoPayload(evento.payload, 'sacos'));
-  }
-  return sucesso(consumo);
+  return sucesso(new Map(data.map((linha) => [linha.suplemento_id, linha.sacos / DIAS_DA_JANELA_DE_CONSUMO])));
 }
 
 function montarEstoques(
@@ -37,7 +29,7 @@ function montarEstoques(
     const id = saldo.suplemento_id;
     const sacos = saldo.sacos;
     if (id === null || sacos === null) return [];
-    const diario = (consumo.get(id) ?? 0) / DIAS_DA_JANELA_DE_CONSUMO;
+    const diario = consumo.get(id) ?? 0;
     return diario <= 0
       ? []
       : [{ suplementoId: id, nome: nomes.get(id) ?? 'Suplemento', saldoSacos: sacos, consumoDiarioSacos: diario }];

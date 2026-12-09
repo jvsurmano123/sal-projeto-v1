@@ -1,11 +1,7 @@
 import type { FalhaDeConexao } from '@central/aplicacao';
 import { falha, sucesso, type Resultado, type SanidadeParaAlerta } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
-import { textoDoPayload } from './apoioDosAlertasDoMotorSupabase.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
-
-const PRIMEIRO_DIA_DO_ANO = '-01-01';
-const ULTIMO_DIA_DO_ANO = '-12-31';
 
 async function nomesDosProdutos(
   cliente: ClienteDoServidor,
@@ -25,18 +21,12 @@ async function itensAplicados(
   fazendaId: string,
   ano: number,
 ): Promise<Resultado<ReadonlySet<string>, FalhaDeConexao>> {
-  const { data, error, status } = await cliente
-    .from('evento')
-    .select('payload')
-    .eq('fazenda_id', fazendaId)
-    .eq('tipo', 'aplicacao_sanitaria')
-    .eq('situacao', 'aceito')
-    .gte('dia_fato', `${String(ano)}${PRIMEIRO_DIA_DO_ANO}`)
-    .lte('dia_fato', `${String(ano)}${ULTIMO_DIA_DO_ANO}`);
+  const { data, error, status } = await cliente.rpc('itens_sanitarios_aplicados', {
+    p_fazenda_id: fazendaId,
+    p_ano: ano,
+  });
   if (error !== null) return falha(falhaDoSupabase(status));
-  return sucesso(
-    new Set(data.map((evento) => textoDoPayload(evento.payload, 'itemId')).filter((id): id is string => id !== null)),
-  );
+  return sucesso(new Set(data.map((linha) => linha.item_id)));
 }
 
 export async function lerSanidades(

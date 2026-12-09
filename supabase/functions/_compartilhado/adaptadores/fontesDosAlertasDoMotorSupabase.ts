@@ -1,5 +1,11 @@
 import type { FalhaDeConexao, FontesDosAlertas } from '@central/aplicacao';
-import { sucesso, type DiaDaFazenda, type Resultado } from '@central/dominio';
+import {
+  sucesso,
+  type DiaDaFazenda,
+  type EstoqueParaAlerta,
+  type MorteParaAlerta,
+  type Resultado,
+} from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { anoDe, mesDe } from './apoioDosAlertasDoMotorSupabase.ts';
 import { lerCategoriasSemPlanoNoPan } from './categoriasDoPanDoMotorSupabase.ts';
@@ -8,29 +14,69 @@ import { lerLimites } from './limitesDoMotorSupabase.ts';
 import { lerMortes, lerRebanho } from './mortesDoMotorSupabase.ts';
 import { lerSanidades } from './sanidadesDoMotorSupabase.ts';
 
+const SEM_MORTES: ReadonlyArray<MorteParaAlerta> = [];
+const SEM_ESTOQUES: ReadonlyArray<EstoqueParaAlerta> = [];
+
+type MortesERebanho = {
+  readonly mortes: ReadonlyArray<MorteParaAlerta>;
+  readonly rebanho: number;
+};
+
+async function carregarMortesERebanho({
+  cliente,
+  fazendaId,
+  hoje,
+  limites,
+}: {
+  readonly cliente: ClienteDoServidor;
+  readonly fazendaId: string;
+  readonly hoje: DiaDaFazenda;
+  readonly limites: FontesDosAlertas['limites'];
+}): Promise<Resultado<MortesERebanho, FalhaDeConexao>> {
+  if (limites === null) return sucesso({ mortes: SEM_MORTES, rebanho: 0 });
+  const [mortes, rebanho] = await Promise.all([
+    lerMortes({ cliente, fazendaId, hoje, janelaDias: limites.mortalidade.janelaDias }),
+    lerRebanho(cliente, fazendaId),
+  ]);
+  if (!mortes.ok) return mortes;
+  if (!rebanho.ok) return rebanho;
+  return sucesso({ mortes: mortes.valor, rebanho: rebanho.valor });
+}
+
+function carregarEstoques({
+  cliente,
+  fazendaId,
+  hoje,
+  limites,
+}: {
+  readonly cliente: ClienteDoServidor;
+  readonly fazendaId: string;
+  readonly hoje: DiaDaFazenda;
+  readonly limites: FontesDosAlertas['limites'];
+}): Promise<Resultado<ReadonlyArray<EstoqueParaAlerta>, FalhaDeConexao>> {
+  return limites === null ? Promise.resolve(sucesso(SEM_ESTOQUES)) : lerEstoques(cliente, fazendaId, hoje);
+}
+
 export async function lerFontesDosAlertas(
   cliente: ClienteDoServidor,
   fazendaId: string,
   hoje: DiaDaFazenda,
 ): Promise<Resultado<FontesDosAlertas, FalhaDeConexao>> {
-  const ano = anoDe(hoje);
-  const [mortes, rebanho, estoques, sanidades, categorias, limites] = await Promise.all([
-    lerMortes(cliente, fazendaId, hoje),
-    lerRebanho(cliente, fazendaId),
-    lerEstoques(cliente, fazendaId, hoje),
-    lerSanidades(cliente, fazendaId, ano),
-    lerCategoriasSemPlanoNoPan({ cliente, fazendaId, ano, mes: mesDe(hoje) }),
-    lerLimites(cliente, fazendaId),
+  const limites = await lerLimites(cliente, fazendaId);
+  if (!limites.ok) return limites;
+  const [mortesERebanho, estoques, sanidades, categorias] = await Promise.all([
+    carregarMortesERebanho({ cliente, fazendaId, hoje, limites: limites.valor }),
+    carregarEstoques({ cliente, fazendaId, hoje, limites: limites.valor }),
+    lerSanidades(cliente, fazendaId, anoDe(hoje)),
+    lerCategoriasSemPlanoNoPan({ cliente, fazendaId, ano: anoDe(hoje), mes: mesDe(hoje) }),
   ]);
-  if (!mortes.ok) return mortes;
-  if (!rebanho.ok) return rebanho;
+  if (!mortesERebanho.ok) return mortesERebanho;
   if (!estoques.ok) return estoques;
   if (!sanidades.ok) return sanidades;
   if (!categorias.ok) return categorias;
-  if (!limites.ok) return limites;
   return sucesso({
-    mortes: mortes.valor,
-    rebanho: rebanho.valor,
+    mortes: mortesERebanho.valor.mortes,
+    rebanho: mortesERebanho.valor.rebanho,
     estoques: estoques.valor,
     sanidades: sanidades.valor,
     categoriasSemPlanoNoPan: categorias.valor,

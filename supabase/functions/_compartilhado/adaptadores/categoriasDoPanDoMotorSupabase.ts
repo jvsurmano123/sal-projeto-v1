@@ -14,13 +14,9 @@ async function categoriasDoRebanho(
   cliente: ClienteDoServidor,
   fazendaId: string,
 ): Promise<Resultado<ReadonlyArray<string>, FalhaDeConexao>> {
-  const lotes = await cliente.from('lote').select('id').eq('fazenda_id', fazendaId).eq('situacao', 'ativo');
-  if (lotes.error !== null) return falha(falhaDoSupabase(lotes.status));
-  const ids = lotes.data.map((lote) => lote.id);
-  if (ids.length === 0) return sucesso([]);
-  const composicoes = await cliente.from('lote_composicao').select('categoria_id').in('lote_id', ids).gt('cabecas', 0);
-  if (composicoes.error !== null) return falha(falhaDoSupabase(composicoes.status));
-  return sucesso([...new Set(composicoes.data.map((linha) => linha.categoria_id))]);
+  const { data, error, status } = await cliente.rpc('categorias_do_rebanho_ativo', { p_fazenda_id: fazendaId });
+  if (error !== null) return falha(falhaDoSupabase(status));
+  return sucesso(data.map((linha) => linha.categoria_id));
 }
 
 async function categoriasComPlano({
