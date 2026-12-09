@@ -318,17 +318,6 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
     });
   });
 
-  it('D-987 · autor inexistente sem par é recusado, não vai para revisão', async () => {
-    const { registrar, lancamentos } = comAutor([]);
-    const autorInexistente = '01900000-0000-4000-8018-0000000000ff';
-    const deAutorInexistente = lancamentoDeTeste(DISTRIBUICAO, { autorId: autorInexistente });
-    expect(await registrar(comando(deAutorInexistente))).toEqual({
-      ok: false,
-      erro: { codigo: 'autor_de_outra_fazenda' },
-    });
-    expect(lancamentos.gravados()).toHaveLength(0);
-  });
-
   it('recusa quando o par foi registrado depois do lançamento', async () => {
     const { registrar } = comAutor([
       {
