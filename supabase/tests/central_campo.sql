@@ -28,6 +28,7 @@ BEGIN;
 \set ev_14   'f6000000-0000-0000-0000-00000000c014'
 \set ev_15   'f6000000-0000-0000-0000-00000000c015'
 \set ev_16   'f6000000-0000-0000-0000-00000000c016'
+\set acao_avulsa 'f6000000-0000-0000-0000-00000000c0f1'
 \set segredo_hash 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 \set segredo_errado 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
@@ -102,8 +103,8 @@ INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret_a', :'faz_a', 'S
 
 INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
   situacao, criada_por)
-VALUES (:'ev_18', :'faz_a', 1, 'Ação avulsa', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq');
-SELECT pg_temp.confere('D-955 · ação avulsa fica sem retiro', '-', (SELECT coalesce(retiro_id::text, '-') FROM central.acao_do_plano WHERE id = :'ev_18'));
+VALUES (:'acao_avulsa', :'faz_a', 1, 'Ação avulsa', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq');
+SELECT pg_temp.confere('D-955 · ação avulsa fica sem retiro', '-', (SELECT coalesce(retiro_id::text, '-') FROM central.acao_do_plano WHERE id = :'acao_avulsa'));
 
 INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
   situacao, criada_por, retiro_id)
