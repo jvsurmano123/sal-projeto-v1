@@ -19,6 +19,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id: string | null;
           situacao: string;
           titulo: string;
           validada_em: string | null;
@@ -41,6 +42,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id?: string | null;
           situacao: string;
           titulo: string;
           validada_em?: string | null;
@@ -62,6 +64,7 @@ export type Database = {
           prazo?: string;
           prioridade?: string;
           responsavel_id?: string;
+          retiro_id?: string | null;
           situacao?: string;
           titulo?: string;
           validada_em?: string | null;
@@ -96,6 +99,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_retiro_id_fk';
+            columns: ['retiro_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'retiro';
+            referencedColumns: ['id', 'fazenda_id'];
           },
           {
             foreignKeyName: 'acao_do_plano_validada_por_fk';
@@ -5552,6 +5562,7 @@ export type Database = {
         Returns: string;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
@@ -5806,6 +5817,10 @@ export type Database = {
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       marcar_avisos_como_lidos: { Args: { p_ids: string[] }; Returns: number };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
+      marcar_visita_incompleta: {
+        Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
@@ -5835,6 +5850,14 @@ export type Database = {
         Returns: boolean;
       };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      pode_ver_acao_do_plano: {
+        Args: { p_fazenda_id: string; p_responsavel_id: string; p_retiro_id: string };
+        Returns: boolean;
+      };
+      projetar_visita_do_campo: {
+        Args: { p_autor_id: string; p_dia: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       publicar_documento: {
         Args: {
           p_ano?: number;
@@ -5937,6 +5960,7 @@ export type Database = {
           reserva_id: string;
         }[];
       };
+      retiro_da_origem: { Args: { p_origem: string; p_origem_id: string }; Returns: string };
       revogar_convite: { Args: { p_autor_id: string; p_id: string; p_versao_esperada: number }; Returns: undefined };
       salvar_minhas_preferencias: {
         Args: { p_canais: Json; p_fotos_so_no_wifi: boolean; p_tema: string; p_versao_esperada: number };

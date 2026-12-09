@@ -57,6 +57,31 @@ function decisao(perfil: PerfilDaFazenda, fato: FatoDoCampo, retiros?: ReadonlyA
 }
 
 const NAO = 'acao_fora_do_perfil';
+const VISITA = '0190f3a2-7c4e-7a10-9b1d-0000000000a1';
+const CONSULTOR = {
+  id: 'consultor',
+  vinculos: [{ papel: 'consultor_responsavel' as const, fazendaId: I.fazenda }],
+  equipeMaxima: ['consultor' as const],
+};
+const FATO_DA_VISITA = {
+  tipo: 'visita_aberta' as const,
+  payload: {
+    visitaId: VISITA,
+    objetivo: 'Visita',
+    hora: '08:30',
+    local: { latitude: -15.5, longitude: -56.1, precisaoEmMetros: 5 },
+    em: '2026-12-09T08:30:00-04:00',
+  },
+};
+const VISITA_ENCERRADA = {
+  tipo: 'visita_encerrada' as const,
+  payload: {
+    visitaId: VISITA,
+    local: { latitude: -15.5, longitude: -56.1, precisaoEmMetros: 5 },
+    em: '2026-12-09T11:05:00-04:00',
+    tempoNaFazendaMinutos: 155,
+  },
+};
 const APROVA = 'pode_com_aprovacao';
 
 describe('D-058 · quem pode lançar cada fato do campo', () => {
@@ -80,6 +105,15 @@ describe('D-058 · quem pode lançar cada fato do campo', () => {
   it('o capataz só lança no retiro dele', () => {
     expect(decisao('capataz', FATOS.morte, [I.retiroSul])).toBe('retiro_fora_do_escopo');
     expect(decisao('capataz', FATOS.distribuicao, [I.retiroSul])).toBe('retiro_fora_do_escopo');
+  });
+
+  it('D-948 · o consultor abre e encerra a visita; a fazenda não', () => {
+    const aberta = autorizarLancamento(pacoteDoCampoDeTeste(), FATO_DA_VISITA, CONSULTOR);
+    const encerrada = autorizarLancamento(pacoteDoCampoDeTeste(), VISITA_ENCERRADA, CONSULTOR);
+    expect(aberta.ok && aberta.valor).toBe('pode');
+    expect(encerrada.ok && encerrada.valor).toBe('pode');
+    expect(decisao('admin', FATO_DA_VISITA)).toBe(NAO);
+    expect(decisao('capataz', VISITA_ENCERRADA)).toBe(NAO);
   });
 
   it('o retroativo é só do admin', () => {

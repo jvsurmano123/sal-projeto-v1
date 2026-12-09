@@ -58,6 +58,12 @@ const REGRAS: Regras = {
   trato_executado: aplicarTrato,
   acao_feita: aplicarAcaoFeita,
   acao_comentada: aplicarComentario,
+  visita_aberta: (pacote) => sucesso(pacote),
+  roteiro_item: (pacote) => sucesso(pacote),
+  observacao: (pacote) => sucesso(pacote),
+  odometro_inicial: (pacote) => sucesso(pacote),
+  odometro_final: (pacote) => sucesso(pacote),
+  visita_encerrada: (pacote) => sucesso(pacote),
 };
 
 const PREFIXO_DO_AGREGADO_DO_LOTE = 'lote:';

@@ -1,4 +1,5 @@
 import type { SexoDoAnimal } from './pacoteDoCampo.ts';
+import type { PayloadsDaVisita } from './payloadsDaVisita.ts';
 
 export const VERSAO_DA_REGRA_DO_CAMPO = '2';
 
@@ -162,7 +163,7 @@ export type PayloadsDoCampo = {
   };
   readonly acao_feita: { readonly acaoId: string; readonly observacao: string | null };
   readonly acao_comentada: { readonly acaoId: string; readonly texto: string };
-};
+} & PayloadsDaVisita;
 
 export type TipoDeLancamento = keyof PayloadsDoCampo;
 
