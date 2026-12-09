@@ -65,10 +65,14 @@ function nomeDoErro(erro: unknown): string | undefined {
   return String(erro.name);
 }
 
-function falhaDeRede(erro: unknown): ErroDeEnvioDeEmail {
-  return nomeDoErro(erro) === 'TimeoutError'
-    ? { codigo: 'tempo_esgotado' }
-    : { codigo: 'falha_do_fornecedor', situacao: 0 };
+function falhaDeRede(erro: unknown): { readonly erro: ErroDeEnvioDeEmail; readonly repetivel: boolean } {
+  if (nomeDoErro(erro) === 'TimeoutError') {
+    return { erro: { codigo: 'tempo_esgotado' }, repetivel: false };
+  }
+  return {
+    erro: { codigo: 'falha_do_fornecedor', situacao: 0 },
+    repetivel: erro instanceof TypeError,
+  };
 }
 
 async function respostaLida(resposta: Response): Promise<ErroDeEnvioDeEmail | null> {
@@ -86,7 +90,7 @@ async function tentarEnvio(pedido: PedidoAoFornecedor): Promise<Tentativa> {
       signal: AbortSignal.timeout(pedido.prazoMs),
     });
   } catch (erro) {
-    return { ok: false, erro: falhaDeRede(erro), repetivel: true };
+    return { ok: false, ...falhaDeRede(erro) };
   }
   if (!resposta.ok) {
     await resposta.body?.cancel().catch(() => undefined);
