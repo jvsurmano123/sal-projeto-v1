@@ -98,6 +98,7 @@ export type LancamentoParaDecidir = {
   readonly lancamento: LancamentoDoCampo;
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
+  readonly gravadoEm: string;
 };
 
 export type DecisaoDoLancamento = {

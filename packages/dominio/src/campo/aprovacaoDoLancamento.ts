@@ -1,5 +1,5 @@
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
-import { paraInstante, type Instante } from '../compartilhado/datas.ts';
+import type { Instante } from '../compartilhado/datas.ts';
 import { retiroDoPasto } from './apoio.ts';
 import type { LancamentoDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo } from './pacoteDoCampo.ts';
@@ -26,6 +26,7 @@ type Contexto = {
   readonly pacote: PacoteDoCampo;
   readonly lancamento: LancamentoDoCampo;
   readonly autorId: string;
+  readonly gravadoEm: Instante;
   readonly agora: Instante;
 };
 
@@ -35,6 +36,10 @@ function vinculosNaFazenda(usuario: UsuarioParaAutorizar, fazendaId: string) {
 
 function ehDono(usuario: UsuarioParaAutorizar, fazendaId: string): boolean {
   return vinculosNaFazenda(usuario, fazendaId).some((vinculo) => vinculo.papel === 'dono_cliente');
+}
+
+function ehDonoOuAdmin(usuario: UsuarioParaAutorizar, fazendaId: string): boolean {
+  return ehDono(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'admin';
 }
 
 function perfilDaFazenda(usuario: UsuarioParaAutorizar, fazendaId: string) {
@@ -59,24 +64,23 @@ function destinoTemCapataz(pacote: PacoteDoCampo, retiroId: string): boolean {
   return pacote.capatazes.some((capataz) => capataz.retiros.includes(retiroId));
 }
 
-function passaramOsDiasDeEspera(lancamento: LancamentoDoCampo, agora: Instante): boolean {
-  const registrado = paraInstante(Date.parse(lancamento.registradoEm));
-  return agora - registrado >= DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA;
+function passaramOsDiasDeEspera(gravadoEm: Instante, agora: Instante): boolean {
+  return agora - gravadoEm >= DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA;
 }
 
 function recebeSemCapataz(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
   const { usuario, fazendaId } = contexto;
-  const podeReceber = ehDono(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'gerente';
+  const podeReceber = ehDonoOuAdmin(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'gerente';
   return podeReceber ? sucesso(null) : falha({ codigo: 'transferencia_para_retiro_sem_capataz' });
 }
 
 function recebeComCapataz(contexto: Contexto, retiroId: string): Resultado<null, ErroDaAprovacao> {
-  const { usuario, fazendaId, lancamento, agora } = contexto;
+  const { usuario, fazendaId, gravadoEm, agora } = contexto;
   if (ehCapatazDoRetiro(usuario, fazendaId, retiroId)) return sucesso(null);
-  if (!ehDono(usuario, fazendaId) && perfilDaFazenda(usuario, fazendaId) !== 'gerente') {
+  if (!ehDonoOuAdmin(usuario, fazendaId) && perfilDaFazenda(usuario, fazendaId) !== 'gerente') {
     return falha({ codigo: 'transferencia_so_pelo_capataz_do_destino' });
   }
-  return passaramOsDiasDeEspera(lancamento, agora)
+  return passaramOsDiasDeEspera(gravadoEm, agora)
     ? sucesso(null)
     : falha({ codigo: 'transferencia_antes_dos_dois_dias' });
 }
@@ -90,14 +94,12 @@ function conferirTransferencia(contexto: Contexto): Resultado<null, ErroDaAprova
 
 function conferirCompraVendaAbate(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
   const { usuario, fazendaId } = contexto;
-  return ehDono(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'admin'
-    ? sucesso(null)
-    : falha({ codigo: 'compra_venda_abate_so_admin_ou_dono' });
+  return ehDonoOuAdmin(usuario, fazendaId) ? sucesso(null) : falha({ codigo: 'compra_venda_abate_so_admin_ou_dono' });
 }
 
 function conferirAjusteDeEstoque(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
   const { usuario, fazendaId } = contexto;
-  return ehDono(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'gerente'
+  return ehDonoOuAdmin(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'gerente'
     ? sucesso(null)
     : falha({ codigo: 'ajuste_de_estoque_so_gerente_ou_dono' });
 }

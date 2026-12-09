@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import type { FatoDoCampo, Instante, UsuarioParaAutorizar } from '@central/dominio';
+import type { DiaDaFazenda, FatoDoCampo, Instante, UsuarioParaAutorizar } from '@central/dominio';
 import {
   IDS_DO_CAMPO as I,
+  diaDeTeste,
   instanteDeTeste,
   lancamentoDeTeste,
   pacoteDoCampoDeTeste,
@@ -70,6 +71,8 @@ async function comPendente(
     readonly usuario?: UsuarioParaAutorizar;
     readonly autor?: UsuarioParaAutorizar;
     readonly agora?: Instante;
+    readonly gravadoEm?: Instante;
+    readonly diaFato?: DiaDaFazenda;
   } = {},
 ) {
   const pacote = pacoteDoCampoDeTeste({
@@ -79,8 +82,12 @@ async function comPendente(
     pacote,
     usuario: opcoes.usuario ?? ADMIN,
     ...(opcoes.agora === undefined ? {} : { agora: opcoes.agora }),
+    ...(opcoes.gravadoEm === undefined ? {} : { gravadoEm: opcoes.gravadoEm }),
   });
-  const lancamento = lancamentoDeTeste(fato, { registradoEm: opcoes.registradoEm ?? '2026-12-03T12:00:00.000Z' });
+  const lancamento = lancamentoDeTeste(fato, {
+    registradoEm: opcoes.registradoEm ?? '2026-12-03T12:00:00.000Z',
+    ...(opcoes.diaFato === undefined ? {} : { diaFato: opcoes.diaFato }),
+  });
   await montado.servidor.registrarLancamento({
     usuario: opcoes.autor ?? usuarioDoCampo('capataz', [I.retiroNorte]),
     aparelhoId: 'celular-a',
@@ -109,18 +116,46 @@ Deno.test('D-967 · transferência entre retiros', async (t) => {
     }
   });
 
-  await t.step('gerente só recebe depois de dois dias e não decide o próprio lançamento', async () => {
-    const antes = await comPendente(TRANSFERENCIA, { usuario: GERENTE, destinoTemCapataz: true });
-    assert.equal((await chamarFuncao(antes.funcao, antes.pedido)).status, 403);
-    const depois = await comPendente(TRANSFERENCIA, {
-      usuario: GERENTE,
-      agora: instanteDeTeste('2026-12-05T14:00:00.000Z'),
-    });
-    assert.equal((await chamarFuncao(depois.funcao, depois.pedido)).status, 200);
+  await t.step('gerente, dono e admin só recebem depois de dois dias com capataz', async () => {
+    for (const usuario of [GERENTE, DONO, ADMIN]) {
+      const antes = await comPendente(TRANSFERENCIA, { usuario, destinoTemCapataz: true });
+      assert.equal((await chamarFuncao(antes.funcao, antes.pedido)).status, 403);
+      const depois = await comPendente(TRANSFERENCIA, {
+        usuario,
+        agora: instanteDeTeste('2026-12-05T14:00:00.000Z'),
+      });
+      assert.equal((await chamarFuncao(depois.funcao, depois.pedido)).status, 200);
+    }
     const proprio = await comPendente(TRANSFERENCIA, { usuario: usuarioDoCampo('capataz', [I.retiroSul]) });
     const { status, corpo } = await chamarFuncao(proprio.funcao, proprio.pedido);
     assert.equal(status, 403);
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'nao_pode_decidir_o_proprio_lancamento' }] });
+  });
+
+  await t.step('sem capataz, admin recebe sem esperar', async () => {
+    const { funcao, pedido } = await comPendente(TRANSFERENCIA, {
+      usuario: ADMIN,
+      destinoTemCapataz: false,
+    });
+    assert.equal((await chamarFuncao(funcao, pedido)).status, 200);
+  });
+
+  await t.step('os dois dias contam da gravação no servidor, não do relógio do aparelho', async () => {
+    const atrasado = await comPendente(TRANSFERENCIA, {
+      usuario: ADMIN,
+      destinoTemCapataz: true,
+      registradoEm: '2026-12-01T12:00:00.000Z',
+      diaFato: diaDeTeste('2026-12-01'),
+    });
+    assert.equal((await chamarFuncao(atrasado.funcao, atrasado.pedido)).status, 403);
+    const depois = await comPendente(TRANSFERENCIA, {
+      usuario: ADMIN,
+      destinoTemCapataz: true,
+      registradoEm: '2026-12-01T12:00:00.000Z',
+      diaFato: diaDeTeste('2026-12-01'),
+      agora: instanteDeTeste('2026-12-05T14:00:00.000Z'),
+    });
+    assert.equal((await chamarFuncao(depois.funcao, depois.pedido)).status, 200);
   });
 });
 
@@ -145,14 +180,14 @@ Deno.test('D-970 · compra, venda e abate', async (t) => {
 });
 
 Deno.test('D-971 · ajuste de estoque', async (t) => {
-  await t.step('gerente e dono aprovam; admin é recusado', async () => {
+  await t.step('gerente, dono e admin aprovam', async () => {
     const autor = usuarioDoCampo('gerente');
     const gerente = await comPendente(AJUSTE, { usuario: GERENTE, autor });
     assert.equal((await chamarFuncao(gerente.funcao, gerente.pedido)).status, 200);
     const dono = await comPendente(AJUSTE, { usuario: DONO, autor });
     assert.equal((await chamarFuncao(dono.funcao, dono.pedido)).status, 200);
     const admin = await comPendente(AJUSTE, { usuario: ADMIN, autor });
-    assert.equal((await chamarFuncao(admin.funcao, admin.pedido)).status, 403);
+    assert.equal((await chamarFuncao(admin.funcao, admin.pedido)).status, 200);
   });
 });
 

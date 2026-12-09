@@ -108,15 +108,25 @@ const PACOTE_SEM_CAPATAZ = pacoteDoCampoDeTeste({ capatazes: [] });
 function decidir(
   tipo: FatoDoCampo,
   usuario: UsuarioParaAutorizar,
-  opcoes: { readonly pacote?: typeof PACOTE; readonly agora?: Instante; readonly autorId?: string } = {},
+  opcoes: {
+    readonly pacote?: typeof PACOTE;
+    readonly agora?: Instante;
+    readonly gravadoEm?: Instante;
+    readonly registradoEm?: string;
+    readonly autorId?: string;
+  } = {},
 ) {
-  const lancamento = lancamentoDeTeste(tipo);
+  const lancamento = lancamentoDeTeste(
+    tipo,
+    opcoes.registradoEm === undefined ? {} : { registradoEm: opcoes.registradoEm },
+  );
   return conferirDecisaoDoLancamento({
     usuario,
     fazendaId: I.fazenda,
     pacote: opcoes.pacote ?? PACOTE,
     lancamento,
     autorId: opcoes.autorId ?? AUTOR,
+    gravadoEm: opcoes.gravadoEm ?? AGORA,
     agora: opcoes.agora ?? AGORA,
   });
 }
@@ -136,19 +146,27 @@ describe('D-967 · transferência entre retiros', () => {
     );
   });
 
-  it('gerente e dono só recebem depois de dois dias', () => {
-    expect(codigo(decidir(TRANSFERENCIA, usuarioDoCampo('gerente')))).toBe('transferencia_antes_dos_dois_dias');
-    expect(codigo(decidir(TRANSFERENCIA, usuarioDoCampo('gerente'), { agora: DOIS_DIAS_DEPOIS }))).toBe('ok');
-    expect(codigo(decidir(TRANSFERENCIA, DONO))).toBe('transferencia_antes_dos_dois_dias');
-    expect(codigo(decidir(TRANSFERENCIA, DONO, { agora: DOIS_DIAS_DEPOIS }))).toBe('ok');
+  it('gerente, dono e admin só recebem depois de dois dias quando há capataz', () => {
+    for (const quem of [usuarioDoCampo('gerente'), DONO, usuarioDoCampo('admin')]) {
+      expect(codigo(decidir(TRANSFERENCIA, quem))).toBe('transferencia_antes_dos_dois_dias');
+      expect(codigo(decidir(TRANSFERENCIA, quem, { agora: DOIS_DIAS_DEPOIS }))).toBe('ok');
+    }
+  });
+
+  it('D-991 · os dois dias contam da gravação no servidor, não do relógio do aparelho', () => {
+    const aparelhoAtrasado = { registradoEm: '2026-11-30T12:00:00.000Z' };
+    expect(codigo(decidir(TRANSFERENCIA, usuarioDoCampo('admin'), aparelhoAtrasado))).toBe(
+      'transferencia_antes_dos_dois_dias',
+    );
+    expect(
+      codigo(decidir(TRANSFERENCIA, usuarioDoCampo('admin'), { ...aparelhoAtrasado, agora: DOIS_DIAS_DEPOIS })),
+    ).toBe('ok');
   });
 
   it('D-991 · retiro sem capataz vai para o gerente e o dono, sem esperar', () => {
     expect(codigo(decidir(TRANSFERENCIA, usuarioDoCampo('gerente'), { pacote: PACOTE_SEM_CAPATAZ }))).toBe('ok');
     expect(codigo(decidir(TRANSFERENCIA, DONO, { pacote: PACOTE_SEM_CAPATAZ }))).toBe('ok');
-    expect(codigo(decidir(TRANSFERENCIA, usuarioDoCampo('admin'), { pacote: PACOTE_SEM_CAPATAZ }))).toBe(
-      'transferencia_para_retiro_sem_capataz',
-    );
+    expect(codigo(decidir(TRANSFERENCIA, usuarioDoCampo('admin'), { pacote: PACOTE_SEM_CAPATAZ }))).toBe('ok');
   });
 });
 
@@ -167,7 +185,7 @@ describe('D-971 · ajuste de estoque', () => {
   it('sempre gerente ou dono', () => {
     expect(codigo(decidir(AJUSTE, usuarioDoCampo('gerente')))).toBe('ok');
     expect(codigo(decidir(AJUSTE, DONO))).toBe('ok');
-    expect(codigo(decidir(AJUSTE, usuarioDoCampo('admin')))).toBe('ajuste_de_estoque_so_gerente_ou_dono');
+    expect(codigo(decidir(AJUSTE, usuarioDoCampo('admin')))).toBe('ok');
   });
 });
 

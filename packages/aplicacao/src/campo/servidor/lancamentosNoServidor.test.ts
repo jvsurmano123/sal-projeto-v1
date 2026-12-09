@@ -417,14 +417,14 @@ describe('D-055 · D-207 · decidir lançamento', () => {
     });
   });
 
-  it('D-967 · com capataz no destino, só ele recebe', async () => {
+  it('D-967 · com capataz no destino, o admin só recebe depois de dois dias', async () => {
     const pacote = pacoteDoCampoDeTeste({
       versoes: {},
       capatazes: [{ usuarioId: OUTRO_USUARIO, retiros: [I.retiroNorte] }],
     });
     const { decidir, pedido } = await comTransferencia(pacote);
     expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toMatchObject({
-      erro: { codigo: 'transferencia_so_pelo_capataz_do_destino' },
+      erro: { codigo: 'transferencia_antes_dos_dois_dias' },
     });
     const capataz = { ...usuarioDoCampo('capataz', [I.retiroNorte]), id: OUTRO_USUARIO };
     expect(await decidir({ ...pedido, usuario: capataz, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });

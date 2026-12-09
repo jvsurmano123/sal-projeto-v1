@@ -7,6 +7,7 @@ import {
   efeitosDoLancamento,
   falha,
   hojeDoLancamento,
+  paraInstante,
   sucesso,
   type ErroDoCampo,
   type Instante,
@@ -66,6 +67,7 @@ function autorizarAprovacao({
     pacote,
     lancamento: alvo.lancamento,
     autorId: alvo.autorId,
+    gravadoEm: paraInstante(Date.parse(alvo.gravadoEm)),
     agora,
   });
 }

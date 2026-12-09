@@ -3,6 +3,7 @@ import {
   falha,
   paraInstante,
   sucesso,
+  type Instante,
   type EfeitosDoLancamento,
   type LoteDoCampo,
   type PacoteDoCampo,
@@ -48,13 +49,16 @@ function comEfeitos(pacote: PacoteDoCampo, efeitos: EfeitosDoLancamento): Pacote
 
 type Versao = { readonly versao: number; readonly aparelhoId: string };
 
-type Gravado = GravacaoDoLancamento & { readonly situacao: SituacaoDoEvento };
+type Lancamento = GravacaoDoLancamento['lancamento'];
+
+type Gravado = GravacaoDoLancamento & { readonly situacao: SituacaoDoEvento; readonly gravadoEm: string };
 
 type EstadoEmMemoria = {
   pacote: PacoteDoCampo;
   gravados: Map<string, Gravado>;
   versoes: Map<string, Versao>;
   recusasPorCorrida: number;
+  agora: Instante;
 };
 
 function ehConflitoDeVersao(
@@ -68,12 +72,13 @@ function ehConflitoDeVersao(
   });
 }
 
-function criarServidorEmMemoria(inicial: PacoteDoCampo) {
+function criarServidorEmMemoria(inicial: PacoteDoCampo, agora: Instante) {
   const estado: EstadoEmMemoria = {
     pacote: inicial,
     gravados: new Map<string, Gravado>(),
     versoes: new Map<string, Versao>(),
     recusasPorCorrida: 0,
+    agora,
   };
   const aplicar = ({ lancamento, aparelhoId, agregados, efeitos }: GravacaoDoLancamento, autorId: string) => {
     const base = efeitos === null ? estado.pacote : comEfeitos(estado.pacote, efeitos);
@@ -89,14 +94,10 @@ function criarServidorEmMemoria(inicial: PacoteDoCampo) {
     estado.recusasPorCorrida -= 1;
     return true;
   };
-  const anotarPendente = (
-    lancamento: GravacaoDoLancamento['lancamento'],
-    autorId: string,
-    situacao: SituacaoDoEvento,
-  ) => {
+  const anotar = (lancamento: Lancamento, autorId: string, situacao: SituacaoDoEvento) => {
     estado.pacote = anotarNoHistorico(estado.pacote, lancamento, { autorId, situacao });
   };
-  return { estado, aplicar, consumirRecusa, anotarPendente };
+  return { estado, aplicar, consumirRecusa, anotarPendente: anotar };
 }
 
 type ServidorEmMemoria = ReturnType<typeof criarServidorEmMemoria>;
@@ -116,7 +117,11 @@ function gravarEmMemoria({
     }
     if (consumirRecusa()) return Promise.resolve(sucesso('refazer' as const));
     const situacao = ehConflitoDeVersao(estado, gravacao) ? 'em_revisao' : gravacao.decisao;
-    estado.gravados.set(gravacao.lancamento.id, { ...gravacao, situacao });
+    estado.gravados.set(gravacao.lancamento.id, {
+      ...gravacao,
+      situacao,
+      gravadoEm: new Date(estado.agora).toISOString(),
+    });
     if (situacao === 'aceito') aplicar(gravacao, gravacao.autorId);
     else anotarPendente(gravacao.lancamento, gravacao.autorId, situacao);
     return Promise.resolve(sucesso<LancamentoGravado>({ situacao, repeticao: 'primeira_vez' }));
@@ -136,8 +141,20 @@ function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDo
 
 type NegativaEmMemoria = Parameters<RepositorioDosLancamentos['registrarNegativa']>[0];
 
-function montarRepositorio(inicial: PacoteDoCampo) {
-  const servidor = criarServidorEmMemoria(inicial);
+function lerParaDecidirEmMemoria(estado: EstadoEmMemoria, eventoId: string) {
+  const gravado = estado.gravados.get(eventoId);
+  return gravado === undefined
+    ? null
+    : {
+        lancamento: gravado.lancamento,
+        autorId: gravado.autorId,
+        situacao: gravado.situacao,
+        gravadoEm: gravado.gravadoEm,
+      };
+}
+
+function montarRepositorio(inicial: PacoteDoCampo, agora: Instante) {
+  const servidor = criarServidorEmMemoria(inicial, agora);
   const { estado } = servidor;
   let leiturasDoPacote = 0;
   const negativas: NegativaEmMemoria[] = [];
@@ -147,14 +164,7 @@ function montarRepositorio(inicial: PacoteDoCampo) {
       return Promise.resolve(sucesso(fazendaId === estado.pacote.fazendaId ? estado.pacote : null));
     },
     gravar: gravarEmMemoria(servidor),
-    lerParaDecidir: (_, eventoId) => {
-      const gravado = estado.gravados.get(eventoId);
-      const lido =
-        gravado === undefined
-          ? null
-          : { lancamento: gravado.lancamento, autorId: gravado.autorId, situacao: gravado.situacao };
-      return Promise.resolve(sucesso(lido));
-    },
+    lerParaDecidir: (_, eventoId) => Promise.resolve(sucesso(lerParaDecidirEmMemoria(estado, eventoId))),
     decidir: decidirEmMemoria(servidor),
     registrarNegativa: (negativa) => {
       negativas.push(negativa);
@@ -164,8 +174,8 @@ function montarRepositorio(inicial: PacoteDoCampo) {
   return { estado, repositorio, negativas, leituras: () => leiturasDoPacote };
 }
 
-export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
-  const { estado, repositorio, negativas, leituras } = montarRepositorio(inicial);
+export function criarLancamentosEmMemoria(inicial: PacoteDoCampo, opcoes: { readonly agora?: Instante } = {}) {
+  const { estado, repositorio, negativas, leituras } = montarRepositorio(inicial, opcoes.agora ?? AGORA_NO_CAMPO);
   return {
     ...repositorio,
     pacoteAtual: () => estado.pacote,
