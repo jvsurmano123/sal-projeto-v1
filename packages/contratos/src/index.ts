@@ -202,3 +202,4 @@ export {
   esquemaDoPedidoDaConfiguracaoDaFazenda,
   esquemaDosCanaisDeAviso,
 } from './configuracoes.ts';
+export * from './lgpd/index.ts';
