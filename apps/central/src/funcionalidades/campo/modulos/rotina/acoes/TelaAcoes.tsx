@@ -1,3 +1,4 @@
+import { acoesVisiveis } from '@central/dominio';
 import { CircleCheck, ListChecks } from 'lucide-react';
 import { useState } from 'react';
 import { EstadoDoCampo } from '../../../componentes/EstadoDoCampo.tsx';
@@ -8,8 +9,8 @@ import { CartaoDeAcao } from './CartaoDeAcao.tsx';
 export const prancheta = 'T-580' as const;
 
 export function TelaAcoes() {
-  const { campo, perfil } = useFazendaNoCampo();
-  const minhas = campo.foto.acoes.filter(({ responsavelId }) => responsavelId === perfil.usuarioId);
+  const { campo, perfil, fazendaId } = useFazendaNoCampo();
+  const minhas = acoesVisiveis(perfil.usuario, fazendaId, campo.foto.acoes);
   const abertas = minhas
     .filter(({ situacao }) => situacao === 'aberta')
     .toSorted((a, b) => a.prazo.localeCompare(b.prazo));
