@@ -128,8 +128,10 @@ SELECT pg_temp.confere('D-1000 · confirmar duas vezes a mesma reserva é recusa
   pg_temp.tenta(format('SELECT central.confirmar_consumo(%L, 4)', (SELECT id FROM reserva)::text)));
 CREATE TEMP TABLE reserva_acima AS
   SELECT r.reserva_id AS id FROM central.reservar_consumo('clima', 10) r;
-SELECT pg_temp.confere('D-1000 · confirmar acima do reservado é recusado', '22023',
+SELECT pg_temp.confere('D-1000 · confirmar acima do reservado é recusado com SQLSTATE próprio', 'MD001',
   pg_temp.tenta(format('SELECT central.confirmar_consumo(%L, 11)', (SELECT id FROM reserva_acima)::text)));
+SELECT pg_temp.confere('D-1000 · confirmar valor negativo é erro de chamada, não acima da reserva', '22023',
+  pg_temp.tenta(format('SELECT central.confirmar_consumo(%L, -1)', (SELECT id FROM reserva_acima)::text)));
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'dire');

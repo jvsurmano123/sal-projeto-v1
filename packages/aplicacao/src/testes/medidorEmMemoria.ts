@@ -191,7 +191,12 @@ export function criarMedidorDeUsoEmMemoria(configuracao: {
     servicos: estado.servicos,
     consumos: estado.consumos,
     reservar: (pedido) => Promise.resolve(sucesso(reservarNoMedidor(estado, pedido))),
-    confirmar: (confirmacao) => Promise.resolve(confirmarNoConsumo(confirmacao, estado)),
+    confirmar: (confirmacao) =>
+      Promise.resolve(
+        confirmacao.quantidadeOuCusto < 0
+          ? falha({ codigo: 'valor_invalido' })
+          : confirmarNoConsumo(confirmacao, estado),
+      ),
     estado: () => Promise.resolve(sucesso(montarEstado(estado.servicos))),
   };
 }

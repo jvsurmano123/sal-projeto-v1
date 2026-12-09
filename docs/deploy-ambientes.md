@@ -118,9 +118,10 @@ O segredo antigo `PRODUCAO_BANCO_URL` foi apagado; o aplicador lê `BANCO_URL`. 
 existem: **sem eles, o passo de fumaça é pulado com um aviso** (`::warning::`) e a publicação segue, nos dois
 ambientes. Assim que o A3 criar a conta de teste, basta cadastrar os três segredos.
 
-Nenhuma Edge Function lê segredo próprio hoje: `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são
-injetadas pelo runtime do Supabase. Quando uma função passar a usar um segredo, ele entra no environment e no passo
-de publicação das funções — não há passo vazio esperando por isso.
+Nenhuma função publicada usa segredo próprio hoje: `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são
+injetadas pelo runtime do Supabase. O adaptador de e-mail já lê `BREVO_API_KEY` e `EMAIL_REMETENTE` (seção
+"E-mail (Brevo)"); quando o B1 e o B4 ligarem o envio, os dois segredos entram nos environments e no passo de
+publicação das funções. Não há passo vazio esperando por isso.
 
 ### Lista de comandos permitidos nas migrations
 
@@ -220,6 +221,60 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
 2. A conta de teste e os `FUMACA_*` da homologação, quando o A3 entregar a semente.
 3. O primeiro `vercel deploy` manual do projeto de produção, para criar o projeto e o domínio.
 4. Acompanhar o primeiro `Publicar` depois do merge, que vai pedir a aprovação de `producao-destrutiva` uma vez.
+
+## E-mail (Brevo) e recuperação de senha
+
+O e-mail transacional da Central sai pelo **Brevo no plano gratuito** (300 por dia): até 200 por dia vão para o app,
+medidos em `central.servico_externo` (serviço `email`), e os outros 100 ficam reservados ao Auth, que não passa pelo
+medidor. O convite tem prioridade; perto do limite, o resumo diário é descartado, nunca acumulado. Nenhum envio sai
+para o domínio interno das pessoas sem e-mail (D-986).
+
+O fornecedor fica atrás da porta `EnviadorDeEmail` (`@central/aplicacao`). O adaptador do Brevo está em
+`supabase/functions/_compartilhado/adaptadores/enviadorDeEmailBrevo.ts` e lê dois segredos das Edge Functions. Sem
+eles, o envio é recusado com `email_nao_configurado` e a tela mantém o "Copiar link" — nada é simulado.
+
+### O que o dono cadastra (uma vez por ambiente)
+
+| Onde | O que | Observação |
+| --- | --- | --- |
+| Brevo | Conta gratuita e o domínio do remetente | O Brevo mostra os registros de DNS de DKIM e SPF; cadastre-os no provedor do domínio e espere a verificação |
+| Brevo > SMTP & API > API keys | Chave de API transacional | É o valor de `BREVO_API_KEY`; **nunca** entra no repositório nem no front-end |
+| Segredos das Edge Functions (homologação e produção) | `BREVO_API_KEY` | Chave acima, uma por projeto |
+| Segredos das Edge Functions (homologação e produção) | `EMAIL_REMETENTE` | O remetente verificado, no formato `Nome da Máxima <endereco@dominio>` ou só o endereço |
+| Supabase > Authentication > Emails > SMTP Settings (os dois projetos) | Host, porta, usuário e senha do SMTP do Brevo | Use as credenciais de SMTP do painel do Brevo, não a chave de API |
+| Supabase > Authentication > Rate Limits | Limite de e-mails por hora do Auth | O padrão é 30 por hora; aumente para o necessário à redefinição de senha, lembrando que o Brevo ainda limita a 100 por dia reservados ao Auth |
+
+Nenhum valor de chave, senha ou remetente real fica neste documento. Quem cadastra é o dono, no painel de cada
+projeto.
+
+### Domínio interno das pessoas sem e-mail (D-986)
+
+O endereço interno é `<usuario>@DOMINIO_INTERNO`, com o domínio vindo de **uma constante só**:
+`DOMINIO_INTERNO`, em `packages/dominio/src/acesso/emailInterno.ts`. O B3 usa a mesma constante e a mesma função
+`emailInternoDoUsuario`, então trocar o domínio quando o dono decidir é uma edição só. O adaptador de e-mail recusa
+qualquer destinatário desse domínio com `destinatario_interno`, antes de chamar o Brevo.
+
+### Modelo de e-mail de recuperação de senha (PKCE)
+
+O cliente Supabase usa `flowType: 'pkce'`. Com PKCE, o link padrão (`{{ .ConfirmationURL }}` com `?code=`) falha
+quando a pessoa pede no computador e abre o e-mail no celular, porque o verificador fica no navegador onde o pedido
+nasceu. Por isso o modelo de **recuperação** usa o `token_hash`, que a tela troca por sessão com
+`verifyOtp({ type: 'recovery', token_hash })`:
+
+- **Assunto:** `Criar uma senha nova na Central Máxima`
+- **Corpo (HTML):**
+
+```html
+<p>Olá!</p>
+<p>Recebemos um pedido para criar uma senha nova na Central Máxima.</p>
+<p><a href="{{ .SiteURL }}/entrar/nova-senha?token_hash={{ .TokenHash }}&type=recovery">Criar a senha nova</a></p>
+<p>Se não foi você, ignore este e-mail. O link vale uma vez só e por pouco tempo.</p>
+```
+
+O `SiteURL` do Auth em cada projeto precisa ser a origem do app (sem caminho e sem barra no fim); o caminho
+`/entrar/nova-senha` já vai no modelo. A tela de nova senha aceita os dois caminhos: `token_hash` (modelo acima) e
+`?code=` (links antigos), e só troca o código ou o token quando ainda não há sessão. Os demais modelos do Auth ficam
+em pt-BR, mas só a recuperação de senha é usada hoje.
 
 ## Erros (Sentry)
 
