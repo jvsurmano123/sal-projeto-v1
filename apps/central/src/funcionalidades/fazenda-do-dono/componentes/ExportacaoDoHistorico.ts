@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { exportarRelatorio } from '../../comum/exportacao/relatorioDoHistorico.ts';
+import { exportarRelatorio, type ResultadoDaExportacao } from '../../comum/exportacao/relatorioDoHistorico.ts';
 import { baixarPlanilhaXlsx } from '../../comum/exportacao/planilha.ts';
 import type { OrigemDaLeitura } from '../portas.ts';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
@@ -32,9 +32,10 @@ export type PedidoDaExportacao = {
   readonly avisar: (mensagem: string | null) => void;
 };
 
-function mensagemDoResultado(resultado: 'gerado' | 'sem_dados' | 'sem_permissao' | 'falhou', gerado: string): string {
+function mensagemDoResultado(resultado: ResultadoDaExportacao, gerado: string): string {
   if (resultado === 'gerado') return gerado;
   if (resultado === 'sem_dados') return 'Nada para exportar no período.';
+  if (resultado === 'periodo_invalido') return 'Período inválido: o início é depois do fim.';
   return resultado === 'sem_permissao'
     ? 'Indisponível: você não tem acesso a esta fazenda.'
     : 'Não foi possível gerar o PDF agora. Tente de novo.';

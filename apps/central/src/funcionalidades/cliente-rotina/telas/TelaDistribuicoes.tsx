@@ -23,6 +23,7 @@ type SaidaDaExportacao = 'auditoria' | 'desvios' | 'planilha';
 const MENSAGEM_DO_RESULTADO: Readonly<Record<string, string>> = {
   gerado: 'Relatório em PDF gerado com os lançamentos do período.',
   sem_dados: 'Nada para exportar no período.',
+  periodo_invalido: 'Período inválido: o início é depois do fim.',
   sem_permissao: 'Indisponível: você não tem acesso a esta fazenda.',
   falhou: 'Não foi possível gerar o PDF agora. Tente de novo.',
 };

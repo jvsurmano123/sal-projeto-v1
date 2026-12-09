@@ -46,23 +46,25 @@ type Cadastro = {
   readonly retiros: ReadonlyMap<string, string>;
 };
 
+export function consultaDeAutores(autores: ReadonlyArray<string>): ReadonlyArray<string> | null {
+  return autores.length === 0 ? null : autores;
+}
+
 async function lerCadastro(cliente: ClienteDoServidor, fazendaId: string, autores: ReadonlyArray<string>) {
-  const [nomes, cochos, pastos, retiros, fazenda] = await Promise.all([
-    cliente
-      .from('usuario')
-      .select('id, nome')
-      .in('id', autores.length === 0 ? [''] : autores),
+  const consulta = consultaDeAutores(autores);
+  const [cochos, pastos, retiros, fazenda] = await Promise.all([
     cliente.from('cocho').select('id, pasto_id').eq('fazenda_id', fazendaId),
     cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
     cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
   ]);
   if (cochos.error !== null || pastos.error !== null || retiros.error !== null) return null;
-  if (nomes.error !== null || fazenda.error !== null) return null;
-  if (fazenda.data === null) return null;
+  if (fazenda.error !== null || fazenda.data === null) return null;
+  const nomes =
+    consulta === null ? [] : ((await cliente.from('usuario').select('id, nome').in('id', consulta)).data ?? []);
   return {
     fazenda: fazenda.data.nome,
-    nomes: new Map(nomes.data.map((linha) => [linha.id, linha.nome])),
+    nomes: new Map(nomes.map((linha) => [linha.id, linha.nome])),
     cochos: new Map(cochos.data.map((linha) => [linha.id, linha.pasto_id])),
     pastos: new Map(pastos.data.map((linha) => [linha.id, { nome: linha.nome, retiroId: linha.retiro_id }])),
     retiros: new Map(retiros.data.map((linha) => [linha.id, linha.nome])),
@@ -130,6 +132,7 @@ async function lerEventosPaginados(cliente: ClienteDoServidor, pedido: PedidoDeR
       .lte('dia_fato', pedido.fim)
       .in('situacao', SITUACOES)
       .order('registrado_em')
+      .order('id')
       .range(de, de + PAGINA_DE_EVENTOS - 1);
     if (pagina.error !== null) return null;
     todos.push(...pagina.data);

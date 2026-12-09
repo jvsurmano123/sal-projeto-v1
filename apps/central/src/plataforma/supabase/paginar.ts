@@ -1,4 +1,4 @@
-import { falha, sucesso, type Resultado } from '@central/dominio';
+import { sucesso, type Resultado } from '@central/dominio';
 
 export const TAMANHO_DA_PAGINA = 1000;
 
@@ -14,5 +14,3 @@ export async function paginar<T, E>(
     if (pagina.valor.length < tamanho) return sucesso(todos);
   }
 }
-
-export const falhaDaPagina = falha;

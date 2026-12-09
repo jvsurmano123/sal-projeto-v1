@@ -49,6 +49,7 @@ export function lerEventosPaginados(
         .lte('dia_fato', periodo.fim)
         .in('situacao', ['aceito', 'em_revisao', 'aguardando_aprovacao'])
         .order('registrado_em')
+        .order('id')
         .range(de, ate),
     ),
   );
