@@ -6,6 +6,12 @@ const raiz = resolve(__dirname, '../..');
 const pastaDasConfiguracao = join(raiz, 'supabase/config.toml');
 const IMPORT_MAP = './functions/deno.json';
 const SECAO_DE_FUNCAO = /^\[functions\.([a-z0-9-]+)\]$/;
+const FUNCOES_PUBLICAS_SEM_JWT = [
+  'aceitar-convite',
+  'distribuir-avisos',
+  'recalcular-derivados',
+  'primeiro-acesso',
+] as const;
 
 type SecaoDaFuncao = { readonly nome: string; readonly linhas: ReadonlyArray<string> };
 
@@ -62,8 +68,8 @@ describe('D-998 · o config.toml declara todas as Edge Functions publicáveis', 
     const comQualquerJwt = secoes
       .filter((secao) => secao.linhas.some((linha) => linha.startsWith('verify_jwt')))
       .map((secao) => secao.nome);
-    expect(comJwtDesligado).toEqual(['aceitar-convite', 'distribuir-avisos', 'recalcular-derivados', 'primeiro-acesso']);
-    expect(comQualquerJwt).toEqual(['aceitar-convite', 'distribuir-avisos', 'recalcular-derivados', 'primeiro-acesso']);
+    expect(comJwtDesligado).toEqual(FUNCOES_PUBLICAS_SEM_JWT);
+    expect(comQualquerJwt).toEqual(FUNCOES_PUBLICAS_SEM_JWT);
   });
 
   it('acusa a remoção de uma entrada', () => {
