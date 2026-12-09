@@ -38,11 +38,13 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil)
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
   VALUES ('ba000000-0000-0000-0000-0000000000b1', :'admin', :'faz', 'usuario_fazenda', 'usuario_fazenda');
 
-SELECT pg_temp.confere('D-738 · o pedido da própria pessoa é aceito com prazo de 15 dias', 'ok|15',
+SELECT pg_temp.confere('D-738 · o pedido da própria pessoa é aceito com prazo de 15 dias', 'ok',
   pg_temp.tenta(format(
     'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() + interval ''15 days'')',
-    'ba000000-0000-0000-0000-0000000000e1', :'faz', :'vaq', :'vaq', 'copia'))
-  || '|' || (SELECT count(*)::text FROM central.pedido_lgpd));
+    'ba000000-0000-0000-0000-0000000000e1', :'faz', :'vaq', :'vaq', 'copia')));
+SELECT pg_temp.confere('D-738 · o pedido entrou com o prazo de 15 dias', '1|15',
+  (SELECT count(*)::text FROM central.pedido_lgpd)
+  || '|' || (SELECT round(extract(epoch FROM prazo_em - pedido_em) / 86400)::text FROM central.pedido_lgpd));
 
 SELECT pg_temp.confere('D-738 · tipo desconhecido é recusado pelo banco', '23514',
   pg_temp.tenta(format(
@@ -59,7 +61,7 @@ SELECT pg_temp.confere('D-738 · dois pedidos abertos do mesmo tipo para a mesma
     'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() + interval ''15 days'')',
     'ba000000-0000-0000-0000-0000000000e4', :'faz', :'vaq', :'vaq', 'copia')));
 
-SELECT pg_temp.confere('D-739 · pedido atendido não tira o registro do banco (nada de DELETE)', '23503',
+SELECT pg_temp.confere('D-739 · pedido atendido não tira o registro do banco (nada de DELETE)', '23001',
   pg_temp.tenta(format('DELETE FROM central.pedido_lgpd WHERE id = %L', 'ba000000-0000-0000-0000-0000000000e1')));
 
 SELECT pg_temp.confere('D-739 · atender exige data de atendimento junto com a situação', '23514',
