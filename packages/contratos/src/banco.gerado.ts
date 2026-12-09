@@ -3947,6 +3947,78 @@ export type Database = {
           },
         ];
       };
+      pedido_lgpd: {
+        Row: {
+          atendido_em: string | null;
+          atendido_por_id: string | null;
+          fazenda_id: string;
+          id: string;
+          pedido_em: string;
+          pedido_por_id: string;
+          prazo_em: string;
+          resumo: string | null;
+          situacao: string;
+          tipo: string;
+          titular_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atendido_em?: string | null;
+          atendido_por_id?: string | null;
+          fazenda_id: string;
+          id: string;
+          pedido_em?: string;
+          pedido_por_id: string;
+          prazo_em: string;
+          resumo?: string | null;
+          situacao?: string;
+          tipo: string;
+          titular_id: string;
+        };
+        Update: {
+          atendido_em?: string | null;
+          atendido_por_id?: string | null;
+          fazenda_id?: string;
+          id?: string;
+          pedido_em?: string;
+          pedido_por_id?: string;
+          prazo_em?: string;
+          resumo?: string | null;
+          situacao?: string;
+          tipo?: string;
+          titular_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pedido_lgpd_atendido_por_id_fk';
+            columns: ['atendido_por_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_lgpd_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_lgpd_pedido_por_id_fk';
+            columns: ['pedido_por_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_lgpd_titular_id_fk';
+            columns: ['titular_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       periodo_vedacao: {
         Row: {
           ativo: boolean;
@@ -5319,6 +5391,7 @@ export type Database = {
       aceitar_convite: { Args: { p_convite_id: string; p_nome: string; p_usuario_id: string }; Returns: undefined };
       aceitar_termo_de_uso: { Args: { p_versao: number }; Returns: string };
       acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
+      anonimizar_titular: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
