@@ -12,6 +12,13 @@ import type { Leitura } from '../../compartilhado/portas.ts';
 
 export type DecisaoDoServidor = 'aceito' | 'em_revisao' | 'aguardando_aprovacao';
 
+export type MotivoDaRevisao = {
+  readonly codigo: string;
+  readonly campo?: string;
+  readonly motivo?: string;
+  readonly autor_declarado?: string;
+};
+
 export type GravacaoDoLancamento = {
   readonly lancamento: LancamentoDoCampo;
   readonly autorId: string;
@@ -19,7 +26,7 @@ export type GravacaoDoLancamento = {
   readonly aparelhoId: string;
   readonly segredoHash: string;
   readonly decisao: DecisaoDoServidor;
-  readonly motivoDaRevisao: { readonly codigo: string; readonly campo?: string } | null;
+  readonly motivoDaRevisao: MotivoDaRevisao | null;
   readonly agregados: ReadonlyArray<string>;
   readonly efeitos: EfeitosDoLancamento | null;
   readonly sequencia: number;
@@ -34,7 +41,6 @@ export type FalhaDaGravacaoDoLancamento =
   | FalhaDeConexao
   | { readonly codigo: 'chave_reutilizada' }
   | { readonly codigo: 'autor_fora_do_aparelho' }
-  | { readonly codigo: 'autor_desativado' }
   | { readonly codigo: 'autor_de_outra_fazenda' }
   | { readonly codigo: 'fora_da_janela_do_campo' };
 

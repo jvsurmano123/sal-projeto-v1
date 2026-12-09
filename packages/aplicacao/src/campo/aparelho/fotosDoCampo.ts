@@ -65,7 +65,7 @@ export function criarGuardarFotoNoCampo({ cofre, relogio, ids }: DependenciasDeG
   };
 }
 
-const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado', 'aguardando_revisao'];
+const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado'];
 
 function eventoAceito(eventoId: string, fila: ReadonlyArray<ItemDaFila>): boolean {
   const item = fila.find(({ lancamento }) => lancamento.id === eventoId);
