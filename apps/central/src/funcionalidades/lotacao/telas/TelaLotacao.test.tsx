@@ -11,8 +11,8 @@ import { ErroInterno, paraUaPorHectare } from '@central/dominio';
 import { vedacaoDeTeste } from '@central/dominio/testes';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe, { type RunOptions } from 'axe-core';
-import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apertarEscQuandoODialogoAparece } from '../../../app/escNoCommitDeTeste.ts';
 import {
   abrirCentral,
   CONSULTOR_DE_TESTE,
@@ -25,10 +25,6 @@ import {
 import { ResumoDaPublicacao } from '../componentes/ResumoDaPublicacao.tsx';
 import { comOrigem, comSinal, decimal, inteiro, percentual } from '../exibicao.ts';
 import { estaForaDaFaixa } from '../pastosDaTabela.ts';
-
-declare global {
-  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
-}
 
 function abrirLotacao(cenario: CenarioDaCentral = {}) {
   return abrirCentral({
@@ -334,39 +330,18 @@ describe('D-724 · T-290 · publicar mostra o resumo, cria a versão e a versão
     const aberta = abrirLotacao();
     const lotacao = await lotacaoDoCasoDeUso(aberta, 'aguas');
     const cancelar = vi.fn();
-    const caixa = document.createElement('div');
-    document.body.appendChild(caixa);
-    const raiz = createRoot(caixa);
-    const ambienteAnterior = globalThis.IS_REACT_ACT_ENVIRONMENT;
-    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
-    try {
-      const apagou = new Promise<void>((resolver) => {
-        const observador = new MutationObserver(() => {
-          if (caixa.querySelector('[role="dialog"]') === null) return;
-          observador.disconnect();
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-          resolver();
-        });
-        observador.observe(caixa, { childList: true, subtree: true });
-      });
-      raiz.render(
-        <ResumoDaPublicacao
-          lotacao={lotacao}
-          recomendacao={{ geral: 'Manter a lotação.', porPasto: [] }}
-          versao={1}
-          publicando="nao"
-          erro={undefined}
-          aoConfirmar={() => undefined}
-          aoCancelar={cancelar}
-        />,
-      );
-      await apagou;
-      expect(cancelar).toHaveBeenCalledTimes(1);
-    } finally {
-      raiz.unmount();
-      caixa.remove();
-      globalThis.IS_REACT_ACT_ENVIRONMENT = ambienteAnterior;
-    }
+    await apertarEscQuandoODialogoAparece(() => (
+      <ResumoDaPublicacao
+        lotacao={lotacao}
+        recomendacao={{ geral: 'Manter a lotação.', porPasto: [] }}
+        versao={1}
+        publicando="nao"
+        erro={undefined}
+        aoConfirmar={() => undefined}
+        aoCancelar={cancelar}
+      />
+    ));
+    expect(cancelar).toHaveBeenCalledTimes(1);
   });
 
   it(
