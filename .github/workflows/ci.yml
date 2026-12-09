@@ -285,7 +285,7 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           export API_URL
-          export SUPABASE_SECRET_KEY="${SECRET_KEY:-$SERVICE_ROLE_KEY}"
+          export SUPABASE_SECRET_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
           pnpm banco:semear-homologacao
           pnpm banco:contagens-homologacao > "$RUNNER_TEMP/contagens-1.json"
           pnpm banco:semear-homologacao

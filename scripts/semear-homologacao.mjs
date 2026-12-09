@@ -173,11 +173,18 @@ export function lerContagens(url, executar = spawnSync) {
   }
 }
 
+export function cabecalhosDaApi(chave) {
+  return chave.split('.').length === 3 ? { apikey: chave, Authorization: `Bearer ${chave}` } : { apikey: chave };
+}
+
 async function listarUsuarios(apiUrl, chave, buscar) {
   const resposta = await buscar(`${apiUrl}/auth/v1/admin/users?page=1&per_page=200`, {
-    headers: { apikey: chave, Authorization: `Bearer ${chave}` },
+    headers: cabecalhosDaApi(chave),
   });
-  if (!resposta.ok) return { ok: false, erro: `a API de administração recusou a lista de contas (${resposta.status}).` };
+  if (!resposta.ok) {
+    const corpo = await resposta.text();
+    return { ok: false, erro: `a API de administração recusou a lista de contas (${resposta.status}): ${corpo.slice(0, 200)}` };
+  }
   const corpo = await resposta.json();
   return { ok: true, usuarios: Array.isArray(corpo?.users) ? corpo.users : [] };
 }
@@ -185,7 +192,7 @@ async function listarUsuarios(apiUrl, chave, buscar) {
 async function criarUsuario(apiUrl, chave, pessoa, senha, buscar) {
   const resposta = await buscar(`${apiUrl}/auth/v1/admin/users`, {
     method: 'POST',
-    headers: { apikey: chave, Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
+    headers: { ...cabecalhosDaApi(chave), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: pessoa.email,
       password: senha,
