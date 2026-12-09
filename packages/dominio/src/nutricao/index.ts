@@ -101,3 +101,16 @@ export {
   type Sacos,
   type SemPesoDoSaco,
 } from './sacos.ts';
+export {
+  calcularFechamentoDeConsumo,
+  type CategoriaDoFechamento,
+  type CategoriaDoFechamentoDeConsumo,
+  type EntradaDoFechamentoDeConsumo,
+  type FechamentoDeConsumo,
+  type FormulaDoFechamento,
+  type IngredienteDaFormulaDoFechamento,
+  type LoteDoFechamento,
+  type LoteDoFechamentoDeConsumo,
+  type SugestaoDeAjusteDoConsumo,
+  type VersaoDaFormulaDoFechamento,
+} from './fechamentoDeConsumo/index.ts';

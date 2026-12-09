@@ -112,6 +112,7 @@ const API_PUBLICA = [
   'cabecasDaTransferencia',
   'cabecasDoLote',
   'calcularAreaDoPoligono',
+  'calcularFechamentoDeConsumo',
   'calcularPan',
   'calendarioDasEpocas',
   'canaisDoTipo',
