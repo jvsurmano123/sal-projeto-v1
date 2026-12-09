@@ -325,6 +325,13 @@ describe('D-055 · D-058 · pedidos de aprovação', () => {
     ).toBe('pedido_da_propria_pessoa');
   });
 
+  it('D-716 · aprovar ligado na fazenda A não decide pedido da fazenda B', () => {
+    const autor = daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' });
+    expect(codigo(decidirPedido({ ...PEDIDO, fazendaId: 'fazenda-2' }, { tipo: 'aprovar' }, por(autor)))).toBe(
+      'sem_vinculo_com_a_fazenda',
+    );
+  });
+
   it('D-716 · a exceção de aprovar não vale para entrega e o dono decide os tipos do seu papel', () => {
     expect(podeDecidirPedido('transferencia', 'gerente', { aprovar: 'desliga' })).toBe(false);
     expect(podeDecidirPedido('compra_venda', 'vaqueiro', { aprovar: 'liga' })).toBe(true);

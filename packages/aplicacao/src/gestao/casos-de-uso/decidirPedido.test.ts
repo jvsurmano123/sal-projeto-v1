@@ -19,13 +19,13 @@ const PEDIDO: PedidoDeAprovacao = {
   decididoEm: null,
 };
 
-function montar() {
+function montar(pedido: PedidoDeAprovacao = PEDIDO) {
   const gravacoes: Array<GravacaoDaGestao<PedidoDeAprovacao>> = [];
   const executar = criarExecutarComando({
     decidir: decidirPedido,
     relogio: { agora: () => paraInstante(Date.parse('2026-12-03T12:00:00.000Z')) },
     repositorio: {
-      ler: () => Promise.resolve(sucesso(PEDIDO)),
+      ler: () => Promise.resolve(sucesso(pedido)),
       jaGravou: () => Promise.resolve(sucesso('nova')),
       guardar: (gravacao) => {
         gravacoes.push(gravacao);
@@ -55,6 +55,25 @@ describe('D-716 · decisão do pedido no caso de uso', () => {
       ],
     });
     expect(resultado).toEqual(falha({ codigo: 'acao_desligada_para_o_usuario' }));
+    expect(gravacoes).toEqual([]);
+  });
+
+  it('exceção ligada na fazenda A não decide pedido da fazenda B', async () => {
+    const { decidir, gravacoes } = montar({ ...PEDIDO, fazendaId: 'f2' });
+    const resultado = await decidir({
+      id: 'vaqueiro',
+      equipeMaxima: [],
+      vinculos: [
+        {
+          papel: 'usuario_fazenda',
+          fazendaId: FAZENDA,
+          perfil: 'vaqueiro',
+          retiros: [],
+          excecoes: { aprovar: 'liga' },
+        },
+      ],
+    });
+    expect(resultado).toEqual(falha({ codigo: 'sem_vinculo_com_a_fazenda' }));
     expect(gravacoes).toEqual([]);
   });
 
