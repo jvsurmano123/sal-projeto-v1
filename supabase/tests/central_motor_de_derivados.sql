@@ -92,11 +92,11 @@ SELECT pg_temp.confere('D-192 · fechar de novo não duplica a auditoria e a ver
 INSERT INTO central.fato_de_aviso (fazenda_id, tipo, ocorrencia, papeis_destinatarios, perfis_destinatarios, gravidade, titulo, texto)
 VALUES (:'faz_a', 'transferencia_sem_resposta', 'transferencia:evento-1', ARRAY['dono_cliente'], ARRAY['gerente'],
   'atencao', 'Transferência sem resposta', 'Sem resposta do capataz em 2 dias.')
-ON CONFLICT (fazenda_id, tipo, ocorrencia) DO NOTHING;
+ON CONFLICT (tipo, ocorrencia) DO NOTHING;
 INSERT INTO central.fato_de_aviso (fazenda_id, tipo, ocorrencia, papeis_destinatarios, perfis_destinatarios, gravidade, titulo, texto)
 VALUES (:'faz_a', 'transferencia_sem_resposta', 'transferencia:evento-1', ARRAY['dono_cliente'], ARRAY['gerente'],
   'atencao', 'Transferência sem resposta', 'Sem resposta do capataz em 2 dias.')
-ON CONFLICT (fazenda_id, tipo, ocorrencia) DO NOTHING;
+ON CONFLICT (tipo, ocorrencia) DO NOTHING;
 SELECT pg_temp.confere('D-969 · o fato do gancho tem uma linha só por ocorrência', '1',
   (SELECT count(*)::text FROM central.fato_de_aviso WHERE fazenda_id = :'faz_a'));
 
