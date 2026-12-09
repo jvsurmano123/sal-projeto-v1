@@ -137,6 +137,7 @@ export function TelaCustoDeIa() {
       <TopoDaTela
         sobretitulo="Diretoria · todas as regiões · novembro 2026"
         titulo="Custo de IA"
+        origem={leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor.origem : 'banco'}
         acao={
           <Botao
             variante="secundario"
