@@ -6,16 +6,17 @@ AS $$
 DECLARE
   v_fuso text;
 BEGIN
-  SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = p_fazenda_id;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'central.pacote_do_consultor: fazenda % não encontrada', p_fazenda_id
-      USING ERRCODE = 'no_data_found';
-  END IF;
   IF NOT EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = (SELECT auth.uid()) AND u.tipo = 'maxima' AND u.ativo)
     OR NOT EXISTS (SELECT 1 FROM central.vinculo_fazenda vf
       WHERE vf.usuario_id = (SELECT auth.uid()) AND vf.fazenda_id = p_fazenda_id) THEN
     RAISE EXCEPTION 'central.pacote_do_consultor: só a Máxima com vínculo na fazenda lê este pacote'
       USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = p_fazenda_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'central.pacote_do_consultor: fazenda % não encontrada', p_fazenda_id
+      USING ERRCODE = 'no_data_found';
   END IF;
 
   RETURN jsonb_build_object(
