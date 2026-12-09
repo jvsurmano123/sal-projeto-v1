@@ -213,6 +213,8 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
 
 export const padroesDeTabelaIndisponiveis: PadroesDeTabelaNaCentral = {
   lerResumo: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
+  lerConteudo: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
+  publicar: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
 };
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
