@@ -142,7 +142,7 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
           ambiente(url),
           conta(() => true),
         );
-        const registrado = await pedidos.registrar({ fazendaId: FAZENDA, tipo: 'copia' }, TITULAR);
+        const registrado = await pedidos.registrar({ acao: 'registrar', fazendaId: FAZENDA, tipo: 'copia' }, TITULAR);
         assert.equal(registrado.ok, true);
         const enviado = pedidosRecebidos.find(({ caminho }) => caminho === 'pedido_lgpd');
         assert.equal(enviado?.caminho, 'pedido_lgpd');

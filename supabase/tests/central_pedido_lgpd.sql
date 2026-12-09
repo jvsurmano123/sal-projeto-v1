@@ -138,7 +138,7 @@ SELECT pg_temp.confere('D-738 · o convite do e-mail antigo fica anonimizado, se
   || '|' || (SELECT email FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9'));
 
 SELECT pg_temp.confere('D-1007 · a auditoria guarda o antes do usuário', 'Vaqueiro da fazenda|vaqueiro@pedido-lgpd.teste|nulo',
-  (SELECT antes ->> 'nome' || '|' || antes ->> 'email' || '|' || coalesce(antes ->> 'telefone', 'nulo')
+  (SELECT (antes ->> 'nome') || '|' || (antes ->> 'email') || '|' || coalesce(antes ->> 'telefone', 'nulo')
    FROM central.auditoria WHERE tabela = 'usuario' AND registro_id = :'vaq' AND operacao = 'update' LIMIT 1));
 
 SELECT pg_temp.confere('D-738 · a etapa do banco repetida não audita o usuário de novo', 'ok|1',
