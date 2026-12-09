@@ -55,14 +55,32 @@ async function enviar(funcao: ReturnType<typeof definirRegistrarEventos>, corpo:
 const VISITA = '0190f3a2-7c4e-7a10-9b1d-0000000000a1';
 const LOCAL = { latitude: -15.5, longitude: -56.1, precisaoEmMetros: 5 };
 const LANCAMENTOS_DA_VISITA = [
-  { tipo: 'visita_aberta', payload: { visitaId: VISITA, objetivo: 'Visita', hora: '08:30', local: LOCAL, em: '2026-12-09T08:30:00-04:00' } },
+  {
+    tipo: 'visita_aberta',
+    payload: { visitaId: VISITA, objetivo: 'Visita', hora: '08:30', local: LOCAL, em: '2026-12-09T08:30:00-04:00' },
+  },
   {
     tipo: 'roteiro_item',
-    payload: { visitaId: VISITA, itemId: 'item-1', situacao: 'atencao', fotoRef: 'foto-1', em: '2026-12-09T09:00:00-04:00' },
+    payload: {
+      visitaId: VISITA,
+      itemId: 'item-1',
+      situacao: 'atencao',
+      fotoRef: 'foto-1',
+      em: '2026-12-09T09:00:00-04:00',
+    },
   },
-  { tipo: 'observacao', payload: { visitaId: VISITA, texto: 'Cocho precisa de reparo.', em: '2026-12-09T09:10:00-04:00' } },
-  { tipo: 'odometro_inicial', payload: { visitaId: VISITA, km: 100, fotoRef: 'foto-2', em: '2026-12-09T08:35:00-04:00' } },
-  { tipo: 'odometro_final', payload: { visitaId: VISITA, km: 180, fotoRef: 'foto-3', em: '2026-12-09T11:00:00-04:00' } },
+  {
+    tipo: 'observacao',
+    payload: { visitaId: VISITA, texto: 'Cocho precisa de reparo.', em: '2026-12-09T09:10:00-04:00' },
+  },
+  {
+    tipo: 'odometro_inicial',
+    payload: { visitaId: VISITA, km: 100, fotoRef: 'foto-2', em: '2026-12-09T08:35:00-04:00' },
+  },
+  {
+    tipo: 'odometro_final',
+    payload: { visitaId: VISITA, km: 180, fotoRef: 'foto-3', em: '2026-12-09T11:00:00-04:00' },
+  },
   {
     tipo: 'visita_encerrada',
     payload: { visitaId: VISITA, local: LOCAL, em: '2026-12-09T11:05:00-04:00', tempoNaFazendaMinutos: 155 },
@@ -72,7 +90,7 @@ const LANCAMENTOS_DA_VISITA = [
 Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
   await t.step('D-948 · o contrato aceita os lançamentos da visita', () => {
     const base = {
-      id: crypto.randomUUID(),
+      id: '0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70',
       fazendaId: IDS_DO_CAMPO.fazenda,
       diaFato: '2026-12-09',
       registradoEm: '2026-12-09T10:00:00-04:00',
