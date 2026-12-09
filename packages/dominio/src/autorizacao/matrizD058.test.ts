@@ -228,7 +228,7 @@ describe('ENG-222 · a matriz é dado: uma linha por ação', () => {
     ];
 
     for (const tipo of tipos) {
-      expect(Object.keys(MATRIZ_PADRAO_DE_PERMISSOES[tipo])).toHaveLength(12);
+      expect(Object.keys(MATRIZ_PADRAO_DE_PERMISSOES[tipo])).toHaveLength(13);
     }
   });
 });

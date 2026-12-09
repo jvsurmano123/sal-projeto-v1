@@ -1,3 +1,4 @@
+import type { PapelDaMaximaConvidavel } from './convite.ts';
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
@@ -37,11 +38,11 @@ const PARA_A_FAZENDA: PedidoDeConvite = {
   nome: ' Pessoa ',
   alvo: { tipo: 'fazenda', fazendaId: FAZENDA, perfil: 'vaqueiro', retiros: [] },
 };
-const PARA_A_MAXIMA = (papel: 'consultor' | 'gestor'): PedidoDeConvite => ({
+const PARA_A_MAXIMA = (papel: PapelDaMaximaConvidavel, regiaoId: string | null = 'regiao-1'): PedidoDeConvite => ({
   id: 'c2',
   email: 'nova@maxima.com',
   nome: 'Nova',
-  alvo: { tipo: 'maxima', papel, regiaoId: 'regiao-1' },
+  alvo: { tipo: 'maxima', papel, regiaoId },
 });
 
 const CONVITE: Convite = {
@@ -81,7 +82,46 @@ describe('D-053 · D-845 · quem convida e para qual papel', () => {
       esperado: 'acao_fora_do_papel_na_equipe',
     },
     { caso: 'gestor convidando consultor', autor: GESTOR, pedido: PARA_A_MAXIMA('consultor'), esperado: 'ok' },
+    {
+      caso: 'gestor convidando diretoria',
+      autor: GESTOR,
+      pedido: PARA_A_MAXIMA('diretoria'),
+      esperado: 'acao_fora_do_papel_na_equipe',
+    },
+    {
+      caso: 'gestor convidando suporte',
+      autor: GESTOR,
+      pedido: PARA_A_MAXIMA('suporte'),
+      esperado: 'acao_fora_do_papel_na_equipe',
+    },
     { caso: 'diretoria convidando gestor', autor: DIRETORIA, pedido: PARA_A_MAXIMA('gestor'), esperado: 'ok' },
+    { caso: 'diretoria convidando consultor', autor: DIRETORIA, pedido: PARA_A_MAXIMA('consultor'), esperado: 'ok' },
+    { caso: 'diretoria convidando diretoria', autor: DIRETORIA, pedido: PARA_A_MAXIMA('diretoria'), esperado: 'ok' },
+    {
+      caso: 'diretoria convidando diretoria técnica',
+      autor: DIRETORIA,
+      pedido: PARA_A_MAXIMA('diretoria_tecnica'),
+      esperado: 'ok',
+    },
+    { caso: 'diretoria convidando suporte', autor: DIRETORIA, pedido: PARA_A_MAXIMA('suporte', null), esperado: 'ok' },
+    {
+      caso: 'diretoria convidando diretoria sem região',
+      autor: DIRETORIA,
+      pedido: PARA_A_MAXIMA('diretoria', null),
+      esperado: 'ok',
+    },
+    {
+      caso: 'diretoria convidando consultor sem região',
+      autor: DIRETORIA,
+      pedido: PARA_A_MAXIMA('consultor', null),
+      esperado: 'regiao_obrigatoria',
+    },
+    {
+      caso: 'gestor convidando consultor sem região',
+      autor: GESTOR,
+      pedido: PARA_A_MAXIMA('consultor', null),
+      esperado: 'regiao_obrigatoria',
+    },
   ])('$caso: $esperado', ({ autor, pedido, esperado }) => {
     expect(codigo(decidirNovoConvite(pedido, { autor, agora: AGORA }))).toBe(esperado);
   });

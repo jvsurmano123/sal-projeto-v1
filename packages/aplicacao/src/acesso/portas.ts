@@ -39,9 +39,11 @@ export type CofreDeTokens = {
 };
 
 export type FalhaDaConta = FalhaDeConexao | { readonly codigo: 'conta_existente' };
+export type FalhaDoLogin = FalhaDeConexao | { readonly codigo: 'senha_invalida' };
 
 export type ContasDeAcesso = {
   readonly criarConta: (email: string, senha: string) => Promise<Resultado<string, FalhaDaConta>>;
+  readonly entrar: (email: string, senha: string) => Promise<Resultado<string, FalhaDoLogin>>;
   readonly desfazerConta: (usuarioId: string) => Promise<void>;
 };
 

@@ -37,6 +37,7 @@ describe('D-058 · D-057 · baixa sanitária: admin, gerente, capataz (nos retir
       gestor_regiao: 'nao_pode',
       diretoria: 'nao_pode',
       diretoria_tecnica: 'nao_pode',
+      suporte: 'nao_pode',
     });
   });
 
@@ -80,6 +81,7 @@ describe('D-058 · D-057 · baixa de tratos culturais: admin, gerente e capataz 
       gestor_regiao: 'nao_pode',
       diretoria: 'nao_pode',
       diretoria_tecnica: 'nao_pode',
+      suporte: 'nao_pode',
     });
   });
 

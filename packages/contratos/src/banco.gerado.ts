@@ -5499,6 +5499,7 @@ export type Database = {
       };
       criar_convite: { Args: { p_autor_id: string; p_linha: Json; p_resumo: string }; Returns: undefined };
       criar_lote_da_implantacao: { Args: { p_autor_id: string; p_linha: Json }; Returns: undefined };
+      criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       custos_dos_insumos_que_posso_ver: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -5952,6 +5953,7 @@ export type Database = {
         };
         Returns: string;
       };
+      renomear_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       reservar_consumo: {
         Args: { p_pessoa_id?: string; p_quantidade_ou_custo: number; p_servico: string };
         Returns: {

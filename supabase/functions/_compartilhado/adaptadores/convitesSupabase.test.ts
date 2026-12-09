@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { cofreDeTokensDoServidor, detalhesDoJson, linhaDoConvite } from './convitesSupabase.ts';
+import {
+  cofreDeTokensDoServidor,
+  conferirSenhaComClienteDescartavel,
+  detalhesDoJson,
+  linhaDoConvite,
+} from './convitesSupabase.ts';
 
 Deno.test('convitesSupabase', async (t) => {
   await t.step('o token tem 43 caracteres base64url e o resumo é o SHA-256 em hexadecimal', async () => {
@@ -49,5 +54,54 @@ Deno.test('convitesSupabase', async (t) => {
       expira_em: '2026-12-10T12:00:00.000Z',
     });
     assert.equal(detalhesDoJson(null), null);
+  });
+
+  await t.step('convite da Maxima sem região (diretoria, técnica e suporte) não grava região', () => {
+    const semRegiao = detalhesDoJson({
+      id: 'c2',
+      versao: 1,
+      alvo: 'maxima',
+      fazendaId: null,
+      perfil: null,
+      retiros: [],
+      regiaoId: null,
+      papelMaxima: 'suporte',
+      email: 's@b.com',
+      nome: 'Suporte',
+      criadoPor: 'd1',
+      expiraEm: '2026-12-10T12:00:00+00:00',
+      situacao: 'pendente',
+      quemConvidou: 'Diretoria',
+      fazenda: null,
+      regiao: null,
+      nomesDosRetiros: [],
+    });
+    assert.ok(semRegiao !== null);
+    assert.deepEqual(semRegiao.alvo, { tipo: 'maxima', papel: 'suporte', regiaoId: null });
+    assert.equal(linhaDoConvite(semRegiao).regiao_id, null);
+  });
+
+  await t.step('conferir a senha usa um cliente descartável, criado a cada conferência', async () => {
+    let fabricados = 0;
+    const entrar = conferirSenhaComClienteDescartavel(() => {
+      fabricados += 1;
+      return {
+        auth: {
+          signInWithPassword: () => Promise.resolve({ data: { user: { id: 'existente' } }, error: null }),
+        },
+      };
+    });
+    assert.deepEqual(await entrar('a@b.com', 'senha-forte'), { ok: true, valor: 'existente' });
+    assert.equal(fabricados, 1);
+  });
+
+  await t.step('senha errada volta senha_invalida', async () => {
+    const entrar = conferirSenhaComClienteDescartavel(() => ({
+      auth: {
+        signInWithPassword: () =>
+          Promise.resolve({ data: { user: null }, error: { message: 'Invalid login credentials' } }),
+      },
+    }));
+    assert.deepEqual(await entrar('a@b.com', 'errada'), { ok: false, erro: { codigo: 'senha_invalida' } });
   });
 });
