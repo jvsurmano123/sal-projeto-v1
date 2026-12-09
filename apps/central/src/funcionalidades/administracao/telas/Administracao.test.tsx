@@ -1,8 +1,15 @@
-import type { Contrato, PedidoDeAprovacao, PessoaDaFazenda, UsuarioParaAutorizar } from '@central/dominio';
+import type {
+  Contrato,
+  PedidoDeAprovacao,
+  PessoaDaFazenda,
+  TipoDoPedido,
+  UsuarioParaAutorizar,
+} from '@central/dominio';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
+import { porQueNaoDecide, type ItemDeAprovacao } from './TelaAprovacoesDaFazenda.tsx';
 
 const EU = ADMIN_DA_FAZENDA_DE_TESTE.usuarioId;
 const FAZENDA = 'f1';
@@ -77,7 +84,25 @@ function abrirFazenda(perfil: 'admin' | 'gerente', caminho: string) {
   });
 }
 
+function itemDoCampo(tipo: TipoDoPedido): ItemDeAprovacao {
+  return { origem: 'campo', pedido: { ...PEDIDO, tipo, solicitanteId: 'capataz' } };
+}
+
 describe('T-403 · D-055 · aprovações da fazenda', () => {
+  it('D-967/D-970/D-971 · a regra do campo é a do servidor', () => {
+    expect(porQueNaoDecide(itemDoCampo('transferencia'), 'eu', 'capataz')).toContain('capataz do retiro de destino');
+    expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', 'gerente')).toBe(
+      'Só o admin ou o dono decide compra, venda e abate.',
+    );
+    expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', 'admin')).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('abate'), 'eu', 'dono_cliente')).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', 'gerente')).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', 'admin')).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', 'capataz')).toBe(
+      'Só o gerente, o admin ou o dono decide o ajuste de estoque.',
+    );
+  });
+
   it('o dono aprova e o pedido sai dos pendentes', async () => {
     abrirFazenda('admin', '/fazenda/f1/aprovacoes');
     fireEvent.click(await screen.findByRole('button', { name: 'Aprovar' }));

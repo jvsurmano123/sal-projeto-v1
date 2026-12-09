@@ -1,6 +1,7 @@
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
-import type { Instante } from '../compartilhado/datas.ts';
+import { paraInstante, type Instante } from '../compartilhado/datas.ts';
 import { retiroDoPasto } from './apoio.ts';
+import type { TransferenciaPendente } from './transferenciaPendente.ts';
 import type { LancamentoDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo } from './pacoteDoCampo.ts';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
@@ -20,14 +21,17 @@ export type ErroDaAprovacao =
   | { readonly codigo: 'lancamento_sem_aprovacao' }
   | { readonly codigo: 'revisao_so_por_admin_ou_consultor' };
 
-type Contexto = {
+type ContextoDaTransferencia = {
   readonly usuario: UsuarioParaAutorizar;
   readonly fazendaId: string;
   readonly pacote: PacoteDoCampo;
-  readonly lancamento: LancamentoDoCampo;
-  readonly autorId: string;
   readonly gravadoEm: Instante;
   readonly agora: Instante;
+};
+
+type Contexto = ContextoDaTransferencia & {
+  readonly lancamento: LancamentoDoCampo;
+  readonly autorId: string;
 };
 
 function vinculosNaFazenda(usuario: UsuarioParaAutorizar, fazendaId: string) {
@@ -68,13 +72,13 @@ function passaramOsDiasDeEspera(gravadoEm: Instante, agora: Instante): boolean {
   return agora - gravadoEm >= DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA;
 }
 
-function recebeSemCapataz(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
+function recebeSemCapataz(contexto: ContextoDaTransferencia): Resultado<null, ErroDaAprovacao> {
   const { usuario, fazendaId } = contexto;
   const podeReceber = ehDonoOuAdmin(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'gerente';
   return podeReceber ? sucesso(null) : falha({ codigo: 'transferencia_para_retiro_sem_capataz' });
 }
 
-function recebeComCapataz(contexto: Contexto, retiroId: string): Resultado<null, ErroDaAprovacao> {
+function recebeComCapataz(contexto: ContextoDaTransferencia, retiroId: string): Resultado<null, ErroDaAprovacao> {
   const { usuario, fazendaId, gravadoEm, agora } = contexto;
   if (ehCapatazDoRetiro(usuario, fazendaId, retiroId)) return sucesso(null);
   if (!ehDonoOuAdmin(usuario, fazendaId) && perfilDaFazenda(usuario, fazendaId) !== 'gerente') {
@@ -110,6 +114,28 @@ function conferirPorTipo(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
   if (tipo === 'estoque_ajuste') return conferirAjusteDeEstoque(contexto);
   if (tipo === 'transferencia') return conferirTransferencia(contexto);
   return falha({ codigo: 'lancamento_sem_aprovacao' });
+}
+
+export function conferirDecisaoDaTransferencia(pedido: {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly fazendaId: string;
+  readonly pacote: PacoteDoCampo;
+  readonly pendente: TransferenciaPendente;
+  readonly agora: Instante;
+}): Resultado<null, ErroDaAprovacao> {
+  if (pedido.pendente.autorId === pedido.usuario.id) {
+    return falha({ codigo: 'nao_pode_decidir_o_proprio_lancamento' });
+  }
+  const retiroId = retiroDoPasto(pedido.pacote, pedido.pendente.pastosDeDestino[0] ?? null);
+  if (retiroId === undefined) return falha({ codigo: 'transferencia_sem_retiro_de_destino' });
+  const contexto: ContextoDaTransferencia = {
+    usuario: pedido.usuario,
+    fazendaId: pedido.fazendaId,
+    pacote: pedido.pacote,
+    gravadoEm: paraInstante(Date.parse(pedido.pendente.registradoEm)),
+    agora: pedido.agora,
+  };
+  return destinoTemCapataz(pedido.pacote, retiroId) ? recebeComCapataz(contexto, retiroId) : recebeSemCapataz(contexto);
 }
 
 export function conferirDecisaoDoLancamento(contexto: Contexto): Resultado<null, ErroDaAprovacao> {

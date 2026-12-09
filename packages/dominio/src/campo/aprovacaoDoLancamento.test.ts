@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { conferirDecisaoDoLancamento, conferirRevisaoDoLancamento } from './aprovacaoDoLancamento.ts';
+import {
+  conferirDecisaoDaTransferencia,
+  conferirDecisaoDoLancamento,
+  conferirRevisaoDoLancamento,
+} from './aprovacaoDoLancamento.ts';
 import { IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from '../testes/index.ts';
 import { anotarNoHistorico, aplicarLancamento } from './aplicarLancamento.ts';
 import { lotesACaminho } from './transferenciaPendente.ts';
@@ -217,6 +221,51 @@ describe('D-991 · ninguém decide o próprio lançamento', () => {
 
   it('lançamento que não passa por aprovação é recusado', () => {
     expect(codigo(decidir(MORTE, usuarioDoCampo('admin')))).toBe('lancamento_sem_aprovacao');
+  });
+});
+
+const PENDENTE = {
+  eventoId: 'evento-da-transferencia',
+  autorId: AUTOR,
+  registradoEm: '2026-12-03T12:00:00.000Z',
+  loteId: I.loteGarrotes,
+  pastoDeOrigemId: I.pastoBuriti,
+  pastosDeDestino: [I.pastoSul],
+  cabecasPorPasto: [{ pastoId: I.pastoSul, cabecas: 100 }],
+  cabecas: 100,
+} as const;
+
+function decidirPendente(
+  usuario: UsuarioParaAutorizar,
+  opcoes: { readonly pacote?: typeof PACOTE; readonly agora?: Instante } = {},
+) {
+  return conferirDecisaoDaTransferencia({
+    usuario,
+    fazendaId: I.fazenda,
+    pacote: opcoes.pacote ?? PACOTE,
+    pendente: PENDENTE,
+    agora: opcoes.agora ?? AGORA,
+  });
+}
+
+describe('D-967 · recebimento pelo capataz do retiro de destino', () => {
+  it('o capataz do destino vê e aprova o pedido', () => {
+    expect(decidirPendente(capataz(CAPATAZ_DESTINO, [I.retiroSul])).ok).toBe(true);
+  });
+
+  it('admin, dono e gerente só recebem depois de dois dias; sem capataz, recebem direto', () => {
+    for (const quem of [usuarioDoCampo('admin'), DONO, usuarioDoCampo('gerente')]) {
+      expect(decidirPendente(quem).ok).toBe(false);
+      expect(decidirPendente(quem, { agora: DOIS_DIAS_DEPOIS }).ok).toBe(true);
+      expect(decidirPendente(quem, { pacote: PACOTE_SEM_CAPATAZ }).ok).toBe(true);
+    }
+  });
+
+  it('ninguém recebe o próprio pedido', () => {
+    expect(decidirPendente({ ...capataz(CAPATAZ_DESTINO, [I.retiroSul]), id: AUTOR })).toEqual({
+      ok: false,
+      erro: { codigo: 'nao_pode_decidir_o_proprio_lancamento' },
+    });
   });
 });
 
