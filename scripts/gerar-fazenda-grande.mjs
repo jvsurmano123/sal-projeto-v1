@@ -569,6 +569,8 @@ function consultar(conexao, sql) {
 function medir(conexao) {
   const f = texto(IDS.fazenda);
   const pacote = consultar(conexao, `SELECT central.pacote_do_campo(${f})::text`).replace(/\n$/, '');
+  mkdirSync(dirname(ARQUIVO_DA_MEDICAO), { recursive: true });
+  writeFileSync(join(dirname(ARQUIVO_DA_MEDICAO), 'fazenda-grande-pacote.json'), pacote);
   const plano = consultar(
     conexao,
     `EXPLAIN (ANALYZE, TIMING OFF, SUMMARY ON) SELECT central.pacote_do_campo(${f})`,
