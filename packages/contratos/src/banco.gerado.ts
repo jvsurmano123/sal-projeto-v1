@@ -5514,7 +5514,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      avisar_acao_atribuida: { Args: Record<PropertyKey, never>; Returns: unknown };
       avisar_com_ocorrencia: {
         Args: {
           p_assunto?: string;
@@ -5529,8 +5528,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      avisar_fato_de_aviso: { Args: Record<PropertyKey, never>; Returns: unknown };
-      avisar_padrao_publicado: { Args: Record<PropertyKey, never>; Returns: unknown };
       avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
