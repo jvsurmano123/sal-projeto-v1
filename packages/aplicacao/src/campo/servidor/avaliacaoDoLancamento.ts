@@ -13,7 +13,7 @@ import {
   type Resultado,
 } from '@central/dominio';
 import type { Autor } from './autorDoLancamento.ts';
-import type { DecisaoDoServidor, ErroDeRegistrarLancamento, GravacaoDoLancamento } from './portas.ts';
+import type { DecisaoDoServidor, ErroDeRegistrarLancamento, GravacaoDoLancamento, MotivoDaRevisao } from './portas.ts';
 
 export type Avaliacao = Pick<GravacaoDoLancamento, 'decisao' | 'motivoDaRevisao' | 'agregados' | 'efeitos'> & {
   readonly pacoteAplicado: PacoteDoCampo | null;
@@ -44,9 +44,13 @@ function ehRecusa(erro: ErroDoCampo | RecusaNaFazenda): erro is RecusaNaFazenda 
 export function emRevisao(
   pacote: PacoteDoCampo,
   lancamento: LancamentoDoCampo,
-  erro: { readonly codigo: string; readonly campo?: string },
+  erro: { readonly codigo: string; readonly campo?: string; readonly autorDeclarado?: string },
 ): Avaliacao {
-  const motivoDaRevisao = { codigo: erro.codigo, ...(erro.campo === undefined ? {} : { campo: erro.campo }) };
+  const motivoDaRevisao: MotivoDaRevisao = {
+    codigo: erro.codigo,
+    ...(erro.campo === undefined ? {} : { campo: erro.campo }),
+    ...(erro.autorDeclarado === undefined ? {} : { motivo: 'autor_desativado', autor_declarado: erro.autorDeclarado }),
+  };
   return {
     decisao: 'em_revisao',
     motivoDaRevisao,
@@ -76,6 +80,16 @@ function avaliacaoAceita({
   };
 }
 
+function motivoDoAutorDesativado(autor: Autor): {
+  readonly codigo: string;
+  readonly autorDeclarado?: string;
+} {
+  return {
+    codigo: 'autor_desativado',
+    ...(autor.autorDeclarado === undefined ? {} : { autorDeclarado: autor.autorDeclarado }),
+  };
+}
+
 type Autorizacao =
   | { readonly tipo: 'decidir'; readonly decisao: DecisaoDoServidor }
   | { readonly tipo: 'revisar'; readonly avaliacao: Avaliacao };
@@ -86,7 +100,7 @@ function autorizacaoOuRevisao({
   autor,
 }: PedidoDeAvaliacao): Resultado<Autorizacao, ErroDeRegistrarLancamento> {
   if (!autor.ativo) {
-    return sucesso({ tipo: 'revisar', avaliacao: emRevisao(pacote, lancamento, { codigo: 'autor_desativado' }) });
+    return sucesso({ tipo: 'revisar', avaliacao: emRevisao(pacote, lancamento, motivoDoAutorDesativado(autor)) });
   }
   const autorizado = autorizarLancamento(pacote, lancamento, autor.usuario);
   if (!autorizado.ok && ehRecusa(autorizado.erro)) return falha(autorizado.erro);

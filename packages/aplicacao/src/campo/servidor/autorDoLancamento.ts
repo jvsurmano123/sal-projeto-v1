@@ -11,6 +11,7 @@ export type Autor = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
   readonly autorId: string;
+  readonly autorDeclarado?: string;
 };
 
 type PedidoDeAutor = {
@@ -111,7 +112,8 @@ export async function resolverAutor({
   });
   if (!par.ok) return par;
   if (!par.valor) {
-    return falha({ codigo: autor.valor.ativo ? 'autor_fora_do_aparelho' : 'autor_desativado' });
+    if (autor.valor.ativo) return falha({ codigo: 'autor_fora_do_aparelho' });
+    return { ok: true, valor: { usuario, ativo: false, autorId: usuario.id, autorDeclarado: autorId } };
   }
   return { ok: true, valor: { ...autor.valor, autorId } };
 }
