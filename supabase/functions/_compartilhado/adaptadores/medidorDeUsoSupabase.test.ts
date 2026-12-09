@@ -29,6 +29,7 @@ Deno.test('D-996 · D-1000 · medidor de uso no Supabase', async (t) => {
       () => new Response(null, { status: 204 }),
       () => erroDoPostgrest('55000'),
       () => erroDoPostgrest('P0002'),
+      () => erroDoPostgrest('MD001'),
       () => erroDoPostgrest('22023'),
     ];
     const respostas = {
@@ -97,6 +98,23 @@ Deno.test('D-996 · D-1000 · medidor de uso no Supabase', async (t) => {
       const resultado = await medidor(url).confirmar({ reservaId: RESERVA, quantidadeOuCusto: 1 });
 
       assert.deepEqual(resultado, { ok: false, erro: { codigo: 'falha_no_servidor' } });
+    });
+  });
+
+  await t.step('MD001 é acima da reserva e 22023 é valor inválido, sem confundir os dois', async () => {
+    const respostas = {
+      'rpc/confirmar_consumo': (() => {
+        const codigos = ['MD001', '22023'];
+        return () => erroDoPostgrest(codigos.shift() ?? 'XX000');
+      })(),
+    };
+
+    await comPostgrestFalso(respostas, async (url) => {
+      const acima = await medidor(url).confirmar({ reservaId: RESERVA, quantidadeOuCusto: 2 });
+      const negativo = await medidor(url).confirmar({ reservaId: RESERVA, quantidadeOuCusto: -1 });
+
+      assert.deepEqual(acima, { ok: false, erro: { codigo: 'acima_da_reserva' } });
+      assert.deepEqual(negativo, { ok: false, erro: { codigo: 'valor_invalido' } });
     });
   });
 

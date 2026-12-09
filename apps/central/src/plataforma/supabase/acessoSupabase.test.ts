@@ -3,7 +3,8 @@ import { trocarSenhaComCodigo } from './acessoSupabase.ts';
 
 type OpcoesDaAutenticacaoFalsa = {
   readonly erroNaTrocaDeCodigo?: unknown;
-  readonly semSessao?: boolean;
+  readonly erroNoTokenHash?: unknown;
+  readonly sessaoInicial?: boolean;
   readonly erroNaSenha?: unknown;
 };
 
@@ -17,47 +18,99 @@ function autenticacaoFalsa(opcoes: OpcoesDaAutenticacaoFalsa = {}) {
     },
     getSession: () => {
       chamadas.push('sessao');
-      return Promise.resolve({ data: { session: opcoes.semSessao === true ? null : { usuarioId: 'usuario-1' } } });
+      return Promise.resolve({ data: { session: opcoes.sessaoInicial === true ? { usuarioId: 'usuario-1' } : null } });
     },
     updateUser: (credenciais: { readonly password: string }) => {
       chamadas.push(`senha:${credenciais.password}`);
       return Promise.resolve({ error: opcoes.erroNaSenha ?? null });
     },
+    verifyOtp: (parametros: { readonly type: 'recovery'; readonly token_hash: string }) => {
+      chamadas.push(`token:${parametros.token_hash}`);
+      return Promise.resolve({ error: opcoes.erroNoTokenHash ?? null });
+    },
   };
 }
 
 describe('T-002 · link de recuperação com PKCE troca o código antes de gravar a senha', () => {
-  it('troca o código de uso único, confere a sessão e troca a senha', async () => {
+  it('aceita o token_hash do modelo de e-mail e grava a senha', async () => {
     const autenticacao = autenticacaoFalsa();
 
-    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', 'codigo-do-link');
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: undefined,
+      tokenHash: 'hash-do-token',
+    });
 
     expect(resultado.ok).toBe(true);
-    expect(autenticacao.chamadas).toEqual(['codigo:codigo-do-link', 'sessao', 'senha:senha-nova-123']);
+    expect(autenticacao.chamadas).toEqual(['sessao', 'token:hash-do-token', 'senha:senha-nova-123']);
   });
 
-  it('código recusado não grava senha e vira falha de conexão', async () => {
-    const autenticacao = autenticacaoFalsa({ erroNaTrocaDeCodigo: new Error('código vencido') });
+  it('token_hash recusado não grava senha e pede outro link', async () => {
+    const autenticacao = autenticacaoFalsa({ erroNoTokenHash: new Error('token vencido') });
 
-    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', 'codigo-do-link');
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: undefined,
+      tokenHash: 'hash-vencido',
+    });
 
-    expect(resultado).toEqual({ ok: false, erro: { codigo: 'falha_no_servidor' } });
-    expect(autenticacao.chamadas).toEqual(['codigo:codigo-do-link']);
+    expect(resultado).toEqual({ ok: false, erro: { codigo: 'sem_sessao' } });
+    expect(autenticacao.chamadas).toEqual(['sessao', 'token:hash-vencido']);
   });
 
-  it('sem código e sem sessão, pede outro link', async () => {
-    const autenticacao = autenticacaoFalsa({ semSessao: true });
+  it('mantém o caminho do code para os links que ainda o usam', async () => {
+    const autenticacao = autenticacaoFalsa();
 
-    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', undefined);
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: 'codigo-do-link',
+      tokenHash: undefined,
+    });
+
+    expect(resultado.ok).toBe(true);
+    expect(autenticacao.chamadas).toEqual(['sessao', 'codigo:codigo-do-link', 'senha:senha-nova-123']);
+  });
+
+  it('com sessão já aberta, grava a senha sem trocar código nem token', async () => {
+    const autenticacao = autenticacaoFalsa({ sessaoInicial: true });
+
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: 'codigo-do-link',
+      tokenHash: 'hash-do-token',
+    });
+
+    expect(resultado.ok).toBe(true);
+    expect(autenticacao.chamadas).toEqual(['sessao', 'senha:senha-nova-123']);
+  });
+
+  it('sem sessão, sem código e sem token, pede outro link', async () => {
+    const autenticacao = autenticacaoFalsa();
+
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: undefined,
+      tokenHash: undefined,
+    });
 
     expect(resultado).toEqual({ ok: false, erro: { codigo: 'sem_sessao' } });
     expect(autenticacao.chamadas).toEqual(['sessao']);
   });
 
-  it('senha recusada pelo Supabase não é falta de conexão', async () => {
-    const autenticacao = autenticacaoFalsa({ erroNaSenha: new Error('senha fraca') });
+  it('código recusado não grava senha e vira falha de conexão', async () => {
+    const autenticacao = autenticacaoFalsa({ erroNaTrocaDeCodigo: new Error('código vencido') });
 
-    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', undefined);
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: 'codigo-do-link',
+      tokenHash: undefined,
+    });
+
+    expect(resultado).toEqual({ ok: false, erro: { codigo: 'falha_no_servidor' } });
+    expect(autenticacao.chamadas).toEqual(['sessao', 'codigo:codigo-do-link']);
+  });
+
+  it('senha recusada pelo Supabase não é falta de conexão', async () => {
+    const autenticacao = autenticacaoFalsa({ sessaoInicial: true, erroNaSenha: new Error('senha fraca') });
+
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: undefined,
+      tokenHash: undefined,
+    });
 
     expect(resultado).toEqual({ ok: false, erro: { codigo: 'senha_recusada' } });
   });

@@ -136,14 +136,16 @@ Nas três, a função do banco marca o autor e `via = 'api'` na transação (`ce
 
 `_compartilhado/adaptadores/ambiente.ts` valida, com as regras Zod de `@central/contratos`, as variáveis que o runtime do Supabase injeta. `servirFuncao` e a composição dos padrões leem o ambiente antes do `Deno.serve`: com algo errado, a função para na partida com um `ErroInterno` que diz o nome de cada variável com problema, nunca o valor.
 
-| Variável                    | Regra                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`              | `https://<projeto>.supabase.co`, ou local (`localhost`, `127.0.0.1` e `kong`, o host do Supabase local) |
-| `SUPABASE_ANON_KEY`         | Obrigatória; chave de serviço (`sb_secret_…` ou JWT `service_role`) no lugar dela é recusada            |
-| `SUPABASE_SERVICE_ROLE_KEY` | Obrigatória (ENG-072): só ela grava, depois de autorizar                                                |
-| `SENTRY_DSN`                | Opcional (ENG-152): sem ela, o rastreio fica desligado e nenhum erro é enviado                          |
-| `SENTRY_ENVIRONMENT`        | Opcional: `homologacao` ou `producao` (padrão `producao`); separa os ambientes no Sentry                |
-| `SENTRY_RELEASE`            | Opcional: versão mostrada no erro (o ideal é o SHA do commit)                                           |
+| Variável                    | Regra                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | `https://<projeto>.supabase.co`, ou local (`localhost`, `127.0.0.1` e `kong`, o host do Supabase local)  |
+| `SUPABASE_ANON_KEY`         | Obrigatória; chave de serviço (`sb_secret_…` ou JWT `service_role`) no lugar dela é recusada             |
+| `SUPABASE_SERVICE_ROLE_KEY` | Obrigatória (ENG-072): só ela grava, depois de autorizar                                                 |
+| `SENTRY_DSN`                | Opcional (ENG-152): sem ela, o rastreio fica desligado e nenhum erro é enviado                           |
+| `SENTRY_ENVIRONMENT`        | Opcional: `homologacao` ou `producao` (padrão `producao`); separa os ambientes no Sentry                 |
+| `SENTRY_RELEASE`            | Opcional: versão mostrada no erro (o ideal é o SHA do commit)                                            |
+| `BREVO_API_KEY`             | Opcional (D-1000): chave da API transacional do Brevo; sem ela, o envio responde `email_nao_configurado` |
+| `EMAIL_REMETENTE`           | Opcional (D-1000): remetente verificado, `Nome <endereco>` ou só o endereço; sem ele, o envio não sai    |
 
 Só o caminho do 500 (`defeito_interno`) e a exceção não tratada vão para o Sentry, com as tags `funcao` e `requisicao_id`; erro de regra (`Resultado` com falha) não é enviado. O `beforeSend` limpa e-mail, nome e corpo de requisição (ENG-151).
 

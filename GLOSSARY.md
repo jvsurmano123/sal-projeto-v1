@@ -85,6 +85,12 @@ _Evite_: App legado (na conversa com o cliente), sistema antigo
 Quem responde pela fazenda no app: aprova lançamentos sensíveis, vê valores em R$ e ajusta permissões dos funcionários (D-053 a D-055).
 _Evite_: Proprietário (pode não ser quem usa o app)
 
+**Pessoa sem e-mail / E-mail interno**:
+Quem entra só com o nome de usuário; a conta no Auth usa um endereço interno `<usuario>@<domínio interno>` que a pessoa nunca vê e para o qual a Central nunca envia e-mail (D-986, D-1001).
+
+**Domínio interno**:
+O domínio reservado aos endereços das pessoas sem e-mail; fica numa constante única reutilizada pelo convite, pelo primeiro acesso e pelo envio de e-mail, que recusa qualquer destinatário dele (D-986, D-1000).
+
 ## Cliente e acompanhamento
 
 **Cliente**:
@@ -381,6 +387,9 @@ _Evite_: Uso, gasto
 
 **Serviço só cliente**:
 Serviço que o navegador chama sem passar pelo servidor (os tiles de satélite e o Sentry): obedece só à chave, e o consumo é acompanhado no painel do fornecedor (D-1000).
+
+**Enviador de e-mail**:
+A porta que entrega a mensagem ao fornecedor (Brevo) depois da reserva no medidor; sem a chave configurada responde `email_nao_configurado` e nunca finge que enviou (D-1000).
 
 **Limite do plano gratuito**:
 Tamanho de banco e espaço de arquivos contratados no plano gratuito do Supabase; aos 70% de qualquer um, a diretoria e o suporte recebem um aviso, uma vez por limite (D-1000, D-1005).
