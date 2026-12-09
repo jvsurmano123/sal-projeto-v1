@@ -80,7 +80,8 @@ export function PassoRevisao({ foto, origem, dia, estado, precisaDeAprovacao }: 
       ))}
       {precisaDeAprovacao ? (
         <AvisoDoRebanho tom="informativo">
-          <strong>Precisa de aprovação</strong> do gerente. Os animais só mudam de pasto depois que ele aprovar.
+          <strong>Precisa de aprovação</strong> do capataz do retiro de destino. O gerente ou o dono só pode receber
+          depois de 2 dias. Os animais só mudam de pasto depois da aprovação.
         </AvisoDoRebanho>
       ) : null}
     </div>

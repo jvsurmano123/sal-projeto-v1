@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapearFechamento, type EntradaDoFechamento } from './fechamento.ts';
+import { formulasDoFechamento, mapearFechamento, type EntradaDoFechamento } from './fechamento.ts';
 
 function entrada(sacos: number): EntradaDoFechamento {
   return {
@@ -65,5 +65,26 @@ describe('T-221 · fechamento de consumo (D-087 e D-088)', () => {
     const resultado = mapearFechamento({ ...entrada(0), eventos: [] });
     expect(resultado.distribuidoKg).toBe(0);
     expect(resultado.categorias.every((categoria) => categoria.realGramas === 0)).toBe(true);
+    expect(resultado.avisoDoPan).toBe('Sem PAN publicado para 2026');
+  });
+
+  it('o núcleo da fórmula é só o ingrediente de catálogo, não o sem insumo_fazenda', () => {
+    const formulas = formulasDoFechamento([
+      {
+        suplemento_id: 'sup-1',
+        formula_versao: [
+          {
+            numero: 1,
+            vigente_desde: '2026-01-01',
+            motivo: 'teste',
+            formula_ingrediente: [
+              { inclusao: 0.2, insumo_fazenda: null },
+              { inclusao: 0.8, insumo_fazenda: { nome: 'Núcleo', insumo_catalogo_id: 'cat-1' } },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(formulas[0]?.versao?.ingredientes.map((ingrediente) => ingrediente.doCatalogo)).toEqual([false, true]);
   });
 });
