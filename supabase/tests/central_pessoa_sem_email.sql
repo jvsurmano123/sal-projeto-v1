@@ -71,6 +71,13 @@ SELECT pg_temp.confere('B3 · nome inexistente conta na rede', 'desconhecido',
 SELECT pg_temp.confere('B3 · nome inexistente repetido na mesma rede espera', 'aguarde',
   (SELECT central.decidir_primeiro_acesso('naoexiste2', 'hash-x', 'rede-3', now() + interval '30 seconds', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 
+SELECT central.decidir_primeiro_acesso('naoexiste3', 'hash-x', 'rede-3', now() + interval '25 hours', ARRAY[1, 5, 15, 60, 240]);
+SELECT pg_temp.confere('B3 · erro depois de 24h volta à primeira espera', '1',
+  (SELECT erros::text FROM central.espera_do_primeiro_acesso WHERE rede_hash = 'rede-3'));
+SELECT pg_temp.confere('B3 · a espera depois de 24h é a primeira', '1',
+  (SELECT round(extract(epoch FROM (espera_ate - (now() + interval '25 hours'))) / 60)::text
+   FROM central.espera_do_primeiro_acesso WHERE rede_hash = 'rede-3'));
+
 SELECT pg_temp.confere('B3 · código errado recusa e não invalida o código',
   'recusado', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '1 hour', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 SELECT pg_temp.confere('B3 · a espera por usuário começa em um minuto', 'aguarde',

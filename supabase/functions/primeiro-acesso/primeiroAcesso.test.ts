@@ -128,3 +128,18 @@ Deno.test('primeiro-acesso usa o IP do proxy, não o X-Forwarded-For forjado pel
     ['rede:198.51.100.7', 'rede:198.51.100.7', 'rede:192.0.2.10'],
   );
 });
+
+Deno.test('primeiro-acesso mantém o tempo mínimo quando algo lança', async () => {
+  const servidor = {
+    resumirRede: () => Promise.reject(new Error('falha de rede')),
+    primeiroAcesso: () => Promise.resolve({ ok: true as const, valor: { concluido: true as const } }),
+  } satisfies Pick<ServidorDePessoasSemEmail, 'primeiroAcesso' | 'resumirRede'>;
+  const manipular = criarManipuladorPublico(definirPrimeiroAcesso(servidor), criarDependenciasEmMemoria());
+  const inicio = performance.now();
+  const resposta = await manipular(
+    new Request('http://local/primeiro-acesso', { method: 'POST', body: JSON.stringify(PEDIDO) }),
+  );
+  const decorrido = performance.now() - inicio;
+  assert.equal(resposta.status, 500);
+  assert.ok(decorrido >= 290);
+});

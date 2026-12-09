@@ -27,10 +27,13 @@ export function definirPrimeiroAcesso(
     entrada: esquemaDoPrimeiroAcesso,
     executar: async (pedido, _log, requisicao) => {
       const inicioEmMs = performance.now();
-      const redeHash = await servidor.resumirRede(redeDaRequisicao(requisicao));
-      const feito = await servidor.primeiroAcesso({ ...pedido, redeHash });
-      await esperarOTempoMinimo(inicioEmMs);
-      return feito.ok ? sucesso(feito.valor) : falha(falhaDoCasoDeUso(feito.erro));
+      try {
+        const redeHash = await servidor.resumirRede(redeDaRequisicao(requisicao));
+        const feito = await servidor.primeiroAcesso({ ...pedido, redeHash });
+        return feito.ok ? sucesso(feito.valor) : falha(falhaDoCasoDeUso(feito.erro));
+      } finally {
+        await esperarOTempoMinimo(inicioEmMs);
+      }
     },
   };
 }

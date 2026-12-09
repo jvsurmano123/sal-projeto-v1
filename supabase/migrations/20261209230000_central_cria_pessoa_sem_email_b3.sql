@@ -195,7 +195,10 @@ BEGIN
   INSERT INTO central.espera_do_primeiro_acesso (rede_hash, erros, espera_ate, atualizado_em)
   VALUES (p_rede_hash, 1, p_agora + make_interval(mins => p_esperas_em_minutos[1]), p_agora)
   ON CONFLICT (rede_hash) DO UPDATE
-    SET erros = espera_do_primeiro_acesso.erros + 1,
+    SET erros = CASE
+        WHEN espera_do_primeiro_acesso.atualizado_em < p_agora - interval '24 hours' THEN 1
+        ELSE espera_do_primeiro_acesso.erros + 1
+      END,
         atualizado_em = p_agora
   RETURNING erros INTO v_erros;
 
