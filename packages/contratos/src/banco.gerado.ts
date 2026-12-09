@@ -5753,6 +5753,10 @@ export type Database = {
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       marcar_avisos_como_lidos: { Args: { p_ids: string[] }; Returns: number };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
+      marcar_visita_incompleta: {
+        Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
