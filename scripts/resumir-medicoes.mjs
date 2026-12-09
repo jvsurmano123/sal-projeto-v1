@@ -49,7 +49,7 @@ const linhas = [
   `| Eventos no pacote | ${inteiro(banco?.eventosNoPacote)} | sem meta |`,
   `| Eventos na fazenda | ${inteiro(banco?.eventosNoTotal)} | sem meta |`,
   `| RPC \`pacote_do_campo\` | ${milissegundos(banco?.rpcMilissegundos)} | sem meta |`,
-  `| Primeira abertura (3G, CPU 4×) | ${segundos(aparelho?.aberturaMs)} | sem meta até a calibração |`,
+  `| Primeira abertura (3G, CPU 4×) | ${segundos(aparelho?.aberturaMs)} | até 60 s |`,
   `| ↳ transferência (${codificacao}, ${bytesNaRede}) | ${segundos(abertura?.transferenciaMs)} | sem meta |`,
   `| ↳ parse do JSON | ${segundos(abertura?.parseMs)} | sem meta |`,
   `| ↳ gravação no IndexedDB | ${segundos(abertura?.idbMs)} | sem meta |`,
@@ -57,7 +57,7 @@ const linhas = [
   `| Envio de 500 lançamentos | ${segundos(aparelho?.envio500Ms)} | até 90 s |`,
   `| Lançamentos gravados | ${inteiro(aparelho?.eventosGravados)} | 500 |`,
   '',
-  'Pacote e envio falham o job quando passam da meta; a abertura fica só medida até a calibração.',
+  'Pacote, abertura e envio falham o job quando passam da meta.',
   '',
 ].join('\n');
 

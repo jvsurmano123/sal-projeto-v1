@@ -17,6 +17,7 @@ const origemLocal = (porta: number) => 'http:' + '//' + 'localhost:' + String(po
 const PREVIA = origemLocal(PORTA_DA_PREVIA);
 const DESENVOLVIMENTO = origemLocal(PORTA_DE_DESENVOLVIMENTO);
 const LANCAMENTOS_DO_ENVIO = 500;
+const META_DA_ABERTURA_EM_MS = 60_000;
 const META_DO_ENVIO_EM_MS = 90_000;
 const LIMITE_DA_ABERTURA_EM_MS = 600_000;
 const LIMITE_DO_ENVIO_EM_MS = 600_000;
@@ -106,7 +107,7 @@ async function medirAbertura(page: Page): Promise<AberturaMedida> {
 test.describe.configure({ mode: 'serial' });
 
 test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançamentos', () => {
-  test('mede a primeira abertura em 3G e o envio de 500', async ({ page, context }) => {
+  test('mede a primeira abertura em 3G e o envio de 500 dentro das metas', async ({ page, context }) => {
     const { aberturaMs, transferencia } = await medirAbertura(page);
     const raiz = join(process.cwd(), '..', '..');
     const pacote = readFileSync(join(raiz, 'medicoes', 'fazenda-grande-pacote.json'), 'utf8');
@@ -205,6 +206,7 @@ test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançam
     );
 
     expect(gravados).toBe(LANCAMENTOS_DO_ENVIO);
+    expect(aberturaMs).toBeLessThanOrEqual(META_DA_ABERTURA_EM_MS);
     expect(envioMs).toBeLessThanOrEqual(META_DO_ENVIO_EM_MS);
   });
 });
