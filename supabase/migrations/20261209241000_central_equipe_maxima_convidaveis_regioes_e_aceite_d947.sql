@@ -23,7 +23,7 @@ BEGIN
   END IF;
   IF v_linha.alvo = 'maxima' AND EXISTS (
     SELECT 1 FROM central.usuario u
-    WHERE u.email = v_linha.email
+    WHERE lower(u.email) = lower(v_linha.email)
       AND (
         u.tipo = 'fazenda'
         OR EXISTS (SELECT 1 FROM central.equipe_maxima e WHERE e.usuario_id = u.id AND e.ativo)
@@ -59,7 +59,7 @@ BEGIN
   IF NOT FOUND OR v_convite.situacao <> 'pendente' OR v_convite.expira_em <= clock_timestamp() THEN
     RAISE EXCEPTION 'central.convite: % não vale mais', p_convite_id USING ERRCODE = 'serialization_failure';
   END IF;
-  SELECT u.id INTO v_existente FROM central.usuario u WHERE u.email = v_convite.email;
+  SELECT u.id INTO v_existente FROM central.usuario u WHERE lower(u.email) = lower(v_convite.email);
   IF v_existente IS NOT NULL AND v_existente <> p_usuario_id THEN
     RAISE EXCEPTION 'central.convite: a conta do e-mail não é a que aceitou' USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -80,7 +80,8 @@ BEGIN
     VALUES (gen_random_uuid(), coalesce(v_existente, p_usuario_id), v_convite.fazenda_id, 'usuario_fazenda', 'usuario_fazenda');
   ELSE
     INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id)
-    VALUES (gen_random_uuid(), coalesce(v_existente, p_usuario_id), v_convite.papel_maxima, v_convite.regiao_id);
+    VALUES (gen_random_uuid(), coalesce(v_existente, p_usuario_id), v_convite.papel_maxima,
+      CASE WHEN v_convite.papel_maxima IN ('gestor', 'consultor') THEN v_convite.regiao_id END);
   END IF;
   UPDATE central.convite SET situacao = 'aceito', aceito_por = coalesce(v_existente, p_usuario_id),
     aceito_em = now(), versao = versao + 1

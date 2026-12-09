@@ -9,8 +9,11 @@ ALTER TABLE central.convite ADD CONSTRAINT convite_alvo_ck CHECK (
       AND perfil IN ('gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura')
       AND (perfil <> 'capataz' OR cardinality(retiros) > 0)
     WHEN 'maxima' THEN fazenda_id IS NULL AND perfil IS NULL AND cardinality(retiros) = 0
-      AND regiao_id IS NOT NULL
-      AND papel_maxima IN ('consultor', 'gestor', 'diretoria', 'diretoria_tecnica', 'suporte')
+      AND (CASE
+        WHEN papel_maxima IN ('consultor', 'gestor') THEN regiao_id IS NOT NULL
+        WHEN papel_maxima IN ('diretoria', 'diretoria_tecnica', 'suporte') THEN regiao_id IS NULL
+        ELSE false
+      END)
     ELSE false
   END
 );

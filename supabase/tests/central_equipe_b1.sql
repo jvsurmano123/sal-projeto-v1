@@ -13,6 +13,10 @@ BEGIN;
 \set cv_dir 'a9920000-0000-0000-0000-000000000001'
 \set cv_out 'a9920000-0000-0000-0000-000000000002'
 \set cv_exi 'a9920000-0000-0000-0000-000000000003'
+\set cv_sup 'a9920000-0000-0000-0000-000000000004'
+\set cv_dtr 'a9920000-0000-0000-0000-000000000005'
+\set supor 'a9900000-0000-0000-0000-000000000008'
+\set diret 'a9900000-0000-0000-0000-000000000009'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -66,11 +70,11 @@ SELECT pg_temp.confere('diretoria convida consultor',
 SELECT pg_temp.confere('diretoria convida gestor',
   'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo2@b1.teste', 'gestor', :'reg'), pg_temp.resumo('cv_gestor'))));
 SELECT pg_temp.confere('diretoria convida diretoria',
-  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo3@b1.teste', 'diretoria', :'reg'), pg_temp.resumo('cv_diretoria'))));
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo3@b1.teste', 'diretoria', NULL), pg_temp.resumo('cv_diretoria'))));
 SELECT pg_temp.confere('diretoria convida diretoria técnica',
-  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo4@b1.teste', 'diretoria_tecnica', :'reg'), pg_temp.resumo('cv_tecnica'))));
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo4@b1.teste', 'diretoria_tecnica', NULL), pg_temp.resumo('cv_tecnica'))));
 SELECT pg_temp.confere('diretoria convida suporte',
-  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo5@b1.teste', 'suporte', :'reg'), pg_temp.resumo('cv_suporte'))));
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(gen_random_uuid()::text, 'novo5@b1.teste', 'suporte', NULL), pg_temp.resumo('cv_suporte'))));
 
 SELECT pg_temp.confere('gestor convida consultor da própria região',
   'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'gest', pg_temp.linha_do_convite(:'cv_out', 'novo6@b1.teste', 'consultor', :'reg'), pg_temp.resumo('cv_gest_ok'))));
@@ -112,6 +116,30 @@ SELECT pg_temp.confere('D-947 · aceitar com conta existente não duplica usuari
     (SELECT dois_fatores_obrigatorio FROM central.usuario WHERE id = :'exist'),
     (SELECT count(*) FROM central.equipe_maxima WHERE usuario_id = :'exist' AND ativo AND regiao_id = :'reg'),
     (SELECT aceito_por FROM central.convite WHERE id = :'cv_exi'))));
+
+SELECT pg_temp.confere('diretoria convida suporte sem região',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(:'cv_sup', 'novo12@b1.teste', 'suporte', NULL), pg_temp.resumo('cv_suporte_novo'))));
+SELECT pg_temp.confere('diretoria convida diretoria sem região',
+  'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(:'cv_dtr', 'novo13@b1.teste', 'diretoria', NULL), pg_temp.resumo('cv_diretoria_nova'))));
+
+SELECT central.aceitar_convite(:'cv_sup', :'supor', 'Novo Suporte');
+SELECT central.aceitar_convite(:'cv_dtr', :'diret', 'Nova Diretoria');
+SELECT pg_temp.confere('D-1008 · aceite de suporte e de diretoria grava a equipe sem região',
+  'diretoria:-|suporte:-',
+  (SELECT string_agg(papel || ':' || coalesce(regiao_id::text, '-'), '|' ORDER BY papel)
+   FROM central.equipe_maxima WHERE usuario_id IN (:'supor', :'diret')));
+
+SELECT pg_temp.como(:'supr');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('D-999 · o suporte não lê a auditoria',
+  '0', (SELECT count(*) FROM central.auditoria)::text);
+RESET ROLE;
+
+SELECT pg_temp.como(:'dire');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('a diretoria lê a auditoria', 'sim',
+  (SELECT (count(*) > 0)::text FROM central.auditoria));
+RESET ROLE;
 
 SELECT pg_temp.como(:'gest');
 SET LOCAL ROLE authenticated;
