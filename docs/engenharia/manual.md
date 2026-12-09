@@ -1,6 +1,6 @@
 # Manual de engenharia · Central Máxima
 
-> Dono: @jvsurmano123 · Versão 1.2 · 09/12/2026 (o "Como verificar" e a seção 9 passam a refletir o lint e o CI da `main`) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
+> Dono: @jvsurmano123 · Versão 1.3 · 09/12/2026 (regras da auditoria por amostra de decisões × testes: ENG-113 a ENG-115, ENG-145, ENG-146, ENG-234 e ENG-223 reforçada; a 1.2 alinhou o "Como verificar" e a seção 9 ao CI da `main`) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
 > Vale para **todo código novo da Central** (pacotes `packages/*`, `apps/central`, `supabase/functions`, migrations do schema `central`), escrito por agentes ou por pessoas. No código legado (o app atual em `src/`) vale a **regra do escoteiro** (D-735): o arquivo que for alterado sai mais limpo do que entrou; o resto é desligado no dia D.
 > Base: [`AGENTS.md`](../../AGENTS.md), [`DESIGN.md`](../../DESIGN.md), [`GLOSSARY.md`](../../GLOSSARY.md), [ADR 0005](../adr/0005-central-maxima-reconstrucao-no-monorepo.md) a [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md), registro de decisões no Traycer (seção 27, D-724, D-736, D-800, D-844), modelo de dados (as migrations em `supabase/migrations`) e inventário de telas (no Traycer).
 > Checklist para colar no PR: [`checklist-revisao.md`](checklist-revisao.md).
@@ -39,10 +39,10 @@
 5. [React e UI](#5-react-e-ui) · ENG-050 a ENG-062
 6. [Dados e Supabase](#6-dados-e-supabase) · ENG-070 a ENG-083
 7. [Offline](#7-offline) · ENG-090 a ENG-098
-8. [Testes](#8-testes) · ENG-100 a ENG-112
+8. [Testes](#8-testes) · ENG-100 a ENG-115
 9. [Qualidade contínua no CI](#9-qualidade-contínua-no-ci) · ENG-120 a ENG-124
-10. [Git e PR](#10-git-e-pr) · ENG-130 a ENG-139
-11. [Definição de Pronto](#11-definição-de-pronto-dod) · ENG-140 a ENG-144
+10. [Git e PR](#10-git-e-pr) · ENG-130 a ENG-139 · revisão pela decisão ENG-234
+11. [Definição de Pronto](#11-definição-de-pronto-dod) · ENG-140 a ENG-146
 12. [Observabilidade e erros](#12-observabilidade-e-erros) · ENG-150 a ENG-156
 13. [Fluxo design → código](#13-fluxo-design--código) · ENG-160 a ENG-168
 14. [Segurança e LGPD](#14-segurança-e-lgpd) · ENG-170 a ENG-180
@@ -284,9 +284,9 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 - Por quê: o compilador aponta todos os lugares a revisar; nada é esquecido.
 - Como verificar: `tsc` + `@typescript-eslint/switch-exhaustiveness-check` (ENG-039).
 
-**ENG-223 · L · Toda implementação de uma porta se comporta igual.** Pergunta: "se eu trocar o adaptador real pelo em memória, o caso de uso percebe?". Cada porta tem uma **suíte de contrato** (função `verificarContratoDe<Porta>(criar)`) que roda contra a versão em memória e contra cada adaptador real (banco local com `fake-indexeddb`, Postgres na réplica do CI).
-- Por quê: o teste do caso de uso com o adaptador em memória só vale se o adaptador real fizer o mesmo (ex.: idempotência, ENG-090).
-- Como verificar: todo adaptador de saída tem o teste que chama a suíte de contrato da sua porta; revisão.
+**ENG-223 · L · Toda implementação de uma porta se comporta igual.** Pergunta: "se eu trocar o adaptador real pelo em memória, o caso de uso percebe?". Cada porta tem uma **suíte de contrato** (função `verificarContratoDe<Porta>(criar)`) que roda contra a versão em memória e contra cada adaptador real (banco local com `fake-indexeddb`, Postgres na réplica do CI). A versão em memória é **tão estrita quanto o banco**: não devolve o que o banco não devolve (ex.: vínculos de um usuário inativo), não aceita o que o banco recusa e conhece todos os estados que o banco conhece (ex.: alerta `tratado`). Adaptador de saída **novo** do app (`apps/central/src/plataforma/`) só entra com a suíte de contrato da sua porta; se a porta ainda não tem suíte, o PR que cria o adaptador cria a suíte. Para adaptador **alterado** e para todo adaptador das Edge Functions (Deno), a exigência é **(alvo)** até existir job do CI com banco para as functions; até lá, a suíte que faltar vira nota do revisor com ticket filho (ENG-145).
+- Por quê: o teste do caso de uso com o adaptador em memória só vale se o adaptador real fizer o mesmo (ex.: idempotência, ENG-090). Na auditoria por amostra de 09/12/2026, o dublê divergia do banco em 9 de 10 tickets, e um defeito em produção passou assim: o lançamento de autor desativado é recusado pelo servidor, e o dublê dizia que ia para a revisão (D-986, D-987). Até então só duas portas tinham suíte, e só contra a versão em memória.
+- Como verificar: o adaptador de saída tem o teste que chama a suíte de contrato da sua porta; quando o adaptador fala com o Postgres, o teste roda no banco local do CI (jobs `banco`, `central-acesso` ou `central-campo`); a revisão recusa adaptador novo do app sem esse teste e, para adaptador alterado ou das functions, registra a falta como nota com ticket filho (ENG-234); (alvo) job do CI com banco para os testes das Edge Functions; (alvo) `scripts/verificar-contratos.mjs` falha se um adaptador de `plataforma/` ou de `_compartilhado/adaptadores/` não tiver teste que chame `verificarContratoDe`.
 
 **ENG-224 · I · Porta do tamanho do uso.** Pergunta: "o caso de uso usa todas as operações das portas que recebe?". Porta tem até 5 operações (ENG-212); caso de uso que usa uma parte recebe uma porta menor, não um "repositório da fazenda" inteiro.
 - Por quê: porta grande obriga o teste a simular o que não usa e acopla casos de uso que não têm nada em comum.
@@ -698,6 +698,18 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 - Por quê: `AGENTS.md`; proteger as fazendas em uso.
 - Como verificar: CI usa só valores fictícios (já existe); revisão.
 
+**ENG-113 · O esperado vem da decisão, não da implementação.** O valor esperado de um teste sai da decisão D-xxx, da fórmula ou de uma conta feita à parte (à mão, na planilha da Máxima, no app atual), nunca de constante, função ou fixture do módulo testado. Não contam como prova: comparar duas constantes do mesmo arquivo; inserir um valor e conferir o mesmo valor; conversor que não converte, provado só pelo número da versão; `toBeTruthy` ou `typeof` onde a decisão diz o valor; expressão regular que casa com qualquer mensagem; lista vazia num teste que diz que um botão de linha sumiu. Pergunta obrigatória: "se eu quebrar a regra, este teste falha?". Teste que passaria com a regra quebrada não conta como cobertura.
+- Por quê: na auditoria por amostra de 09/12/2026, 9 de 10 tickets tinham teste espelho (ex.: o contrato D-963 do E14 comparava duas constantes que a tela nem usava; o prazo de 15 dias do E16 era inserido e lido de volta).
+- Como verificar: revisão (ENG-234); o revisor aponta a linha e diz como quebrar a regra sem quebrar o teste.
+
+**ENG-114 · Regra em mais de um lugar tem teste de paridade.** A regra fica no domínio (ENG-002, D-993). Quando ela precisa existir também em outra camada (SQL de uma função ou de uma política de RLS, por desempenho ou segurança), essa cópia tem um **teste de paridade**: a mesma tabela de casos roda contra o domínio e contra a cópia, com o mesmo resultado. A tela não reimplementa regra: chama a função do domínio (ENG-028). O texto de um código de erro ou de situação vem de um lugar só (ENG-154).
+- Por quê: na auditoria, TS e SQL discordavam no autor desativado (C1, C5), a T-403 tinha uma cópia própria da regra de decisão (C4), o padrão da matriz vivia em três lugares (B6) e "desvio" tinha três definições na mesma exportação (E16).
+- Como verificar: revisão pergunta "esta regra existe em outro lugar?"; o PR que cria ou muda a cópia traz o teste de paridade (pgTAP com os mesmos casos do teste do domínio).
+
+**ENG-115 · "Igual ao servidor" se prova pelo caminho real.** Teste que afirma que a tela, o aparelho ou o PDF mostram o que o servidor decidiu usa o caminho real: o leitor real sobre o banco local do CI (jobs `central-acesso` e `central-campo`). Não valem: injetar campo que o banco não emite, marcar fixture de exemplo como `origem: 'real'`, servidor falso que sempre responde sucesso, abrir a tela pela URL quando o perfil do teste não tem link até ela.
+- Por quê: na auditoria, a T-543 foi testada com um `sincronizadoEm` que nenhuma migration emite (C4.1); "leitor real" foi cumprido com fixture (E8, B6, E14); a T-543 abre pela URL e o capataz da D-967 não tem link até ela (C4).
+- Como verificar: critério de aceite com "leitor real" ou "igual ao servidor" pede o teste num job com o banco local (ENG-146); revisão (ENG-234).
+
 ---
 
 ## 9. Qualidade contínua no CI
@@ -794,7 +806,7 @@ Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (pran
 
 **ENG-135 · Revisão por agente revisor independente.** Todo PR passa pela revisão de um agente revisor que não escreveu o código (`traycer-review`), com este manual e o checklist (D-736, D-800). O revisor aponta as regras ENG feridas e dá o parecer APPROVE ou REQUEST_CHANGES no SHA revisado. Durante a construção, o dono delegou ao coordenador a aprovação dos PRs, inclusive os de regra de negócio e de tela (D-924). O dono pode pedir para revisar qualquer PR antes do merge.
 - Por quê: D-736, D-800, D-924.
-- Como verificar: parecer APPROVE do revisor no SHA do merge; a proteção da `main` exige os 12 checks (strict, enforce_admins) e nenhuma aprovação no GitHub.
+- Como verificar: parecer APPROVE do revisor no SHA do merge, com a tabela de ENG-234; a proteção da `main` exige os checks obrigatórios (strict, enforce_admins) e nenhuma aprovação no GitHub.
 
 **ENG-136 · Autor revisa o próprio PR antes.** Antes de pedir revisão, o autor (agente ou pessoa) lê o diff inteiro, roda o checklist e confere que o CI está verde.
 - Por quê: poupa o tempo do dono.
@@ -812,6 +824,10 @@ Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (pran
 **ENG-139 · Toda tarefa é um ticket no Traycer, e o PR o cita.** O trabalho da Central nasce como **ticket** num épico do Traycer (brief → Core Flows → plano técnico → tickets); um ticket vira **um PR**, e a descrição do PR traz o título do ticket e as decisões cobertas. O GitHub guarda só código, PRs e CI: não se abrem issues. Como o fluxo funciona: [`backlog-e-tarefas.md`](backlog-e-tarefas.md).
 - Por quê: o dono acompanha o andamento pelo épico no Traycer, e cada PR aponta para o critério de aceite que precisa cumprir.
 - Como verificar: revisão recusa PR sem o ticket do Traycer e as decisões citadas (ENG-134).
+
+**ENG-234 · A revisão parte da decisão, não do diff.** Antes do parecer (ENG-135), o revisor monta para o ticket a tabela **comportamento esperado × teste × veredito**: primeiro lista os comportamentos a partir das decisões D-xxx e dos critérios de aceite, sem olhar os testes; depois lê o corpo de cada teste e classifica em coberto, parcial, fraco (ENG-113, ENG-114, ENG-115, ENG-223) ou sem teste, e anota toda divergência entre decisão e código. APPROVE quando cada critério de aceite está coberto ou virou ticket filho registrado, e cada divergência entre decisão e código foi corrigida ou virou ticket filho. REQUEST_CHANGES fica para segurança, perda de dado ou quebra. A tabela vai no parecer.
+- Por quê: na auditoria por amostra de 09/12/2026, só 47% dos comportamentos entregues tinham teste que provava a regra, e os 10 tickets auditados, todos revisados e aprovados, tinham código que divergia da decisão.
+- Como verificar: o parecer traz a tabela; o coordenador não faz merge nem fecha ticket sem ela.
 ---
 
 ## 11. Definição de Pronto (DoD)
@@ -859,6 +875,14 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - [ ] Existe no Paper (ENG-056), com valores extraídos de lá (ENG-163).
 - [ ] História no Storybook com todos os estados (ENG-058) e axe sem violação.
 - [ ] Sem regra de negócio e sem dado (ENG-050).
+
+**ENG-145 · Ticket concluído.** Um ticket só passa para `status: 2` quando **cada critério de aceite tem a sua prova**: o teste (arquivo e nome) ou o job do CI, listada no relatório de quem implementou e conferida pelo revisor (ENG-234). O merge do PR não fecha o ticket. O que ficou para depois vira, na hora, um ticket filho com o que falta e o porquê; o pai fica em `status: 1` até o filho fechar.
+- Por quê: na auditoria por amostra de 09/12/2026, 7 de 8 tickets marcados como concluídos tinham parte do escopo sem entrega (ex.: a migration do C4.1 ficou "para depois do C5" e o ticket fechou).
+- Como verificar: o coordenador confere a tabela de ENG-234 antes de mudar o status.
+
+**ENG-146 · Critério de aceite é um comportamento verificável.** Cada critério de aceite diz **o comportamento, a decisão que o origina e as camadas onde precisa valer** (domínio, servidor, banco, tela, aparelho). Ex.: "o gerente recebe a transferência depois de 2 dias sem resposta do capataz, contados pela hora do servidor (D-969): no servidor e na T-543". Não são critério: "os testes passam", "o CI fica verde", "o revisor aprova". Critério que depende de decisão "a confirmar" bloqueia o ticket até a decisão entrar no registro. Critério que contradiz uma decisão volta ao coordenador antes do código.
+- Por quê: na auditoria, todas as correções tinham critério circular; o E8 fechou com um critério que dependia de decisão "a confirmar"; o critério 1 do B5 contradizia a matriz D-058.
+- Como verificar: o coordenador confere na quebra em tickets (`traycer-ticket-breakdown`); o implementador devolve ao coordenador o critério que não cumpre esta regra.
 
 ---
 
@@ -1113,17 +1137,17 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 1. Princípios | ENG-001 KISS/YAGNI · 002 uma fonte da verdade · 003 glossário no código · 004 design primeiro · 005 decisão rastreável no teste, commit e PR · 006 paridade |
 | 2. Arquitetura | 010 pacotes · 011 domínio sem plataforma · 012 direção das dependências · 013 por funcionalidade · 014 API pública · 015 adaptadores · 016 escrita por Edge Function · 017 feature flag · 018 módulo novo · 019 nomes de pasta |
 | 2.3 Camadas e portas | 210 quatro camadas · 211 caso de uso por ação · 212 portas pequenas · 213 adaptador só traduz · 214 composição por ambiente · 215 sem framework de DI · 216 relógio e id por porta · 217 camadas completas × caminho direto · 218 interface só com motivo · 219 agregado e invariantes · 220 contextos delimitados |
-| 2.4 SOLID | 221 S um motivo para mudar · 222 O variação por acréscimo · 223 L suíte de contrato da porta · 224 I porta do tamanho do uso · 225 D aplicação depende de portas |
+| 2.4 SOLID | 221 S um motivo para mudar · 222 O variação por acréscimo · 223 L suíte de contrato da porta, dublê tão estrito quanto o banco · 224 I porta do tamanho do uso · 225 D aplicação depende de portas |
 | 3. Domínio | 020 entidades · 021 value objects · 022 eventos · 023 funções puras · 024 Resultado · 025 Zod nas bordas · 026 datas · 027 versão da regra · 028 autorização única · 029 documento versionado · 030 nomes em português · 031 número sem base |
 | 4. TypeScript | 035 estrito · 036 sem any · 037 asserção só em conversão · 038 tipos gerados · 039 switch exaustivo · 040 imutabilidade · 041 sem enum · 042 nomes · 043 tipos derivados · 044 sem default export |
 | 4.1 Código limpo | 226 nomes · 227 funções pequenas · 228 sem números mágicos · 229 sem flag booleana · 230 retorno antecipado · 231 imutabilidade · 232 sem código morto · 233 regra de três |
 | 5. React e UI | 050 apresentação × contêiner · 051 estado · 052 formulários · 053 acessibilidade · 054 tokens · 055 sem estilo solto · 056 só se existir no Paper · 057 reaproveitar · 058 catálogo · 059 cinco estados · 060 R$ · 061 drill-down · 062 textos |
 | 6. Dados | 070 migrations · 071 RLS · 072 escrita por function · 073 sem DELETE · 074 nomes · 075 índices · 076 tipos gerados no CI · 077 sem FK antiga · 078 SECURITY DEFINER registrado · 079 integridade × regra · 080 auditoria · 081 seeds · 082 nada de produção · 083 colunas explícitas · 084 segundo fator em toda tabela |
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
-| 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
+| 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção · 113 esperado vem da decisão · 114 paridade da regra repetida · 115 igual ao servidor pelo caminho real |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
-| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão por agente revisor independente · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR |
-| 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente |
+| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão por agente revisor independente · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR · 234 revisão parte da decisão |
+| 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente · 145 ticket concluído · 146 critério de aceite verificável |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
 | 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
 | 14. Segurança | 170 segredos · 171 autenticar/autorizar · 172 OWASP · 173 hosts permitidos · 174 dados pessoais · 175 minimização · 176 sem dado real · 177 auditoria imutável · 178 2FA · 179 token delegado · 180 exportação e exclusão |
@@ -1131,4 +1155,4 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 16. Documentação | 195 ADR · 196 glossário · 197 registro · 198 README · 199 código sem comentários · 200 docs junto |
 | 17. Dependências | 205 critérios · 206 versões fixas · 207 atualização · 208 auditoria · 209 remover |
 
-**Total: 177 regras** (152 da versão 1 + ENG-210 a ENG-233 + ENG-139).
+**Total: 183 regras** (152 da versão 1 + ENG-210 a ENG-233 + ENG-139 + ENG-113 a ENG-115, ENG-145, ENG-146 e ENG-234).
