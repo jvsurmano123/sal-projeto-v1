@@ -228,9 +228,15 @@ lê só o `db_schema` e nunca imprime o corpo.
 
 ### Site sem deploy pelo Git
 
-O deploy pelo Git está desligado no `apps/central/vercel.json` (`git.deploymentEnabled: false`) e o `ignoreCommand`
-saiu. O site só sobe pelo passo 6 do workflow, sempre com o SHA da execução. Assim, um merge que só mexe em docs não
-pula uma mudança de app que ainda não subiu, e a Vercel não publica nada por conta própria.
+O deploy pelo Git está desligado nos **dois** `vercel.json`: no `apps/central/vercel.json` e no `vercel.json` da raiz
+(`git.deploymentEnabled: false`). O `ignoreCommand` saiu dos dois. O site só sobe pelo passo 6 do workflow, sempre com o
+SHA da execução. Assim, um merge que só mexe em docs não pula uma mudança de app que ainda não subiu, e a Vercel não
+publica nada por conta própria.
+
+O `vercel.json` da raiz importa porque os projetos da Vercel da Central estão ligados ao repositório pela raiz: com
+`main: true`, a Vercel criava um deploy automático por merge, **em paralelo** ao deploy do workflow. No projeto de
+produção pausado, cada um desses deploys virava `BLOCKED` e consumia o limite diário do plano gratuito (D-1002). Com o
+Git desligado, o workflow é o único publicador e cada ambiente faz no máximo **um** `vercel deploy` por execução.
 
 O primeiro deploy de um projeto novo ainda precisa de um `vercel deploy` manual, feito pelo dono, para criar o
 projeto e o domínio; depois disso, só o workflow publica.
@@ -240,8 +246,9 @@ projeto e o domínio; depois disso, só o workflow publica.
 O projeto `central-maxima` está **pausado** até o aceite (F2). Antes de publicar o site, o pipeline consulta o
 projeto na API da Vercel (`GET /v9/projects/<id>`): se ele estiver pausado, `pull`, `build`, `deploy` e a fumaça são
 pulados, o resumo mostra `::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado`, a
-sonda continua rodando e a execução termina verde — banco e funções seguem publicados a cada merge. Se a consulta
-falhar (token, 401, 5xx), o passo falha: pausa não vira desculpa para nunca publicar. Ao despausar (Vercel >
+sonda continua rodando e a execução termina verde — banco e funções seguem publicados a cada merge. Os passos do site
+só rodam com `success()` e `pausado == 'false'`; se a consulta falhar (token, 401, 5xx) ou o estado não for lido, o
+passo falha e **nada do site é tentado** — pausa ou dúvida não viram desculpa para publicar. Ao despausar (Vercel >
 Settings > General > Unpause Project), o merge seguinte publica o site sem mais nada a mudar.
 
 ### Fila de execuções
