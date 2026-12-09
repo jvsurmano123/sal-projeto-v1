@@ -9,7 +9,8 @@ import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 
 export type EstadoDosServicos = Readonly<Partial<Record<ServicoExterno, boolean>>>;
 
-export type CodigoDeFalhaAoConfirmar = 'reserva_desconhecida' | 'reserva_ja_confirmada' | 'acima_da_reserva';
+export type CodigoDeFalhaAoConfirmar =
+  'reserva_desconhecida' | 'reserva_ja_confirmada' | 'acima_da_reserva' | 'valor_invalido';
 
 export type ErroAoConfirmar = FalhaDeConexao | { readonly codigo: CodigoDeFalhaAoConfirmar };
 
