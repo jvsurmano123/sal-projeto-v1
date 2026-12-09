@@ -55,11 +55,15 @@ const esquemaDosDetalhes = z.object({
   nomesDosRetiros: z.array(z.string()),
 });
 
+export function papelTemRegiao(papel: string): boolean {
+  return papel === 'consultor' || papel === 'gestor';
+}
+
 function alvoDaLinha(linha: LinhaDoConvite): AlvoDoConvite {
   if (linha.alvo === 'fazenda' && linha.fazenda_id !== null && linha.perfil !== null) {
     return { tipo: 'fazenda', fazendaId: linha.fazenda_id, perfil: linha.perfil, retiros: linha.retiros };
   }
-  if (linha.regiao_id !== null && linha.papel_maxima !== null) {
+  if (linha.papel_maxima !== null && (linha.regiao_id !== null || !papelTemRegiao(linha.papel_maxima))) {
     return { tipo: 'maxima', papel: linha.papel_maxima, regiaoId: linha.regiao_id };
   }
   throw new Error('convite com alvo incompleto');
@@ -86,7 +90,7 @@ export function linhaDoConvite(convite: Convite) {
     fazenda_id: alvo.tipo === 'fazenda' ? alvo.fazendaId : null,
     perfil: alvo.tipo === 'fazenda' ? alvo.perfil : null,
     retiros: alvo.tipo === 'fazenda' ? [...alvo.retiros] : [],
-    regiao_id: alvo.tipo === 'maxima' ? alvo.regiaoId : null,
+    regiao_id: alvo.tipo === 'maxima' && papelTemRegiao(alvo.papel) ? alvo.regiaoId : null,
     papel_maxima: alvo.tipo === 'maxima' ? alvo.papel : null,
     email: convite.email,
     nome: convite.nome,
@@ -174,7 +178,30 @@ export const cofreDeTokensDoServidor: CofreDeTokens = {
   resumir,
 };
 
-export function criarContasDeAcessoSupabase(cliente: ClienteDoServidor): ContasDeAcesso {
+export type ClienteDeLogin = {
+  readonly auth: {
+    readonly signInWithPassword: (credenciais: { readonly email: string; readonly password: string }) => Promise<{
+      readonly data: { readonly user: { readonly id: string } | null };
+      readonly error: { readonly message: string } | null;
+    }>;
+  };
+};
+
+export function conferirSenhaComClienteDescartavel(
+  criarClienteDeLogin: () => ClienteDeLogin,
+): ContasDeAcesso['entrar'] {
+  return async (email, senha) => {
+    const descartavel = criarClienteDeLogin();
+    const { data, error } = await descartavel.auth.signInWithPassword({ email, password: senha });
+    if (error === null && data.user !== null) return sucesso(data.user.id);
+    return falha({ codigo: 'senha_invalida' });
+  };
+}
+
+export function criarContasDeAcessoSupabase(
+  cliente: ClienteDoServidor,
+  criarClienteDeLogin: () => ClienteDeLogin,
+): ContasDeAcesso {
   return {
     criarConta: async (email, senha) => {
       const { data, error } = await cliente.auth.admin.createUser({ email, password: senha, email_confirm: true });
@@ -182,6 +209,7 @@ export function criarContasDeAcessoSupabase(cliente: ClienteDoServidor): ContasD
       if (error.code !== undefined && EMAIL_JA_CADASTRADO.has(error.code)) return falha({ codigo: 'conta_existente' });
       return falha({ codigo: 'falha_no_servidor' });
     },
+    entrar: conferirSenhaComClienteDescartavel(criarClienteDeLogin),
     desfazerConta: async (usuarioId) => {
       await cliente.auth.admin.deleteUser(usuarioId);
     },

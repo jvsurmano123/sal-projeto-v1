@@ -214,6 +214,7 @@ export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoS
 }
 
 export { comporMotorDeDerivados } from './adaptadores/motorDeDerivadosDoServidor.ts';
+export { comporDistribuidor } from './adaptadores/distribuidorDeAvisosDoServidor.ts';
 
 export function comporGerirRetiro(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
   const cliente = criarClienteDoServidor(ambiente);

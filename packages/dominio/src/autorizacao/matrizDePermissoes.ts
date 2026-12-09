@@ -3,7 +3,7 @@ import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
 
 export type PapelDaMaxima =
-  'consultor_responsavel' | 'consultor_secundario' | 'gestor_regiao' | 'diretoria' | 'diretoria_tecnica';
+  'consultor_responsavel' | 'consultor_secundario' | 'gestor_regiao' | 'diretoria' | 'diretoria_tecnica' | 'suporte';
 
 export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
 
@@ -65,6 +65,7 @@ const PLANEJAMENTO_DO_CONSULTOR = {
   gestor_regiao: 'nao_pode',
   diretoria: 'nao_pode',
   diretoria_tecnica: 'nao_pode',
+  suporte: 'nao_pode',
 } as const satisfies LinhaDaMatriz;
 
 const PUBLICACAO_DO_CONSULTOR_RESPONSAVEL = {
@@ -77,6 +78,7 @@ const SO_A_DIRETORIA_TECNICA = {
   gestor: 'nao_pode',
   diretoria: 'nao_pode',
   diretoria_tecnica: 'pode',
+  suporte: 'nao_pode',
 } as const satisfies Readonly<Record<PapelNaEquipeMaxima, Permissao>>;
 
 const SO_A_FAZENDA = {
@@ -92,6 +94,7 @@ const SO_A_FAZENDA = {
   gestor_regiao: 'nao_pode',
   diretoria: 'nao_pode',
   diretoria_tecnica: 'nao_pode',
+  suporte: 'nao_pode',
 } as const satisfies LinhaDaMatriz;
 
 const LANCAMENTO_DO_CAMPO = {
@@ -115,6 +118,7 @@ const TODA_A_MAXIMA = {
   gestor_regiao: 'pode',
   diretoria: 'pode',
   diretoria_tecnica: 'pode',
+  suporte: 'nao_pode',
 } as const;
 
 export const MATRIZ_PADRAO_DE_PERMISSOES = {
@@ -131,6 +135,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'pode',
     diretoria: 'pode',
     diretoria_tecnica: 'pode',
+    suporte: 'nao_pode',
   },
   lancar_distribuicao: {
     admin: 'pode',
@@ -145,6 +150,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'nao_pode',
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
+    suporte: 'nao_pode',
   },
   editar_lotacao: PLANEJAMENTO_DO_CONSULTOR,
   publicar_lotacao: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
@@ -174,6 +180,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'nao_pode',
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
+    suporte: 'nao_pode',
   },
   anular_evento: {
     admin: 'pode',
@@ -188,6 +195,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'nao_pode',
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
+    suporte: 'nao_pode',
   },
   lancar_rebanho: LANCAMENTO_DO_CAMPO,
   lancar_pasto_e_chuva: LANCAMENTO_DO_CAMPO,
@@ -242,6 +250,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'pode',
     diretoria: 'pode',
     diretoria_tecnica: 'pode',
+    suporte: 'nao_pode',
   },
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 

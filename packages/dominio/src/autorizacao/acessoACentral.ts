@@ -1,4 +1,4 @@
-const PAPEIS_NA_EQUIPE_MAXIMA = ['consultor', 'gestor', 'diretoria', 'diretoria_tecnica'] as const;
+const PAPEIS_NA_EQUIPE_MAXIMA = ['consultor', 'gestor', 'diretoria', 'diretoria_tecnica', 'suporte'] as const;
 
 export type PapelNaEquipeMaxima = (typeof PAPEIS_NA_EQUIPE_MAXIMA)[number];
 

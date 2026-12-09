@@ -11,8 +11,10 @@ import { useState, type ReactNode } from 'react';
 import { Cartao, Escolha, Marcador } from '../../comum';
 import {
   usePreferenciasDaConta,
+  useServicosDaConta,
   type MensagemDasPreferencias,
   type OrigemDasPreferencias,
+  type ServicosDaConta,
 } from '../dados/usePreferenciasDaConta.ts';
 
 const ROTULO_DO_TEMA: Readonly<Record<TemaDaPessoa, string>> = {
@@ -26,13 +28,24 @@ const TEMAS = TEMAS_DA_PESSOA.map((valor) => ({ valor, rotulo: ROTULO_DO_TEMA[va
 const CANAIS: ReadonlyArray<{ readonly canal: CanalDoAviso; readonly rotulo: string }> = [
   { canal: 'central', rotulo: 'Avisos dentro da Central' },
   { canal: 'push', rotulo: 'Aviso no celular' },
+  { canal: 'email', rotulo: 'E-mail' },
   { canal: 'whatsapp', rotulo: 'WhatsApp' },
 ];
 
-const SO_GUARDADAS =
-  'Preferências guardadas na sua conta. Tema e envio de fotos são reais; os avisos fora da Central dependem de provedor.';
-const CANAIS_SO_GUARDADOS =
-  'Canais guardados. Indisponível: falta configurar o provedor de push, WhatsApp ou e-mail; por enquanto os avisos chegam só dentro da Central.';
+function textoDosCanais(servicos: ServicosDaConta | null): string {
+  if (servicos === null) return 'Lendo os canais ligados…';
+  const ligados = [
+    servicos.email ? 'e-mail' : null,
+    servicos.push ? 'push' : null,
+    servicos.whatsapp ? 'WhatsApp' : null,
+  ].filter((canal): canal is string => canal !== null);
+  if (ligados.length === 0) return 'Avisos dentro da Central. Nenhum canal externo está ligado.';
+  if (ligados.length === 1) return `Avisos dentro da Central e por ${ligados[0] ?? ''}.`;
+  return `Avisos dentro da Central e por ${ligados.slice(0, -1).join(', ')} e ${ligados.at(-1) ?? ''}.`;
+}
+
+const SO_GUARDADAS = 'Preferências guardadas na sua conta.';
+const CANAIS_SO_GUARDADOS = 'Canais guardados na sua conta.';
 
 export type AvisoNoCelular = 'mostrar' | 'esconder';
 
@@ -135,6 +148,7 @@ export function CartaoDasPreferencias(props: {
 
 function CamposDosCanais(props: {
   readonly preferencias: PreferenciasDoUsuario;
+  readonly servicos: ServicosDaConta | null;
   readonly salvando: 'sim' | 'nao';
   readonly salvar: (novas: Omit<PreferenciasDoUsuario, 'versao'>) => void;
 }) {
@@ -143,6 +157,7 @@ function CamposDosCanais(props: {
   );
   return (
     <>
+      <p className="text-sm text-muted-foreground">{textoDosCanais(props.servicos)}</p>
       {CANAIS.map(({ canal, rotulo }) => (
         <Marcador
           key={canal}
@@ -173,10 +188,11 @@ function CamposDosCanais(props: {
 }
 
 export function CartaoDosCanaisDeAviso({ origem }: { readonly origem: OrigemDasPreferencias }) {
+  const servicos = useServicosDaConta(origem);
   return (
     <ComPreferencias origem={origem} titulo="Canais de aviso" textoDoFeito={CANAIS_SO_GUARDADOS}>
       {(preferencias, salvar, salvando) => (
-        <CamposDosCanais preferencias={preferencias} salvando={salvando} salvar={salvar} />
+        <CamposDosCanais preferencias={preferencias} servicos={servicos} salvando={salvando} salvar={salvar} />
       )}
     </ComPreferencias>
   );

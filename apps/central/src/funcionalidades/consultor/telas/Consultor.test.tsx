@@ -154,6 +154,7 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     await abrir('/notificacoes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Notificações' })).toBeTruthy();
     expect(screen.queryByText(/push e WhatsApp/)).toBeNull();
+    expect(await screen.findByText('Avisos dentro da Central e por e-mail.')).toBeTruthy();
   });
 
   it('D-963 · relatório e envio do mês mostram Indisponível', async () => {
