@@ -84,4 +84,11 @@ describe('A1.6 · as listas do montar.sh não conflitam entre PRs', () => {
     const problemas = problemasDasListas(readFileSync(caminhoDoMontar, 'utf8'));
     expect(problemas, problemas.join('\n')).toEqual([]);
   });
+
+  it('mantém o merge=union do montar.sh para adições no fim não conflitarem', () => {
+    const linhas = readFileSync(join(raiz, '.gitattributes'), 'utf8')
+      .split('\n')
+      .map((linha) => linha.trim());
+    expect(linhas).toContain('supabase/tests/replica_local/montar.sh merge=union');
+  });
 });
