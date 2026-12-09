@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { esquemasDaRotina } from './payloadsDaRotina.ts';
 import { esquemasDoEstoque } from './payloadsDoEstoque.ts';
 import { esquemasDoRebanho } from './payloadsDoRebanho.ts';
+import { esquemasDaVisita } from './payloadsDaVisita.ts';
 
 export type LancamentoRecebidoDoCampo = LancamentoDoCampo extends infer Lancamento
   ? Lancamento extends LancamentoDoCampo
@@ -47,6 +48,12 @@ export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoRecebidoDoCampo> = 
   lancamento('trato_executado', esquemasDaRotina.trato_executado),
   lancamento('acao_feita', esquemasDaRotina.acao_feita),
   lancamento('acao_comentada', esquemasDaRotina.acao_comentada),
+  lancamento('visita_aberta', esquemasDaVisita.visita_aberta),
+  lancamento('roteiro_item', esquemasDaVisita.roteiro_item),
+  lancamento('observacao', esquemasDaVisita.observacao),
+  lancamento('odometro_inicial', esquemasDaVisita.odometro_inicial),
+  lancamento('odometro_final', esquemasDaVisita.odometro_final),
+  lancamento('visita_encerrada', esquemasDaVisita.visita_encerrada),
 ]);
 
 export const TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS = 50;
