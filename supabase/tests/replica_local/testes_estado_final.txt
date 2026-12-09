@@ -1,6 +1,7 @@
 ajuste_quantidade_versionado
 ajustes_revisao_2
 batida_autor
+c4_1_pacote_com_sincronizado
 central_acesso
 central_autor_desativado
 central_cadastro_do_nucleo
@@ -12,7 +13,6 @@ central_consultor
 central_documentos_e_entrega
 central_equipe_b1
 central_pacote_do_campo_com_padroes_vigentes
-c4_1_pacote_com_sincronizado
 central_registro_da_entrega
 central_estoque
 central_estrutura_da_fazenda
