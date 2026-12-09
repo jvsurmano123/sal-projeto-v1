@@ -2,7 +2,7 @@ import type { PedidoLgpd } from '@central/contratos';
 import { DIAS_DO_PRAZO_LGPD } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ErroDoCasoDeUso } from '../falhaDoCasoDeUso.ts';
-import type { PedidoAtendido, PedidoLido, ServidorDosPedidosLgpd } from '../pedidosLgpd.ts';
+import type { ContaDoAuthAdmin, PedidoAtendido, PedidoLido, ServidorDosPedidosLgpd } from '../pedidosLgpd.ts';
 import type { AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { geradorDeIdDoServidor } from './ids.ts';
@@ -18,17 +18,17 @@ type Falha = Resultado<never, ErroDoCasoDeUso>;
 async function ler(cliente: Cliente, pedidoId: string): Promise<Resultado<PedidoLido, ErroDoCasoDeUso>> {
   const pedido = await cliente
     .from('pedido_lgpd')
-    .select('fazenda_id, tipo, situacao')
+    .select('fazenda_id, titular_id, tipo, situacao')
     .eq('id', pedidoId)
     .maybeSingle();
   if (pedido.error !== null) return falha({ codigo: 'falha_no_servidor' });
   if (pedido.data === null) return falha({ codigo: 'pedido_inexistente' });
-  const { tipo, situacao, fazenda_id } = pedido.data;
+  const { tipo, situacao, fazenda_id, titular_id } = pedido.data;
   if (tipo !== 'copia' && tipo !== 'exclusao') return falha({ codigo: 'falha_no_servidor' });
   if (situacao !== 'aberto' && situacao !== 'atendido' && situacao !== 'recusado') {
     return falha({ codigo: 'falha_no_servidor' });
   }
-  return sucesso({ fazendaId: fazenda_id, tipo, situacao });
+  return sucesso({ fazendaId: fazenda_id, titularId: titular_id, tipo, situacao });
 }
 
 async function ehPessoaDaFazenda(cliente: Cliente, usuarioId: string, fazendaId: string): Promise<boolean> {
@@ -118,15 +118,19 @@ async function lerContaDoAuth(ambiente: AmbienteDoServidor, usuarioId: string): 
   return { user_metadata: metadados(corpo, 'user_metadata'), app_metadata: metadados(corpo, 'app_metadata') };
 }
 
-async function reescreverContaDoAuth(ambiente: AmbienteDoServidor, usuarioId: string): Promise<boolean> {
-  const conta = await lerContaDoAuth(ambiente, usuarioId);
-  if (conta === null) return false;
-  const resposta = await fetch(`${ambiente.urlDoSupabase}/auth/v1/admin/users/${usuarioId}`, {
-    method: 'PUT',
-    headers: cabecalhosDaApi(ambiente),
-    body: JSON.stringify(corpoDaAnonimizacao(conta, usuarioId)),
-  });
-  return resposta.ok;
+export function criarContaDoAuthHttp(ambiente: AmbienteDoServidor): ContaDoAuthAdmin {
+  return {
+    reescrever: async (usuarioId) => {
+      const conta = await lerContaDoAuth(ambiente, usuarioId);
+      if (conta === null) return false;
+      const resposta = await fetch(`${ambiente.urlDoSupabase}/auth/v1/admin/users/${usuarioId}`, {
+        method: 'PUT',
+        headers: cabecalhosDaApi(ambiente),
+        body: JSON.stringify(corpoDaAnonimizacao(conta, usuarioId)),
+      });
+      return resposta.ok;
+    },
+  };
 }
 
 function falhaDaRpc(codigo: string | undefined): ErroDoCasoDeUso {
@@ -170,6 +174,19 @@ async function titularValido(cliente: Cliente, titularId: string, fazendaId: str
 
 type PedidoEmAberto = NonNullable<Awaited<ReturnType<typeof linhaDoPedido>>['data']>;
 
+async function empecilhoParaAtender(
+  cliente: Cliente,
+  pedido: PedidoEmAberto,
+  usuarioId: string,
+): Promise<ErroDoCasoDeUso | null> {
+  if (!(await titularValido(cliente, pedido.titular_id, pedido.fazenda_id))) return { codigo: 'titular_invalido' };
+  if (pedido.titular_id === usuarioId) return { codigo: 'acao_fora_do_perfil' };
+  if (!(await ehAdminAtivoDaFazenda(cliente, usuarioId, pedido.fazenda_id))) {
+    return { codigo: 'acao_fora_do_perfil' };
+  }
+  return null;
+}
+
 async function pedidoProntoParaAnonimizar(
   cliente: Cliente,
   usuarioId: string,
@@ -178,46 +195,47 @@ async function pedidoProntoParaAnonimizar(
   const pedido = await linhaDoPedido(cliente, pedidoId);
   if (pedido.error !== null) return falha({ codigo: 'falha_no_servidor' });
   if (pedido.data === null) return falha({ codigo: 'pedido_inexistente' });
-  if (pedido.data.situacao !== 'aberto') return falha({ codigo: 'pedido_ja_atendido' });
+  if (pedido.data.situacao !== 'aberto' && pedido.data.situacao !== 'atendido') {
+    return falha({ codigo: 'pedido_ja_atendido' });
+  }
   if (pedido.data.tipo !== 'exclusao') return falha({ codigo: 'copia_ainda_indisponivel' });
-  if (!(await titularValido(cliente, pedido.data.titular_id, pedido.data.fazenda_id))) {
-    return falha({ codigo: 'titular_invalido' });
-  }
-  if (!(await ehAdminAtivoDaFazenda(cliente, usuarioId, pedido.data.fazenda_id))) {
-    return falha({ codigo: 'acao_fora_do_perfil' });
-  }
+  const empecilho = await empecilhoParaAtender(cliente, pedido.data, usuarioId);
+  if (empecilho !== null) return falha(empecilho);
   return sucesso(pedido.data);
 }
 
 async function atender({
   cliente,
-  ambiente,
+  conta,
   pedidoId,
   usuarioId,
 }: {
   readonly cliente: Cliente;
-  readonly ambiente: AmbienteDoServidor;
+  readonly conta: ContaDoAuthAdmin;
   readonly pedidoId: string;
   readonly usuarioId: string;
 }): Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>> {
   const pedido = await pedidoProntoParaAnonimizar(cliente, usuarioId, pedidoId);
   if (!pedido.ok) return pedido;
-  if (!(await reescreverContaDoAuth(ambiente, pedido.valor.titular_id))) return falha({ codigo: 'falha_no_servidor' });
-  const anonimizado = await cliente.rpc('anonimizar_titular', {
-    p_pedido_id: pedidoId,
-    p_atendente_id: usuarioId,
-  });
-  if (anonimizado.error !== null) return falha(falhaDaRpc(anonimizado.error.code));
+  if (pedido.valor.situacao === 'aberto') {
+    const anonimizado = await cliente.rpc('anonimizar_titular', {
+      p_pedido_id: pedidoId,
+      p_atendente_id: usuarioId,
+    });
+    if (anonimizado.error !== null) return falha(falhaDaRpc(anonimizado.error.code));
+  }
+  if (!(await conta.reescrever(pedido.valor.titular_id))) return falha({ codigo: 'falha_no_servidor' });
   return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
 }
 
 export function criarPedidosLgpd(
   ambiente: AmbienteDoServidor,
+  conta: ContaDoAuthAdmin = criarContaDoAuthHttp(ambiente),
 ): Omit<ServidorDosPedidosLgpd, 'lerUsuarioParaAutorizar' | 'lerPedido'> {
   const cliente = criarClienteDoServidor(ambiente);
   return {
     registrar: (pedido, usuarioId) => registrar(cliente, pedido, usuarioId),
-    atender: (pedidoId, usuarioId) => atender({ cliente, ambiente, pedidoId, usuarioId }),
+    atender: (pedidoId, usuarioId) => atender({ cliente, conta, pedidoId, usuarioId }),
   };
 }
 

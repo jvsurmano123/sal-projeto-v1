@@ -1,5 +1,42 @@
 import assert from 'node:assert/strict';
-import { corpoDaAnonimizacao } from './pedidosLgpdSupabase.ts';
+import { z } from 'zod';
+import { comPostgrestFalso } from '../testes/postgrestFalso.ts';
+import { relogioDoServidor } from './relogio.ts';
+import type { ContaDoAuthAdmin } from '../pedidosLgpd.ts';
+import { corpoDaAnonimizacao, criarPedidosLgpd } from './pedidosLgpdSupabase.ts';
+
+const PEDIDO = '0b000000-0000-4000-8000-0000000000e1';
+const FAZENDA = '0b000000-0000-4000-8000-0000000000f1';
+const TITULAR = '0b000000-0000-4000-8000-0000000000a1';
+const ATENDENTE = '0b000000-0000-4000-8000-0000000000a2';
+const PRAZO = '2026-12-24T12:00:00.000Z';
+
+function ambiente(url: string) {
+  return { urlDoSupabase: url, chaveAnonima: 'anonima-de-teste', chaveDeServico: 'chave-de-servico-de-teste' };
+}
+
+function conta(reescrever: (chamadas: number) => boolean): ContaDoAuthAdmin & { readonly chamadas: () => number } {
+  let chamadas = 0;
+  return {
+    reescrever: () => {
+      chamadas += 1;
+      return Promise.resolve(reescrever(chamadas));
+    },
+    chamadas: () => chamadas,
+  };
+}
+
+function rotas(situacao: () => string) {
+  return {
+    pedido_lgpd: () =>
+      Response.json([
+        { tipo: 'exclusao', situacao: situacao(), titular_id: TITULAR, prazo_em: PRAZO, fazenda_id: FAZENDA },
+      ]),
+    usuario: () => Response.json([{ tipo: 'fazenda' }]),
+    vinculo_fazenda: () => Response.json([{ id: 'v1' }]),
+    usuario_fazenda: () => Response.json([{ id: 'uf1' }]),
+  };
+}
 
 Deno.test('E16 · a conta do Auth perde o dado pessoal pela API de administração', async (t) => {
   await t.step('cada chave de user_metadata vai como null (o GoTrue apaga a chave)', () => {
@@ -19,8 +56,77 @@ Deno.test('E16 · a conta do Auth perde o dado pessoal pela API de administraç�
   });
 
   await t.step('o e-mail vira o endereço inválido do titular e a conta é banida', () => {
-    const corpo = corpoDaAnonimizacao({ user_metadata: {}, app_metadata: {} }, '0b000000-0000-4000-8000-0000000000e1');
-    assert.equal(corpo.email, 'anonimizado+0b000000-0000-4000-8000-0000000000e1@invalido.local');
+    const corpo = corpoDaAnonimizacao({ user_metadata: {}, app_metadata: {} }, PEDIDO);
+    assert.equal(corpo.email, `anonimizado+${PEDIDO}@invalido.local`);
     assert.equal(corpo.ban_duration, '876000h');
+  });
+});
+
+Deno.test('E16.1 · exclusão atômica', async (t) => {
+  await t.step('se o banco falhar, o Auth não é tocado e o pedido continua aberto', async () => {
+    const contaFalsa = conta(() => true);
+    await comPostgrestFalso(
+      {
+        ...rotas(() => 'aberto'),
+        'rpc/anonimizar_titular': () => Response.json({ code: 'LG002', message: 'recusado' }, { status: 400 }),
+      },
+      async (url) => {
+        const pedidos = criarPedidosLgpd(ambiente(url), contaFalsa);
+        const resultado = await pedidos.atender(PEDIDO, ATENDENTE);
+        if (resultado.ok) throw new Error('deveria falhar');
+        assert.equal(resultado.erro.codigo, 'acao_fora_do_perfil');
+        assert.equal(contaFalsa.chamadas(), 0);
+      },
+    );
+  });
+
+  await t.step('se o Auth falhar depois do banco, repetir termina sem repetir a anonimização', async () => {
+    let rpcChamadas = 0;
+    let situacao = 'aberto';
+    const contaFalsa = conta((chamadas) => chamadas > 1);
+    await comPostgrestFalso(
+      {
+        ...rotas(() => situacao),
+        'rpc/anonimizar_titular': () => {
+          rpcChamadas += 1;
+          situacao = 'atendido';
+          return Response.json(null);
+        },
+      },
+      async (url) => {
+        const pedidos = criarPedidosLgpd(ambiente(url), contaFalsa);
+        const primeiro = await pedidos.atender(PEDIDO, ATENDENTE);
+        assert.equal(primeiro.ok, false);
+        assert.equal(rpcChamadas, 1);
+        const segundo = await pedidos.atender(PEDIDO, ATENDENTE);
+        assert.equal(segundo.ok, true);
+        assert.equal(rpcChamadas, 1);
+        assert.equal(contaFalsa.chamadas(), 2);
+      },
+    );
+  });
+
+  await t.step('o Sistema calcula o prazo de 15 dias a partir do pedido', async () => {
+    const corpoDoPedido = z.object({ prazo_em: z.string() });
+    await comPostgrestFalso(
+      {
+        usuario: () => Response.json([{ tipo: 'fazenda' }]),
+        vinculo_fazenda: () => Response.json([{ id: 'v1' }]),
+        pedido_lgpd: () => Response.json({ id: PEDIDO }),
+      },
+      async (url, pedidosRecebidos) => {
+        const pedidos = criarPedidosLgpd(
+          ambiente(url),
+          conta(() => true),
+        );
+        const registrado = await pedidos.registrar({ fazendaId: FAZENDA, tipo: 'copia' }, TITULAR);
+        assert.equal(registrado.ok, true);
+        const enviado = pedidosRecebidos.find(({ caminho }) => caminho === 'pedido_lgpd');
+        assert.equal(enviado?.caminho, 'pedido_lgpd');
+        const lido = corpoDoPedido.parse(enviado.corpo);
+        const dias = (Date.parse(lido.prazo_em) - Number(relogioDoServidor.agora())) / 86_400_000;
+        assert.ok(dias > 14.9 && dias < 15.1);
+      },
+    );
   });
 });
