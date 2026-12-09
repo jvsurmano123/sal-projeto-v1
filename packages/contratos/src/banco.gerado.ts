@@ -5893,6 +5893,10 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
+      registrar_ajuste_dos_alertas_da_fazenda: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
+        Returns: string;
+      };
       registrar_aparelho_da_pessoa: {
         Args: { p_aparelho_id: string; p_segredo_hash: string; p_usuario_id: string };
         Returns: number;
