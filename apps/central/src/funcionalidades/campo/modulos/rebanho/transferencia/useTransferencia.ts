@@ -21,9 +21,12 @@ export function useTransferencia() {
   const lancamento = useLancarNoRebanho();
   const [estado, setEstado] = useState<EstadoDaTransferencia>(ESTADO_INICIAL);
   const origem = lotes.find(({ id }) => id === estado.loteId);
-  const payload = origem === undefined ? undefined : { loteId: origem.id, destinos: destinosDoPayload(campo.foto, origem, estado) };
+  const payload =
+    origem === undefined ? undefined : { loteId: origem.id, destinos: destinosDoPayload(campo.foto, origem, estado) };
   const precisaDeAprovacao =
-    payload !== undefined && decisaoDaTransferencia(campo.foto, payload, perfil.usuario, fazendaId) === 'pode_com_aprovacao';
+    payload !== undefined &&
+    decisaoDaTransferencia({ pacote: campo.foto, payload, usuario: perfil.usuario, fazendaId }) ===
+      'pode_com_aprovacao';
   const base = `/campo/${fazendaId}/rebanho`;
   const irPara = (passo: PassoDaTransferencia) => {
     setEstado({ ...estado, passo });

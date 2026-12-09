@@ -97,12 +97,13 @@ export function acoesDoLancamento<T extends TipoDeLancamento>(pacote: PacoteDoCa
   return ACOES[fato.tipo](pacote, fato.payload);
 }
 
-export function decisaoDaTransferencia(
-  pacote: PacoteDoCampo,
-  payload: PayloadsDoCampo['transferencia'],
-  usuario: UsuarioParaAutorizar,
-  fazendaId: string,
-): Autorizacao['decisao'] | null {
+export function decisaoDaTransferencia(pedido: {
+  readonly pacote: PacoteDoCampo;
+  readonly payload: PayloadsDoCampo['transferencia'];
+  readonly usuario: UsuarioParaAutorizar;
+  readonly fazendaId: string;
+}): Autorizacao['decisao'] | null {
+  const { pacote, payload, usuario, fazendaId } = pedido;
   const acoes = acoesDaTransferencia(pacote, payload.loteId, payload.destinos);
   if (!acoes.ok) return null;
   let decisao: Autorizacao['decisao'] = 'pode';
