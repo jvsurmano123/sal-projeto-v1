@@ -123,6 +123,7 @@ export type PessoaDoCustoDeIa = {
 };
 
 export type CustoDeIaDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly periodo: string;
   readonly gasto: number;
   readonly orcamento: number;

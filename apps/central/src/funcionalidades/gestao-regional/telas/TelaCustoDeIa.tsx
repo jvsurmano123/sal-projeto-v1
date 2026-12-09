@@ -5,6 +5,7 @@ import { BarraDeUso, Cartao, ConteudoDaLeitura, GradeDeNumeros, Numero, textoEmR
 import { useIndisponivel } from '../../comum';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { CustoDeIaDeExemplo, PessoaDoCustoDeIa } from '../tiposDosCustos.ts';
+import type { OrigemDosDados } from '../tipos.ts';
 
 export const prancheta = 'T-309' as const;
 
@@ -131,12 +132,14 @@ function Conteudo({ exemplo }: { readonly exemplo: CustoDeIaDeExemplo }) {
 export function TelaCustoDeIa() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerCustoDeIa);
+  const origem: OrigemDosDados = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor.origem : 'banco';
   const indisponivel = useIndisponivel('Editar as cotas de IA ainda não está disponível. Nada é simulado.');
   return (
     <MolduraDaPagina>
       <TopoDaTela
         sobretitulo="Diretoria · todas as regiões · novembro 2026"
         titulo="Custo de IA"
+        origem={origem}
         acao={
           <Botao
             variante="secundario"
