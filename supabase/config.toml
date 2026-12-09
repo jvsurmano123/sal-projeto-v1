@@ -135,6 +135,9 @@ import_map = "./functions/deno.json"
 [functions.gerir-padrao-documental]
 import_map = "./functions/deno.json"
 
+[functions.gerir-padrao-de-tabela]
+import_map = "./functions/deno.json"
+
 [functions.registrar-despesa]
 import_map = "./functions/deno.json"
 
@@ -167,6 +170,12 @@ import_map = "./functions/deno.json"
 import_map = "./functions/deno.json"
 
 [functions.gerir-retiro]
+import_map = "./functions/deno.json"
+
+[functions.gerir-estrutura]
+import_map = "./functions/deno.json"
+
+[functions.definir-capatazes]
 import_map = "./functions/deno.json"
 
 [functions.guardar-dieta-planejada]

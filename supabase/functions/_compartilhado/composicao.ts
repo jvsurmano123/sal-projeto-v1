@@ -14,6 +14,7 @@ import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
 import { criarRepositorioDosPadroesDocumentaisSupabase } from './adaptadores/repositorioDosPadroesDocumentaisSupabase.ts';
+import { criarRepositorioDosPadroesDeTabelaSupabase } from './adaptadores/repositorioDosPadroesDeTabelaSupabase.ts';
 import {
   criarLeitorDaCorrecaoPelaChaveSupabase,
   criarRepositorioDeCadastroDoNucleoSupabase,
@@ -49,6 +50,7 @@ import type { RastreadorDeErros } from '@central/aplicacao';
 import { criarMedidorDeUsoSupabase } from './adaptadores/medidorDeUsoSupabase.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
+import type { ServidorDosPadroesDeTabela } from './padroesDeTabela.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
 
 export function comporServidor(
@@ -77,6 +79,17 @@ export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDo
         forrageiras: criarRepositorioDasForrageirasSupabase(cliente, autorId),
         relogio: relogioDoServidor,
       }),
+  };
+}
+
+export function comporPadroesDeTabela(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDosPadroesDeTabela {
+  const cliente = criarClienteDoServidor(ambiente);
+  return {
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    repositorio: criarRepositorioDosPadroesDeTabelaSupabase(cliente),
+    relogio: relogioDoServidor,
   };
 }
 
@@ -197,6 +210,7 @@ export {
   comporDocumentosDoNucleo,
 } from './adaptadores/composicaoDosDocumentos.ts';
 export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
+export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
 export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
