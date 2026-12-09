@@ -169,6 +169,9 @@ import_map = "./functions/deno.json"
 [functions.ficha-da-batida]
 import_map = "./functions/deno.json"
 
+[functions.exportar-relatorio]
+import_map = "./functions/deno.json"
+
 [functions.atender-pedido-lgpd]
 import_map = "./functions/deno.json"
 

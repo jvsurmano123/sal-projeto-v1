@@ -1,5 +1,5 @@
 import type { LeitorDaCarteira, LeitorDePapeisNaEquipeMaxima } from '@central/aplicacao';
-import { sucesso } from '@central/dominio';
+import { falha, sucesso } from '@central/dominio';
 import type { ConteudoPublicadoDeTabela, PadroesDeTabelaNaCentral } from '../funcionalidades/padroes-maxima/portas.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
@@ -15,43 +15,45 @@ const RESUMO_DE_EXEMPLO = {
   causas: { versao: 4, publicadaEm: '2026-11-20' },
 } as const;
 
-function conteudoDeExemplo(tipo: ConteudoPublicadoDeTabela['tipo']): ConteudoPublicadoDeTabela {
-  if (tipo === 'categorias') {
-    return {
-      tipo: 'categorias',
-      ...RESUMO_DE_EXEMPLO.categorias,
-      categorias: [
-        {
-          id: 'categoria-vaca',
-          codigo: 'vaca',
-          nome: 'Vaca',
-          sexo: 'femea',
-          uaReferencia: 1,
-          classeTamanhoLote: 'novilhas_vacas',
-          tecnica: false,
-        },
-        {
-          id: 'categoria-boi',
-          codigo: 'boi',
-          nome: 'Boi',
-          sexo: 'macho',
-          uaReferencia: 1.2,
-          classeTamanhoLote: 'engorda',
-          tecnica: false,
-        },
-      ],
-    };
-  }
-  if (tipo === 'racas') {
-    return {
-      tipo: 'racas',
-      ...RESUMO_DE_EXEMPLO.racas,
-      racas: [
-        { id: 'raca-nelore', codigo: 'nelore', nome: 'Nelore' },
-        { id: 'raca-angus', codigo: 'angus', nome: 'Angus' },
-      ],
-    };
-  }
+function categoriasDeExemplo(): ConteudoPublicadoDeTabela {
+  return {
+    tipo: 'categorias',
+    ...RESUMO_DE_EXEMPLO.categorias,
+    categorias: [
+      {
+        id: 'categoria-vaca',
+        codigo: 'vaca',
+        nome: 'Vaca',
+        sexo: 'femea',
+        uaReferencia: 1,
+        classeTamanhoLote: 'novilhas_vacas',
+        tecnica: false,
+      },
+      {
+        id: 'categoria-boi',
+        codigo: 'boi',
+        nome: 'Boi',
+        sexo: 'macho',
+        uaReferencia: 1.2,
+        classeTamanhoLote: 'engorda',
+        tecnica: false,
+      },
+    ],
+  };
+}
+
+function racasDeExemplo(): ConteudoPublicadoDeTabela {
+  return {
+    tipo: 'racas',
+    ...RESUMO_DE_EXEMPLO.racas,
+    racas: [
+      { id: 'raca-nelore', codigo: 'nelore', nome: 'Nelore' },
+      { id: 'raca-angus', codigo: 'angus', nome: 'Angus' },
+    ],
+  };
+}
+
+function causasDeExemplo(): ConteudoPublicadoDeTabela {
   return {
     tipo: 'causas_morte',
     ...RESUMO_DE_EXEMPLO.causas,
@@ -62,10 +64,53 @@ function conteudoDeExemplo(tipo: ConteudoPublicadoDeTabela['tipo']): ConteudoPub
   };
 }
 
+function insumosDeExemplo(): ConteudoPublicadoDeTabela {
+  return {
+    tipo: 'insumos',
+    versao: 1,
+    publicadaEm: '2026-11-20',
+    insumos: [
+      {
+        id: 'insumo-mineral',
+        codigo: 'nucleo_mineral_120p',
+        nome: 'Núcleo mineral 120 P',
+        tipo: 'nucleo',
+        prazoEntregaDias: 15,
+      },
+      {
+        id: 'insumo-proteico',
+        codigo: 'nucleo_proteico_seca',
+        nome: 'Núcleo proteico da seca',
+        tipo: 'nucleo',
+        prazoEntregaDias: 15,
+      },
+    ],
+  };
+}
+
+function conteudoDeExemplo(tipo: ConteudoPublicadoDeTabela['tipo']): ConteudoPublicadoDeTabela {
+  switch (tipo) {
+    case 'categorias':
+      return categoriasDeExemplo();
+    case 'racas':
+      return racasDeExemplo();
+    case 'insumos':
+      return insumosDeExemplo();
+    case 'causas_morte':
+      return causasDeExemplo();
+  }
+}
+
 export const padroesDeTabelaDeExemplo: PadroesDeTabelaNaCentral = {
   lerResumo: () => Promise.resolve(sucesso(RESUMO_DE_EXEMPLO)),
-  lerConteudo: (tipo) => Promise.resolve(sucesso(conteudoDeExemplo(tipo))),
-  publicar: (pedido) => Promise.resolve(sucesso(pedido.tipo === 'categorias' ? 9 : pedido.tipo === 'racas' ? 7 : 5)),
+  lerConteudo: (tipo) =>
+    tipo === 'km_padrao'
+      ? Promise.resolve(falha({ codigo: 'indisponivel' }))
+      : Promise.resolve(sucesso(conteudoDeExemplo(tipo))),
+  publicar: (pedido) =>
+    Promise.resolve(
+      sucesso(pedido.tipo === 'categorias' ? 9 : pedido.tipo === 'racas' ? 7 : pedido.tipo === 'insumos' ? 2 : 5),
+    ),
 };
 
 export const consultorDeExemplo: ConsultorReal = {

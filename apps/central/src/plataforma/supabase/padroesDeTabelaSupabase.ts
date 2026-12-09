@@ -4,6 +4,7 @@ import type {
   ConteudoPublicadoDeTabela,
   LinhaDeCategoriaDoPadrao,
   LinhaDeCausaDoPadrao,
+  LinhaDeInsumoDoPadrao,
   PadroesDeTabelaNaCentral,
   ResumoDosPadroesDeTabela,
   ResumoDoPadraoDeTabela,
@@ -16,10 +17,12 @@ const TIPOS = ['categorias', 'racas', 'causas_morte'] as const;
 const SEXOS = ['macho', 'femea'] as const;
 const CLASSES = ['bezerros', 'garrotes', 'engorda', 'bezerras', 'novilhas_vacas'] as const;
 const GRUPOS = ['doenca', 'intoxicacao', 'nutricional', 'reproducao', 'acidente', 'outros'] as const;
+const TIPOS_DE_INSUMO = ['nucleo', 'ingrediente', 'pastagem', 'sanidade', 'dieta'] as const;
 
 type Sexo = LinhaDeCategoriaDoPadrao['sexo'];
 type Classe = LinhaDeCategoriaDoPadrao['classeTamanhoLote'];
 type Grupo = LinhaDeCausaDoPadrao['grupo'];
+type TipoDeInsumo = LinhaDeInsumoDoPadrao['tipo'];
 
 function umDos<T extends string>(valores: ReadonlyArray<T>, valor: string | null): T | null {
   return valores.find((candidato) => candidato === valor) ?? null;
@@ -98,6 +101,34 @@ async function lerCausas(
   });
 }
 
+async function lerInsumos(
+  cliente: ClienteSupabase,
+  versao: { readonly numero: number; readonly vigente_desde: string | null } | null,
+) {
+  const { data, error } = await cliente
+    .from('insumo_catalogo_vigente')
+    .select('id, codigo, nome, tipo, prazo_entrega_dias')
+    .order('ordem');
+  if (error !== null) return falha({ codigo: 'falha_no_servidor' });
+  const insumos: Array<LinhaDeInsumoDoPadrao> = [];
+  for (const linha of data) {
+    const tipo = umDos<TipoDeInsumo>(TIPOS_DE_INSUMO, linha.tipo);
+    if (tipo === null) return falha({ codigo: 'falha_no_servidor' });
+    insumos.push({
+      id: linha.id,
+      codigo: linha.codigo,
+      nome: linha.nome,
+      tipo,
+      prazoEntregaDias: linha.prazo_entrega_dias,
+    });
+  }
+  return sucesso<ConteudoPublicadoDeTabela>({
+    tipo: 'insumos',
+    ...cabecalhoDaVersao(versao),
+    insumos,
+  });
+}
+
 export function criarPadroesDeTabelaSupabase(cliente: ClienteSupabase): PadroesDeTabelaNaCentral {
   return {
     lerResumo: async () => {
@@ -121,6 +152,10 @@ export function criarPadroesDeTabelaSupabase(cliente: ClienteSupabase): PadroesD
           return lerRacas(cliente, versao);
         case 'causas_morte':
           return lerCausas(cliente, versao);
+        case 'insumos':
+          return lerInsumos(cliente, versao);
+        case 'km_padrao':
+          return falha({ codigo: 'indisponivel' });
       }
     },
     publicar: async (pedido) => {

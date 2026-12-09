@@ -29,6 +29,7 @@ BEGIN;
 \set ev_15   'f6000000-0000-0000-0000-00000000c015'
 \set ev_16   'f6000000-0000-0000-0000-00000000c016'
 \set ev_17   'f6000000-0000-0000-0000-00000000c017'
+\set ev_18   'f6000000-0000-0000-0000-00000000c018'
 \set segredo_hash 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 \set segredo_errado 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
@@ -215,11 +216,22 @@ SELECT pg_temp.confere('D-986 · autor desativado com par válido vai para a rev
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_7')
   || '|' || (SELECT coalesce(motivo, '-') || '|' || coalesce(detalhe ->> 'motivo', '-') FROM central.evento_revisao WHERE evento_id = :'ev_7'));
 
-SELECT pg_temp.confere('D-987 · autor desativado sem par no aparelho fica aguardando revisão, sem gravar', 'recusado|autor_desativado|0',
+INSERT INTO passo SELECT 'ev_17', central.gravar_lancamento_do_campo_em_nome(
+  pg_temp.chuva(:'ev_17', :'faz_a', 17), :'outro', :'adm', 'aparelho-q', 'aceito', NULL,
+  ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a'));
+SELECT pg_temp.confere('D-987 · autor desativado sem par vai para revisão em nome da sessão, com o autor declarado',
+  'em_revisao|-|1|' || :'adm' || '|invalido_no_servidor|' || :'outro',
+  (SELECT r ->> 'situacao' || '|' || coalesce(r ->> 'erro', '-') FROM passo WHERE nome = 'ev_17')
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_17')
+  || '|' || (SELECT autor_id::text FROM central.evento WHERE id = :'ev_17')
+  || '|' || (SELECT coalesce(motivo, '-') FROM central.evento_revisao WHERE evento_id = :'ev_17')
+  || '|' || (SELECT coalesce(detalhe ->> 'autor_declarado', '-') FROM central.evento_revisao WHERE evento_id = :'ev_17'));
+
+SELECT pg_temp.confere('D-987 · autor inexistente sem par é recusado, não vai para revisão', 'recusado|autor_de_outra_fazenda|0',
   (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
-    pg_temp.chuva(:'ev_17', :'faz_a', 17), :'outro', :'adm', 'aparelho-q', 'aceito', NULL,
+    pg_temp.chuva(:'ev_18', :'faz_a', 18), 'f0000000-0000-4000-8000-0000000000ff', :'adm', 'aparelho-q', 'aceito', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
-  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_17'));
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_18'));
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 
 INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em, segredo_hash)

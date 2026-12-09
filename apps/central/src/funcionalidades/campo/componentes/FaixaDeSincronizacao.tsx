@@ -45,21 +45,15 @@ function conflitosParaRevisao(quantidade: number): string {
   return `${String(quantidade)} ${quantidade === 1 ? 'conflito enviado' : 'conflitos enviados'} para revisão`;
 }
 
-function visualDeRevisao(estado: Extract<EstadoDaFaixa, { readonly tipo: 'revisao' | 'conflito' }>): Visual {
-  return {
-    icone: icone(GitMerge),
-    titulo:
-      estado.tipo === 'revisao'
-        ? `${String(estado.revisao)} aguardando revisão`
-        : conflitosParaRevisao(estado.conflitos),
-    detalhe: estado.tipo === 'revisao' ? 'Ver' : null,
-    cor: 'bg-status-conflict-soft text-status-conflict border-status-conflict',
-  };
-}
-
 function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa): Visual {
-  if (estado.tipo === 'revisao' || estado.tipo === 'conflito') return visualDeRevisao(estado);
   switch (estado.tipo) {
+    case 'conflito':
+      return {
+        icone: icone(GitMerge),
+        titulo: conflitosParaRevisao(estado.conflitos),
+        detalhe: null,
+        cor: 'bg-status-conflict-soft text-status-conflict border-status-conflict',
+      };
     case 'tudo_enviado':
       return {
         icone: icone(CircleCheck),
