@@ -79,6 +79,10 @@ export function transferenciasPendentes(pacote: PacoteDoCampo): ReadonlyArray<Tr
   });
 }
 
+export function lotesACaminho(pacote: PacoteDoCampo): ReadonlySet<string> {
+  return new Set(transferenciasPendentes(pacote).map(({ loteId }) => loteId));
+}
+
 export function pastosBloqueadosPorTransferencia(pacote: PacoteDoCampo): ReadonlySet<string> {
   return new Set(
     transferenciasPendentes(pacote).flatMap(({ pastoDeOrigemId }) =>
