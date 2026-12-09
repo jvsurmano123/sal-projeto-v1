@@ -28,7 +28,7 @@ DECLARE
 BEGIN
   v_registrado_em := central.guardar_pasto(p_pasto_id, p_fazenda_id, p_retiro_id, p_nome, p_area_ha, p_novo, p_autor_id);
   UPDATE central.pasto
-  SET area_calculada_ha = coalesce(p_area_calculada_ha, area_calculada_ha),
+  SET area_calculada_ha = coalesce(nullif(p_area_calculada_ha, 0), area_calculada_ha),
       vale_a_calculada = p_vale_a_calculada
   WHERE id = p_pasto_id AND fazenda_id = p_fazenda_id AND ativo;
   RETURN v_registrado_em;
