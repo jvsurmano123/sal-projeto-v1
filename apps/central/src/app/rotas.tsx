@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router';
+import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
 import { rotasDoCampo } from '../funcionalidades/campo';
 import {
@@ -26,6 +26,8 @@ import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
 import { rotasDoCliente } from './rotasDoCliente.tsx';
 import { Carregando } from './carregando.tsx';
+import { ErroDaRota } from './erroDaRota.tsx';
+import { LimiteDeErro } from './limiteDeErro.tsx';
 import { Inicio, PaginaNaoEncontrada } from './paginas';
 
 export type ConfiguracaoDasRotas = {
@@ -87,6 +89,7 @@ function rotasDaMaxima(): RouteObject[] {
 
 function cascaDoPc(variante: 'completo' | 'nucleo', rotas: RouteObject[]): RouteObject {
   return {
+    handle: { prancheta: 'S-01' },
     element: (
       <PortaoDaArea area="rotina">
         <ProvedorDaCarteira>
@@ -131,17 +134,43 @@ function rotasDoInicio(flags: Flags): RouteObject[] {
 
 export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas): RouteObject[] {
   const fazendaNaCentral = flags.centralCompleta ?? 'desligada';
-  return [
-    ...rotasPublicasDoAcesso(fazendaNaCentral),
+  return comTelaDeErro([
     {
-      path: CAMINHO_DE_ENTRAR,
-      element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+      element: (
+        <LimiteDeErro>
+          <Outlet />
+        </LimiteDeErro>
+      ),
+      errorElement: <ErroDaRota />,
+      children: [
+        ...rotasPublicasDoAcesso(fazendaNaCentral),
+        {
+          path: CAMINHO_DE_ENTRAR,
+          handle: { prancheta: 'T-002' },
+          element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+        },
+        ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
+        {
+          handle: { prancheta: 'T-009' },
+          element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+          HydrateFallback: Carregando,
+          children: rotasDoInicio(flags),
+        },
+      ],
     },
-    ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
-    {
-      element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
-      HydrateFallback: Carregando,
-      children: rotasDoInicio(flags),
-    },
-  ];
+  ]);
+}
+
+const ELEMENTO_DE_ERRO = <ErroDaRota />;
+
+function comTelaDeErro(rotas: ReadonlyArray<RouteObject>): RouteObject[] {
+  return rotas.map((rota): RouteObject => {
+    const errorElement = rota.errorElement ?? ELEMENTO_DE_ERRO;
+    if (rota.index === true) return { ...rota, errorElement };
+    return {
+      ...rota,
+      errorElement,
+      ...(rota.children === undefined ? {} : { children: comTelaDeErro(rota.children) }),
+    };
+  });
 }

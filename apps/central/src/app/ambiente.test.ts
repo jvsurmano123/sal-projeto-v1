@@ -21,7 +21,8 @@ describe('ENG-082 · ENG-170 · a Central lê o endereço do Supabase e do app a
     expect(lerAmbiente(COMPLETO)).toEqual({
       supabase: { url: 'http://127.0.0.1:54321', chavePublica: 'chave-publica-de-teste' },
       enderecoDoAppAtual: 'https://app-atual.maxima.test/',
-      nome: 'producao',
+      nome: 'homologacao',
+      rastreio: { ambiente: 'homologacao', versao: 'local' },
     });
   });
 
@@ -139,17 +140,19 @@ describe('D-731 · issue 211 · as regras do Supabase são as mesmas do scripts/
 });
 
 describe('D-997 · A3 · VITE_AMBIENTE diz se o build é a produção ou a homologação', () => {
-  it('sem a variável, o build é a produção', () => {
-    expect(lerNomeDoAmbiente({})).toBe('producao');
-    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: '' })).toBe('producao');
-    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: '   ' })).toBe('producao');
-    expect(lerAmbiente(COMPLETO).nome).toBe('producao');
+  it('sem a variável, o build de produção conta como produção e o de desenvolvimento como homologação', () => {
+    expect(lerNomeDoAmbiente({ PROD: true })).toBe('producao');
+    expect(lerNomeDoAmbiente({ PROD: false })).toBe('homologacao');
+    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: '' })).toBe('homologacao');
+    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: '   ' })).toBe('homologacao');
+    expect(lerAmbiente({ ...COMPLETO, PROD: true }).nome).toBe('producao');
   });
 
-  it.each(AMBIENTES)('aceita %s, sem espaços nas pontas', (nome) => {
+  it.each(AMBIENTES)('aceita %s, sem espaços nas pontas, e leva o mesmo nome ao rastreio', (nome) => {
     expect(lerNomeDoAmbiente({ VITE_AMBIENTE: nome })).toBe(nome);
     expect(lerNomeDoAmbiente({ VITE_AMBIENTE: ` ${nome} ` })).toBe(nome);
     expect(lerAmbiente({ ...COMPLETO, VITE_AMBIENTE: nome }).nome).toBe(nome);
+    expect(lerAmbiente({ ...COMPLETO, VITE_AMBIENTE: nome }).rastreio?.ambiente).toBe(nome);
   });
 
   it.each(['producão', 'homolog', 'local', 'true', 'HOMOLOGACAO', 'staging'])(
@@ -161,4 +164,30 @@ describe('D-997 · A3 · VITE_AMBIENTE diz se o build é a produção ou a homol
       expect(() => lerAmbiente({ ...COMPLETO, VITE_AMBIENTE: valor })).toThrow('VITE_AMBIENTE');
     },
   );
+});
+
+describe('ENG-152 · D-1000 · o DSN do Sentry é opcional e o ambiente separa homologação de produção', () => {
+  it('sem VITE_SENTRY_DSN o rastreio fica sem destino', () => {
+    expect(lerAmbiente(COMPLETO).rastreio?.dsn).toBeUndefined();
+  });
+
+  it('lê o DSN e o ambiente declarado, sem espaços nas pontas', () => {
+    const lido = lerAmbiente({
+      ...COMPLETO,
+      VITE_SENTRY_DSN: ' https://chave@o1.ingest.sentry.io/2 ',
+      VITE_AMBIENTE: 'producao',
+      VITE_VERSAO_DO_APP: '4ff4d98',
+    });
+
+    expect(lido.rastreio).toEqual({
+      dsn: 'https://chave@o1.ingest.sentry.io/2',
+      ambiente: 'producao',
+      versao: '4ff4d98',
+    });
+  });
+
+  it('sem VITE_AMBIENTE, o build de produção conta como produção', () => {
+    expect(lerAmbiente({ ...COMPLETO, PROD: true }).rastreio?.ambiente).toBe('producao');
+    expect(lerAmbiente({ ...COMPLETO, PROD: false }).rastreio?.ambiente).toBe('homologacao');
+  });
 });
