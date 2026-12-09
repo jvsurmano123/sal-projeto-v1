@@ -7,6 +7,19 @@ import { lerInteiro } from '../../rebanho/apoioDoRebanho.ts';
 
 export type Quantidades = Readonly<Record<string, string>>;
 
+const MOTIVOS_DA_RECUSA: Readonly<Record<string, string>> = {
+  transferencia_antes_dos_dois_dias:
+    'Ainda não passaram dois dias desde o envio ao servidor. O capataz do retiro de destino pode receber agora.',
+  transferencia_so_pelo_capataz_do_destino: 'Só o capataz do retiro de destino pode receber esta transferência.',
+  transferencia_para_retiro_sem_capataz: 'Este retiro não tem capataz; o gerente ou o dono pode receber.',
+  nao_pode_decidir_o_proprio_lancamento: 'Quem lançou não pode decidir o próprio lançamento.',
+  transferencia_sem_retiro_de_destino: 'O pasto de destino não tem retiro; confira a transferência.',
+};
+
+export function motivoDaRecusa(codigo: string): string | null {
+  return MOTIVOS_DA_RECUSA[codigo] ?? null;
+}
+
 function quantidadesIniciais(pendente: TransferenciaPendente): Quantidades {
   return Object.fromEntries(pendente.cabecasPorPasto.map(({ pastoId, cabecas }) => [pastoId, String(cabecas)]));
 }
@@ -49,7 +62,7 @@ export function useAprovacaoDaAlocacao(pendente: TransferenciaPendente) {
     });
     setEnviando(false);
     if (!resultado.ok) {
-      setErro('Não deu para decidir agora. Confira o sinal e tente de novo.');
+      setErro(motivoDaRecusa(resultado.erro.codigo) ?? 'Não deu para decidir agora. Confira o sinal e tente de novo.');
       return;
     }
     if (online) void sincronizar();

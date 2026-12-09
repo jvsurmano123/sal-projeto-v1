@@ -157,6 +157,7 @@ export type PluviometroDoCampo = { readonly id: string; readonly nome: string; r
 
 export type AcaoDoCampo = {
   readonly id: string;
+  readonly retiroId?: string | null | undefined;
   readonly titulo: string;
   readonly detalhe: string | null;
   readonly area: string;
@@ -175,6 +176,7 @@ export type EventoDoPacote = {
   readonly tipo: string;
   readonly diaFato: string;
   readonly registradoEm: string;
+  readonly sincronizadoEm?: string | undefined;
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
   readonly payload: Readonly<Record<string, unknown>>;

@@ -45,7 +45,8 @@ export type TipoDeAcao =
   | 'ver_valores_em_reais'
   | 'marcar_acao_como_feita'
   | 'lancar_distribuicao_retroativa'
-  | 'configurar_cocho';
+  | 'configurar_cocho'
+  | 'visitar_fazenda';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -235,6 +236,20 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     ...PLANEJAMENTO_DO_CONSULTOR,
     admin: 'pode',
     gerente: 'pode',
+  },
+  visitar_fazenda: {
+    admin: 'nao_pode',
+    gerente: 'nao_pode',
+    capataz: 'nao_pode',
+    vaqueiro: 'nao_pode',
+    suplementador: 'nao_pode',
+    leitura: 'nao_pode',
+    dono_cliente: 'nao_pode',
+    consultor_responsavel: 'pode',
+    consultor_secundario: 'pode',
+    gestor_regiao: 'pode',
+    diretoria: 'pode',
+    diretoria_tecnica: 'pode',
   },
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 

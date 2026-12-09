@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import { abrir, esperarNaFila, I } from './apoio.ts';
 
 afterEach(cleanup);
@@ -17,6 +18,29 @@ describe('T-580 · ações', () => {
     const fila = await esperarNaFila(cofre, 1);
     expect(fila[0]).toMatchObject({ tipo: 'acao_feita', payload: { acaoId: I.acao, observacao: null } });
     expect(await screen.findByText('Feitas este mês · 1')).toBeTruthy();
+  });
+
+  it('D-955 · o capataz vê a ação do retiro dele e o vaqueiro não vê a de outra pessoa', async () => {
+    const doNorte = {
+      id: '00000000-0000-4000-8017-000000000099',
+      retiroId: I.retiroNorte,
+      titulo: 'Cocho do Norte',
+      detalhe: null,
+      area: 'pastagem',
+      prioridade: 'media' as const,
+      prazo: '2026-12-10',
+      responsavelId: '00000000-0000-4000-8018-000000000099',
+      origem: 'avulsa',
+      situacao: 'aberta' as const,
+      feitaEm: null,
+    };
+    const pacote = pacoteDoCampoDeTeste({ acoes: [doNorte] });
+    await abrir('acoes', { perfil: 'capataz', retiros: [I.retiroNorte], pacote });
+    expect(await screen.findByText('Cocho do Norte')).toBeTruthy();
+    cleanup();
+    await abrir('acoes', { perfil: 'vaqueiro', retiros: [I.retiroNorte], pacote });
+    expect(await screen.findByText('Nenhuma ação aberta')).toBeTruthy();
+    expect(screen.queryByText('Cocho do Norte')).toBeNull();
   });
 
   it('comentar guarda o texto e mostra o contador de comentários', async () => {

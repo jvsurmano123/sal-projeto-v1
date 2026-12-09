@@ -6,6 +6,7 @@ export type ErroDoCasoDeUso = { readonly codigo: string };
 const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> = {
   sem_vinculo_com_a_fazenda: 'sem_permissao',
   acao_fora_do_perfil: 'sem_permissao',
+  acao_desligada_para_o_usuario: 'sem_permissao',
   retiro_fora_do_escopo: 'sem_permissao',
   acao_fora_do_papel_na_equipe: 'sem_permissao',
   senha_invalida: 'entrada_invalida',
