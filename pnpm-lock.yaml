@@ -249,6 +249,9 @@ importers:
       dexie:
         specifier: 4.4.7
         version: 4.4.7
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       lucide-react:
         specifier: 1.8.0
         version: 1.8.0(react@19.2.5)
@@ -396,7 +399,7 @@ importers:
         version: 8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1)
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4(@vitest/browser@4.1.4)(vitest@4.1.4))(@vitest/ui@4.1.4(vitest@4.1.4))(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4)(@vitest/ui@4.1.4)(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
 
 packages:
 
@@ -3957,8 +3960,8 @@ packages:
     resolution: {integrity: sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ==}
     engines: {node: ^12.20 || >= 14.13}
 
-  fflate@0.8.2:
-    resolution: {integrity: sha512-cPJU47OaAoCbg0pBvzsgpTPhmhqI5eJjh/JIu8tPj5q+T7iLvW/JAYUqmE7KOB4R1ZyEhzBaIQpQpardBF5z8A==}
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   figures@6.1.0:
     resolution: {integrity: sha512-d+l3qxjSesT4V7v2fh+QnmFnUWv9lSpjarhShNTgBOfA0ttejbQUAlHLitbjkoRiDulW0OPoQPYIGhIC8ohejg==}
@@ -8542,7 +8545,7 @@ snapshots:
     optionalDependencies:
       '@vitest/browser': 4.1.12(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))(vitest@4.1.12)
       '@vitest/browser-playwright': 4.1.12(playwright@1.59.1)(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))(vitest@4.1.12)
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4(@vitest/browser@4.1.4)(vitest@4.1.4))(@vitest/ui@4.1.4(vitest@4.1.4))(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4)(@vitest/ui@4.1.4)(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
     transitivePeerDependencies:
       - react
 
@@ -8984,7 +8987,7 @@ snapshots:
       '@vitest/mocker': 4.1.12(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
       playwright: 1.59.1
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4(@vitest/browser@4.1.4)(vitest@4.1.4))(@vitest/ui@4.1.4(vitest@4.1.4))(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4)(@vitest/ui@4.1.4)(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -9014,7 +9017,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.1.0
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4(@vitest/browser@4.1.4)(vitest@4.1.4))(@vitest/ui@4.1.4(vitest@4.1.4))(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4)(@vitest/ui@4.1.4)(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
       ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
@@ -9145,7 +9148,7 @@ snapshots:
   '@vitest/ui@4.1.4(vitest@4.1.4)':
     dependencies:
       '@vitest/utils': 4.1.4
-      fflate: 0.8.2
+      fflate: 0.8.4
       flatted: 3.4.2
       pathe: 2.0.3
       sirv: 3.0.2
@@ -10167,7 +10170,7 @@ snapshots:
       node-domexception: 1.0.0
       web-streams-polyfill: 3.3.3
 
-  fflate@0.8.2: {}
+  fflate@0.8.4: {}
 
   figures@6.1.0:
     dependencies:
@@ -10743,7 +10746,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.2
       fast-png: 6.4.0
-      fflate: 0.8.2
+      fflate: 0.8.4
     optionalDependencies:
       canvg: 3.0.11
       core-js: 3.49.0
@@ -12310,7 +12313,7 @@ snapshots:
       jiti: 2.7.0
       terser: 5.46.1
 
-  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4(@vitest/browser@4.1.4)(vitest@4.1.4))(@vitest/ui@4.1.4(vitest@4.1.4))(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1)):
+  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/browser-playwright@4.1.12)(@vitest/coverage-v8@4.1.4)(@vitest/ui@4.1.4)(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))

@@ -4,12 +4,19 @@ import { TabelaDeLeitura, decimalPtBr } from '../../cliente/index.ts';
 
 function AcoesDoPasto(props: {
   readonly pasto: PastoDaTelaDeCadastro;
-  readonly aoAgir: () => void;
+  readonly aoEditar: (pasto: PastoDaTelaDeCadastro) => void;
   readonly aoInativar: (pasto: PastoDaTelaDeCadastro) => void;
 }) {
   return (
     <span className="inline-flex items-center justify-end gap-1.5">
-      <Botao variante="texto" className="h-6" aria-label={`Editar ${props.pasto.nome}`} onClick={props.aoAgir}>
+      <Botao
+        variante="texto"
+        className="h-6"
+        aria-label={`Editar ${props.pasto.nome}`}
+        onClick={() => {
+          props.aoEditar(props.pasto);
+        }}
+      >
         Editar
       </Botao>
       <span aria-hidden="true" className="text-muted-foreground">
@@ -31,7 +38,7 @@ function AcoesDoPasto(props: {
 
 export function TabelaDePastos(props: {
   readonly pastos: readonly PastoDaTelaDeCadastro[];
-  readonly aoAgir: () => void;
+  readonly aoEditar: (pasto: PastoDaTelaDeCadastro) => void;
   readonly aoInativar: (pasto: PastoDaTelaDeCadastro) => void;
 }) {
   return (
@@ -70,7 +77,7 @@ export function TabelaDePastos(props: {
           id: 'acoes',
           titulo: 'Ações',
           tipo: 'numero',
-          celula: (pasto) => <AcoesDoPasto pasto={pasto} aoAgir={props.aoAgir} aoInativar={props.aoInativar} />,
+          celula: (pasto) => <AcoesDoPasto pasto={pasto} aoEditar={props.aoEditar} aoInativar={props.aoInativar} />,
         },
       ]}
     />
