@@ -19,6 +19,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id: string | null;
           situacao: string;
           titulo: string;
           validada_em: string | null;
@@ -41,6 +42,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id?: string | null;
           situacao: string;
           titulo: string;
           validada_em?: string | null;
@@ -62,6 +64,7 @@ export type Database = {
           prazo?: string;
           prioridade?: string;
           responsavel_id?: string;
+          retiro_id?: string | null;
           situacao?: string;
           titulo?: string;
           validada_em?: string | null;
@@ -96,6 +99,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_retiro_id_fk';
+            columns: ['retiro_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'retiro';
+            referencedColumns: ['id', 'fazenda_id'];
           },
           {
             foreignKeyName: 'acao_do_plano_validada_por_fk';
@@ -509,11 +519,13 @@ export type Database = {
       };
       aviso_do_usuario: {
         Row: {
+          assunto: string | null;
           criado_em: string;
           fazenda_id: string | null;
           gravidade: string;
           id: string;
           lida_em: string | null;
+          ocorrencia: string;
           origem: string;
           origem_id: string;
           texto: string;
@@ -522,11 +534,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assunto?: string | null;
           criado_em?: string;
           fazenda_id?: string | null;
           gravidade: string;
           id?: string;
           lida_em?: string | null;
+          ocorrencia?: string;
           origem: string;
           origem_id: string;
           texto: string;
@@ -534,11 +548,13 @@ export type Database = {
           usuario_id: string;
         };
         Update: {
+          assunto?: string | null;
           criado_em?: string;
           fazenda_id?: string | null;
           gravidade?: string;
           id?: string;
           lida_em?: string | null;
+          ocorrencia?: string;
           origem?: string;
           origem_id?: string;
           texto?: string;
@@ -1909,6 +1925,48 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'entrega';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      entrega_do_aviso: {
+        Row: {
+          aviso_id: string;
+          canal: string;
+          criado_em: string;
+          enviado_em: string | null;
+          erro: string | null;
+          id: string;
+          situacao: string;
+          tentativas: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aviso_id: string;
+          canal: string;
+          criado_em?: string;
+          enviado_em?: string | null;
+          erro?: string | null;
+          id?: string;
+          situacao?: string;
+          tentativas?: number;
+        };
+        Update: {
+          aviso_id?: string;
+          canal?: string;
+          criado_em?: string;
+          enviado_em?: string | null;
+          erro?: string | null;
+          id?: string;
+          situacao?: string;
+          tentativas?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'entrega_do_aviso_aviso_id_fk';
+            columns: ['aviso_id'];
+            isOneToOne: false;
+            referencedRelation: 'aviso_do_usuario';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -5530,10 +5588,25 @@ export type Database = {
         };
         Returns: undefined;
       };
+      avisar_com_ocorrencia: {
+        Args: {
+          p_assunto?: string;
+          p_fazenda_id: string;
+          p_gravidade: string;
+          p_ocorrencia: string;
+          p_origem: string;
+          p_origem_id: string;
+          p_texto: string;
+          p_titulo: string;
+          p_usuarios: string[];
+        };
+        Returns: undefined;
+      };
       avisar_dono_do_codigo: {
         Args: { p_dono_id: string; p_fazenda_id: string; p_nome: string; p_ocorrencia: string; p_usuario_id: string };
         Returns: undefined;
       };
+      avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_revisao_da_importacao: {
@@ -5573,6 +5646,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       custos_dos_insumos_que_posso_ver: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -5646,7 +5720,10 @@ export type Database = {
         Returns: string;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
+      enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -5899,7 +5976,15 @@ export type Database = {
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       marcar_avisos_como_lidos: { Args: { p_ids: string[] }; Returns: number };
+      marcar_entrega_do_aviso: {
+        Args: { p_aviso_id: string; p_canal: string; p_situacao: string };
+        Returns: undefined;
+      };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
+      marcar_visita_incompleta: {
+        Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
@@ -5929,6 +6014,14 @@ export type Database = {
         Returns: boolean;
       };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      pode_ver_acao_do_plano: {
+        Args: { p_fazenda_id: string; p_responsavel_id: string; p_retiro_id: string };
+        Returns: boolean;
+      };
+      projetar_visita_do_campo: {
+        Args: { p_autor_id: string; p_dia: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
+      };
       publicar_documento: {
         Args: {
           p_ano?: number;
@@ -6027,6 +6120,7 @@ export type Database = {
         };
         Returns: string;
       };
+      renomear_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       reservar_consumo: {
         Args: { p_pessoa_id?: string; p_quantidade_ou_custo: number; p_servico: string };
         Returns: {
@@ -6035,6 +6129,7 @@ export type Database = {
           reserva_id: string;
         }[];
       };
+      retiro_da_origem: { Args: { p_origem: string; p_origem_id: string }; Returns: string };
       revogar_convite: { Args: { p_autor_id: string; p_id: string; p_versao_esperada: number }; Returns: undefined };
       salvar_minhas_preferencias: {
         Args: { p_canais: Json; p_fotos_so_no_wifi: boolean; p_tema: string; p_versao_esperada: number };

@@ -164,11 +164,12 @@ BEGIN
       USING ERRCODE = 'no_data_found';
   END IF;
 
-  PERFORM central.avisar(
+  PERFORM central.avisar_com_ocorrencia(
     ARRAY[p_dono_id],
     p_fazenda_id,
     'codigo_provisorio',
     p_usuario_id,
+    p_ocorrencia || ':erro5',
     'warning',
     'Cinco erros no código de primeiro acesso',
     'A pessoa ' || coalesce(p_nome, '') || ' errou o código provisório cinco vezes seguidas.'

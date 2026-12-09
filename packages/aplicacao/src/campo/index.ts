@@ -24,6 +24,7 @@ export type {
   GravacaoDoLancamento,
   LancamentoGravado,
   LancamentoParaDecidir,
+  MotivoDaRevisao,
   ParDoAparelho,
   ParDoAparelhoGravado,
   RegistroDoAparelho,

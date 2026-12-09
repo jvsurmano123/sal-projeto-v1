@@ -1,6 +1,6 @@
 # Planejamento e tarefas · Central Máxima
 
-> Dono: @jvsurmano123 · Versão 2.0 · 07/12/2026 · Regra do manual: [ENG-139](manual.md#10-git-e-pr)
+> Dono: @jvsurmano123 · Versão 2.1 · 09/12/2026 (critério de aceite, ticket concluído e revisão pela decisão: ENG-145, ENG-146, ENG-234) · Regras do manual: [ENG-139](manual.md#10-git-e-pr), [ENG-145 e ENG-146](manual.md#11-definição-de-pronto-dod), [ENG-234](manual.md#10-git-e-pr)
 > O planejamento segue a **metodologia do Traycer**, com as skills `traycer-*`, e vive num épico privado do Traycer. O GitHub guarda **só código, PRs e CI**. As issues antigas foram fechadas em 07/12/2026 com o aviso "migrado para o Traycer", e não se abrem issues novas.
 
 ---
@@ -49,7 +49,8 @@ Depois propõe redigir e espera o dono confirmar.
 - Cada ticket é um artefato próprio e se basta para o agente que vai implementar. Ele diz o que entra e o que fica fora, as dependências e quais artefatos de planejamento o governam: brief, Core Flows, plano técnico e as decisões `D-xxx` e telas `T-xxx`.
 - Prefira tickets **do tamanho de uma história**, agrupados por componente, preocupação, fluxo ou camada: o menor conjunto útil, não um ticket por função.
 - A sequência põe as dependências primeiro, e cada ticket deixa o código funcionando.
-- O ticket tem `status` (0 a fazer, 1 em andamento, 2 concluído). Um diagrama de que o ticket precise vira um artefato HTML ao lado dele.
+- **Critério de aceite** (ENG-146): cada um diz o comportamento, a decisão que o origina e as camadas onde precisa valer (domínio, servidor, banco, tela, aparelho). Ex.: "o gerente recebe a transferência depois de 2 dias sem resposta do capataz, contados pela hora do servidor (D-969): no servidor e na T-543". "Os testes passam", "o CI fica verde" e "o revisor aprova" não são critério, nem nos tickets de correção. Critério que depende de decisão "a confirmar" bloqueia o ticket até a decisão entrar no registro.
+- O ticket tem `status` (0 a fazer, 1 em andamento, 2 concluído). Ele só vai para 2 quando cada critério de aceite tem a sua prova (ENG-145); o merge do PR não fecha o ticket. Um diagrama de que o ticket precise vira um artefato HTML ao lado dele.
 - Ticket de tela só começa com a prancheta aprovada no Paper (ENG-161).
 
 ## 5. Execução (`traycer-execute` e `traycer-implement`)
@@ -59,17 +60,18 @@ Depois propõe redigir e espera o dono confirmar.
 3. O filho segue o `traycer-implement`:
    - pergunta ao coordenador quando a dúvida afeta correção, escopo, compatibilidade ou comportamento visível;
    - decide sozinho as escolhas locais;
-   - ao terminar, relata as interpretações, os desvios intencionais, os trade-offs, o que verificou e os riscos que ficaram.
+   - ao terminar, relata as interpretações, os desvios intencionais, os trade-offs, o que verificou e os riscos que ficaram, e lista **cada critério de aceite com a sua prova** (arquivo e nome do teste, ou o job do CI) e o que não foi entregue (ENG-145).
 4. **Revisão:** o coordenador decide o alinhamento com duas lentes:
    - **produto**: as decisões do dono são inegociáveis, e todo desvio é corrigido;
    - **técnica**: o desvio é aceito se não muda o resultado nem fere uma restrição, e fica registrado.
 
-   A leitura do código vai para um agente revisor novo, com o `traycer-review` (lentes de base, correção em contexto, reuso, simplificação, eficiência, altitude e alinhamento). Neste repositório, quem escreveu o código nunca o revisa. Todo achado é conferido no código antes de ser relatado.
+   A leitura do código vai para um agente revisor novo, com o `traycer-review` (lentes de base, correção em contexto, reuso, simplificação, eficiência, altitude e alinhamento). Neste repositório, quem escreveu o código nunca o revisa. Todo achado é conferido no código antes de ser relatado. O revisor parte das decisões, não do diff (ENG-234): antes de olhar os testes, lista os comportamentos que as decisões e os critérios pedem, e o parecer traz a tabela comportamento esperado × teste × veredito.
 5. O coordenador age sobre os achados:
 
 | Achado | O que fazer |
 |---|---|
-| Bem implementado | Marca o ticket como concluído |
+| Bem implementado, com cada critério de aceite provado (ENG-145) | Marca o ticket como concluído |
+| Parte do escopo ficou para depois | Cria um ticket filho com o que falta e o porquê; o pai fica em andamento até o filho fechar (ENG-145) |
 | Problema pequeno | Cria um ticket de correção abaixo do original e devolve ao mesmo agente, que corrige com novos commits no PR do ticket original (antes do merge). Revalida até ficar certo |
 | Desvio técnico, mas tecnicamente correto | Registra o desvio e o motivo num `spec` da execução |
 | Desalinhamento de produto ou desvio grande | Para e chama o dono: diz o que desviou e dá as opções |

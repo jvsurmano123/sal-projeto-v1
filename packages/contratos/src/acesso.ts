@@ -17,7 +17,11 @@ export const esquemaDoAlvoDoConvite = z.discriminatedUnion('tipo', [
     perfil: z.enum(PERFIS_CONVIDAVEIS),
     retiros: z.array(z.uuid()).max(RETIROS_POR_CONVITE),
   }),
-  z.strictObject({ tipo: z.literal('maxima'), papel: z.enum(PAPEIS_DA_MAXIMA_CONVIDAVEIS), regiaoId: z.uuid() }),
+  z.strictObject({
+    tipo: z.literal('maxima'),
+    papel: z.enum(PAPEIS_DA_MAXIMA_CONVIDAVEIS),
+    regiaoId: z.uuid().nullable(),
+  }),
 ]);
 
 export const esquemaDoPedidoDoConvite = z.discriminatedUnion('tipo', [

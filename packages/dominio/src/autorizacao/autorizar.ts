@@ -72,7 +72,8 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'ver_valores_em_reais' }
   | { readonly tipo: 'marcar_acao_como_feita'; readonly responsavelId: string }
   | { readonly tipo: 'lancar_distribuicao_retroativa' }
-  | { readonly tipo: 'configurar_cocho' };
+  | { readonly tipo: 'configurar_cocho' }
+  | { readonly tipo: 'visitar_fazenda' };
 
 export type AcaoNosPadroesMaxima = { readonly tipo: TipoDeAcaoNosPadroesMaxima };
 
