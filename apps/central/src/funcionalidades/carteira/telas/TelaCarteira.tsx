@@ -88,6 +88,7 @@ export function TelaCarteira() {
       <CabecalhoDaPagina sobretitulo="Rotina" titulo="Carteira">
         {resumoDa(leitura)}
       </CabecalhoDaPagina>
+      <p>Dados de exemplo</p>
       <ConteudoDaCarteira />
     </MolduraDaPagina>
   );
