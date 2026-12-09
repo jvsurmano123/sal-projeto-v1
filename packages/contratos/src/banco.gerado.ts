@@ -5255,7 +5255,15 @@ export type Database = {
           unidade_uso: string;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'insumo_catalogo_item_insumo_catalogo_id_fk';
+            columns: ['insumo_catalogo_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_catalogo';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       insumo_custo: {
         Row: {
