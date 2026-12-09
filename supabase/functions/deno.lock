@@ -2,12 +2,16 @@
   "version": "4",
   "specifiers": {
     "npm:@pdf-lib/fontkit@1.1.1": "1.1.1",
+    "npm:@sentry/deno@10.78.0": "10.78.0",
     "npm:@supabase/supabase-js@2.103.0": "2.103.0",
     "npm:@types/node@*": "22.5.4",
     "npm:pdf-lib@1.17.1": "1.17.1",
     "npm:zod@4.6.7": "4.6.7"
   },
   "npm": {
+    "@opentelemetry/api@1.9.1": {
+      "integrity": "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="
+    },
     "@pdf-lib/fontkit@1.1.1": {
       "integrity": "sha512-KjMd7grNapIWS/Dm0gvfHEilSyAmeLvrEGVcqLGi0VYebuqqzTbgF29efCx7tvx+IEbG3zQciRSWl3GkUSvjZg==",
       "dependencies": [
@@ -24,6 +28,30 @@
       "integrity": "sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==",
       "dependencies": [
         "pako"
+      ]
+    },
+    "@sentry/conventions@0.16.0": {
+      "integrity": "sha512-fO9PLmHdVURcSPUpWCItWAtgKiMwGdJHbovoSEyLplX5sxs2ugvI4CBPTrkkgqhObnZOD0CnWBKDzSVQYBKEyQ=="
+    },
+    "@sentry/core@10.78.0": {
+      "integrity": "sha512-MMR4ME+agrjbvQ0DtTYJJypm+QlCoz9UJgWN8gjcXqlyDjYk69LwPjnaocYN1JyQMy2dx5Hk4S/Rt12gTQ5cGw==",
+      "dependencies": [
+        "@sentry/conventions"
+      ]
+    },
+    "@sentry/deno@10.78.0": {
+      "integrity": "sha512-VMdTBgohuwg+ewm43v24d74O1HGDmOXNHO1D30Jnf4mD9a0pPsJueGAwgJMsHzAdcUgZG8tCjtRoB2sDs/u0wg==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@sentry/core",
+        "@sentry/server-utils"
+      ]
+    },
+    "@sentry/server-utils@10.78.0": {
+      "integrity": "sha512-MssOiA9SansFX4E51cloHZEy4bYSZyszFNWUWeIGgQiYyTN84PbPJmyLuboj26G/ycSBW2pUERPbcfjxcs7BrA==",
+      "dependencies": [
+        "@sentry/conventions",
+        "@sentry/core"
       ]
     },
     "@supabase/auth-js@2.103.0": {
@@ -119,6 +147,7 @@
   "workspace": {
     "dependencies": [
       "npm:@pdf-lib/fontkit@1.1.1",
+      "npm:@sentry/deno@10.78.0",
       "npm:@supabase/supabase-js@2.103.0",
       "npm:pdf-lib@1.17.1",
       "npm:zod@4.6.7"

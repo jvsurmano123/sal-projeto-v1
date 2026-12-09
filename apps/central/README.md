@@ -33,13 +33,15 @@ Lidas **só** em `src/app/ambiente.ts`, com as regras Zod de `@central/contratos
 
 A mensagem lista todas as variáveis com problema, sempre pelo nome, nunca pelo valor. O modelo é o `apps/central/.env.example` (copie para `apps/central/.env.local`, que não vai para o git).
 
-| Variável                     | Obrigatória | Regra                                                                                      |
-| ---------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `VITE_SUPABASE_URL`          | sim         | `https://<projeto>.supabase.co`, ou `localhost`/`127.0.0.1` (de teste no desenvolvimento)  |
-| `VITE_SUPABASE_ANON_KEY`     | sim         | Chave pública (anon/publishable). `sb_secret_…` ou JWT `service_role` fazem o build parar  |
-| `VITE_ENDERECO_DO_APP_ATUAL` | sim         | Link do app atual, mostrado a quem não é da equipe Máxima (T-009). `https://`, salvo local |
-| `VITE_FLAG_BLOCO_CAMPO`      | não         | Flag do Bloco 2 (ver abaixo); só `ligada` liga                                             |
-| `VITE_FLAG_NUCLEO`           | não         | Flag do Núcleo (casca do PC, #348); só `ligada` liga                                       |
+| Variável                     | Obrigatória | Regra                                                                                        |
+| ---------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`          | sim         | `https://<projeto>.supabase.co`, ou `localhost`/`127.0.0.1` (de teste no desenvolvimento)    |
+| `VITE_SUPABASE_ANON_KEY`     | sim         | Chave pública (anon/publishable). `sb_secret_…` ou JWT `service_role` fazem o build parar    |
+| `VITE_ENDERECO_DO_APP_ATUAL` | sim         | Link do app atual, mostrado a quem não é da equipe Máxima (T-009). `https://`, salvo local   |
+| `VITE_FLAG_BLOCO_CAMPO`      | não         | Flag do Bloco 2 (ver abaixo); só `ligada` liga                                               |
+| `VITE_FLAG_NUCLEO`           | não         | Flag do Núcleo (casca do PC, #348); só `ligada` liga                                         |
+| `VITE_SENTRY_DSN`            | não         | DSN do Sentry; vazio desliga o rastreio (adaptador nulo, nada é enviado)                     |
+| `VITE_AMBIENTE`              | não         | `homologacao` ou `producao`; separa os ambientes no Sentry. Sem ela, produção sai `producao` |
 
 Valor de exemplo do `.env.example` (`SEU-…`, `sua-…`) também é recusado. Em produção, as três obrigatórias precisam estar nas variáveis do projeto da Vercel da Central (`docs/deploy-ambientes.md`).
 
