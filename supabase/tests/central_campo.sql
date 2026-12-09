@@ -395,13 +395,21 @@ SELECT pg_temp.confere('D-955 · vaqueiro vê só as ações atribuídas a ele',
 SELECT pg_temp.confere('D-955 · a RLS do vaqueiro devolve as mesmas 3', '3',
   (SELECT count(*)::text FROM central.acao_do_plano));
 
+RESET ROLE;
+SET LOCAL ROLE service_role;
 UPDATE central.usuario_fazenda SET ativo = false WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'vaq');
 SELECT pg_temp.confere('D-955 · responsável desligado não vê a ação', '0',
   (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
 SELECT pg_temp.confere('D-955 · a RLS do responsável desligado devolve 0', '0',
   (SELECT count(*)::text FROM central.acao_do_plano));
+RESET ROLE;
+SET LOCAL ROLE service_role;
 UPDATE central.usuario_fazenda SET ativo = true WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('D-955 · consultor de outra carteira não vê as ações da fazenda', '0',
