@@ -13,6 +13,7 @@ import {
   idsDosEventos,
   lancarFato,
   lerDadosDoConflito,
+  motivoDaRevisaoNoBanco,
 } from './apoio';
 
 const APARELHO = devices['Pixel 7'];
@@ -78,5 +79,6 @@ test.describe('D-990 · issue 239 · dois aparelhos no mesmo lote: morte × tran
     expect(porId.get(idDaMorte)?.situacao).toBe('aceito');
     expect(porId.get(idDaTransferencia)?.tipo).toBe('transferencia');
     expect(porId.get(idDaTransferencia)?.situacao).toBe('em_revisao');
+    expect(motivoDaRevisaoNoBanco(idDaTransferencia)).toBe('conflito_versao');
   });
 });

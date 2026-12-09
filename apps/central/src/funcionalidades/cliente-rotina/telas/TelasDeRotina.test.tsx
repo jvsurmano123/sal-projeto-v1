@@ -98,6 +98,6 @@ describe('T-265 · histórico de distribuições', () => {
     expect(screen.getByText(/aguarda a função de anulação/)).toBeTruthy();
     expect(screen.queryByText('1 selecionado')).toBeNull();
 
-    expect(screen.getByRole('button', { name: 'Planilha (CSV)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Planilha (XLSX)' })).toBeTruthy();
   });
 });

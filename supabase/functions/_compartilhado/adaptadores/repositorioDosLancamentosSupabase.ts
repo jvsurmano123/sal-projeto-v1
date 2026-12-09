@@ -39,6 +39,7 @@ const linhaDoEvento = z.object({
   tipo: z.string(),
   dia_fato: z.string(),
   registrado_em: z.string(),
+  sincronizado_em: z.string(),
   autor_id: z.string(),
   versoes_conhecidas: z.unknown(),
   payload: z.unknown(),
@@ -48,7 +49,7 @@ const linhaDoEvento = z.object({
 });
 
 const COLUNAS_DO_EVENTO =
-  'id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, versoes_conhecidas, payload, payload_versao, situacao, regra_versao';
+  'id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, versoes_conhecidas, payload, payload_versao, situacao, regra_versao';
 
 function emJson(valor: unknown): Json {
   const texto = JSON.stringify(valor);
@@ -71,7 +72,12 @@ function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
   if (!lido.success) throw new ErroInterno(`evento ${linha.id} fora do formato do campo`);
   const lancamento = converterParaAVersaoAtual(lido.data);
   if ('codigo' in lancamento) throw new ErroInterno(`evento ${linha.id} com ${lancamento.codigo}`);
-  return { lancamento, autorId: linha.autor_id, situacao: linha.situacao };
+  return {
+    lancamento,
+    autorId: linha.autor_id,
+    situacao: linha.situacao,
+    gravadoEm: new Date(linha.sincronizado_em).toISOString(),
+  };
 }
 
 function lerPacote(cliente: ClienteDoServidor): RepositorioDosLancamentos['lerPacote'] {
@@ -149,6 +155,18 @@ function lerParaDecidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['
   };
 }
 
+function registrarNegativa(cliente: ClienteDoServidor): RepositorioDosLancamentos['registrarNegativa'] {
+  return async (negativa) => {
+    const { error, status } = await cliente.rpc('registrar_negativa_de_decisao', {
+      p_fazenda_id: negativa.fazendaId,
+      p_evento_id: negativa.eventoId,
+      p_decisor_id: negativa.decisorId,
+      p_codigo: negativa.codigo,
+    });
+    return error === null ? sucesso(null) : falha(falhaDoSupabase(status));
+  };
+}
+
 function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
   return async (decisao) => {
     const { data, error, status } = await cliente.rpc('decidir_lancamento_do_campo', {
@@ -172,5 +190,6 @@ export function criarRepositorioDosLancamentosSupabase(cliente: ClienteDoServido
     gravar: gravar(cliente),
     lerParaDecidir: lerParaDecidir(cliente),
     decidir: decidir(cliente),
+    registrarNegativa: registrarNegativa(cliente),
   };
 }
