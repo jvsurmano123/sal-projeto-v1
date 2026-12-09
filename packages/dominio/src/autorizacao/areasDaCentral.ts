@@ -9,6 +9,7 @@ const AREAS_DO_PAPEL = {
   gestor: ['rotina', 'gestao'],
   diretoria: ['rotina', 'gestao', 'diretoria'],
   diretoria_tecnica: ['rotina', 'gestao', 'diretoria', 'padroes'],
+  suporte: [],
 } as const satisfies Readonly<Record<PapelNaEquipeMaxima, ReadonlyArray<AreaDaMaxima>>>;
 
 export function podeAbrirArea(papeis: ReadonlyArray<PapelNaEquipeMaxima>, area: AreaDaMaxima): boolean {
