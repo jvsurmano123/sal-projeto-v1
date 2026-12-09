@@ -6,7 +6,12 @@ import { criarClienteDoServidor } from './clienteDoServidor.ts';
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const PREFIXO = 'autor-contrato';
-const SENHA = [PREFIXO, 'senha', String(2)].join('-');
+function senhaAleatoria(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+const SENHA = senhaAleatoria();
 let contador = 0;
 
 function novoId(): string {
