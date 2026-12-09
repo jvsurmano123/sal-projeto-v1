@@ -3799,6 +3799,7 @@ export type Database = {
       };
       pasto: {
         Row: {
+          area_calculada_ha: number | null;
           area_oficial_ha: number | null;
           ativo: boolean;
           criado_em: string;
@@ -3807,9 +3808,11 @@ export type Database = {
           id: string;
           nome: string;
           retiro_id: string;
+          vale_a_calculada: boolean;
         };
         ComputedFields: never;
         Insert: {
+          area_calculada_ha?: number | null;
           area_oficial_ha?: number | null;
           ativo?: boolean;
           criado_em?: string;
@@ -3818,8 +3821,10 @@ export type Database = {
           id: string;
           nome: string;
           retiro_id: string;
+          vale_a_calculada?: boolean;
         };
         Update: {
+          area_calculada_ha?: number | null;
           area_oficial_ha?: number | null;
           ativo?: boolean;
           criado_em?: string;
@@ -3828,6 +3833,7 @@ export type Database = {
           id?: string;
           nome?: string;
           retiro_id?: string;
+          vale_a_calculada?: boolean;
         };
         Relationships: [
           {
@@ -5731,6 +5737,20 @@ export type Database = {
           p_novo: boolean;
           p_pasto_id: string;
           p_retiro_id: string;
+        };
+        Returns: string;
+      };
+      guardar_pasto_com_area: {
+        Args: {
+          p_area_calculada_ha: number;
+          p_area_ha: number;
+          p_autor_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_pasto_id: string;
+          p_retiro_id: string;
+          p_vale_a_calculada: boolean;
         };
         Returns: string;
       };

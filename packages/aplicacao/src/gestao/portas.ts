@@ -77,6 +77,8 @@ export type ComandoDePasto = {
   readonly retiroId: string;
   readonly nome: string;
   readonly areaHa: number;
+  readonly areaCalculadaHa?: number | null;
+  readonly valeACalculada?: boolean;
   readonly pastoId: string | null;
   readonly modo: 'cadastrar' | 'alterar';
 };

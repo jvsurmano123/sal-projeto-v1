@@ -1,5 +1,5 @@
 import type { LeitorDoCadastroDoCalendarioSanitario, LeitorDoCadastroDoPlanoDeTratos } from '@central/aplicacao';
-import { falha, sucesso } from '@central/dominio';
+import { areaVigenteEmHa, falha, sucesso } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDaConsulta, lerResposta } from './respostaDaLeitura.ts';
 
@@ -57,8 +57,22 @@ export function criarLeitorDoCadastroDoPlanoDeTratosSupabase(
       ),
     lerPastosAtivos: async (fazendaId) =>
       lerResposta(
-        await cliente.from('pasto').select('id, area_oficial_ha').eq('fazenda_id', fazendaId).eq('ativo', true),
-        (linhas) => sucesso(linhas.map((linha) => ({ id: linha.id, areaOficialHa: linha.area_oficial_ha }))),
+        await cliente
+          .from('pasto')
+          .select('id, area_oficial_ha, area_calculada_ha, vale_a_calculada')
+          .eq('fazenda_id', fazendaId)
+          .eq('ativo', true),
+        (linhas) =>
+          sucesso(
+            linhas.map((linha) => ({
+              id: linha.id,
+              areaOficialHa: areaVigenteEmHa({
+                areaOficialHa: linha.area_oficial_ha,
+                areaCalculadaHa: linha.area_calculada_ha,
+                valeACalculada: linha.vale_a_calculada,
+              }),
+            })),
+          ),
       ),
   };
 }

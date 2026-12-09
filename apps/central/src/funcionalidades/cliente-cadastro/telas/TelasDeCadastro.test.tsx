@@ -57,6 +57,24 @@ describe('T-280 · estrutura', () => {
     expect(await screen.findByText('Pasto 12 Novo')).toBeTruthy();
   });
 
+  it('D-204 · mostra a área calculada e qual das duas vale', async () => {
+    const estrutura = {
+      ...ESTRUTURA_DE_EXEMPLO,
+      pastos: ESTRUTURA_DE_EXEMPLO.pastos.map((pasto, indice) =>
+        indice === 0 ? { ...pasto, areaHa: 120, areaCalculada: 118.5, valeACalculada: true } : pasto,
+      ),
+    };
+    const paginaDoCliente = {
+      ...paginaDoClienteDeExemplo,
+      cadastro: {
+        ...paginaDoClienteDeExemplo.cadastro,
+        estrutura: () => Promise.resolve(sucesso({ origem: 'real' as const, conteudo: estrutura })),
+      },
+    };
+    abrirComoPapel('consultor', `${BASE}/estrutura`, { paginaDoCliente });
+    expect(await screen.findByText('calculada 118,5 · vale a calculada')).toBeTruthy();
+  });
+
   it('exige o nome do retiro', async () => {
     await abrir('estrutura', 'Estrutura da fazenda');
     fireEvent.click(screen.getByRole('button', { name: '+ Retiro' }));

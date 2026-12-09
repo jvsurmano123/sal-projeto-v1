@@ -108,6 +108,7 @@ const API_PUBLICA = [
   'areaEfetiva',
   'areaJaFeitaDoTrato',
   'areaVigenteDoPasto',
+  'areaVigenteEmHa',
   'arrobasDePesoVivo',
   'autorizar',
   'autorizarLancamento',
