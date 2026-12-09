@@ -5469,9 +5469,16 @@ export type Database = {
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       categorias_com_plano_no_pan: {
         Args: { p_ano: number; p_fazenda_id: string; p_mes: number };
-        Returns: { categoria_id: string }[];
+        Returns: {
+          categoria_id: string;
+        }[];
       };
-      categorias_do_rebanho_ativo: { Args: { p_fazenda_id: string }; Returns: { categoria_id: string }[] };
+      categorias_do_rebanho_ativo: {
+        Args: { p_fazenda_id: string };
+        Returns: {
+          categoria_id: string;
+        }[];
+      };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
@@ -5479,11 +5486,14 @@ export type Database = {
       };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
+      consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
       consumo_de_suplementos_no_periodo: {
         Args: { p_desde: string; p_fazenda_id: string };
-        Returns: { sacos: number; suplemento_id: string }[];
+        Returns: {
+          sacos: number;
+          suplemento_id: string;
+        }[];
       };
-      consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
       convite_pelo_resumo: { Args: { p_resumo: string }; Returns: Json };
       corrigir_categoria_do_lote_importado: {
         Args: {
@@ -5792,7 +5802,9 @@ export type Database = {
       };
       itens_sanitarios_aplicados: {
         Args: { p_ano: number; p_fazenda_id: string };
-        Returns: { item_id: string }[];
+        Returns: {
+          item_id: string;
+        }[];
       };
       lancamento_na_janela_do_campo: {
         Args: { p_dia: string; p_fuso: string; p_registrado_em: string };
@@ -5826,7 +5838,10 @@ export type Database = {
       };
       mortes_por_dia_no_periodo: {
         Args: { p_desde: string; p_fazenda_id: string };
-        Returns: { cabecas: number; dia_fato: string }[];
+        Returns: {
+          cabecas: number;
+          dia_fato: string;
+        }[];
       };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
