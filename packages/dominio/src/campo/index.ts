@@ -1,5 +1,6 @@
 export { agregadosDoLancamento, versoesConhecidas } from './agregadosDoLancamento.ts';
 export {
+  conferirDecisaoDaTransferencia,
   conferirDecisaoDoLancamento,
   conferirRevisaoDoLancamento,
   DIAS_PARA_O_GERENTE_RECEBER,

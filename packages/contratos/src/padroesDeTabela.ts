@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const TIPOS_DE_PADRAO_DE_TABELA = ['categorias', 'racas', 'causas_morte'] as const;
+export const TIPOS_DE_PADRAO_DE_TABELA = ['categorias', 'racas', 'causas_morte', 'km_padrao'] as const;
 
 export const esquemaDoTipoDePadraoDeTabela = z.enum(TIPOS_DE_PADRAO_DE_TABELA);
 
@@ -17,6 +17,8 @@ const categoria = z.strictObject({
 });
 
 const raca = z.strictObject({ codigo, nome });
+
+const valorDoKm = z.strictObject({ valor: z.number().positive() });
 
 const causa = z.strictObject({
   codigo,
@@ -41,6 +43,7 @@ export const esquemaDoConteudoDoPadraoDeTabela = z.discriminatedUnion('tipo', [
     tipo: z.literal('causas_morte'),
     causasMorte: z.array(causa).min(1).refine(semCodigoRepetido, { message: 'codigo repetido' }),
   }),
+  z.strictObject({ tipo: z.literal('km_padrao'), km: z.array(valorDoKm).length(1) }),
 ]);
 
 export const esquemaDoPedidoDoPadraoDeTabela = z.strictObject({

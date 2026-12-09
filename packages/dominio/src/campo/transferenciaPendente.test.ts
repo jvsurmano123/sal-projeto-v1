@@ -114,6 +114,8 @@ describe('T-543 · pasto bloqueado enquanto a transferência está pendente', ()
     expect(transferenciasPendentes(pacote)).toEqual([
       {
         eventoId: pendente.id,
+        autorId: pendente.autorId,
+        registradoEm: pendente.registradoEm,
         loteId: I.loteGarrotes,
         pastoDeOrigemId: I.pastoBuriti,
         pastosDeDestino: [I.pastoIpe],
