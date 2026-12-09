@@ -77,14 +77,19 @@ function linhasOuDefeito<Linhas>(resposta: RespostaDoBanco<Linhas>): Linhas | nu
   return resposta.data;
 }
 
-export async function lerAutorComAtivo(cliente: ClienteDoServidor, usuarioId: string): Promise<AutorLidoDoBanco> {
+export async function lerAutorComAtivo(
+  cliente: ClienteDoServidor,
+  usuarioId: string,
+): Promise<AutorLidoDoBanco | null> {
   const [usuario, vinculos, perfis, equipe] = await Promise.all([
     cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
     cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
     cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros, excecoes, ativo').eq('usuario_id', usuarioId),
     cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
   ]);
-  const ativo = linhasOuDefeito(usuario)?.ativo === true;
+  const lido = linhasOuDefeito(usuario);
+  if (lido === null) return null;
+  const ativo = lido.ativo === true;
   const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
   const linhasDosPerfis = (linhasOuDefeito(perfis) ?? []).filter((linha) => (ativo ? linha.ativo : true));
 
@@ -101,5 +106,8 @@ export async function lerAutorComAtivo(cliente: ClienteDoServidor, usuarioId: st
 }
 
 export function criarLeitorDoUsuarioSupabase(cliente: ClienteDoServidor): LeitorDoUsuarioParaAutorizar {
-  return async (usuarioId) => (await lerAutorComAtivo(cliente, usuarioId)).usuario;
+  return async (usuarioId) => {
+    const lido = await lerAutorComAtivo(cliente, usuarioId);
+    return lido === null ? { id: usuarioId, vinculos: [], equipeMaxima: [] } : lido.usuario;
+  };
 }

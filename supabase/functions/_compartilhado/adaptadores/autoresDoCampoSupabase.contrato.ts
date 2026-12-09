@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
-import { casosDoContratoDeAutoresDoCampo } from '@central/aplicacao/testes';
+import { casosDoContratoDeAutoresDoCampo } from '@central/aplicacao/testes/contratoDeAutoresDoCampo.ts';
 import { criarAutoresDoCampoSupabase } from './autoresDoCampoSupabase.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const PREFIXO = 'autor-contrato';
-const SENHA = crypto.randomUUID();
+const SENHA = [PREFIXO, 'senha', String(2)].join('-');
+let contador = 0;
+
+function novoId(): string {
+  contador += 1;
+  return `a9980000-0000-4000-8000-${String(contador).padStart(12, '0')}`;
+}
 const CLIENTE = 'a9950000-0000-4000-8000-000000000001';
 const FAZENDA = 'a9950000-0000-4000-8000-000000000002';
 
@@ -25,20 +31,18 @@ async function criarUsuario(cliente: Cliente, sufixo: string): Promise<string> {
   });
   exigir(error);
   if (data.user === null) throw new Error('Contrato de autores: a conta não voltou');
-  const { error: erroDoUsuario } = await cliente
-    .from('usuario')
-    .insert({
-      id: data.user.id,
-      nome: `Autor ${sufixo}`,
-      email,
-      tipo: 'fazenda',
-      ativo: sufixo !== 'inativo' && sufixo !== 'inativo-sem-vinculo',
-    });
+  const { error: erroDoUsuario } = await cliente.from('usuario').insert({
+    id: data.user.id,
+    nome: `Autor ${sufixo}`,
+    email,
+    tipo: 'fazenda',
+    ativo: sufixo !== 'inativo' && sufixo !== 'inativo-sem-vinculo',
+  });
   exigir(erroDoUsuario);
   return data.user.id;
 }
 
-async function criarFixtures(cliente: Cliente) {
+async function criarCadastro(cliente: Cliente): Promise<void> {
   const { error: erroDoCliente } = await cliente
     .from('cliente')
     .insert({ id: CLIENTE, nome: 'Cliente do contrato', cpf_cnpj: '48370521000191', tipo_pessoa: 'juridica' });
@@ -47,13 +51,14 @@ async function criarFixtures(cliente: Cliente) {
     .from('fazenda')
     .insert({ id: FAZENDA, cliente_id: CLIENTE, nome: 'Fazenda do contrato', uf: 'MT', fuso: 'America/Cuiaba' });
   if (erroDaFazenda !== null && !erroDaFazenda.message.includes('duplicate')) exigir(erroDaFazenda);
+}
 
-  const ativo = await criarUsuario(cliente, 'ativo');
-  const inativo = await criarUsuario(cliente, 'inativo');
-  const inativoSemVinculo = await criarUsuario(cliente, 'inativo-sem-vinculo');
-
-  const vinculos = [ativo, inativo].map((usuarioId) => ({
-    id: crypto.randomUUID(),
+async function criarVinculos(
+  cliente: Cliente,
+  contas: { readonly ativo: string; readonly inativo: string },
+): Promise<void> {
+  const vinculos = [contas.ativo, contas.inativo].map((usuarioId) => ({
+    id: novoId(),
     usuario_id: usuarioId,
     fazenda_id: FAZENDA,
     papel_vinculo: 'usuario_fazenda',
@@ -63,20 +68,27 @@ async function criarFixtures(cliente: Cliente) {
   exigir(erroDosVinculos);
 
   const perfis = [
-    { usuarioId: ativo, ativo: true },
-    { usuarioId: inativo, ativo: false },
-  ].map(({ usuarioId, ativo: perfilAtivo }) => ({
-    id: crypto.randomUUID(),
+    { usuarioId: contas.ativo, ativo: true },
+    { usuarioId: contas.inativo, ativo: false },
+  ].map(({ usuarioId, ativo }) => ({
+    id: novoId(),
     usuario_id: usuarioId,
     fazenda_id: FAZENDA,
     perfil: 'vaqueiro',
     retiros: [],
-    ativo: perfilAtivo,
+    ativo,
   }));
   const { error: erroDosPerfis } = await cliente.from('usuario_fazenda').insert(perfis);
   exigir(erroDosPerfis);
+}
 
-  return { ativo, inativo, inativoSemVinculo, inexistente: crypto.randomUUID() };
+async function criarFixtures(cliente: Cliente) {
+  await criarCadastro(cliente);
+  const ativo = await criarUsuario(cliente, 'ativo');
+  const inativo = await criarUsuario(cliente, 'inativo');
+  const inativoSemVinculo = await criarUsuario(cliente, 'inativo-sem-vinculo');
+  await criarVinculos(cliente, { ativo, inativo });
+  return { ativo, inativo, inativoSemVinculo, inexistente: novoId() };
 }
 
 Deno.test({
