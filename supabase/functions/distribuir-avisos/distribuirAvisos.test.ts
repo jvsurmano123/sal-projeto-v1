@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   criarDistribuirAvisos,
+  criarEnviarEmail,
   type AvisoPendente,
   type RepositorioDosAvisos,
   type SituacaoDaEntrega,
@@ -45,11 +46,16 @@ function aviso(mudancas: Partial<AvisoPendente> = {}): AvisoPendente {
 
 type Chamada = { para: string; assunto: string; texto: string; tipo: string };
 
-function enviador(resultado: 'enviado' | 'sem_cota' | 'descartado', chamadas: Chamada[]) {
-  return (pedido: { para: string; assunto: string; texto: string; tipo: string }) => {
+function enviador(
+  resultado: 'enviado' | 'sem_cota' | 'descartado',
+  chamadas: Chamada[],
+): ReturnType<typeof criarEnviarEmail> {
+  return (pedido) => {
     chamadas.push(pedido);
     if (resultado === 'enviado') return Promise.resolve(sucesso({ situacao: 'enviado' as const }));
-    if (resultado === 'descartado') return Promise.resolve(sucesso({ situacao: 'descartado' as const }));
+    if (resultado === 'descartado') {
+      return Promise.resolve(sucesso({ situacao: 'descartado' as const, motivo: 'sem_cota' as const }));
+    }
     return Promise.resolve(falha({ codigo: 'sem_cota' as const }));
   };
 }
