@@ -21,10 +21,10 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'dt', 'dt@insumo
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio)
   VALUES (:'dt', 'Diretoria técnica', 'maxima', true);
 
-SELECT pg_temp.confere('T-604 · a v1 publicada traz os três núcleos', '3|1|nucleo_mineral_120p',
+SELECT pg_temp.confere('T-604 · a v1 publicada traz os três núcleos', '3|1|nucleo_creep,nucleo_mineral_120p,nucleo_proteico_seca',
   (SELECT count(*)::text FROM central.insumo_catalogo_vigente)
   || '|' || (SELECT central.padrao_vigente_numero('insumos'))::text
-  || '|' || (SELECT min(codigo) FROM central.insumo_catalogo_vigente));
+  || '|' || (SELECT string_agg(codigo, ',' ORDER BY codigo) FROM central.insumo_catalogo_vigente));
 SELECT pg_temp.confere('T-604 · publica a v2 com um insumo novo e um da v1', 'ok',
   pg_temp.tenta(format('SELECT central.publicar_padrao_de_tabela_com_chave(%L, %L, %L, NULL)', 'insumos',
     '{"insumos":[{"codigo":"milho","nome":"Milho moído","tipo":"ingrediente","prazoEntregaDias":null},{"codigo":"nucleo_mineral_120p","nome":"Núcleo mineral 120 P","tipo":"nucleo","prazoEntregaDias":15}]}',
