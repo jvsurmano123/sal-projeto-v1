@@ -206,6 +206,7 @@ const API_PUBLICA = [
   'decidirSituacaoDoTermo',
   'decidirValidadeDoConvite',
   'decidirVisita',
+  'decisaoDaTransferencia',
   'diaNaFazenda',
   'diasAteRenovar',
   'diasDaInstrucao',
