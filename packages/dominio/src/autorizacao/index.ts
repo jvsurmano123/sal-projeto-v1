@@ -13,6 +13,7 @@ export {
   type AcessoACentral,
   type PapelNaEquipeMaxima,
 } from './acessoACentral.ts';
+export { MATRIZ_PADRAO_DE_PERMISSOES } from './matrizDePermissoes.ts';
 export {
   autorizar,
   type Autorizacao,
