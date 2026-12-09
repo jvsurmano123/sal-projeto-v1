@@ -213,6 +213,19 @@ export async function lerDadosDoConflito(page: Page): Promise<DadosDoConflito> {
   return conflito;
 }
 
+export async function esperarFilaVazia(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (fazendaId: string) => window.contarPendentesDoAparelho?.(fazendaId) ?? Promise.resolve(-1),
+          FAZENDA_ID,
+        ),
+      { timeout: 240_000, intervals: [2000] },
+    )
+    .toBe(0);
+}
+
 export async function lancarFato(page: Page, dia: string, fato: FatoDeTeste): Promise<string> {
   const resultado = await page.evaluate(
     (pedido: { fazendaId: string; dia: string; fato: FatoDeTeste }) =>

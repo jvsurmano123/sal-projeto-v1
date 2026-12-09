@@ -34,5 +34,6 @@ declare global {
     lerDadosDoConflito?: (fazendaId: string) => Promise<DadosDoConflito | null>;
     duplicarFilaDoAparelho?: (quantidade: number) => Promise<ResultadoDaDuplicacao>;
     marcarPayloadAntigoNoAparelho?: (id: string, versao: number) => Promise<boolean>;
+    contarPendentesDoAparelho?: (fazendaId: string) => Promise<number>;
   }
 }

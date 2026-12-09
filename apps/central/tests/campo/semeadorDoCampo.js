@@ -103,6 +103,15 @@
     };
   };
 
+  window.contarPendentesDoAparelho = async function (fazendaId) {
+    if (campo === null) return -1;
+    const lido = await campo.lerCampo(fazendaId);
+    if (lido === null) return -1;
+    return lido.fila.filter(function (item) {
+      return item.situacao === 'aguardando_envio';
+    }).length;
+  };
+
   window.lancarFatoDeTeste = async function (opcoes) {
     if (campo === null || perfil === null) return { ok: false, ids: [], motivo: 'sem_preparo' };
     const lancado = await campo.lancarNoCampo({
