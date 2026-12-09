@@ -120,8 +120,14 @@ describe('issue 356 · ENG-170 · segurança da Central na Vercel', () => {
     expect(diretiva('object-src')).toEqual(["'none'"]);
   });
 
-  it('CSP libera o Supabase (API e tempo real) e as fontes do Google que o index.html usa', () => {
-    expect(diretiva('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co']);
+  it('CSP libera o Supabase (API e tempo real), a ingestão do Sentry e as fontes do Google que o index.html usa', () => {
+    expect(diretiva('connect-src')).toEqual([
+      "'self'",
+      'https://*.supabase.co',
+      'wss://*.supabase.co',
+      'https://*.ingest.sentry.io',
+      'https://*.ingest.us.sentry.io',
+    ]);
     expect(htmlDaCentral).toContain('https://fonts.googleapis.com/css2');
     expect(diretiva('style-src')).toContain('https://fonts.googleapis.com');
     expect(diretiva('font-src')).toContain('https://fonts.gstatic.com');

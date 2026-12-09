@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { ErroInterno } from '@central/dominio';
-import { lerAmbienteDoServidor } from './ambiente.ts';
+import { lerAmbienteDoRastreio, lerAmbienteDoServidor } from './ambiente.ts';
 
 const URL_DO_SUPABASE_LOCAL = 'http://kong:8000';
 const CHAVE_ANONIMA = 'chave-anon-de-teste';
@@ -80,5 +80,28 @@ Deno.test('ENG-170 · D-731 · o ambiente do servidor é validado na partida da 
         erro instanceof Error &&
         !erro.message.includes(chaveDeServico),
     );
+  });
+});
+
+Deno.test('ENG-152 · D-1000 · o rastreio do servidor lê o DSN opcional, o ambiente e a versão', async (t) => {
+  const lerRastreio = (variaveis: Readonly<Record<string, string>>) => lerAmbienteDoRastreio((nome) => variaveis[nome]);
+
+  await t.step('sem SENTRY_DSN o rastreio fica desligado', () => {
+    assert.deepEqual(lerRastreio({}), { ambiente: 'producao', versao: 'local' });
+  });
+
+  await t.step('lê o DSN, o ambiente de homologação e a versão do commit, sem espaços nas pontas', () => {
+    assert.deepEqual(
+      lerRastreio({
+        SENTRY_DSN: ' https://chave@o1.ingest.sentry.io/2 ',
+        SENTRY_ENVIRONMENT: ' homologacao ',
+        SENTRY_RELEASE: ' 4ff4d981 ',
+      }),
+      { dsn: 'https://chave@o1.ingest.sentry.io/2', ambiente: 'homologacao', versao: '4ff4d981' },
+    );
+  });
+
+  await t.step('ambiente desconhecido cai em produção', () => {
+    assert.equal(lerRastreio({ SENTRY_ENVIRONMENT: 'staging' }).ambiente, 'producao');
   });
 });

@@ -9,7 +9,10 @@ export type EnderecoDoSupabase = {
 };
 
 export function criarClienteSupabase(endereco: EnderecoDoSupabase): ClienteSupabase {
-  return createClient<Database, 'central'>(endereco.url, endereco.chavePublica, { db: { schema: 'central' } });
+  return createClient<Database, 'central'>(endereco.url, endereco.chavePublica, {
+    db: { schema: 'central' },
+    auth: { flowType: 'pkce' },
+  });
 }
 
 const compartilhados = new Map<string, ClienteSupabase>();
