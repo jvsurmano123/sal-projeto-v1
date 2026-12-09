@@ -128,3 +128,5 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('2º fator · sem aal2 o gestor não lê convite',
   '0', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
 RESET ROLE;
+
+\ir replica_local/fim.sql
