@@ -1,4 +1,4 @@
-import { useEffect, type KeyboardEvent, type RefObject } from 'react';
+import { useLayoutEffect, type KeyboardEvent, type RefObject } from 'react';
 
 export function prenderFoco(evento: KeyboardEvent<HTMLElement>, aoFechar: () => void) {
   if (evento.key === 'Escape') {
@@ -19,7 +19,7 @@ export function prenderFoco(evento: KeyboardEvent<HTMLElement>, aoFechar: () => 
 }
 
 export function useFocoQueVolta(inicial: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const gatilho = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     inicial.current?.focus();
     return () => gatilho?.focus();

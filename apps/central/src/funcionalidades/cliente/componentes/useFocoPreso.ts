@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 const FOCAVEIS = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
 
@@ -19,10 +19,10 @@ function prenderTab(evento: KeyboardEvent, caixa: HTMLElement | null) {
 export function useFocoPreso(aoFechar: () => void) {
   const caixa = useRef<HTMLDivElement>(null);
   const fechar = useRef(aoFechar);
-  useEffect(() => {
+  useLayoutEffect(() => {
     fechar.current = aoFechar;
   }, [aoFechar]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const gatilho = document.activeElement;
     caixa.current?.querySelector<HTMLElement>(FOCAVEIS)?.focus();
     const aoTeclar = (evento: KeyboardEvent) => {
