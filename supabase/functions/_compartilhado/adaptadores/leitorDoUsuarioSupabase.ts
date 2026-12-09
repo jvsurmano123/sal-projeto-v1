@@ -18,6 +18,7 @@ type LinhaDoPerfil = {
   readonly perfil: string;
   readonly retiros: ReadonlyArray<string>;
   readonly excecoes: unknown;
+  readonly ativo: boolean;
 };
 
 export type AutorLidoDoBanco = {
@@ -76,31 +77,37 @@ function linhasOuDefeito<Linhas>(resposta: RespostaDoBanco<Linhas>): Linhas | nu
   return resposta.data;
 }
 
-export async function lerAutorComAtivo(cliente: ClienteDoServidor, usuarioId: string): Promise<AutorLidoDoBanco> {
+export async function lerAutorComAtivo(
+  cliente: ClienteDoServidor,
+  usuarioId: string,
+): Promise<AutorLidoDoBanco | null> {
   const [usuario, vinculos, perfis, equipe] = await Promise.all([
     cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
     cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
-    cliente
-      .from('usuario_fazenda')
-      .select('fazenda_id, perfil, retiros, excecoes')
-      .eq('usuario_id', usuarioId)
-      .eq('ativo', true),
+    cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros, excecoes, ativo').eq('usuario_id', usuarioId),
     cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
   ]);
-  const ativo = linhasOuDefeito(usuario)?.ativo === true;
-  if (!ativo) return { usuario: { id: usuarioId, vinculos: [], equipeMaxima: [] }, ativo: false };
+  const lido = linhasOuDefeito(usuario);
+  if (lido === null) return null;
+  const ativo = lido.ativo;
   const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
-  const linhasDosPerfis = linhasOuDefeito(perfis) ?? [];
+  const linhasDosPerfis = (linhasOuDefeito(perfis) ?? []).filter((linha) => !ativo || linha.ativo);
+
   return {
-    ativo: true,
+    ativo,
     usuario: {
       id: usuarioId,
       vinculos: linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, linhasDosPerfis)),
-      equipeMaxima: (linhasOuDefeito(equipe) ?? []).map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima),
+      equipeMaxima: ativo
+        ? (linhasOuDefeito(equipe) ?? []).map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima)
+        : [],
     },
   };
 }
 
 export function criarLeitorDoUsuarioSupabase(cliente: ClienteDoServidor): LeitorDoUsuarioParaAutorizar {
-  return async (usuarioId) => (await lerAutorComAtivo(cliente, usuarioId)).usuario;
+  return async (usuarioId) => {
+    const lido = await lerAutorComAtivo(cliente, usuarioId);
+    return lido === null || !lido.ativo ? { id: usuarioId, vinculos: [], equipeMaxima: [] } : lido.usuario;
+  };
 }
