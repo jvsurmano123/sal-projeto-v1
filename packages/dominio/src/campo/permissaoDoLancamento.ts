@@ -60,6 +60,12 @@ const ACOES: AcoesPorTipo = {
   trato_executado: (pacote, { pastoId }) => noRetiro('dar_baixa_de_tratos', retiroDoPasto(pacote, pastoId)),
   acao_feita: (pacote, { acaoId }) => daAcao(pacote, acaoId),
   acao_comentada: fixa({ tipo: 'ver_a_fazenda' }),
+  visita_aberta: fixa({ tipo: 'visitar_fazenda' }),
+  roteiro_item: fixa({ tipo: 'visitar_fazenda' }),
+  observacao: fixa({ tipo: 'visitar_fazenda' }),
+  odometro_inicial: fixa({ tipo: 'visitar_fazenda' }),
+  odometro_final: fixa({ tipo: 'visitar_fazenda' }),
+  visita_encerrada: fixa({ tipo: 'visitar_fazenda' }),
 };
 
 function retiroDoCocho(pacote: PacoteDoCampo, cochoId: string): string | undefined {
