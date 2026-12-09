@@ -16,6 +16,9 @@ BEGIN;
 \set coc_a1  'a8700000-0000-0000-0000-0000000000a1'
 \set coc_a2  'a8700000-0000-0000-0000-0000000000a2'
 \set plu_a   'a8800000-0000-0000-0000-0000000000a1'
+\set ret_c   'a8300000-0000-0000-0000-0000000000c1'
+\set plu_c   'a8800000-0000-0000-0000-0000000000a4'
+\set plu_r   'a8800000-0000-0000-0000-0000000000a5'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -68,6 +71,7 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros
 
 INSERT INTO central.retiro (id, fazenda_id, nome) VALUES
   (:'ret_a', :'faz_a', 'Sede'),
+  (:'ret_c', :'faz_a', 'Retiro 2'),
   (:'ret_b', :'faz_b', 'Sede');
 
 INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha) VALUES
@@ -134,6 +138,25 @@ SELECT pg_temp.confere('D-829 · pluviômetro criado no retiro', 'ok',
 SELECT pg_temp.confere('D-829 · pluviômetro com nome repetido no retiro é recusado', '23P01',
   pg_temp.tenta(format('SELECT central.guardar_pluviometro(%L, %L, %L, %L, true, %L)',
     'a8800000-0000-0000-0000-0000000000a2', :'faz_a', :'ret_a', 'Pluviômetro da sede', :'cons_a')));
+SELECT pg_temp.confere('D-829 · mesmo nome em outro retiro da mesma fazenda é aceito', 'ok',
+  pg_temp.tenta(format('SELECT central.guardar_pluviometro(%L, %L, %L, %L, true, %L)',
+    :'plu_c', :'faz_a', :'ret_c', 'Pluviômetro da sede', :'cons_a')));
+SELECT central.guardar_pluviometro(:'plu_c', :'faz_a', :'ret_c', 'Pluviômetro do retiro 2', false, :'cons_a');
+SELECT pg_temp.confere('D-826 · editar o pluviômetro troca o nome e mantém a linha', 'Pluviômetro do retiro 2|true|1',
+  (SELECT nome FROM central.pluviometro WHERE id = :'plu_c')
+  || '|' || (SELECT ativo::text FROM central.pluviometro WHERE id = :'plu_c')
+  || '|' || (SELECT count(*)::text FROM central.pluviometro WHERE id = :'plu_c'));
+SELECT central.inativar_pluviometro(:'plu_a', :'faz_a', :'cons_a');
+SELECT pg_temp.confere('D-826 · inativar o pluviômetro não apaga a linha', 'false|1',
+  (SELECT ativo::text FROM central.pluviometro WHERE id = :'plu_a')
+  || '|' || (SELECT count(*)::text FROM central.pluviometro WHERE id = :'plu_a'));
+SELECT pg_temp.confere('D-826/D-829 · recriar com o nome de um pluviômetro inativado é aceito', 'ok',
+  pg_temp.tenta(format('SELECT central.guardar_pluviometro(%L, %L, %L, %L, true, %L)',
+    :'plu_r', :'faz_a', :'ret_a', 'Pluviômetro da sede', :'cons_a')));
+SELECT pg_temp.confere('D-826 · o pluviômetro inativado continua na tabela', 'false|2|2',
+  (SELECT ativo::text FROM central.pluviometro WHERE id = :'plu_a')
+  || '|' || (SELECT count(*)::text FROM central.pluviometro WHERE fazenda_id = :'faz_a' AND btrim(nome) = 'Pluviômetro da sede')
+  || '|' || (SELECT count(*)::text FROM central.pluviometro WHERE id IN (:'plu_a', :'plu_r')));
 
 SELECT central.definir_capatazes_do_retiro(:'ret_a', :'faz_a', ARRAY[:'cap_a1']::uuid[], :'cons_a');
 SELECT pg_temp.confere('D-991 · capataz ativo da fazenda é atribuído ao retiro', '{a8300000-0000-0000-0000-0000000000a1}',
@@ -180,7 +203,7 @@ SELECT pg_temp.confere('ENG-084 · equipe Máxima sem segundo fator não lê a e
   (SELECT count(*) FROM central.curral)::text || '|' || (SELECT count(*) FROM central.sistema_de_terminacao)::text
   || '|' || (SELECT count(*) FROM central.cocho)::text || '|' || (SELECT count(*) FROM central.pluviometro)::text);
 SELECT pg_temp.como(:'cons_a', 'aal2');
-SELECT pg_temp.confere('D-715 · com segundo fator, o consultor lê a estrutura da fazenda dele', '1|1|2|1',
+SELECT pg_temp.confere('D-715 · com segundo fator, o consultor lê a estrutura da fazenda dele', '1|1|2|3',
   (SELECT count(*) FROM central.curral)::text || '|' || (SELECT count(*) FROM central.sistema_de_terminacao)::text
   || '|' || (SELECT count(*) FROM central.cocho)::text || '|' || (SELECT count(*) FROM central.pluviometro)::text);
 
