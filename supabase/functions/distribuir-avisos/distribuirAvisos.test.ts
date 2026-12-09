@@ -48,9 +48,9 @@ type Chamada = { para: string; assunto: string; texto: string; tipo: string };
 function enviador(resultado: 'enviado' | 'sem_cota' | 'descartado', chamadas: Chamada[]) {
   return (pedido: { para: string; assunto: string; texto: string; tipo: string }) => {
     chamadas.push(pedido);
-    return Promise.resolve(
-      resultado === 'enviado' ? sucesso({ situacao: 'enviado' as const }) : falha({ codigo: 'sem_cota' as const }),
-    );
+    if (resultado === 'enviado') return Promise.resolve(sucesso({ situacao: 'enviado' as const }));
+    if (resultado === 'descartado') return Promise.resolve(sucesso({ situacao: 'descartado' as const }));
+    return Promise.resolve(falha({ codigo: 'sem_cota' as const }));
   };
 }
 
