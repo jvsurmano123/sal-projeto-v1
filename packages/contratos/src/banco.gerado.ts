@@ -4738,6 +4738,60 @@ export type Database = {
       };
     };
     Views: {
+      categoria_animal_vigente: {
+        Row: {
+          classe_tamanho_lote: string | null;
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
+          sexo: string | null;
+          tecnica: boolean;
+          ua_referencia: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      causa_morte_vigente: {
+        Row: {
+          codigo: string;
+          exige_descricao: boolean;
+          grupo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      padrao_versao_vigente: {
+        Row: {
+          criado_em: string;
+          estado: string;
+          id: string;
+          notas: string | null;
+          numero: number;
+          publicado_em: string | null;
+          publicado_por: string | null;
+          tipo: string;
+          vigente_desde: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      raca_vigente: {
+        Row: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       calendario_sanitario_item_vigente: {
         Row: {
           ano: number | null;
@@ -5268,6 +5322,7 @@ export type Database = {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
       };
+      padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
       publicar_padrao_documental: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;

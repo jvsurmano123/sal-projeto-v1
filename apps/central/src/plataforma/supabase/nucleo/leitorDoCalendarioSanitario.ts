@@ -59,10 +59,9 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
       .eq('fazenda_id', fazendaId)
       .eq('ano', ano),
     cliente
-      .from('categoria_animal')
-      .select('id, nome, ordem, padrao_versao!inner(estado)')
+      .from('categoria_animal_vigente')
+      .select('id, nome, ordem')
       .eq('tecnica', false)
-      .eq('padrao_versao.estado', 'publicada')
       .order('ordem'),
     cliente
       .from('insumo_fazenda')

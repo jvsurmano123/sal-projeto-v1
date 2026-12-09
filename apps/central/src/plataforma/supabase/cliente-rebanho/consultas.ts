@@ -68,9 +68,16 @@ export async function lerPastos(
 
 export async function lerCategorias(cliente: ClienteSupabase): Leitura<ReadonlyArray<LinhaDaCategoriaAnimal>> {
   const resposta = await cliente
-    .from('categoria_animal')
-    .select('id, codigo, nome, ua_referencia, padrao_versao (estado, numero)');
-  return lerResposta(resposta, (linhas) => sucesso(linhas));
+    .from('categoria_animal_vigente')
+    .select('id, codigo, nome, ua_referencia, padrao_versao');
+  return lerResposta(resposta, (linhas) =>
+    sucesso(
+      linhas.map((linha) => ({
+        ...linha,
+        padrao_versao: linha.padrao_versao as LinhaDaCategoriaAnimal['padrao_versao'],
+      })),
+    ),
+  );
 }
 
 export async function lerEventos(
@@ -109,7 +116,7 @@ export async function lerRacas(cliente: ClienteSupabase, fazendaId: string): Lei
 }
 
 export async function lerCausas(cliente: ClienteSupabase): Leitura<ReadonlyArray<LinhaDeCausa>> {
-  const resposta = await cliente.from('causa_morte').select('id, nome, exige_descricao');
+  const resposta = await cliente.from('causa_morte_vigente').select('id, nome, exige_descricao');
   return lerResposta(resposta, (linhas) => sucesso(linhas));
 }
 
