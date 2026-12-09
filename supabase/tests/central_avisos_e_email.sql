@@ -91,7 +91,7 @@ SELECT pg_temp.confere('D-151 · o fato de transferência vira aviso para o cons
    WHERE usuario_id = :'cons' AND origem = 'transferencia_a_receber'));
 
 INSERT INTO central.padrao_versao (id, tipo, numero, estado, vigente_desde, publicado_em, publicado_por)
-VALUES (:'padrao', 'categorias', 1, 'publicada', current_date, now(), :'cons');
+VALUES (:'padrao', 'categorias', 999, 'publicada', current_date, now(), :'cons');
 SELECT pg_temp.confere('D-047 · publicar um padrão cria o aviso para os consultores', '1|padrao_publicado',
   (SELECT count(*)::text || '|' || min(origem) FROM central.aviso_do_usuario
    WHERE usuario_id = :'cons' AND origem = 'padrao_publicado'));
