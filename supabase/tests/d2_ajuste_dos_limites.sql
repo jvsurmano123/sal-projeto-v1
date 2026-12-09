@@ -34,9 +34,11 @@ INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, 
   ('b9200000-0000-0000-0000-000000000011', :'consultor', :'fazenda', 'consultor_responsavel', 'atribuicao_cliente'),
   ('b9200000-0000-0000-0000-000000000012', :'gerente', :'fazenda', 'usuario_fazenda', 'usuario_fazenda');
 
-SELECT pg_temp.confere('D-193 · o consultor grava o ajuste do limite com auditoria', 'ok|3.0000|1',
+SELECT pg_temp.confere('D-193 · o consultor grava o ajuste do limite', 'ok',
   pg_temp.tenta(format($q$SELECT central.registrar_ajuste_dos_alertas_da_fazenda(%L, '{"mortalidade.percentual": 3}'::jsonb,
-    'Mortalidade alta no pasto', %L)$q$, :'fazenda', :'consultor')) || '|' ||
+    'Mortalidade alta no pasto', %L)$q$, :'fazenda', :'consultor')));
+
+SELECT pg_temp.confere('D-193 · o ajuste fica ativo e a auditoria guarda o autor', '3.0000|1',
   (SELECT valor::text FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'fazenda' AND padrao_tipo = 'alertas'
     AND chave = 'mortalidade.percentual' AND ativo) || '|' ||
   (SELECT count(*)::text FROM central.auditoria a JOIN central.padrao_ajuste_fazenda p ON p.id = a.registro_id
@@ -47,9 +49,11 @@ SELECT pg_temp.confere('D-193 · quem não é consultor da fazenda não grava o 
   pg_temp.tenta(format($q$SELECT central.registrar_ajuste_dos_alertas_da_fazenda(%L, '{"estoque.dias": 7}'::jsonb,
     'Tentativa do gerente', %L)$q$, :'fazenda', :'gerente')));
 
-SELECT pg_temp.confere('D-193 · ajustar de novo desativa o anterior e deixa os novos ativos', 'ok|2|1',
+SELECT pg_temp.confere('D-193 · ajustar de novo é aceito', 'ok',
   pg_temp.tenta(format($q$SELECT central.registrar_ajuste_dos_alertas_da_fazenda(%L,
-    '{"mortalidade.percentual": 2.5, "estoque.dias": 7}'::jsonb, 'Revisão do limite', %L)$q$, :'fazenda', :'consultor')) || '|' ||
+    '{"mortalidade.percentual": 2.5, "estoque.dias": 7}'::jsonb, 'Revisão do limite', %L)$q$, :'fazenda', :'consultor')));
+
+SELECT pg_temp.confere('D-193 · o ajuste anterior é desativado e os novos ficam ativos', '2|1',
   (SELECT count(*)::text FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'fazenda' AND padrao_tipo = 'alertas' AND ativo) || '|' ||
   (SELECT count(*)::text FROM central.auditoria a JOIN central.padrao_ajuste_fazenda p ON p.id = a.registro_id
     WHERE a.tabela = 'padrao_ajuste_fazenda' AND p.fazenda_id = :'fazenda' AND a.operacao = 'update'));
