@@ -6,8 +6,9 @@ Elas **não ficam mais no repositório** (o arquivo `.env` saiu do git). Cada am
 ## Para quem desenvolve
 
 1. Copie o modelo: `cp .env.example .env.local`.
-2. Preencha com um projeto Supabase de **teste** (painel do Supabase > Project Settings > API).
-   Rodar contra o projeto de produção grava dados de teste no banco real.
+2. Suba o Supabase local (`pnpm banco:subir` e `pnpm banco:testar`) e use `http://127.0.0.1:54321` com a chave anon do
+   `pnpm banco:status` (`Project Settings > API` no painel, quando for um projeto da nuvem). A homologação não é banco de
+   desenvolvimento, e a produção nunca é usada (D-997, ENG-082).
 3. `pnpm install --frozen-lockfile` e `pnpm dev`.
 4. Em Ajustes > Perfil o app mostra "Conectado a: <projeto>.supabase.co". Confira antes de testar.
 
@@ -15,15 +16,67 @@ O `pnpm run build` roda antes `scripts/verificar-env.mjs`: se faltar variável, 
 `https://<projeto>.supabase.co` (ou `localhost`), ou se a chave for de serviço (`service_role`/`sb_secret_`),
 o build falha com a explicação. Os testes (`pnpm test:run`) usam valores fictícios e não dependem de `.env`.
 
-## Banco de teste oficial da Central Máxima
+## Banco de desenvolvimento dos agentes e homologação
 
-Projeto Supabase `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`, região `sa-east-1`, organização JvsurmanoIA),
-criado em 03/12/2026 para desenvolvimento e testes. URL: `https://znbkwjirbxcnujlgzkfa.supabase.co`.
+O projeto `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`, região `sa-east-1`, URL
+`https://znbkwjirbxcnujlgzkfa.supabase.co`) **é a homologação** (D-997), não o banco de desenvolvimento.
 
-- Use-o em `.env.local` e em `apps/central/.env.local` (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, esta última a chave
-  anon/publishable pega no painel: Project Settings > API). As chaves não são versionadas.
-- Nasce vazio. O esquema entra só por migration versionada, revisada e aplicada pelo pipeline (D-731, ENG-070).
-- Não é produção: `vyqhrmmhimrrmdufnzdn` (app atual) e `omnbwnwskhckqgekqidx` não servem para testes.
+- **Agentes nunca gravam na homologação.** Os dados de teste dela existem para o aceite da diretoria e para o treino da
+  equipe; experimento de agente sujaria os dois.
+- **O MCP do Supabase só lê a homologação** (`project_id` = `znbkwjirbxcnujlgzkfa`): consulta de estrutura, advisors e
+  logs. Nenhuma escrita, nenhuma migration aplicada por ele.
+- **Testes de banco rodam no Supabase local do CI**, que sobe a cada PR (`pnpm banco:subir` + `pnpm banco:testar`) e roda
+  o pgTAP, a semente, a importação e os E2E. Na VPS compartilhada, `supabase start` e `banco:subir` não rodam: o CI é a
+  prova. O Supabase local só sobe em máquina com folga.
+- **A produção nunca é usada por agente** — nem para teste, nem para leitura (`ayilvxvjutisbaukhmyw`). O app antigo
+  (`vyqhrmmhimrrmdufnzdn`) e o `omnbwnwskhckqgekqidx` também nunca são destino de migration, de Vault, de função ou de teste.
+
+## Homologação (D-997)
+
+O site de validação da diretoria e o banco de treino da equipe. É o mesmo projeto Supabase de teste, com um site próprio
+na Vercel: `central-maxima-homologacao` (`prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo`).
+
+| Peça | Como fica |
+| --- | --- |
+| Site | `central-maxima-homologacao`, publicado pelo pipeline do A2 a cada merge na `main` |
+| Banco | `znbkwjirbxcnujlgzkfa` (`central-maxima-teste`, `sa-east-1`) |
+| `VITE_AMBIENTE` | `homologacao` no projeto da Vercel; `producao` no projeto de produção |
+| Flags | todas `ligada` na homologação, para o time treinar a Central completa |
+| Faixa | "Ambiente de validação" fixa em todas as cascas, só quando `VITE_AMBIENTE=homologacao` |
+
+### A faixa "Ambiente de validação"
+
+`apps/central/src/app/ambiente.ts` lê o `VITE_AMBIENTE` (`producao` ou `homologacao`; ausente é `producao`, valor
+desconhecido para a partida) e o build de produção recebe `producao`. A faixa é um componente pequeno da casca
+(`funcionalidades/casca/componentes/FaixaDoAmbienteDeValidacao.tsx`), com os tokens do DESIGN.md, no mesmo padrão da faixa
+de sincronização do campo. O job `build` do CI recusa o build da Central que ainda tenha o texto da faixa
+(`scripts/verificar-faixa-de-ambiente.mjs`): na produção, ela não existe no pacote publicado.
+
+### A semente da homologação
+
+`scripts/semear-homologacao.mjs` cria, pela **API de administração** do Supabase, as contas de teste num domínio `.test`, e
+grava o resto (`supabase/seed/homologacao.sql`): regiões e equipe Máxima (diretoria, diretoria técnica, gestor,
+consultores e suporte), três fazendas com retiros, pastos, cochos, lotes com composição, suplementos, insumos e estoque, e
+as pessoas de todos os perfis (dono, gerente, capataz, vaqueiro, suplementador e leitura). Todos os dados são fictícios:
+o repositório é público.
+
+- É **idempotente**: ids fixos e `ON CONFLICT DO NOTHING`, então rodar de novo não duplica nada. A prova é o job `banco` do
+  CI, que roda a semente duas vezes contra o banco local e compara as contagens.
+- Só roda em banco local ou na homologação: o script recusa a produção, o app antigo e qualquer outro projeto.
+- A senha das contas vem do segredo `HOMOLOGACAO_SENHA_CONTAS` do environment `homologacao`. Ela nunca é exibida nem
+  versionada; o script só confere que existe e tem pelo menos 12 caracteres.
+- O MCP do Supabase continua só para leitura; a semente é o único caminho de escrita na homologação.
+
+### Semear a homologação
+
+As contas de teste são `diretoria@homologacao.test` e as demais da equipe no mesmo domínio, mais
+`dono@valedocerrado.test`, `dono@rioclaro.test` e `dono@pedraalta.test` com as das suas fazendas.
+
+O workflow manual [`semear-homologacao.yml`](../.github/workflows/semear-homologacao.yml) roda no environment
+`homologacao`, sem entrada de texto livre, com as actions fixadas por SHA (D-1004). Ele executa a semente pelo
+`BANCO_URL`, `SUPABASE_SECRET_KEY` e `HOMOLOGACAO_SENHA_CONTAS` do environment e publica no resumo só as contagens por
+tabela. A conta de teste da fumaça (`FUMACA_*`) sai daqui: depois de semear, cadastre `FUMACA_EMAIL` e `FUMACA_SENHA` com
+uma das contas e `FUMACA_SEGREDO_TOTP` com o segredo do TOTP dela.
 
 ## Para o dono: passo obrigatório na Vercel (ANTES de unir o PR do #10)
 

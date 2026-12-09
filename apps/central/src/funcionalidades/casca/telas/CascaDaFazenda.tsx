@@ -8,6 +8,7 @@ import { ConteudoDaLeitura, useLeitura } from '../../comum';
 import { CAMINHO_DA_CARTEIRA, caminhoNaFazenda } from '../caminhos.ts';
 import { BarraInferior } from '../componentes/BarraInferior.tsx';
 import { BarraSuperior } from '../componentes/BarraSuperior.tsx';
+import { FaixaDoAmbienteDeValidacao } from '../componentes/FaixaDoAmbienteDeValidacao.tsx';
 import { GrupoDeLinks } from '../componentes/GrupoDeLinks.tsx';
 import type { ModoDoMenu } from '../componentes/ItemDoMenu.tsx';
 import { EscolhaDaFazenda, MenuDaFazenda } from '../componentes/MenuDaFazenda.tsx';
@@ -39,6 +40,7 @@ function CascaAberta(props: { readonly atual: FazendaDaPessoa; readonly fazendas
           }}
         />
         <div className="flex min-w-0 grow flex-col">
+          <FaixaDoAmbienteDeValidacao />
           <BarraSuperior
             busca={caminhoNaFazenda(atual.fazendaId, 'busca')}
             rotuloDaBusca={`Buscar em ${atual.nome}: lote, pasto, entrega…`}

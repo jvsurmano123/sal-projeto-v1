@@ -11,7 +11,9 @@ Sempre use @DESIGN.md como padrão de design do meu sistema --> Ele é a fonte d
 
 # AMBIENTE E VARIÁVEIS
 
-- **Banco de TESTE oficial da Central Máxima (Supabase)**: projeto `central-maxima-teste`, ref `znbkwjirbxcnujlgzkfa`, URL `https://znbkwjirbxcnujlgzkfa.supabase.co`, região `sa-east-1`. Todo agente usa SEMPRE este projeto em testes e desenvolvimento (`project_id` do MCP do Supabase = `znbkwjirbxcnujlgzkfa`). Nunca use `vyqhrmmhimrrmdufnzdn` (sal-distribuicao, produção do app atual) nem `omnbwnwskhckqgekqidx`. Detalhes em `docs/deploy-ambientes.md`.
+- **Homologação (Supabase)**: o projeto `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`, URL `https://znbkwjirbxcnujlgzkfa.supabase.co`, região `sa-east-1`) é a **homologação** da Central (D-997). Os agentes **nunca gravam** nela: os dados de teste são dela, e o aceite da diretoria não pode ser sujado por experimento. O MCP do Supabase (`project_id` = `znbkwjirbxcnujlgzkfa`) serve só para **ler** a homologação e entender o banco.
+- **Testes de banco dos agentes**: rodam no **Supabase local do CI**, que sobe a cada PR (`pnpm banco:subir` + `pnpm banco:testar`). Na VPS compartilhada, nunca rode `supabase start` nem `banco:subir`: a prova de banco é o job `banco` do CI. Só suba o Supabase local numa máquina com folga.
+- **Produção**: `ayilvxvjutisbaukhmyw` (`central-maxima-producao`) nunca é usada por agente, para teste ou leitura. `vyqhrmmhimrrmdufnzdn` (app atual) e `omnbwnwskhckqgekqidx` também nunca são destino de migration, de Vault, de função ou de teste. Detalhes em `docs/deploy-ambientes.md`.
 
 - Gerenciador de pacotes: SOMENTE pnpm (`pnpm install --frozen-lockfile`).
 - O `.env` NÃO é versionado. Copie `.env.example` para `.env.local` e use um projeto Supabase de TESTE; nunca o de produção. Guia e passo da Vercel em `docs/deploy-ambientes.md`.
