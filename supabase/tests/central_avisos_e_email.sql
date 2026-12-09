@@ -82,6 +82,11 @@ SELECT pg_temp.confere('D-194 · os tipos novos do CHECK são aceitos', '6',
    WHERE usuario_id = :'u1' AND origem IN ('nps', 'transferencia_a_receber', 'extrato_de_despesas',
      'resposta_do_suporte', 'acao_atribuida_ou_vencendo', 'codigo_provisorio')));
 
+SELECT pg_temp.confere('debug · vínculo do cons', '1',
+  (SELECT count(*)::text FROM central.vinculo_fazenda
+   WHERE usuario_id = :'cons' AND fazenda_id = :'faz' AND papel_vinculo = 'consultor_responsavel'));
+SELECT pg_temp.confere('debug · pessoas do papel', '1',
+  (SELECT count(*)::text FROM unnest(central.pessoas_da_fazenda_com_papel(:'faz', ARRAY['consultor_responsavel'], '{}'))));
 INSERT INTO central.fato_de_aviso (id, fazenda_id, tipo, ocorrencia, origem_id, papeis_destinatarios, perfis_destinatarios,
   gravidade, titulo, texto)
 VALUES (:'fato', :'faz', 'transferencia_sem_resposta', 'transferencia:2026-12-09', :'acao',
