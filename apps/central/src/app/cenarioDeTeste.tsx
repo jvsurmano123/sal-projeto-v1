@@ -1,11 +1,11 @@
 import type {
   CanalDaEntrega,
+  CanalDaGestao,
   FalhaDeConexao,
   FazendaDaPessoa,
   LeitorDaCarteira,
   LeitorDeVinculosNaFazenda,
   PaginaDoCliente,
-  Relogio,
 } from '@central/aplicacao';
 import {
   paraInstante,
@@ -40,8 +40,6 @@ import {
   criarAcessoEmMemoria,
   type OpcoesDoAcessoEmMemoria,
   type GestaoEmMemoria,
-  criarPadroesDocumentaisEmMemoria,
-  padroesDocumentaisNaVersao1,
   type PadroesDocumentaisEmMemoria,
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
@@ -62,6 +60,7 @@ import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo'
 import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
+import { padroesDocumentaisDoCenario } from './padroesDocumentaisDoCenario.ts';
 
 export { criarPadroesEmMemoria } from './composicaoDeExemplo';
 
@@ -105,6 +104,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
   readonly gestao?: Partial<GestaoEmMemoria>;
+  readonly canalDaGestao?: Partial<CanalDaGestao>;
   readonly paginaDoCliente?: PaginaDoCliente;
   readonly regiao?: LeitoresDaRegiao;
   readonly acesso?: OpcoesDoAcessoEmMemoria;
@@ -170,21 +170,14 @@ function fazendaExemplo(cenario: CenarioDaCentral) {
 }
 
 function gestaoDo(cenario: CenarioDaCentral) {
-  return criarGestaoEmMemoria({
+  const gestao = criarGestaoEmMemoria({
     autor: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO,
     agora: new Date(AGORA_DE_TESTE).toISOString(),
     ...cenario.gestao,
   });
-}
-
-function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {
-  if (cenario.padroesDocumentais !== undefined) return cenario.padroesDocumentais;
-  const papeis = cenario.papeis?.[CONSULTOR_DE_TESTE.usuarioId] ?? ['consultor'];
-  return criarPadroesDocumentaisEmMemoria({
-    autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: papeis },
-    relogio,
-    iniciais: padroesDocumentaisNaVersao1(),
-  });
+  return cenario.canalDaGestao === undefined
+    ? gestao
+    : { ...gestao, canal: { ...gestao.canal, ...cenario.canalDaGestao } };
 }
 
 function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
@@ -193,6 +186,24 @@ function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
     consultor: cenario.consultor ?? consultorDeExemplo,
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
   };
+}
+
+function montarRoteiro(cenario: CenarioDaCentral, casosDeUso: ReturnType<typeof ligarCasosDeUso>) {
+  const roteador = createMemoryRouter(
+    montarRotas({
+      flags: cenario.flags ?? { blocoCampo: 'desligada', nucleo: 'desligada' },
+      enderecoDoAppAtual: ENDERECO_DO_APP_ATUAL_DE_TESTE,
+    }),
+    { initialEntries: [cenario.caminho ?? '/'] },
+  );
+  render(
+    <ProvedorDeCasosDeUso casosDeUso={casosDeUso}>
+      <ProvedorDoCampo campo={criarCampoDeTeste({}).campo}>
+        <RouterProvider router={roteador} />
+      </ProvedorDoCampo>
+    </ProvedorDeCasosDeUso>,
+  );
+  return roteador;
 }
 
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
@@ -224,36 +235,16 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     paginaDoCliente: cenario.paginaDoCliente ?? paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
     acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
-    padroesDocumentais: padroesDocumentaisDo(cenario, relogio),
+    padroesDocumentais: padroesDocumentaisDoCenario({
+      padroes: cenario.padroesDocumentais,
+      papeis: cenario.papeis?.[CONSULTOR_DE_TESTE.usuarioId] ?? ['consultor'],
+      usuarioId: CONSULTOR_DE_TESTE.usuarioId,
+      relogio,
+    }),
     ...composicaoDeExemploDoCenario(cenario),
   });
-  const roteador = createMemoryRouter(
-    montarRotas({
-      flags: cenario.flags ?? { blocoCampo: 'desligada', nucleo: 'desligada' },
-      enderecoDoAppAtual: ENDERECO_DO_APP_ATUAL_DE_TESTE,
-    }),
-    { initialEntries: [cenario.caminho ?? '/'] },
-  );
-  render(
-    <ProvedorDeCasosDeUso casosDeUso={casosDeUso}>
-      <ProvedorDoCampo campo={criarCampoDeTeste({}).campo}>
-        <RouterProvider router={roteador} />
-      </ProvedorDoCampo>
-    </ProvedorDeCasosDeUso>,
-  );
-  const { lotacao, pan, importacao, planejamento } = nucleo;
-  return {
-    autenticador,
-    roteador,
-    casosDeUso,
-    segundoFator,
-    confianca,
-    lotacao,
-    pan,
-    padroes,
-    importacao,
-    planejamento,
-  };
+  const roteador = montarRoteiro(cenario, casosDeUso);
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, padroes, ...nucleo };
 }
 
 export const SESSAO_DO_CONSULTOR = {

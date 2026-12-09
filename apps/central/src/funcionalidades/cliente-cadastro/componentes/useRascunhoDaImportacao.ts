@@ -5,7 +5,6 @@ export type PoligonoEmEdicao = {
   readonly incluir: boolean;
   readonly nome: string;
   readonly retiroId: string;
-  readonly capacidade: string;
 };
 
 export const RETIRO_PADRAO = '';
@@ -18,7 +17,6 @@ function inicial(conteudo: DadosDaImportacaoDaTelaDeCadastro): Readonly<Record<s
         incluir: true,
         nome: poligono.nome,
         retiroId: poligono.retiroId ?? RETIRO_PADRAO,
-        capacidade: poligono.capacidadeUa === null ? '' : String(poligono.capacidadeUa),
       },
     ]),
   );

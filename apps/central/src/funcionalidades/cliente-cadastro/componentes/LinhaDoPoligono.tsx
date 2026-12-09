@@ -55,7 +55,7 @@ export function LinhaDoPoligono(props: Props) {
       onMouseEnter={props.aoSelecionar}
       className={cn(
         'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t border-border px-3 py-2 first:border-t-0',
-        'sm:grid-cols-[auto_minmax(0,1fr)_140px_84px_96px]',
+        'sm:grid-cols-[auto_minmax(0,1fr)_140px_84px]',
         props.selecionado === 'sim' && 'bg-secondary',
       )}
     >
@@ -80,18 +80,6 @@ export function LinhaDoPoligono(props: Props) {
         }}
       />
       <CamposDeRetiroEArea {...props} />
-      <input
-        type="text"
-        inputMode="numeric"
-        aria-label={`Capacidade (UA) de ${poligono.nome}`}
-        placeholder="Cap. (UA)"
-        value={edicao.capacidade}
-        disabled={!edicao.incluir}
-        className={cn(CAMPO, 'col-start-2 text-right tabular-nums sm:col-start-auto')}
-        onChange={(evento) => {
-          props.aoMudar({ capacidade: evento.target.value });
-        }}
-      />
     </li>
   );
 }
