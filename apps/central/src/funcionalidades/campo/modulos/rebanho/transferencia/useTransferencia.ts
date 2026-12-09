@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { decisaoDaTransferencia } from '@central/dominio';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
-import { useDecisaoDaAcao } from '../useDecisaoDaAcao.ts';
 import { useLancarNoRebanho } from '../useLancarNoRebanho.ts';
 import { useLotesDoRebanho } from '../useLotesDoRebanho.ts';
 import {
@@ -15,13 +15,19 @@ import {
 } from './estadoDaTransferencia.ts';
 
 export function useTransferencia() {
-  const { campo, fazendaId, online, sincronizar } = useFazendaNoCampo();
+  const { campo, fazendaId, online, sincronizar, perfil } = useFazendaNoCampo();
   const { lotes } = useLotesDoRebanho();
   const navegar = useNavigate();
-  const decisao = useDecisaoDaAcao('transferir_entre_pastos');
   const lancamento = useLancarNoRebanho();
   const [estado, setEstado] = useState<EstadoDaTransferencia>(ESTADO_INICIAL);
   const origem = lotes.find(({ id }) => id === estado.loteId);
+  const payload =
+    origem === undefined ? undefined : { loteId: origem.id, destinos: destinosDoPayload(campo.foto, origem, estado) };
+  const decisao =
+    payload === undefined
+      ? null
+      : decisaoDaTransferencia({ pacote: campo.foto, payload, usuario: perfil.usuario, fazendaId });
+  const precisaDeAprovacao = decisao === 'pode_com_aprovacao';
   const base = `/campo/${fazendaId}/rebanho`;
   const irPara = (passo: PassoDaTransferencia) => {
     setEstado({ ...estado, passo });
@@ -41,7 +47,8 @@ export function useTransferencia() {
     lotes,
     lancamento,
     base,
-    precisaDeAprovacao: decisao === 'pode_com_aprovacao',
+    precisaDeAprovacao,
+    decisao,
     oQueFalta: oQueFaltaNoPasso(campo.foto, origem, estado),
     voltar: () => {
       if (estado.passo === 'origem') void navegar(base);

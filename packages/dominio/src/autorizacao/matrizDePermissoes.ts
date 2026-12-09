@@ -1,14 +1,9 @@
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
+import type { PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
+import { VISITAR_FAZENDA } from './acoesDeVisita.ts';
 
-export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
-
-export type PapelDaMaxima =
-  'consultor_responsavel' | 'consultor_secundario' | 'gestor_regiao' | 'diretoria' | 'diretoria_tecnica' | 'suporte';
-
-export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
-
-export type Permissao =
-  'pode' | 'pode_com_aprovacao' | 'nao_pode' | 'so_nos_retiros_dele' | 'so_o_proprio_evento' | 'so_se_responsavel';
+export type { PapelDaMaxima, PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
+export type { PerfilDaFazenda } from './perfilDaFazenda.ts';
 
 export type TipoDeAcao =
   | 'ver_a_fazenda'
@@ -35,6 +30,7 @@ export type TipoDeAcao =
   | 'dar_baixa_sanitaria'
   | 'dar_baixa_de_tratos'
   | 'transferir_entre_pastos'
+  | 'transferir_no_mesmo_retiro'
   | 'comprar_vender_ou_abater'
   | 'lancar_batida'
   | 'lancar_entrada_e_baixa_de_insumo'
@@ -50,7 +46,7 @@ export type TipoDeAcao =
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
-type LinhaDaMatriz = Readonly<Record<PapelNaMatriz, Permissao>>;
+export type LinhaDaMatriz = Readonly<Record<PapelNaMatriz, Permissao>>;
 
 const PLANEJAMENTO_DO_CONSULTOR = {
   admin: 'nao_pode',
@@ -208,6 +204,13 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     capataz: 'pode_com_aprovacao',
     vaqueiro: 'pode_com_aprovacao',
   },
+  transferir_no_mesmo_retiro: {
+    ...SO_A_FAZENDA,
+    admin: 'pode',
+    gerente: 'pode',
+    capataz: 'pode',
+    vaqueiro: 'pode',
+  },
   comprar_vender_ou_abater: {
     ...SO_A_FAZENDA,
     admin: 'pode',
@@ -237,21 +240,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     admin: 'pode',
     gerente: 'pode',
   },
-  visitar_fazenda: {
-    admin: 'nao_pode',
-    gerente: 'nao_pode',
-    capataz: 'nao_pode',
-    vaqueiro: 'nao_pode',
-    suplementador: 'nao_pode',
-    leitura: 'nao_pode',
-    dono_cliente: 'nao_pode',
-    consultor_responsavel: 'pode',
-    consultor_secundario: 'pode',
-    gestor_regiao: 'pode',
-    diretoria: 'pode',
-    diretoria_tecnica: 'pode',
-    suporte: 'nao_pode',
-  },
+  visitar_fazenda: VISITAR_FAZENDA,
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
 export const MATRIZ_DOS_PADROES_MAXIMA = {

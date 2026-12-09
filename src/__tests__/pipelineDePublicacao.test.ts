@@ -200,7 +200,26 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toMatch(/id: pausado/);
     expect(publicar).toContain('node scripts/estado-do-site-na-vercel.mjs');
     expect(publicar).toContain('::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado');
-    expect(publicar.match(/steps\.pausado\.outputs\.pausado != 'true'/g)?.length).toBe(8);
+    expect(publicar.match(/success\(\) && steps\.pausado\.outputs\.pausado == 'false'/g)?.length).toBe(8);
+    expect(publicar).not.toMatch(/steps\.pausado\.outputs\.pausado != 'true'/);
+  });
+
+  it('o build e o deploy do site de produção só rodam com o projeto ativo', () => {
+    const producao = publicar.slice(publicar.indexOf('\n  producao:'));
+    for (const nome of ['Build do site no Actions', 'Publicar o site com o SHA da execução']) {
+      const trecho = producao.slice(producao.indexOf(`name: ${nome}`));
+      expect(trecho.slice(0, 400), nome).toContain(
+        "if: ${{ success() && steps.pausado.outputs.pausado == 'false' }}",
+      );
+    }
+  });
+
+  it('cada ambiente publica o site uma vez por execução', () => {
+    const homologacao = publicar.slice(publicar.indexOf('\n  homologacao:'), publicar.indexOf('\n  producao-avaliar:'));
+    const producao = publicar.slice(publicar.indexOf('\n  producao:'));
+    expect(homologacao.match(/vercel@\d+\.\d+\.\d+ deploy --prebuilt --prod/g)).toHaveLength(1);
+    expect(producao.match(/vercel@\d+\.\d+\.\d+ deploy --prebuilt --prod/g)).toHaveLength(1);
+    expect(publicar).not.toMatch(/matrix:|max-parallel|continue-on-error/);
   });
 
   it('o gatilho exige o repositório de origem e a consulta do Vault mostra só o SQLSTATE', () => {
@@ -214,12 +233,19 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toContain('vars.SUPABASE_PROJECT_REF');
   });
 
-  it('o projeto Vercel da Central não publica mais pelo Git', () => {
-    const vercel = JSON.parse(ler('apps/central/vercel.json')) as {
+  it('a Central não publica pelo Git e a raiz continua publicando o app atual', () => {
+    const central = JSON.parse(ler('apps/central/vercel.json')) as {
       ignoreCommand?: string;
       git?: { deploymentEnabled?: unknown };
     };
-    expect(vercel.ignoreCommand).toBeUndefined();
-    expect(vercel.git?.deploymentEnabled).toBe(false);
+    expect(central.ignoreCommand).toBeUndefined();
+    expect(central.git?.deploymentEnabled).toBe(false);
+
+    const raiz = JSON.parse(ler('vercel.json')) as {
+      ignoreCommand?: string;
+      git?: { deploymentEnabled?: unknown };
+    };
+    expect(raiz.ignoreCommand).toBeDefined();
+    expect(raiz.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
   });
 });
