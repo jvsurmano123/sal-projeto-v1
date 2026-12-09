@@ -307,6 +307,12 @@ O endereço interno é `<usuario>@DOMINIO_INTERNO`, com o domínio vindo de **um
 `emailInternoDoUsuario`, então trocar o domínio quando o dono decidir é uma edição só. O adaptador de e-mail recusa
 qualquer destinatário desse domínio com `destinatario_interno`, antes de chamar o Brevo.
 
+### Código provisório do primeiro acesso (B3)
+
+O hash do código provisório e o hash da rede usam a `SUPABASE_SERVICE_ROLE_KEY` como pimenta. Trocar essa chave
+invalida os códigos provisórios em aberto e as esperas por rede; o dono gera um código novo pela T-406. A chave é
+estável e a rotação não é obrigatória.
+
 ### Modelo de e-mail de recuperação de senha (PKCE)
 
 O cliente Supabase usa `flowType: 'pkce'`. Com PKCE, o link padrão (`{{ .ConfirmationURL }}` com `?code=`) falha
