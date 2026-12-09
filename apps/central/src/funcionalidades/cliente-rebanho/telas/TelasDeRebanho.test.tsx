@@ -1,8 +1,51 @@
+import type { LoteDaTelaDeRebanho } from '@central/aplicacao';
+import { sucesso } from '@central/dominio';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { abrirComoPapel } from '../../../app/cenarioDeTeste';
+import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
 
 const BASE = '/fazendas/fazenda-exemplo';
+
+const LOTE_SEMEADO: LoteDaTelaDeRebanho = {
+  id: 'L-01',
+  nome: 'Lote 01',
+  retiro: 'Sede',
+  pasto: 'P1',
+  composicao: 'Vaca',
+  categoria: 'Vaca',
+  criadoEm: '2026-12-01',
+  cabecas: 10,
+  ua: 10,
+  uaEstimada: 'nao',
+  pesoKg: null,
+  pesagemEm: null,
+  suplemento: null,
+  metaGramas: null,
+  situacao: 'enviado',
+};
+
+function paginaComLote() {
+  return {
+    ...paginaDoClienteDeExemplo,
+    rebanho: {
+      ...paginaDoClienteDeExemplo.rebanho,
+      lotes: () =>
+        Promise.resolve(
+          sucesso({
+            origem: 'real' as const,
+            conteudo: {
+              retiros: ['Sede'],
+              categorias: ['Vaca'],
+              encerrados: 0,
+              consumoTotalKgDia: 0,
+              lotes: [LOTE_SEMEADO],
+            },
+          }),
+        ),
+    },
+  };
+}
 
 async function abrirTela(caminho: string, titulo: string) {
   abrirComoPapel('consultor', `${BASE}/${caminho}`);
@@ -18,6 +61,17 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
     expect(screen.queryByRole('button', { name: 'Registrar nascimento' })).toBeNull();
     expect(screen.queryByRole('button', { name: '+ Novo lote' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
+  });
+
+  it('T-210 · com um lote na lista, as ações simuladas por linha e por lote não voltam', async () => {
+    abrirComoPapel('consultor', `${BASE}/lotes`, { flags: CENTRAL_COMPLETA, paginaDoCliente: paginaComLote() });
+    expect(await screen.findByRole('link', { name: 'Lote 01' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mais ações do lote L-01/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registrar nascimento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '+ Novo lote' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 
   it('T-211 · detalhe de lote inexistente mostra o vazio real', async () => {
