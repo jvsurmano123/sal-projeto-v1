@@ -66,6 +66,17 @@ export async function lerPastos(
   return lerResposta(resposta, (linhas) => sucesso(linhas));
 }
 
+function ehVersaoDaCategoria(valor: unknown): valor is LinhaDaCategoriaAnimal['padrao_versao'] {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    'estado' in valor &&
+    'numero' in valor &&
+    typeof Reflect.get(valor, 'estado') === 'string' &&
+    typeof Reflect.get(valor, 'numero') === 'number'
+  );
+}
+
 export async function lerCategorias(cliente: ClienteSupabase): Leitura<ReadonlyArray<LinhaDaCategoriaAnimal>> {
   const resposta = await cliente
     .from('categoria_animal_vigente')
@@ -74,7 +85,7 @@ export async function lerCategorias(cliente: ClienteSupabase): Leitura<ReadonlyA
     sucesso(
       linhas.map((linha) => ({
         ...linha,
-        padrao_versao: linha.padrao_versao as LinhaDaCategoriaAnimal['padrao_versao'],
+        padrao_versao: ehVersaoDaCategoria(linha.padrao_versao) ? linha.padrao_versao : null,
       })),
     ),
   );
