@@ -46,9 +46,14 @@ export function validarDestino(url) {
   if (!['postgres:', 'postgresql:'].includes(endereco.protocol)) {
     return { ok: false, erro: 'a URL do banco precisa começar com postgresql://.' };
   }
-  const banco = decodeURIComponent(endereco.pathname.slice(1)) || 'postgres';
-  if (/[=\s]/.test(banco)) {
-    return { ok: false, erro: 'o nome do banco não pode ter = nem espaço.' };
+  let banco;
+  try {
+    banco = decodeURIComponent(endereco.pathname.slice(1)) || 'postgres';
+  } catch {
+    return { ok: false, erro: 'o nome do banco não é válido.' };
+  }
+  if (!/^[A-Za-z0-9_]+$/.test(banco)) {
+    return { ok: false, erro: 'o nome do banco só pode ter letras, números e _.' };
   }
   if (alvo.local) return { ok: true, destino: 'local' };
   if (REFS_RECUSADOS.includes(alvo.ref)) {
