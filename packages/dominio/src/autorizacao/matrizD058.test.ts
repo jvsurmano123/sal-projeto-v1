@@ -176,6 +176,24 @@ describe('D-716 · D-053 · exceção por usuário liga ou desliga uma ação se
     expect(decisao(daFazenda('capataz', { ver_pbc_e_entregas: 'liga' }), { tipo: 'ver_pbc_e_entregas' })).toBe('pode');
   });
 
+  it('dono do cliente com o ver_pbc desligado no vínculo da fazenda também não vê', () => {
+    const donoComExcecao: UsuarioParaAutorizar = {
+      id: 'dono',
+      vinculos: [
+        { papel: 'dono_cliente', fazendaId: FAZENDA.id },
+        {
+          papel: 'usuario_fazenda',
+          fazendaId: FAZENDA.id,
+          perfil: 'leitura',
+          retiros: [],
+          excecoes: { ver_pbc_e_entregas: 'desliga' },
+        },
+      ],
+      equipeMaxima: [],
+    };
+    expect(decisao(donoComExcecao, { tipo: 'ver_pbc_e_entregas' })).toBe('nao_pode');
+  });
+
   it('a exceção vale só para a ação dela: o resto segue o perfil', () => {
     const capataz = daFazenda('capataz', { lancar_batida: 'liga' });
 

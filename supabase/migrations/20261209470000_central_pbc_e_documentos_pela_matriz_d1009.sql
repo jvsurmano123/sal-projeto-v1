@@ -44,6 +44,17 @@ AS $$
         )
       )
   )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM central.usuario_fazenda uf
+    WHERE uf.usuario_id = (SELECT auth.uid())
+      AND uf.fazenda_id = p_fazenda_id
+      AND EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(uf.excecoes) e
+        WHERE e ->> 'permissao' = 'ver_pbc' AND e ->> 'estado' = 'desliga'
+      )
+  )
 $$;
 
 REVOKE ALL ON FUNCTION central.ve_pbc_e_entregas(uuid) FROM PUBLIC, anon;
@@ -79,7 +90,31 @@ CREATE POLICY aparelho_le_por_vinculo ON central.aparelho
   FOR SELECT TO authenticated
   USING (central.ve_pbc_e_entregas(fazenda_id));
 
-CREATE FUNCTION central.pacote_do_campo_sem_trava(p_fazenda_id uuid) RETURNS jsonb
+CREATE FUNCTION central.pan_do_pacote(p_fazenda_id uuid) RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT coalesce(jsonb_agg(jsonb_build_object('categoriaId', i.categoria_id, 'mes', i.mes, 'suplementoId', i.suplemento_id,
+      'semSuplementacao', i.sem_suplementacao, 'gCabDia', i.g_cab_dia)), '[]'::jsonb)
+  FROM central.documento d
+  JOIN central.pan_item i ON i.documento_versao_id = d.versao_publicada_id
+  JOIN central.fazenda f ON f.id = d.fazenda_id
+  WHERE d.fazenda_id = p_fazenda_id
+    AND d.tipo = 'pan'
+    AND d.ano = extract(year FROM now() AT TIME ZONE f.fuso)::int
+    AND ((SELECT auth.uid()) IS NULL OR EXISTS (
+      SELECT 1 FROM central.vinculo_fazenda vf
+      WHERE vf.fazenda_id = p_fazenda_id AND vf.usuario_id = (SELECT auth.uid())
+    ))
+    AND central.sessao_cumpre_o_segundo_fator()
+$$;
+
+REVOKE ALL ON FUNCTION central.pan_do_pacote(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION central.pan_do_pacote(uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION central.pacote_do_campo(p_fazenda_id uuid) RETURNS jsonb
 LANGUAGE sql
 STABLE
 SET search_path = ''
@@ -118,17 +153,22 @@ AS $$
     'categorias', coalesce((SELECT jsonb_agg(jsonb_build_object('id', k.id, 'codigo', k.codigo, 'nome', k.nome, 'sexo', k.sexo,
         'idadeMinima', k.idade_minima_meses, 'idadeMaxima', k.idade_maxima_meses, 'ordem', k.ordem) ORDER BY k.ordem)
       FROM central.categoria_animal k JOIN central.padrao_versao v ON v.id = k.padrao_versao_id
-      WHERE v.estado = 'publicada' AND NOT k.tecnica), '[]'::jsonb),
+      WHERE v.tipo = 'categorias' AND v.estado = 'publicada'
+        AND v.numero = central.padrao_vigente_numero('categorias') AND NOT k.tecnica), '[]'::jsonb),
     'racas', coalesce((SELECT jsonb_agg(x.raca ORDER BY x.ordem, x.nome) FROM (
       SELECT jsonb_build_object('id', r.id, 'nome', r.nome, 'daFazenda', false) AS raca, r.ordem, r.nome
-      FROM central.raca r JOIN central.padrao_versao v ON v.id = r.padrao_versao_id WHERE v.estado = 'publicada'
+      FROM central.raca r JOIN central.padrao_versao v ON v.id = r.padrao_versao_id
+      WHERE v.tipo = 'racas' AND v.estado = 'publicada'
+        AND v.numero = central.padrao_vigente_numero('racas')
       UNION ALL
       SELECT jsonb_build_object('id', rf.id, 'nome', rf.nome, 'daFazenda', true), 1000, rf.nome
       FROM central.raca_fazenda rf WHERE rf.fazenda_id = f.id AND rf.ativo
     ) x), '[]'::jsonb),
     'causasDeMorte', coalesce((SELECT jsonb_agg(jsonb_build_object('id', c.id, 'nome', c.nome, 'grupo', c.grupo,
         'exigeDescricao', c.exige_descricao) ORDER BY c.ordem)
-      FROM central.causa_morte c JOIN central.padrao_versao v ON v.id = c.padrao_versao_id WHERE v.estado = 'publicada'), '[]'::jsonb),
+      FROM central.causa_morte c JOIN central.padrao_versao v ON v.id = c.padrao_versao_id
+      WHERE v.tipo = 'causas_morte' AND v.estado = 'publicada'
+        AND v.numero = central.padrao_vigente_numero('causas_morte')), '[]'::jsonb),
     'lotes', coalesce((SELECT jsonb_agg(jsonb_build_object('id', l.id, 'codigo', l.codigo, 'nome', l.nome,
         'pastoId', CASE WHEN l.local_tipo = 'pasto' THEN l.local_id END, 'ativo', l.situacao = 'ativo',
         'composicao', coalesce((SELECT jsonb_agg(jsonb_build_object('id', c.id, 'categoriaId', c.categoria_id, 'sexo', c.sexo,
@@ -146,11 +186,7 @@ AS $$
             ORDER BY fi.inclusao DESC)
           FROM central.formula_ingrediente fi WHERE fi.formula_versao_id = fv.id), '[]'::jsonb)) ORDER BY fo.suplemento_id, fv.numero)
       FROM central.formula_versao fv JOIN central.formula fo ON fo.id = fv.formula_id WHERE fo.fazenda_id = f.id), '[]'::jsonb),
-    'pan', coalesce((SELECT jsonb_agg(jsonb_build_object('categoriaId', i.categoria_id, 'mes', i.mes, 'suplementoId', i.suplemento_id,
-        'semSuplementacao', i.sem_suplementacao, 'gCabDia', i.g_cab_dia))
-      FROM central.documento d JOIN central.pan_item i ON i.documento_versao_id = d.versao_publicada_id
-      WHERE d.fazenda_id = f.id AND d.tipo = 'pan'
-        AND d.ano = extract(year FROM now() AT TIME ZONE f.fuso)::int), '[]'::jsonb),
+    'pan', central.pan_do_pacote(f.id),
     'insumos', coalesce((SELECT jsonb_agg(jsonb_build_object('id', i.id, 'nome', i.nome, 'tipo', i.tipo,
         'quilos', coalesce((SELECT sd.quilos FROM central.estoque_saldo sd WHERE sd.insumo_fazenda_id = i.id), 0)) ORDER BY i.nome)
       FROM central.insumo_fazenda i WHERE i.fazenda_id = f.id AND i.ativo), '[]'::jsonb),
@@ -181,26 +217,6 @@ AS $$
   )
   FROM central.fazenda f
   WHERE f.id = p_fazenda_id
-$$;
-
-REVOKE ALL ON FUNCTION central.pacote_do_campo_sem_trava(uuid) FROM PUBLIC, anon, authenticated, service_role;
-
-CREATE OR REPLACE FUNCTION central.pacote_do_campo(p_fazenda_id uuid) RETURNS jsonb
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-  IF (SELECT auth.uid()) IS NOT NULL AND NOT EXISTS (
-    SELECT 1
-    FROM central.vinculo_fazenda vf
-    WHERE vf.fazenda_id = p_fazenda_id AND vf.usuario_id = (SELECT auth.uid())
-  ) THEN
-    RETURN NULL;
-  END IF;
-  RETURN central.pacote_do_campo_sem_trava(p_fazenda_id);
-END
 $$;
 
 REVOKE ALL ON FUNCTION central.pacote_do_campo(uuid) FROM PUBLIC, anon;
