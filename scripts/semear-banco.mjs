@@ -55,12 +55,21 @@ export function validarUrlLocal(url) {
       erro: `"${endereco.hostname || '(vazio)'}" não é um banco local: o seed só roda em localhost, 127.0.0.1 ou [::1] (ENG-082).`,
     };
   }
+  let banco;
+  try {
+    banco = decodeURIComponent(endereco.pathname.slice(1)) || 'postgres';
+  } catch {
+    return { ok: false, erro: 'o nome do banco não é válido.' };
+  }
+  if (!/^[A-Za-z0-9_]+$/.test(banco)) {
+    return { ok: false, erro: 'o nome do banco só pode ter letras, números e _.' };
+  }
   const conexao = {
     host: endereco.hostname.replace(/^\[(.*)\]$/, '$1'),
     porta: endereco.port || '5432',
     usuario: decodeURIComponent(endereco.username) || 'postgres',
     senha: decodeURIComponent(endereco.password),
-    banco: decodeURIComponent(endereco.pathname.slice(1)) || 'postgres',
+    banco,
   };
   return { ok: true, destino: `${endereco.hostname}:${conexao.porta}/${conexao.banco}`, conexao };
 }
