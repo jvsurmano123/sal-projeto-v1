@@ -107,7 +107,7 @@ SELECT pg_temp.confere('D-738 · a RPC anonimiza o titular e fecha o pedido', 'o
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
     'ba000000-0000-0000-0000-0000000000e6', :'admin')));
 
-SELECT pg_temp.confere('D-738 · o titular ficou com o marcador e a conta inativa', 'Pessoa anonimizada|t',
+SELECT pg_temp.confere('D-738 · o titular ficou com o marcador e a conta inativa', 'Pessoa anonimizada|false',
   (SELECT nome FROM central.usuario WHERE id = :'vaq')
   || '|' || (SELECT ativo::text FROM central.usuario WHERE id = :'vaq'));
 
