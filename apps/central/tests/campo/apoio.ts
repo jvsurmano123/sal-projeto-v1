@@ -1,12 +1,14 @@
 import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import type { SemeioDoCampo } from './tiposDoSemeador';
+import type { DadosDoConflito, FatoDeTeste, SemeioDoCampo } from './tiposDoSemeador';
 
 export const FAZENDA_ID = '5eed0003-0000-4000-8000-000000000001';
 export const FUSO_DA_FAZENDA = 'America/Cuiaba';
 export const CAMINHO_DO_SEMEADOR = join(process.cwd(), 'tests', 'campo', 'semeadorDoCampo.js');
+export const CAMINHO_DOS_AJUSTES = join(process.cwd(), 'tests', 'campo', 'ajustesDoAparelho.js');
 
 const CPUS_LENTAS = 4;
 const LATENCIA_DO_3G_MS = 150;
@@ -19,6 +21,7 @@ export type EventoNoBanco = {
   readonly tipo: string;
   readonly diaFato: string;
   readonly situacao: string;
+  readonly payloadVersao: number;
 };
 
 export type DiaDoCenario = { readonly dia: string; readonly instante: Date };
@@ -47,13 +50,14 @@ function consultar(sentenca: string): string {
 }
 
 function linhaDoEvento(linha: string): EventoNoBanco | null {
-  const [id, tipo, diaFato, situacao] = linha.split('|');
+  const [id, tipo, diaFato, situacao, payloadVersao] = linha.split('|');
   if (id === undefined || tipo === undefined || diaFato === undefined || situacao === undefined) return null;
-  return { id, tipo, diaFato, situacao };
+  const versao = Number(payloadVersao);
+  return { id, tipo, diaFato, situacao, payloadVersao: Number.isFinite(versao) ? versao : 0 };
 }
 
 export function eventosDaFazenda(): ReadonlyArray<EventoNoBanco> {
-  const sentenca = `SELECT id, tipo, dia_fato::text, situacao FROM central.evento WHERE fazenda_id = '${FAZENDA_ID}' ORDER BY id`;
+  const sentenca = `SELECT id, tipo, dia_fato::text, situacao, payload_versao FROM central.evento WHERE fazenda_id = '${FAZENDA_ID}' ORDER BY id`;
   const saida = consultar(sentenca);
   if (saida === '') return [];
   return saida.split('\n').flatMap((linha) => {
@@ -89,11 +93,12 @@ export function diasAteHoje(quantidade: number): ReadonlyArray<DiaDoCenario> {
   return Array.from({ length: quantidade }, (_, posicao) => {
     const instante = new Date(agora.getTime() - (quantidade - 1 - posicao) * MILISSEGUNDOS_POR_DIA);
     const dia = diaNaFazenda(instante);
-    return { dia, instante: new Date(`${dia}T12:00:00-04:00`) };
+    const meioDia = Date.parse(`${dia}T12:00:00-04:00`);
+    return { dia, instante: new Date(Math.min(agora.getTime(), meioDia)) };
   });
 }
 
-export async function emularAparelhoDeEntrada(page: Page): Promise<void> {
+export async function emularAparelhoDeEntrada(page: Page, taxaDeCpu: number = CPUS_LENTAS): Promise<void> {
   const sessao = await page.context().newCDPSession(page);
   await sessao.send('Network.enable');
   await sessao.send('Network.emulateNetworkConditions', {
@@ -102,7 +107,7 @@ export async function emularAparelhoDeEntrada(page: Page): Promise<void> {
     downloadThroughput: DESCARGA_DO_3G_BYTES_POR_SEGUNDO,
     uploadThroughput: ENVIO_DO_3G_BYTES_POR_SEGUNDO,
   });
-  await sessao.send('Emulation.setCPUThrottlingRate', { rate: CPUS_LENTAS });
+  await sessao.send('Emulation.setCPUThrottlingRate', { rate: taxaDeCpu });
 }
 
 async function prepararSePreciso(page: Page): Promise<void> {
@@ -111,6 +116,53 @@ async function prepararSePreciso(page: Page): Promise<void> {
   await expect(preparar.or(grade)).toBeVisible({ timeout: 120_000 });
   if (await preparar.isVisible()) await preparar.click();
   await expect(grade).toBeVisible({ timeout: 180_000 });
+}
+
+export async function adicionarAjustesDoAparelho(page: Page): Promise<void> {
+  await page.addScriptTag({ path: CAMINHO_DOS_AJUSTES });
+}
+
+export async function duplicarFila(page: Page, total: number): Promise<ReadonlyArray<string>> {
+  const resultado = await page.evaluate(
+    (quantidade: number) => window.duplicarFilaDoAparelho?.(quantidade) ?? Promise.resolve(null),
+    total,
+  );
+  expect(resultado?.ok, 'não duplicou a fila do aparelho').toBe(true);
+  return resultado?.ids ?? [];
+}
+
+export async function marcarPayloadAntigo(page: Page, id: string, versao: number): Promise<void> {
+  const marcou = await page.evaluate(
+    (pedido: { id: string; versao: number }) =>
+      window.marcarPayloadAntigoNoAparelho?.(pedido.id, pedido.versao) ?? Promise.resolve(false),
+    { id, versao },
+  );
+  expect(marcou, 'não marcou o payload antigo').toBe(true);
+}
+
+export async function atualizarServiceWorker(page: Page): Promise<void> {
+  const caminho = join(process.cwd(), 'dist', 'sw.js');
+  appendFileSync(caminho, `\nself.versaoDeTeste = ${String(Math.round(performance.now()))};\n`);
+  const trocou = await page.evaluate(async () => {
+    const registro = await navigator.serviceWorker.getRegistration();
+    if (registro === undefined) return false;
+    const troca = new Promise<boolean>((resolver) => {
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        () => {
+          resolver(true);
+        },
+        { once: true },
+      );
+      setTimeout(() => {
+        resolver(false);
+      }, 60_000);
+    });
+    await registro.update();
+    return troca;
+  });
+  expect(trocou, 'o service worker novo não assumiu o controle').toBe(true);
+  await page.reload();
 }
 
 export async function entrarNoCampo(page: Page, email: string): Promise<void> {
@@ -150,6 +202,27 @@ export async function esperarTudoEnviado(page: Page): Promise<void> {
     });
   }
   await expect(faixa).toBeVisible({ timeout: 240_000 });
+}
+
+export async function lerDadosDoConflito(page: Page): Promise<DadosDoConflito> {
+  const conflito = await page.evaluate(
+    (fazendaId: string) => window.lerDadosDoConflito?.(fazendaId) ?? Promise.resolve(null),
+    FAZENDA_ID,
+  );
+  if (conflito === null) throw new Error('não achei um lote com duas linhas para o conflito');
+  return conflito;
+}
+
+export async function lancarFato(page: Page, dia: string, fato: FatoDeTeste): Promise<string> {
+  const resultado = await page.evaluate(
+    (pedido: { fazendaId: string; dia: string; fato: FatoDeTeste }) =>
+      window.lancarFatoDeTeste?.(pedido) ?? Promise.resolve(null),
+    { fazendaId: FAZENDA_ID, dia, fato },
+  );
+  expect(resultado?.ok, resultado?.motivo ?? 'sem motivo').toBe(true);
+  const id = resultado?.ids[0];
+  if (id === undefined) throw new Error('o fato de teste não gerou id');
+  return id;
 }
 
 export function exigirUnicos(eventos: ReadonlyArray<EventoNoBanco>, quantidade: number): void {
