@@ -44,7 +44,7 @@ function escolherOrigem(nome: string) {
 }
 
 describe('T-543 · transferência', () => {
-  it('vaqueiro move o lote todo e o pedido fica aguardando aprovação', async () => {
+  it('D-967 · vaqueiro move o lote entre dois pastos do mesmo retiro e a transferência vai direto', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: `${BASE}/transferencia`, perfil: 'vaqueiro' });
     await esperarTela('Transferência');
     expect(botao('Escolha o lote')).toBeTruthy();
@@ -52,9 +52,10 @@ describe('T-543 · transferência', () => {
     expect(botao('Escolha o pasto de destino')).toBeTruthy();
     preencher('Pasto do destino 1', I.pastoIpe);
     clicar('Revisar transferência');
-    expect(screen.getByText('Precisa de aprovação')).toBeTruthy();
-    clicar('Pedir transferência');
-    expect(await screen.findByText('Aguardando aprovação')).toBeTruthy();
+    expect(screen.getByText('Vai direto, sem aprovação')).toBeTruthy();
+    expect(screen.queryByText('Precisa de aprovação')).toBeNull();
+    clicar('Salvar transferência');
+    await filaDoAparelho(cofre);
     const fila = await filaDoAparelho(cofre);
     expect(fila).toHaveLength(1);
     expect(fila[0]?.lancamento.tipo).toBe('transferencia');
@@ -69,6 +70,21 @@ describe('T-543 · transferência', () => {
         },
       ],
     });
+  });
+
+  it('D-967 · entre retiros, a mesma transferência continua pedindo aprovação', async () => {
+    const { cofre } = await renderizarNoCampo({ caminho: `${BASE}/transferencia`, perfil: 'vaqueiro' });
+    await esperarTela('Transferência');
+    escolherOrigem('Garrotes · 100 cab');
+    fireEvent.click(screen.getByRole('radio', { name: 'Outro retiro (o capataz de lá aprova)' }));
+    preencher('Pasto do destino 1', I.pastoSul);
+    clicar('Revisar transferência');
+    expect(screen.getByText('Precisa de aprovação')).toBeTruthy();
+    expect(screen.queryByText('Vai direto, sem aprovação')).toBeNull();
+    clicar('Pedir transferência');
+    expect(await screen.findByText('Aguardando aprovação')).toBeTruthy();
+    const fila = await filaDoAparelho(cofre);
+    expect(fila[0]?.lancamento.payload).toMatchObject({ destinos: [{ pastoId: I.pastoSul }] });
   });
 
   it('admin divide entre dois pastos: junta num, cria lote novo no vedado e avisa', async () => {

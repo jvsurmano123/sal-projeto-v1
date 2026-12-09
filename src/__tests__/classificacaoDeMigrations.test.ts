@@ -13,6 +13,7 @@ const pastaDasMigrations = join(raiz, 'supabase/migrations');
 const APROVADAS_FORA_DA_LISTA = new Set([
   '20261209185900_central_liga_pg_cron_e_pg_net.sql',
   '20261209190100_central_agenda_o_motor_de_derivados_d993.sql',
+  '20261209420000_central_pluviometro_nome_por_retiro_ativo_d829.sql',
 ]);
 
 const permitido = (sql: string) => comandosForaDosPermitidos(sql);

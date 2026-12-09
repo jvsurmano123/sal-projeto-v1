@@ -7,8 +7,13 @@ export type PedidoRegistrado = { readonly pedidoId: string; readonly prazoEm: st
 export type PedidoAtendido = { readonly pedidoId: string; readonly prazoEm: string; readonly resumo: string };
 export type PedidoLido = {
   readonly fazendaId: string;
+  readonly titularId: string;
   readonly tipo: TipoDePedidoLgpd;
   readonly situacao: 'aberto' | 'atendido' | 'recusado';
+};
+
+export type ContaDoAuthAdmin = {
+  readonly reescrever: (usuarioId: string) => Promise<boolean>;
 };
 
 export type ServidorDosPedidosLgpd = {
