@@ -202,7 +202,7 @@ Deno.test('D-922 · D-921 · o PDF do PAN usa o R$/kg e o peso do saco guardados
       ]),
       pan_suplemento: json([{ suplemento_id: MINERAL, custo_kg: 2.8, peso_saco_kg: 25 }]),
       suplemento: json([{ id: MINERAL, nome: 'Mineral M' }]),
-      categoria_animal: json([{ codigo: 'garrote', nome: 'Garrote', ordem: 5 }]),
+      categoria_animal_vigente: json([{ codigo: 'garrote', nome: 'Garrote', ordem: 5 }]),
     },
     { fazendaId: FAZENDA, tipo: 'pan', ano: 2027, numero: 2 },
   );

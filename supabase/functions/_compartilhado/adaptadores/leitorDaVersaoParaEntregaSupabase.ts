@@ -139,7 +139,7 @@ async function lerPlanejamento(cliente: ClienteDoServidor, versao: LinhaDaVersao
 async function lerCategorias(cliente: ClienteDoServidor, codigos: ReadonlyArray<string>) {
   const linhas = await exigirLeitura(
     cliente
-      .from('categoria_animal')
+      .from('categoria_animal_vigente')
       .select('codigo, nome, ordem')
       .in('codigo', [...codigos])
       .order('ordem'),

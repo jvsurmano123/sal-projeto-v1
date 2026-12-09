@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { PORTA_DA_PREVIA } from '../../vite.config';
 import {
@@ -45,6 +47,17 @@ async function lancarUmCocho(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Salvar/ }).click();
   await expect(page).toHaveURL(new RegExp(`/campo/${FAZENDA_ID}/distribuicao$`));
 }
+
+const CAMINHO_DO_SERVICE_WORKER = join(process.cwd(), 'dist', 'sw.js');
+let serviceWorkerOriginal = '';
+
+test.beforeAll(() => {
+  serviceWorkerOriginal = readFileSync(CAMINHO_DO_SERVICE_WORKER, 'utf8');
+});
+
+test.afterAll(() => {
+  writeFileSync(CAMINHO_DO_SERVICE_WORKER, serviceWorkerOriginal);
+});
 
 test.describe('D-990 · atualização do app com 30 itens na fila, um deles com payload anterior', () => {
   test('o service worker novo assume e os 30 entram, o antigo convertido, sem perder nem duplicar', async ({
