@@ -70,24 +70,61 @@ async function registrar(
 }
 
 function linhaDoPedido(cliente: Cliente, pedidoId: string) {
-  return cliente.from('pedido_lgpd').select('tipo, situacao, titular_id, prazo_em').eq('id', pedidoId).maybeSingle();
+  return cliente
+    .from('pedido_lgpd')
+    .select('tipo, situacao, titular_id, prazo_em, fazenda_id')
+    .eq('id', pedidoId)
+    .maybeSingle();
 }
 
-async function reescreverContaDoAuth(ambiente: AmbienteDoServidor, usuarioId: string): Promise<boolean> {
-  const cabecalhos = {
+type ContaDoAuth = {
+  readonly user_metadata: Readonly<Record<string, unknown>>;
+  readonly app_metadata: Readonly<Record<string, unknown>>;
+};
+
+const CHAVES_DO_SISTEMA = ['provider', 'providers'];
+
+function cabecalhosDaApi(ambiente: AmbienteDoServidor) {
+  return {
     apikey: ambiente.chaveDeServico,
     Authorization: `Bearer ${ambiente.chaveDeServico}`,
     'Content-Type': 'application/json',
   };
+}
+
+export function corpoDaAnonimizacao(conta: ContaDoAuth, usuarioId: string) {
+  const vazias = (chaves: ReadonlyArray<string>): Record<string, null> =>
+    Object.fromEntries(chaves.map((chave) => [chave, null]));
+  return {
+    email: `anonimizado+${usuarioId}@invalido.local`,
+    user_metadata: vazias(Object.keys(conta.user_metadata)),
+    app_metadata: vazias(Object.keys(conta.app_metadata).filter((chave) => !CHAVES_DO_SISTEMA.includes(chave))),
+    ban_duration: '876000h',
+  };
+}
+
+function metadados(corpo: unknown, chave: string): Readonly<Record<string, unknown>> {
+  if (typeof corpo !== 'object' || corpo === null || !(chave in corpo)) return {};
+  const valor: unknown = Reflect.get(corpo, chave);
+  return typeof valor === 'object' && valor !== null ? Object.fromEntries(Object.entries(valor)) : {};
+}
+
+async function lerContaDoAuth(ambiente: AmbienteDoServidor, usuarioId: string): Promise<ContaDoAuth | null> {
+  const resposta = await fetch(`${ambiente.urlDoSupabase}/auth/v1/admin/users/${usuarioId}`, {
+    headers: cabecalhosDaApi(ambiente),
+  });
+  if (!resposta.ok) return null;
+  const corpo: unknown = await resposta.json();
+  return { user_metadata: metadados(corpo, 'user_metadata'), app_metadata: metadados(corpo, 'app_metadata') };
+}
+
+async function reescreverContaDoAuth(ambiente: AmbienteDoServidor, usuarioId: string): Promise<boolean> {
+  const conta = await lerContaDoAuth(ambiente, usuarioId);
+  if (conta === null) return false;
   const resposta = await fetch(`${ambiente.urlDoSupabase}/auth/v1/admin/users/${usuarioId}`, {
     method: 'PUT',
-    headers: cabecalhos,
-    body: JSON.stringify({
-      email: `anonimizado+${usuarioId}@invalido.local`,
-      phone: '',
-      user_metadata: {},
-      ban_duration: '876000h',
-    }),
+    headers: cabecalhosDaApi(ambiente),
+    body: JSON.stringify(corpoDaAnonimizacao(conta, usuarioId)),
   });
   return resposta.ok;
 }
@@ -95,7 +132,61 @@ async function reescreverContaDoAuth(ambiente: AmbienteDoServidor, usuarioId: st
 function falhaDaRpc(codigo: string | undefined): ErroDoCasoDeUso {
   if (codigo === 'restrict_violation') return { codigo: 'pedido_ja_atendido' };
   if (codigo === 'no_data_found') return { codigo: 'pedido_inexistente' };
+  if (codigo === 'check_violation') return { codigo: 'copia_ainda_indisponivel' };
+  if (codigo === 'LG001') return { codigo: 'titular_invalido' };
+  if (codigo === 'LG002') return { codigo: 'acao_fora_do_perfil' };
   return { codigo: 'falha_no_servidor' };
+}
+
+async function ehAdminAtivoDaFazenda(cliente: Cliente, usuarioId: string, fazendaId: string): Promise<boolean> {
+  const admin = await cliente
+    .from('usuario_fazenda')
+    .select('id')
+    .eq('usuario_id', usuarioId)
+    .eq('fazenda_id', fazendaId)
+    .eq('perfil', 'admin')
+    .eq('ativo', true);
+  if (admin.error === null && admin.data.length > 0) return true;
+  const dono = await cliente
+    .from('vinculo_fazenda')
+    .select('id')
+    .eq('usuario_id', usuarioId)
+    .eq('fazenda_id', fazendaId)
+    .eq('papel_vinculo', 'dono_cliente');
+  return dono.error === null && dono.data.length > 0;
+}
+
+async function titularValido(cliente: Cliente, titularId: string, fazendaId: string): Promise<boolean> {
+  const usuario = await cliente.from('usuario').select('tipo').eq('id', titularId).maybeSingle();
+  if (usuario.error !== null || usuario.data === null || usuario.data.tipo !== 'fazenda') return false;
+  const vinculo = await cliente
+    .from('vinculo_fazenda')
+    .select('id')
+    .eq('usuario_id', titularId)
+    .eq('fazenda_id', fazendaId)
+    .in('papel_vinculo', ['usuario_fazenda', 'dono_cliente']);
+  return vinculo.error === null && vinculo.data.length > 0;
+}
+
+type PedidoEmAberto = NonNullable<Awaited<ReturnType<typeof linhaDoPedido>>['data']>;
+
+async function pedidoProntoParaAnonimizar(
+  cliente: Cliente,
+  usuarioId: string,
+  pedidoId: string,
+): Promise<Resultado<PedidoEmAberto, ErroDoCasoDeUso>> {
+  const pedido = await linhaDoPedido(cliente, pedidoId);
+  if (pedido.error !== null) return falha({ codigo: 'falha_no_servidor' });
+  if (pedido.data === null) return falha({ codigo: 'pedido_inexistente' });
+  if (pedido.data.situacao !== 'aberto') return falha({ codigo: 'pedido_ja_atendido' });
+  if (pedido.data.tipo !== 'exclusao') return falha({ codigo: 'copia_ainda_indisponivel' });
+  if (!(await titularValido(cliente, pedido.data.titular_id, pedido.data.fazenda_id))) {
+    return falha({ codigo: 'titular_invalido' });
+  }
+  if (!(await ehAdminAtivoDaFazenda(cliente, usuarioId, pedido.data.fazenda_id))) {
+    return falha({ codigo: 'acao_fora_do_perfil' });
+  }
+  return sucesso(pedido.data);
 }
 
 async function atender({
@@ -109,18 +200,15 @@ async function atender({
   readonly pedidoId: string;
   readonly usuarioId: string;
 }): Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>> {
-  const pedido = await linhaDoPedido(cliente, pedidoId);
-  if (pedido.error !== null) return falha({ codigo: 'falha_no_servidor' });
-  if (pedido.data === null) return falha({ codigo: 'pedido_inexistente' });
-  if (pedido.data.situacao !== 'aberto') return falha({ codigo: 'pedido_ja_atendido' });
-  if (pedido.data.tipo !== 'exclusao') return falha({ codigo: 'copia_ainda_indisponivel' });
-  if (!(await reescreverContaDoAuth(ambiente, pedido.data.titular_id))) return falha({ codigo: 'falha_no_servidor' });
+  const pedido = await pedidoProntoParaAnonimizar(cliente, usuarioId, pedidoId);
+  if (!pedido.ok) return pedido;
+  if (!(await reescreverContaDoAuth(ambiente, pedido.valor.titular_id))) return falha({ codigo: 'falha_no_servidor' });
   const anonimizado = await cliente.rpc('anonimizar_titular', {
     p_pedido_id: pedidoId,
     p_atendente_id: usuarioId,
   });
   if (anonimizado.error !== null) return falha(falhaDaRpc(anonimizado.error.code));
-  return sucesso({ pedidoId, prazoEm: pedido.data.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
+  return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
 }
 
 export function criarPedidosLgpd(

@@ -99,9 +99,13 @@ INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo
   ('ba000000-0000-0000-0000-0000000000e5', :'faz', :'dt', :'dt', 'exclusao', now() + interval '15 days'),
   ('ba000000-0000-0000-0000-0000000000e6', :'faz', :'vaq', :'vaq', 'exclusao', now() + interval '15 days');
 
-SELECT pg_temp.confere('D-738 · titular da equipe Máxima é recusado na RPC (não é pessoa da fazenda)', '23001',
+SELECT pg_temp.confere('D-738 · titular da equipe Máxima é recusado na RPC com o código próprio', 'LG001',
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
     'ba000000-0000-0000-0000-0000000000e5', :'admin')));
+
+SELECT pg_temp.confere('D-738 · quem não é admin da fazenda não atende pela RPC', 'LG002',
+  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e6', :'vaq')));
 
 SELECT pg_temp.confere('D-738 · a RPC anonimiza o titular e fecha o pedido', 'ok',
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',

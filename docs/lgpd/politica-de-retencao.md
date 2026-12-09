@@ -31,7 +31,7 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
 | --- | --- |
 | `central.usuario` (nome, e-mail, telefone) | Viram o marcador de pessoa anonimizada; a conta fica inativa |
 | `central.convite` com o e-mail antigo | E-mail e nome viram o marcador (o convite **não** é apagado) |
-| Conta do Auth | E-mail reescrito para `anonimizado+<id>@invalido.local`, telefone vazio, metadados limpos e banimento |
+| Conta do Auth | E-mail reescrito para `anonimizado+<id>@invalido.local` (a troca também atualiza o `identity_data`), cada chave de `user_metadata` e de `app_metadata` enviada como `null` (o GoTrue apaga a chave) e banimento. O **telefone** é o resíduo: o GoTrue ignora `phone` vazio na API de administração, e a escrita direta no schema `auth` é desaconselhada |
 | Pedido em `central.pedido_lgpd` | Fica com situação `atendido`, data, responsável e o resumo do que foi anonimizado |
 
 - Antes da função, a API de administração reescreve a conta do Auth de forma idempotente; se a função falhar, o pedido
@@ -47,6 +47,14 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
 - `central.auditoria`: **guarda** o antes e o depois, inclusive o nome e o e-mail antigos, para cumprir obrigação legal
   e permitir o exercício de direitos (D-1007). O acesso é restrito à equipe autorizada, e o prazo de guarda será
   definido com o jurídico (D-739). O `auditar_escrita` e o `auditoria_recusar_mudanca` continuam como estão (D-216).
+
+## Resíduo conhecido da conta do Auth
+
+- O **telefone** da conta do Auth não é limpável pela API de administração: o GoTrue só aplica `phone` quando o valor
+  é válido e não vazio (`adminUserUpdate`), e escrever direto no schema `auth` é desaconselhado pelo Supabase. O número
+  fica como resíduo na conta banida; quando o titular tiver telefone cadastrado, o atendimento registra isso no resumo.
+- Conferido na fonte do GoTrue: `user_metadata`/`app_metadata` apagam a chave quando ela vai como `null`, e a troca de
+  e-mail atualiza o `identity_data` da identidade de e-mail (`identity.UpdateIdentityData`).
 
 ## O que ainda não está pronto
 
