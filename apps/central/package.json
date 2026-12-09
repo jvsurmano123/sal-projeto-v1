@@ -13,6 +13,7 @@
     "test:e2e:acesso": "playwright test -c playwright.acesso.config.ts",
     "test:e2e:nucleo": "playwright test -c playwright.nucleo.config.ts",
     "test:e2e:passeio": "playwright test -c playwright.passeio.config.ts",
+    "test:e2e:campo": "playwright test -c playwright.campo.config.ts",
     "test:fumaca": "playwright test -c playwright.fumaca.config.ts"
   },
   "dependencies": {
