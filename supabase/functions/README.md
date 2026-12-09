@@ -141,6 +141,11 @@ Nas três, a função do banco marca o autor e `via = 'api'` na transação (`ce
 | `SUPABASE_URL`              | `https://<projeto>.supabase.co`, ou local (`localhost`, `127.0.0.1` e `kong`, o host do Supabase local) |
 | `SUPABASE_ANON_KEY`         | Obrigatória; chave de serviço (`sb_secret_…` ou JWT `service_role`) no lugar dela é recusada            |
 | `SUPABASE_SERVICE_ROLE_KEY` | Obrigatória (ENG-072): só ela grava, depois de autorizar                                                |
+| `SENTRY_DSN`                | Opcional (ENG-152): sem ela, o rastreio fica desligado e nenhum erro é enviado                          |
+| `SENTRY_ENVIRONMENT`        | Opcional: `homologacao` ou `producao` (padrão `producao`); separa os ambientes no Sentry                |
+| `SENTRY_RELEASE`            | Opcional: versão mostrada no erro (o ideal é o SHA do commit)                                           |
+
+Só o caminho do 500 (`defeito_interno`) e a exceção não tratada vão para o Sentry, com as tags `funcao` e `requisicao_id`; erro de regra (`Resultado` com falha) não é enviado. O `beforeSend` limpa e-mail, nome e corpo de requisição (ENG-151).
 
 - `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids, ambiente, cliente `service_role` (`clienteDoServidor.ts`), leitor do usuário para autorizar, os repositórios do padrão de manejo e dos ajustes da fazenda, os leitores do núcleo (pastagem, padrões, rebanho, nutrição; as conversões `linhas*.ts` são as mesmas do app, PR 422) e os repositórios dos documentos do núcleo no Supabase.
 - `_compartilhado/padroesMaxima.ts` e `_compartilhado/documentosDoNucleo.ts`: ligam os casos de uso às portas (usados pela composição e pelos testes).

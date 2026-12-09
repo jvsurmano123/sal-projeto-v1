@@ -210,3 +210,5 @@ export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 export function comporCampo(ambiente: Ambiente, janela: Window) {
   return comporCampoNoAparelho(clienteSupabaseCompartilhado(ambiente.supabase), janela);
 }
+
+export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';

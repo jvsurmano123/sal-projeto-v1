@@ -20,6 +20,7 @@
     "@central/contratos": "workspace:*",
     "@central/dominio": "workspace:*",
     "@central/ui": "workspace:*",
+    "@sentry/react": "10.78.0",
     "@supabase/supabase-js": "2.103.0",
     "dexie": "4.4.7",
     "fflate": "0.8.4",
