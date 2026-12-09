@@ -205,9 +205,19 @@ export type EventoDaLinhaDoTempo = {
 export type DistribuicaoLancada = {
   readonly id: string;
   readonly dia: string;
+  readonly registradoEm?: string;
   readonly pasto: string;
   readonly retiro: string;
   readonly sacos: number;
+  readonly sacosNoCocho?: number;
+  readonly sacosNoReservatorio?: number;
+  readonly sacosAntes?: number | null;
+  readonly lote?: string | null;
+  readonly loteId?: string | null;
+  readonly cabecas?: number | null;
+  readonly metaEmGramas?: number | null;
+  readonly pesoDoSacoKg?: number | null;
+  readonly pesoKg?: number | null;
   readonly cocho: 'boa' | 'ruim' | 'sem_dado';
   readonly sobraAntes: 'sim' | 'nao' | 'sem_dado';
   readonly local: string;

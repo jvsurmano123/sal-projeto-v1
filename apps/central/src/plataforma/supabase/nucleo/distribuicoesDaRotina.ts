@@ -2,8 +2,10 @@ import type {
   DadosDoHistoricoDeDistribuicoesDaTelaDeRotina,
   LancamentoDeDistribuicaoDaTelaDeRotina,
 } from '@central/aplicacao';
+import { nomeDe } from '../fazendaDoDono/entregasDaFazenda.ts';
 import { diaCompleto, diaCurto, horaNoFuso } from '../fazendaDoDono/formatos.ts';
 import { numeroDo } from '../fazendaDoDono/lancamentosDoCampo.ts';
+import { loteDoLancamento, pesoDoLancamento } from '../fazendaDoDono/payloadDaDistribuicao.ts';
 import type { LinhaDaDistribuicao, LinhasDasDistribuicoes } from '../fazendaDoDono/distribuicoesDaFazenda.ts';
 import { PESO_PADRAO_DO_SACO_KG } from './configuracaoDaFazenda.ts';
 
@@ -44,14 +46,26 @@ function lancamentoDa(
   const detalhes = objetoDo(evento.payload, 'detalhes');
   const pasto = pastoDoEvento(linhas, evento.payload);
   const retiro = linhas.retiros.find((linha) => linha.id === pasto?.retiro_id);
+  const lote = loteDoLancamento(linhas, evento.payload);
+  const peso = pesoDoLancamento(linhas, evento.payload);
   return {
     id: evento.id,
     data: `${diaCurto(evento.dia_fato)} ${horaNoFuso(evento.registrado_em, linhas.fuso)}`,
+    registradoEm: evento.registrado_em,
+    autor: nomeDe(linhas.nomes, evento.autor_id),
+    loteId: lote.loteId,
+    lote: lote.nome,
+    cabecas: lote.cabecas,
+    metaEmGramas: peso.metaEmGramas,
+    pesoDoSacoKg: peso.pesoDoSacoKg,
+    pesoKg: peso.pesoKg,
+    sacosNoCocho: peso.sacosNoCocho,
+    sacosNoReservatorio: peso.sacosNoReservatorio,
     retiro: retiro?.nome ?? 'Sem retiro',
     pasto: pasto?.nome ?? 'Pasto não encontrado',
     noMapa: 'nao',
     sacosAntes: numeroDo(objetoDo(detalhes, 'reservatorio'), 'sacosAntes'),
-    sacosAdicionados: numeroDo(evento.payload, 'sacos') ?? 0,
+    sacosAdicionados: peso.sacosNoCocho,
     reservatorio: reservatorioDo(detalhes),
     qualidade: qualidadeDo(detalhes),
     envio: ENVIO[evento.situacao] ?? 'revisao',

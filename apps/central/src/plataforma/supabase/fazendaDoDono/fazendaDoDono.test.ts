@@ -121,6 +121,9 @@ describe('T-411 · histórico de distribuições do campo', () => {
     ],
     retiros: [{ id: 'r1', nome: 'Sede' }],
     pesos: [{ suplementoId: 's1', pesoKg: 30 }],
+    lotes: [{ id: 'l1', nome: 'Vacas' }],
+    composicoes: [{ lote_id: 'l1', cabecas: 120 }],
+    suplementos: [{ id: 's1', consumo_referencia_g: 400 }],
     eventos: [
       {
         id: 'd1',

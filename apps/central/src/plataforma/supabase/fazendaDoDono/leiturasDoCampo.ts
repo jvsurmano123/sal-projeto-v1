@@ -45,7 +45,39 @@ function consultasDasDistribuicoes(cliente: ClienteSupabase, fazendaId: string, 
     cliente.from('pasto').select('id, nome, retiro_id, ativo').eq('fazenda_id', fazendaId).order('nome'),
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
     cliente.from('embalagem').select('suplemento_id, peso_kg').eq('fazenda_id', fazendaId).eq('ativo', true),
+    cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
+    cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
+    cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
   ]);
+}
+
+function lerConsultas(consultas: Awaited<ReturnType<typeof consultasDasDistribuicoes>>) {
+  const [eventos, cochos, pastos, retiros, embalagens, lotes, composicoes, suplementos] = consultas;
+  const e = linhasDa(eventos);
+  if (!e.ok) return e;
+  const c = linhasDa(cochos);
+  if (!c.ok) return c;
+  const p = linhasDa(pastos);
+  if (!p.ok) return p;
+  const r = linhasDa(retiros);
+  if (!r.ok) return r;
+  const pesos = linhasDa(embalagens);
+  const l = linhasDa(lotes);
+  if (!l.ok) return l;
+  const composicao = linhasDa(composicoes);
+  if (!composicao.ok) return composicao;
+  const suplemento = linhasDa(suplementos);
+  if (!suplemento.ok) return suplemento;
+  return sucesso({
+    eventos: e.valor,
+    cochos: c.valor,
+    pastos: p.valor,
+    retiros: r.valor,
+    pesos: pesos.ok ? pesos.valor.map((linha) => ({ suplementoId: linha.suplemento_id, pesoKg: linha.peso_kg })) : [],
+    lotes: l.valor,
+    composicoes: composicao.valor,
+    suplementos: suplemento.valor,
+  });
 }
 
 export async function lerLinhasDasDistribuicoes(
@@ -57,30 +89,26 @@ export async function lerLinhasDasDistribuicoes(
   if (!fuso.ok) return fuso;
   const fim = diaNoFuso(agora, fuso.valor);
   const inicio = somarDias(fim, 1 - DIAS_DO_HISTORICO);
-  const [nomes, [eventos, cochos, pastos, retiros, embalagens]] = await Promise.all([
+  const [nomes, consultas] = await Promise.all([
     lerNomes(cliente, fazendaId),
     consultasDasDistribuicoes(cliente, fazendaId, inicio),
   ]);
   if (!nomes.ok) return nomes;
-  const e = linhasDa(eventos);
-  if (!e.ok) return e;
-  const c = linhasDa(cochos);
-  if (!c.ok) return c;
-  const p = linhasDa(pastos);
-  if (!p.ok) return p;
-  const r = linhasDa(retiros);
-  if (!r.ok) return r;
-  const pesos = linhasDa(embalagens);
+  const lidas = lerConsultas(consultas);
+  if (!lidas.ok) return lidas;
   return sucesso({
     fuso: fuso.valor,
     agora,
     inicio,
     fim,
-    eventos: e.valor,
-    cochos: c.valor,
-    pastos: p.valor,
-    retiros: r.valor,
-    pesos: pesos.ok ? pesos.valor.map((linha) => ({ suplementoId: linha.suplemento_id, pesoKg: linha.peso_kg })) : [],
+    eventos: lidas.valor.eventos,
+    cochos: lidas.valor.cochos,
+    pastos: lidas.valor.pastos,
+    retiros: lidas.valor.retiros,
+    pesos: lidas.valor.pesos,
     nomes: nomes.valor,
+    lotes: lidas.valor.lotes,
+    composicoes: lidas.valor.composicoes,
+    suplementos: lidas.valor.suplementos,
   });
 }

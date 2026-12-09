@@ -2,6 +2,7 @@ import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../../../fun
 import { nomeDe, type Nome } from './entregasDaFazenda.ts';
 import { diaCompleto, diaComSemana, horaNoFuso } from './formatos.ts';
 import { numeroDo } from './lancamentosDoCampo.ts';
+import { loteDoLancamento, pesoDoLancamento } from './payloadDaDistribuicao.ts';
 
 export const DIAS_DO_HISTORICO = 30;
 
@@ -30,6 +31,9 @@ export type LinhasDasDistribuicoes = {
   readonly retiros: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly pesos: ReadonlyArray<{ readonly suplementoId: string; readonly pesoKg: number }>;
   readonly nomes: ReadonlyArray<Nome>;
+  readonly lotes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly composicoes: ReadonlyArray<{ readonly lote_id: string; readonly cabecas: number }>;
+  readonly suplementos: ReadonlyArray<{ readonly id: string; readonly consumo_referencia_g: number | null }>;
 };
 
 function objetoDo(payload: unknown, campo: string): unknown {
@@ -75,12 +79,24 @@ function lancamentoDa(linhas: LinhasDasDistribuicoes, evento: LinhaDaDistribuica
   const detalhes = objetoDo(evento.payload, 'detalhes');
   const pasto = pastoDoEvento(linhas, evento.payload);
   const retiro = linhas.retiros.find((linha) => linha.id === pasto?.retiro_id);
+  const lote = loteDoLancamento(linhas, evento.payload);
+  const peso = pesoDoLancamento(linhas, evento.payload);
   return {
     id: evento.id,
     dia: diaComSemana(evento.dia_fato),
+    registradoEm: evento.registrado_em,
+    sacosNoCocho: peso.sacosNoCocho,
+    sacosNoReservatorio: peso.sacosNoReservatorio,
+    sacosAntes: numeroDo(objetoDo(detalhes, 'reservatorio'), 'sacosAntes'),
+    lote: lote.nome,
+    loteId: lote.loteId,
+    cabecas: lote.cabecas,
+    metaEmGramas: peso.metaEmGramas,
+    pesoDoSacoKg: peso.pesoDoSacoKg,
+    pesoKg: peso.pesoKg,
     pasto: pasto?.nome ?? 'Pasto não encontrado',
     retiro: retiro?.nome ?? 'Sem retiro',
-    sacos: numeroDo(evento.payload, 'sacos') ?? 0,
+    sacos: peso.sacosNoCocho,
     cocho: cochoDe(detalhes),
     sobraAntes: sobraDe(detalhes),
     local: localDe(detalhes),
