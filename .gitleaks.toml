@@ -12,9 +12,3 @@ commits = [
   "94530f465dd6d4e3e52d8eb3e5c1d14700410446",
   "f3ff58f7b57cd6d71bcde049fa13ca5bd6abc5dd",
 ]
-
-[[allowlists]]
-description = "Senha fictícia do teste de contrato do autor do campo"
-condition = "AND"
-paths = ['''^supabase/functions/_compartilhado/adaptadores/autoresDoCampoSupabase\.contrato\.test\.ts$''']
-regexes = ['''senha-do-contrato-123''']
