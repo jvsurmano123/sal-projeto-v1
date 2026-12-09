@@ -61,7 +61,7 @@ describe('D-053 · convidar e aceitar', () => {
     expect(deNovo.ok ? 'ok' : deNovo.erro.codigo).toBe('convite_usado');
   });
 
-  it('token errado, senha curta e conta que já existe são recusados sem gravar', async () => {
+  it('token errado e senha curta são recusados sem gravar', async () => {
     const { convites, dependencias } = montar();
     await criarConvidarPessoa(dependencias)(DONO, { ...PEDIDO, email: 'ja@tem.com' });
     const aceitar = criarAceitarConvite(dependencias);
@@ -71,7 +71,30 @@ describe('D-053 · convidar e aceitar', () => {
     };
     expect(await codigo('outro', 'senha-forte')).toBe('convite_invalido');
     expect(await codigo('token-secreto', 'curta')).toBe('senha_curta');
-    expect(await codigo('token-secreto', 'senha-forte')).toBe('conta_existente');
+    expect(convites.aceites).toEqual([]);
+  });
+
+  it('D-947 · conta que já existe entra com a senha e só vincula: não cria conta nova nem duplica usuario', async () => {
+    const { convites, contas, dependencias } = montar();
+    await criarConvidarPessoa(dependencias)(DONO, { ...PEDIDO, email: 'ja@tem.com' });
+    const antes = new Map(contas.emails);
+    const aceitar = criarAceitarConvite(dependencias);
+
+    const aceito = await aceitar({ token: 'token-secreto', nome: 'Pessoa Que Ja Tem Conta', senha: 'senha-forte' });
+
+    expect(aceito).toEqual({ ok: true, valor: { email: 'ja@tem.com' } });
+    expect(contas.emails).toEqual(antes);
+    expect(convites.aceites).toEqual([
+      { conviteId: 'c1', usuarioId: 'conta-ja@tem.com', nome: 'Pessoa Que Ja Tem Conta' },
+    ]);
+  });
+
+  it('conta que já existe com senha errada não vincula nada', async () => {
+    const { convites, dependencias } = montar();
+    await criarConvidarPessoa(dependencias)(DONO, { ...PEDIDO, email: 'ja@tem.com' });
+    const aceitar = criarAceitarConvite(dependencias);
+    const recusado = await aceitar({ token: 'token-secreto', nome: 'Pessoa', senha: '   ' });
+    expect(recusado.ok ? 'ok' : recusado.erro.codigo).toBe('senha_curta');
     expect(convites.aceites).toEqual([]);
   });
 

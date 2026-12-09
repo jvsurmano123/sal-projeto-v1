@@ -72,8 +72,7 @@ function BotoesDoProblema({ aoTentarDeNovo, aoDescartar, corrigirPara }: AcoesDo
 
 function moldura(situacao: ItemDaFila['situacao']): string {
   if (situacao === 'recusado' || situacao === 'rejeitado') return 'border-2 border-destructive bg-card';
-  if (situacao === 'em_revisao' || situacao === 'aguardando_revisao')
-    return 'border-l-4 border-status-conflict bg-card';
+  if (situacao === 'em_revisao') return 'border-l-4 border-status-conflict bg-card';
   return 'border border-border bg-card';
 }
 

@@ -16,11 +16,20 @@ describe('D-058 · ENG-222 · a matriz padrão é dado: uma linha por ação, um
       gestor_regiao: 'nao_pode',
       diretoria: 'nao_pode',
       diretoria_tecnica: 'nao_pode',
+      suporte: 'nao_pode',
     });
   });
 
-  it('todo papel com vínculo vê a fazenda: é o mesmo escopo do RLS (ADR 0009)', () => {
-    expect(new Set(Object.values(MATRIZ_PADRAO_DE_PERMISSOES.ver_a_fazenda))).toEqual(new Set(['pode']));
+  it('todo papel com vínculo vê a fazenda, e o suporte não tem vínculo nem carteira', () => {
+    const { suporte, ...comVinculo } = MATRIZ_PADRAO_DE_PERMISSOES.ver_a_fazenda;
+    expect(new Set(Object.values(comVinculo))).toEqual(new Set(['pode']));
+    expect(suporte).toBe('nao_pode');
+  });
+
+  it('D-999 · o suporte não pode nenhuma ação: a tela dele é a de Suporte (E15)', () => {
+    expect(new Set(Object.values(MATRIZ_PADRAO_DE_PERMISSOES).map((linha) => linha.suporte))).toEqual(
+      new Set(['nao_pode']),
+    );
   });
 });
 
@@ -36,6 +45,7 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     gestor_regiao: 'nao_pode',
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
+    suporte: 'nao_pode',
   };
 
   it.each([
@@ -81,6 +91,7 @@ describe('D-046 · os padrões Máxima têm matriz por papel na equipe Máxima',
         gestor: 'nao_pode',
         diretoria: 'nao_pode',
         diretoria_tecnica: 'pode',
+        suporte: 'nao_pode',
       });
     },
   );
