@@ -18,6 +18,21 @@ describe('D-047 · T-600 padrões com as versões e o que mudou', () => {
     expect(within(manejo).getByRole('link', { name: 'Parâmetros de manejo' }).getAttribute('href')).toBe(
       '/padroes/parametros-de-manejo',
     );
+
+    const categorias = screen.getByRole('row', { name: /Categorias animais/ });
+    expect(categorias.textContent).toContain('v8');
+    expect(within(categorias).getByRole('link', { name: 'Categorias animais' }).getAttribute('href')).toBe(
+      '/padroes/categorias',
+    );
+
+    const racas = screen.getByRole('row', { name: /Raças/ });
+    expect(racas.textContent).toContain('v6');
+
+    const causas = screen.getByRole('row', { name: /Causas de morte/ });
+    expect(causas.textContent).toContain('v4');
+    expect(within(causas).getByRole('link', { name: 'Causas de morte' }).getAttribute('href')).toBe(
+      '/padroes/causas-e-racas',
+    );
   });
 
   it('o painel de versões diz o que mudou em cada versão', async () => {

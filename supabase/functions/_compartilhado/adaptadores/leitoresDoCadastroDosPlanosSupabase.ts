@@ -11,10 +11,9 @@ function idsDasLinhas(linhas: ReadonlyArray<LinhaComId>) {
 
 async function lerCategoriasVigentes(cliente: ClienteDoServidor) {
   const versao = await cliente
-    .from('padrao_versao')
+    .from('padrao_versao_vigente')
     .select('id, numero')
     .eq('tipo', 'categorias')
-    .eq('estado', 'publicada')
     .order('numero', { ascending: false })
     .limit(1)
     .maybeSingle();
