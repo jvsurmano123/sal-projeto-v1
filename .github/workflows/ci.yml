@@ -322,3 +322,51 @@ jobs:
           name: central-acesso-relatorio
           path: apps/central/test-results/
           retention-days: 7
+
+  central-campo:
+    needs: mudancas
+    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-campo
+      CENTRAL_BANCO_DESLOCAMENTO: '3000'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/preparo
+      - name: Derrubar sobra de execução anterior do banco do CI
+        run: pnpm banco:derrubar
+      - name: Subir o Supabase local enxuto com as Edge Functions
+        run: pnpm banco:subir
+      - name: Confirmar que o Supabase local serve as Edge Functions para o E2E
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          for tentativa in 1 2 3 4 5 6; do
+            codigo="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_URL/functions/v1/registrar-eventos" \
+              -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -H 'Content-Type: application/json' -d '{}')"
+            echo "tentativa $tentativa: registrar-eventos respondeu HTTP $codigo"
+            if [ "$codigo" != "404" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "ERRO: o supabase start não serve as Edge Functions (D-990)"
+          exit 1
+      - name: Réplica + migrations, com o schema central exposto na API local
+        run: pnpm banco:testar
+      - name: Seed da fazenda típica
+        run: pnpm banco:semear
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      - name: Prova offline do campo no navegador (D-990, #223, #238)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo
+      - name: Derrubar o Supabase local
+        if: always()
+        run: pnpm banco:derrubar
+      - name: Guardar o relatório e o trace dos cenários que falharam
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: central-campo-relatorio
+          path: apps/central/test-results/
+          retention-days: 7
