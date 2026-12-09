@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { SENHA_LOCAL_DO_SEED } from '../../../../../../scripts/semear-banco.mjs';
 import { relogioDoAparelho } from '../../relogio.ts';
 import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase.ts';
@@ -11,12 +12,13 @@ import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
 import { criarLeitorDoContrato } from './leitorDoContrato.ts';
 import { criarLeitorDaGestaoSupabase } from '../leitorDaGestaoSupabase.ts';
 
-function eventosDoPacote(data: unknown): ReadonlyArray<Record<string, unknown>> {
-  if (typeof data !== 'object' || data === null) return [];
-  const eventos = Reflect.get(data, 'eventos');
-  return Array.isArray(eventos)
-    ? eventos.filter((evento): evento is Record<string, unknown> => typeof evento === 'object' && evento !== null)
-    : [];
+const esquemaDosEventosDoPacote = z.object({
+  eventos: z.array(z.object({ sincronizadoEm: z.string().optional() }).passthrough()),
+});
+
+function eventosDoPacote(data: unknown): ReadonlyArray<{ readonly sincronizadoEm?: string }> {
+  const lido = esquemaDosEventosDoPacote.safeParse(data);
+  return lido.success ? lido.data.eventos : [];
 }
 
 function exigir(nome: string): string {
@@ -87,10 +89,9 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
     const eventos = eventosDoPacote(data);
     expect(eventos.length).toBeGreaterThan(0);
     expect(
-      eventos.every((evento) => {
-        const sincronizadoEm = evento['sincronizadoEm'];
-        return typeof sincronizadoEm === 'string' && !Number.isNaN(Date.parse(sincronizadoEm));
-      }),
+      eventos.every(
+        (evento) => evento.sincronizadoEm !== undefined && !Number.isNaN(Date.parse(evento.sincronizadoEm)),
+      ),
     ).toBe(true);
   });
 
