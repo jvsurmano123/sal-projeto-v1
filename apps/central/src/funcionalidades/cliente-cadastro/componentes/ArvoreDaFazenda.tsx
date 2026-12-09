@@ -7,16 +7,34 @@ function resumo(retiro: RetiroDaTelaDeCadastro) {
   return `${String(retiro.pastos)} pastos · ${retiro.capataz === null ? 'sem capataz' : `capataz ${retiro.capataz}`}`;
 }
 
-function Detalhes(props: { readonly retiro: RetiroDaTelaDeCadastro; readonly aoExcluir: () => void }) {
+function Detalhes(props: {
+  readonly retiro: RetiroDaTelaDeCadastro;
+  readonly aoEditar: () => void;
+  readonly aoExcluir: () => void;
+  readonly aoAbrirCurrais: () => void;
+  readonly aoAbrirCochos: () => void;
+  readonly aoAbrirPluviometros: () => void;
+}) {
   const { retiro } = props;
   return (
     <div className="flex flex-col gap-1 pt-1 pb-2 pl-6 text-sm leading-5 text-foreground">
       <span className="font-semibold">{`Pastos (${String(retiro.pastos)})`}</span>
-      {retiro.currais + retiro.cochos > 0 ? (
-        <span>{`Currais (${String(retiro.currais)}) · Cochos (${String(retiro.cochos)})`}</span>
-      ) : null}
-      {retiro.pluviometros > 0 ? <span>{`Pluviômetros (${String(retiro.pluviometros)})`}</span> : null}
-      <span>
+      <span className="flex flex-wrap items-center gap-x-2">
+        <Botao variante="texto" className="h-6" onClick={props.aoAbrirCurrais}>
+          {`Currais (${String(retiro.currais)})`}
+        </Botao>
+        <span aria-hidden="true">·</span>
+        <Botao variante="texto" className="h-6" onClick={props.aoAbrirCochos}>
+          {`Cochos (${String(retiro.cochos)})`}
+        </Botao>
+      </span>
+      <Botao variante="texto" className="h-6 self-start" onClick={props.aoAbrirPluviometros}>
+        {`Pluviômetros (${String(retiro.pluviometros)})`}
+      </Botao>
+      <span className="flex items-center gap-2">
+        <Botao variante="texto" className="h-6" aria-label={`Editar ${retiro.nome}`} onClick={props.aoEditar}>
+          Editar retiro
+        </Botao>
         <Botao
           variante="texto"
           className="h-6 text-muted-foreground"
@@ -34,7 +52,11 @@ function ItemDoRetiro(props: {
   readonly retiro: RetiroDaTelaDeCadastro;
   readonly aberto: 'sim' | 'nao';
   readonly aoEscolher: () => void;
+  readonly aoEditar: () => void;
   readonly aoExcluir: () => void;
+  readonly aoAbrirCurrais: () => void;
+  readonly aoAbrirCochos: () => void;
+  readonly aoAbrirPluviometros: () => void;
 }) {
   const { retiro } = props;
   const aberto = props.aberto === 'sim';
@@ -57,8 +79,35 @@ function ItemDoRetiro(props: {
           {` · ${resumo(retiro)}`}
         </span>
       </button>
-      {aberto ? <Detalhes retiro={retiro} aoExcluir={props.aoExcluir} /> : null}
+      {aberto ? (
+        <Detalhes
+          retiro={retiro}
+          aoEditar={props.aoEditar}
+          aoExcluir={props.aoExcluir}
+          aoAbrirCurrais={props.aoAbrirCurrais}
+          aoAbrirCochos={props.aoAbrirCochos}
+          aoAbrirPluviometros={props.aoAbrirPluviometros}
+        />
+      ) : null}
     </li>
+  );
+}
+
+function RodapeDaArvore(props: {
+  readonly sistemasDeTerminacao: number;
+  readonly racas: number;
+  readonly enderecoDasRacas: string;
+  readonly aoAbrirSistemas: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1 border-t border-border px-4 py-3 text-sm leading-5 text-muted-foreground">
+      <Botao variante="texto" className="h-6 self-start" onClick={props.aoAbrirSistemas}>
+        {`Sistemas de terminação (${String(props.sistemasDeTerminacao)}) →`}
+      </Botao>
+      <Link to={props.enderecoDasRacas} className="hover:underline">
+        {`Raças da fazenda (${String(props.racas)}) → T-284`}
+      </Link>
+    </div>
   );
 }
 
@@ -68,11 +117,15 @@ export function ArvoreDaFazenda(props: {
   readonly selecionadoId: string | undefined;
   readonly sistemasDeTerminacao: number;
   readonly racas: number;
-  readonly enderecoDoPlano: string;
   readonly enderecoDasRacas: string;
   readonly aoNovoRetiro: () => void;
   readonly aoEscolher: (id: string) => void;
+  readonly aoEditar: (retiro: RetiroDaTelaDeCadastro) => void;
   readonly aoExcluir: (retiro: RetiroDaTelaDeCadastro) => void;
+  readonly aoAbrirCurrais: (retiro: RetiroDaTelaDeCadastro) => void;
+  readonly aoAbrirCochos: (retiro: RetiroDaTelaDeCadastro) => void;
+  readonly aoAbrirPluviometros: (retiro: RetiroDaTelaDeCadastro) => void;
+  readonly aoAbrirSistemas: () => void;
 }) {
   return (
     <aside className="flex min-w-0 flex-col self-start border border-border bg-card">
@@ -91,20 +144,30 @@ export function ArvoreDaFazenda(props: {
             aoEscolher={() => {
               props.aoEscolher(retiro.id);
             }}
+            aoEditar={() => {
+              props.aoEditar(retiro);
+            }}
             aoExcluir={() => {
               props.aoExcluir(retiro);
+            }}
+            aoAbrirCurrais={() => {
+              props.aoAbrirCurrais(retiro);
+            }}
+            aoAbrirCochos={() => {
+              props.aoAbrirCochos(retiro);
+            }}
+            aoAbrirPluviometros={() => {
+              props.aoAbrirPluviometros(retiro);
             }}
           />
         ))}
       </ul>
-      <div className="flex flex-col gap-1 border-t border-border px-4 py-3 text-sm leading-5 text-muted-foreground">
-        <Link to={props.enderecoDoPlano} className="hover:underline">
-          {`Sistemas de terminação (${String(props.sistemasDeTerminacao)}) →`}
-        </Link>
-        <Link to={props.enderecoDasRacas} className="hover:underline">
-          {`Raças da fazenda (${String(props.racas)}) →`}
-        </Link>
-      </div>
+      <RodapeDaArvore
+        sistemasDeTerminacao={props.sistemasDeTerminacao}
+        racas={props.racas}
+        enderecoDasRacas={props.enderecoDasRacas}
+        aoAbrirSistemas={props.aoAbrirSistemas}
+      />
     </aside>
   );
 }

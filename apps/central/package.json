@@ -24,6 +24,7 @@
     "@sentry/react": "10.78.0",
     "@supabase/supabase-js": "2.103.0",
     "dexie": "4.4.7",
+    "fflate": "0.8.4",
     "lucide-react": "1.8.0",
     "react": "19.2.5",
     "react-dom": "19.2.5",

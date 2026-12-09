@@ -6,92 +6,63 @@ import type {
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, type LeituraDaTela } from '../../cliente/index.ts';
-import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { AvisoDoEnvio } from '../../comum';
+import { inativarPasto } from '../componentes/acoesDaEstrutura.ts';
+import type { AcoesDaTelaDaEstrutura } from '../componentes/CorpoDaEstrutura.tsx';
 import { CorpoDaEstrutura } from '../componentes/CorpoDaEstrutura.tsx';
-import { DialogoDeExclusaoDeRetiro, DialogoDePasto, DialogoDeRetiro } from '../componentes/DialogosDaEstrutura.tsx';
+import { DialogoDaEstrutura, type Dialogo } from '../componentes/DialogosDaEstruturaDaTela.tsx';
+import { useGravacaoDaEstrutura } from '../componentes/useGravacaoDaEstrutura.ts';
 
 export const prancheta = 'T-280' as const;
 
-type Dialogo =
-  | { readonly tipo: 'retiro' | 'pasto' | 'nenhum' }
-  | { readonly tipo: 'excluir'; readonly retiro: RetiroDaTelaDeCadastro };
-
-function useEstrutura(leitura: LeituraDaTela<DadosDaEstruturaDaTelaDeCadastro>) {
+function useTelaDaEstrutura(leitura: LeituraDaTela<DadosDaEstruturaDaTelaDeCadastro>) {
   const { gestao } = useCasosDeUso();
   const [dialogo, setDialogo] = useState<Dialogo>({ tipo: 'nenhum' });
-  const { situacao, enviar } = useEnvio(() => {
-    setDialogo({ tipo: 'nenhum' });
-    leitura.tentarDeNovo();
-  });
+  const [retiroId, setRetiroId] = useState<string>();
+  const { situacao, enviar } = useGravacaoDaEstrutura(leitura.tentarDeNovo);
+  const contexto = { gestao, fazendaId: leitura.fazendaId, enviar };
   const fechar = () => {
     setDialogo({ tipo: 'nenhum' });
   };
-  const acoes = {
-    criarRetiro: (nome: string) => {
-      if (gestao.gerirRetiro === undefined) return;
-      enviar(gestao.gerirRetiro, {
-        id: gestao.novoId(),
-        comando: { tipo: 'criar', fazendaId: leitura.fazendaId, nome },
-      });
+  const acoes: AcoesDaTelaDaEstrutura = {
+    aoNovoRetiro: () => {
+      setDialogo({ tipo: 'retiro', retiro: null });
     },
-    criarPasto: (pasto: { readonly nome: string; readonly retiroId: string; readonly areaHa: number }) => {
-      if (gestao.enviarPasto === undefined) return;
-      enviar(gestao.enviarPasto, {
-        id: gestao.novoId(),
-        comando: { fazendaId: leitura.fazendaId, ...pasto },
-      });
+    aoEditarRetiro: (retiro: RetiroDaTelaDeCadastro) => {
+      setDialogo({ tipo: 'retiro', retiro });
     },
-    inativarRetiro: (retiro: RetiroDaTelaDeCadastro) => {
-      if (gestao.gerirRetiro === undefined) return;
-      enviar(gestao.gerirRetiro, {
-        id: retiro.id,
-        comando: { tipo: 'inativar', fazendaId: leitura.fazendaId },
-      });
+    aoExcluirRetiro: (retiro: RetiroDaTelaDeCadastro) => {
+      setDialogo({ tipo: 'excluir', retiro });
     },
-    inativarPasto: (pasto: PastoDaTelaDeCadastro) => {
-      if (gestao.inativarPastos === undefined) return;
-      enviar(gestao.inativarPastos, {
-        id: pasto.id,
-        comando: { fazendaId: leitura.fazendaId, pastoIds: [pasto.id] },
-      });
+    aoAbrirCurrais: (retiro: RetiroDaTelaDeCadastro) => {
+      setDialogo({ tipo: 'currais', retiro });
+    },
+    aoAbrirCochos: (retiro: RetiroDaTelaDeCadastro) => {
+      setDialogo({ tipo: 'cochos', retiro });
+    },
+    aoAbrirPluviometros: (retiro: RetiroDaTelaDeCadastro) => {
+      setDialogo({ tipo: 'pluviometros', retiro });
+    },
+    aoAbrirSistemas: () => {
+      setDialogo({ tipo: 'sistemas' });
+    },
+    aoNovoPasto: () => {
+      setDialogo({ tipo: 'pasto', pasto: null });
+    },
+    aoEditarPasto: (pasto: PastoDaTelaDeCadastro) => {
+      setDialogo({ tipo: 'pasto', pasto });
+    },
+    aoInativarPasto: (pasto: PastoDaTelaDeCadastro) => {
+      inativarPasto(contexto, pasto);
     },
   };
-  return { dialogo, setDialogo, fechar, situacao, acoes };
-}
-
-function DialogosDaTela(props: {
-  readonly dialogo: Dialogo;
-  readonly conteudo: DadosDaEstruturaDaTelaDeCadastro;
-  readonly fechar: () => void;
-  readonly acoes: ReturnType<typeof useEstrutura>['acoes'];
-}) {
-  if (props.dialogo.tipo === 'retiro') {
-    return <DialogoDeRetiro aoFechar={props.fechar} aoConfirmar={props.acoes.criarRetiro} />;
-  }
-  if (props.dialogo.tipo === 'pasto') {
-    return (
-      <DialogoDePasto retiros={props.conteudo.retiros} aoFechar={props.fechar} aoConfirmar={props.acoes.criarPasto} />
-    );
-  }
-  if (props.dialogo.tipo === 'excluir') {
-    const retiro = props.dialogo.retiro;
-    return (
-      <DialogoDeExclusaoDeRetiro
-        retiro={retiro}
-        aoFechar={props.fechar}
-        aoConfirmar={() => {
-          props.acoes.inativarRetiro(retiro);
-        }}
-      />
-    );
-  }
-  return null;
+  return { dialogo, retiroId, escolher: setRetiroId, situacao, fechar, contexto, acoes };
 }
 
 export function TelaEstrutura() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.cadastro.estrutura);
-  const tela = useEstrutura(leitura);
+  const tela = useTelaDaEstrutura(leitura);
   return (
     <PaginaDaAba sobretitulo="T-280" titulo="Estrutura da fazenda" leitura={leitura}>
       {(conteudo) => (
@@ -99,20 +70,18 @@ export function TelaEstrutura() {
           <CorpoDaEstrutura
             fazendaId={leitura.fazendaId}
             conteudo={conteudo}
-            aoAgir={tela.fechar}
-            aoInativarPasto={tela.acoes.inativarPasto}
-            aoNovoRetiro={() => {
-              tela.setDialogo({ tipo: 'retiro' });
-            }}
-            aoNovoPasto={() => {
-              tela.setDialogo({ tipo: 'pasto' });
-            }}
-            aoExcluir={(retiro) => {
-              tela.setDialogo({ tipo: 'excluir', retiro });
-            }}
+            retiroId={tela.retiroId}
+            aoEscolher={tela.escolher}
+            acoes={tela.acoes}
           />
           <AvisoDoEnvio situacao={tela.situacao} />
-          <DialogosDaTela dialogo={tela.dialogo} conteudo={conteudo} fechar={tela.fechar} acoes={tela.acoes} />
+          <DialogoDaEstrutura
+            dialogo={tela.dialogo}
+            conteudo={conteudo}
+            contexto={tela.contexto}
+            retiroId={tela.retiroId}
+            fechar={tela.fechar}
+          />
         </>
       )}
     </PaginaDaAba>

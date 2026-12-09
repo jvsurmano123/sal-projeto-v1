@@ -120,6 +120,16 @@ export {
 } from './sugestoes.ts';
 export { esquemaDoPedidoDoRetiro, esquemaDoRetiroGravado, type PedidoDoRetiro, type RetiroGravado } from './retiro.ts';
 export {
+  esquemaDoCapatazesGravados,
+  esquemaDoItemDaEstruturaGravado,
+  esquemaDoPedidoDaEstrutura,
+  esquemaDoPedidoDeCapatazes,
+  type CapatazesGravados,
+  type ItemDaEstruturaGravado,
+  type PedidoDaEstrutura,
+  type PedidoDeCapatazes,
+} from './estruturaDaFazenda.ts';
+export {
   esquemaDaGeometriaDoPasto,
   esquemaDeGuardarGeometriaDoPasto,
   type GeometriaDoPasto,
