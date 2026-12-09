@@ -34,12 +34,12 @@ async function criarRascunho(caminho: string) {
   fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
 }
 
-describe('T-601, T-604 e T-612 · padrões relacionais aguardam decisão do dono', () => {
+describe('T-601, T-604 e T-612 · padrões relacionais ainda não têm edição real', () => {
   it.each(TELAS_DE_EXEMPLO)('%s abre com o título "%s" e o estado de indisponível', async (caminho, titulo) => {
     abrir(caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
     expect(await screen.findByText('Indisponível')).toBeTruthy();
-    expect(screen.getByText(/Aguarda decisão do dono/)).toBeTruthy();
+    expect(screen.getByText(/ainda não está ligada ao banco/)).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 });
