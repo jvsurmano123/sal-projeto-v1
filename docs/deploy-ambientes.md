@@ -228,15 +228,17 @@ lê só o `db_schema` e nunca imprime o corpo.
 
 ### Site sem deploy pelo Git
 
-O deploy pelo Git está desligado nos **dois** `vercel.json`: no `apps/central/vercel.json` e no `vercel.json` da raiz
-(`git.deploymentEnabled: false`). O `ignoreCommand` saiu dos dois. O site só sobe pelo passo 6 do workflow, sempre com o
-SHA da execução. Assim, um merge que só mexe em docs não pula uma mudança de app que ainda não subiu, e a Vercel não
-publica nada por conta própria.
+O deploy pelo Git está desligado no `apps/central/vercel.json` (`git.deploymentEnabled: false`). O site da Central só
+sobe pelo passo 6 do workflow, sempre com o SHA da execução. Assim, um merge que só mexe em docs não pula uma mudança
+de app que ainda não subiu.
 
-O `vercel.json` da raiz importa porque os projetos da Vercel da Central estão ligados ao repositório pela raiz: com
-`main: true`, a Vercel criava um deploy automático por merge, **em paralelo** ao deploy do workflow. No projeto de
-produção pausado, cada um desses deploys virava `BLOCKED` e consumia o limite diário do plano gratuito (D-1002). Com o
-Git desligado, o workflow é o único publicador e cada ambiente faz no máximo **um** `vercel deploy` por execução.
+O `vercel.json` da raiz é do **app atual** (`rotasmaxima`) e fica como está (`main: true`, com o `ignoreCommand`): o dono
+quer o app atual publicando quando ele mudar. O projeto `central-maxima` lê esse arquivo da raiz; por isso a Vercel
+criava um deploy automático por merge, **em paralelo** ao deploy do workflow. No projeto pausado, cada um virava
+`BLOCKED` e consumia o limite diário do plano gratuito (D-1002). A desconexão do Git desse projeto é feita pelo dono no
+painel da Vercel (Settings > Git), não pelo `vercel.json` da raiz. Até lá, o gate do workflow continua pulando o site
+quando pausado; depois da desconexão, o workflow é o único publicador e cada ambiente faz no máximo **um**
+`vercel deploy` por execução.
 
 O primeiro deploy de um projeto novo ainda precisa de um `vercel deploy` manual, feito pelo dono, para criar o
 projeto e o domínio; depois disso, só o workflow publica.

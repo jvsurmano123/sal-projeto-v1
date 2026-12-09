@@ -233,14 +233,19 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toContain('vars.SUPABASE_PROJECT_REF');
   });
 
-  it('os projetos Vercel da Central e da raiz não publicam mais pelo Git', () => {
-    for (const caminho of ['apps/central/vercel.json', 'vercel.json']) {
-      const vercel = JSON.parse(ler(caminho)) as {
-        ignoreCommand?: string;
-        git?: { deploymentEnabled?: unknown };
-      };
-      expect(vercel.ignoreCommand, caminho).toBeUndefined();
-      expect(vercel.git?.deploymentEnabled, caminho).toBe(false);
-    }
+  it('a Central não publica pelo Git e a raiz continua publicando o app atual', () => {
+    const central = JSON.parse(ler('apps/central/vercel.json')) as {
+      ignoreCommand?: string;
+      git?: { deploymentEnabled?: unknown };
+    };
+    expect(central.ignoreCommand).toBeUndefined();
+    expect(central.git?.deploymentEnabled).toBe(false);
+
+    const raiz = JSON.parse(ler('vercel.json')) as {
+      ignoreCommand?: string;
+      git?: { deploymentEnabled?: unknown };
+    };
+    expect(raiz.ignoreCommand).toBeDefined();
+    expect(raiz.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
   });
 });

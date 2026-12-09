@@ -1,6 +1,11 @@
 {
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':!apps' ':!packages' ':!docs' ':!supabase' ':!.github'",
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": {
+      "*": false,
+      "**": false,
+      "main": true
+    }
   },
   "headers": [
     {
