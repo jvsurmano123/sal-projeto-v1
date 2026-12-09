@@ -5477,6 +5477,16 @@ export type Database = {
         Returns: undefined;
       };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
+      categorias_da_versao_do_documento: {
+        Args: { p_documento_versao_id: string };
+        Returns: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          tecnica: boolean;
+        }[];
+      };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
