@@ -3025,7 +3025,6 @@ export type Database = {
       km_padrao: {
         Row: {
           id: string;
-          ordem: number;
           padrao_tipo: string;
           padrao_versao_id: string;
           valor: number;
@@ -3033,14 +3032,12 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           id: string;
-          ordem: number;
           padrao_tipo?: string;
           padrao_versao_id: string;
           valor: number;
         };
         Update: {
           id?: string;
-          ordem?: number;
           padrao_tipo?: string;
           padrao_versao_id?: string;
           valor?: number;

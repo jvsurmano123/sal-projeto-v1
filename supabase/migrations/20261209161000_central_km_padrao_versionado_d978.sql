@@ -3,7 +3,6 @@ CREATE TABLE central.km_padrao (
   padrao_versao_id uuid NOT NULL,
   padrao_tipo text NOT NULL DEFAULT 'km_padrao',
   valor numeric(12, 4) NOT NULL,
-  ordem integer NOT NULL,
   CONSTRAINT km_padrao_pk PRIMARY KEY (id),
   CONSTRAINT km_padrao_padrao_versao_id_padrao_tipo_uq UNIQUE (padrao_versao_id, padrao_tipo),
   CONSTRAINT km_padrao_padrao_versao_id_fk FOREIGN KEY (padrao_versao_id, padrao_tipo)
@@ -86,8 +85,8 @@ BEGIN
     FROM jsonb_array_elements(p_conteudo -> 'causasMorte') WITH ORDINALITY AS c (valor, ordem);
     GET DIAGNOSTICS v_linhas = ROW_COUNT;
   ELSE
-    INSERT INTO central.km_padrao (id, padrao_versao_id, valor, ordem)
-    SELECT gen_random_uuid(), v_versao.id, (c.valor ->> 'valor')::numeric, c.ordem::integer
+    INSERT INTO central.km_padrao (id, padrao_versao_id, valor)
+    SELECT gen_random_uuid(), v_versao.id, (c.valor ->> 'valor')::numeric
     FROM jsonb_array_elements(p_conteudo -> 'km') WITH ORDINALITY AS c (valor, ordem);
     GET DIAGNOSTICS v_linhas = ROW_COUNT;
   END IF;
