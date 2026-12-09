@@ -43,6 +43,6 @@ export type LinhasDasDistribuicoes = {
     readonly mes: number;
     readonly cabecas: number;
   }>;
-  readonly panPublicados: ReadonlyArray<{ readonly versao_publicada_id: string }>;
+  readonly panPublicados: ReadonlyArray<{ readonly ano: number; readonly versao_publicada_id: string }>;
   readonly suplementos: ReadonlyArray<{ readonly id: string; readonly consumo_referencia_g: number | null }>;
 };

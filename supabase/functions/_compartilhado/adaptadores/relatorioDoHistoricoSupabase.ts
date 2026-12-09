@@ -46,9 +46,12 @@ type Cadastro = {
   readonly retiros: ReadonlyMap<string, string>;
 };
 
-async function lerCadastro(cliente: ClienteDoServidor, fazendaId: string) {
+async function lerCadastro(cliente: ClienteDoServidor, fazendaId: string, autores: ReadonlyArray<string>) {
   const [nomes, cochos, pastos, retiros, fazenda] = await Promise.all([
-    cliente.from('usuario').select('id, nome'),
+    cliente
+      .from('usuario')
+      .select('id, nome')
+      .in('id', autores.length === 0 ? [''] : autores),
     cliente.from('cocho').select('id, pasto_id').eq('fazenda_id', fazendaId),
     cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
@@ -113,12 +116,12 @@ function linhaDo(evento: Evento, cadastro: Cadastro): LinhaDoRelatorio {
   };
 }
 
-export function criarGeradorDoRelatorio(ambiente: AmbienteDoServidor): ServidorDosRelatorios['gerarRelatorio'] {
-  return async (pedido: PedidoDeRelatorio, token: string) => {
-    const cliente = criarClienteDoUsuario(ambiente, token);
-    const cadastro = await lerCadastro(cliente, pedido.fazendaId);
-    if (cadastro === null) return falha({ codigo: 'falha_no_servidor' });
-    const eventos = await cliente
+const PAGINA_DE_EVENTOS = 1000;
+
+async function lerEventosPaginados(cliente: ClienteDoServidor, pedido: PedidoDeRelatorio) {
+  const todos: Evento[] = [];
+  for (let de = 0; ; de += PAGINA_DE_EVENTOS) {
+    const pagina = await cliente
       .from('evento')
       .select(COLUNAS)
       .eq('fazenda_id', pedido.fazendaId)
@@ -126,9 +129,23 @@ export function criarGeradorDoRelatorio(ambiente: AmbienteDoServidor): ServidorD
       .gte('dia_fato', pedido.inicio)
       .lte('dia_fato', pedido.fim)
       .in('situacao', SITUACOES)
-      .order('registrado_em');
-    if (eventos.error !== null) return falha({ codigo: 'falha_no_servidor' });
-    const linhas = eventos.data.map((evento) => linhaDo(evento, cadastro));
+      .order('registrado_em')
+      .range(de, de + PAGINA_DE_EVENTOS - 1);
+    if (pagina.error !== null) return null;
+    todos.push(...pagina.data);
+    if (pagina.data.length < PAGINA_DE_EVENTOS) return todos;
+  }
+}
+
+export function criarGeradorDoRelatorio(ambiente: AmbienteDoServidor): ServidorDosRelatorios['gerarRelatorio'] {
+  return async (pedido: PedidoDeRelatorio, token: string) => {
+    const cliente = criarClienteDoUsuario(ambiente, token);
+    const eventos = await lerEventosPaginados(cliente, pedido);
+    if (eventos === null) return falha({ codigo: 'falha_no_servidor' });
+    const autores = [...new Set(eventos.map((evento) => evento.autor_id))];
+    const cadastro = await lerCadastro(cliente, pedido.fazendaId, autores);
+    if (cadastro === null) return falha({ codigo: 'falha_no_servidor' });
+    const linhas = eventos.map((evento) => linhaDo(evento, cadastro));
     const pdf = await gerarPdfDoHistorico({
       fazenda: cadastro.fazenda,
       saida: pedido.saida,

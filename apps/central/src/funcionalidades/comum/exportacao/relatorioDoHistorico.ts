@@ -14,6 +14,7 @@ export type PedidoDaTela = {
 };
 
 export async function exportarRelatorio(pedido: PedidoDaTela): Promise<ResultadoDaExportacao> {
+  if (pedido.inicio > pedido.fim) return 'sem_dados';
   const gerado = await exportarRelatorioDoHistorico(pedido);
   if (!gerado.ok) return gerado.codigo === 'sem_permissao' ? 'sem_permissao' : 'falhou';
   if (gerado.valor.linhas === 0) return 'sem_dados';

@@ -1,7 +1,7 @@
+import type { MetaDoLote } from '../../../funcionalidades/fazenda-do-dono/tiposDaMeta.ts';
 import type { LinhasDasDistribuicoes } from './linhasDasDistribuicoes.ts';
-import type { MetaDoLote } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
 
-type MesDoPeriodo = { readonly mes: number; readonly dias: number };
+type MesDoPeriodo = { readonly ano: number; readonly mes: number; readonly dias: number };
 
 const UM_DIA = 86_400_000;
 
@@ -10,26 +10,39 @@ function diasEntre(inicio: string, fim: string): number {
 }
 
 function mesesDoPeriodo(inicio: string, fim: string): ReadonlyArray<MesDoPeriodo> {
-  const meses = new Map<number, number>();
-  const primeiro = new Date(`${inicio}T00:00:00Z`).getTime();
-  const ultimo = new Date(`${fim}T00:00:00Z`).getTime();
+  const meses = new Map<string, MesDoPeriodo>();
+  const primeiro = Date.parse(`${inicio}T00:00:00Z`);
+  const ultimo = Date.parse(`${fim}T00:00:00Z`);
   for (let instante = primeiro; instante <= ultimo; instante += UM_DIA) {
-    const mes = new Date(instante).getUTCMonth() + 1;
-    meses.set(mes, (meses.get(mes) ?? 0) + 1);
+    const data = new Date(instante);
+    const ano = data.getUTCFullYear();
+    const mes = data.getUTCMonth() + 1;
+    const chave = `${String(ano)}-${String(mes)}`;
+    const atual = meses.get(chave);
+    meses.set(chave, { ano, mes, dias: (atual?.dias ?? 0) + 1 });
   }
-  return [...meses.entries()].map(([mes, dias]) => ({ mes, dias }));
+  return [...meses.values()];
 }
 
-function gramasDoMes(linhas: LinhasDasDistribuicoes, categorias: ReadonlyMap<string, number>, mes: number) {
+function versaoPublicadaDoAno(linhas: LinhasDasDistribuicoes, ano: number): string | undefined {
+  return linhas.panPublicados.find((publicado) => publicado.ano === ano)?.versao_publicada_id;
+}
+
+function gramasDoMes(
+  linhas: LinhasDasDistribuicoes,
+  categorias: ReadonlyMap<string, number>,
+  { ano, mes }: MesDoPeriodo,
+): number | null {
+  const versao = versaoPublicadaDoAno(linhas, ano);
+  if (versao === undefined) return null;
+  const itensDoMes = linhas.panItens.filter((item) => item.documento_versao_id === versao && item.mes === mes);
+  if (itensDoMes.length === 0) return null;
   let somaCabecas = 0;
   let somaGramas = 0;
   for (const [categoriaId, cabecas] of categorias) {
-    const item = linhas.panItens.find(
-      (candidato) => candidato.categoria_id === categoriaId && candidato.mes === mes && candidato.g_cab_dia !== null,
-    );
-    if (item === undefined || item.g_cab_dia === null) continue;
+    const item = itensDoMes.find((candidato) => candidato.categoria_id === categoriaId);
     somaCabecas += cabecas;
-    somaGramas += cabecas * item.g_cab_dia;
+    somaGramas += cabecas * (item?.g_cab_dia ?? 0);
   }
   return somaCabecas === 0 ? null : somaGramas / somaCabecas;
 }
@@ -57,11 +70,10 @@ function metaDoLote({
 }): MetaDoLote | undefined {
   const categorias = categoriasDoLote(linhas, loteId);
   if (categorias.size === 0) return undefined;
-  const publicados = new Set(linhas.panPublicados.map((linha) => linha.versao_publicada_id));
-  const temPanEmTodosOsMeses = meses.every(({ mes }) => gramasDoMes(linhas, categorias, mes) !== null);
-  if (temPanEmTodosOsMeses && publicados.size > 0) {
-    const somaDias = meses.reduce((soma, item) => soma + item.dias, 0);
-    const gramas = meses.reduce((soma, item) => soma + (gramasDoMes(linhas, categorias, item.mes) ?? 0) * item.dias, 0);
+  const comPanEmTodosOsMeses = meses.every((mes) => gramasDoMes(linhas, categorias, mes) !== null);
+  if (comPanEmTodosOsMeses) {
+    const somaDias = meses.reduce((soma, mes) => soma + mes.dias, 0);
+    const gramas = meses.reduce((soma, mes) => soma + (gramasDoMes(linhas, categorias, mes) ?? 0) * mes.dias, 0);
     return { gramasPorCabeca: gramas / somaDias, origem: 'pan' };
   }
   return reserva === null ? undefined : { gramasPorCabeca: reserva, origem: 'referencia' };

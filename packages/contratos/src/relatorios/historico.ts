@@ -3,12 +3,17 @@ import { texto } from '../campo/valores.ts';
 
 export const SAIDAS_DO_RELATORIO = ['auditoria', 'desvios'] as const;
 
-export const esquemaDoPedidoDeRelatorio = z.strictObject({
-  fazendaId: z.uuid(),
-  saida: z.enum(SAIDAS_DO_RELATORIO),
-  inicio: z.iso.date(),
-  fim: z.iso.date(),
-});
+export const esquemaDoPedidoDeRelatorio = z
+  .strictObject({
+    fazendaId: z.uuid(),
+    saida: z.enum(SAIDAS_DO_RELATORIO),
+    inicio: z.iso.date(),
+    fim: z.iso.date(),
+  })
+  .refine((pedido) => pedido.inicio <= pedido.fim, {
+    error: 'o início do período não pode ser depois do fim',
+    path: ['inicio'],
+  });
 
 export const esquemaDoRelatorioDoHistorico = z.strictObject({
   nome: texto,
