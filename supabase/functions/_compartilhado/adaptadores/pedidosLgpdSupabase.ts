@@ -72,7 +72,7 @@ async function registrar(
 function linhaDoPedido(cliente: Cliente, pedidoId: string) {
   return cliente
     .from('pedido_lgpd')
-    .select('tipo, situacao, titular_id, prazo_em, fazenda_id')
+    .select('tipo, situacao, titular_id, prazo_em, fazenda_id, banco_anonimizado_em')
     .eq('id', pedidoId)
     .maybeSingle();
 }
@@ -128,7 +128,12 @@ export function criarContaDoAuthHttp(ambiente: AmbienteDoServidor): ContaDoAuthA
         headers: cabecalhosDaApi(ambiente),
         body: JSON.stringify(corpoDaAnonimizacao(conta, usuarioId)),
       });
-      return resposta.ok;
+      if (!resposta.ok) return false;
+      const saida = await fetch(`${ambiente.urlDoSupabase}/auth/v1/admin/users/${usuarioId}/logout`, {
+        method: 'POST',
+        headers: cabecalhosDaApi(ambiente),
+      });
+      return saida.ok;
     },
   };
 }
@@ -139,6 +144,7 @@ function falhaDaRpc(codigo: string | undefined): ErroDoCasoDeUso {
   if (codigo === 'check_violation') return { codigo: 'copia_ainda_indisponivel' };
   if (codigo === 'LG001') return { codigo: 'titular_invalido' };
   if (codigo === 'LG002') return { codigo: 'acao_fora_do_perfil' };
+  if (codigo === 'LG003') return { codigo: 'falha_no_servidor' };
   return { codigo: 'falha_no_servidor' };
 }
 
@@ -179,7 +185,9 @@ async function empecilhoParaAtender(
   pedido: PedidoEmAberto,
   usuarioId: string,
 ): Promise<ErroDoCasoDeUso | null> {
-  if (!(await titularValido(cliente, pedido.titular_id, pedido.fazenda_id))) return { codigo: 'titular_invalido' };
+  if (pedido.banco_anonimizado_em === null && !(await titularValido(cliente, pedido.titular_id, pedido.fazenda_id))) {
+    return { codigo: 'titular_invalido' };
+  }
   if (pedido.titular_id === usuarioId) return { codigo: 'acao_fora_do_perfil' };
   if (!(await ehAdminAtivoDaFazenda(cliente, usuarioId, pedido.fazenda_id))) {
     return { codigo: 'acao_fora_do_perfil' };
@@ -204,6 +212,16 @@ async function pedidoProntoParaAnonimizar(
   return sucesso(pedido.data);
 }
 
+async function etapaDoBanco(cliente: Cliente, pedidoId: string, usuarioId: string): Promise<ErroDoCasoDeUso | null> {
+  const resposta = await cliente.rpc('anonimizar_titular', { p_pedido_id: pedidoId, p_atendente_id: usuarioId });
+  return resposta.error === null ? null : falhaDaRpc(resposta.error.code);
+}
+
+async function concluirNoBanco(cliente: Cliente, pedidoId: string, usuarioId: string): Promise<ErroDoCasoDeUso | null> {
+  const resposta = await cliente.rpc('concluir_pedido_lgpd', { p_pedido_id: pedidoId, p_atendente_id: usuarioId });
+  return resposta.error === null ? null : falhaDaRpc(resposta.error.code);
+}
+
 async function atender({
   cliente,
   conta,
@@ -217,14 +235,16 @@ async function atender({
 }): Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>> {
   const pedido = await pedidoProntoParaAnonimizar(cliente, usuarioId, pedidoId);
   if (!pedido.ok) return pedido;
-  if (pedido.valor.situacao === 'aberto') {
-    const anonimizado = await cliente.rpc('anonimizar_titular', {
-      p_pedido_id: pedidoId,
-      p_atendente_id: usuarioId,
-    });
-    if (anonimizado.error !== null) return falha(falhaDaRpc(anonimizado.error.code));
+  if (pedido.valor.situacao === 'atendido') {
+    return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
+  }
+  if (pedido.valor.banco_anonimizado_em === null) {
+    const erro = await etapaDoBanco(cliente, pedidoId, usuarioId);
+    if (erro !== null) return falha(erro);
   }
   if (!(await conta.reescrever(pedido.valor.titular_id))) return falha({ codigo: 'falha_no_servidor' });
+  const erroAoConcluir = await concluirNoBanco(cliente, pedidoId, usuarioId);
+  if (erroAoConcluir !== null) return falha(erroAoConcluir);
   return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
 }
 

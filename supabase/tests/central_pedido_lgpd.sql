@@ -114,9 +114,12 @@ SELECT pg_temp.confere('D-738 · quem não é admin da fazenda não atende pela 
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
     'ba000000-0000-0000-0000-0000000000e6', :'vaq')));
 
-SELECT pg_temp.confere('D-738 · a RPC anonimiza o titular e fecha o pedido', 'ok',
+SELECT pg_temp.confere('D-738 · a etapa do banco anonimiza e deixa o pedido aberto com a marca', 'ok|aberto|true',
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
-    'ba000000-0000-0000-0000-0000000000e6', :'admin')));
+    'ba000000-0000-0000-0000-0000000000e6', :'admin'))
+  || '|' || (SELECT situacao FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6')
+  || '|' || (SELECT (banco_anonimizado_em IS NOT NULL)::text FROM central.pedido_lgpd
+    WHERE id = 'ba000000-0000-0000-0000-0000000000e6'));
 
 SELECT pg_temp.confere('D-738 · o titular ficou com o marcador, e-mail e telefone nulos e a conta inativa',
   'Pessoa anonimizada|false|nulo|nulo',
@@ -125,6 +128,37 @@ SELECT pg_temp.confere('D-738 · o titular ficou com o marcador, e-mail e telefo
   || '|' || (SELECT coalesce(email, 'nulo') FROM central.usuario WHERE id = :'vaq')
   || '|' || (SELECT coalesce(telefone, 'nulo') FROM central.usuario WHERE id = :'vaq'));
 
+SELECT pg_temp.confere('D-738 · o acesso à fazenda fecha na etapa do banco', 'false|0',
+  (SELECT ativo::text FROM central.usuario_fazenda WHERE usuario_id = :'vaq' AND fazenda_id = :'faz')
+  || '|' || (SELECT count(*)::text FROM central.vinculo_fazenda
+    WHERE usuario_id = :'vaq' AND fazenda_id = :'faz'));
+
+SELECT pg_temp.confere('D-738 · o convite do e-mail antigo fica anonimizado, sem apagar', '1|anonimizado+ba000000-0000-0000-0000-000000000003@invalido.local',
+  (SELECT count(*)::text FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9')
+  || '|' || (SELECT email FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9'));
+
+SELECT pg_temp.confere('D-1007 · a auditoria guarda o antes do usuário', 'Vaqueiro da fazenda|vaqueiro@pedido-lgpd.teste|nulo',
+  (SELECT antes ->> 'nome' || '|' || antes ->> 'email' || '|' || coalesce(antes ->> 'telefone', 'nulo')
+   FROM central.auditoria WHERE tabela = 'usuario' AND registro_id = :'vaq' AND operacao = 'update' LIMIT 1));
+
+SELECT pg_temp.confere('D-738 · a etapa do banco repetida não audita o usuário de novo', 'ok|1',
+  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e6', :'admin'))
+  || '|' || (SELECT count(*)::text FROM central.auditoria
+    WHERE tabela = 'usuario' AND registro_id = :'vaq' AND operacao = 'update'));
+
+SELECT pg_temp.confere('D-738 · concluir sem a etapa do banco é recusado', 'LG003',
+  pg_temp.tenta(format('SELECT central.concluir_pedido_lgpd(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e7', :'admin')));
+
+SELECT pg_temp.confere('D-738 · concluir depois da etapa do banco fecha o pedido', 'ok',
+  pg_temp.tenta(format('SELECT central.concluir_pedido_lgpd(%L, %L)',
+    'ba000000-0000-0000-0000-0000000000e6', :'admin')));
+
+SELECT pg_temp.confere('D-738 · o pedido fica atendido com quem atendeu', 'atendido|ba000000-0000-0000-0000-000000000002',
+  (SELECT situacao FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6')
+  || '|' || (SELECT atendido_por_id::text FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6'));
+
 SELECT pg_temp.confere('D-738 · a auditoria tem a linha com quem atendeu e o resumo', '1|ba000000-0000-0000-0000-000000000002|atendido',
   (SELECT count(*)::text FROM central.auditoria
    WHERE tabela = 'pedido_lgpd' AND registro_id = 'ba000000-0000-0000-0000-0000000000e6'
@@ -132,20 +166,12 @@ SELECT pg_temp.confere('D-738 · a auditoria tem a linha com quem atendeu e o re
      AND depois ->> 'situacao' = 'atendido' AND depois ->> 'resumo' LIKE '%anonimizados%')
   || '|' || (SELECT autor_id::text FROM central.auditoria
     WHERE tabela = 'pedido_lgpd' AND registro_id = 'ba000000-0000-0000-0000-0000000000e6'
-      AND operacao = 'update' AND autor_id = :'admin' LIMIT 1)
+      AND operacao = 'update' AND autor_id = :'admin' AND depois ->> 'situacao' = 'atendido' LIMIT 1)
   || '|' || (SELECT depois ->> 'situacao' FROM central.auditoria
     WHERE tabela = 'pedido_lgpd' AND registro_id = 'ba000000-0000-0000-0000-0000000000e6'
-      AND operacao = 'update' AND autor_id = :'admin' LIMIT 1));
+      AND operacao = 'update' AND autor_id = :'admin' AND depois ->> 'situacao' = 'atendido' LIMIT 1));
 
-SELECT pg_temp.confere('D-738 · o convite do e-mail antigo fica anonimizado, sem apagar', '1|anonimizado+ba000000-0000-0000-0000-000000000003@invalido.local',
-  (SELECT count(*)::text FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9')
-  || '|' || (SELECT email FROM central.convite WHERE id = 'ba000000-0000-0000-0000-0000000000c9'));
-
-SELECT pg_temp.confere('D-738 · o pedido fica atendido com quem atendeu', 'atendido|ba000000-0000-0000-0000-000000000002',
-  (SELECT situacao FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6')
-  || '|' || (SELECT atendido_por_id::text FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6'));
-
-SELECT pg_temp.confere('D-738 · atender de novo o mesmo pedido é recusado e nada muda', '23001|Pessoa anonimizada',
+SELECT pg_temp.confere('D-738 · a etapa do banco depois de concluído não muda nada', 'ok|Pessoa anonimizada',
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
     'ba000000-0000-0000-0000-0000000000e6', :'admin'))
   || '|' || (SELECT nome FROM central.usuario WHERE id = :'vaq'));

@@ -26,11 +26,18 @@ function conta(reescrever: (chamadas: number) => boolean): ContaDoAuthAdmin & { 
   };
 }
 
-function rotas(situacao: () => string) {
+function rotas(situacao: () => string, bancoAnonimizado: () => string | null) {
   return {
     pedido_lgpd: () =>
       Response.json([
-        { tipo: 'exclusao', situacao: situacao(), titular_id: TITULAR, prazo_em: PRAZO, fazenda_id: FAZENDA },
+        {
+          tipo: 'exclusao',
+          situacao: situacao(),
+          titular_id: TITULAR,
+          prazo_em: PRAZO,
+          fazenda_id: FAZENDA,
+          banco_anonimizado_em: bancoAnonimizado(),
+        },
       ]),
     usuario: () => Response.json([{ tipo: 'fazenda' }]),
     vinculo_fazenda: () => Response.json([{ id: 'v1' }]),
@@ -67,7 +74,10 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
     const contaFalsa = conta(() => true);
     await comPostgrestFalso(
       {
-        ...rotas(() => 'aberto'),
+        ...rotas(
+          () => 'aberto',
+          () => null,
+        ),
         'rpc/anonimizar_titular': () => Response.json({ code: 'LG002', message: 'recusado' }, { status: 400 }),
       },
       async (url) => {
@@ -80,15 +90,25 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
     );
   });
 
-  await t.step('se o Auth falhar depois do banco, repetir termina sem repetir a anonimização', async () => {
-    let rpcChamadas = 0;
+  await t.step('se o Auth falhar depois do banco, repetir conclui sem repetir a anonimização', async () => {
+    let etapa1 = 0;
+    let conclusoes = 0;
     let situacao = 'aberto';
+    let bancoAnonimizado: string | null = null;
     const contaFalsa = conta((chamadas) => chamadas > 1);
     await comPostgrestFalso(
       {
-        ...rotas(() => situacao),
+        ...rotas(
+          () => situacao,
+          () => bancoAnonimizado,
+        ),
         'rpc/anonimizar_titular': () => {
-          rpcChamadas += 1;
+          etapa1 += 1;
+          bancoAnonimizado = 'agora';
+          return Response.json(null);
+        },
+        'rpc/concluir_pedido_lgpd': () => {
+          conclusoes += 1;
           situacao = 'atendido';
           return Response.json(null);
         },
@@ -97,10 +117,13 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
         const pedidos = criarPedidosLgpd(ambiente(url), contaFalsa);
         const primeiro = await pedidos.atender(PEDIDO, ATENDENTE);
         assert.equal(primeiro.ok, false);
-        assert.equal(rpcChamadas, 1);
+        assert.equal(etapa1, 1);
+        assert.equal(situacao, 'aberto');
+        assert.equal(bancoAnonimizado, 'agora');
         const segundo = await pedidos.atender(PEDIDO, ATENDENTE);
         assert.equal(segundo.ok, true);
-        assert.equal(rpcChamadas, 1);
+        assert.equal(etapa1, 1);
+        assert.equal(conclusoes, 1);
         assert.equal(contaFalsa.chamadas(), 2);
       },
     );
