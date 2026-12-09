@@ -400,9 +400,19 @@ jobs:
           PROXY_GZIP=$!
           trap 'kill "$PROXY_GZIP" 2>/dev/null || true' EXIT
           for tentativa in 1 2 3 4 5 6; do
-            if curl -s -o /dev/null "http://127.0.0.1:54350/auth/v1/health"; then break; fi
+            codigo="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:54350/auth/v1/health")"
+            echo "proxy tentativa $tentativa: HTTP $codigo"
+            if [ "$codigo" != "000" ]; then break; fi
             sleep 1
           done
+          codigo="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:54350/auth/v1/token?grant_type=password" \
+            -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \
+            -d '{"email":"admin@fazendagrande.test","password":"semente-local-207"}')"
+          echo "proxy login: HTTP $codigo"
+          if [ "$codigo" != "200" ]; then
+            echo "ERRO: o proxy gzip não entregou o login ao Auth local"
+            exit 1
+          fi
           API_URL="http://127.0.0.1:54350" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo-grande
       - name: Publicar as medições no resumo (só números)
         if: always()

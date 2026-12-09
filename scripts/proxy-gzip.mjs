@@ -12,6 +12,7 @@ const alvo = new URL(process.env['API_URL'] ?? 'http://127.0.0.1:54321');
 const porta = Number(argumento('--porta') ?? '54350');
 
 const servidor = createServer((requisicao, resposta) => {
+  console.log(`${requisicao.method ?? '?'} ${requisicao.url ?? '?'}`);
   const pedido = requisitar(
     {
       hostname: alvo.hostname,
@@ -21,6 +22,7 @@ const servidor = createServer((requisicao, resposta) => {
       headers: { ...requisicao.headers, host: alvo.host },
     },
     (retorno) => {
+      console.log(`  -> ${String(retorno.statusCode ?? '?')}`);
       const tipo = String(retorno.headers['content-type'] ?? '');
       const aceita = String(requisicao.headers['accept-encoding'] ?? '').includes('gzip');
       if (!aceita || retorno.headers['content-encoding'] !== undefined || !TIPOS_COMPRIMIVEIS.test(tipo)) {
@@ -43,7 +45,8 @@ const servidor = createServer((requisicao, resposta) => {
       });
     },
   );
-  pedido.on('error', () => {
+  pedido.on('error', (erro) => {
+    console.error(`  erro no upstream: ${erro.message}`);
     if (!resposta.headersSent) resposta.writeHead(502, { 'content-type': 'application/json' });
     resposta.end('{}');
   });
