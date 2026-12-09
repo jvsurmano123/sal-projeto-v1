@@ -195,3 +195,7 @@ import_map = "./functions/deno.json"
 
 [functions.salvar-documento-do-cliente]
 import_map = "./functions/deno.json"
+
+[functions.recalcular-derivados]
+import_map = "./functions/deno.json"
+verify_jwt = false

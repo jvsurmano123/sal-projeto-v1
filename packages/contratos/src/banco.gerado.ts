@@ -2553,6 +2553,57 @@ export type Database = {
           },
         ];
       };
+      fato_de_aviso: {
+        Row: {
+          criado_em: string;
+          fazenda_id: string;
+          gravidade: string;
+          id: string;
+          ocorrencia: string;
+          origem_id: string | null;
+          papeis_destinatarios: string[];
+          perfis_destinatarios: string[];
+          texto: string;
+          tipo: string;
+          titulo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          fazenda_id: string;
+          gravidade: string;
+          id?: string;
+          ocorrencia: string;
+          origem_id?: string | null;
+          papeis_destinatarios?: string[];
+          perfis_destinatarios?: string[];
+          texto: string;
+          tipo: string;
+          titulo: string;
+        };
+        Update: {
+          criado_em?: string;
+          fazenda_id?: string;
+          gravidade?: string;
+          id?: string;
+          ocorrencia?: string;
+          origem_id?: string | null;
+          papeis_destinatarios?: string[];
+          perfis_destinatarios?: string[];
+          texto?: string;
+          tipo?: string;
+          titulo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fato_de_aviso_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       fazenda: {
         Row: {
           ativa: boolean;
@@ -5257,6 +5308,10 @@ export type Database = {
       };
     };
     Functions: {
+      abrir_alertas_do_motor: {
+        Args: { p_aberto_em: string; p_alertas: Json; p_fazenda_id: string };
+        Returns: number;
+      };
       abrir_comando_da_gestao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_registro_id: string; p_tabela: string };
         Returns: boolean;
@@ -5368,7 +5423,9 @@ export type Database = {
         Returns: string;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
+      fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       gravar_conteudo_da_carga_suporte: {
         Args: {
