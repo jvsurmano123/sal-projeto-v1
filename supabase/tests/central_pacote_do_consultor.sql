@@ -10,6 +10,7 @@ BEGIN;
 \set doc  'da000000-0000-0000-0000-0000000000a8'
 \set evt1 'da000000-0000-0000-0000-0000000000a9'
 \set evt2 'da000000-0000-0000-0000-0000000000aa'
+\set fora 'da000000-0000-0000-0000-0000000000ab'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -33,6 +34,8 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'max', 'consulto
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cap', 'capataz@e1.teste', now());
 INSERT INTO central.usuario (id, nome, tipo) VALUES (:'max', 'Consultor da Máxima', 'maxima');
 INSERT INTO central.usuario (id, nome, tipo) VALUES (:'cap', 'Capataz da fazenda', 'fazenda');
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'fora', 'fora@e1.teste', now());
+INSERT INTO central.usuario (id, nome, tipo) VALUES (:'fora', 'Consultor de fora', 'maxima');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES (:'cli', 'Cliente E1', '12345678901', 'fisica');
 INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES (:'faz', :'cli', 'Fazenda E1', 'America/Cuiaba');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
@@ -71,6 +74,10 @@ SELECT pg_temp.confere('E1 · a agenda do consultor tem a visita dele', '1',
   (SELECT count(*)::text FROM jsonb_array_elements(central.pacote_do_consultor(:'faz') -> 'agenda')));
 SELECT pg_temp.confere('E1 · as ações do consultor na fazenda entram', '1',
   (SELECT count(*)::text FROM jsonb_array_elements(central.pacote_do_consultor(:'faz') -> 'acoes')));
+
+SELECT pg_temp.como(:'fora');
+SELECT pg_temp.confere('E1 · o consultor da Máxima fora da carteira é recusado', '42501',
+  pg_temp.tenta(format('SELECT central.pacote_do_consultor(%L)', :'faz')));
 
 SELECT pg_temp.como(:'cap');
 SELECT pg_temp.confere('E1 · a fazenda não lê o pacote do consultor', '42501',
