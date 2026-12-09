@@ -56,6 +56,7 @@ const camposDaAcao = {
   prioridade: z.enum(PRIORIDADES_DA_ACAO),
   origem: z.enum(ORIGENS_DA_ACAO),
   origemId: z.uuid().nullable(),
+  retiroId: z.uuid().nullable().default(null),
   prazo: dia,
   responsavelId: z.uuid(),
 };

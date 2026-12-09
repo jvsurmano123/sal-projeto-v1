@@ -59,6 +59,7 @@ export {
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
 export * from './campoEmMemoria.ts';
+export { criarMotorDeDerivadosEmMemoria, type DadosDoMotorEmMemoria } from './motorDeDerivadosEmMemoria.ts';
 export {
   criarLotacaoDaFazendaExemploEmMemoria,
   type DadosDaLotacaoEmMemoria,

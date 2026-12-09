@@ -224,26 +224,33 @@ describe('D-991 · ninguém decide o próprio lançamento', () => {
   });
 });
 
-const PENDENTE = {
-  eventoId: 'evento-da-transferencia',
-  autorId: AUTOR,
-  registradoEm: '2026-12-03T12:00:00.000Z',
-  loteId: I.loteGarrotes,
-  pastoDeOrigemId: I.pastoBuriti,
-  pastosDeDestino: [I.pastoSul],
-  cabecasPorPasto: [{ pastoId: I.pastoSul, cabecas: 100 }],
-  cabecas: 100,
-} as const;
+function pendente(sincronizadoEm: string | null = '2026-12-03T12:00:00.000Z') {
+  return {
+    eventoId: 'evento-da-transferencia',
+    autorId: AUTOR,
+    registradoEm: '2026-12-03T12:00:00.000Z',
+    ...(sincronizadoEm === null ? {} : { sincronizadoEm }),
+    loteId: I.loteGarrotes,
+    pastoDeOrigemId: I.pastoBuriti,
+    pastosDeDestino: [I.pastoSul],
+    cabecasPorPasto: [{ pastoId: I.pastoSul, cabecas: 100 }],
+    cabecas: 100,
+  } as const;
+}
 
 function decidirPendente(
   usuario: UsuarioParaAutorizar,
-  opcoes: { readonly pacote?: typeof PACOTE; readonly agora?: Instante } = {},
+  opcoes: {
+    readonly pacote?: typeof PACOTE;
+    readonly agora?: Instante;
+    readonly pendente?: ReturnType<typeof pendente>;
+  } = {},
 ) {
   return conferirDecisaoDaTransferencia({
     usuario,
     fazendaId: I.fazenda,
     pacote: opcoes.pacote ?? PACOTE,
-    pendente: PENDENTE,
+    pendente: opcoes.pendente ?? pendente(),
     agora: opcoes.agora ?? AGORA,
   });
 }
@@ -259,6 +266,16 @@ describe('D-967 · recebimento pelo capataz do retiro de destino', () => {
       expect(decidirPendente(quem, { agora: DOIS_DIAS_DEPOIS }).ok).toBe(true);
       expect(decidirPendente(quem, { pacote: PACOTE_SEM_CAPATAZ }).ok).toBe(true);
     }
+  });
+
+  it('sem a hora do servidor, gerente e dono não recebem, mesmo depois de dois dias', () => {
+    for (const quem of [usuarioDoCampo('admin'), DONO, usuarioDoCampo('gerente')]) {
+      expect(decidirPendente(quem, { pendente: pendente(null), agora: DOIS_DIAS_DEPOIS })).toEqual({
+        ok: false,
+        erro: { codigo: 'transferencia_antes_dos_dois_dias' },
+      });
+    }
+    expect(decidirPendente(capataz(CAPATAZ_DESTINO, [I.retiroSul]), { pendente: pendente(null) }).ok).toBe(true);
   });
 
   it('ninguém recebe o próprio pedido', () => {

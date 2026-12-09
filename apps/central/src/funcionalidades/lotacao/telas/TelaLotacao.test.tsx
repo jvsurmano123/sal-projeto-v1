@@ -12,6 +12,7 @@ import { vedacaoDeTeste } from '@central/dominio/testes';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe, { type RunOptions } from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apertarEscQuandoODialogoAparece } from '../../../app/escNoCommitDeTeste.ts';
 import {
   abrirCentral,
   CONSULTOR_DE_TESTE,
@@ -21,6 +22,7 @@ import {
   SESSAO_DO_CONSULTOR,
   type CenarioDaCentral,
 } from '../../../app/cenarioDeTeste';
+import { ResumoDaPublicacao } from '../componentes/ResumoDaPublicacao.tsx';
 import { comOrigem, comSinal, decimal, inteiro, percentual } from '../exibicao.ts';
 import { estaForaDaFaixa } from '../pastosDaTabela.ts';
 
@@ -312,7 +314,8 @@ describe('D-724 · T-290 · publicar mostra o resumo, cria a versão e a versão
       target: { value: 'Manter a lotação.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Publicar v1' }));
-    await screen.findByRole('dialog');
+    const resumo = await screen.findByRole('dialog');
+    expect(document.activeElement).toBe(within(resumo).getByRole('button', { name: 'Publicar v1' }));
 
     fireEvent.keyDown(document, { key: 'Escape' });
 
@@ -321,6 +324,24 @@ describe('D-724 · T-290 · publicar mostra o resumo, cria a versão e a versão
     });
     expect(aberta.lotacao.documentos.guardados.at(-1)?.documento.versoes).toEqual([]);
     expect(screen.getByText('Rascunho novo')).toBeTruthy();
+  });
+
+  it('Esc fecha o resumo já no commit em que ele aparece, antes de qualquer efeito passivo', async () => {
+    const aberta = abrirLotacao();
+    const lotacao = await lotacaoDoCasoDeUso(aberta, 'aguas');
+    const cancelar = vi.fn();
+    await apertarEscQuandoODialogoAparece(() => (
+      <ResumoDaPublicacao
+        lotacao={lotacao}
+        recomendacao={{ geral: 'Manter a lotação.', porPasto: [] }}
+        versao={1}
+        publicando="nao"
+        erro={undefined}
+        aoConfirmar={() => undefined}
+        aoCancelar={cancelar}
+      />
+    ));
+    expect(cancelar).toHaveBeenCalledTimes(1);
   });
 
   it(

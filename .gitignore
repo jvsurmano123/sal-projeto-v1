@@ -38,6 +38,7 @@ src/sw.js
 
 # Saídas do Playwright
 test-results/
+medicoes/
 playwright-report/
 coverage
 

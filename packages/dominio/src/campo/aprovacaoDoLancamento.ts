@@ -25,7 +25,7 @@ type ContextoDaTransferencia = {
   readonly usuario: UsuarioParaAutorizar;
   readonly fazendaId: string;
   readonly pacote: PacoteDoCampo;
-  readonly gravadoEm: Instante;
+  readonly gravadoEm: Instante | null;
   readonly agora: Instante;
 };
 
@@ -68,8 +68,8 @@ function destinoTemCapataz(pacote: PacoteDoCampo, retiroId: string): boolean {
   return pacote.capatazes.some((capataz) => capataz.retiros.includes(retiroId));
 }
 
-function passaramOsDiasDeEspera(gravadoEm: Instante, agora: Instante): boolean {
-  return agora - gravadoEm >= DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA;
+function passaramOsDiasDeEspera(gravadoEm: Instante | null, agora: Instante): boolean {
+  return gravadoEm !== null && agora - gravadoEm >= DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA;
 }
 
 function recebeSemCapataz(contexto: ContextoDaTransferencia): Resultado<null, ErroDaAprovacao> {
@@ -132,7 +132,8 @@ export function conferirDecisaoDaTransferencia(pedido: {
     usuario: pedido.usuario,
     fazendaId: pedido.fazendaId,
     pacote: pedido.pacote,
-    gravadoEm: paraInstante(Date.parse(pedido.pendente.registradoEm)),
+    gravadoEm:
+      pedido.pendente.sincronizadoEm === undefined ? null : paraInstante(Date.parse(pedido.pendente.sincronizadoEm)),
     agora: pedido.agora,
   };
   return destinoTemCapataz(pedido.pacote, retiroId) ? recebeComCapataz(contexto, retiroId) : recebeSemCapataz(contexto);
