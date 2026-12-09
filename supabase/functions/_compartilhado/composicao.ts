@@ -214,6 +214,7 @@ export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoS
 }
 
 export { comporMotorDeDerivados } from './adaptadores/motorDeDerivadosDoServidor.ts';
+export { comporDistribuidor } from './adaptadores/distribuidorDeAvisosDoServidor.ts';
 
 export function comporGerirRetiro(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
   const cliente = criarClienteDoServidor(ambiente);
@@ -245,3 +246,5 @@ export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';
 export { comporConfiguracaoDaFazenda } from './adaptadores/configuracaoDaFazendaSupabase.ts';
+
+export { comporPessoasSemEmail, type ServidorDePessoasSemEmail } from './adaptadores/pessoasSemEmailDoS.ts';

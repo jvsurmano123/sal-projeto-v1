@@ -48,6 +48,13 @@ Deno.test('ENG-156 · #344 · o erro do caso de uso vira a falha da function com
     });
   });
 
+  await t.step('senha fraca é 400 com o campo novaSenha', () => {
+    assert.deepEqual(falhaDe({ codigo: 'senha_fraca' }), {
+      tipo: 'entrada_invalida',
+      erros: [{ codigo: 'senha_fraca', campo: 'novaSenha' }],
+    });
+  });
+
   await t.step('conteúdo inválido na publicação leva o motivo no detalhe e o campo do motivo', () => {
     const erro = {
       codigo: 'conteudo_invalido',

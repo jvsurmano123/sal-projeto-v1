@@ -13,6 +13,15 @@ export function criarClienteDoServidor(
   });
 }
 
+export function criarClienteDeLogin(
+  ambiente: Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveAnonima'>,
+): ClienteDoServidor {
+  return createClient<Database, 'central'>(ambiente.urlDoSupabase, ambiente.chaveAnonima, {
+    db: { schema: 'central' },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 export function criarClienteDoUsuario(
   ambiente: Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveAnonima'>,
   token: string,

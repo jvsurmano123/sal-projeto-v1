@@ -1,5 +1,5 @@
 import { lerAmbienteDoRastreio, lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
-import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import { criarClienteDeLogin, criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarRastreioDoSentry } from './rastreioDoSentry.ts';
 import {
   cofreDeTokensDoServidor,
@@ -28,7 +28,7 @@ export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
     convites: criarRepositorioDeConvitesSupabase(cliente),
     cofre: cofreDeTokensDoServidor,
-    contas: criarContasDeAcessoSupabase(cliente),
+    contas: criarContasDeAcessoSupabase(cliente, () => criarClienteDeLogin(ambiente)),
     relogio: relogioDoServidor,
   });
 }

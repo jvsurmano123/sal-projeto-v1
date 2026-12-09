@@ -62,6 +62,8 @@ INSERT INTO central.usuario (id, nome, tipo, ativo) VALUES
   (:'diretor', 'Diretora Técnica', 'maxima', true),
   (:'consultor', 'Consultor da carteira', 'maxima', true),
   (:'sup_a', 'Suplementador da Fazenda Boa Vista', 'fazenda', true);
+INSERT INTO central.equipe_maxima (id, usuario_id, papel) VALUES
+  (gen_random_uuid(), :'consultor', 'consultor');
 
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Agropecuária Boa Vista Ltda', '11222333000181', 'juridica');
