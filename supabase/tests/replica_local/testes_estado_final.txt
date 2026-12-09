@@ -51,6 +51,7 @@ central_visita_do_campo
 central_insumos_versionados
 central_pedido_lgpd
 central_equipe_b1
+central_autor_desativado
 central_pacote_do_campo_com_padroes_vigentes
 central_registro_da_entrega
 central_medidor_de_servicos
