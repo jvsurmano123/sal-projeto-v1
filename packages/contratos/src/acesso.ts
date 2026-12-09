@@ -56,5 +56,36 @@ export const esquemaDoConviteRevogado = z.strictObject({ id: z.uuid(), versao: z
 
 export const esquemaDoConviteAceito = z.strictObject({ email: z.string() });
 
+export const esquemaDoPedidoDaPessoaSemEmail = z.strictObject({
+  fazendaId: z.uuid(),
+  nome,
+  nomeDeUsuario: z.string().trim().min(1).max(32).optional(),
+  perfil: z.enum(PERFIS_CONVIDAVEIS),
+  retiros: z.array(z.uuid()).max(RETIROS_POR_CONVITE).default([]),
+});
+
+export const esquemaDaPessoaSemEmailCriada = z.strictObject({
+  nomeDeUsuario: z.string(),
+  codigo: z.string().regex(/^\d{6}$/),
+});
+
+export const esquemaDoPrimeiroAcesso = z.strictObject({
+  usuario: z.string().trim().min(1).max(32),
+  codigo: z.string().regex(/^\d{6}$/),
+  novaSenha: z.string().min(TAMANHO_MINIMO_DA_SENHA).max(TAMANHO_DA_SENHA),
+});
+
+export const esquemaDaNovaSenhaProvisoria = z.strictObject({
+  fazendaId: z.uuid(),
+  usuarioId: z.uuid(),
+});
+
+export const esquemaDaNovaSenhaProvisoriaGerada = z.strictObject({ codigo: z.string().length(6) });
+
 export type PedidoDoConvite = z.infer<typeof esquemaDoPedidoDoConvite>;
 export type AceiteDoConvite = z.infer<typeof esquemaDoAceiteDoConvite>;
+export type PedidoDaPessoaSemEmail = z.infer<typeof esquemaDoPedidoDaPessoaSemEmail>;
+export type PessoaSemEmailCriada = z.infer<typeof esquemaDaPessoaSemEmailCriada>;
+export type PedidoDoPrimeiroAcesso = z.infer<typeof esquemaDoPrimeiroAcesso>;
+export type PedidoDaNovaSenhaProvisoria = z.infer<typeof esquemaDaNovaSenhaProvisoria>;
+export type NovaSenhaProvisoriaGerada = z.infer<typeof esquemaDaNovaSenhaProvisoriaGerada>;

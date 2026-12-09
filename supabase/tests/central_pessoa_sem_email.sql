@@ -1,0 +1,113 @@
+BEGIN;
+
+\set adm    'b3000000-0000-0000-0000-0000000000a1'
+\set pes1   'b3000000-0000-0000-0000-0000000000b1'
+\set pes2   'b3000000-0000-0000-0000-0000000000b2'
+\set pes3   'b3000000-0000-0000-0000-0000000000b3'
+\set cli    'b3200000-0000-0000-0000-0000000000a1'
+\set faz    'b3300000-0000-0000-0000-0000000000a1'
+\set ret    'b3400000-0000-0000-0000-0000000000a1'
+
+CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
+GRANT ALL ON resultado TO anon, authenticated, service_role;
+GRANT ALL ON SEQUENCE resultado_n_seq TO anon, authenticated, service_role;
+
+CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
+$$;
+CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+CREATE FUNCTION pg_temp.como(p_uid text, p_nivel text DEFAULT 'aal2') RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
+$$;
+
+INSERT INTO auth.users (id, email, email_confirmed_at)
+VALUES (:'adm', 'admin@b3.teste', now()), (:'pes1', 'pessoa1@b3.teste', now()),
+  (:'pes2', 'pessoa2@b3.teste', now()), (:'pes3', 'pessoa3@b3.teste', now());
+INSERT INTO central.usuario (id, nome, tipo) VALUES (:'adm', 'Dono B3', 'fazenda');
+INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES (:'cli', 'Cliente B3', '48370521000191', 'juridica');
+INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso) VALUES (:'faz', :'cli', 'Fazenda B3', 'MT', 'America/Cuiaba');
+INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret', :'faz', 'Sede');
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES (gen_random_uuid(), :'adm', :'faz', 'admin');
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+VALUES (gen_random_uuid(), :'adm', :'faz', 'dono_cliente', 'cliente_socio');
+
+SET ROLE service_role;
+SELECT pg_temp.confere('D-986 · o nome de usuário é único',
+  '23505', pg_temp.tenta(format(
+    'INSERT INTO central.usuario (id, nome, tipo, nome_de_usuario) VALUES (%L, %L, %L, %L), (%L, %L, %L, %L)',
+    :'pes1', 'Pessoa 1', 'fazenda', 'joao', :'pes2', 'Pessoa 2', 'fazenda', 'joao')));
+
+SELECT pg_temp.confere('D-986 · o nome de usuário é gravado em minúsculas',
+  '23514', pg_temp.tenta(format(
+    'INSERT INTO central.usuario (id, nome, tipo, nome_de_usuario) VALUES (%L, %L, %L, %L)',
+    :'pes2', 'Pessoa 2', 'fazenda', 'JOAO')));
+
+SELECT pg_temp.confere('D-986 · o índice único compara o nome sem diferenciar maiúsculas',
+  'true', (SELECT (indexdef LIKE '%lower(nome_de_usuario)%')::text FROM pg_indexes
+    WHERE schemaname = 'central' AND indexname = 'usuario_nome_de_usuario_lower_uq'));
+
+SELECT pg_temp.confere('B3 · cria a pessoa sem e-mail com código provisório',
+  'ok', pg_temp.tenta(format(
+    'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
+    :'pes1', :'faz', :'adm', 'João da Silva', 'joao', 'joao@sem-email.central.invalid', 'vaqueiro', '{}', 'hash-certo', now() + interval '7 days')));
+
+SELECT pg_temp.confere('B3 · cria a segunda pessoa na mesma rede', 'ok', pg_temp.tenta(format(
+  'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
+  :'pes3', :'faz', :'adm', 'Maria', 'maria', 'maria@sem-email.central.invalid', 'vaqueiro', '{}', 'hash-maria', now() + interval '7 days')));
+
+SELECT pg_temp.confere('B3 · o capataz exige retiro',
+  '22023', pg_temp.tenta(format(
+    'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
+    :'pes2', :'faz', :'adm', 'Pessoa 2', 'pessoa2', 'pessoa2@sem-email.central.invalid', 'capataz', '{}', 'hash-2', now() + interval '7 days')));
+
+SELECT pg_temp.confere('B3 · código errado recusa e não invalida o código',
+  'recusado', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '1 hour', ARRAY[1, 5, 15])->>'situacao'));
+SELECT pg_temp.confere('B3 · a espera por usuário começa em um minuto', 'aguarde',
+  (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '1 hour 30 seconds', ARRAY[1, 5, 15])->>'situacao'));
+SELECT pg_temp.confere('B3 · o erro fica contado no usuário', '1',
+  (SELECT erros::text FROM central.codigo_provisorio WHERE usuario_id = :'pes1'));
+SELECT pg_temp.confere('B3 · o erro também fica contado na rede', '1',
+  (SELECT erros::text FROM central.espera_do_primeiro_acesso WHERE rede_hash = 'rede-1'));
+
+SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '2 hours', ARRAY[1, 5, 15]);
+SELECT pg_temp.confere('B3 · o segundo erro aumenta a espera para cinco minutos', '5',
+  (SELECT round(extract(epoch FROM (espera_ate - (now() + interval '2 hours'))) / 60)::text
+   FROM central.codigo_provisorio WHERE usuario_id = :'pes1'));
+SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '3 hours', ARRAY[1, 5, 15]);
+SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '4 hours', ARRAY[1, 5, 15]);
+SELECT pg_temp.confere('B3 · o quinto erro avisa o dono',
+  'true', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '5 hours', ARRAY[1, 5, 15])->>'avisar'));
+
+SELECT pg_temp.confere('B3 · a espera por rede barra outra pessoa da mesma rede', 'aguarde',
+  (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria', 'rede-1', now() + interval '5 hours 5 minutes', ARRAY[1, 5, 15])->>'situacao'));
+
+SELECT pg_temp.confere('B3 · código certo conclui o primeiro acesso',
+  'ok', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '6 hours', ARRAY[1, 5, 15])->>'situacao'));
+SELECT central.consumir_codigo_provisorio(:'pes1');
+SELECT pg_temp.confere('B3 · o código consumido não serve de novo',
+  'desconhecido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '7 hours', ARRAY[1, 5, 15])->>'situacao'));
+
+SELECT central.trocar_codigo_provisorio(:'pes1', 'hash-certo', now() + interval '7 days');
+SELECT pg_temp.confere('B3 · código vencido é recusado',
+  'vencido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-2', now() + interval '30 days', ARRAY[1, 5, 15])->>'situacao'));
+
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT pg_temp.como(:'adm');
+SELECT pg_temp.confere('B3 · o cliente não lê o código provisório', '42501',
+  pg_temp.tenta('SELECT count(*) FROM central.codigo_provisorio'));
+SELECT pg_temp.confere('B3 · o cliente não lê a espera por rede', '42501',
+  pg_temp.tenta('SELECT count(*) FROM central.espera_do_primeiro_acesso'));
+SELECT pg_temp.confere('B3 · o cliente não cria pessoa sem e-mail', '42501',
+  pg_temp.tenta(format('SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
+    :'pes2', :'faz', :'adm', 'Pessoa 2', 'pessoa2', 'pessoa2@sem-email.central.invalid', 'vaqueiro', '{}', 'h', now() + interval '7 days')));
+RESET ROLE;
+
+\ir replica_local/fim.sql
