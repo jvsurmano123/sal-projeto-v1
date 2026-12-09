@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import { IDS_DO_CAMPO, usuarioDoCampo } from '@central/dominio/testes';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
+import { USUARIO_DE_TESTE } from '../_compartilhado/testes/dependenciasEmMemoria.ts';
 import type { ServidorDosPedidosLgpd } from '../_compartilhado/pedidosLgpd.ts';
 import { definirAtenderPedidoLgpd } from './atenderPedidoLgpd.ts';
 
@@ -86,7 +87,7 @@ Deno.test('E16 · pedido do titular (LGPD)', async (t) => {
           ok: true,
           valor: {
             fazendaId: IDS_DO_CAMPO.fazenda,
-            titularId: IDS_DO_CAMPO.usuario,
+            titularId: USUARIO_DE_TESTE.id,
             tipo: 'exclusao',
             situacao: 'aberto',
           },

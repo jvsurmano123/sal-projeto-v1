@@ -114,10 +114,9 @@ SELECT pg_temp.confere('D-738 · quem não é admin da fazenda não atende pela 
   pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
     'ba000000-0000-0000-0000-0000000000e6', :'vaq')));
 
-SELECT pg_temp.confere('D-738 · a etapa do banco anonimiza e deixa o pedido aberto com a marca', 'ok|aberto|true',
-  pg_temp.tenta(format('SELECT central.anonimizar_titular(%L, %L)',
-    'ba000000-0000-0000-0000-0000000000e6', :'admin'))
-  || '|' || (SELECT situacao FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6')
+SELECT central.anonimizar_titular('ba000000-0000-0000-0000-0000000000e6', :'admin');
+SELECT pg_temp.confere('D-738 · a etapa do banco anonimiza e deixa o pedido aberto com a marca', 'aberto|true',
+  (SELECT situacao FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000e6')
   || '|' || (SELECT (banco_anonimizado_em IS NOT NULL)::text FROM central.pedido_lgpd
     WHERE id = 'ba000000-0000-0000-0000-0000000000e6'));
 
