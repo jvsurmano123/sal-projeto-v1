@@ -1,6 +1,6 @@
 # Manual de engenharia · Central Máxima
 
-> Dono: @jvsurmano123 · Versão 1.1 · 01/12/2026 (camadas e portas, código limpo e código sem comentários: D-899, D-900) · Status: **proposta para aprovação do dono**
+> Dono: @jvsurmano123 · Versão 1.2 · 09/12/2026 (o "Como verificar" e a seção 9 passam a refletir o lint e o CI da `main`) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
 > Vale para **todo código novo da Central** (pacotes `packages/*`, `apps/central`, `supabase/functions`, migrations do schema `central`), escrito por agentes ou por pessoas. No código legado (o app atual em `src/`) vale a **regra do escoteiro** (D-735): o arquivo que for alterado sai mais limpo do que entrou; o resto é desligado no dia D.
 > Base: [`AGENTS.md`](../../AGENTS.md), [`DESIGN.md`](../../DESIGN.md), [`GLOSSARY.md`](../../GLOSSARY.md), [ADR 0005](../adr/0005-central-maxima-reconstrucao-no-monorepo.md) a [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md), registro de decisões no Traycer (seção 27, D-724, D-736, D-800, D-844), modelo de dados (as migrations em `supabase/migrations`) e inventário de telas (no Traycer).
 > Checklist para colar no PR: [`checklist-revisao.md`](checklist-revisao.md).
@@ -169,7 +169,7 @@ A Central fica num app novo e separado (`apps/central`), por decisão do dono ([
 
 **ENG-011 · Domínio não importa nada de plataforma.** `packages/dominio` não tem dependências de produção (`"dependencies": {}` no `package.json`) e não importa `react`, `@supabase/*`, `dexie`, `zod`, `node:*`, `Deno`, `window`, `document`, `localStorage`, `fetch` nem `indexedDB`.
 - Por quê: o núcleo roda no celular offline, no Deno e nos testes (ADR 0006); qualquer dependência de plataforma quebra uma dessas portas.
-- Como verificar: (alvo) regra `no-restricted-imports` + `no-restricted-globals` no ESLint com escopo `packages/dominio/**`; passo do CI que falha se `packages/dominio/package.json` tiver `dependencies`; `deno check` do domínio no job das Edge Functions.
+- Como verificar: `no-restricted-imports` + `no-restricted-globals` no `eslint.config.js` com escopo `packages/dominio/**`; regra `dominio-sem-dependencias` do `dependency-cruiser` (job `arquitetura`); `deno check` do domínio no job `edge-functions`.
 
 **ENG-012 · Direção das dependências.** As setas só vão para baixo:
 
@@ -183,7 +183,7 @@ supabase/functions ──► @central/aplicacao, @central/contratos, @central/do
 
 Proibido: `dominio` importar qualquer pacote; `aplicacao` importar outro pacote que não o `dominio`; `ui` importar `dominio`, `contratos` ou Supabase; qualquer pacote importar `apps/*` ou `supabase/functions/*`; código da Central importar o legado `src/` (e vice-versa); funcionalidade importar arquivo interno de outra funcionalidade (só pelo `index.ts` dela).
 - Por quê: camadas limpas deixam trocar a plataforma (ex.: motor offline da ADR 0008) sem tocar no núcleo; impedem a Central de herdar o legado (ADR 0005).
-- Como verificar: (alvo) `dependency-cruiser` com estas regras e as de ENG-210, bloqueante no CI (escolha registrada na ADR 0010, seção 9; `eslint-plugin-boundaries` fica como alternativa).
+- Como verificar: `dependency-cruiser` com estas regras e as de ENG-210, bloqueante no job `arquitetura` (escolha registrada na ADR 0010, seção 9).
 
 **ENG-013 · Organização por funcionalidade.** Dentro do app, o código é agrupado por **funcionalidade de negócio** (ex.: `nutricao-pan`, `campo-distribuicao`, `carteira`), não por tipo técnico (`hooks/`, `services/` globais). Pastas globais só para o que é de fato transversal (`app/`, `plataforma/`).
 - Por quê: uma mudança de negócio mexe numa pasta só; o PR fica focado e fácil de revisar.
@@ -191,11 +191,11 @@ Proibido: `dominio` importar qualquer pacote; `aplicacao` importar outro pacote 
 
 **ENG-014 · API pública explícita.** Cada pacote e cada funcionalidade expõe o que é público em `index.ts`. Quem está fora importa só de `@central/dominio`, `@central/ui` ou de `funcionalidades/<nome>`; nunca de um caminho interno.
 - Por quê: dá para reorganizar por dentro sem quebrar quem usa.
-- Como verificar: (alvo) `no-restricted-imports` com padrão `@central/*/src/**` e `funcionalidades/*/!(index)`.
+- Como verificar: `no-restricted-imports` com padrão `@central/*/src/**` (já no lint); (alvo) o mesmo para `funcionalidades/*/!(index)`.
 
 **ENG-015 · Plataforma atrás de adaptador.** Supabase, banco local, rastreio de erros, voz, câmera, mapas e todo serviço externo (D-720) ficam em `plataforma/` (app) ou `_compartilhado/adaptadores/` (functions), atrás de uma **porta** pequena definida pela aplicação (ENG-212). Telas e componentes não importam `@supabase/supabase-js` nem `dexie`.
 - Por quê: o motor offline ainda vai ser escolhido (ADR 0008); serviços externos precisam ser trocáveis (D-720). No legado, 34 arquivos importam o Supabase direto (ADR 0006), e isso não se repete.
-- Como verificar: (alvo) `no-restricted-imports` de `@supabase/*` e `dexie` fora de `apps/central/src/plataforma/**`.
+- Como verificar: `no-restricted-imports` de `@supabase/*` e `dexie` fora de `apps/central/src/plataforma/**` e de `supabase/functions/_compartilhado/adaptadores/**`.
 
 **ENG-016 · Escrita só por Edge Function.** O app **lê** pelo Supabase (com RLS) ou pelo banco local, e **escreve** só chamando uma Edge Function (D-705, D-825). Nada de `insert`, `update`, `upsert`, `delete` ou `rpc` de escrita a partir do app.
 - Por quê: o servidor revalida tudo com o núcleo e audita (D-216).
@@ -230,7 +230,7 @@ A arquitetura completa, com diagrama, o exemplo que serve de molde ("Lançar dis
 
 **ENG-210 · Quatro camadas, dependência só para dentro.** O código da Central tem quatro camadas: **domínio** (`@central/dominio`), **aplicação** (`@central/aplicacao`), **adaptadores** (`apps/central/src/plataforma/`, `funcionalidades/*/`, `supabase/functions/`) e **composição** (`app/composicao.ts` de produção, `app/composicaoDeExemplo.ts` só para testes e Storybook, e `_compartilhado/composicao.ts`). A composição importa adaptadores e aplicação; adaptadores importam aplicação e domínio; a aplicação importa só o domínio; o domínio não importa nada. Nenhuma seta volta.
 - Por quê: a regra fica protegida de mudanças de plataforma, e o mesmo caso de uso roda no celular, no servidor e no teste (ADR 0006, ADR 0010).
-- Como verificar: (alvo) `dependency-cruiser` com as regras da ADR 0010, seção 9, no passo `arquitetura` do CI, bloqueante; `package.json` da `aplicacao` só declara `@central/dominio`.
+- Como verificar: `dependency-cruiser` com as regras da ADR 0010, seção 9, no job `arquitetura` do CI, bloqueante; `package.json` da `aplicacao` só declara `@central/dominio`.
 
 **ENG-211 · Um caso de uso por ação de negócio.** Cada ação que o usuário faz e que tem regra vira um caso de uso com o nome da ação no glossário (`lancarDistribuicao`, `transferirLote`, `publicarPan`), num arquivo próprio em `packages/aplicacao/src/<contexto>/casos-de-uso/`, criado por uma fábrica (`criarLancarDistribuicao(dependencias)`). O caso de uso **orquestra e não calcula**: autoriza (`autorizar`), lê pelas portas, chama o domínio, grava pelas portas e devolve `Resultado`. Nomes genéricos (`salvar`, `processar`, `executar`, `gerenciar`) são recusados.
 - Por quê: o fluxo de cada ação fica num lugar só, com o nome que o dono reconhece; a regra fica no domínio, onde é testada sem I/O.
@@ -238,7 +238,7 @@ A arquitetura completa, com diagrama, o exemplo que serve de molde ("Lançar dis
 
 **ENG-212 · Portas pequenas, definidas pela aplicação.** Porta é um `type` em `packages/aplicacao/src/compartilhado/portas.ts` ou `packages/aplicacao/src/<contexto>/portas.ts`, com nome do glossário em português (`RepositorioDeEventos`, `LeitorDeCochos`, `FilaDeEnvio`, `Notificador`), **até 5 operações**, e que recebe e devolve **tipos do domínio** (nunca linha do banco, tipo do Supabase ou do Dexie, `Response`).
 - Por quê: porta pequena é fácil de implementar em memória e de trocar; tipo de plataforma na porta amarra a aplicação ao fornecedor.
-- Como verificar: revisão conta as operações; (alvo) `no-restricted-imports` em `packages/aplicacao/**` proíbe `@supabase/*`, `dexie`, `zod`, `react` e caminhos de `apps/` e `supabase/`.
+- Como verificar: revisão conta as operações; `no-restricted-imports` em `packages/aplicacao/**` proíbe `@supabase/*`, `dexie`, `zod`, `react` e outro pacote além de `@central/dominio`; `aplicacao-so-conhece-dominio` do `dependency-cruiser` barra `apps/` e `supabase/`.
 
 **ENG-213 · Adaptador implementa uma porta e só traduz.** Adaptador de saída mora em `apps/central/src/plataforma/` ou `supabase/functions/_compartilhado/adaptadores/`, implementa uma porta (`satisfies NomeDaPorta`), valida com `@central/contratos` todo dado que vem de fora antes de devolver tipo do domínio (ENG-025) e não tem regra de negócio. Adaptador de entrada (hook de `dados/`, Edge Function, API, MCP, IA) valida a entrada, monta o comando e chama o caso de uso.
 - Por quê: regra em adaptador não roda nos outros ambientes e não é testada pelo domínio.
@@ -254,7 +254,7 @@ A arquitetura completa, com diagrama, o exemplo que serve de molde ("Lançar dis
 
 **ENG-216 · Relógio e id sempre por porta.** Em `packages/aplicacao`, a hora atual vem só da porta `Relogio` e ids novos só da porta `GeradorDeId`; o caso de uso passa os **valores** (`agora`, `id`) ao domínio. `Date.now()`, `new Date()` sem argumento, `crypto.randomUUID` e bibliotecas de uuid só existem nos adaptadores `plataforma/relogio.ts`, `plataforma/ids.ts` e `_compartilhado/adaptadores/{relogio,ids}.ts`.
 - Por quê: teste determinístico (ENG-109) e cálculo reproduzível (D-722); o dia da fazenda depende da hora, e a hora errada muda o dia (D-730).
-- Como verificar: (alvo) `no-restricted-syntax`/`no-restricted-globals` em `packages/**` e `apps/central/src/funcionalidades/**` para `Date.now`, `new Date()` sem argumento, `Math.random` e `crypto.randomUUID`.
+- Como verificar: `no-restricted-syntax`/`no-restricted-properties` em `packages/**`, `apps/central/**` e `supabase/functions/**` para `Date.now`, `new Date()` sem argumento, `Math.random` e `crypto.randomUUID`, desligadas só nos adaptadores `relogio.ts` e `ids.ts`.
 
 **ENG-217 · Camadas completas ou caminho direto, por critério objetivo.** Use **camadas completas** (caso de uso + portas + adaptadores) quando a funcionalidade tiver ao menos um: (a) **regra de negócio** (validação além do formato, cálculo, invariante); (b) **escrita offline**; (c) **mais de um adaptador possível** (mais de um canal, como tela e API/MCP/IA, ou serviço externo trocável, D-720). Senão, use o **caminho direto**: leitura pela consulta tipada de `plataforma/leitura/` chamada do hook de `dados/`; cadastro simples online pela Edge Function do comando, que valida (contratos), autoriza, grava e audita, sem caso de uso nem porta. Caminho direto que ganha (a), (b) ou (c) é promovido no mesmo PR.
 - Por quê: camada que só repassa dados é burocracia (ENG-001); regra fora das camadas não roda offline nem nos outros canais.
@@ -278,7 +278,7 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 
 **ENG-221 · S · Um motivo para mudar.** Pergunta: "quem pediria mudança neste arquivo?". Se a resposta tiver mais de um assunto (ex.: a fórmula da instrução de cocho e o fluxo de sincronização), o arquivo é dividido. Um caso de uso por ação (ENG-211), uma regra por módulo do domínio.
 - Por quê: arquivo com dois motivos muda o tempo todo e quebra o que não devia.
-- Como verificar: revisão; (alvo) `max-lines` de 250 por arquivo e os limites de ENG-227 acusam o arquivo que cresceu demais.
+- Como verificar: revisão; `max-lines` de 250 por arquivo e os limites de ENG-227 acusam o arquivo que cresceu demais.
 
 **ENG-222 · O · Variação nova por acréscimo.** Pergunta: "para aceitar o caso novo, eu precisei mexer em `if` espalhados?". Variação nova entra como membro novo de uma união discriminada (tipo de evento, situação, erro) com o seu tratamento, e o `switch` exaustivo obriga a tratar o novo membro em todo lugar.
 - Por quê: o compilador aponta todos os lugares a revisar; nada é esquecido.
@@ -294,7 +294,7 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 
 **ENG-225 · D · A aplicação depende de portas, nunca de adaptadores.** Pergunta: "este caso de uso importa alguma coisa de `apps/`, `supabase/` ou de uma biblioteca de plataforma?". A resposta tem de ser não; quem conhece o adaptador é só a composição.
 - Por quê: é o que deixa o mesmo caso de uso rodar no celular, no servidor e no teste.
-- Como verificar: (alvo) `dependency-cruiser` (`aplicacao-so-conhece-dominio`) e ENG-212.
+- Como verificar: `dependency-cruiser` (`aplicacao-so-conhece-dominio`, job `arquitetura`) e ENG-212.
 
 ---
 
@@ -302,7 +302,7 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 
 **ENG-020 · Entidades com identidade.** Entidade (lote, pasto, cocho, documento...) tem `id` uuid v7 gerado no cliente (modelo §1, D-824) e é comparada pelo `id`. Gerar ids só pela porta `GeradorDeId` (ENG-216); o gerador uuid v7 de verdade fica em `plataforma/ids.ts` e `_compartilhado/adaptadores/ids.ts`, e o domínio recebe o id pronto e valida o formato na construtora (`paraIdDeEvento`).
 - Por quê: o celular cria registros offline sem colidir, e o id ordenável ajuda a ordenar eventos.
-- Como verificar: (alvo) lint proíbe `crypto.randomUUID` e bibliotecas de uuid fora de `plataforma/ids.ts` e `_compartilhado/adaptadores/ids.ts`; teste do gerador.
+- Como verificar: lint proíbe `crypto.randomUUID` e bibliotecas de uuid fora de `plataforma/ids.ts` e `_compartilhado/adaptadores/ids.ts`; teste do gerador.
 
 **ENG-021 · Value objects para unidades e dinheiro.** Peso (kg), cabeças, área (ha), consumo (g/cab/dia), dinheiro (R$) e dia da fazenda são **tipos marcados** (branded types) criados por uma função construtora que valida e devolve `Resultado` (ENG-024). Somar kg com cabeças não compila.
 - Por quê: unidades erradas geram número errado, e número errado atinge a carteira inteira (D-500). O modelo fixa as unidades (modelo §1).
@@ -314,7 +314,7 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 
 **ENG-023 · Funções puras.** Regra e cálculo são funções puras: mesma entrada, mesma saída, sem efeito colateral. Hora atual, fuso, id e aleatoriedade chegam **por parâmetro** como valores (ex.: `agora: Instante`, obtido pelo caso de uso na porta `Relogio`; ENG-216), nunca de `Date.now()`, `new Date()` sem argumento ou `Math.random()`.
 - Por quê: cálculo reproduzível com as versões usadas (D-722) e teste sem truques de tempo.
-- Como verificar: (alvo) `no-restricted-syntax`/`no-restricted-globals` em `packages/dominio/**` para `Date.now`, `new Date()` sem argumento e `Math.random`.
+- Como verificar: `no-restricted-syntax`/`no-restricted-properties` em `packages/dominio/**` para `Date.now`, `new Date()` sem argumento e `Math.random`.
 
 **ENG-024 · Erro de regra é valor, não exceção.** Função de domínio que pode falhar por **regra de negócio** devolve `Resultado<T, ErroDeDominio>`:
 
@@ -366,11 +366,11 @@ Os erros são uniões discriminadas por `codigo` em `snake_case` português (ex.
 
 **ENG-036 · Sem `any`.** Proibido `any` explícito ou implícito. Para dado desconhecido use `unknown` e valide (ENG-025).
 - Por quê: D-734.
-- Como verificar: (alvo) `@typescript-eslint/no-explicit-any: error` e `@typescript-eslint/no-unsafe-*` (preset `strict-type-checked`) nos caminhos novos, bloqueante.
+- Como verificar: `@typescript-eslint/no-explicit-any: error` e `@typescript-eslint/no-unsafe-*` (preset `strict-type-checked`) nos caminhos novos, bloqueante.
 
 **ENG-037 · Sem asserção de tipo solta.** Asserção de tipo (`as`, `!`, `<T>`) só dentro de **funções de conversão nomeadas e testadas**, em arquivos listados no `eslint.config.js`. Hoje a lista tem um arquivo: `packages/dominio/src/compartilhado/marca.ts`, cuja função `marcar` é chamada pelas construtoras do domínio (`paraDiaDaFazenda`, `criarSacos`…) **depois** de validar o valor, e que não sai no `index.ts` do pacote. Fora dessa lista, use validação (Zod nas bordas, ENG-025), estreitamento de tipo ou `satisfies`. `as const` e `satisfies` são livres. Não há comentário de justificativa: o nome da função de conversão diz o que ela garante, e o PR que acrescenta um arquivo à lista explica o motivo.
 - Por quê: `as` mente para o compilador; a maior parte dos bugs de dado externo nasce aí.
-- Como verificar: (alvo) `@typescript-eslint/consistent-type-assertions` (`assertionStyle: 'never'`) e `@typescript-eslint/no-non-null-assertion` nos caminhos novos, desligadas só por um bloco `files` no `eslint.config.js` para os arquivos da lista (mudança de configuração aprovada pelo dono, ENG-124); `eslint-disable` não existe (ENG-123, ENG-199); teste de cada construtora que usa `marcar`.
+- Como verificar: `@typescript-eslint/consistent-type-assertions` (`assertionStyle: 'never'`) e `@typescript-eslint/no-non-null-assertion` nos caminhos novos, desligadas só por um bloco `files` no `eslint.config.js` para os arquivos da lista (mudança de configuração aprovada pelo dono, ENG-124); `eslint-disable` não existe (ENG-123, ENG-199); teste de cada construtora que usa `marcar`.
 
 **ENG-038 · Tipos do banco são gerados.** Os tipos das tabelas do schema `central` vêm de `supabase gen types` para `packages/contratos/src/banco.gerado.ts`. Ninguém escreve à mão o formato de uma linha do banco (D-731).
 - Por quê: tipo escrito à mão diverge da migration.
@@ -378,7 +378,7 @@ Os erros são uniões discriminadas por `codigo` em `snake_case` português (ex.
 
 **ENG-039 · `switch` exaustivo.** Todo `switch` (ou mapa) sobre união discriminada trata todos os casos e termina com `default: return naoDeveriaAcontecer(x)` (`x: never`).
 - Por quê: tipo de evento, situação ou erro novo obriga a revisar todos os lugares.
-- Como verificar: (alvo) `@typescript-eslint/switch-exhaustiveness-check: error`; `tsc`.
+- Como verificar: `@typescript-eslint/switch-exhaustiveness-check: error`; `tsc`.
 
 **ENG-040 · Imutabilidade por padrão.** Tipos de domínio e props usam `readonly` e `ReadonlyArray`; funções devolvem objetos novos em vez de alterar a entrada. `let` só quando o valor muda de fato.
 - Por quê: eventos e fotos atuais são imutáveis (ADR 0007); mutação escondida quebra o recálculo.
@@ -414,7 +414,7 @@ Os erros são uniões discriminadas por `codigo` em `snake_case` português (ex.
 
 **ENG-044 · Sem exportação default.** Módulos novos usam exportação nomeada (exceção: arquivos que a ferramenta exige como default, como configs e rotas com `lazy`).
 - Por quê: renomear e buscar fica confiável para agentes e pessoas.
-- Como verificar: (alvo) `import/no-default-export` com exceções declaradas.
+- Como verificar: `no-restricted-syntax` recusa `export default` (mensagem ENG-044), com exceções declaradas no bloco das configurações do `eslint.config.js`.
 
 ### 4.1 Código limpo
 
@@ -422,7 +422,7 @@ Valem para todo código novo da Central. Os limites numéricos ficam no `eslint.
 
 **ENG-226 · Nomes que dizem o que é.** Função e caso de uso: **verbo** no infinitivo (`calcularLotacao`, `lancarDistribuicao`). Tipo: **substantivo** (`EntradaPlanejada`, `CochoDoLote`). Booleano: `eh`/`tem`/`pode` (ENG-042). Termos do glossário (ENG-003, ENG-030). Proibidos abreviações (`qtd`, `lt`, `cab`) e nomes vazios (`dados`, `info`, `tmp`, `obj`, `item2`, `helper`, `utils`, `manager`, `service`) como identificadores.
 - Por quê: sem comentários (ENG-199), o nome é a documentação.
-- Como verificar: (alvo) `@typescript-eslint/naming-convention` e `id-denylist` com a lista acima; `verificar-glossario` (ENG-003); revisão.
+- Como verificar: `id-denylist` com a lista acima (já no lint); (alvo) `@typescript-eslint/naming-convention`; `verificar-glossario` (ENG-003, alvo); revisão.
 
 **ENG-227 · Funções pequenas, com limites medidos.** Limites do lint, por caminho:
 
@@ -435,23 +435,23 @@ Valem para todo código novo da Central. Os limites numéricos ficam no `eslint.
 | `max-lines` por arquivo (sem linhas em branco) | 250 | 250 |
 
 - Por quê: função curta tem um nome que diz tudo e é fácil de testar; os números tornam "pequena" verificável.
-- Como verificar: (alvo) as regras acima, bloqueantes, no `eslint.config.js`. Subir um limite segue ENG-124.
+- Como verificar: as regras acima, bloqueantes, no `eslint.config.js` (nos testes, 200 linhas por função e 500 por arquivo). Subir um limite segue ENG-124.
 
 **ENG-228 · Sem números mágicos.** Número com significado de negócio é constante nomeada no domínio, em `UPPER_SNAKE_CASE`, perto da regra que o usa: `KG_POR_UA = 450` (D-140), `QUILOS_POR_ARROBA_DE_CARCACA = 15`, `GRAMAS_POR_QUILO = 1000`. Valor que vem de Padrão Máxima (tolerâncias, faixas, D-046) não é constante: é dado versionado (D-722).
 - Por quê: o número ganha nome e origem; muda num lugar só.
-- Como verificar: (alvo) `@typescript-eslint/no-magic-numbers` em `packages/dominio/**` e `packages/aplicacao/**`, aceitando só `0`, `1` e `-1`, desligada nos testes.
+- Como verificar: `@typescript-eslint/no-magic-numbers` em `packages/dominio/**` e `packages/aplicacao/**`, aceitando só `0`, `1` e `-1`, desligada nos testes.
 
 **ENG-229 · Sem flag booleana como parâmetro.** Função não recebe `boolean` para escolher o comportamento (`publicar(documento, true)`). Em vez disso: duas funções com nomes próprios (`publicarPan`, `salvarRascunhoDoPan`) ou uma união de literais com nome (`modo: 'rascunho' | 'publicacao'`).
 - Por quê: `true` na chamada não diz nada a quem lê; a flag esconde duas funções numa.
-- Como verificar: (alvo) `no-restricted-syntax` com o seletor `:function > Identifier[typeAnnotation.typeAnnotation.type='TSBooleanKeyword']`, mais o equivalente para propriedade booleana em objeto de opções, nos caminhos novos; revisão.
+- Como verificar: `no-restricted-syntax` com o seletor `:function > Identifier[typeAnnotation.typeAnnotation.type='TSBooleanKeyword']`, mais o equivalente para propriedade booleana em objeto de opções, nos caminhos novos; revisão.
 
 **ENG-230 · Retorno antecipado.** Trate o caso de erro ou de saída primeiro e retorne; o caminho principal fica sem aninhamento. Sem `else` depois de `return`.
 - Por quê: menos níveis, leitura de cima para baixo, como o molde da ADR 0010.
-- Como verificar: (alvo) `no-else-return` e `max-depth` (ENG-227); revisão.
+- Como verificar: `no-else-return` e `max-depth` (ENG-227); revisão.
 
 **ENG-231 · Imutabilidade.** Complementa ENG-040: nada de reatribuir parâmetro nem alterar objeto recebido; listas do domínio são `ReadonlyArray`, e "mudar" é devolver um objeto novo. Mutação local só dentro de adaptador ou de versão em memória de porta, nunca no domínio nem no caso de uso.
 - Por quê: eventos e fotos atuais são imutáveis (ADR 0007); mutação escondida quebra o recálculo e o teste.
-- Como verificar: `prefer-const`; (alvo) `no-param-reassign` com `props: true`; `tsc` com `readonly` (um `push` em `ReadonlyArray` não compila).
+- Como verificar: `prefer-const`; `no-param-reassign` com `props: true`; `tsc` com `readonly` (um `push` em `ReadonlyArray` não compila).
 
 **ENG-232 · Sem código morto.** Nada de exportação, arquivo, dependência, variável ou ramo sem uso; nada de código comentado (ENG-199) nem de `if (false)`.
 - Por quê: código morto confunde agentes e pessoas e custa revisão.
@@ -488,7 +488,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 **ENG-053 · Acessibilidade WCAG 2.1 AA.** Contraste AA nos dois temas, alvo de toque ≥ 44 × 44 px, foco visível só por teclado (`:focus-visible`), rótulo visível em todo campo, erro ligado por `aria-describedby`, `<button>` para ação e `<a>` para navegação, ícone sozinho com `aria-label`, `prefers-reduced-motion` respeitado, hierarquia de títulos sem pular níveis (D-745, DESIGN.md §9).
 - Por quê: D-745; uso no sol do campo e com luva.
-- Como verificar: (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante; (alvo) axe no Storybook (`@storybook/addon-a11y`) e nos e2e (`@axe-core/playwright`), **zero violações** sérias/críticas; teclado no checklist de revisão.
+- Como verificar: axe nas histórias do `@central/ui`, nos temas claro e escuro, bloqueante no job `storybook`; `axe-core` nos testes de tela que já o usam; (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante e axe nos e2e (`@axe-core/playwright`), **zero violações** sérias/críticas; teclado no checklist de revisão.
 
 **ENG-054 · Só tokens semânticos.** Cores, raios, fontes, sombras e espaçamentos vêm dos tokens do tema (`packages/ui/src/tema.css` na Central; `src/index.css` no app atual) por classes semânticas (`bg-primary`, `text-muted-foreground`, `border-border`, `rounded-none`, `font-display`), como manda o `AGENTS.md`. Proibido: hex, `rgb()`, `bg-[#...]`, cores não semânticas do Tailwind (`text-green-500`), raio arbitrário fora das exceções do `AGENTS.md`.
 - Por quê: trocar o design system é editar um arquivo só; o tema escuro funciona sozinho (D-402).
@@ -532,7 +532,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 **ENG-070 · Migrations versionadas, pequenas e revisáveis.** Toda mudança de banco é um arquivo em `supabase/migrations/AAAAMMDDHHMMSS_descricao_em_portugues.sql`, criado com `supabase migration new`. Uma migration trata **um assunto**, **não tem comentário** (ENG-199) e é **só para frente**. O porquê vai no **nome do arquivo** e no **PR**: as migrations do schema `central` se chamam `AAAAMMDDHHMMSS_central_<assunto>.sql`, com a decisão principal no fim quando houver (ex.: `20261210120000_central_cria_livro_de_eventos_d707.sql`); `COMMENT ON` também não é usado para explicar o porquê, porque a descrição das tabelas vive no modelo de dados (spec 0003). Só para frente quer dizer: migration já aplicada nunca é editada; corrigir é escrever outra. Aplicação em homologação e produção só por pipeline, nunca à mão (D-731). O **MCP do Supabase serve só para consultar** e entender o banco (estrutura, advisors, logs); nenhuma mudança de banco é aplicada por ele (decisão do dono, [seção 18](#18-pontos-para-o-dono)).
 - Por quê: D-731; revisão possível pelo dono e por agente.
-- Como verificar: (alvo) passo do CI que falha se um arquivo de migration já presente na `main` foi alterado; `pnpm verificar:migrations` (job `banco`) recusa migration nova com versão menor ou igual à última da `main` e diz qual arquivo renomear; job `banco` aplica todas as migrations numa réplica limpa (já existe); (alvo) `scripts/verificar-comentarios.mjs` falha com `--` ou `/*` fora de texto nas migrations `*_central_*.sql`; revisão recusa mudança de banco sem arquivo de migration no PR.
+- Como verificar: (alvo) passo do CI que falha se um arquivo de migration já presente na `main` foi alterado; `pnpm verificar:migrations` (job `banco`) recusa migration nova com versão menor ou igual à última da `main` e diz qual arquivo renomear; job `banco` aplica todas as migrations numa réplica limpa (já existe); `scripts/verificar-comentarios.mjs` falha com `--` ou `/*` fora de texto nas migrations `*_central_*.sql` e `*_migracao_*.sql` (passo `qualidade`); revisão recusa mudança de banco sem arquivo de migration no PR.
 
 **ENG-071 · RLS sempre.** Toda tabela do schema `central` tem RLS ligado e ao menos uma política de leitura por vínculo (ADR 0009). Toda tabela com dado de fazenda tem `fazenda_id` (modelo §1).
 - Por quê: o RLS é a barreira final mesmo com erro no código (D-714).
@@ -576,7 +576,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 **ENG-081 · Seeds de teste realistas e anônimos.** `supabase/seed/` tem: (a) uma fazenda típica (2 a 10 mil cabeças, D-018) para desenvolvimento e e2e; (b) um gerador da fazenda grande (30 mil cabeças, 300 pastos, anos de eventos, D-232) para desempenho. Dados **sintéticos e determinísticos** (semente fixa), nomes fictícios, nenhum dado real de cliente.
 - Por quê: testes e protótipos com dado realista (inventário §10), sem expor dado pessoal (ENG-176).
-- Como verificar: revisão; (alvo) `gitleaks` + regra que procura CPF/telefone válidos nos seeds.
+- Como verificar: revisão; `gitleaks` no job `segredos` (obrigatório na `main`); (alvo) regra que procura CPF/telefone válidos nos seeds.
 
 **ENG-082 · Nada de produção no desenvolvimento.** Desenvolvimento usa projeto Supabase de **teste** ou branch do Supabase; ensaios de migração rodam em branch, nunca na produção (ADR 0005, `AGENTS.md`).
 - Por quê: proteger as 15 fazendas em uso.
@@ -648,7 +648,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 | Ponta a ponta | fluxos principais, offline | Playwright (Android de entrada emulado) | fluxos de campo da v1 |
 
 - Por quê: muito teste barato embaixo, poucos e2e caros em cima.
-- Como verificar: CI (seção 9); (alvo) limites de cobertura **por pacote** no Vitest (`@central/dominio` ≥ 90%, D-734; `apps/central` ≥ 70% de linhas de código novo, decisão do dono).
+- Como verificar: CI (seção 9); limite de cobertura do `@central/dominio` ≥ 90% no Vitest (D-734, `pnpm test:dominio`); (alvo) `apps/central` ≥ 70% de linhas de código novo, decisão do dono.
 
 **ENG-101 · TDD no domínio.** Regra e cálculo de domínio nascem do teste: primeiro o teste que falha, escrito a partir da decisão D-xxx ou da fórmula (seções 8 a 15 do registro; D-721), depois o código. Cada cálculo tem casos normais, casos-limite (zero, vazio, máximo, sem pesagem) e o caso de erro.
 - Por quê: D-721 põe os testes como garantia de que os números estão certos; não há casos de ouro da Máxima.
@@ -660,7 +660,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 **ENG-103 · Teste de contrato da API.** Cada Edge Function tem testes de: entrada válida, entrada inválida (resposta 400 com códigos de erro), sem autenticação (401), sem permissão (403), idempotência (ENG-090) e o formato exato da resposta. A API `/v1` também tem o documento OpenAPI conferido contra os esquemas (D-742).
 - Por quê: celular, API, MCP e IA dependem do mesmo contrato.
-- Como verificar: (alvo) job do CI que roda os testes das functions.
+- Como verificar: job `edge-functions` do CI (`deno task testar`), obrigatório na `main`; (alvo) OpenAPI da `/v1` conferido contra os esquemas.
 
 **ENG-104 · Testes de RLS perfil a perfil.** Para cada tabela do `central` e cada perfil (usuário da fazenda, dono do cliente, consultor responsável e secundário, gestor da região, diretoria, diretoria técnica, sem vínculo, anônimo), um teste confere o que pode ler e que **não** consegue escrever direto. Há teste que compara a matriz do `autorizar` do domínio com o RLS no escopo de fazendas (ADR 0009).
 - Por quê: D-734, ADR 0009 item 7.
@@ -672,7 +672,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 **ENG-106 · Testes offline ponta a ponta.** Fluxos de campo da v1 rodam no Playwright com perfil de Android de entrada (tela 360 × 800, CPU 4× mais lenta, rede lenta) e incluem: lançar sem rede, fechar e reabrir o app, sincronizar; conflito entre dois aparelhos no mesmo lote; sete dias offline com centenas de eventos; sinal caindo durante o envio; reenvio; atualização do app com fila pendente; fazenda grande (D-232). Critério: **nenhum lançamento perdido nem duplicado** (D-896, D-897). Escritos junto com o código do módulo de campo, não depois.
 - Por quê: D-734; o offline é validado por estes testes, sem prova de conceito separada (D-893).
-- Como verificar: (alvo) job `e2e` no CI, **bloqueante** para o módulo de campo. Hoje o e2e do PWA existe (`pnpm test:e2e:pwa`) mas não roda no CI.
+- Como verificar: job `central-campo` do CI (prova offline do campo no navegador, D-990), **obrigatório** na `main`; o job `central-pwa` confere abrir sem rede. O e2e do PWA legado (`pnpm test:e2e:pwa`) segue fora do CI.
 
 **ENG-107 · Garantia visual pela revisão, sem fotos automáticas.** Não se adota regressão visual automática: nada de capturas de referência no CI nem comparação de imagem (Playwright, Chromatic, Argos), por decisão do dono. A garantia de que a tela ficou igual ao Paper é a **comparação lado a lado no PR de tela** (ENG-165): celular (360 × 800) e PC (1440 × 900), tema claro e escuro, com dados do seed. Quando um componente de `@central/ui` muda de aparência, o PR traz a captura do Storybook antes e depois. O Playwright continua para e2e e offline (ENG-106).
 - Por quê: decisão do dono (seção 18); diferença entre código e Paper continua sendo bug (ENG-164).
@@ -706,21 +706,26 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 | Verificação | Hoje | Alvo para o código da Central |
 |---|---|---|
-| Tipos (`tsc -b`) | ✅ bloqueia | + `tsconfig` estrito dos pacotes (ENG-035) e `deno check` das functions |
-| Lint | ⚠️ roda, **não bloqueia** (235 erros no legado) | **bloqueia** nos caminhos novos (`packages/`, `apps/central/`, `supabase/functions/`) com as regras deste manual; o legado segue informativo (D-735) |
-| Testes unitários e de componente | ✅ bloqueia | + testes dos pacotes novos |
-| Cobertura | ✅ piso global 62/54/64/64 | + `@central/dominio` ≥ 90% (D-734) e `apps/central` ≥ 70% |
-| Banco: migrations numa réplica limpa + testes SQL | ✅ bloqueia (job `banco`) | + RLS do `central` perfil a perfil, tipos gerados (ENG-076), migration antiga alterada (ENG-070) |
-| Ordem das migrations | ✅ bloqueia (job `banco`, `pnpm verificar:migrations`) | bloqueia (ENG-070, D-998) |
-| Contrato das Edge Functions | ✅ existe (job `edge-functions`) | bloqueia (ENG-103) |
-| Build | ✅ bloqueia | — |
-| Orçamento de desempenho | ⚠️ `verificar:bundle` existe (limite 500 KB), **fora do CI** | bloqueia: JS inicial ≤ 250 KB comprimido e abertura ≤ 3 s no Android de entrada simulado (D-743) |
-| Acessibilidade automática | ❌ não existe | bloqueia: `jsx-a11y` + axe no Storybook e nos e2e sem violação séria (ENG-053) |
+| Tipos (`tsc -b`) | ✅ bloqueia (job `qualidade`), com `tsconfig.base.json` estrito nos pacotes e no `apps/central` (ENG-035); `deno check` das functions no job `edge-functions` | — |
+| Lint | ✅ **bloqueia** nos caminhos novos (`pnpm lint:central`, `--max-warnings 0`); o legado segue informativo (D-735) | — |
+| Formato | ✅ bloqueia (`pnpm formatar:conferir`) | — |
+| Comentários no código | ✅ bloqueia (`pnpm verificar:comentarios`, ENG-199) | — |
+| Testes unitários e de componente | ✅ bloqueia (job `testes` do legado; job `testes-pacotes` do domínio, da aplicação e do app da Central) | — |
+| Cobertura | ✅ piso global do legado 62/54/64/64; `@central/dominio` ≥ 90% (D-734) | + `apps/central` ≥ 70% |
+| Fronteiras da ADR 0010 | ✅ bloqueia (job `arquitetura`, `dependency-cruiser`) | — |
+| Banco: migrations numa réplica limpa + testes SQL | ✅ bloqueia (job `banco`), com tipos gerados conferidos (ENG-076) | + RLS do `central` perfil a perfil (ENG-104), migration antiga alterada (ENG-070) |
+| Ordem das migrations | ✅ bloqueia (job `banco`, `pnpm verificar:migrations`) | — |
+| Contrato das Edge Functions | ✅ bloqueia (job `edge-functions`) | + OpenAPI da `/v1` (ENG-103) |
+| Build | ✅ bloqueia (job `build`) | — |
+| Orçamento de desempenho | ✅ JS inicial da Central ≤ 250 KB comprimido (job `tamanho`, D-743) | + abertura ≤ 3 s no Android de entrada simulado (D-743) |
+| Acessibilidade automática | ⚠️ axe nas histórias do Storybook, temas claro e escuro (job `storybook`) | + `jsx-a11y` e axe nos e2e sem violação séria (ENG-053) |
 | Regressão visual | ❌ não existe | **não adotada**, decisão do dono; a garantia visual é a comparação lado a lado no PR (ENG-107, ENG-165) |
-| E2E offline | ❌ fora do CI | bloqueia nos fluxos de campo (ENG-106) |
-| Actions fixadas pelo SHA (D-1004) | ✅ bloqueia (passo `qualidade`, `pnpm verificar:actions`) | bloqueia (D-1004, ENG-120) |
-| Segredos (`gitleaks`) | ✅ bloqueia (check obrigatório da `main`) | bloqueia (ENG-170) |
-| Auditoria de dependências (`pnpm audit --prod`) | ✅ bloqueia (passo `qualidade`) | bloqueia (ENG-208) |
+| E2E da Central | ✅ bloqueia: acesso e casca (job `central-acesso`), abrir sem rede (job `central-pwa`) e prova offline do campo (job `central-campo`, D-990) | — |
+| Actions fixadas pelo SHA (D-1004) | ✅ bloqueia (passo `qualidade`, `pnpm verificar:actions`) | — |
+| Segredos (`gitleaks`) | ✅ bloqueia (job `segredos`) | — |
+| Auditoria de dependências (`pnpm audit --prod`) | ✅ bloqueia (passo `qualidade`) | — |
+| Revisão registrada no PR | ❌ não existe: a proteção da `main` pede 0 aprovações e não há `CODEOWNERS`; o parecer do revisor fica só no Traycer | a definir: onde o parecer de ENG-135 (APPROVE/REQUEST_CHANGES no SHA) fica registrado |
+| Descrição do PR | ❌ não existe modelo nem check | modelo `.github/pull_request_template.md` e check de ticket e decisões (ENG-134) |
 | Commits | ❌ não existe | bloqueia (ENG-131); tamanho do PR **sem limite**, decisão do dono (ENG-132) |
 
 - Por quê: D-734, D-743; o dono revisa regra de negócio e tela, não formatação (D-800).
@@ -728,7 +733,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 **ENG-121 · Tempo máximo do CI.** O PR recebe a resposta completa em **até 15 minutos**. Os jobs correm em paralelo; job que passar de 10 minutos é dividido ou otimizado (cache do pnpm, do Playwright e da imagem do banco; testes em shards).
 - Por quê: com agentes abrindo muitos PRs, CI lento vira fila.
-- Como verificar: `timeout-minutes` de cada job (hoje 20 e 15); revisão mensal do tempo médio nos Actions.
+- Como verificar: `timeout-minutes` de cada job (hoje de 5 a 30; o job `central-acesso` tem 30); revisão mensal do tempo médio nos Actions.
 
 **ENG-122 · Vermelho na `main` para tudo.** Se a `main` quebrar, a prioridade é consertar ou reverter, antes de qualquer outro PR.
 - Por quê: a `main` vai para produção (o app atual) e para homologação (Central atrás de flag).
@@ -736,7 +741,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 **ENG-123 · Sem pular verificação.** Proibido `--no-verify`, `continue-on-error` em passo bloqueante, `test.skip`/`it.only` commitados e **qualquer diretiva para calar verificação**: `eslint-disable` (em qualquer forma), `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` e `deno-lint-ignore`. Se uma regra não serve num caso, muda-se a **configuração** do lint (bloco `files` no `eslint.config.js`), com a justificativa no PR e aprovação do coordenador (ENG-124, D-924).
 - Por quê: verificação pulada é bug adiado; exceção na configuração fica visível e revisada num lugar só.
-- Como verificar: (alvo) lint `no-only-tests`; `linterOptions: { noInlineConfig: true }` no `eslint.config.js` dos caminhos novos; `@typescript-eslint/ban-ts-comment` ligada; `scripts/verificar-comentarios.mjs` (ENG-199) recusa essas diretivas, que são comentários; revisão do `ci.yml`.
+- Como verificar: `linterOptions: { noInlineConfig: true }` no `eslint.config.js` dos caminhos novos; `@typescript-eslint/ban-ts-comment` ligada; (alvo) lint `no-only-tests`; `scripts/verificar-comentarios.mjs` (ENG-199) recusa essas diretivas, que são comentários; revisão do `ci.yml`.
 
 **ENG-124 · O CI é código revisado.** Mudança em `.github/workflows/`, `eslint.config.js`, `tsconfig*`, `vitest.config.ts` ou nos limites de cobertura e desempenho exige aprovação do coordenador durante a construção (D-924), e limite só **sobe** (nunca desce sem decisão registrada).
 - Por quê: é a forma mais fácil de "passar" sem cumprir a regra.
@@ -860,7 +865,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-150 · Logs estruturados.** Edge Functions e tarefas da fila registram em JSON, uma linha por acontecimento, com os campos: `nivel` (`debug`, `info`, `aviso`, `erro`), `mensagem`, `funcao`, `requisicao_id`, `usuario_id`, `fazenda_id`, `evento_id` (quando houver), `origem`, `versao_app`, `aparelho_id`, `duracao_ms`. Nada de `console.log` solto.
 - Por quê: D-733; achar o problema de uma fazenda filtrando por campo.
-- Como verificar: (alvo) lint proíbe `console.*` fora de `_compartilhado/log.ts` e `plataforma/log.ts`; teste do logger.
+- Como verificar: `no-console` em `supabase/functions/**`, liberado só no `escritorDeLogNoConsole`; (alvo) o mesmo em `apps/central` fora de `plataforma/log.ts`; teste do logger.
 
 **ENG-151 · Log sem dado pessoal e sem segredo.** Logs e rastreio de erros não levam nome, CPF, telefone, e-mail, localização exata, conteúdo de áudio, token ou chave. Usuário e fazenda só pelo id.
 - Por quê: LGPD (seção 14) e `AGENTS.md`.
@@ -986,7 +991,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-185 · Orçamento de desempenho.** JavaScript inicial ≤ **250 KB comprimido**; tela inicial utilizável em ≤ **3 s** num Android de entrada simulado; pacote offline por fazenda dentro do limite medido nos testes de fazenda grande (D-896) (D-743, D-711).
 - Por quê: D-743; Android de entrada (D-230).
-- Como verificar: (alvo) `verificar:bundle` no CI com limite de 250 KB para a Central (hoje 500 KB para o legado, fora do CI); (alvo) Lighthouse CI ou Playwright com CPU 4× e rede lenta medindo o tempo até a tela utilizável; (alvo) medição do pacote offline com o seed da fazenda grande.
+- Como verificar: job `tamanho` do CI (`pnpm verificar:tamanho`) recusa JS inicial da Central acima de 250 KB comprimido; `verificar:bundle` confere o bundle do app atual no job `build`; (alvo) Lighthouse CI ou Playwright com CPU 4× e rede lenta medindo o tempo até a tela utilizável; (alvo) medição do pacote offline com o seed da fazenda grande.
 
 **ENG-186 · Divisão de código.** Cada rota é carregada sob demanda (`lazy`). Bibliotecas pesadas (planilha, PDF, mapa, gráficos) só por `import()` dinâmico, fora do pacote inicial (já é a regra do `verificar-bundle`).
 - Por quê: D-743.
@@ -1040,7 +1045,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
   - **Exceções**: só o que a ferramenta exige e que não é comentário humano, listado no script de verificação. Hoje: a diretiva `/// <reference types="…" />` em arquivo `*.d.ts`, quando inevitável. Configuração que a ferramenta aceita fora do código fica fora do código (ex.: ambiente do Vitest no `vitest.config.ts`, nunca `// @vitest-environment`).
   - **Proibido** sempre, mesmo "com motivo": `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `deno-lint-ignore`, `/* @vite-ignore */`, código comentado, `TODO`/`FIXME` (pendência vira ticket no Traycer). Se uma regra do lint não serve, muda-se a configuração do lint, com justificativa no PR (ENG-123, ENG-124).
 - Por quê: decisão do dono (D-900). Comentário envelhece sem ninguém ver e passa a mentir; nome, tipo e teste quebram quando o código muda. O porquê fica nos lugares que o dono e os agentes já leem: testes, commits, PRs, ADRs e o registro de decisões.
-- Como verificar: (alvo) **`scripts/verificar-comentarios.mjs`**, passo bloqueante do CI nos caminhos novos (`packages/`, `apps/central/`, `supabase/functions/`, `supabase/migrations/*_central_*.sql`). Para TS/TSX/JS, o script usa o compilador `typescript` (já no projeto) para montar a árvore do arquivo e coletar os comentários (`getLeadingCommentRanges`/`getTrailingCommentRanges`, inclusive `{/* */}` no JSX), sem confundir `//` dentro de texto ou de URL; para SQL, acusa `--` e `/*` fora de texto (`'…'`, `"…"`, `$$…$$`); para CSS, `/*`; para JSON, exige JSON puro (`JSON.parse` sem erro). Foi preferido a um plugin de ESLint (ex.: `eslint-plugin-no-comments`) porque o ESLint não lê SQL nem CSS, e o script não traz dependência nova (ENG-205). Junto: `linterOptions: { noInlineConfig: true }` no ESLint e `@typescript-eslint/ban-ts-comment` (ENG-123).
+- Como verificar: **`scripts/verificar-comentarios.mjs`**, passo bloqueante do CI (job `qualidade`) nos caminhos novos (`packages/`, `apps/central/`, `supabase/functions/`, `supabase/migrations/*_central_*.sql`). Para TS/TSX/JS, o script usa o compilador `typescript` (já no projeto) para montar a árvore do arquivo e coletar os comentários (`getLeadingCommentRanges`/`getTrailingCommentRanges`, inclusive `{/* */}` no JSX), sem confundir `//` dentro de texto ou de URL; para SQL, acusa `--` e `/*` fora de texto (`'…'`, `"…"`, `$$…$$`); para CSS, `/*`; para JSON, exige JSON puro (`JSON.parse` sem erro). Foi preferido a um plugin de ESLint (ex.: `eslint-plugin-no-comments`) porque o ESLint não lê SQL nem CSS, e o script não traz dependência nova (ENG-205). Junto: `linterOptions: { noInlineConfig: true }` no ESLint e `@typescript-eslint/ban-ts-comment` (ENG-123).
 
 **ENG-200 · Documento atualizado junto com o código.** Se o PR muda um comportamento descrito numa spec, ADR, README ou neste manual, o documento muda no mesmo PR.
 - Por quê: documentação desatualizada engana mais do que ausente.
