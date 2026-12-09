@@ -4,14 +4,7 @@ import type { LancamentoDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo, SituacaoDoEvento } from './pacoteDoCampo.ts';
 
 export type SituacaoNaFila =
-  | 'aguardando_envio'
-  | 'aceito'
-  | 'em_revisao'
-  | 'aguardando_aprovacao'
-  | 'rejeitado'
-  | 'anulado'
-  | 'recusado'
-  | 'aguardando_revisao';
+  'aguardando_envio' | 'aceito' | 'em_revisao' | 'aguardando_aprovacao' | 'rejeitado' | 'anulado' | 'recusado';
 
 export type LancamentoNaFila = {
   readonly lancamento: LancamentoDoCampo;

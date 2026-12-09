@@ -36,8 +36,8 @@ export function autorIdDoLancamento(lancamento: LancamentoDoCampo, usuario: Usua
   return lancamento.autorId ?? usuario.id;
 }
 
-export function jaGravadoNoPacote(pacote: PacoteDoCampo, lancamento: LancamentoDoCampo, autorId: string): boolean {
-  return pacote.eventos.some(({ id, autorId: gravado }) => id === lancamento.id && gravado === autorId);
+export function jaGravadoNoPacote(pacote: PacoteDoCampo, lancamento: LancamentoDoCampo): boolean {
+  return pacote.eventos.some(({ id }) => id === lancamento.id);
 }
 
 export function autorParaGravacao(

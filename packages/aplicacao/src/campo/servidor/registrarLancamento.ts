@@ -119,7 +119,7 @@ async function procurarAutor(
 ): Promise<{ readonly autor: Resultado<Autor, ErroDeRegistrarLancamento>; readonly jaGravado: boolean }> {
   const { usuario, aparelhoId, segredoHash, lancamento } = comando;
   const autorId = autorIdDoLancamento(lancamento, usuario);
-  const jaGravado = jaGravadoNoPacote(pacote, lancamento, autorId);
+  const jaGravado = jaGravadoNoPacote(pacote, lancamento);
   if (jaGravado) return { autor: { ok: true, valor: { usuario, ativo: true, autorId } }, jaGravado };
   return {
     autor: await resolverAutor({

@@ -22,4 +22,10 @@ export const NOME_DO_LANCAMENTO: Readonly<Record<TipoDeLancamento, string>> = {
   trato_executado: 'Tratos',
   acao_feita: 'Ação feita',
   acao_comentada: 'Comentário em ação',
+  visita_aberta: 'Abertura da visita',
+  roteiro_item: 'Item do roteiro',
+  observacao: 'Observação da visita',
+  odometro_inicial: 'Odômetro inicial',
+  odometro_final: 'Odômetro final',
+  visita_encerrada: 'Encerramento da visita',
 };

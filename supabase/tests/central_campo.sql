@@ -5,12 +5,14 @@ BEGIN;
 \set adm_b   'f0000000-0000-0000-0000-00000000c0b1'
 \set ex      'f0000000-0000-0000-0000-00000000c0e1'
 \set outro   'f0000000-0000-0000-0000-00000000c0a3'
+\set cons    'f0000000-0000-0000-0000-00000000c0d1'
 \set cli_a   'f1000000-0000-0000-0000-00000000c0a1'
 \set cli_b   'f1000000-0000-0000-0000-00000000c0b1'
 \set faz_a   'f2000000-0000-0000-0000-00000000c0a1'
 \set faz_b   'f2000000-0000-0000-0000-00000000c0b1'
 \set ret_a   'f3000000-0000-0000-0000-00000000c0a1'
 \set ret_b   'f3000000-0000-0000-0000-00000000c0b1'
+\set ret_c   'f3000000-0000-0000-0000-00000000c0c1'
 \set pas_a   'f4000000-0000-0000-0000-00000000c0a1'
 \set ev_1    'f6000000-0000-0000-0000-00000000c001'
 \set ev_2    'f6000000-0000-0000-0000-00000000c002'
@@ -29,7 +31,9 @@ BEGIN;
 \set ev_15   'f6000000-0000-0000-0000-00000000c015'
 \set ev_16   'f6000000-0000-0000-0000-00000000c016'
 \set ev_17   'f6000000-0000-0000-0000-00000000c017'
+\set acao_avulsa 'f6000000-0000-0000-0000-00000000c0f1'
 \set ev_18   'f6000000-0000-0000-0000-00000000c018'
+\set ev_19   'f6000000-0000-0000-0000-00000000c019'
 \set segredo_hash 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 \set segredo_errado 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
@@ -76,13 +80,15 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'adm', 'adm@campo.teste', now()),
   (:'adm_b', 'admb@campo.teste', now()),
   (:'outro', 'outro@campo.teste', now()),
-  (:'ex', 'ex@campo.teste', now());
+  (:'ex', 'ex@campo.teste', now()),
+  (:'cons', 'cons@campo.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'vaq', 'Vaqueiro da Boa Vista', 'fazenda', false),
   (:'adm', 'Admin da Boa Vista', 'fazenda', false),
   (:'adm_b', 'Admin da Santa Rita', 'fazenda', false),
   (:'outro', 'Outro Capataz da Boa Vista', 'fazenda', false),
-  (:'ex', 'Sem Vínculo', 'fazenda', false);
+  (:'ex', 'Sem Vínculo', 'fazenda', false),
+  (:'cons', 'Consultor de outra carteira', 'maxima', false);
 
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Agropecuária Boa Vista Ltda', '11222333000181', 'juridica'),
@@ -95,12 +101,48 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
   (gen_random_uuid(), :'adm', :'faz_a', 'admin'),
   (gen_random_uuid(), :'adm_b', :'faz_b', 'admin'),
   (gen_random_uuid(), :'outro', :'faz_a', 'capataz');
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, ativo)
+VALUES (gen_random_uuid(), :'cons', 'consultor', true);
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
   (gen_random_uuid(), :'vaq', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'adm', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'adm_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda'),
-  (gen_random_uuid(), :'outro', :'faz_a', 'usuario_fazenda', 'usuario_fazenda');
-INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret_a', :'faz_a', 'Sede'), (:'ret_b', :'faz_b', 'Córrego');
+  (gen_random_uuid(), :'outro', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
+  (gen_random_uuid(), :'cons', :'faz_b', 'consultor_responsavel', 'atribuicao_cliente');
+INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret_a', :'faz_a', 'Sede'), (:'ret_c', :'faz_a', 'Retiro C'), (:'ret_b', :'faz_b', 'Córrego');
+
+INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+  situacao, criada_por)
+VALUES (:'acao_avulsa', :'faz_a', 1, 'Ação avulsa', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq');
+SELECT pg_temp.confere('D-955 · ação avulsa fica sem retiro', '-', (SELECT coalesce(retiro_id::text, '-') FROM central.acao_do_plano WHERE id = :'acao_avulsa'));
+
+INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+  situacao, criada_por, retiro_id)
+VALUES (gen_random_uuid(), :'faz_a', 1, 'Ação do retiro', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq', :'ret_a');
+
+UPDATE central.usuario_fazenda SET retiros = ARRAY[:'ret_a']::uuid[]
+WHERE usuario_id = :'outro' AND fazenda_id = :'faz_a';
+
+INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+  situacao, criada_por, retiro_id)
+VALUES (gen_random_uuid(), :'faz_a', 1, 'Ação do capataz', '', 'pastagem', 'media', 'avulsa', current_date, :'outro', 'aberta', :'vaq', :'ret_a'),
+  (gen_random_uuid(), :'faz_a', 1, 'Ação de outro retiro', '', 'pastagem', 'media', 'avulsa', current_date, :'vaq', 'aberta', :'vaq', :'ret_c');
+SELECT pg_temp.confere('D-955 · ação guarda o retiro quando a origem tem retiro', :'ret_a',
+  (SELECT retiro_id::text FROM central.acao_do_plano WHERE titulo = 'Ação do retiro'));
+
+SELECT pg_temp.como(:'adm');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('D-955 · o pacote do campo leva o retiro da ação', :'ret_a',
+  (SELECT a ->> 'retiroId' FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a
+   WHERE a ->> 'titulo' = 'Ação do retiro'));
+RESET ROLE;
+SET LOCAL ROLE service_role;
+
+SELECT pg_temp.confere('D-955 · ação com retiro inexistente é recusada', '23503', pg_temp.tenta(format($s$
+  INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
+    situacao, criada_por, retiro_id)
+  VALUES (gen_random_uuid(), %L, 1, 'Ação sem retiro', '', 'pastagem', 'media', 'avulsa', current_date, %L, 'aberta', %L, gen_random_uuid())
+$s$, :'faz_a', :'vaq', :'vaq')));
 INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha) VALUES
   (:'pas_a', :'faz_a', :'ret_a', 'Pasto da Aroeira', 40);
 
@@ -232,6 +274,25 @@ SELECT pg_temp.confere('D-987 · autor inexistente sem par é recusado, não vai
     pg_temp.chuva(:'ev_18', :'faz_a', 18), 'f0000000-0000-4000-8000-0000000000ff', :'adm', 'aparelho-q', 'aceito', NULL,
     ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_18'));
+
+SELECT pg_temp.confere('D-987 · reenvio por outra pessoa com o mesmo autor declarado é repetido', 'em_revisao|true|1',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'repetido') FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_17', :'faz_a', 17), :'outro', :'vaq', 'aparelho-q', 'aceito',
+    jsonb_build_object('autor_declarado', :'outro'), ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_17'));
+
+SELECT pg_temp.confere('D-987 · reenvio com outro autor declarado é chave reutilizada', '23505',
+  pg_temp.tenta(format($s$SELECT central.gravar_lancamento_do_campo_em_nome(%L::jsonb, %L, %L, 'aparelho-q', 'aceito', %L::jsonb, ARRAY['retiro:' || %L], '{}', %L, %s)$s$,
+    pg_temp.chuva(:'ev_17', :'faz_a', 17)::text, :'adm', :'vaq', jsonb_build_object('autor_declarado', :'adm')::text, :'ret_a', :'segredo_hash', pg_temp.seq(:'faz_a'))));
+
+UPDATE central.usuario SET ativo = false WHERE id = :'adm_b';
+SELECT pg_temp.confere('D-987 · autor desativado de outra fazenda é recusado antes da troca', 'recusado|autor_de_outra_fazenda|0',
+  (SELECT r ->> 'situacao' || '|' || (r ->> 'erro') FROM central.gravar_lancamento_do_campo_em_nome(
+    pg_temp.chuva(:'ev_19', :'faz_a', 19), :'adm_b', :'adm', 'aparelho-q', 'aceito',
+    jsonb_build_object('autor_declarado', :'adm_b'), ARRAY['retiro:' || :'ret_a'], '{}', :'segredo_hash', pg_temp.seq(:'faz_a')) r)
+  || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_19'));
+UPDATE central.usuario SET ativo = true WHERE id = :'adm_b';
+
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
 
 INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em, segredo_hash)
@@ -285,7 +346,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'vaq');
-SELECT pg_temp.confere('ADR 0009 · vaqueiro baixa o pacote da própria fazenda', 'Fazenda Boa Vista|1',
+SELECT pg_temp.confere('ADR 0009 · vaqueiro baixa o pacote da própria fazenda', 'Fazenda Boa Vista|2',
   (SELECT central.pacote_do_campo(:'faz_a') ->> 'nome')
   || '|' || (SELECT jsonb_array_length(central.pacote_do_campo(:'faz_a') -> 'retiros')::text));
 SELECT pg_temp.confere('D-995 · o pacote corta em 62 dias e mantém o pendente antigo', 'true|false|true',
@@ -316,6 +377,51 @@ SELECT pg_temp.confere('ADR 0009 · admin de outra fazenda não vê nada do paco
 SELECT pg_temp.como(:'ex');
 SELECT pg_temp.confere('ADR 0009 · sem vínculo não lê eventos do campo', '0',
   (SELECT count(*)::text FROM central.evento WHERE fazenda_id = :'faz_a'));
+
+SELECT pg_temp.como(:'outro');
+SELECT pg_temp.confere('D-955 · capataz vê só as ações do retiro dele e as atribuídas a ele',
+  '2|Ação do capataz|Ação do retiro',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')))
+  || '|' || (SELECT string_agg(a ->> 'titulo', '|' ORDER BY a ->> 'titulo')
+    FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a));
+SELECT pg_temp.confere('D-955 · a RLS do capataz devolve as mesmas 2', '2',
+  (SELECT count(*)::text FROM central.acao_do_plano));
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-955 · vaqueiro vê só as ações atribuídas a ele',
+  '3|Ação avulsa|Ação de outro retiro|Ação do retiro',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')))
+  || '|' || (SELECT string_agg(a ->> 'titulo', '|' ORDER BY a ->> 'titulo')
+    FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a));
+SELECT pg_temp.confere('D-955 · a RLS do vaqueiro devolve as mesmas 3', '3',
+  (SELECT count(*)::text FROM central.acao_do_plano));
+
+RESET ROLE;
+SET LOCAL ROLE service_role;
+UPDATE central.usuario_fazenda SET ativo = false WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-955 · responsável desligado não vê a ação', '0',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
+SELECT pg_temp.confere('D-955 · a RLS do responsável desligado devolve 0', '0',
+  (SELECT count(*)::text FROM central.acao_do_plano));
+RESET ROLE;
+SET LOCAL ROLE service_role;
+UPDATE central.usuario_fazenda SET ativo = true WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+
+SELECT pg_temp.como(:'cons');
+SELECT pg_temp.confere('D-955 · consultor de outra carteira não vê as ações da fazenda', '0',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
+SELECT pg_temp.confere('D-955 · a RLS do consultor de outra carteira devolve 0', '0',
+  (SELECT count(*)::text FROM central.acao_do_plano));
+
+SELECT set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.confere('D-955 · o serviço vê todas as ações do pacote', '4',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
 
 RESET ROLE;
 SET LOCAL ROLE anon;
