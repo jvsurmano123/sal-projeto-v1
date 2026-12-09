@@ -75,10 +75,12 @@ SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'resposta_do_suporte'
   'Resposta do suporte', 'Chamado respondido', 'suporte');
 SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'acao_atribuida_ou_vencendo', :'fato', 'ac:1', 'info',
   'Ação atribuída', 'Reformar cocho', 'acao');
-SELECT pg_temp.confere('D-194 · os tipos novos do CHECK são aceitos', '5',
+SELECT central.avisar_com_ocorrencia(ARRAY[:'u1'], :'faz', 'codigo_provisorio', :'fato', 'cp:1', 'warning',
+  'Código provisório', 'Cinco erros seguidos', 'codigo');
+SELECT pg_temp.confere('D-194 · os tipos novos do CHECK são aceitos', '6',
   (SELECT count(*)::text FROM central.aviso_do_usuario
    WHERE usuario_id = :'u1' AND origem IN ('nps', 'transferencia_a_receber', 'extrato_de_despesas',
-     'resposta_do_suporte', 'acao_atribuida_ou_vencendo')));
+     'resposta_do_suporte', 'acao_atribuida_ou_vencendo', 'codigo_provisorio')));
 
 INSERT INTO central.fato_de_aviso (id, fazenda_id, tipo, ocorrencia, origem_id, papeis_destinatarios, perfis_destinatarios,
   gravidade, titulo, texto)
@@ -117,7 +119,7 @@ SELECT pg_temp.confere(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'u1');
-SELECT pg_temp.confere('T-112 · a RLS mostra a cada pessoa só os próprios avisos', '9|0',
+SELECT pg_temp.confere('T-112 · a RLS mostra a cada pessoa só os próprios avisos', '10|0',
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'u1')
   || '|' || (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'u2'));
 

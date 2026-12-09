@@ -101,7 +101,7 @@ AS $$
       SELECT 1 FROM jsonb_each(p_canais) AS t(tipo, canais)
       WHERE t.tipo NOT IN ('alerta', 'pedido_de_aprovacao', 'decisao_do_pedido', 'entrega', 'lembrete_do_dia',
           'nps', 'transferencia_a_receber', 'extrato_de_despesas', 'resposta_do_suporte',
-          'acao_atribuida_ou_vencendo', 'padrao_publicado')
+          'acao_atribuida_ou_vencendo', 'padrao_publicado', 'codigo_provisorio')
         OR jsonb_typeof(t.canais) <> 'array'
         OR EXISTS (
           SELECT 1 FROM jsonb_array_elements(t.canais) AS c(canal)

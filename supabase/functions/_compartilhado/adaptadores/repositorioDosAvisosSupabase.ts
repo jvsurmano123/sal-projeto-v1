@@ -133,7 +133,7 @@ function consultaDoResumo(cliente: ClienteDoServidor) {
     .from('aviso_do_usuario')
     .select(COLUNAS_DO_RESUMO)
     .eq('usuario.tipo', 'maxima')
-    .gte('criado_em', new Date(Date.parse(relogioDoServidor.agora()) - 24 * 60 * 60 * 1000).toISOString())
+    .gte('criado_em', new Date(Number(relogioDoServidor.agora()) - 24 * 60 * 60 * 1000).toISOString())
     .order('criado_em', { ascending: true });
 }
 
