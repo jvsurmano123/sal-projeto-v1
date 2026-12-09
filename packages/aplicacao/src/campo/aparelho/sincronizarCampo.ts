@@ -13,8 +13,14 @@ export type ComandoDeSincronizarCampo = { readonly fazendaId: string };
 
 const LANCAMENTOS_POR_ENVIO = 25;
 
+function situacaoNaFila(resultado: ResultadoDoEnvio): ResultadoDoEnvio['situacao'] | 'aguardando_revisao' {
+  if (resultado.situacao === 'recusado' && resultado.erro?.codigo === 'autor_desativado') return 'aguardando_revisao';
+  return resultado.situacao;
+}
+
 function marcacaoDoResultado(resultado: ResultadoDoEnvio, enviadoEm: string): ReadonlyArray<MarcacaoDoItem> {
-  const { id, situacao, erro } = resultado;
+  const { id, erro } = resultado;
+  const situacao = situacaoNaFila(resultado);
   return situacao === 'nao_processado' ? [] : [{ id, situacao, erro, enviadoEm }];
 }
 
