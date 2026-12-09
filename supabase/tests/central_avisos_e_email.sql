@@ -82,6 +82,10 @@ SELECT pg_temp.confere('D-194 · os tipos novos do CHECK são aceitos', '6',
    WHERE usuario_id = :'u1' AND origem IN ('nps', 'transferencia_a_receber', 'extrato_de_despesas',
      'resposta_do_suporte', 'acao_atribuida_ou_vencendo', 'codigo_provisorio')));
 
+SELECT pg_temp.confere('debug · cons existe', 'true',
+  (SELECT (count(*) = 1)::text FROM central.usuario WHERE id = :'cons'));
+SELECT pg_temp.confere('debug · vínculos do cons (todos)', '1',
+  (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'cons'));
 SELECT pg_temp.confere('debug · vínculo do cons', '1',
   (SELECT count(*)::text FROM central.vinculo_fazenda
    WHERE usuario_id = :'cons' AND fazenda_id = :'faz' AND papel_vinculo = 'consultor_responsavel'));
