@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '@central/dominio';
-import { HOJE_NO_CAMPO, pacoteDoCampoDeTeste } from '@central/dominio/testes';
+import { HOJE_NO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../../../testes/renderizarNoCampo.tsx';
 import { motivoDaRecusa } from './apoioDaAprovacao.ts';
 
@@ -33,7 +33,7 @@ function pacoteComPedido(
           loteId: I.loteGarrotes,
           destinos: [
             {
-              pastoId: I.pastoIpe,
+              pastoId: I.pastoSul,
               juntarComLoteId: null,
               novoNome: 'Garrotes novos',
               linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
@@ -45,7 +45,7 @@ function pacoteComPedido(
   });
 }
 
-const CAPATAZES_NO_DESTINO = [{ usuarioId: CAPATAZ_DO_DESTINO, retiros: [I.retiroNorte] }];
+const CAPATAZES_NO_DESTINO = [{ usuarioId: CAPATAZ_DO_DESTINO, retiros: [I.retiroSul] }];
 
 describe('T-543 · aprovar e alocar a transferência', () => {
   it('o admin vê o gado chegando e abre a alocação com a soma fechando', async () => {
@@ -67,7 +67,8 @@ describe('T-543 · aprovar e alocar a transferência', () => {
     await renderizarNoCampo({
       caminho: `/campo/${I.fazenda}/rebanho/transferencias`,
       perfil: 'capataz',
-      pacote: pacoteComPedido([{ usuarioId: I.usuario, retiros: [I.retiroNorte] }]),
+      usuario: usuarioDoCampo('capataz', [I.retiroSul]),
+      pacote: pacoteComPedido([{ usuarioId: I.usuario, retiros: [I.retiroSul] }]),
       online: true,
     });
 
@@ -140,7 +141,7 @@ describe('T-543 · aprovar e alocar a transferência', () => {
     expect(await screen.findByText('Aprovar e alocar')).toBeTruthy();
   });
 
-  it('D-967 · admin não recebe antes dos dois dias quando há capataz no destino', async () => {
+  it('D-969 · D-1013 · admin não recebe antes dos dois dias quando há capataz no destino', async () => {
     await renderizarNoCampo({
       caminho: `/campo/${I.fazenda}/rebanho/transferencias`,
       perfil: 'admin',

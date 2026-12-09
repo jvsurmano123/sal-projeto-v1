@@ -1,6 +1,6 @@
 import type { Resultado } from '../compartilhado/resultado.ts';
 import { describe, expect, it } from 'vitest';
-import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
+import type { ExcecoesDoUsuario, PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { PapelDaMaxima } from '../autorizacao/matrizDePermissoes.ts';
 import { decidirAcao, type AcaoDoPlano, type ComandoDaAcao } from './acao.ts';
 import { decidirAlerta, type AlertaDaFazenda } from './alerta.ts';
@@ -20,6 +20,22 @@ function daMaxima(papel: PapelDaMaxima, id: string = papel): UsuarioParaAutoriza
   return { id, equipeMaxima: [], vinculos: [{ papel, fazendaId: FAZENDA }] };
 }
 
+function daFazendaComExcecoes(
+  perfil: PerfilDaFazenda,
+  excecoes: ExcecoesDoUsuario,
+  id: string = `com-excecao-${perfil}`,
+): UsuarioParaAutorizar {
+  return {
+    id,
+    equipeMaxima: [],
+    vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil, retiros: [], excecoes }],
+  };
+}
+
+function donoDaFazenda(id = 'dono_cliente'): UsuarioParaAutorizar {
+  return { id, equipeMaxima: [], vinculos: [{ papel: 'dono_cliente', fazendaId: FAZENDA }] };
+}
+
 const SEM_VINCULO: UsuarioParaAutorizar = { id: 'x', equipeMaxima: [], vinculos: [] };
 const por = (autor: UsuarioParaAutorizar) => ({ autor, agora: AGORA });
 const codigo = (resultado: Resultado<unknown, { readonly codigo: string }>) =>
@@ -35,6 +51,7 @@ const ACAO: AcaoDoPlano = {
   prioridade: 'alta',
   origem: 'avulsa',
   origemId: null,
+  retiroId: null,
   prazo: '2026-12-10',
   responsavelId: 'capataz',
   situacao: 'aberta',
@@ -270,6 +287,71 @@ describe('D-055 · D-058 · pedidos de aprovação', () => {
       'situacao_nao_permite',
     );
     expect(codigo(decidirPedido(null, { tipo: 'aprovar' }, dono))).toBe('registro_nao_encontrado');
+  });
+
+  it.each([
+    ['transferencia', daFazenda('gerente'), 'ok'],
+    ['transferencia', daFazendaComExcecoes('gerente', { aprovar: 'desliga' }), 'acao_desligada_para_o_usuario'],
+    ['transferencia', daFazenda('vaqueiro'), 'acao_fora_do_perfil'],
+    ['transferencia', daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' }), 'ok'],
+    ['compra_venda', daFazenda('gerente'), 'acao_fora_do_perfil'],
+    ['compra_venda', daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' }), 'ok'],
+    ['abate', daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' }), 'ok'],
+    ['ajuste_estoque', daFazendaComExcecoes('gerente', { aprovar: 'desliga' }), 'acao_desligada_para_o_usuario'],
+    ['ajuste_estoque', daFazendaComExcecoes('capataz', { aprovar: 'liga' }), 'ok'],
+    ['entrega', daMaxima('gestor_regiao'), 'ok'],
+    ['entrega', daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' }), 'acao_fora_do_perfil'],
+  ] as const)('D-716 · decidir %s com o perfil %s: %s', (tipo, autor, esperado) => {
+    expect(codigo(decidirPedido({ ...PEDIDO, tipo }, { tipo: 'aprovar' }, por(autor)))).toBe(esperado);
+  });
+
+  it('D-716 · a exceção também decide o que o papel não decidiria e não fura o próprio pedido', () => {
+    expect(
+      codigo(
+        decidirPedido(
+          { ...PEDIDO, tipo: 'abate', solicitanteId: 'outro' },
+          { tipo: 'aprovar' },
+          por(daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' })),
+        ),
+      ),
+    ).toBe('ok');
+    expect(
+      codigo(
+        decidirPedido(
+          { ...PEDIDO, tipo: 'transferencia', solicitanteId: 'vaqueiro' },
+          { tipo: 'aprovar' },
+          por(daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' }, 'vaqueiro')),
+        ),
+      ),
+    ).toBe('pedido_da_propria_pessoa');
+  });
+
+  it('D-716 · aprovar ligado na fazenda A não decide pedido da fazenda B', () => {
+    const autor = daFazendaComExcecoes('vaqueiro', { aprovar: 'liga' });
+    expect(codigo(decidirPedido({ ...PEDIDO, fazendaId: 'fazenda-2' }, { tipo: 'aprovar' }, por(autor)))).toBe(
+      'sem_vinculo_com_a_fazenda',
+    );
+  });
+
+  it('D-716 · a exceção de aprovar não vale para entrega e o dono decide os tipos do seu papel', () => {
+    expect(podeDecidirPedido('transferencia', 'gerente', { aprovar: 'desliga' })).toBe(false);
+    expect(podeDecidirPedido('compra_venda', 'vaqueiro', { aprovar: 'liga' })).toBe(true);
+    expect(podeDecidirPedido('entrega', 'vaqueiro', { aprovar: 'liga' })).toBe(false);
+    expect(podeDecidirPedido('transferencia', 'gerente')).toBe(true);
+    expect(codigo(decidirPedido({ ...PEDIDO, tipo: 'abate' }, { tipo: 'aprovar' }, por(donoDaFazenda())))).toBe('ok');
+    expect(codigo(decidirPedido({ ...PEDIDO, tipo: 'abate' }, { tipo: 'aprovar' }, por(daFazenda('admin'))))).toBe(
+      'ok',
+    );
+  });
+
+  it.each([
+    ['transferencia', daFazenda('admin'), 'ok'],
+    ['ajuste_estoque', daFazenda('admin'), 'ok'],
+    ['transferencia', donoDaFazenda(), 'ok'],
+    ['compra_venda', daFazenda('gerente'), 'ok'],
+    ['entrega', daMaxima('consultor_responsavel'), 'ok'],
+  ] as const)('D-058 · pedir %s pelo autor %s: %s', (tipo, autor, esperado) => {
+    expect(codigo(decidirPedido(null, { tipo: 'pedir', pedido: { ...PEDIDO, tipo } }, por(autor)))).toBe(esperado);
   });
 
   it('rejeitar pede motivo', () => {
