@@ -34,6 +34,7 @@ export type FalhaDaGravacaoDoLancamento =
   | FalhaDeConexao
   | { readonly codigo: 'chave_reutilizada' }
   | { readonly codigo: 'autor_fora_do_aparelho' }
+  | { readonly codigo: 'autor_desativado' }
   | { readonly codigo: 'autor_de_outra_fazenda' }
   | { readonly codigo: 'fora_da_janela_do_campo' };
 

@@ -24,6 +24,9 @@ export const ERROS: Readonly<Record<string, string>> = {
 const TEXTO_DO_CONFLITO =
   'Outro celular mexeu neste lote ao mesmo tempo. O gerente vai decidir. Não precisa lançar de novo.';
 
+const TEXTO_AGUARDANDO_REVISAO =
+  'A pessoa que fez este lançamento foi desativada. Ele fica aguardando revisão do gerente ou do consultor e não é reenviado.';
+
 export type AcoesDoCartao = {
   readonly aoTentarDeNovo: () => void;
   readonly aoDescartar: () => void;
@@ -72,11 +75,13 @@ function BotoesDoProblema({ aoTentarDeNovo, aoDescartar, corrigirPara }: AcoesDo
 
 function moldura(situacao: ItemDaFila['situacao']): string {
   if (situacao === 'recusado' || situacao === 'rejeitado') return 'border-2 border-destructive bg-card';
-  if (situacao === 'em_revisao') return 'border-l-4 border-status-conflict bg-card';
+  if (situacao === 'em_revisao' || situacao === 'aguardando_revisao')
+    return 'border-l-4 border-status-conflict bg-card';
   return 'border border-border bg-card';
 }
 
 function mensagem({ situacao, erro }: ItemDaFila): ReactNode {
+  if (situacao === 'aguardando_revisao') return TEXTO_AGUARDANDO_REVISAO;
   if (situacao === 'em_revisao') return TEXTO_DO_CONFLITO;
   if (situacao !== 'recusado' && situacao !== 'rejeitado') return null;
   if (erro === null) return 'O servidor não aceitou este lançamento.';
