@@ -44,11 +44,14 @@ function montar(decisao: DecisaoDoPrimeiroAcesso) {
     },
   } satisfies Pick<ServidorDePessoasSemEmail, 'primeiroAcesso' | 'resumirRede'>;
   const manipular = criarManipuladorPublico(definirPrimeiroAcesso(servidor), criarDependenciasEmMemoria());
-  const chamar = async (entrada: unknown) => {
+  const chamar = async (
+    entrada: unknown,
+    cabecalhos: Record<string, string> = { 'x-forwarded-for': '203.0.113.10' },
+  ) => {
     const resposta = await manipular(
       new Request('http://local/primeiro-acesso', {
         method: 'POST',
-        headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.1' },
+        headers: cabecalhos,
         body: JSON.stringify(entrada),
       }),
     );
@@ -113,4 +116,15 @@ Deno.test('primeiro-acesso avisa o dono no quinto erro e mantém o código', asy
   assert.equal(resposta.status, 422);
   assert.deepEqual(avisos, ['usuario-1']);
   assert.deepEqual(consumidos, []);
+});
+
+Deno.test('primeiro-acesso usa o IP do proxy, não o X-Forwarded-For forjado pelo cliente', async () => {
+  const { chamar, recebidos } = montar({ situacao: 'ok', usuarioId: 'usuario-1' });
+  await chamar(PEDIDO, { 'x-forwarded-for': 'forjado-1, 198.51.100.7' });
+  await chamar(PEDIDO, { 'x-forwarded-for': 'forjado-2, 198.51.100.7' });
+  await chamar(PEDIDO, { 'cf-connecting-ip': '192.0.2.10', 'x-forwarded-for': 'forjado-3, 198.51.100.7' });
+  assert.deepEqual(
+    recebidos.map((pedido) => pedido.redeHash),
+    ['rede:198.51.100.7', 'rede:198.51.100.7', 'rede:192.0.2.10'],
+  );
 });

@@ -178,6 +178,37 @@ $$;
 REVOKE ALL ON FUNCTION central.avisar_dono_do_codigo(uuid, uuid, uuid, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.avisar_dono_do_codigo(uuid, uuid, uuid, text, text) TO service_role;
 
+CREATE FUNCTION central.registrar_erro_da_rede(
+  p_rede_hash text,
+  p_agora timestamptz,
+  p_esperas_em_minutos integer[]
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_erros integer;
+  v_espera integer;
+BEGIN
+  INSERT INTO central.espera_do_primeiro_acesso (rede_hash, erros, espera_ate, atualizado_em)
+  VALUES (p_rede_hash, 1, p_agora + make_interval(mins => p_esperas_em_minutos[1]), p_agora)
+  ON CONFLICT (rede_hash) DO UPDATE
+    SET erros = espera_do_primeiro_acesso.erros + 1,
+        atualizado_em = p_agora
+  RETURNING erros INTO v_erros;
+
+  v_espera := p_esperas_em_minutos[least(v_erros, array_length(p_esperas_em_minutos, 1))];
+
+  UPDATE central.espera_do_primeiro_acesso
+  SET espera_ate = p_agora + make_interval(mins => v_espera), atualizado_em = p_agora
+  WHERE rede_hash = p_rede_hash;
+END
+$$;
+REVOKE ALL ON FUNCTION central.registrar_erro_da_rede(text, timestamptz, integer[])
+  FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE FUNCTION central.decidir_primeiro_acesso(
   p_nome_de_usuario text,
   p_codigo_hash text,
@@ -197,15 +228,24 @@ DECLARE
   v_fazenda_id uuid;
   v_dono_id uuid;
   v_erros integer;
-  v_erros_da_rede integer;
   v_espera integer;
   v_ocorrencia text;
 BEGIN
+  SELECT e.* INTO v_rede
+  FROM central.espera_do_primeiro_acesso e
+  WHERE e.rede_hash = p_rede_hash
+  FOR UPDATE;
+
+  IF FOUND AND v_rede.espera_ate IS NOT NULL AND v_rede.espera_ate > p_agora THEN
+    RETURN jsonb_build_object('situacao', 'aguarde');
+  END IF;
+
   SELECT u.* INTO v_usuario
   FROM central.usuario u
   WHERE u.ativo AND lower(u.nome_de_usuario) = lower(btrim(p_nome_de_usuario));
 
   IF NOT FOUND THEN
+    PERFORM central.registrar_erro_da_rede(p_rede_hash, p_agora, p_esperas_em_minutos);
     RETURN jsonb_build_object('situacao', 'desconhecido');
   END IF;
 
@@ -215,7 +255,12 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN
+    PERFORM central.registrar_erro_da_rede(p_rede_hash, p_agora, p_esperas_em_minutos);
     RETURN jsonb_build_object('situacao', 'desconhecido');
+  END IF;
+
+  IF v_codigo.espera_ate IS NOT NULL AND v_codigo.espera_ate > p_agora THEN
+    RETURN jsonb_build_object('situacao', 'aguarde');
   END IF;
 
   SELECT uf.fazenda_id INTO v_fazenda_id
@@ -225,6 +270,7 @@ BEGIN
   LIMIT 1;
 
   IF v_fazenda_id IS NULL THEN
+    PERFORM central.registrar_erro_da_rede(p_rede_hash, p_agora, p_esperas_em_minutos);
     RETURN jsonb_build_object('situacao', 'desconhecido');
   END IF;
 
@@ -244,42 +290,20 @@ BEGIN
 
   v_ocorrencia := 'primeiro-acesso:' || v_usuario.id::text || ':' || to_char(v_codigo.criado_em, 'YYYYMMDDHH24MISS');
 
-  IF v_codigo.espera_ate IS NOT NULL AND v_codigo.espera_ate > p_agora THEN
-    RETURN jsonb_build_object('situacao', 'aguarde');
-  END IF;
-
-  SELECT e.* INTO v_rede
-  FROM central.espera_do_primeiro_acesso e
-  WHERE e.rede_hash = p_rede_hash
-  FOR UPDATE;
-
-  IF FOUND AND v_rede.espera_ate IS NOT NULL AND v_rede.espera_ate > p_agora THEN
-    RETURN jsonb_build_object('situacao', 'aguarde');
-  END IF;
-
   IF v_codigo.expira_em <= p_agora THEN
+    PERFORM central.registrar_erro_da_rede(p_rede_hash, p_agora, p_esperas_em_minutos);
     RETURN jsonb_build_object('situacao', 'vencido');
   END IF;
 
   IF v_codigo.codigo_hash <> p_codigo_hash THEN
     v_erros := v_codigo.erros + 1;
-    v_erros_da_rede := coalesce(v_rede.erros, 0) + 1;
     v_espera := p_esperas_em_minutos[least(v_erros, array_length(p_esperas_em_minutos, 1))];
 
     UPDATE central.codigo_provisorio
     SET erros = v_erros, espera_ate = p_agora + make_interval(mins => v_espera), atualizado_em = p_agora
     WHERE usuario_id = v_usuario.id;
 
-    IF v_rede.rede_hash IS NULL THEN
-      INSERT INTO central.espera_do_primeiro_acesso (rede_hash, erros, espera_ate)
-      VALUES (p_rede_hash, 1, p_agora + make_interval(mins => p_esperas_em_minutos[1]));
-    ELSE
-      UPDATE central.espera_do_primeiro_acesso
-      SET erros = v_erros_da_rede,
-          espera_ate = p_agora + make_interval(mins => p_esperas_em_minutos[least(v_erros_da_rede, array_length(p_esperas_em_minutos, 1))]),
-          atualizado_em = p_agora
-      WHERE rede_hash = p_rede_hash;
-    END IF;
+    PERFORM central.registrar_erro_da_rede(p_rede_hash, p_agora, p_esperas_em_minutos);
 
     RETURN jsonb_build_object(
       'situacao', 'recusado',

@@ -31,6 +31,7 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   documento_travado: 'conflito_de_versao',
   sem_conexao: 'defeito',
   falha_no_servidor: 'defeito',
+  senha_fraca: 'entrada_invalida',
 };
 
 const CHAVES_DO_CAMPO = ['campo', 'classe', 'grupo', 'forrageira'] as const;
@@ -59,6 +60,9 @@ function erroDaFuncao(erro: ErroDoCasoDeUso): ErroDaFuncao {
 }
 
 export function falhaDoCasoDeUso(erro: ErroDoCasoDeUso): FalhaNaFuncao {
+  if (erro.codigo === 'senha_fraca') {
+    return falhaNaFuncao('entrada_invalida', { codigo: 'senha_fraca', campo: 'novaSenha' });
+  }
   const tipo = TIPO_DA_FALHA_PELO_CODIGO[erro.codigo] ?? 'regra';
   if (tipo === 'defeito') return falhaNaFuncao('defeito', { codigo: 'defeito_interno' });
   return falhaNaFuncao(tipo, erroDaFuncao(erro));

@@ -6012,6 +6012,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      registrar_erro_da_rede: {
+        Args: { p_agora: string; p_esperas_em_minutos: number[]; p_rede_hash: string };
+        Returns: undefined;
+      };
       registrar_negativa_de_decisao: {
         Args: { p_codigo: string; p_decisor_id: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;

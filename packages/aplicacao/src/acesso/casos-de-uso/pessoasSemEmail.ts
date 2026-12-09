@@ -174,8 +174,13 @@ export function criarPrimeiroAcesso(dependencias: DependenciasDoPrimeiroAcesso &
     if (!decisao.ok) return decisao;
     if (decisao.valor.situacao !== 'ok') return tratarRecusa(dependencias, decisao.valor, pedido.usuario);
     const senha = await dependencias.contas.atualizarSenha(decisao.valor.usuarioId, pedido.novaSenha);
-    if (!senha.ok) return senha.erro.codigo === 'senha_recusada' ? falha({ codigo: 'falha_no_servidor' }) : senha;
-    await dependencias.pessoas.consumirCodigo(decisao.valor.usuarioId);
+    if (!senha.ok) return senha;
+    const consumido = await dependencias.pessoas.consumirCodigo(decisao.valor.usuarioId);
+    if (!consumido.ok) {
+      return consumido.erro.codigo === 'sem_conexao'
+        ? falha({ codigo: 'sem_conexao' })
+        : falha({ codigo: 'falha_no_servidor' });
+    }
     return sucesso({ concluido: true });
   };
 }

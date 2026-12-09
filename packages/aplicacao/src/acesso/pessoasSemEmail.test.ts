@@ -252,6 +252,57 @@ describe('primeiro acesso (B3)', () => {
     expect(avisos).toHaveLength(1);
   });
 
+  it('se o código não for apagado depois da senha, o primeiro acesso falha', async () => {
+    const { repo } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const pessoas = {
+      ...repo,
+      consumirCodigo: () => Promise.resolve({ ok: false as const, erro: { codigo: 'falha_no_servidor' as const } }),
+    };
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
+      pessoas,
+      contas,
+      cofre: cofreFalso(),
+      notificador: NOTIFICADOR_VAZIO,
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '123456',
+      novaSenha: 'senha-nova-forte',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok).toBe(false);
+  });
+
+  it('devolve senha_fraca quando o GoTrue recusa a senha escolhida', async () => {
+    const { repo } = repositorioFalso();
+    const contas = {
+      ...contasFalsas().contas,
+      atualizarSenha: () => Promise.resolve({ ok: false as const, erro: { codigo: 'senha_fraca' as const } }),
+    };
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
+      pessoas: repo,
+      contas,
+      cofre: cofreFalso(),
+      notificador: NOTIFICADOR_VAZIO,
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '123456',
+      novaSenha: 'senha-forte-123',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('senha_fraca');
+  });
+
   it('falha de verdade quando o aviso do quinto erro não grava', async () => {
     const { repo } = repositorioFalso();
     const { contas } = contasFalsas();

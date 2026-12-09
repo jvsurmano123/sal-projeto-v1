@@ -66,36 +66,41 @@ SELECT pg_temp.confere('B3 · o capataz exige retiro',
     'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
     :'pes2', :'faz', :'adm', 'Pessoa 2', 'pessoa2', 'pessoa2@sem-email.central.invalid', 'capataz', '{}', 'hash-2', now() + interval '7 days')));
 
+SELECT pg_temp.confere('B3 · nome inexistente conta na rede', 'desconhecido',
+  (SELECT central.decidir_primeiro_acesso('naoexiste', 'hash-x', 'rede-3', now(), ARRAY[1, 5, 15, 60, 240])->>'situacao'));
+SELECT pg_temp.confere('B3 · nome inexistente repetido na mesma rede espera', 'aguarde',
+  (SELECT central.decidir_primeiro_acesso('naoexiste2', 'hash-x', 'rede-3', now() + interval '30 seconds', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
+
 SELECT pg_temp.confere('B3 · código errado recusa e não invalida o código',
-  'recusado', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '1 hour', ARRAY[1, 5, 15])->>'situacao'));
+  'recusado', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '1 hour', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 SELECT pg_temp.confere('B3 · a espera por usuário começa em um minuto', 'aguarde',
-  (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '1 hour 30 seconds', ARRAY[1, 5, 15])->>'situacao'));
+  (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '1 hour 30 seconds', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 SELECT pg_temp.confere('B3 · o erro fica contado no usuário', '1',
   (SELECT erros::text FROM central.codigo_provisorio WHERE usuario_id = :'pes1'));
 SELECT pg_temp.confere('B3 · o erro também fica contado na rede', '1',
   (SELECT erros::text FROM central.espera_do_primeiro_acesso WHERE rede_hash = 'rede-1'));
 
-SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '2 hours', ARRAY[1, 5, 15]);
+SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '2 hours', ARRAY[1, 5, 15, 60, 240]);
 SELECT pg_temp.confere('B3 · o segundo erro aumenta a espera para cinco minutos', '5',
   (SELECT round(extract(epoch FROM (espera_ate - (now() + interval '2 hours'))) / 60)::text
    FROM central.codigo_provisorio WHERE usuario_id = :'pes1'));
-SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '3 hours', ARRAY[1, 5, 15]);
-SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '4 hours', ARRAY[1, 5, 15]);
+SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '3 hours', ARRAY[1, 5, 15, 60, 240]);
+SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '4 hours', ARRAY[1, 5, 15, 60, 240]);
 SELECT pg_temp.confere('B3 · o quinto erro avisa o dono',
-  'true', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '5 hours', ARRAY[1, 5, 15])->>'avisar'));
+  'true', (SELECT central.decidir_primeiro_acesso('joao', 'hash-errado', 'rede-1', now() + interval '5 hours', ARRAY[1, 5, 15, 60, 240])->>'avisar'));
 
 SELECT pg_temp.confere('B3 · a espera por rede barra outra pessoa da mesma rede', 'aguarde',
-  (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria', 'rede-1', now() + interval '5 hours 5 minutes', ARRAY[1, 5, 15])->>'situacao'));
+  (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria', 'rede-1', now() + interval '5 hours 5 minutes', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 
 SELECT pg_temp.confere('B3 · código certo conclui o primeiro acesso',
-  'ok', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '6 hours', ARRAY[1, 5, 15])->>'situacao'));
+  'ok', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '10 hours', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 SELECT central.consumir_codigo_provisorio(:'pes1');
 SELECT pg_temp.confere('B3 · o código consumido não serve de novo',
-  'desconhecido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '7 hours', ARRAY[1, 5, 15])->>'situacao'));
+  'desconhecido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-1', now() + interval '11 hours', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 
 SELECT central.trocar_codigo_provisorio(:'pes1', 'hash-certo', now() + interval '7 days');
 SELECT pg_temp.confere('B3 · código vencido é recusado',
-  'vencido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-2', now() + interval '30 days', ARRAY[1, 5, 15])->>'situacao'));
+  'vencido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-2', now() + interval '30 days', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 
 RESET ROLE;
 

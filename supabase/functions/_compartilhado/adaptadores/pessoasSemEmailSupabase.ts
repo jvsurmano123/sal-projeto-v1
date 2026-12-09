@@ -251,7 +251,7 @@ export function criarContasDaPessoaSemEmailSupabase(
         if (error === null) return sucesso(null);
         return falha(
           error.code === 'weak_password'
-            ? { codigo: 'senha_recusada' as const }
+            ? { codigo: 'senha_fraca' as const }
             : { codigo: 'falha_no_servidor' as const },
         );
       } catch {

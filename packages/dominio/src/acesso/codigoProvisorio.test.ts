@@ -19,7 +19,9 @@ describe('código provisório do primeiro acesso (D-986 e D-1001)', () => {
     expect(esperaEmMinutosDepoisDoErro(1)).toBe(1);
     expect(esperaEmMinutosDepoisDoErro(2)).toBe(5);
     expect(esperaEmMinutosDepoisDoErro(3)).toBe(15);
-    expect(esperaEmMinutosDepoisDoErro(9)).toBe(15);
+    expect(esperaEmMinutosDepoisDoErro(4)).toBe(60);
+    expect(esperaEmMinutosDepoisDoErro(5)).toBe(240);
+    expect(esperaEmMinutosDepoisDoErro(9)).toBe(240);
   });
 
   it('avisa o dono uma única vez, no quinto erro', () => {

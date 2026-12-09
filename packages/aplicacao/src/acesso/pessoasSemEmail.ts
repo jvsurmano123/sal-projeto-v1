@@ -78,7 +78,7 @@ export type ContasDaPessoaSemEmail = {
   readonly atualizarSenha: (
     usuarioId: string,
     senha: string,
-  ) => Promise<Resultado<null, FalhaDeConexao | { readonly codigo: 'senha_recusada' }>>;
+  ) => Promise<Resultado<null, FalhaDeConexao | { readonly codigo: 'senha_fraca' }>>;
 };
 
 export type AvisoDeCincoErros = {
@@ -110,10 +110,10 @@ export type DependenciasDoPrimeiroAcesso = {
 export type ErroDaCriacaoDaPessoaSemEmail =
   | FalhaDaConta
   | FalhaDaPessoaSemEmail
-  | { readonly codigo: 'senha_recusada' }
+  | { readonly codigo: 'senha_fraca' }
   | ErroDeNomeDeUsuario
   | ErroDePerfilERetiros
   | RecusaDoComando;
 
 export type ErroDoPrimeiroAcesso =
-  FalhaDeConexao | { readonly codigo: 'senha_recusada' } | { readonly codigo: 'primeiro_acesso_recusado' };
+  FalhaDeConexao | { readonly codigo: 'senha_fraca' } | { readonly codigo: 'primeiro_acesso_recusado' };
