@@ -28,6 +28,7 @@ import { criarRepositorioDoPlanejamentoForrageiroSupabase } from './repositorioD
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from '../documentosDoNucleo.ts';
 import type { ServidorDoDocumentoDoCliente } from '../documentoDoCliente.ts';
 import { recalcularLotacao, recalcularPlanejamento } from '../recalculoDosDocumentos.ts';
+import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 
 function lerOCalculoDoNucleo(cliente: ClienteDoServidor) {
   return {
@@ -80,6 +81,7 @@ export function comporDocumentosDoNucleo(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
 ): ServidorDosDocumentosDoNucleo {
   const cliente = criarClienteDoServidor(ambiente);
+  const motor = comporMotorDeDerivados(ambiente);
   const calculo = lerOCalculoDoNucleo(cliente);
   const lerFazenda = criarLeitorDaFazendaSupabase(cliente);
   const nutricao = {
@@ -93,6 +95,7 @@ export function comporDocumentosDoNucleo(
     lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
     lerFazenda,
     lerVersaoVigente: criarLeitorDaVersaoVigenteSupabase(cliente),
+    recalcularDerivados: (fazendaId) => motor.recalcularDerivados({ fazendaId }),
     casosDeUsoDoAutor: (autorId) =>
       ligarCasosDeUsoDosDocumentosDoNucleo({
         ...calculo,

@@ -21,6 +21,7 @@ export {
   type ErroDeCorrigirCategoriaDoLote,
 } from './rebanho/casos-de-uso/corrigirCategoriaDoLote.ts';
 export * from './campo/index.ts';
+export * from './derivados/index.ts';
 export * from './migracao/index.ts';
 export * from './autorizacao/index.ts';
 export * from './pastagem/index.ts';

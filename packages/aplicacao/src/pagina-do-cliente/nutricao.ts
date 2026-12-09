@@ -77,6 +77,7 @@ export type DocumentoDoFechamentoDaTelaDeNutricao = {
 
 export type DadosDoFechamentoDaTelaDeNutricao = {
   readonly podeVerReais: 'sim' | 'nao';
+  readonly avisoDoPan?: string | null;
   readonly mes: string;
   readonly dadosAte: string;
   readonly prazoDeEntrega: string;

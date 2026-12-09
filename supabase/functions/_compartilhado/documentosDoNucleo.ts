@@ -33,6 +33,7 @@ import type { TipoDoDocumentoDoNucleo } from '@central/contratos';
 import { falha, sucesso, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
 import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
 import { falhaNaFuncao, type FalhaNaFuncao } from './resposta.ts';
+import type { RecalculoDoSobDemanda } from './motorDeDerivados.ts';
 
 export type DependenciasDosDocumentosDoNucleo = {
   readonly pastagem: LeitorDePastagem;
@@ -84,6 +85,7 @@ export type ServidorDosDocumentosDoNucleo = {
   readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
   readonly lerFazenda: (fazendaId: string) => Promise<FazendaDaLotacao | undefined>;
   readonly lerVersaoVigente: (documento: DocumentoDaFazenda) => Promise<VersaoVigenteDoDocumento | null>;
+  readonly recalcularDerivados: RecalculoDoSobDemanda;
   readonly casosDeUsoDoAutor: (autorId: string) => CasosDeUsoDosDocumentosDoNucleo;
 };
 

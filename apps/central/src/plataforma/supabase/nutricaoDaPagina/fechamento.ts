@@ -30,7 +30,9 @@ function lotesDoFechamento(entrada: EntradaDoFechamento): ReadonlyArray<LoteDoFe
   }));
 }
 
-function formulasDoFechamento(formulas: ReadonlyArray<LinhaDaFormulaDaPagina>): ReadonlyArray<FormulaDoFechamento> {
+export function formulasDoFechamento(
+  formulas: ReadonlyArray<LinhaDaFormulaDaPagina>,
+): ReadonlyArray<FormulaDoFechamento> {
   return formulas.map((formula) => {
     const versao = [...formula.formula_versao].sort((a, b) => b.numero - a.numero)[0];
     return {
@@ -43,7 +45,8 @@ function formulasDoFechamento(formulas: ReadonlyArray<LinhaDaFormulaDaPagina>): 
               ingredientes: versao.formula_ingrediente.map((ingrediente) => ({
                 nome: ingrediente.insumo_fazenda?.nome ?? 'Insumo',
                 inclusao: ingrediente.inclusao,
-                doCatalogo: ingrediente.insumo_fazenda?.insumo_catalogo_id !== null,
+                doCatalogo:
+                  ingrediente.insumo_fazenda !== null && ingrediente.insumo_fazenda.insumo_catalogo_id !== null,
               })),
             },
     };
@@ -74,6 +77,7 @@ export function mapearFechamento(entrada: EntradaDoFechamento): DadosDoFechament
   const texto = textoDasCategorias(fora);
   return {
     ...consumo,
+    avisoDoPan: entrada.pan === null ? `Sem PAN publicado para ${String(ano)}` : null,
     mes: `${nomeDoMes(mes)} ${String(ano)}`,
     dadosAte: formatarDia(`${String(ano)}-${String(mes).padStart(2, '0')}-${String(dias).padStart(2, '0')}`),
     prazoDeEntrega: `10/${String(mes).padStart(2, '0')}`,

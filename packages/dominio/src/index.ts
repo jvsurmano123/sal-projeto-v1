@@ -28,6 +28,7 @@ export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilha
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids.ts';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
 export * from './distribuicao/index.ts';
+export * from './derivados/index.ts';
 export * from './documento-versionado/index.ts';
 export * from './email/index.ts';
 export * from './estoque/index.ts';

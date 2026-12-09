@@ -55,15 +55,15 @@ describe('D-998 · o config.toml declara todas as Edge Functions publicáveis', 
     expect(semMapa).toEqual([]);
   });
 
-  it('só aceitar-convite tem verify_jwt = false, e as demais não declaram verify_jwt', () => {
+  it('só as funções públicas de serviço têm verify_jwt = false, e as demais não declaram verify_jwt', () => {
     const comJwtDesligado = secoes
       .filter((secao) => secao.linhas.includes('verify_jwt = false'))
       .map((secao) => secao.nome);
     const comQualquerJwt = secoes
       .filter((secao) => secao.linhas.some((linha) => linha.startsWith('verify_jwt')))
       .map((secao) => secao.nome);
-    expect(comJwtDesligado).toEqual(['aceitar-convite']);
-    expect(comQualquerJwt).toEqual(['aceitar-convite']);
+    expect(comJwtDesligado).toEqual(['aceitar-convite', 'recalcular-derivados']);
+    expect(comQualquerJwt).toEqual(['aceitar-convite', 'recalcular-derivados']);
   });
 
   it('acusa a remoção de uma entrada', () => {

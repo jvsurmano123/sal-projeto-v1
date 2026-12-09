@@ -17,7 +17,7 @@ import {
 } from '../_compartilhado/documentosDoNucleo.ts';
 import { comErrosDaGravacao, VERSAO_DESATUALIZADA } from '../_compartilhado/errosDaGravacao.ts';
 import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
-import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
+import type { ContextoDaRequisicao, DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import { falhaNaFuncao, type FalhaNaFuncao } from '../_compartilhado/resposta.ts';
 
 type Publicado = Resultado<DocumentoVersionado<unknown>, ErroDoCasoDeUso>;
@@ -84,6 +84,36 @@ function conferirVersaoVigente(
   return falha(falhaNaFuncao('conflito_de_versao', VERSAO_DESATUALIZADA));
 }
 
+async function recalcularDepoisDaPublicacao(
+  servidor: ServidorDosDocumentosDoNucleo,
+  fazendaId: string,
+  log: ContextoDaRequisicao['log'],
+): Promise<void> {
+  const recalculado = await servidor.recalcularDerivados(fazendaId);
+  if (!recalculado.ok) {
+    log.com({ fazendaId }).avisar(`o recálculo dos derivados falhou: ${recalculado.erro.codigo}`);
+  }
+}
+
+async function concluirPublicacao({
+  servidor,
+  entrada,
+  publicado,
+  log,
+}: {
+  readonly servidor: ServidorDosDocumentosDoNucleo;
+  readonly entrada: PublicarDocumento;
+  readonly publicado: Resultado<DocumentoPublicado, FalhaNaFuncao>;
+  readonly log: ContextoDaRequisicao['log'];
+}): Promise<Resultado<DocumentoPublicado, FalhaNaFuncao>> {
+  if (!publicado.ok) return publicado;
+  log
+    .com({ fazendaId: entrada.fazendaId })
+    .informar(`${entrada.tipo} publicado na versão ${String(publicado.valor.versao)}`);
+  await recalcularDepoisDaPublicacao(servidor, entrada.fazendaId, log);
+  return publicado;
+}
+
 export function definirPublicarDocumento(
   servidor: ServidorDosDocumentosDoNucleo,
 ): DefinicaoDaFuncao<PublicarDocumento, DocumentoPublicado> {
@@ -105,12 +135,7 @@ export function definirPublicarDocumento(
       const publicado = await comErrosDaGravacao(async () =>
         respostaDaPublicacao(entrada.tipo, await publicarNoCasoDeUso(pedido.valor, entrada)),
       );
-      if (publicado.ok) {
-        log
-          .com({ fazendaId: entrada.fazendaId })
-          .informar(`${entrada.tipo} publicado na versão ${String(publicado.valor.versao)}`);
-      }
-      return publicado;
+      return concluirPublicacao({ servidor, entrada, publicado, log });
     },
   };
 }

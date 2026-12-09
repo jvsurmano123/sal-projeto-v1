@@ -185,6 +185,7 @@ type EstadoDoServidor = {
   perfil: PerfilDeTeste;
   lotes: ReadonlyArray<LoteAtivo>;
   readonly autores: string[];
+  readonly recalculados: string[];
   readonly publicadores: Publicadores;
 };
 
@@ -199,6 +200,10 @@ function servidorEmMemoria(
         fazendaId === FAZENDA_QUE_NAO_EXISTE ? undefined : { id: fazendaId, fuso: fusoDeTeste('America/Cuiaba') },
       ),
     lerVersaoVigente: lerVersaoVigenteEmMemoria(dependencias, estado.publicadores),
+    recalcularDerivados: (fazendaId) => {
+      estado.recalculados.push(fazendaId);
+      return Promise.resolve(sucesso({ fazendaId, alertasAbertos: 0, alertasFechados: 0, fatosRegistrados: 0 }));
+    },
     casosDeUsoDoAutor: (autorId) => {
       estado.autores.push(autorId);
       return casosDeUsoEmMemoria(dependencias, autorId, estado.publicadores);
@@ -211,6 +216,7 @@ export function montarServidorDosDocumentosEmMemoria(perfilInicial: PerfilDeTest
     perfil: perfilInicial,
     lotes: LOTES_DA_FAZENDA_EXEMPLO,
     autores: [],
+    recalculados: [],
     publicadores: new Map(),
   };
   const dependencias = dependenciasEmMemoria(() => estado.lotes);
@@ -219,6 +225,7 @@ export function montarServidorDosDocumentosEmMemoria(perfilInicial: PerfilDeTest
     servidor: servidorEmMemoria(dependencias, estado),
     dependencias,
     autores: estado.autores,
+    recalculados: estado.recalculados,
     trocarPerfil: (novo: PerfilDeTeste) => {
       estado.perfil = novo;
     },
