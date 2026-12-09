@@ -67,6 +67,12 @@ const AGREGADOS: Agregados = {
   trato_executado: doTrato,
   acao_feita: (_, { acaoId }) => [`acao:${acaoId}`],
   acao_comentada: () => [],
+  visita_aberta: () => [],
+  roteiro_item: () => [],
+  observacao: () => [],
+  odometro_inicial: () => [],
+  odometro_final: () => [],
+  visita_encerrada: () => [],
 };
 
 function agregadosDoFato<T extends TipoDeLancamento>(pacote: PacoteDoCampo, fato: FatoDoTipo<T>) {
