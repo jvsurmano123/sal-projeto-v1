@@ -13,12 +13,6 @@ import {
   semear,
 } from '../campo/apoio';
 
-declare global {
-  interface Window {
-    __medicoesDaFazendaGrande?: { idbMs: number };
-  }
-}
-
 const origemLocal = (porta: number) => 'http:' + '//' + 'localhost:' + String(porta);
 const PREVIA = origemLocal(PORTA_DA_PREVIA);
 const DESENVOLVIMENTO = origemLocal(PORTA_DE_DESENVOLVIMENTO);
@@ -52,27 +46,6 @@ function eventosGravados(ids: ReadonlyArray<string>): number {
   if (ids.length === 0) return 0;
   const lista = ids.map((id) => `'${id}'`).join(',');
   return Number(consultar(`SELECT count(*) FROM central.evento WHERE id IN (${lista})`));
-}
-
-async function instrumentarAparelho(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    window.__medicoesDaFazendaGrande = { idbMs: 0 };
-    const putOriginal = (loja: IDBObjectStore, valor: unknown, chave?: IDBValidKey): IDBRequest<IDBValidKey> =>
-      chave === undefined ? loja.put(valor) : loja.put(valor, chave);
-    IDBObjectStore.prototype.put = function (
-      this: IDBObjectStore,
-      valor: unknown,
-      chave?: IDBValidKey,
-    ): IDBRequest<IDBValidKey> {
-      const inicio = performance.now();
-      const pedido = putOriginal(this, valor, chave);
-      pedido.addEventListener('success', () => {
-        const medicoes = window.__medicoesDaFazendaGrande;
-        if (medicoes !== undefined) medicoes.idbMs += performance.now() - inicio;
-      });
-      return pedido;
-    };
-  });
 }
 
 async function desemularAparelho(page: Page): Promise<void> {
@@ -123,9 +96,6 @@ async function medirAbertura(page: Page): Promise<AberturaMedida> {
   await page.goto(`${PREVIA}/entrar?voltar=%2Fcampo`);
   await page.getByLabel('E-mail').fill(FAZENDA_GRANDE.email);
   await page.getByLabel('Senha').fill(FAZENDA_GRANDE.senha);
-  await page.evaluate(() => {
-    window.__medicoesDaFazendaGrande = { idbMs: 0 };
-  });
 
   const inicioDaAbertura = performance.now();
   await page.getByRole('button', { name: 'Entrar' }).click();
@@ -143,19 +113,47 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançamentos', () => {
   test('mede a primeira abertura em 3G e o envio de 500', async ({ page, context }) => {
-    await instrumentarAparelho(page);
     const { aberturaMs, transferencia, corpoDoPacote } = await medirAbertura(page);
-    const parcelas = await page.evaluate(() => window.__medicoesDaFazendaGrande ?? { idbMs: 0 });
-    const parseMs =
+    const parcelas =
       corpoDoPacote === undefined
-        ? 0
-        : await page.evaluate((texto: string) => {
-            const inicio = performance.now();
-            JSON.parse(texto);
-            return performance.now() - inicio;
+        ? { parseMs: 0, idbMs: 0 }
+        : await page.evaluate(async (texto: string) => {
+            const inicioDoParse = performance.now();
+            const pacote: unknown = JSON.parse(texto);
+            const parseMs = performance.now() - inicioDoParse;
+            const banco = await new Promise<IDBDatabase>((resolver, rejeitar) => {
+              const pedido = indexedDB.open('medicao-do-pacote', 1);
+              pedido.onupgradeneeded = () => {
+                pedido.result.createObjectStore('pacote');
+              };
+              pedido.onsuccess = () => {
+                resolver(pedido.result);
+              };
+              pedido.onerror = () => {
+                rejeitar(new Error(pedido.error?.message ?? 'falha ao abrir o IndexedDB'));
+              };
+            });
+            const inicioDaGravacao = performance.now();
+            await new Promise<void>((resolver, rejeitar) => {
+              const transacao = banco.transaction('pacote', 'readwrite');
+              transacao.objectStore('pacote').put(pacote, 'pacote');
+              transacao.oncomplete = () => {
+                resolver();
+              };
+              transacao.onerror = () => {
+                rejeitar(new Error(transacao.error?.message ?? 'falha ao gravar no IndexedDB'));
+              };
+              transacao.onabort = () => {
+                rejeitar(new Error(transacao.error?.message ?? 'falha ao gravar no IndexedDB'));
+              };
+            });
+            const idbMs = performance.now() - inicioDaGravacao;
+            banco.close();
+            indexedDB.deleteDatabase('medicao-do-pacote');
+            return { parseMs, idbMs };
           }, corpoDoPacote);
     const transferenciaMs = transferencia?.milissegundos ?? 0;
-    const restoMs = Math.max(0, aberturaMs - transferenciaMs - parseMs - parcelas.idbMs);
+    const restoMs = Math.max(0, aberturaMs - transferenciaMs - parcelas.parseMs - parcelas.idbMs);
 
     await desemularAparelho(page);
     await entrarNoCampoGrande(page, DESENVOLVIMENTO);
@@ -199,7 +197,7 @@ test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançam
           abertura: {
             totalMs: Math.round(aberturaMs),
             transferenciaMs: Math.round(transferenciaMs),
-            parseMs: Math.round(parseMs),
+            parseMs: Math.round(parcelas.parseMs),
             idbMs: Math.round(parcelas.idbMs),
             restoMs: Math.round(restoMs),
             codificacao: transferencia?.codificacao ?? 'desconhecida',
