@@ -24,6 +24,10 @@ import { criarServidorDoCampoSupabase } from './servidorDoCampoSupabase.ts';
 
 const PRAZO_PARA_LER_O_PERFIL_EM_MS = 5000;
 
+export function avaliarDepois<T>(avaliar: () => Promise<T>): Promise<T> {
+  return Promise.resolve().then(avaliar);
+}
+
 function lerPerfilSeHouverSinal(cliente: ClienteSupabase, conexao: ConexaoDoAparelho) {
   if (!conexao.estaOnline()) return Promise.resolve(falha({ codigo: 'sem_conexao' as const }));
   const prazo = new Promise<Resultado<PerfilDoCampo, ErroDoPerfil>>((resolver) => {
@@ -51,7 +55,7 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
         const { error } = await cliente.auth.signOut();
         if (error !== null) await cliente.auth.signOut({ scope: 'local' });
       },
-      registrarAparelho: () => registrarAparelhoNaCentral(cliente, aparelhoId(), segredo()),
+      registrarAparelho: () => avaliarDepois(() => registrarAparelhoNaCentral(cliente, aparelhoId(), segredo())),
     },
     relogio: relogioDoAparelho,
     ids: geradorDeIdDoAparelho,
