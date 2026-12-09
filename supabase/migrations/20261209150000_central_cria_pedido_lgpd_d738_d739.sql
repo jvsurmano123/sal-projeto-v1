@@ -46,4 +46,5 @@ CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.pedido_lgpd AS RES
 CREATE TRIGGER pedido_lgpd_recusa_delete BEFORE DELETE ON central.pedido_lgpd
   FOR EACH ROW EXECUTE FUNCTION central.recusar_delete();
 REVOKE ALL ON central.pedido_lgpd FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON central.pedido_lgpd TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON central.pedido_lgpd TO service_role;
