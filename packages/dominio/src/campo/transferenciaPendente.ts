@@ -7,6 +7,8 @@ export type AlocacaoDaTransferencia = { readonly pastoId: string; readonly cabec
 
 export type TransferenciaPendente = {
   readonly eventoId: string;
+  readonly autorId: string;
+  readonly registradoEm: string;
   readonly loteId: string;
   readonly pastoDeOrigemId: string | null;
   readonly pastosDeDestino: ReadonlyArray<string>;
@@ -66,6 +68,8 @@ export function transferenciasPendentes(pacote: PacoteDoCampo): ReadonlyArray<Tr
     return [
       {
         eventoId: evento.id,
+        autorId: evento.autorId,
+        registradoEm: evento.registradoEm,
         loteId,
         pastoDeOrigemId: lote?.pastoId ?? null,
         pastosDeDestino: destinos.map(({ pastoId }) => pastoId),

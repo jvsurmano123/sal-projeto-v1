@@ -133,6 +133,7 @@ const API_PUBLICA = [
   'compararComVersaoAnterior',
   'completarPreco',
   'conferirCapatazesDoRetiro',
+  'conferirDecisaoDaTransferencia',
   'conferirDecisaoDoLancamento',
   'conferirInativacaoDosPastos',
   'conferirRevisaoDoLancamento',
