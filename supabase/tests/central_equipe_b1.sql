@@ -98,7 +98,7 @@ SELECT pg_temp.confere('gestor não cria região',
 SELECT pg_temp.confere('gestor não renomeia região',
   '42501', pg_temp.tenta(format('SELECT central.renomear_regiao(%L, %L, %L)', :'gest', :'nova', 'Sequestrada')));
 SELECT pg_temp.confere('a região renomeada e a original ficam como ficaram',
-  'Região Renomeada|Região B1',
+  'Região B1|Região Renomeada',
   (SELECT string_agg(nome, '|' ORDER BY nome) FROM central.regiao WHERE id IN (:'nova', :'reg')));
 
 SELECT pg_temp.confere('diretoria convida o e-mail que já tem conta',
@@ -128,9 +128,6 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('2º fator · sem aal2 o gestor não lê convite',
   '0', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
 RESET ROLE;
-
-INSERT INTO resultado (teste, esperado, obtido)
-SELECT 'todos os testes do B1', count(*)::text, count(*) FILTER (WHERE esperado = obtido)::text FROM resultado;
 
 DO $$
 DECLARE v_falhas int;
