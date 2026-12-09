@@ -11,7 +11,7 @@ export function criarRepositorioDosPadroesDeTabelaSupabase(cliente: ClienteDoSer
         p_autor_id: pedido.autorId,
         ...(pedido.chaveDePedido === undefined ? {} : { p_chave: pedido.chaveDePedido }),
       });
-      if (error !== null || data === null) return falha({ codigo: 'falha_no_servidor' });
+      if (error !== null) return falha({ codigo: 'falha_no_servidor' });
       const versao = await cliente.from('padrao_versao').select('numero').eq('id', data).maybeSingle();
       return versao.error === null && versao.data !== null
         ? sucesso(versao.data.numero)

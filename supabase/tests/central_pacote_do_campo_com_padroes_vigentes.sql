@@ -30,6 +30,16 @@ SELECT central.publicar_padrao_de_tabela_com_chave('racas',
 SELECT central.publicar_padrao_de_tabela_com_chave('causas_morte',
   '{"causasMorte":[{"codigo":"causa_teste","nome":"Causa teste","grupo":"outros"}]}', :'dt', NULL);
 
+SELECT pg_temp.confere('D-929 · a vigente de raças é a versão publicada no teste', '2',
+  (SELECT central.padrao_vigente_numero('racas'))::text);
+SELECT pg_temp.confere('D-929 · a versão vigente de raças tem a raça publicada', '1',
+  (SELECT count(*) FROM central.raca r JOIN central.padrao_versao v ON v.id = r.padrao_versao_id
+   WHERE v.tipo = 'racas' AND v.numero = central.padrao_vigente_numero('racas'))::text);
+SELECT pg_temp.confere('D-929 · a vigente de causas é a versão publicada no teste', '2',
+  (SELECT central.padrao_vigente_numero('causas_morte'))::text);
+SELECT pg_temp.confere('D-929 · a versão vigente de causas tem a causa publicada', '1',
+  (SELECT count(*) FROM central.causa_morte c JOIN central.padrao_versao v ON v.id = c.padrao_versao_id
+   WHERE v.tipo = 'causas_morte' AND v.numero = central.padrao_vigente_numero('causas_morte'))::text);
 SELECT pg_temp.confere('D-929 · o pacote leva as categorias da versão vigente', 'boi_teste,vaca_teste',
   (SELECT string_agg(x ->> 'codigo', ',' ORDER BY x ->> 'codigo')
    FROM jsonb_array_elements(central.pacote_do_campo(:'faz') -> 'categorias') x));

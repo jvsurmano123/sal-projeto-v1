@@ -1,5 +1,5 @@
 import type { ConteudoDoPadraoDeTabela, TipoDePadraoDeTabela } from '@central/contratos';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 
 export type AvisoDaPublicacao =
@@ -16,6 +16,14 @@ function textoDaFalha(codigo: string): string {
   }
 }
 
+export function chaveDaPublicacao(
+  tipo: TipoDePadraoDeTabela,
+  versao: number,
+  conteudo: ConteudoDoPadraoDeTabela,
+): string {
+  return `${tipo}:${String(versao)}:${resumoDoConteudo(conteudo)}`;
+}
+
 function resumoDoConteudo(conteudo: ConteudoDoPadraoDeTabela): string {
   const texto = JSON.stringify(conteudo);
   let hash = 2166136261;
@@ -30,19 +38,20 @@ export function usePublicacaoDaTabela(tipo: TipoDePadraoDeTabela, versao: number
   const { padroesDeTabela } = useCasosDeUso();
   const [acao, setAcao] = useState<'nenhuma' | 'publicando'>('nenhuma');
   const [aviso, setAviso] = useState<AvisoDaPublicacao | null>(null);
-  const chave = useRef<string | null>(null);
 
   const publicar = async (conteudo: ConteudoDoPadraoDeTabela) => {
     setAcao('publicando');
     setAviso(null);
-    chave.current ??= `${tipo}:${String(versao)}:${resumoDoConteudo(conteudo)}`;
-    const feito = await padroesDeTabela.publicar({ tipo, conteudo, chaveDePedido: chave.current });
+    const feito = await padroesDeTabela.publicar({
+      tipo,
+      conteudo,
+      chaveDePedido: chaveDaPublicacao(tipo, versao, conteudo),
+    });
     setAcao('nenhuma');
     if (!feito.ok) {
       setAviso({ tipo: 'falhou', texto: textoDaFalha(feito.erro.codigo) });
       return;
     }
-    chave.current = null;
     setAviso({ tipo: 'publicado', texto: `Publicada a versão ${String(feito.valor)}.` });
     aoPublicar();
   };
