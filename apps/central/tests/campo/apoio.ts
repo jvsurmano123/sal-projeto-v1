@@ -146,20 +146,42 @@ export async function atualizarServiceWorker(page: Page): Promise<void> {
   const trocou = await page.evaluate(async () => {
     const registro = await navigator.serviceWorker.getRegistration();
     if (registro === undefined) return false;
-    const troca = new Promise<boolean>((resolver) => {
-      navigator.serviceWorker.addEventListener(
-        'controllerchange',
-        () => {
-          resolver(true);
-        },
-        { once: true },
-      );
-      setTimeout(() => {
-        resolver(false);
-      }, 60_000);
-    });
+    const anterior = registro.active;
     await registro.update();
-    return troca;
+    const espera = await new Promise<ServiceWorker | null>((resolver) => {
+      let tentativas = 0;
+      const verificar = () => {
+        if (registro.waiting !== null) {
+          resolver(registro.waiting);
+          return;
+        }
+        tentativas += 1;
+        if (tentativas > 120) {
+          resolver(null);
+          return;
+        }
+        setTimeout(verificar, 500);
+      };
+      verificar();
+    });
+    if (espera === null) return false;
+    espera.postMessage({ type: 'SKIP_WAITING' });
+    return new Promise<boolean>((resolver) => {
+      let tentativas = 0;
+      const verificar = () => {
+        if (registro.active !== null && registro.active !== anterior) {
+          resolver(true);
+          return;
+        }
+        tentativas += 1;
+        if (tentativas > 120) {
+          resolver(false);
+          return;
+        }
+        setTimeout(verificar, 500);
+      };
+      verificar();
+    });
   });
   expect(trocou, 'o service worker novo não assumiu o controle').toBe(true);
   await page.reload();
