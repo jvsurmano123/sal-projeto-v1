@@ -196,7 +196,7 @@ Deno.test('D-1000 · D-996 · adaptador do Brevo', async (t) => {
     );
   });
 
-  await t.step('demora acima do prazo vira tempo_esgotado depois das tentativas', async () => {
+  await t.step('demora acima do prazo vira tempo_esgotado com uma chamada só', async () => {
     await comBrevoFalso(
       async () => {
         await new Promise((resolver) => setTimeout(resolver, 200));
@@ -208,7 +208,7 @@ Deno.test('D-1000 · D-996 · adaptador do Brevo', async (t) => {
         const decorrido = performance.now() - iniciado;
 
         assert.deepEqual(resultado, { ok: false, erro: { codigo: 'tempo_esgotado' } });
-        assert.equal(pedidos.length, 2);
+        assert.equal(pedidos.length, 1);
         assert.ok(decorrido < 1500);
       },
     );

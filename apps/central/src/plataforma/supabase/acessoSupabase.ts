@@ -163,18 +163,17 @@ export async function trocarSenhaComCodigo(
   senha: string,
   { codigo, tokenHash }: CodigosDoLinkDeRecuperacao,
 ): Promise<FalhaDaTrocaDeSenha> {
-  const { data } = await autenticacao.getSession();
-  if (data.session === null) {
-    if (tokenHash !== undefined) {
-      const { error } = await autenticacao.verifyOtp({ type: 'recovery', token_hash: tokenHash });
-      if (error !== null) {
-        return falha(isAuthRetryableFetchError(error) ? falhaDoAuth(error) : { codigo: 'sem_sessao' });
-      }
-    } else if (codigo !== undefined) {
+  if (tokenHash !== undefined) {
+    const { error } = await autenticacao.verifyOtp({ type: 'recovery', token_hash: tokenHash });
+    if (error !== null) {
+      return falha(isAuthRetryableFetchError(error) ? falhaDoAuth(error) : { codigo: 'sem_sessao' });
+    }
+  } else {
+    const { data } = await autenticacao.getSession();
+    if (data.session === null) {
+      if (codigo === undefined) return falha({ codigo: 'sem_sessao' });
       const { error } = await autenticacao.exchangeCodeForSession(codigo);
       if (error !== null) return falha(falhaDoAuth(error));
-    } else {
-      return falha({ codigo: 'sem_sessao' });
     }
   }
   const { error } = await autenticacao.updateUser({ password: senha });
