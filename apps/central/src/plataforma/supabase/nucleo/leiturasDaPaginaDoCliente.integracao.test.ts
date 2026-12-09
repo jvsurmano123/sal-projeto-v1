@@ -11,6 +11,14 @@ import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
 import { criarLeitorDoContrato } from './leitorDoContrato.ts';
 import { criarLeitorDaGestaoSupabase } from '../leitorDaGestaoSupabase.ts';
 
+function eventosDoPacote(data: unknown): ReadonlyArray<Record<string, unknown>> {
+  if (typeof data !== 'object' || data === null) return [];
+  const eventos = Reflect.get(data, 'eventos');
+  return Array.isArray(eventos)
+    ? eventos.filter((evento): evento is Record<string, unknown> => typeof evento === 'object' && evento !== null)
+    : [];
+}
+
 function exigir(nome: string): string {
   const valor = process.env[nome];
   if (valor === undefined || valor === '') {
@@ -76,12 +84,13 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
   it('C4.1 · o pacote real do campo traz o sincronizadoEm dos eventos do seed', async () => {
     const { data, error } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
     expect(error).toBeNull();
-    const eventos = (data as { eventos?: ReadonlyArray<{ sincronizadoEm?: unknown }> }).eventos ?? [];
+    const eventos = eventosDoPacote(data);
     expect(eventos.length).toBeGreaterThan(0);
     expect(
-      eventos.every(
-        (evento) => typeof evento.sincronizadoEm === 'string' && !Number.isNaN(Date.parse(evento.sincronizadoEm)),
-      ),
+      eventos.every((evento) => {
+        const sincronizadoEm = evento['sincronizadoEm'];
+        return typeof sincronizadoEm === 'string' && !Number.isNaN(Date.parse(sincronizadoEm));
+      }),
     ).toBe(true);
   });
 
