@@ -25,7 +25,6 @@ const INTERVALO_DA_ESPERA = 500;
 type Transferencia = {
   readonly milissegundos: number;
   readonly bytes: number;
-  readonly bytesDecodificados: number;
   readonly codificacao: string;
 };
 
@@ -74,19 +73,20 @@ async function entrarNoCampoGrande(page: Page, base: string): Promise<void> {
 
 async function medirAbertura(page: Page): Promise<AberturaMedida> {
   let transferencia: Transferencia | undefined;
-  let corpoDoPacote: string | undefined;
+  let corpoPromessa: Promise<Buffer> | undefined;
+  page.on('response', (resposta) => {
+    if (!resposta.url().includes('/rest/v1/rpc/pacote_do_campo')) return;
+    corpoPromessa = resposta.body();
+  });
   page.on('requestfinished', (requisicao) => {
     if (!requisicao.url().includes('/rest/v1/rpc/pacote_do_campo')) return;
     void requisicao.response().then(async (resposta) => {
       if (resposta === null) return;
       const cabecalhos = await resposta.allHeaders();
       const tempo = requisicao.timing();
-      const corpo = await resposta.body();
-      corpoDoPacote = corpo.toString('utf8');
       transferencia = {
         milissegundos: Math.max(0, tempo.responseEnd - tempo.requestStart),
         bytes: Number(cabecalhos['content-length'] ?? 0),
-        bytesDecodificados: corpo.length,
         codificacao: cabecalhos['content-encoding'] ?? 'identity',
       };
     });
@@ -106,6 +106,7 @@ async function medirAbertura(page: Page): Promise<AberturaMedida> {
   await expect(grade).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
   const aberturaMs = performance.now() - inicioDaAbertura;
   await expect.poll(() => transferencia !== undefined, { timeout: 15_000 }).toBe(true);
+  const corpoDoPacote = corpoPromessa === undefined ? undefined : (await corpoPromessa).toString('utf8');
   return { aberturaMs, transferencia, corpoDoPacote };
 }
 
@@ -202,7 +203,6 @@ test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançam
             restoMs: Math.round(restoMs),
             codificacao: transferencia?.codificacao ?? 'desconhecida',
             bytesNaRede: transferencia?.bytes ?? 0,
-            bytesDecodificados: transferencia?.bytesDecodificados ?? 0,
           },
           envio500Ms: Math.round(envioMs),
           lancamentos: LANCAMENTOS_DO_ENVIO,
