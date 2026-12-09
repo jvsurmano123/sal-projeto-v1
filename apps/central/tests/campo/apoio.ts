@@ -66,6 +66,11 @@ export function eventosDaFazenda(): ReadonlyArray<EventoNoBanco> {
   });
 }
 
+export function motivoDaRevisaoNoBanco(eventoId: string): string {
+  const sentenca = `SELECT motivo FROM central.evento_revisao WHERE evento_id = '${eventoId}'`;
+  return consultar(sentenca);
+}
+
 export function idsDosEventos(eventos: ReadonlyArray<EventoNoBanco>): ReadonlySet<string> {
   return new Set(eventos.map(({ id }) => id));
 }
