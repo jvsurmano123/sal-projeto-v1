@@ -2991,6 +2991,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      km_padrao: {
+        Row: {
+          id: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          valor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          valor: number;
+        };
+        Update: {
+          id?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'km_padrao_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'km_padrao_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
       lote: {
         Row: {
           codigo: string;
@@ -5077,6 +5117,16 @@ export type Database = {
           custo_kg: number | null;
           fazenda_id: string | null;
           id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      km_padrao_vigente: {
+        Row: {
+          id: string;
+          numero: number;
+          valor: number;
+          vigente_desde: string | null;
         };
         ComputedFields: never;
         Relationships: [];
