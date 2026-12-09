@@ -1,7 +1,7 @@
 import type { LotacaoConsultada } from '@central/aplicacao';
 import type { RecomendacaoDaLotacao } from '@central/dominio';
 import { Botao } from '@central/ui';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { naEpoca, plural } from '../exibicao.ts';
 import { estaForaDaFaixa } from '../pastosDaTabela.ts';
 import { relacaoDoConjunto } from './CartaoDaRelacao.tsx';
@@ -50,11 +50,15 @@ function prenderTab(evento: KeyboardEvent, caixa: HTMLElement | null) {
 function useFocoPreso(aoCancelar: () => void) {
   const confirmar = useRef<HTMLButtonElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const fechar = useRef(aoCancelar);
+  useLayoutEffect(() => {
+    fechar.current = aoCancelar;
+  }, [aoCancelar]);
+  useLayoutEffect(() => {
     const gatilho = document.activeElement;
     confirmar.current?.focus();
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') aoCancelar();
+      if (evento.key === 'Escape') fechar.current();
       if (evento.key === 'Tab') prenderTab(evento, caixa.current);
     };
     document.addEventListener('keydown', aoTeclar);
@@ -62,7 +66,7 @@ function useFocoPreso(aoCancelar: () => void) {
       document.removeEventListener('keydown', aoTeclar);
       if (gatilho instanceof HTMLElement) gatilho.focus();
     };
-  }, [aoCancelar]);
+  }, []);
   return { confirmar, caixa };
 }
 
