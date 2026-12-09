@@ -5,7 +5,11 @@ export type ConsumidorDoPadrao = {
 };
 
 export const CONSUMIDORES_DOS_PADROES = {
-  tolerancias: { tela: 'T-603', padrao: 'Tolerâncias de suplemento', consumidor: 'E4' },
+  fatores_e_tolerancias: {
+    tela: 'T-603',
+    padrao: 'Fatores de condição e tolerâncias',
+    consumidor: 'tolerâncias: E4 · fatores de condição: a confirmar',
+  },
   modelos_sanitarios: { tela: 'T-605', padrao: 'Modelos sanitários', consumidor: 'E6' },
   alertas: { tela: 'T-607', padrao: 'Limites de alerta', consumidor: 'D2' },
   saude: { tela: 'T-608', padrao: 'Pesos da nota de saúde', consumidor: 'D3' },

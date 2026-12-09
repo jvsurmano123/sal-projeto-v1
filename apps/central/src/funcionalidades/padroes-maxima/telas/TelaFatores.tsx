@@ -8,7 +8,7 @@ export function TelaFatores() {
   return (
     <MolduraDaPagina>
       <h1 className="font-display text-titulo-1 font-semibold text-foreground">Fatores e tolerâncias</h1>
-      <Indisponivel motivo={motivoDoPadraoSemEfeito('tolerancias')} />
+      <Indisponivel motivo={motivoDoPadraoSemEfeito('fatores_e_tolerancias')} />
     </MolduraDaPagina>
   );
 }
