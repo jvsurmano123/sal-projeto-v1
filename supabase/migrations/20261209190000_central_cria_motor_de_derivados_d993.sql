@@ -82,10 +82,18 @@ GRANT EXECUTE ON FUNCTION central.fechar_alertas_do_motor(uuid[]) TO service_rol
 
 CREATE FUNCTION central.enfileirar_recalculo_das_fazendas()
 RETURNS integer
-LANGUAGE sql
+LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  v_enfileirados integer;
+BEGIN
+  UPDATE central.alerta_da_fazenda t
+  SET situacao = 'fechado', versao = t.versao + 1
+  WHERE t.situacao <> 'fechado'
+    AND t.tipo IN ('fazenda_sem_lancamentos', 'acao_vencida')
+    AND t.fazenda_id IN (SELECT f.id FROM central.fazenda f WHERE NOT f.ativa);
   WITH segredo AS (
     SELECT
       (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'central_url') AS url,
@@ -105,7 +113,9 @@ AS $$
     FROM central.fazenda f CROSS JOIN segredo s
     WHERE f.ativa
   )
-  SELECT count(*)::integer FROM pedido
+  SELECT count(*)::integer INTO v_enfileirados FROM pedido;
+  RETURN v_enfileirados;
+END
 $$;
 REVOKE ALL ON FUNCTION central.enfileirar_recalculo_das_fazendas() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.enfileirar_recalculo_das_fazendas() TO service_role;

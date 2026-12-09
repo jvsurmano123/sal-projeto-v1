@@ -49,6 +49,16 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
     ]);
   });
 
+  it('não gera NPS sem fazenda elegível e usa a primeira fazenda do cliente', async () => {
+    const sem = cenario({ npsPodeLembrar: null });
+    await sem.recalcular({ fazendaId: FAZENDA });
+    expect([...sem.fatos.values()].some((fato) => fato.tipo === 'nps_sem_resposta')).toBe(false);
+
+    const com = cenario({ npsPodeLembrar: { primeiraFazendaId: 'fazenda-0' } });
+    await com.recalcular({ fazendaId: FAZENDA });
+    expect([...com.fatos.values()].find((fato) => fato.tipo === 'nps_sem_resposta')?.fazendaId).toBe('fazenda-0');
+  });
+
   it('duas execuções iguais não regravam alerta nem fato, então a auditoria não cresce', async () => {
     const c = cenario();
     await c.recalcular({ fazendaId: FAZENDA });

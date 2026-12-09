@@ -93,6 +93,14 @@ SELECT pg_temp.confere('D-192 · fechar de novo não duplica a auditoria e a ver
   (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda') || '|' ||
    (SELECT situacao || '|' || versao::text FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a'));
 
+INSERT INTO central.alerta_da_fazenda (id, fazenda_id, versao, tipo, origem_id, gravidade, titulo, detalhe, aberto_em, situacao)
+VALUES ('cf300000-0000-0000-0000-0000000000a1', :'faz_i', 1, 'acao_vencida',
+  'cf300000-0000-0000-0000-0000000000a2', 'atencao', 'Ação vencida', 'Fazenda inativa', now(), 'aberto');
+SELECT central.enfileirar_recalculo_das_fazendas();
+SELECT pg_temp.confere('D-993 · fazenda inativa tem o alerta do motor fechado', 'fechado',
+  (SELECT situacao FROM central.alerta_da_fazenda
+   WHERE fazenda_id = :'faz_i' AND tipo = 'acao_vencida' AND origem_id = 'cf300000-0000-0000-0000-0000000000a2'));
+
 INSERT INTO central.fato_de_aviso (fazenda_id, tipo, ocorrencia, papeis_destinatarios, perfis_destinatarios, gravidade, titulo, texto)
 VALUES (:'faz_a', 'transferencia_sem_resposta', 'transferencia:evento-1', ARRAY['dono_cliente'], ARRAY['gerente'],
   'atencao', 'Transferência sem resposta', 'Sem resposta do capataz em 2 dias.')

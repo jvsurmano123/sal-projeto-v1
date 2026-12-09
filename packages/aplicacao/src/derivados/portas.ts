@@ -1,6 +1,7 @@
 import type {
   AcaoParaAlerta,
   AlertaEsperado,
+  DiaDaFazenda,
   AlertaVigente,
   FatoDeAvisoDoMotor,
   Fuso,
@@ -43,6 +44,10 @@ export type RepositorioDosFatosDeAviso = {
 
 export type LeitorDoNps = {
   readonly temRespostaDoTrimestre: (clienteId: string, trimestre: string) => Leitura<boolean>;
+  readonly podeLembrar: (
+    clienteId: string,
+    inicioDoTrimestre: DiaDaFazenda,
+  ) => Leitura<{ readonly primeiraFazendaId: string } | null>;
 };
 
 export type DependenciasDoMotorDeDerivados = {

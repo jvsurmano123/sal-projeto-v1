@@ -17,6 +17,7 @@ export type DadosDoMotorEmMemoria = {
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly transferencias: ReadonlyArray<TransferenciaPendenteNoMotor>;
   readonly npsDoTrimestre: 'respondida' | 'sem_resposta';
+  readonly npsPodeLembrar?: { readonly primeiraFazendaId: string } | null;
 };
 
 type AlertaGuardado = AlertaVigente & { situacao: 'aberto' | 'fechado' };
@@ -60,6 +61,14 @@ class MotorDeDerivadosEmMemoria {
       fatos: { registrar: (novos) => this.registrar(novos) },
       nps: {
         temRespostaDoTrimestre: () => Promise.resolve(sucesso(this.conteudo.npsDoTrimestre === 'respondida')),
+        podeLembrar: () =>
+          Promise.resolve(
+            sucesso(
+              this.conteudo.npsPodeLembrar === undefined
+                ? { primeiraFazendaId: this.conteudo.fazenda?.id ?? 'fazenda-1' }
+                : this.conteudo.npsPodeLembrar,
+            ),
+          ),
       },
       relogio: { agora: () => this.conteudo.agora },
     };

@@ -209,12 +209,23 @@ BEGIN
         RETURN v_id;
       END $b$ $f$;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'cron' AND p.proname = 'unschedule') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'cron' AND p.proname = 'unschedule' AND pg_get_function_identity_arguments(p.oid) = 'text') THEN
     EXECUTE $f$CREATE FUNCTION cron.unschedule(p_jobname text) RETURNS boolean
       LANGUAGE plpgsql AS $b$
       BEGIN
         DELETE FROM cron.job WHERE jobname = p_jobname;
         IF NOT FOUND THEN RAISE EXCEPTION 'could not find valid entry for job %', p_jobname; END IF;
+        RETURN true;
+      END $b$ $f$;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'cron' AND p.proname = 'unschedule' AND pg_get_function_identity_arguments(p.oid) = 'bigint') THEN
+    EXECUTE $f$CREATE FUNCTION cron.unschedule(p_jobid bigint) RETURNS boolean
+      LANGUAGE plpgsql AS $b$
+      BEGIN
+        DELETE FROM cron.job WHERE jobid = p_jobid;
+        IF NOT FOUND THEN RAISE EXCEPTION 'could not find valid entry for job %', p_jobid; END IF;
         RETURN true;
       END $b$ $f$;
   END IF;
@@ -241,7 +252,10 @@ BEGIN
 END $$;
 SQL
 
-for m in $(cd "$MIG" && ls -1 *_central_*.sql *_migracao_*.sql | sort); do aplica "$MIG/$m"; done
+for m in $(cd "$MIG" && ls -1 *_central_*.sql *_migracao_*.sql | sort); do
+  case "$m" in *liga_pg_cron_e_pg_net*) continue ;; esac
+  aplica "$MIG/$m"
+done
 
 echo ">> Testes (estado final: 0031 → 0048 + remove_schemas_backup + plano_tatico)"
 for t in "${TESTES_ESTADO_FINAL[@]}"; do

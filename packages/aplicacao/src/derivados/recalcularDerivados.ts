@@ -11,7 +11,6 @@ import {
   type AlertaEsperado,
   type AlertaVigente,
   type DiaDaFazenda,
-  type FatoDeAvisoDoMotor,
   type Instante,
   type Resultado,
   type TransferenciaPendenteNoMotor,
@@ -150,20 +149,22 @@ async function fatoDoNps({
   fazenda,
   hoje,
 }: Pick<PedidoDoRecalculo, 'dependencias' | 'fazenda' | 'hoje'>): Promise<
-  Resultado<FatoDeAvisoDoMotor | null, FalhaDeConexao>
+  Resultado<FatoDeAvisoGravado | null, FalhaDeConexao>
 > {
   const { trimestre, inicio } = trimestreDaFazenda(hoje);
+  const elegivel = await dependencias.nps.podeLembrar(fazenda.clienteId, inicio);
+  if (!elegivel.ok) return elegivel;
+  if (elegivel.valor === null) return sucesso(null);
   const resposta = await dependencias.nps.temRespostaDoTrimestre(fazenda.clienteId, trimestre);
   if (!resposta.ok) return resposta;
-  return sucesso(
-    npsSemResposta({
-      clienteId: fazenda.clienteId,
-      trimestre,
-      inicioDoTrimestre: inicio,
-      hoje,
-      resposta: resposta.valor ? 'respondida' : 'sem_resposta',
-    }),
-  );
+  const fato = npsSemResposta({
+    clienteId: fazenda.clienteId,
+    trimestre,
+    inicioDoTrimestre: inicio,
+    hoje,
+    resposta: resposta.valor ? 'respondida' : 'sem_resposta',
+  });
+  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.valor.primeiraFazendaId });
 }
 
 async function registrarFatosDoMotor({
@@ -180,7 +181,7 @@ async function registrarFatosDoMotor({
   if (!doNps.ok) return doNps;
   const fatos: ReadonlyArray<FatoDeAvisoGravado> = [
     ...fatosDaTransferencia(transferencias.valor, agora, fazenda.id),
-    ...(doNps.valor === null ? [] : [{ ...doNps.valor, fazendaId: fazenda.id }]),
+    ...(doNps.valor === null ? [] : [doNps.valor]),
   ];
   return fatos.length === 0 ? sucesso(0) : dependencias.fatos.registrar(fatos);
 }
