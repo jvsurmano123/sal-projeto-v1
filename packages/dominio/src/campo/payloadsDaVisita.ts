@@ -11,6 +11,7 @@ export type PayloadsDaVisita = {
     readonly hora: string;
     readonly local: LocalDoCampo;
     readonly em: string;
+    readonly kmInicial?: number | undefined;
   };
   readonly roteiro_item: {
     readonly visitaId: string;
