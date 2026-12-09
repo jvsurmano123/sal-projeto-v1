@@ -27,7 +27,7 @@ REVOKE ALL ON central.km_padrao FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON central.km_padrao TO authenticated;
 GRANT SELECT, INSERT ON central.km_padrao TO service_role;
 
-CREATE FUNCTION central.publicar_padrao_de_tabela_com_chave(
+CREATE OR REPLACE FUNCTION central.publicar_padrao_de_tabela_com_chave(
   p_tipo text, p_conteudo jsonb, p_autor_id uuid, p_chave text DEFAULT NULL
 )
 RETURNS uuid
