@@ -69,6 +69,9 @@ o repositório é público.
 
 ### Semear a homologação
 
+As contas de teste são `diretoria@homologacao.test` e as demais da equipe no mesmo domínio, mais
+`dono@valedocerrado.test`, `dono@rioclaro.test` e `dono@pedraalta.test` com as das suas fazendas.
+
 O workflow manual [`semear-homologacao.yml`](../.github/workflows/semear-homologacao.yml) roda no environment
 `homologacao`, sem entrada de texto livre, com as actions fixadas por SHA (D-1004). Ele executa a semente pelo
 `BANCO_URL`, `SUPABASE_SECRET_KEY` e `HOMOLOGACAO_SENHA_CONTAS` do environment e publica no resumo só as contagens por

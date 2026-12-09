@@ -14,25 +14,25 @@ $$;
 
 CREATE TEMP TABLE semente_pessoa (n int PRIMARY KEY, email text, nome text, tipo text, perfil text, fazenda_n int, retiro_n int);
 INSERT INTO semente_pessoa VALUES
-  (1, 'diretoria@maxima.test', 'Ana Beatriz Fontes', 'maxima', NULL, NULL, NULL),
-  (2, 'diretoria-tecnica@maxima.test', 'Beatriz Lopes Andrade', 'maxima', NULL, NULL, NULL),
-  (3, 'gestor@maxima.test', 'Sérgio Mendes Barros', 'maxima', NULL, NULL, NULL),
-  (4, 'consultor@maxima.test', 'Rafael Moreira Castro', 'maxima', NULL, NULL, NULL),
-  (5, 'consultora-b@maxima.test', 'Juliana Alves Pacheco', 'maxima', NULL, NULL, NULL),
-  (6, 'suporte@maxima.test', 'Larissa Nunes Correia', 'maxima', NULL, NULL, NULL),
-  (7, 'dono@serradourada.test', 'Helena Prado Duarte', 'fazenda', 'admin', 1, NULL),
-  (8, 'gerente@serradourada.test', 'Marcos Vieira Lima', 'fazenda', 'gerente', 1, NULL),
-  (9, 'capataz@serradourada.test', 'Joaquim Ferreira Rocha', 'fazenda', 'capataz', 1, 1),
-  (10, 'vaqueiro@serradourada.test', 'Valdir Souza Campos', 'fazenda', 'vaqueiro', 1, NULL),
-  (11, 'suplementador@serradourada.test', 'Antônio Batista Neves', 'fazenda', 'suplementador', 1, NULL),
-  (12, 'leitura@serradourada.test', 'Cláudia Ramos Teixeira', 'fazenda', 'leitura', 1, NULL),
-  (13, 'dono@santaluzia.test', 'Wagner Ribeiro Machado', 'fazenda', 'admin', 2, NULL),
-  (14, 'gerente@santaluzia.test', 'Patrícia Gomes Farias', 'fazenda', 'gerente', 2, NULL),
-  (15, 'capataz@santaluzia.test', 'Edson Pereira Braga', 'fazenda', 'capataz', 2, 4),
-  (16, 'vaqueiro@santaluzia.test', 'Gilberto Alves Santana', 'fazenda', 'vaqueiro', 2, NULL),
-  (17, 'dono@boaesperanca.test', 'Otávio Lemos Barbosa', 'fazenda', 'admin', 3, NULL),
-  (18, 'gerente@boaesperanca.test', 'Simone Cardoso Freitas', 'fazenda', 'gerente', 3, NULL),
-  (19, 'capataz@boaesperanca.test', 'Roberto Nunes Siqueira', 'fazenda', 'capataz', 3, 6);
+  (1, 'diretoria@homologacao.test', 'Ana Beatriz Fontes', 'maxima', NULL, NULL, NULL),
+  (2, 'diretoria-tecnica@homologacao.test', 'Beatriz Lopes Andrade', 'maxima', NULL, NULL, NULL),
+  (3, 'gestor@homologacao.test', 'Sérgio Mendes Barros', 'maxima', NULL, NULL, NULL),
+  (4, 'consultor@homologacao.test', 'Rafael Moreira Castro', 'maxima', NULL, NULL, NULL),
+  (5, 'consultora@homologacao.test', 'Juliana Alves Pacheco', 'maxima', NULL, NULL, NULL),
+  (6, 'suporte@homologacao.test', 'Larissa Nunes Correia', 'maxima', NULL, NULL, NULL),
+  (7, 'dono@valedocerrado.test', 'Helena Prado Duarte', 'fazenda', 'admin', 1, NULL),
+  (8, 'gerente@valedocerrado.test', 'Marcos Vieira Lima', 'fazenda', 'gerente', 1, NULL),
+  (9, 'capataz@valedocerrado.test', 'Joaquim Ferreira Rocha', 'fazenda', 'capataz', 1, 1),
+  (10, 'vaqueiro@valedocerrado.test', 'Valdir Souza Campos', 'fazenda', 'vaqueiro', 1, NULL),
+  (11, 'suplementador@valedocerrado.test', 'Antônio Batista Neves', 'fazenda', 'suplementador', 1, NULL),
+  (12, 'leitura@valedocerrado.test', 'Cláudia Ramos Teixeira', 'fazenda', 'leitura', 1, NULL),
+  (13, 'dono@rioclaro.test', 'Wagner Ribeiro Machado', 'fazenda', 'admin', 2, NULL),
+  (14, 'gerente@rioclaro.test', 'Patrícia Gomes Farias', 'fazenda', 'gerente', 2, NULL),
+  (15, 'capataz@rioclaro.test', 'Edson Pereira Braga', 'fazenda', 'capataz', 2, 4),
+  (16, 'vaqueiro@rioclaro.test', 'Gilberto Alves Santana', 'fazenda', 'vaqueiro', 2, NULL),
+  (17, 'dono@pedraalta.test', 'Otávio Lemos Barbosa', 'fazenda', 'admin', 3, NULL),
+  (18, 'gerente@pedraalta.test', 'Simone Cardoso Freitas', 'fazenda', 'gerente', 3, NULL),
+  (19, 'capataz@pedraalta.test', 'Roberto Nunes Siqueira', 'fazenda', 'capataz', 3, 6);
 
 CREATE TEMP TABLE semente_regiao (n int PRIMARY KEY, nome text);
 INSERT INTO semente_regiao VALUES (1, 'Centro-Oeste'), (2, 'Norte');
@@ -45,9 +45,9 @@ CREATE TEMP TABLE semente_cliente (
   n int PRIMARY KEY, nome text, cpf_cnpj text, fazenda text, municipio text, uf text, fuso text, regiao_n int, consultor_n int
 );
 INSERT INTO semente_cliente VALUES
-  (1, 'Agropecuária Serra Dourada Ltda', '48370521000100', 'Fazenda Serra Dourada', 'Nova Xavantina', 'MT', 'America/Cuiaba', 1, 4),
-  (2, 'Pecuária Santa Luzia Ltda', '27195834000100', 'Fazenda Santa Luzia', 'Paraíso do Tocantins', 'TO', 'America/Araguaina', 2, 5),
-  (3, 'Agropecuária Boa Esperança Ltda', '19432657000100', 'Fazenda Boa Esperança', 'Rio Verde', 'GO', 'America/Sao_Paulo', 1, 4);
+  (1, 'Agropecuária Vale do Cerrado Ltda', '07128456000103', 'Fazenda Vale do Cerrado', 'Barra do Garças', 'MT', 'America/Cuiaba', 1, 4),
+  (2, 'Pecuária Rio Claro Ltda', '33892041000155', 'Fazenda Rio Claro', 'Gurupi', 'TO', 'America/Araguaina', 2, 5),
+  (3, 'Agropecuária Pedra Alta Ltda', '54271830000124', 'Fazenda Pedra Alta', 'Jataí', 'GO', 'America/Sao_Paulo', 1, 4);
 
 CREATE TEMP TABLE semente_retiro (n int PRIMARY KEY, fazenda_n int, nome text);
 INSERT INTO semente_retiro VALUES
