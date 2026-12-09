@@ -83,7 +83,11 @@ export function PassoRevisao({ foto, origem, dia, estado, precisaDeAprovacao }: 
           <strong>Precisa de aprovação</strong> do capataz do retiro de destino. O gerente ou o dono só pode receber
           depois de 2 dias. Os animais só mudam de pasto depois da aprovação.
         </AvisoDoRebanho>
-      ) : null}
+      ) : (
+        <AvisoDoRebanho tom="informativo">
+          <strong>Vai direto, sem aprovação</strong>: é dentro do mesmo retiro, então os animais mudam de pasto na hora.
+        </AvisoDoRebanho>
+      )}
     </div>
   );
 }

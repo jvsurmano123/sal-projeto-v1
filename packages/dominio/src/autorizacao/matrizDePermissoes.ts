@@ -35,6 +35,7 @@ export type TipoDeAcao =
   | 'dar_baixa_sanitaria'
   | 'dar_baixa_de_tratos'
   | 'transferir_entre_pastos'
+  | 'transferir_no_mesmo_retiro'
   | 'comprar_vender_ou_abater'
   | 'lancar_batida'
   | 'lancar_entrada_e_baixa_de_insumo'
@@ -199,6 +200,13 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gerente: 'pode_com_aprovacao',
     capataz: 'pode_com_aprovacao',
     vaqueiro: 'pode_com_aprovacao',
+  },
+  transferir_no_mesmo_retiro: {
+    ...SO_A_FAZENDA,
+    admin: 'pode',
+    gerente: 'pode',
+    capataz: 'pode',
+    vaqueiro: 'pode',
   },
   comprar_vender_ou_abater: {
     ...SO_A_FAZENDA,

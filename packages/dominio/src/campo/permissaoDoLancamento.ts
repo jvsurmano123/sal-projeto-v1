@@ -35,6 +35,21 @@ const fixa = (acao: AcaoNaFazenda) => () => sucesso([acao]);
 const noRebanho = (pacote: PacoteDoCampo, { loteId }: { readonly loteId: string }) =>
   doLote(pacote, 'lancar_rebanho', loteId);
 
+function acoesDaTransferencia(
+  pacote: PacoteDoCampo,
+  loteId: string,
+  destinos: ReadonlyArray<{ readonly pastoId: string }>,
+): Acoes {
+  const lote = acharLote(pacote, loteId);
+  if (lote === undefined) return recusar('lote_nao_encontrado', 'loteId');
+  const retiroDaOrigem = retiroDoPasto(pacote, lote.pastoId);
+  if (retiroDaOrigem === undefined) return recusar('retiro_nao_encontrado', 'loteId');
+  const retirosDeDestino = destinos.map((destino) => retiroDoPasto(pacote, destino.pastoId));
+  if (retirosDeDestino.some((retiro) => retiro === undefined)) return recusar('pasto_nao_encontrado', 'destinos');
+  const todosNoMesmoRetiro = retirosDeDestino.every((retiro) => retiro === retiroDaOrigem);
+  return sucesso([{ tipo: todosNoMesmoRetiro ? 'transferir_no_mesmo_retiro' : 'transferir_entre_pastos' }]);
+}
+
 const ACOES: AcoesPorTipo = {
   distribuicao: (pacote, { modo, cochoId }) =>
     modo === 'retroativo'
@@ -49,7 +64,7 @@ const ACOES: AcoesPorTipo = {
   pesagem: noRebanho,
   mudanca_categoria: noRebanho,
   desmama: noRebanho,
-  transferencia: fixa({ tipo: 'transferir_entre_pastos' }),
+  transferencia: (pacote, { loteId, destinos }) => acoesDaTransferencia(pacote, loteId, destinos),
   compra: fixa({ tipo: 'comprar_vender_ou_abater' }),
   venda: fixa({ tipo: 'comprar_vender_ou_abater' }),
   abate: fixa({ tipo: 'comprar_vender_ou_abater' }),
@@ -80,6 +95,23 @@ function daAcao(pacote: PacoteDoCampo, acaoId: string): Acoes {
 
 export function acoesDoLancamento<T extends TipoDeLancamento>(pacote: PacoteDoCampo, fato: FatoDoTipo<T>): Acoes {
   return ACOES[fato.tipo](pacote, fato.payload);
+}
+
+export function decisaoDaTransferencia(
+  pacote: PacoteDoCampo,
+  payload: PayloadsDoCampo['transferencia'],
+  usuario: UsuarioParaAutorizar,
+  fazendaId: string,
+): Autorizacao['decisao'] | null {
+  const acoes = acoesDaTransferencia(pacote, payload.loteId, payload.destinos);
+  if (!acoes.ok) return null;
+  let decisao: Autorizacao['decisao'] = 'pode';
+  for (const acao of acoes.valor) {
+    const autorizado = autorizar(usuario, acao, { id: fazendaId });
+    if (!autorizado.ok) return null;
+    if (autorizado.valor.decisao === 'pode_com_aprovacao') decisao = 'pode_com_aprovacao';
+  }
+  return decisao;
 }
 
 export function autorizarLancamento(
