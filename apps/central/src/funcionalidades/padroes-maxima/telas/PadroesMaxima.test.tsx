@@ -1,6 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import {
+  criarPadroesDocumentaisEmMemoria,
+  criarRelogioEmMemoria,
+  padroesDocumentaisNaVersao1,
+} from '@central/aplicacao/testes';
+import { abrirComoPapel, AGORA_DE_TESTE, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
 
 const TELAS_DE_EXEMPLO = [['/padroes/insumos', 'Insumos e embalagens']] as const;
 
@@ -10,7 +15,7 @@ const TELAS_DE_TABELA = [
 ] as const;
 
 const TELAS_SEM_EFEITO = [
-  ['/padroes/fatores', 'Fatores e tolerâncias', 'E4'],
+  ['/padroes/fatores', 'Fatores e tolerâncias', 'tolerâncias: E4'],
   ['/padroes/modelos-sanitarios', 'Modelos sanitários', 'E6'],
   ['/padroes/alertas', 'Alertas e prazos', 'D2'],
   ['/padroes/saude', 'Nota de saúde e tempos padrão', 'D3'],
@@ -60,6 +65,21 @@ describe('T-601 e T-612 · categorias, raças e causas lidas e publicadas de ver
 });
 
 describe('D-963 · padrão documental sem módulo leitor fica indisponível', () => {
+  it('T-600 não lista nenhum dos seis padrões sem leitor', async () => {
+    abrir('/padroes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Padrões e versões' })).toBeTruthy();
+    for (const titulo of [
+      'Fatores de condição e tolerâncias',
+      'Modelos sanitários',
+      'Alertas e prazos',
+      'Nota de saúde e tempos padrão',
+      'Roteiro de visita',
+      'Recomendações padrão',
+    ]) {
+      expect(screen.queryByText(titulo)).toBeNull();
+    }
+  });
+
   it.each(TELAS_SEM_EFEITO)('%s abre com o título "%s" e o consumidor "%s"', async (caminho, titulo, consumidor) => {
     abrir(caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
@@ -81,6 +101,18 @@ describe('T-603 e T-605 a T-613 · padrões documentais lidos e gravados de verd
     abrir('/padroes/metas');
     const nucleo = await screen.findByRole('list', { name: 'Indicadores do núcleo' });
     expect(within(nucleo).getByText('GMD')).toBeTruthy();
+  });
+
+  it('D-046 · quem não é da diretoria técnica lê, mas o servidor recusa gravar', async () => {
+    const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
+      autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['consultor'] },
+      relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
+      iniciais: padroesDocumentaisNaVersao1(),
+    });
+    abrirComoPapel('diretoria_tecnica', '/padroes/metas', { flags: CENTRAL_COMPLETA, padroesDocumentais });
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    expect(await screen.findByText(/Só a diretoria técnica edita e publica/)).toBeTruthy();
   });
 
   it('T-611 · remover quem vê tira o papel da lista', async () => {
