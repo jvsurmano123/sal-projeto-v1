@@ -114,8 +114,8 @@ BEGIN
     FROM jsonb_array_elements(p_conteudo -> 'causasMorte') WITH ORDINALITY AS c (valor, ordem);
     GET DIAGNOSTICS v_linhas = ROW_COUNT;
   ELSIF p_tipo = 'km_padrao' THEN
-    INSERT INTO central.km_padrao (id, padrao_versao_id, valor, ordem)
-    SELECT gen_random_uuid(), v_versao.id, (c.valor ->> 'valor')::numeric, c.ordem::integer
+    INSERT INTO central.km_padrao (id, padrao_versao_id, valor)
+    SELECT gen_random_uuid(), v_versao.id, (c.valor ->> 'valor')::numeric
     FROM jsonb_array_elements(p_conteudo -> 'km') WITH ORDINALITY AS c (valor, ordem);
     GET DIAGNOSTICS v_linhas = ROW_COUNT;
   ELSE
