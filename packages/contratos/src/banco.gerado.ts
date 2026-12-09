@@ -5531,13 +5531,7 @@ export type Database = {
         Returns: undefined;
       };
       avisar_dono_do_codigo: {
-        Args: {
-          p_dono_id: string;
-          p_fazenda_id: string;
-          p_nome: string;
-          p_ocorrencia: string;
-          p_usuario_id: string;
-        };
+        Args: { p_dono_id: string; p_fazenda_id: string; p_nome: string; p_ocorrencia: string; p_usuario_id: string };
         Returns: undefined;
       };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
