@@ -42,7 +42,7 @@ const linhas = [
   '| --- | --- | --- |',
   `| Pacote comprimido | ${megabytes(banco?.pacoteComprimidoBytes)} | até 5 MB |`,
   `| Pacote sem compressão | ${megabytes(banco?.pacoteBytes)} | sem meta |`,
-  `| Eventos no pacote (62 dias) | ${inteiro(banco?.eventosNoPacote)} | sem meta |`,
+  `| Eventos no pacote | ${inteiro(banco?.eventosNoPacote)} | sem meta |`,
   `| Eventos na fazenda | ${inteiro(banco?.eventosNoTotal)} | sem meta |`,
   `| RPC \`pacote_do_campo\` | ${milissegundos(banco?.rpcMilissegundos)} | sem meta |`,
   `| Primeira abertura (3G, CPU 4×) | ${segundos(aparelho?.aberturaMs)} | até 60 s |`,
