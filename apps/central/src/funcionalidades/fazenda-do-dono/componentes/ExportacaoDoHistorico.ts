@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { exportarRelatorio, type ResultadoDaExportacao } from '../../comum/exportacao/relatorioDoHistorico.ts';
 import { baixarPlanilhaXlsx } from '../../comum/exportacao/planilha.ts';
 import type { OrigemDaLeitura } from '../portas.ts';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
@@ -19,11 +20,28 @@ export function useExportacaoVisivel(exportacao: ExportacaoVisivel, aoMudar: (at
   }, [aoMudar, historico, visiveis, origem]);
 }
 
-export async function exportarDoHistorico(
-  exportacao: ExportacaoVisivel | null,
-  saida: string,
-  avisar: (mensagem: string | null) => void,
-) {
+const MENSAGEM_DO_PDF: Readonly<Record<string, string>> = {
+  'Auditoria (PDF)': 'Auditoria em PDF gerada com os lançamentos do período.',
+  'Desvios (PDF)': 'Desvios em PDF gerados com os lançamentos do período.',
+};
+
+export type PedidoDaExportacao = {
+  readonly exportacao: ExportacaoVisivel | null;
+  readonly saida: string;
+  readonly fazendaId: string;
+  readonly avisar: (mensagem: string | null) => void;
+};
+
+function mensagemDoResultado(resultado: ResultadoDaExportacao, gerado: string): string {
+  if (resultado === 'gerado') return gerado;
+  if (resultado === 'sem_dados') return 'Nada para exportar no período.';
+  if (resultado === 'periodo_invalido') return 'Período inválido: o início é depois do fim.';
+  return resultado === 'sem_permissao'
+    ? 'Indisponível: você não tem acesso a esta fazenda.'
+    : 'Não foi possível gerar o PDF agora. Tente de novo.';
+}
+
+export async function exportarDoHistorico({ exportacao, saida, fazendaId, avisar }: PedidoDaExportacao) {
   if (exportacao === null) {
     avisar('Indisponível: a tabela ainda está carregando.');
     return;
@@ -32,8 +50,21 @@ export async function exportarDoHistorico(
     avisar(SEM_DADOS_REAIS);
     return;
   }
-  if (saida !== 'Planilha (XLSX)') {
-    avisar('Indisponível: o relatório em PDF é gerado no servidor e a publicação dele ainda não aconteceu.');
+  const { inicio, fim } = exportacao.historico;
+  const mensagemDoPdf = MENSAGEM_DO_PDF[saida];
+  if (mensagemDoPdf !== undefined) {
+    if (inicio === undefined || fim === undefined) {
+      avisar('Indisponível: o período do histórico ainda não foi carregado.');
+      return;
+    }
+    avisar(null);
+    const resultado = await exportarRelatorio({
+      fazendaId,
+      saida: saida === 'Auditoria (PDF)' ? 'auditoria' : 'desvios',
+      inicio,
+      fim,
+    });
+    avisar(mensagemDoResultado(resultado, mensagemDoPdf));
     return;
   }
   const filtrado = { ...exportacao.historico, lancamentos: exportacao.visiveis };
