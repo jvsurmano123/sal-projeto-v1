@@ -1,0 +1,162 @@
+CREATE FUNCTION central.marcar_visita_incompleta(p_evento_id uuid, p_fazenda_id uuid, p_caso text) RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE central.evento SET situacao = 'em_revisao'
+  WHERE id = p_evento_id AND fazenda_id = p_fazenda_id AND situacao = 'aceito';
+  INSERT INTO central.evento_revisao (fazenda_id, evento_id, motivo, detalhe)
+  VALUES (p_fazenda_id, p_evento_id, 'invalido_no_servidor',
+    jsonb_build_object('motivo', 'visita_incompleta', 'caso', p_caso))
+  ON CONFLICT (evento_id, fazenda_id) DO NOTHING;
+END
+$$;
+
+REVOKE ALL ON FUNCTION central.marcar_visita_incompleta(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.marcar_visita_incompleta(uuid, uuid, text) TO service_role;
+
+CREATE OR REPLACE FUNCTION central.projetar_visita_do_campo(
+  p_evento_id uuid, p_fazenda_id uuid, p_autor_id uuid, p_dia date
+)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_tipo text;
+  v_payload jsonb;
+  v_visita_id uuid;
+  v_existe boolean;
+  v_checkin timestamptz;
+  v_km_inicial numeric;
+  v_km_final numeric;
+BEGIN
+  SELECT e.tipo, e.payload INTO v_tipo, v_payload
+  FROM central.evento e
+  WHERE e.id = p_evento_id AND e.fazenda_id = p_fazenda_id;
+  IF NOT FOUND THEN RETURN; END IF;
+  IF v_tipo NOT IN ('visita_aberta', 'roteiro_item', 'observacao', 'odometro_inicial', 'odometro_final',
+    'visita_encerrada') THEN
+    RETURN;
+  END IF;
+  v_visita_id := (v_payload ->> 'visitaId')::uuid;
+
+  SELECT true, vi.checkin_em, vi.km_inicial, vi.km_final
+  INTO v_existe, v_checkin, v_km_inicial, v_km_final
+  FROM central.visita vi
+  WHERE vi.id = v_visita_id AND vi.fazenda_id = p_fazenda_id AND vi.consultor_id = p_autor_id;
+
+  IF v_tipo = 'visita_aberta' THEN
+    IF v_existe IS NOT TRUE THEN
+      INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro,
+        km_inicial, checkin_em, relatorio)
+      VALUES (v_visita_id, p_fazenda_id, 1, p_autor_id, p_dia, v_payload ->> 'hora', v_payload ->> 'objetivo',
+        CASE WHEN v_payload ? 'kmInicial' THEN 'em_andamento' ELSE 'agendada' END, '[]'::jsonb,
+        NULLIF(v_payload ->> 'kmInicial', '')::numeric, (v_payload ->> 'em')::timestamptz, '');
+    ELSE
+      UPDATE central.visita SET checkin_em = (v_payload ->> 'em')::timestamptz,
+        km_inicial = coalesce(NULLIF(v_payload ->> 'kmInicial', '')::numeric, km_inicial),
+        situacao = CASE WHEN v_payload ? 'kmInicial' AND situacao = 'agendada' THEN 'em_andamento' ELSE situacao END,
+        versao = versao + 1
+      WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id;
+    END IF;
+  ELSIF v_tipo = 'odometro_inicial' THEN
+    IF v_existe IS NOT TRUE OR v_checkin IS NULL THEN
+      PERFORM central.marcar_visita_incompleta(p_evento_id, p_fazenda_id, 'odometro_inicial_sem_checkin');
+    ELSE
+      UPDATE central.visita SET km_inicial = (v_payload ->> 'km')::numeric, situacao = 'em_andamento',
+        versao = versao + 1
+      WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id AND situacao = 'agendada';
+    END IF;
+  ELSIF v_tipo = 'odometro_final' THEN
+    IF v_existe IS NOT TRUE OR v_km_inicial IS NULL OR (v_payload ->> 'km')::numeric < v_km_inicial THEN
+      PERFORM central.marcar_visita_incompleta(p_evento_id, p_fazenda_id, 'odometro_final_antes_do_inicial');
+    ELSE
+      UPDATE central.visita SET km_final = (v_payload ->> 'km')::numeric, versao = versao + 1
+      WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id;
+    END IF;
+  ELSIF v_tipo = 'visita_encerrada' THEN
+    IF v_existe IS NOT TRUE OR v_km_inicial IS NULL OR v_km_final IS NULL THEN
+      PERFORM central.marcar_visita_incompleta(p_evento_id, p_fazenda_id, 'visita_encerrada_sem_km_final');
+    ELSE
+      UPDATE central.visita SET checkout_em = (v_payload ->> 'em')::timestamptz, situacao = 'concluida',
+        versao = versao + 1
+      WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id;
+    END IF;
+  ELSIF v_tipo = 'roteiro_item' THEN
+    IF v_existe IS NOT TRUE THEN
+      PERFORM central.marcar_visita_incompleta(p_evento_id, p_fazenda_id, 'roteiro_sem_visita');
+    ELSE
+      UPDATE central.visita SET roteiro = roteiro || jsonb_build_array(jsonb_build_object(
+        'itemId', v_payload ->> 'itemId', 'situacao', v_payload ->> 'situacao',
+        'fotoRef', v_payload -> 'fotoRef', 'em', v_payload ->> 'em')), versao = versao + 1
+      WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id;
+    END IF;
+  ELSIF v_tipo = 'observacao' THEN
+    IF v_existe IS NOT TRUE THEN
+      PERFORM central.marcar_visita_incompleta(p_evento_id, p_fazenda_id, 'observacao_sem_visita');
+    ELSE
+      UPDATE central.visita SET relatorio = CASE WHEN relatorio = '' THEN v_payload ->> 'texto'
+        ELSE relatorio || E'\n' || (v_payload ->> 'texto') END, versao = versao + 1
+      WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id;
+    END IF;
+  END IF;
+END
+$$;
+
+REVOKE ALL ON FUNCTION central.projetar_visita_do_campo(uuid, uuid, uuid, date) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.projetar_visita_do_campo(uuid, uuid, uuid, date) TO service_role;
+
+CREATE OR REPLACE FUNCTION central.decidir_lancamento_do_campo(
+  p_evento_id uuid, p_fazenda_id uuid, p_decisor_id uuid, p_decisao text, p_motivo text, p_agregados text[], p_efeitos jsonb,
+  p_sequencia bigint, p_decidido_em timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_evento central.evento;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.campo:' || p_fazenda_id::text, 0));
+  SELECT * INTO v_evento FROM central.evento WHERE id = p_evento_id AND fazenda_id = p_fazenda_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('situacao', 'nao_encontrado');
+  END IF;
+  IF v_evento.situacao NOT IN ('em_revisao', 'aguardando_aprovacao') THEN
+    RETURN jsonb_build_object('situacao', v_evento.situacao, 'repetido', true);
+  END IF;
+  IF v_evento.tipo IN ('visita_aberta', 'roteiro_item', 'observacao', 'odometro_inicial', 'odometro_final',
+    'visita_encerrada')
+    AND NOT EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = p_decisor_id AND u.tipo = 'maxima' AND u.ativo) THEN
+    RAISE EXCEPTION 'central.decidir_lancamento_do_campo: evento de visita é só da Máxima'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_decisao = 'aprovado'
+    AND coalesce((SELECT max(a.sequencia) FROM central.evento_agregado a WHERE a.fazenda_id = p_fazenda_id), 0) <> p_sequencia THEN
+    RETURN jsonb_build_object('situacao', 'refazer');
+  END IF;
+
+  PERFORM set_config('central.autor_id', p_decisor_id::text, true);
+  PERFORM set_config('central.via', 'api', true);
+  IF v_evento.situacao = 'em_revisao' THEN
+    UPDATE central.evento_revisao SET resolvido_por = p_decisor_id, resolvido_em = p_decidido_em,
+      resolucao = CASE WHEN p_decisao = 'aprovado' THEN 'aceito' ELSE 'rejeitado' END
+    WHERE evento_id = p_evento_id AND fazenda_id = p_fazenda_id;
+  ELSE
+    INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em)
+    VALUES (p_fazenda_id, p_evento_id, p_decisor_id, p_decisao, p_motivo, p_decidido_em);
+  END IF;
+  UPDATE central.evento SET situacao = CASE WHEN p_decisao = 'aprovado' THEN 'aceito' ELSE 'rejeitado' END WHERE id = p_evento_id;
+  IF p_decisao = 'aprovado' THEN
+    PERFORM central.aplicar_efeitos_do_campo(p_evento_id, p_fazenda_id, v_evento.autor_id, v_evento.dia_fato, p_efeitos);
+    PERFORM central.registrar_agregados_do_campo(p_evento_id, p_fazenda_id, v_evento.aparelho_id,
+      CASE WHEN cardinality(p_agregados) = 0 THEN ARRAY['fazenda:' || p_fazenda_id::text] ELSE p_agregados END);
+  END IF;
+  RETURN jsonb_build_object('situacao', CASE WHEN p_decisao = 'aprovado' THEN 'aceito' ELSE 'rejeitado' END, 'repetido', false);
+END
+$$;
+
+REVOKE ALL ON FUNCTION central.decidir_lancamento_do_campo(uuid, uuid, uuid, text, text, text[], jsonb, bigint, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.decidir_lancamento_do_campo(uuid, uuid, uuid, text, text, text[], jsonb, bigint, timestamptz) TO service_role;
