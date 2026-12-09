@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validarConfigSupabase } from '../../../../scripts/verificar-env.mjs';
-import { lerAmbiente } from './ambiente';
+import { AMBIENTES, lerAmbiente, lerNomeDoAmbiente } from './ambiente';
 
 const COMPLETO = {
   VITE_SUPABASE_URL: ' http://127.0.0.1:54321 ',
@@ -21,6 +21,7 @@ describe('ENG-082 · ENG-170 · a Central lê o endereço do Supabase e do app a
     expect(lerAmbiente(COMPLETO)).toEqual({
       supabase: { url: 'http://127.0.0.1:54321', chavePublica: 'chave-publica-de-teste' },
       enderecoDoAppAtual: 'https://app-atual.maxima.test/',
+      nome: 'producao',
     });
   });
 
@@ -135,4 +136,29 @@ describe('D-731 · issue 211 · as regras do Supabase são as mesmas do scripts/
     })();
     expect(aceitaNaCentral).toBe(validarConfigSupabase(url, chave).ok);
   });
+});
+
+describe('D-997 · A3 · VITE_AMBIENTE diz se o build é a produção ou a homologação', () => {
+  it('sem a variável, o build é a produção', () => {
+    expect(lerNomeDoAmbiente({})).toBe('producao');
+    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: '' })).toBe('producao');
+    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: '   ' })).toBe('producao');
+    expect(lerAmbiente(COMPLETO).nome).toBe('producao');
+  });
+
+  it.each(AMBIENTES)('aceita %s, sem espaços nas pontas', (nome) => {
+    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: nome })).toBe(nome);
+    expect(lerNomeDoAmbiente({ VITE_AMBIENTE: ` ${nome} ` })).toBe(nome);
+    expect(lerAmbiente({ ...COMPLETO, VITE_AMBIENTE: nome }).nome).toBe(nome);
+  });
+
+  it.each(['producão', 'homolog', 'local', 'true', 'HOMOLOGACAO', 'staging'])(
+    'recusa "%s", dizendo os ambientes aceitos e sem aceitar o valor por engano',
+    (valor) => {
+      expect(() => lerNomeDoAmbiente({ VITE_AMBIENTE: valor })).toThrow(
+        `VITE_AMBIENTE recebeu "${valor}", que não é um ambiente conhecido. Use producao ou homologacao. Veja apps/central/.env.example.`,
+      );
+      expect(() => lerAmbiente({ ...COMPLETO, VITE_AMBIENTE: valor })).toThrow('VITE_AMBIENTE');
+    },
+  );
 });

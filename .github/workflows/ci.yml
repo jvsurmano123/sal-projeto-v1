@@ -19,6 +19,7 @@ env:
   VITE_SUPABASE_URL: https://example.supabase.co
   VITE_SUPABASE_ANON_KEY: dummy
   VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
+  VITE_AMBIENTE: producao
 
 # O repositório é público: todos os jobs rodam em ubuntu-24.04 (o `ubuntu-latest` já é 26.04 e o Playwright
 # 1.59 não instala o Chromium lá), em paralelo. PR de fork exige aprovação para todo colaborador externo.
@@ -56,6 +57,7 @@ jobs:
               - 'supabase/**'
               - 'scripts/banco.sh'
               - 'scripts/semear-banco.mjs'
+              - 'scripts/semear-homologacao.mjs'
               - 'scripts/semear-app-atual.mjs'
               - 'scripts/importar-app-atual.mjs'
               - 'scripts/importar-app-atual/**'
@@ -149,6 +151,8 @@ jobs:
         run: pnpm verificar:bundle
       - name: Build do PWA da Central
         run: pnpm --filter @central/app build
+      - name: O build de produção não tem a faixa da homologação (D-997, A3)
+        run: node scripts/verificar-faixa-de-ambiente.mjs
       - name: Guardar o build da Central para o orçamento de tamanho
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -275,6 +279,18 @@ jobs:
           pnpm importar:app-atual
           pnpm importar:conferir --relatorio "$RUNNER_TEMP/pendencias-da-importacao.md"
           cat "$RUNNER_TEMP/pendencias-da-importacao.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Semente da homologação, duas vezes, sem duplicar (D-997, A3)
+        env:
+          HOMOLOGACAO_SENHA_CONTAS: semente-da-homologacao-no-ci
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export API_URL SERVICE_ROLE_KEY
+          pnpm banco:semear-homologacao
+          pnpm banco:contagens-homologacao > "$RUNNER_TEMP/contagens-1.json"
+          pnpm banco:semear-homologacao
+          pnpm banco:contagens-homologacao > "$RUNNER_TEMP/contagens-2.json"
+          diff -u "$RUNNER_TEMP/contagens-1.json" "$RUNNER_TEMP/contagens-2.json"
+          echo "ok: a semente da homologação não duplicou nada nas duas passadas"
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
