@@ -46,7 +46,7 @@ $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'equipe' || right(u, 2) || '@b1.teste', now()
-FROM unnest(ARRAY[:'dire', :'gest', :'cons', :'cons_o', :'exist', :'fazend', :'supr']) AS u;
+FROM unnest(ARRAY[:'dire', :'gest', :'cons', :'cons_o', :'exist', :'fazend', :'supr', :'supor', :'diret']) AS u;
 INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio) VALUES
   (:'dire', 'Diretoria', 'equipe01@b1.teste', 'maxima', true),
   (:'gest', 'Gestor', 'equipe02@b1.teste', 'maxima', true),
