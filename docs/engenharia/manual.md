@@ -426,7 +426,7 @@ Valem para todo código novo da Central. Os limites numéricos ficam no `eslint.
 
 **ENG-227 · Funções pequenas, com limites medidos.** Limites do lint, por caminho:
 
-| Regra do ESLint | `packages/dominio`, `packages/aplicacao`, `supabase/functions` | `apps/central` (componentes com JSX) |
+| Regra do ESLint | `packages/dominio`, `packages/aplicacao`, `packages/contratos`, `supabase/functions` | `apps/central` e `packages/ui`, todo o código (bloco `TELAS` do `eslint.config.js`) |
 |---|---|---|
 | `max-lines-per-function` (sem linhas em branco) | 30 | 60 |
 | `complexity` | 8 | 10 |
@@ -740,6 +740,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 | Descrição do PR | ❌ não existe modelo nem check | modelo `.github/pull_request_template.md` e check de ticket e decisões (ENG-134) |
 | Commits | ❌ não existe | bloqueia (ENG-131); tamanho do PR **sem limite**, decisão do dono (ENG-132) |
 
+- **Obrigatório** quer dizer verde **quando o job roda**. Os jobs com filtro de caminhos (job `mudancas`) só rodam quando o PR mexe nos caminhos deles; quando são pulados, o GitHub conta o check obrigatório como verde. Um PR só de docs, por exemplo, pula `banco`, `arquitetura` e os E2E.
 - Por quê: D-734, D-743; o dono revisa regra de negócio e tela, não formatação (D-800).
 - Como verificar: proteção da branch `main` no GitHub exige os jobs acima como obrigatórios. Cada linha "alvo" vira uma tarefa de CI antes da primeira tela da Central.
 
