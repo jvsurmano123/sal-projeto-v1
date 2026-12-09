@@ -106,7 +106,10 @@ export async function gerarPdfDoHistorico(relatorio: RelatorioDoHistorico): Prom
   pular(folha, 4);
   desenharRelatorio(folha, relatorio);
   pular(folha, 8);
-  escreverParagrafo(folha, `Gerado pela Central em ${relatorio.geradoEm.toISOString().slice(0, 10)}. Confira antes de entregar.`);
+  escreverParagrafo(
+    folha,
+    `Gerado pela Central em ${relatorio.geradoEm.toISOString().slice(0, 10)}. Confira antes de entregar.`,
+  );
   return documento.save({ useObjectStreams: false });
 }
 
