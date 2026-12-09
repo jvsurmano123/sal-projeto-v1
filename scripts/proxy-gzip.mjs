@@ -8,7 +8,7 @@ function argumento(nome) {
   return posicao === -1 ? undefined : process.argv[posicao + 1];
 }
 
-const alvo = new URL(process.env['API_URL'] ?? 'http://127.0.0.1:54321');
+const alvo = new URL(argumento('--alvo') ?? process.env['API_URL'] ?? 'http://127.0.0.1:54321');
 const porta = Number(argumento('--porta') ?? '54350');
 
 const servidor = createServer((requisicao, resposta) => {
