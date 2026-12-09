@@ -112,6 +112,10 @@ VALUES (gen_random_uuid(), :'faz_a', 1, 'Ação do retiro', '', 'pastagem', 'med
 SELECT pg_temp.confere('D-955 · ação guarda o retiro quando a origem tem retiro', :'ret_a',
   (SELECT retiro_id::text FROM central.acao_do_plano WHERE titulo = 'Ação do retiro'));
 
+SELECT pg_temp.confere('D-955 · o pacote do campo leva o retiro da ação', :'ret_a',
+  (SELECT a ->> 'retiroId' FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a
+   WHERE a ->> 'titulo' = 'Ação do retiro'));
+
 SELECT pg_temp.confere('D-955 · ação com retiro inexistente é recusada', '23503', pg_temp.tenta(format($s$
   INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
     situacao, criada_por, retiro_id)
