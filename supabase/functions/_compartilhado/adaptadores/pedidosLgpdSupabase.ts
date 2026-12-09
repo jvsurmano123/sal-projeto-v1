@@ -128,12 +128,7 @@ export function criarContaDoAuthHttp(ambiente: AmbienteDoServidor): ContaDoAuthA
         headers: cabecalhosDaApi(ambiente),
         body: JSON.stringify(corpoDaAnonimizacao(conta, usuarioId)),
       });
-      if (!resposta.ok) return false;
-      const saida = await fetch(`${ambiente.urlDoSupabase}/auth/v1/admin/users/${usuarioId}/logout`, {
-        method: 'POST',
-        headers: cabecalhosDaApi(ambiente),
-      });
-      return saida.ok;
+      return resposta.ok;
     },
   };
 }

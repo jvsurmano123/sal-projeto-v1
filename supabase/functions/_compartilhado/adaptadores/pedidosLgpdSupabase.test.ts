@@ -129,6 +129,36 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
     );
   });
 
+  await t.step('só o PUT da API de admin existe e o atendimento conclui', async () => {
+    let situacao = 'aberto';
+    let bancoAnonimizado: string | null = null;
+    const contaDoAuth = `/auth/v1/admin/users/${TITULAR}`;
+    await comPostgrestFalso(
+      {
+        ...rotas(
+          () => situacao,
+          () => bancoAnonimizado,
+        ),
+        'rpc/anonimizar_titular': () => {
+          bancoAnonimizado = 'agora';
+          return Response.json(null);
+        },
+        'rpc/concluir_pedido_lgpd': () => {
+          situacao = 'atendido';
+          return Response.json(null);
+        },
+        [contaDoAuth]: () => Response.json({ user_metadata: {}, app_metadata: {} }),
+      },
+      async (url) => {
+        const pedidos = criarPedidosLgpd(ambiente(url));
+        const resultado = await pedidos.atender(PEDIDO, ATENDENTE);
+        assert.equal(resultado.ok, true);
+        assert.equal(situacao, 'atendido');
+        assert.equal(bancoAnonimizado, 'agora');
+      },
+    );
+  });
+
   await t.step('o Sistema calcula o prazo de 15 dias a partir do pedido', async () => {
     const corpoDoPedido = z.object({ prazo_em: z.string() });
     await comPostgrestFalso(
