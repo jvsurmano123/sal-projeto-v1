@@ -250,6 +250,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'pode',
     diretoria: 'pode',
     diretoria_tecnica: 'pode',
+    suporte: 'nao_pode',
   },
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
