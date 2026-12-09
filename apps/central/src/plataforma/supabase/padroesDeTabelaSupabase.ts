@@ -110,16 +110,22 @@ async function lerInsumos(
     .select('id, codigo, nome, tipo, prazo_entrega_dias')
     .order('ordem');
   if (error !== null) return falha({ codigo: 'falha_no_servidor' });
-  return sucesso<ConteudoPublicadoDeTabela>({
-    tipo: 'insumos',
-    ...cabecalhoDaVersao(versao),
-    insumos: data.map((linha) => ({
+  const insumos: Array<LinhaDeInsumoDoPadrao> = [];
+  for (const linha of data) {
+    const tipo = umDos<TipoDeInsumo>(TIPOS_DE_INSUMO, linha.tipo);
+    if (tipo === null) return falha({ codigo: 'falha_no_servidor' });
+    insumos.push({
       id: linha.id,
       codigo: linha.codigo,
       nome: linha.nome,
-      tipo: umDos<TipoDeInsumo>(TIPOS_DE_INSUMO, linha.tipo) ?? 'nucleo',
+      tipo,
       prazoEntregaDias: linha.prazo_entrega_dias,
-    })),
+    });
+  }
+  return sucesso<ConteudoPublicadoDeTabela>({
+    tipo: 'insumos',
+    ...cabecalhoDaVersao(versao),
+    insumos,
   });
 }
 

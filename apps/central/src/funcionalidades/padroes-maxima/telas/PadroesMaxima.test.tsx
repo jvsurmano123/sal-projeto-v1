@@ -52,6 +52,11 @@ describe('T-601, T-604 e T-612 · tabelas lidas e publicadas de verdade (D-929)'
     expect(await screen.findByText('Publicado v6')).toBeTruthy();
   });
 
+  it('T-604 · avisa que nenhum fluxo escolhe insumo pelo catálogo ainda', async () => {
+    abrir('/padroes/insumos');
+    expect(await screen.findByText(/E5 \(estoque\)/)).toBeTruthy();
+  });
+
   it('T-604 · editar o insumo e publicar pede a próxima versão', async () => {
     abrir('/padroes/insumos');
     fireEvent.change(await screen.findByLabelText('Insumo · nucleo_mineral_120p'), {

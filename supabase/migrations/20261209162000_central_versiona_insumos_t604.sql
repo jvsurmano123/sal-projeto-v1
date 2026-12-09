@@ -30,16 +30,14 @@ CREATE INDEX insumo_catalogo_item_insumo_catalogo_id_ix ON central.insumo_catalo
 INSERT INTO central.padrao_versao (id, tipo, numero, estado, vigente_desde, publicado_em, notas) VALUES
   ('5a000003-0000-4000-8000-000000000001', 'insumos', 1, 'publicada',
    (now() AT TIME ZONE 'America/Cuiaba')::date, now(),
-   'Versão 1: os três núcleos do catálogo inicial da Máxima.');
+   'Versão 1: a lista ativa do catálogo de insumos do ambiente.');
 
-INSERT INTO central.insumo_catalogo_item (id, padrao_versao_id, codigo, nome, tipo, unidade_uso,
-  prazo_entrega_dias, ordem) VALUES
-  ('5a000004-0000-4000-8000-000000000001', '5a000003-0000-4000-8000-000000000001',
-   'nucleo_mineral_120p', 'Núcleo mineral 120 P', 'nucleo', 'kg', 15, 1),
-  ('5a000004-0000-4000-8000-000000000002', '5a000003-0000-4000-8000-000000000001',
-   'nucleo_proteico_seca', 'Núcleo proteico da seca', 'nucleo', 'kg', 15, 2),
-  ('5a000004-0000-4000-8000-000000000003', '5a000003-0000-4000-8000-000000000001',
-   'nucleo_creep', 'Núcleo para creep-feeding', 'nucleo', 'kg', 20, 3)
+INSERT INTO central.insumo_catalogo_item (id, padrao_versao_id, insumo_catalogo_id, codigo, nome,
+  tipo, unidade_uso, prazo_entrega_dias, ordem)
+SELECT gen_random_uuid(), '5a000003-0000-4000-8000-000000000001', k.id, k.codigo, k.nome, k.tipo,
+  k.unidade_uso, k.prazo_entrega_dias, row_number() OVER (ORDER BY k.codigo)::integer
+FROM central.insumo_catalogo k
+WHERE k.ativo
 ON CONFLICT DO NOTHING;
 
 ALTER TABLE central.insumo_catalogo_item ENABLE ROW LEVEL SECURITY;

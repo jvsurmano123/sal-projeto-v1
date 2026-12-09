@@ -5,6 +5,7 @@ import { BotoesDaTabela } from './BotoesDaTabela.tsx';
 import { RodapeDaTabela } from './RodapeDaTabela.tsx';
 import { TabelaEditavelDoPadrao, type ColunaEditavel } from './TabelaEditavelDoPadrao.tsx';
 import { chaveDaLinhaNova } from '../dados/chaveDaLinhaNova.ts';
+import { AVISO_DOS_INSUMOS } from '../dados/consumidoresDosPadroes.ts';
 import { usePublicacaoDaTabela } from '../dados/usePublicacaoDaTabela.ts';
 import type { ConteudoPublicadoDeTabela, LinhaDeInsumoDoPadrao } from '../portas.ts';
 
@@ -131,10 +132,7 @@ export function EditorDosInsumos(props: { readonly publicado: PublicadoDeInsumos
           setLinhas((atuais) => atuais.filter((linha) => linha.id !== id));
         }}
       />
-      <RodapeDaTabela
-        erro={erro}
-        nota="O padrão publicado manda na lista de insumos; o estoque e o PAN continuam usando o insumo da fazenda."
-      />
+      <RodapeDaTabela erro={erro} nota={AVISO_DOS_INSUMOS} />
     </div>
   );
 }
