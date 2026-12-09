@@ -70,7 +70,16 @@ function comandosDaPastagem({ cliente }: DependenciasDosComandos) {
 function comandosDosPastos({ cliente, ids }: DependenciasDosComandos) {
   const cadastrarPasto = async ({ fazendaId, retiroId, nome, areaFormada }: ComandoDeCadastrarPasto) => {
     const pastoId = ids.gerar();
-    const corpo = { modo: 'cadastrar', pastoId, fazendaId, retiroId, nome, areaFormada };
+    const corpo = {
+      modo: 'cadastrar',
+      pastoId,
+      fazendaId,
+      retiroId,
+      nome,
+      areaFormada,
+      areaCalculadaHa: null,
+      valeACalculada: false,
+    };
     const guardado = await chamarFuncao(cliente, 'guardar-pasto', corpo);
     return guardado.ok ? sucesso({ pastoId }) : guardado;
   };
@@ -83,6 +92,8 @@ function comandosDosPastos({ cliente, ids }: DependenciasDosComandos) {
       retiroId,
       nome,
       areaFormada,
+      areaCalculadaHa: null,
+      valeACalculada: false,
     });
   };
   const inativarPastos: Comando<NaFazenda & { readonly pastoIds: ReadonlyArray<string> }> = ({ fazendaId, pastoIds }) =>
