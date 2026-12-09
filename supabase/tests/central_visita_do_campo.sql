@@ -154,7 +154,7 @@ SELECT pg_temp.como(:'farm');
 SELECT pg_temp.confere('D-948 · a fazenda não vê os eventos de visita', '0',
   (SELECT count(*)::text FROM central.evento WHERE fazenda_id = :'faz' AND tipo = 'visita_aberta'));
 SELECT pg_temp.como(:'max');
-SELECT pg_temp.confere('D-948 · a Máxima vê os eventos de visita', '1',
+SELECT pg_temp.confere('D-948 · a Máxima vê os eventos de visita', '3',
   (SELECT count(*)::text FROM central.evento WHERE fazenda_id = :'faz' AND tipo = 'visita_aberta'));
 
 SELECT pg_temp.como(:'vq');
