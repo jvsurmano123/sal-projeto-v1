@@ -70,24 +70,28 @@ SELECT pg_temp.confere('D-993 · a chamada leva a chave do Vault no cabeçalho',
   (SELECT headers ->> 'Authorization' FROM net.http_request_queue
    WHERE url = 'https://central.teste/functions/v1/recalcular-derivados' LIMIT 1));
 
-SELECT pg_temp.confere('D-993 · a primeira abertura grava um alerta e uma auditoria', '1|1',
-  (SELECT central.abrir_alertas_do_motor(:'faz_a', now(), jsonb_build_array(jsonb_build_object(
+SELECT pg_temp.confere('D-993 · a primeira abertura grava um alerta', '1',
+  central.abrir_alertas_do_motor(:'faz_a', now(), jsonb_build_array(jsonb_build_object(
      'tipo', 'acao_vencida', 'origem_id', 'cf200000-0000-0000-0000-0000000000a1', 'gravidade', 'atencao',
-     'titulo', 'Ação vencida · Revisar sal', 'detalhe', 'Venceu em 08/12/2026')))::text || '|' ||
-   (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda')));
-SELECT pg_temp.confere('D-993 · abrir o mesmo alerta de novo não grava nem audita', '0|1',
-  (SELECT central.abrir_alertas_do_motor(:'faz_a', now(), jsonb_build_array(jsonb_build_object(
+     'titulo', 'Ação vencida · Revisar sal', 'detalhe', 'Venceu em 08/12/2026')))::text);
+SELECT pg_temp.confere('D-993 · a primeira abertura grava uma auditoria', '1',
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda'));
+SELECT pg_temp.confere('D-993 · abrir o mesmo alerta de novo não grava', '0',
+  central.abrir_alertas_do_motor(:'faz_a', now(), jsonb_build_array(jsonb_build_object(
      'tipo', 'acao_vencida', 'origem_id', 'cf200000-0000-0000-0000-0000000000a1', 'gravidade', 'atencao',
-     'titulo', 'Ação vencida · Revisar sal', 'detalhe', 'Venceu em 08/12/2026')))::text || '|' ||
-   (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda')));
+     'titulo', 'Ação vencida · Revisar sal', 'detalhe', 'Venceu em 08/12/2026')))::text);
+SELECT pg_temp.confere('D-993 · abrir o mesmo alerta de novo não audita', '1',
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda'));
 
-SELECT pg_temp.confere('D-192 · fechar o alerta uma vez grava a segunda auditoria', '1|2',
-  (SELECT central.fechar_alertas_do_motor(ARRAY[(SELECT id FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a')])::text || '|' ||
-   (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda')));
-SELECT pg_temp.confere('D-192 · fechar de novo não duplica a auditoria e a versão para em 2', '0|2|fechado|2',
-  (SELECT central.fechar_alertas_do_motor(ARRAY[(SELECT id FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a')])::text || '|' ||
-   (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda') || '|' ||
-   (SELECT situacao || '|' || versao::text FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a')));
+SELECT pg_temp.confere('D-192 · fechar o alerta uma vez', '1',
+  central.fechar_alertas_do_motor(ARRAY[(SELECT id FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a')])::text);
+SELECT pg_temp.confere('D-192 · fechar o alerta uma vez grava a segunda auditoria', '2',
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda'));
+SELECT pg_temp.confere('D-192 · fechar de novo não muda a linha', '0',
+  central.fechar_alertas_do_motor(ARRAY[(SELECT id FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a')])::text);
+SELECT pg_temp.confere('D-192 · fechar de novo não duplica a auditoria e a versão para em 2', '2|fechado|2',
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'alerta_da_fazenda') || '|' ||
+   (SELECT situacao || '|' || versao::text FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a'));
 
 INSERT INTO central.fato_de_aviso (fazenda_id, tipo, ocorrencia, papeis_destinatarios, perfis_destinatarios, gravidade, titulo, texto)
 VALUES (:'faz_a', 'transferencia_sem_resposta', 'transferencia:evento-1', ARRAY['dono_cliente'], ARRAY['gerente'],
@@ -130,7 +134,7 @@ SELECT pg_temp.confere('D-993 · sem pg_net, a criação do motor é recusada', 
 ALTER SCHEMA net_guardado_do_motor RENAME TO net;
 
 ALTER SCHEMA cron RENAME TO cron_guardado_do_motor;
-SELECT pg_temp.confere('D-993 · sem pg_cron, o agendamento é recusado', '42883',
+SELECT pg_temp.confere('D-993 · sem pg_cron, o agendamento é recusado', '3F000',
   pg_temp.tenta($sql$SELECT cron.schedule('prova', '0 * * * *', 'SELECT 1')$sql$));
 ALTER SCHEMA cron_guardado_do_motor RENAME TO cron;
 
