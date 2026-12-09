@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
-import { PORTA_DA_PREVIA } from '../../vite.config';
+import { expect, test, type Page } from '@playwright/test';
+import { PORTA_DA_PREVIA, PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
 import { FAZENDA_GRANDE } from '../../../../scripts/fazendaGrande.js';
 import {
   adicionarAjustesDoAparelho,
@@ -14,10 +14,35 @@ import {
 } from '../campo/apoio';
 
 const PREVIA = `http://localhost:${String(PORTA_DA_PREVIA)}`;
+const DESENVOLVIMENTO = `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`;
 const LANCAMENTOS_DO_ENVIO = 500;
 const LIMITE_DA_ABERTURA_EM_MS = 600_000;
 const LIMITE_DO_ENVIO_EM_MS = 600_000;
 const INTERVALO_DA_ESPERA = 500;
+
+async function desemularAparelho(page: Page): Promise<void> {
+  const sessao = await page.context().newCDPSession(page);
+  await sessao.send('Network.enable');
+  await sessao.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  });
+  await sessao.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+}
+
+async function entrarNoCampoGrande(page: Page, base: string): Promise<void> {
+  await page.goto(`${base}/entrar?voltar=%2Fcampo`);
+  await page.getByLabel('E-mail').fill(FAZENDA_GRANDE.email);
+  await page.getByLabel('Senha').fill(FAZENDA_GRANDE.senha);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const preparar = page.getByRole('button', { name: 'Preparar para o campo' });
+  const grade = page.getByRole('heading', { name: 'O que vai lançar?' });
+  await expect(preparar.or(grade)).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
+  if (await preparar.isVisible()) await preparar.click();
+  await expect(grade).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
+}
 
 function consultar(sql: string): string {
   const container = `supabase_db_${process.env['CENTRAL_BANCO_PROJETO'] ?? 'sal-projeto-v1'}`;
@@ -36,8 +61,8 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançamentos', () => {
   test('mede a primeira abertura em 3G e o envio de 500, sem falhar por meta', async ({ page, context }) => {
-    await page.goto(`${PREVIA}/entrar?voltar=%2Fcampo`);
     await emularAparelhoDeEntrada(page);
+    await page.goto(`${PREVIA}/entrar?voltar=%2Fcampo`);
     await page.getByLabel('E-mail').fill(FAZENDA_GRANDE.email);
     await page.getByLabel('Senha').fill(FAZENDA_GRANDE.senha);
 
@@ -50,6 +75,8 @@ test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançam
     await expect(grade).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
     const aberturaMs = performance.now() - inicioDaAbertura;
 
+    await desemularAparelho(page);
+    await entrarNoCampoGrande(page, DESENVOLVIMENTO);
     await adicionarSemeador(page);
     await adicionarAjustesDoAparelho(page);
     await context.setOffline(true);
