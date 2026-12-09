@@ -4,7 +4,9 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { CorpoDoHistorico } from '../componentes/CorpoDoHistorico.tsx';
 import { filtrarPorRetiro, TODOS_OS_RETIROS } from '../componentes/filtroDeRetiro.ts';
-import { baixarPlanilhaDeDistribuicoes, PainelDeExportacao } from '../componentes/PainelDeExportacao.tsx';
+import { baixarPlanilhaXlsx } from '../../comum/exportacao/planilha.ts';
+import { PainelDeExportacao } from '../componentes/PainelDeExportacao.tsx';
+import { abasDaPlanilhaDaRotina, nomeDaPlanilhaDaRotina } from '../componentes/planilhaDoHistoricoDaRotina.ts';
 
 export const prancheta = 'T-265' as const;
 
@@ -38,8 +40,9 @@ export function TelaDistribuicoes() {
         pronto === undefined ? undefined : (
           <PainelDeExportacao
             vazio={filtrarPorRetiro(pronto.lancamentos, retiro).length === 0 ? 'sim' : 'nao'}
-            aoExportar={() => {
-              baixarPlanilhaDeDistribuicoes(filtrarPorRetiro(pronto.lancamentos, retiro));
+            aoExportar={async () => {
+              const filtrado = { ...pronto, lancamentos: filtrarPorRetiro(pronto.lancamentos, retiro) };
+              await baixarPlanilhaXlsx(nomeDaPlanilhaDaRotina(filtrado), abasDaPlanilhaDaRotina(filtrado));
             }}
           />
         )
