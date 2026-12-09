@@ -20,13 +20,11 @@ RAIZ="$(cd "$AQUI/../../.." && pwd)"
 MIG="$RAIZ/supabase/migrations"
 TESTES="$RAIZ/supabase/tests"
 
-TESTES_ESTADO_FINAL=(transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas
-  mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon
-  fecha_delete_retiros estoque_so_por_rpc farms_admin_configuracoes batida_autor ajuste_quantidade_versionado
-  remove_schemas_backup plano_tatico central_rls_por_perfil central_estoque central_gestao central_gestao_regional central_consultor central_fazenda_do_dono central_acesso central_padroes_documentais central_trilha_do_consultor central_configuracao_e_preferencias central_exige_segundo_fator central_padroes_maxima central_padroes_edicao_e_auditoria central_forrageiras_edicao central_parametros_do_pasto
-  central_nutricao_e_pan central_rebanho_padroes_e_fila central_documentos_e_entrega central_pbc_e_entregas central_sanitario_e_tratos central_codigo_de_reserva central_campo migracao_de_para_e_revisoes importacao_app_atual_esquema central_cadastro_do_nucleo central_cadastro_dos_pastos central_estrutura_da_fazenda central_negativa_de_decisao central_rascunho_e_publicacao_de_documentos central_rascunho_e_publicacao_do_sanitario_e_tratos central_publicacao_de_padroes_de_tabela central_km_padrao_versionado central_visita_do_campo central_insumos_versionados central_pedido_lgpd central_equipe_b1 central_pacote_do_campo_com_padroes_vigentes central_registro_da_entrega central_medidor_de_servicos central_motor_de_derivados migracao_conclusao_da_revisao seed_fazenda_tipica seed_app_atual)
+TESTES_ESTADO_FINAL=()
+mapfile -t TESTES_ESTADO_FINAL < <(grep -v '^[[:space:]]*$' "$AQUI/testes_estado_final.txt")
 # Rodam no banco com dados comitados (sal_dados), mais abaixo.
-TESTES_COM_DADOS=(arquivamento_de_lotes)
+TESTES_COM_DADOS=()
+mapfile -t TESTES_COM_DADOS < <(grep -v '^[[:space:]]*$' "$AQUI/testes_com_dados.txt")
 
 # Trava: arquivo novo em supabase/tests/ sem entrar numa das listas ficaria fora do CI sem ninguém ver.
 for f in "$TESTES"/*.sql; do

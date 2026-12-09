@@ -519,11 +519,13 @@ export type Database = {
       };
       aviso_do_usuario: {
         Row: {
+          assunto: string | null;
           criado_em: string;
           fazenda_id: string | null;
           gravidade: string;
           id: string;
           lida_em: string | null;
+          ocorrencia: string;
           origem: string;
           origem_id: string;
           texto: string;
@@ -532,11 +534,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assunto?: string | null;
           criado_em?: string;
           fazenda_id?: string | null;
           gravidade: string;
           id?: string;
           lida_em?: string | null;
+          ocorrencia?: string;
           origem: string;
           origem_id: string;
           texto: string;
@@ -544,11 +548,13 @@ export type Database = {
           usuario_id: string;
         };
         Update: {
+          assunto?: string | null;
           criado_em?: string;
           fazenda_id?: string | null;
           gravidade?: string;
           id?: string;
           lida_em?: string | null;
+          ocorrencia?: string;
           origem?: string;
           origem_id?: string;
           texto?: string;
@@ -1880,6 +1886,48 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'entrega';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      entrega_do_aviso: {
+        Row: {
+          aviso_id: string;
+          canal: string;
+          criado_em: string;
+          enviado_em: string | null;
+          erro: string | null;
+          id: string;
+          situacao: string;
+          tentativas: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aviso_id: string;
+          canal: string;
+          criado_em?: string;
+          enviado_em?: string | null;
+          erro?: string | null;
+          id?: string;
+          situacao?: string;
+          tentativas?: number;
+        };
+        Update: {
+          aviso_id?: string;
+          canal?: string;
+          criado_em?: string;
+          enviado_em?: string | null;
+          erro?: string | null;
+          id?: string;
+          situacao?: string;
+          tentativas?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'entrega_do_aviso_aviso_id_fk';
+            columns: ['aviso_id'];
+            isOneToOne: false;
+            referencedRelation: 'aviso_do_usuario';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -4009,6 +4057,7 @@ export type Database = {
         Row: {
           atendido_em: string | null;
           atendido_por_id: string | null;
+          banco_anonimizado_em: string | null;
           fazenda_id: string;
           id: string;
           pedido_em: string;
@@ -4023,6 +4072,7 @@ export type Database = {
         Insert: {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
+          banco_anonimizado_em?: string | null;
           fazenda_id: string;
           id: string;
           pedido_em?: string;
@@ -4036,6 +4086,7 @@ export type Database = {
         Update: {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
+          banco_anonimizado_em?: string | null;
           fazenda_id?: string;
           id?: string;
           pedido_em?: string;
@@ -5476,8 +5527,24 @@ export type Database = {
         };
         Returns: undefined;
       };
+      avisar_com_ocorrencia: {
+        Args: {
+          p_assunto?: string;
+          p_fazenda_id: string;
+          p_gravidade: string;
+          p_ocorrencia: string;
+          p_origem: string;
+          p_origem_id: string;
+          p_texto: string;
+          p_titulo: string;
+          p_usuarios: string[];
+        };
+        Returns: undefined;
+      };
+      avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
+      concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
@@ -5564,7 +5631,9 @@ export type Database = {
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
+      enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -5817,6 +5886,10 @@ export type Database = {
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       marcar_avisos_como_lidos: { Args: { p_ids: string[] }; Returns: number };
+      marcar_entrega_do_aviso: {
+        Args: { p_aviso_id: string; p_canal: string; p_situacao: string };
+        Returns: undefined;
+      };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
       marcar_visita_incompleta: {
         Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
