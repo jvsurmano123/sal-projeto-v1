@@ -3845,6 +3845,78 @@ export type Database = {
           },
         ];
       };
+      pedido_lgpd: {
+        Row: {
+          atendido_em: string | null;
+          atendido_por_id: string | null;
+          fazenda_id: string;
+          id: string;
+          pedido_em: string;
+          pedido_por_id: string;
+          prazo_em: string;
+          resumo: string | null;
+          situacao: string;
+          tipo: string;
+          titular_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atendido_em?: string | null;
+          atendido_por_id?: string | null;
+          fazenda_id: string;
+          id: string;
+          pedido_em?: string;
+          pedido_por_id: string;
+          prazo_em: string;
+          resumo?: string | null;
+          situacao?: string;
+          tipo: string;
+          titular_id: string;
+        };
+        Update: {
+          atendido_em?: string | null;
+          atendido_por_id?: string | null;
+          fazenda_id?: string;
+          id?: string;
+          pedido_em?: string;
+          pedido_por_id?: string;
+          prazo_em?: string;
+          resumo?: string | null;
+          situacao?: string;
+          tipo?: string;
+          titular_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pedido_lgpd_atendido_por_id_fk';
+            columns: ['atendido_por_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_lgpd_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_lgpd_pedido_por_id_fk';
+            columns: ['pedido_por_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_lgpd_titular_id_fk';
+            columns: ['titular_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       periodo_vedacao: {
         Row: {
           ativo: boolean;
