@@ -1,0 +1,88 @@
+BEGIN;
+
+\set dt 'ba000000-0000-0000-0000-000000000001'
+\set admin 'ba000000-0000-0000-0000-000000000002'
+\set vaq 'ba000000-0000-0000-0000-000000000003'
+\set faz 'ba000000-0000-0000-0000-0000000000f1'
+\set cli 'ba000000-0000-0000-0000-0000000000c1'
+
+CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
+GRANT ALL ON resultado TO anon, authenticated, service_role;
+GRANT ALL ON SEQUENCE resultado_n_seq TO anon, authenticated, service_role;
+
+CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
+$$;
+CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  (:'dt', 'diretoria@pedido-lgpd.teste', now()),
+  (:'admin', 'admin@pedido-lgpd.teste', now()),
+  (:'vaq', 'vaqueiro@pedido-lgpd.teste', now());
+INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio) VALUES
+  (:'dt', 'Diretoria técnica', 'diretoria@pedido-lgpd.teste', 'maxima', true),
+  (:'admin', 'Dona da fazenda', 'admin@pedido-lgpd.teste', 'fazenda', false),
+  (:'vaq', 'Vaqueiro da fazenda', 'vaqueiro@pedido-lgpd.teste', 'fazenda', false);
+INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
+  VALUES (:'cli', 'Cliente de teste', '11122233000199', 'juridica');
+INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES (:'faz', :'cli', 'Fazenda de teste', 'America/Cuiaba');
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil)
+  VALUES ('ba000000-0000-0000-0000-0000000000a1', :'admin', :'faz', 'admin'),
+         ('ba000000-0000-0000-0000-0000000000a2', :'vaq', :'faz', 'vaqueiro');
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+  VALUES ('ba000000-0000-0000-0000-0000000000b1', :'admin', :'faz', 'usuario_fazenda', 'usuario_fazenda');
+
+SELECT pg_temp.confere('D-738 · o pedido da própria pessoa é aceito com prazo de 15 dias', 'ok|15',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() + interval ''15 days'')',
+    'ba000000-0000-0000-0000-0000000000e1', :'faz', :'vaq', :'vaq', 'copia'))
+  || '|' || (SELECT count(*)::text FROM central.pedido_lgpd));
+
+SELECT pg_temp.confere('D-738 · tipo desconhecido é recusado pelo banco', '23514',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() + interval ''15 days'')',
+    'ba000000-0000-0000-0000-0000000000e2', :'faz', :'vaq', :'vaq', 'inventado')));
+
+SELECT pg_temp.confere('D-738 · prazo anterior ao pedido é recusado', '23514',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() - interval ''1 day'')',
+    'ba000000-0000-0000-0000-0000000000e3', :'faz', :'vaq', :'vaq', 'copia')));
+
+SELECT pg_temp.confere('D-738 · dois pedidos abertos do mesmo tipo para a mesma pessoa são recusados', '23505',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() + interval ''15 days'')',
+    'ba000000-0000-0000-0000-0000000000e4', :'faz', :'vaq', :'vaq', 'copia')));
+
+SELECT pg_temp.confere('D-739 · pedido atendido não tira o registro do banco (nada de DELETE)', '23503',
+  pg_temp.tenta(format('DELETE FROM central.pedido_lgpd WHERE id = %L', 'ba000000-0000-0000-0000-0000000000e1')));
+
+SELECT pg_temp.confere('D-739 · atender exige data de atendimento junto com a situação', '23514',
+  pg_temp.tenta(format('UPDATE central.pedido_lgpd SET situacao = %L WHERE id = %L', 'atendido',
+    'ba000000-0000-0000-0000-0000000000e1')));
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'vaq', 'aal', 'aal1')::text, true);
+
+SELECT pg_temp.confere('D-738 · o titular vê o próprio pedido', '1',
+  (SELECT count(*)::text FROM central.pedido_lgpd WHERE titular_id = :'vaq'));
+
+SELECT pg_temp.confere('D-738 · o vaqueiro não vê o pedido de outra pessoa da fazenda', '0',
+  (SELECT count(*)::text FROM central.pedido_lgpd WHERE titular_id = :'admin'));
+
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'admin', 'aal', 'aal1')::text, true);
+SELECT pg_temp.confere('D-738 · o admin da fazenda vê o pedido de quem é da fazenda', '1',
+  (SELECT count(*)::text FROM central.pedido_lgpd WHERE titular_id = :'vaq'));
+
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'dt', 'aal', 'aal2')::text, true);
+SELECT pg_temp.confere('D-738 · a diretoria sem vínculo com a fazenda não vê o pedido', '0',
+  (SELECT count(*)::text FROM central.pedido_lgpd));
+
+RESET ROLE;
+
+\ir replica_local/fim.sql
