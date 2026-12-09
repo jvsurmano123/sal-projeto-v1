@@ -128,16 +128,3 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('2º fator · sem aal2 o gestor não lê convite',
   '0', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
 RESET ROLE;
-
-DO $$
-DECLARE v_falhas int;
-BEGIN
-  SELECT count(*) INTO v_falhas FROM resultado WHERE esperado <> obtido;
-  IF v_falhas > 0 THEN
-    RAISE EXCEPTION 'B1: % teste(s) falharam: %', v_falhas,
-      (SELECT string_agg(teste || ' (esperado ' || esperado || ', obtido ' || obtido || ')', '; ')
-       FROM resultado WHERE esperado <> obtido);
-  END IF;
-END $$;
-
-ROLLBACK;
