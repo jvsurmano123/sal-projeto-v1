@@ -7,11 +7,10 @@ import {
 } from '@central/aplicacao/testes';
 import { abrirComoPapel, AGORA_DE_TESTE, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
 
-const TELAS_DE_EXEMPLO = [['/padroes/insumos', 'Insumos e embalagens']] as const;
-
 const TELAS_DE_TABELA = [
   ['/padroes/categorias', 'Categorias animais', 'Publicado v8'],
   ['/padroes/causas-e-racas', 'Causas de morte e raças', 'Publicado v4'],
+  ['/padroes/insumos', 'Insumos e embalagens', 'Publicado v1'],
 ] as const;
 
 const TELAS_SEM_EFEITO = [
@@ -33,17 +32,7 @@ function abrir(caminho: string) {
   return abrirComoPapel('diretoria_tecnica', caminho, { flags: CENTRAL_COMPLETA });
 }
 
-describe('T-604 · insumos ainda não têm edição real', () => {
-  it.each(TELAS_DE_EXEMPLO)('%s abre com o título "%s" e o estado de indisponível', async (caminho, titulo) => {
-    abrir(caminho);
-    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
-    expect(await screen.findByText('Indisponível')).toBeTruthy();
-    expect(screen.getByText(/ainda não está ligada ao banco/)).toBeTruthy();
-    expect(screen.queryByText('Dados de exemplo')).toBeNull();
-  });
-});
-
-describe('T-601 e T-612 · categorias, raças e causas lidas e publicadas de verdade (D-929)', () => {
+describe('T-601, T-604 e T-612 · tabelas lidas e publicadas de verdade (D-929)', () => {
   it.each(TELAS_DE_TABELA)('%s mostra a versão vigente de "%s"', async (caminho, titulo, versao) => {
     abrir(caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
@@ -61,6 +50,15 @@ describe('T-601 e T-612 · categorias, raças e causas lidas e publicadas de ver
   it('T-612 · as raças têm a própria versão vigente', async () => {
     abrir('/padroes/causas-e-racas');
     expect(await screen.findByText('Publicado v6')).toBeTruthy();
+  });
+
+  it('T-604 · editar o insumo e publicar pede a próxima versão', async () => {
+    abrir('/padroes/insumos');
+    fireEvent.change(await screen.findByLabelText('Insumo · nucleo_mineral_120p'), {
+      target: { value: 'Núcleo mineral 140 P' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v2' }));
+    expect(await screen.findByText('Publicada a versão 2.')).toBeTruthy();
   });
 });
 

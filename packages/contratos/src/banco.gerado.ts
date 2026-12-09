@@ -2846,6 +2846,68 @@ export type Database = {
         };
         Relationships: [];
       };
+      insumo_catalogo_item: {
+        Row: {
+          codigo: string;
+          id: string;
+          insumo_catalogo_id: string | null;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          prazo_entrega_dias: number | null;
+          tipo: string;
+          unidade_uso: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          codigo: string;
+          id: string;
+          insumo_catalogo_id?: string | null;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          prazo_entrega_dias?: number | null;
+          tipo: string;
+          unidade_uso?: string;
+        };
+        Update: {
+          codigo?: string;
+          id?: string;
+          insumo_catalogo_id?: string | null;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          prazo_entrega_dias?: number | null;
+          tipo?: string;
+          unidade_uso?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'insumo_catalogo_item_insumo_catalogo_id_fk';
+            columns: ['insumo_catalogo_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_catalogo';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'insumo_catalogo_item_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'insumo_catalogo_item_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
       insumo_embalagem: {
         Row: {
           ativo: boolean;
@@ -5110,6 +5172,21 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      insumo_catalogo_vigente: {
+        Row: {
+          codigo: string;
+          id: string;
+          insumo_catalogo_id: string | null;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
+          prazo_entrega_dias: number | null;
+          tipo: string;
+          unidade_uso: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       insumo_custo: {
         Row: {
