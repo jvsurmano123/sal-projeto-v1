@@ -19,6 +19,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id: string | null;
           situacao: string;
           titulo: string;
           validada_em: string | null;
@@ -41,6 +42,7 @@ export type Database = {
           prazo: string;
           prioridade: string;
           responsavel_id: string;
+          retiro_id?: string | null;
           situacao: string;
           titulo: string;
           validada_em?: string | null;
@@ -62,6 +64,7 @@ export type Database = {
           prazo?: string;
           prioridade?: string;
           responsavel_id?: string;
+          retiro_id?: string | null;
           situacao?: string;
           titulo?: string;
           validada_em?: string | null;
