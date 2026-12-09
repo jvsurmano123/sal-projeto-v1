@@ -137,8 +137,12 @@ export async function semear(page: Page, opcoes: SemeioDoCampo): Promise<Readonl
   return resultado?.ids ?? [];
 }
 
+export function faixaDoCampo(page: Page, texto: RegExp) {
+  return page.getByRole('status').filter({ hasText: texto });
+}
+
 export async function esperarTudoEnviado(page: Page): Promise<void> {
-  const faixa = page.getByRole('status', { name: /Tudo enviado/ });
+  const faixa = faixaDoCampo(page, /Tudo enviado/);
   const jaEnviado = await faixa.isVisible();
   if (!jaEnviado) {
     await page.evaluate(() => {

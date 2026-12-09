@@ -10,6 +10,7 @@ import {
   eventosDaFazenda,
   eventosNovos,
   exigirUnicos,
+  faixaDoCampo,
   idsDosEventos,
 } from './apoio';
 
@@ -35,7 +36,7 @@ async function lancarPrimeiroCocho(page: Page, sacos: number): Promise<void> {
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('D-990 · #223 · modo avião: 4 sacos em 3 cochos, fecha e reabre sem rede e envia tudo', () => {
+test.describe('D-990 · issue 223 · modo avião: 4 sacos em 3 cochos, fecha e reabre sem rede e envia tudo', () => {
   test('o banco fica com exatamente 3 distribuições e o dia no fuso da fazenda', async ({ page, context }) => {
     await emularAparelhoDeEntrada(page);
     const antes = idsDosEventos(eventosDaFazenda());
@@ -52,16 +53,16 @@ test.describe('D-990 · #223 · modo avião: 4 sacos em 3 cochos, fecha e reabre
     await escolherRetiroComCochos(page);
 
     await context.setOffline(true);
-    await expect(page.getByRole('status', { name: /Sem sinal/ })).toBeVisible();
+    await expect(faixaDoCampo(page, /Sem sinal/)).toBeVisible();
     await lancarPrimeiroCocho(page, 1);
     await lancarPrimeiroCocho(page, 1);
     await lancarPrimeiroCocho(page, 2);
-    await expect(page.getByRole('status', { name: /Sem sinal · 3 no aparelho/ })).toBeVisible();
+    await expect(faixaDoCampo(page, /Sem sinal · 3 no aparelho/)).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('status', { name: /Sem sinal · 3 no aparelho/ })).toBeVisible({ timeout: 120_000 });
+    await expect(faixaDoCampo(page, /Sem sinal · 3 no aparelho/)).toBeVisible({ timeout: 120_000 });
     await page.goto(`${BASE_DO_CAMPO}/distribuicao`);
-    await expect(page.getByRole('status', { name: /Sem sinal · 3 no aparelho/ })).toBeVisible();
+    await expect(faixaDoCampo(page, /Sem sinal · 3 no aparelho/)).toBeVisible();
 
     await context.setOffline(false);
     await esperarTudoEnviado(page);

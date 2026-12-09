@@ -24,7 +24,7 @@ function porDia(total: number, dias: number): ReadonlyArray<number> {
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('D-990 · #238 · 7 dias sem sinal com 400 lançamentos: nada perdido nem duplicado', () => {
+test.describe('D-990 · issue 238 · 7 dias sem sinal com 400 lançamentos: nada perdido nem duplicado', () => {
   test('o envio depois dos 7 dias grava os 400 eventos uma única vez cada', async ({ page, context }) => {
     await emularAparelhoDeEntrada(page);
     const antes = idsDosEventos(eventosDaFazenda());
