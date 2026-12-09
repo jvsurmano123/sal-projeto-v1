@@ -193,8 +193,18 @@ export {
   esquemaDoConviteCriado,
   esquemaDoConviteRevogado,
   esquemaDoPedidoDoConvite,
+  esquemaDaNovaSenhaProvisoria,
+  esquemaDaNovaSenhaProvisoriaGerada,
+  esquemaDaPessoaSemEmailCriada,
+  esquemaDoPedidoDaPessoaSemEmail,
+  esquemaDoPrimeiroAcesso,
   type AceiteDoConvite,
+  type NovaSenhaProvisoriaGerada,
+  type PedidoDaNovaSenhaProvisoria,
+  type PedidoDaPessoaSemEmail,
   type PedidoDoConvite,
+  type PedidoDoPrimeiroAcesso,
+  type PessoaSemEmailCriada,
 } from './acesso.ts';
 export {
   esquemaDaLinhaDaConfiguracaoDaFazenda,

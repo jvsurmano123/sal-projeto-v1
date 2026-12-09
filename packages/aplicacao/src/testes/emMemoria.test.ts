@@ -3,6 +3,9 @@ import {
   verificarContratoDeRepositorioDeDocumentos,
   verificarContratoDeRepositorioDeDocumentosDoAno,
 } from './contratos.ts';
+import { criarAutoresDoCampoEmMemoria } from './autoresEmMemoria.ts';
+import { casosDoContratoDeAutoresDoCampo } from './contratoDeAutoresDoCampo.ts';
+import { IDS_DO_CAMPO } from '@central/dominio/testes';
 import { criarAutenticadorEmMemoria } from './emMemoria.ts';
 import {
   criarLeitorDePadroesEmMemoria,
@@ -41,6 +44,25 @@ describe('ADR 0010 · ENG-218 · autenticador em memória se comporta como o rea
 
     expect(aoTerminar).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('ADR 0010 · ENG-223 · autores do campo em memória cumprem o contrato da porta', () => {
+  const CENARIO = {
+    fazendaId: IDS_DO_CAMPO.fazenda,
+    aparelhoId: 'aparelho-do-contrato',
+    segredoHash: 'a'.repeat(64),
+    ativoComVinculo: 'autor-ativo',
+    inativoComVinculo: 'autor-inativo',
+    inativoSemVinculo: 'autor-inativo-sem-vinculo',
+    inexistente: 'autor-inexistente',
+  };
+  const criar = () =>
+    criarAutoresDoCampoEmMemoria({
+      [CENARIO.ativoComVinculo]: { perfil: 'vaqueiro', fazendaId: CENARIO.fazendaId },
+      [CENARIO.inativoComVinculo]: { perfil: 'vaqueiro', ativo: false, fazendaId: CENARIO.fazendaId },
+      [CENARIO.inativoSemVinculo]: { perfil: 'vaqueiro', ativo: false, fazendaId: 'outra-fazenda' },
+    });
+  for (const caso of casosDoContratoDeAutoresDoCampo(criar, CENARIO)) it(caso.nome, caso.verificar);
 });
 
 describe('ADR 0010 · ENG-223 · repositório de documentos em memória cumpre o contrato da porta', () => {

@@ -7,7 +7,11 @@ import { falhaNaFuncao, responderFalha, responderPreflight, responderSucesso, ty
 export type DefinicaoDaFuncaoPublica<Entrada, Saida> = {
   readonly nome: string;
   readonly entrada: EsquemaDeEntrada<Entrada>;
-  readonly executar: (entrada: Entrada, log: Registrador) => Promise<Resultado<Saida, FalhaNaFuncao>>;
+  readonly executar: (
+    entrada: Entrada,
+    log: Registrador,
+    requisicao: Request,
+  ) => Promise<Resultado<Saida, FalhaNaFuncao>>;
 };
 
 export type DependenciasDaFuncaoPublica = {
@@ -40,7 +44,7 @@ async function atender<Entrada, Saida>(
   if (!validacao.success) {
     return responderFalha({ tipo: 'entrada_invalida', erros: errosDaEntradaInvalida(validacao.error) });
   }
-  const resultado = await definicao.executar(validacao.data, log);
+  const resultado = await definicao.executar(validacao.data, log, requisicao);
   return resultado.ok ? responderSucesso(resultado.valor) : responderFalha(resultado.erro);
 }
 

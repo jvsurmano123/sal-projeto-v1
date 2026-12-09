@@ -62,6 +62,7 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'dar_baixa_sanitaria'; readonly retiroId: string }
   | { readonly tipo: 'dar_baixa_de_tratos'; readonly retiroId: string }
   | { readonly tipo: 'transferir_entre_pastos' }
+  | { readonly tipo: 'transferir_no_mesmo_retiro' }
   | { readonly tipo: 'comprar_vender_ou_abater' }
   | { readonly tipo: 'lancar_batida' }
   | { readonly tipo: 'lancar_entrada_e_baixa_de_insumo' }

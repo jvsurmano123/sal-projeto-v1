@@ -206,3 +206,13 @@ verify_jwt = false
 [functions.recalcular-derivados]
 import_map = "./functions/deno.json"
 verify_jwt = false
+
+[functions.criar-pessoa-sem-email]
+import_map = "./functions/deno.json"
+
+[functions.primeiro-acesso]
+import_map = "./functions/deno.json"
+verify_jwt = false
+
+[functions.gerar-nova-senha-provisoria]
+import_map = "./functions/deno.json"

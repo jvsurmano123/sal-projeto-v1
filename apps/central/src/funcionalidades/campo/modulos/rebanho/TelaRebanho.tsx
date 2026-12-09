@@ -33,7 +33,8 @@ function AvisoDoPerfil({ comercio, transferencia }: PropsAvisoDoPerfil) {
         {semComercio ? 'Compra, venda e abate não aparecem para o seu perfil. ' : null}
         {viraPedido ? (
           <>
-            Sua transferência vira <strong>pedido</strong> para aprovação.
+            Sua transferência vai direto dentro do mesmo retiro; entre retiros vira <strong>pedido</strong> para
+            aprovação.
           </>
         ) : null}
       </span>
