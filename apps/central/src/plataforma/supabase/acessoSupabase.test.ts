@@ -41,7 +41,7 @@ describe('T-002 · link de recuperação com PKCE troca o código antes de grava
     });
 
     expect(resultado.ok).toBe(true);
-    expect(autenticacao.chamadas).toEqual(['sessao', 'token:hash-do-token', 'senha:senha-nova-123']);
+    expect(autenticacao.chamadas).toEqual(['token:hash-do-token', 'senha:senha-nova-123']);
   });
 
   it('token_hash recusado não grava senha e pede outro link', async () => {
@@ -53,7 +53,7 @@ describe('T-002 · link de recuperação com PKCE troca o código antes de grava
     });
 
     expect(resultado).toEqual({ ok: false, erro: { codigo: 'sem_sessao' } });
-    expect(autenticacao.chamadas).toEqual(['sessao', 'token:hash-vencido']);
+    expect(autenticacao.chamadas).toEqual(['token:hash-vencido']);
   });
 
   it('mantém o caminho do code para os links que ainda o usam', async () => {
@@ -68,12 +68,24 @@ describe('T-002 · link de recuperação com PKCE troca o código antes de grava
     expect(autenticacao.chamadas).toEqual(['sessao', 'codigo:codigo-do-link', 'senha:senha-nova-123']);
   });
 
-  it('com sessão já aberta, grava a senha sem trocar código nem token', async () => {
+  it('com outra sessão aberta, o token_hash troca a sessão para o dono do link', async () => {
+    const autenticacao = autenticacaoFalsa({ sessaoInicial: true });
+
+    const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
+      codigo: undefined,
+      tokenHash: 'hash-do-dono',
+    });
+
+    expect(resultado.ok).toBe(true);
+    expect(autenticacao.chamadas).toEqual(['token:hash-do-dono', 'senha:senha-nova-123']);
+  });
+
+  it('com sessão já aberta, o caminho do code não troca o código de novo', async () => {
     const autenticacao = autenticacaoFalsa({ sessaoInicial: true });
 
     const resultado = await trocarSenhaComCodigo(autenticacao, 'senha-nova-123', {
       codigo: 'codigo-do-link',
-      tokenHash: 'hash-do-token',
+      tokenHash: undefined,
     });
 
     expect(resultado.ok).toBe(true);
