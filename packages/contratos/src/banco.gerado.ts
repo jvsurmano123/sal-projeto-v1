@@ -5612,6 +5612,10 @@ export type Database = {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
       };
+      publicar_padrao_de_tabela_com_chave: {
+        Args: { p_autor_id: string; p_chave?: string; p_conteudo: Json; p_tipo: string };
+        Returns: string;
+      };
       publicar_padrao_documental: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
