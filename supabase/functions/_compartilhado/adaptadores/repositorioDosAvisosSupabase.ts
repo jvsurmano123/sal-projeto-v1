@@ -6,17 +6,17 @@ import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import { relogioDoServidor } from './relogio.ts';
 
 const COLUNAS =
-  'id, usuario_id, origem, origem_id, ocorrencia, assunto, titulo, texto, usuario:usuario_id(email), preferencia:preferencia_do_usuario(canais), entrega:entrega_do_aviso(canal, situacao)';
+  'id, usuario_id, origem, origem_id, ocorrencia, assunto, titulo, texto, usuario:usuario_id(email, preferencia:preferencia_do_usuario(canais)), entrega:entrega_do_aviso(canal, situacao)';
 
 const esquemaDeCanais = z.record(z.enum(TIPOS_DE_AVISO), z.array(z.enum(CANAIS_DO_AVISO)));
 
+const preferencia = z.union([z.object({ canais: z.unknown() }), z.array(z.object({ canais: z.unknown() })), z.null()]);
+
 const pessoa = z.union([
-  z.object({ email: z.string().nullable() }),
-  z.array(z.object({ email: z.string().nullable() })),
+  z.object({ email: z.string().nullable(), preferencia }),
+  z.array(z.object({ email: z.string().nullable(), preferencia })),
   z.null(),
 ]);
-
-const preferencia = z.union([z.object({ canais: z.unknown() }), z.array(z.object({ canais: z.unknown() })), z.null()]);
 
 const linhaDoAviso = z.object({
   id: z.string(),
@@ -28,7 +28,6 @@ const linhaDoAviso = z.object({
   titulo: z.string(),
   texto: z.string(),
   usuario: pessoa,
-  preferencia,
   entrega: z.array(z.object({ canal: z.string(), situacao: z.string() })).nullable(),
 });
 
@@ -42,7 +41,10 @@ function ehCanal(valor: string): valor is CanalDoAviso {
   return CANAIS_DO_AVISO.some((canal) => canal === valor);
 }
 
-type PessoaDaLinha = { readonly email: string | null };
+type PessoaDaLinha = {
+  readonly email: string | null;
+  readonly preferencia: PreferenciaDaLinha | ReadonlyArray<PreferenciaDaLinha> | null;
+};
 type PreferenciaDaLinha = { readonly canais: unknown };
 
 function primeiraPessoa(valor: PessoaDaLinha | ReadonlyArray<PessoaDaLinha> | null): PessoaDaLinha | null {
@@ -62,7 +64,8 @@ function primeiraPreferencia(
 }
 
 function canaisDe(linha: LinhaDoAviso) {
-  const pref = primeiraPreferencia(linha.preferencia);
+  const usuario = primeiraPessoa(linha.usuario);
+  const pref = usuario === null ? null : primeiraPreferencia(usuario.preferencia);
   const canais = esquemaDeCanais.safeParse(pref?.canais ?? {});
   return canais.success ? canais.data : {};
 }
