@@ -8,7 +8,7 @@ export const SHA_DO_COMMIT = /^[0-9a-f]{40}$/;
 export const DIGEST_DA_IMAGEM = /@sha256:[0-9a-f]{64}$/;
 export const TAG_LEGIVEL = /^v\d+(\.\d+)*$/;
 
-const LINHA_COM_USES = /\buses:/;
+const LINHA_COM_USES = /(?:^|[\s{-])["']?uses["']?\s*:/;
 const LINHA_USES = /^\s*(?:-\s*)?\{?\s*uses:\s*['"]?([^\s'"#}]+)['"]?\s*\}?\s*(?:#\s*(.*))?$/;
 
 function problema(arquivo, linha, referencia, motivo) {
