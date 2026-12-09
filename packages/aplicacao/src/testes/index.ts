@@ -148,6 +148,12 @@ export {
 export { CONTEUDOS_DA_VERSAO_1_DOS_PADROES, padroesDocumentaisNaVersao1 } from './padroesDocumentaisNaVersao1.ts';
 export { criarRastreadorEmMemoria, type ErroRastreado, type RastreadorEmMemoria } from './rastreioEmMemoria.ts';
 export { verificarContratoDoMedidorDeUso } from './contratoDoMedidorDeUso.ts';
+export { verificarContratoDoEnviadorDeEmail } from './contratoDoEnviadorDeEmail.ts';
+export {
+  criarEnviadorDeEmailEmMemoria,
+  type EnviadorDeEmailEmMemoria,
+  type OpcoesDoEnviadorEmMemoria,
+} from './enviadorDeEmailEmMemoria.ts';
 export {
   criarMedidorDeUsoEmMemoria,
   type ConsumoEmMemoria,

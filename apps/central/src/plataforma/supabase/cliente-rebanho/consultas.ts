@@ -66,11 +66,29 @@ export async function lerPastos(
   return lerResposta(resposta, (linhas) => sucesso(linhas));
 }
 
+function ehVersaoDaCategoria(valor: unknown): valor is LinhaDaCategoriaAnimal['padrao_versao'] {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    'estado' in valor &&
+    'numero' in valor &&
+    typeof Reflect.get(valor, 'estado') === 'string' &&
+    typeof Reflect.get(valor, 'numero') === 'number'
+  );
+}
+
 export async function lerCategorias(cliente: ClienteSupabase): Leitura<ReadonlyArray<LinhaDaCategoriaAnimal>> {
   const resposta = await cliente
-    .from('categoria_animal')
-    .select('id, codigo, nome, ua_referencia, padrao_versao (estado, numero)');
-  return lerResposta(resposta, (linhas) => sucesso(linhas));
+    .from('categoria_animal_vigente')
+    .select('id, codigo, nome, ua_referencia, padrao_versao');
+  return lerResposta(resposta, (linhas) =>
+    sucesso(
+      linhas.map((linha) => ({
+        ...linha,
+        padrao_versao: ehVersaoDaCategoria(linha.padrao_versao) ? linha.padrao_versao : null,
+      })),
+    ),
+  );
 }
 
 export async function lerEventos(
@@ -109,7 +127,7 @@ export async function lerRacas(cliente: ClienteSupabase, fazendaId: string): Lei
 }
 
 export async function lerCausas(cliente: ClienteSupabase): Leitura<ReadonlyArray<LinhaDeCausa>> {
-  const resposta = await cliente.from('causa_morte').select('id, nome, exige_descricao');
+  const resposta = await cliente.from('causa_morte_vigente').select('id, nome, exige_descricao');
   return lerResposta(resposta, (linhas) => sucesso(linhas));
 }
 

@@ -606,6 +606,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'calendario_sanitario_item_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal_vigente';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'calendario_sanitario_item_documento_versao_id_fk';
             columns: ['documento_versao_id', 'fazenda_id'];
             isOneToOne: false;
@@ -847,6 +854,13 @@ export type Database = {
             referencedRelation: 'padrao_versao';
             referencedColumns: ['id', 'tipo'];
           },
+          {
+            foreignKeyName: 'categoria_animal_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
         ];
       };
       causa_morte: {
@@ -887,6 +901,13 @@ export type Database = {
             columns: ['padrao_versao_id', 'padrao_tipo'];
             isOneToOne: false;
             referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'causa_morte_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
             referencedColumns: ['id', 'tipo'];
           },
         ];
@@ -1483,6 +1504,13 @@ export type Database = {
             columns: ['padrao_versao_id', 'padrao_tipo'];
             isOneToOne: false;
             referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'curva_ganho_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
             referencedColumns: ['id', 'tipo'];
           },
         ];
@@ -2775,6 +2803,13 @@ export type Database = {
             referencedRelation: 'padrao_versao';
             referencedColumns: ['id', 'tipo'];
           },
+          {
+            foreignKeyName: 'forrageira_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
         ];
       };
       insumo_catalogo: {
@@ -3124,6 +3159,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'lote_composicao_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal_vigente';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'lote_composicao_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
@@ -3149,6 +3191,13 @@ export type Database = {
             columns: ['raca_id'];
             isOneToOne: false;
             referencedRelation: 'raca';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lote_composicao_raca_id_fk';
+            columns: ['raca_id'];
+            isOneToOne: false;
+            referencedRelation: 'raca_vigente';
             referencedColumns: ['id'];
           },
         ];
@@ -3220,6 +3269,13 @@ export type Database = {
             referencedColumns: ['id', 'tipo'];
           },
           {
+            foreignKeyName: 'padrao_ajuste_fazenda_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
             foreignKeyName: 'padrao_ajuste_fazenda_pasto_id_fk';
             columns: ['pasto_id', 'fazenda_id'];
             isOneToOne: false;
@@ -3254,6 +3310,13 @@ export type Database = {
             columns: ['padrao_versao_id', 'padrao_tipo'];
             isOneToOne: false;
             referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'padrao_documento_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
             referencedColumns: ['id', 'tipo'];
           },
         ];
@@ -3380,6 +3443,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'pan_item_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal_vigente';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'pan_item_documento_versao_id_fk';
             columns: ['documento_versao_id', 'fazenda_id'];
             isOneToOne: false;
@@ -3434,6 +3504,13 @@ export type Database = {
             columns: ['categoria_id'];
             isOneToOne: false;
             referencedRelation: 'categoria_animal';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pan_rebanho_planejado_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal_vigente';
             referencedColumns: ['id'];
           },
           {
@@ -3559,6 +3636,13 @@ export type Database = {
             columns: ['padrao_versao_id', 'padrao_tipo'];
             isOneToOne: true;
             referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'parametro_manejo_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: true;
+            referencedRelation: 'padrao_versao_vigente';
             referencedColumns: ['id', 'tipo'];
           },
         ];
@@ -4056,6 +4140,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'progresso_da_trilha_padrao_versao_id_fk';
+            columns: ['padrao_versao_id'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'progresso_da_trilha_usuario_id_fk';
             columns: ['usuario_id'];
             isOneToOne: false;
@@ -4096,6 +4187,13 @@ export type Database = {
             columns: ['padrao_versao_id', 'padrao_tipo'];
             isOneToOne: false;
             referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'raca_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
             referencedColumns: ['id', 'tipo'];
           },
         ];
@@ -4486,6 +4584,13 @@ export type Database = {
             referencedRelation: 'padrao_versao';
             referencedColumns: ['id', 'tipo'];
           },
+          {
+            foreignKeyName: 'tamanho_maximo_lote_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao_vigente';
+            referencedColumns: ['id', 'tipo'];
+          },
         ];
       };
       termo_de_uso: {
@@ -4853,6 +4958,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'calendario_sanitario_item_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal_vigente';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'calendario_sanitario_item_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
@@ -4867,6 +4979,34 @@ export type Database = {
             referencedColumns: ['id', 'fazenda_id'];
           },
         ];
+      };
+      categoria_animal_vigente: {
+        Row: {
+          classe_tamanho_lote: string | null;
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
+          sexo: string | null;
+          tecnica: boolean;
+          ua_referencia: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      causa_morte_vigente: {
+        Row: {
+          codigo: string;
+          exige_descricao: boolean;
+          grupo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       estado_dos_servicos: {
         Row: {
@@ -4941,6 +5081,51 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      padrao_versao_vigente: {
+        Row: {
+          criado_em: string;
+          estado: string;
+          id: string;
+          notas: string | null;
+          numero: number;
+          publicado_em: string | null;
+          publicado_por: string | null;
+          tipo: string;
+          vigente_desde: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string | null;
+          estado?: string | null;
+          id?: string | null;
+          notas?: string | null;
+          numero?: number | null;
+          publicado_em?: string | null;
+          publicado_por?: string | null;
+          tipo?: string | null;
+          vigente_desde?: string | null;
+        };
+        Update: {
+          criado_em?: string | null;
+          estado?: string | null;
+          id?: string | null;
+          notas?: string | null;
+          numero?: number | null;
+          publicado_em?: string | null;
+          publicado_por?: string | null;
+          tipo?: string | null;
+          vigente_desde?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'padrao_versao_publicado_por_fk';
+            columns: ['publicado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       pan_suplemento_custo: {
         Row: {
           custo_kg: number | null;
@@ -4948,6 +5133,17 @@ export type Database = {
           fazenda_id: string | null;
           id: string | null;
           suplemento_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      raca_vigente: {
+        Row: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_versao: Json | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -5353,6 +5549,7 @@ export type Database = {
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
+      padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
@@ -5415,6 +5612,10 @@ export type Database = {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
       };
+      publicar_padrao_de_tabela_com_chave: {
+        Args: { p_autor_id: string; p_chave?: string; p_conteudo: Json; p_tipo: string };
+        Returns: string;
+      };
       publicar_padrao_documental: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
@@ -5451,6 +5652,10 @@ export type Database = {
           p_id: string;
         };
         Returns: Json;
+      };
+      registrar_negativa_de_decisao: {
+        Args: { p_codigo: string; p_decisor_id: string; p_evento_id: string; p_fazenda_id: string };
+        Returns: undefined;
       };
       registrar_vedacao_do_pasto: {
         Args: {

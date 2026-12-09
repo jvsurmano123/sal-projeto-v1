@@ -1,6 +1,7 @@
 import { CabecalhoDeTela } from '@central/ui';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { FaixaDoAmbienteDeValidacao } from '../../casca/componentes/FaixaDoAmbienteDeValidacao.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useFotosPendentes } from '../dados/useFotosPendentes.ts';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
@@ -49,6 +50,7 @@ export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, 
   const { fazendaId } = useFazendaNoCampo();
   return (
     <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
+      <FaixaDoAmbienteDeValidacao />
       {cabecalho ??
         (titulo === undefined ? null : (
           <CabecalhoDeTela

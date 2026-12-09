@@ -5,6 +5,7 @@ import { usePapeisDaSessao } from '../../acesso';
 import { CAMINHOS_DA_MAXIMA } from '../caminhos.ts';
 import { BarraInferior } from '../componentes/BarraInferior.tsx';
 import { BarraSuperior } from '../componentes/BarraSuperior.tsx';
+import { FaixaDoAmbienteDeValidacao } from '../componentes/FaixaDoAmbienteDeValidacao.tsx';
 import type { ModoDoMenu } from '../componentes/ItemDoMenu.tsx';
 import { MenuLateral, type VarianteDoMenu } from '../componentes/MenuLateral.tsx';
 import { atalhosDoCelular } from '../menusDaMaxima.ts';
@@ -44,6 +45,7 @@ export function CascaDoPc({
         variante={variante}
       />
       <div className="flex min-w-0 grow flex-col">
+        <FaixaDoAmbienteDeValidacao />
         {completo ? (
           <BarraSuperior
             busca={CAMINHOS_DA_MAXIMA.busca}

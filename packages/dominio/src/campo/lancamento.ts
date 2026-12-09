@@ -1,6 +1,6 @@
 import type { SexoDoAnimal } from './pacoteDoCampo.ts';
 
-export const VERSAO_DA_REGRA_DO_CAMPO = '1';
+export const VERSAO_DA_REGRA_DO_CAMPO = '2';
 
 export const VERSAO_DO_PAYLOAD_DO_CAMPO = 3;
 
@@ -206,6 +206,7 @@ export type CodigoDoErroDoCampo =
   | 'insumo_nao_encontrado'
   | 'item_nao_encontrado'
   | 'linha_nao_encontrada'
+  | 'lote_a_caminho'
   | 'lote_nao_encontrado'
   | 'milimetros_invalidos'
   | 'motivo_obrigatorio'
