@@ -15,6 +15,7 @@ const EVENTOS_POR_DIA = DISTRIBUICOES_POR_DIA + AVALIACOES_POR_DIA + CHUVAS_POR_
 const PASTOS = 300;
 const RETIROS = 12;
 const DIAS_NO_PACOTE = 62;
+const META_DO_PACOTE_COMPRIMIDO_BYTES = 2_000_000;
 const SEMENTE = 0xc3f4a8;
 const MILISSEGUNDOS_POR_DIA = 86_400_000;
 
@@ -635,4 +636,11 @@ if (invocadoDiretamente) {
       `${(medicoes.pacoteComprimidoBytes / 1_000_000).toFixed(1)} MB comprimido · ` +
       `RPC ${String(medicoes.rpcMilissegundos)} ms`,
   );
+  if (medicoes.pacoteComprimidoBytes > META_DO_PACOTE_COMPRIMIDO_BYTES) {
+    console.error(
+      `ERRO: o pacote comprimido tem ${(medicoes.pacoteComprimidoBytes / 1_000_000).toFixed(1)} MB, ` +
+        `acima da meta de 2 MB (D-232).`,
+    );
+    process.exit(1);
+  }
 }

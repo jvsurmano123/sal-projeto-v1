@@ -13,13 +13,67 @@ import {
   semear,
 } from '../campo/apoio';
 
+declare global {
+  interface Window {
+    __medicoesDaFazendaGrande?: { idbMs: number };
+  }
+}
+
 const origemLocal = (porta: number) => 'http:' + '//' + 'localhost:' + String(porta);
 const PREVIA = origemLocal(PORTA_DA_PREVIA);
 const DESENVOLVIMENTO = origemLocal(PORTA_DE_DESENVOLVIMENTO);
 const LANCAMENTOS_DO_ENVIO = 500;
+const META_DO_ENVIO_EM_MS = 90_000;
 const LIMITE_DA_ABERTURA_EM_MS = 600_000;
 const LIMITE_DO_ENVIO_EM_MS = 600_000;
 const INTERVALO_DA_ESPERA = 500;
+
+type Transferencia = {
+  readonly milissegundos: number;
+  readonly bytes: number;
+  readonly bytesDecodificados: number;
+  readonly codificacao: string;
+};
+
+type AberturaMedida = {
+  readonly aberturaMs: number;
+  readonly transferencia: Transferencia | undefined;
+  readonly corpoDoPacote: string | undefined;
+};
+
+function consultar(sql: string): string {
+  const container = `supabase_db_${process.env['CENTRAL_BANCO_PROJETO'] ?? 'sal-projeto-v1'}`;
+  return execFileSync('docker', ['exec', container, 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', sql], {
+    encoding: 'utf8',
+  }).trim();
+}
+
+function eventosGravados(ids: ReadonlyArray<string>): number {
+  if (ids.length === 0) return 0;
+  const lista = ids.map((id) => `'${id}'`).join(',');
+  return Number(consultar(`SELECT count(*) FROM central.evento WHERE id IN (${lista})`));
+}
+
+async function instrumentarAparelho(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__medicoesDaFazendaGrande = { idbMs: 0 };
+    const putOriginal = (loja: IDBObjectStore, valor: unknown, chave?: IDBValidKey): IDBRequest<IDBValidKey> =>
+      loja.put(valor, chave);
+    IDBObjectStore.prototype.put = function (
+      this: IDBObjectStore,
+      valor: unknown,
+      chave?: IDBValidKey,
+    ): IDBRequest<IDBValidKey> {
+      const inicio = performance.now();
+      const pedido = putOriginal(this, valor, chave);
+      pedido.addEventListener('success', () => {
+        const medicoes = window.__medicoesDaFazendaGrande;
+        if (medicoes !== undefined) medicoes.idbMs += performance.now() - inicio;
+      });
+      return pedido;
+    };
+  });
+}
 
 async function desemularAparelho(page: Page): Promise<void> {
   const sessao = await page.context().newCDPSession(page);
@@ -45,36 +99,63 @@ async function entrarNoCampoGrande(page: Page, base: string): Promise<void> {
   await expect(grade).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
 }
 
-function consultar(sql: string): string {
-  const container = `supabase_db_${process.env['CENTRAL_BANCO_PROJETO'] ?? 'sal-projeto-v1'}`;
-  return execFileSync('docker', ['exec', container, 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-c', sql], {
-    encoding: 'utf8',
-  }).trim();
-}
+async function medirAbertura(page: Page): Promise<AberturaMedida> {
+  let transferencia: Transferencia | undefined;
+  let corpoDoPacote: string | undefined;
+  page.on('requestfinished', (requisicao) => {
+    if (!requisicao.url().includes('/rest/v1/rpc/pacote_do_campo')) return;
+    void requisicao.response().then(async (resposta) => {
+      if (resposta === null) return;
+      const cabecalhos = await resposta.allHeaders();
+      const tempo = requisicao.timing();
+      const corpo = await resposta.body();
+      corpoDoPacote = corpo.toString('utf8');
+      transferencia = {
+        milissegundos: Math.max(0, tempo.responseEnd - tempo.requestStart),
+        bytes: Number(cabecalhos['content-length'] ?? 0),
+        bytesDecodificados: corpo.length,
+        codificacao: cabecalhos['content-encoding'] ?? 'identity',
+      };
+    });
+  });
 
-function eventosGravados(ids: ReadonlyArray<string>): number {
-  if (ids.length === 0) return 0;
-  const lista = ids.map((id) => `'${id}'`).join(',');
-  return Number(consultar(`SELECT count(*) FROM central.evento WHERE id IN (${lista})`));
+  await emularAparelhoDeEntrada(page);
+  await page.goto(`${PREVIA}/entrar?voltar=%2Fcampo`);
+  await page.getByLabel('E-mail').fill(FAZENDA_GRANDE.email);
+  await page.getByLabel('Senha').fill(FAZENDA_GRANDE.senha);
+  await page.evaluate(() => {
+    window.__medicoesDaFazendaGrande = { idbMs: 0 };
+  });
+
+  const inicioDaAbertura = performance.now();
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const preparar = page.getByRole('button', { name: 'Preparar para o campo' });
+  const grade = page.getByRole('heading', { name: 'O que vai lançar?' });
+  await expect(preparar.or(grade)).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
+  if (await preparar.isVisible()) await preparar.click();
+  await expect(grade).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
+  const aberturaMs = performance.now() - inicioDaAbertura;
+  await expect.poll(() => transferencia !== undefined, { timeout: 15_000 }).toBe(true);
+  return { aberturaMs, transferencia, corpoDoPacote };
 }
 
 test.describe.configure({ mode: 'serial' });
 
 test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançamentos', () => {
-  test('mede a primeira abertura em 3G e o envio de 500, sem falhar por meta', async ({ page, context }) => {
-    await emularAparelhoDeEntrada(page);
-    await page.goto(`${PREVIA}/entrar?voltar=%2Fcampo`);
-    await page.getByLabel('E-mail').fill(FAZENDA_GRANDE.email);
-    await page.getByLabel('Senha').fill(FAZENDA_GRANDE.senha);
-
-    const inicioDaAbertura = performance.now();
-    await page.getByRole('button', { name: 'Entrar' }).click();
-    const preparar = page.getByRole('button', { name: 'Preparar para o campo' });
-    const grade = page.getByRole('heading', { name: 'O que vai lançar?' });
-    await expect(preparar.or(grade)).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
-    if (await preparar.isVisible()) await preparar.click();
-    await expect(grade).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
-    const aberturaMs = performance.now() - inicioDaAbertura;
+  test('mede a primeira abertura em 3G e o envio de 500', async ({ page, context }) => {
+    await instrumentarAparelho(page);
+    const { aberturaMs, transferencia, corpoDoPacote } = await medirAbertura(page);
+    const parcelas = await page.evaluate(() => window.__medicoesDaFazendaGrande ?? { idbMs: 0 });
+    const parseMs =
+      corpoDoPacote === undefined
+        ? 0
+        : await page.evaluate((texto: string) => {
+            const inicio = performance.now();
+            JSON.parse(texto);
+            return performance.now() - inicio;
+          }, corpoDoPacote);
+    const transferenciaMs = transferencia?.milissegundos ?? 0;
+    const restoMs = Math.max(0, aberturaMs - transferenciaMs - parseMs - parcelas.idbMs);
 
     await desemularAparelho(page);
     await entrarNoCampoGrande(page, DESENVOLVIMENTO);
@@ -115,6 +196,16 @@ test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançam
         {
           fazendaId: FAZENDA_GRANDE.fazendaId,
           aberturaMs: Math.round(aberturaMs),
+          abertura: {
+            totalMs: Math.round(aberturaMs),
+            transferenciaMs: Math.round(transferenciaMs),
+            parseMs: Math.round(parseMs),
+            idbMs: Math.round(parcelas.idbMs),
+            restoMs: Math.round(restoMs),
+            codificacao: transferencia?.codificacao ?? 'desconhecida',
+            bytesNaRede: transferencia?.bytes ?? 0,
+            bytesDecodificados: transferencia?.bytesDecodificados ?? 0,
+          },
           envio500Ms: Math.round(envioMs),
           lancamentos: LANCAMENTOS_DO_ENVIO,
           eventosGravados: gravados,
@@ -125,5 +216,6 @@ test.describe('D-232 · D-990 · fazenda grande: primeira abertura e 500 lançam
     );
 
     expect(gravados).toBe(LANCAMENTOS_DO_ENVIO);
+    expect(envioMs).toBeLessThanOrEqual(META_DO_ENVIO_EM_MS);
   });
 });

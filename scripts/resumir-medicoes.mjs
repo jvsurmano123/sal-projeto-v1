@@ -34,22 +34,30 @@ function inteiro(valor) {
 
 const banco = ler(ARQUIVO_DO_BANCO);
 const aparelho = ler(ARQUIVO_DO_APARELHO);
+const abertura = aparelho?.abertura;
+const codificacao = abertura?.codificacao === 'gzip' ? 'gzip' : (abertura?.codificacao ?? 'não medida');
+const bytesNaRede =
+  abertura?.bytesNaRede === undefined ? 'não medido' : megabytes(abertura.bytesNaRede);
 
 const linhas = [
   '## Fazenda grande sintética (D-232, D-990)',
   '',
   '| Medição | Valor | Meta inicial proposta |',
   '| --- | --- | --- |',
-  `| Pacote comprimido | ${megabytes(banco?.pacoteComprimidoBytes)} | até 5 MB |`,
+  `| Pacote comprimido | ${megabytes(banco?.pacoteComprimidoBytes)} | até 2 MB |`,
   `| Pacote sem compressão | ${megabytes(banco?.pacoteBytes)} | sem meta |`,
   `| Eventos no pacote | ${inteiro(banco?.eventosNoPacote)} | sem meta |`,
   `| Eventos na fazenda | ${inteiro(banco?.eventosNoTotal)} | sem meta |`,
   `| RPC \`pacote_do_campo\` | ${milissegundos(banco?.rpcMilissegundos)} | sem meta |`,
-  `| Primeira abertura (3G, CPU 4×) | ${segundos(aparelho?.aberturaMs)} | até 60 s |`,
-  `| Envio de 500 lançamentos | ${segundos(aparelho?.envio500Ms)} | até 2 min |`,
+  `| Primeira abertura (3G, CPU 4×) | ${segundos(aparelho?.aberturaMs)} | sem meta até a calibração |`,
+  `| ↳ transferência (${codificacao}, ${bytesNaRede}) | ${segundos(abertura?.transferenciaMs)} | sem meta |`,
+  `| ↳ parse do JSON | ${segundos(abertura?.parseMs)} | sem meta |`,
+  `| ↳ gravação no IndexedDB | ${segundos(abertura?.idbMs)} | sem meta |`,
+  `| ↳ resto (login, app e tela) | ${segundos(abertura?.restoMs)} | sem meta |`,
+  `| Envio de 500 lançamentos | ${segundos(aparelho?.envio500Ms)} | até 90 s |`,
   `| Lançamentos gravados | ${inteiro(aparelho?.eventosGravados)} | 500 |`,
   '',
-  'Os números são medidos no CI; esta primeira entrega não falha por meta.',
+  'Pacote e envio falham o job quando passam da meta; a abertura fica só medida até a calibração.',
   '',
 ].join('\n');
 

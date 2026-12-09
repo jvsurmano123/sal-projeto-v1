@@ -75,6 +75,7 @@ jobs:
               - 'apps/central/src/plataforma/campo/**'
               - 'scripts/gerar-fazenda-grande.mjs'
               - 'scripts/resumir-medicoes.mjs'
+              - 'scripts/proxy-gzip.mjs'
               - 'scripts/fazendaGrande.js'
               - '.github/workflows/ci.yml'
             ci:
@@ -395,7 +396,14 @@ jobs:
       - name: Medir a primeira abertura e o envio de 500 na fazenda grande
         run: |
           eval "$(pnpm -s banco:status -o env)"
-          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo-grande
+          node scripts/proxy-gzip.mjs --alvo "$API_URL" --porta 54350 &
+          PROXY_GZIP=$!
+          trap 'kill "$PROXY_GZIP" 2>/dev/null || true' EXIT
+          for tentativa in 1 2 3 4 5 6; do
+            if curl -s -o /dev/null "http://127.0.0.1:54350/auth/v1/health"; then break; fi
+            sleep 1
+          done
+          API_URL="http://127.0.0.1:54350" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo-grande
       - name: Publicar as medições no resumo (só números)
         if: always()
         run: node scripts/resumir-medicoes.mjs
