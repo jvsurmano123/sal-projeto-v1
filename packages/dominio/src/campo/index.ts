@@ -1,3 +1,4 @@
+export { acoesVisiveis } from './acoesVisiveis.ts';
 export { agregadosDoLancamento, versoesConhecidas } from './agregadosDoLancamento.ts';
 export {
   conferirDecisaoDaTransferencia,

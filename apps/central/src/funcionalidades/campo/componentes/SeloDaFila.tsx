@@ -8,11 +8,6 @@ const SELO: Readonly<
   aguardando_envio: { texto: 'Na fila', cor: 'bg-status-offline-soft text-status-offline', icone: Smartphone },
   aceito: { texto: 'Enviado', cor: 'bg-status-ok-soft text-status-ok', icone: CircleCheck },
   em_revisao: { texto: 'Em revisão', cor: 'bg-status-conflict-soft text-status-conflict', icone: GitMerge },
-  aguardando_revisao: {
-    texto: 'Aguardando revisão',
-    cor: 'bg-status-conflict-soft text-status-conflict',
-    icone: GitMerge,
-  },
   aguardando_aprovacao: {
     texto: 'Aguardando aprovação',
     cor: 'bg-status-info-soft text-status-info',

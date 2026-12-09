@@ -25,6 +25,7 @@ export type AcaoDoPlano = {
   readonly prioridade: (typeof PRIORIDADES_DA_ACAO)[number];
   readonly origem: (typeof ORIGENS_DA_ACAO)[number];
   readonly origemId: string | null;
+  readonly retiroId: string | null;
   readonly prazo: string;
   readonly responsavelId: string;
   readonly situacao: SituacaoDaAcao;
@@ -38,7 +39,17 @@ export type AcaoDoPlano = {
 
 export type NovaAcao = Pick<
   AcaoDoPlano,
-  'id' | 'fazendaId' | 'titulo' | 'detalhe' | 'area' | 'prioridade' | 'origem' | 'origemId' | 'prazo' | 'responsavelId'
+  | 'id'
+  | 'fazendaId'
+  | 'titulo'
+  | 'detalhe'
+  | 'area'
+  | 'prioridade'
+  | 'origem'
+  | 'origemId'
+  | 'retiroId'
+  | 'prazo'
+  | 'responsavelId'
 >;
 
 export type ComandoDaAcao =
