@@ -5,6 +5,7 @@ BEGIN;
 \set adm_b   'f0000000-0000-0000-0000-00000000c0b1'
 \set ex      'f0000000-0000-0000-0000-00000000c0e1'
 \set outro   'f0000000-0000-0000-0000-00000000c0a3'
+\set cons    'f0000000-0000-0000-0000-00000000c0d1'
 \set cli_a   'f1000000-0000-0000-0000-00000000c0a1'
 \set cli_b   'f1000000-0000-0000-0000-00000000c0b1'
 \set faz_a   'f2000000-0000-0000-0000-00000000c0a1'
@@ -79,13 +80,15 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'adm', 'adm@campo.teste', now()),
   (:'adm_b', 'admb@campo.teste', now()),
   (:'outro', 'outro@campo.teste', now()),
-  (:'ex', 'ex@campo.teste', now());
+  (:'ex', 'ex@campo.teste', now()),
+  (:'cons', 'cons@campo.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'vaq', 'Vaqueiro da Boa Vista', 'fazenda', false),
   (:'adm', 'Admin da Boa Vista', 'fazenda', false),
   (:'adm_b', 'Admin da Santa Rita', 'fazenda', false),
   (:'outro', 'Outro Capataz da Boa Vista', 'fazenda', false),
-  (:'ex', 'Sem Vínculo', 'fazenda', false);
+  (:'ex', 'Sem Vínculo', 'fazenda', false),
+  (:'cons', 'Consultor de outra carteira', 'maxima', false);
 
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Agropecuária Boa Vista Ltda', '11222333000181', 'juridica'),
@@ -98,11 +101,14 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
   (gen_random_uuid(), :'adm', :'faz_a', 'admin'),
   (gen_random_uuid(), :'adm_b', :'faz_b', 'admin'),
   (gen_random_uuid(), :'outro', :'faz_a', 'capataz');
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, ativo)
+VALUES (gen_random_uuid(), :'cons', 'consultor', true);
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
   (gen_random_uuid(), :'vaq', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'adm', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'adm_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda'),
-  (gen_random_uuid(), :'outro', :'faz_a', 'usuario_fazenda', 'usuario_fazenda');
+  (gen_random_uuid(), :'outro', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
+  (gen_random_uuid(), :'cons', :'faz_b', 'consultor_responsavel', 'atribuicao_cliente');
 INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret_a', :'faz_a', 'Sede'), (:'ret_c', :'faz_a', 'Retiro C'), (:'ret_b', :'faz_b', 'Córrego');
 
 INSERT INTO central.acao_do_plano (id, fazenda_id, versao, titulo, detalhe, area, prioridade, origem, prazo, responsavel_id,
@@ -388,6 +394,26 @@ SELECT pg_temp.confere('D-955 · vaqueiro vê só as ações atribuídas a ele',
     FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a));
 SELECT pg_temp.confere('D-955 · a RLS do vaqueiro devolve as mesmas 3', '3',
   (SELECT count(*)::text FROM central.acao_do_plano));
+
+UPDATE central.usuario_fazenda SET ativo = false WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-955 · responsável desligado não vê a ação', '0',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
+SELECT pg_temp.confere('D-955 · a RLS do responsável desligado devolve 0', '0',
+  (SELECT count(*)::text FROM central.acao_do_plano));
+UPDATE central.usuario_fazenda SET ativo = true WHERE usuario_id = :'vaq' AND fazenda_id = :'faz_a';
+
+SELECT pg_temp.como(:'cons');
+SELECT pg_temp.confere('D-955 · consultor de outra carteira não vê as ações da fazenda', '0',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
+SELECT pg_temp.confere('D-955 · a RLS do consultor de outra carteira devolve 0', '0',
+  (SELECT count(*)::text FROM central.acao_do_plano));
+
+SELECT set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.confere('D-955 · o serviço vê todas as ações do pacote', '4',
+  (SELECT count(*)::text FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba'))));
 
 RESET ROLE;
 SET LOCAL ROLE anon;
