@@ -89,9 +89,9 @@ export async function lerAutorComAtivo(
   ]);
   const lido = linhasOuDefeito(usuario);
   if (lido === null) return null;
-  const ativo = lido.ativo === true;
+  const ativo = lido.ativo;
   const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
-  const linhasDosPerfis = (linhasOuDefeito(perfis) ?? []).filter((linha) => (ativo ? linha.ativo : true));
+  const linhasDosPerfis = (linhasOuDefeito(perfis) ?? []).filter((linha) => !ativo || linha.ativo);
 
   return {
     ativo,
@@ -108,6 +108,6 @@ export async function lerAutorComAtivo(
 export function criarLeitorDoUsuarioSupabase(cliente: ClienteDoServidor): LeitorDoUsuarioParaAutorizar {
   return async (usuarioId) => {
     const lido = await lerAutorComAtivo(cliente, usuarioId);
-    return lido === null ? { id: usuarioId, vinculos: [], equipeMaxima: [] } : lido.usuario;
+    return lido === null || !lido.ativo ? { id: usuarioId, vinculos: [], equipeMaxima: [] } : lido.usuario;
   };
 }
