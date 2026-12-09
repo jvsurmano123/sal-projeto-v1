@@ -5992,6 +5992,8 @@ export type Database = {
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
+      pan_do_pacote: { Args: { p_fazenda_id: string }; Returns: Json };
+      pbc_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
