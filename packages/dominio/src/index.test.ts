@@ -86,6 +86,7 @@ const API_PUBLICA = [
   'VERSAO_REGRA_DO_PLANO_DE_TRATOS',
   'VERSAO_REGRA_DO_SANITARIO_DO_MES',
   'acoesDoLancamento',
+  'acoesVisiveis',
   'agregadosDoLancamento',
   'alocarTransferencia',
   'anotarNoHistorico',
