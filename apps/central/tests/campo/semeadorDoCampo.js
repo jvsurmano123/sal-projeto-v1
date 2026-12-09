@@ -71,6 +71,59 @@
     return { ok: true, ids: [] };
   };
 
+  window.lerDadosDoConflito = async function (fazendaId) {
+    if (campo === null) return null;
+    const lido = await campo.lerCampo(fazendaId);
+    if (lido === null) return null;
+    const foto = lido.foto;
+    const causa = foto.causasDeMorte.find(function (item) {
+      return item.exigeDescricao !== true;
+    });
+    const lote = foto.lotes.find(function (item) {
+      return (
+        item.ativo === true &&
+        item.pastoId !== null &&
+        item.composicao.length >= 2 &&
+        item.composicao[0].cabecas >= 2 &&
+        item.composicao[1].cabecas >= 1
+      );
+    });
+    if (causa === undefined || lote === undefined) return null;
+    const destino = foto.pastos.find(function (pasto) {
+      return pasto.id !== lote.pastoId;
+    });
+    if (destino === undefined) return null;
+    return {
+      loteId: lote.id,
+      loteNome: lote.nome,
+      causaId: causa.id,
+      pastoDestinoId: destino.id,
+      morte: { composicaoId: lote.composicao[0].id, cabecas: 1 },
+      transferencia: { composicaoId: lote.composicao[1].id, cabecas: lote.composicao[1].cabecas },
+    };
+  };
+
+  window.contarPendentesDoAparelho = async function (fazendaId) {
+    if (campo === null) return -1;
+    const lido = await campo.lerCampo(fazendaId);
+    if (lido === null) return -1;
+    return lido.fila.filter(function (item) {
+      return item.situacao === 'aguardando_envio';
+    }).length;
+  };
+
+  window.lancarFatoDeTeste = async function (opcoes) {
+    if (campo === null || perfil === null) return { ok: false, ids: [], motivo: 'sem_preparo' };
+    const lancado = await campo.lancarNoCampo({
+      usuario: perfil.usuario,
+      fazendaId: opcoes.fazendaId,
+      diaFato: opcoes.dia,
+      fato: opcoes.fato,
+    });
+    if (!lancado.ok) return { ok: false, ids: [], motivo: 'lancar:' + lancado.erro.codigo };
+    return { ok: true, ids: [lancado.valor.id] };
+  };
+
   window.semearCampoDeTeste = async function (opcoes) {
     if (campo === null || perfil === null) {
       return { ok: false, ids: [], motivo: 'sem_preparo' };
