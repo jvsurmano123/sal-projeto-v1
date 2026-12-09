@@ -29,6 +29,7 @@ async function atender(
 > {
   const lido = await servidor.lerPedido(pedidoId);
   if (!lido.ok) return { ok: false, erro: lido.erro };
+  if (lido.valor.titularId === usuarioId) return { ok: false, erro: { codigo: 'acao_fora_do_perfil' } };
   const autor = await servidor.lerUsuarioParaAutorizar(usuarioId);
   const autorizado = autorizar(autor, { tipo: 'ver_a_fazenda' }, { id: lido.valor.fazendaId });
   if (!autorizado.ok) return { ok: false, erro: autorizado.erro };

@@ -30,7 +30,7 @@ const TRANSFERENCIA: FatoDoCampo = {
     loteId: I.loteGarrotes,
     destinos: [
       {
-        pastoId: I.pastoIpe,
+        pastoId: I.pastoSul,
         juntarComLoteId: null,
         novoNome: null,
         linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
@@ -424,22 +424,22 @@ describe('D-055 · D-207 · decidir lançamento', () => {
     const { decidir, lancamentos, pedido } = await comTransferencia();
     expect(pastoDoLote(lancamentos)).toBe(I.pastoBuriti);
     expect(await decidir({ ...pedido, usuario: gerente, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });
-    expect(pastoDoLote(lancamentos)).toBe(I.pastoIpe);
+    expect(pastoDoLote(lancamentos)).toBe(I.pastoSul);
     expect(await decidir({ ...pedido, usuario: gerente, decisao: 'aprovado' })).toMatchObject({
       erro: { codigo: 'lancamento_ja_decidido' },
     });
   });
 
-  it('D-967 · com capataz no destino, o admin só recebe depois de dois dias', async () => {
+  it('D-969 · D-1013 · com capataz no destino, o admin só recebe depois de dois dias', async () => {
     const pacote = pacoteDoCampoDeTeste({
       versoes: {},
-      capatazes: [{ usuarioId: OUTRO_USUARIO, retiros: [I.retiroNorte] }],
+      capatazes: [{ usuarioId: OUTRO_USUARIO, retiros: [I.retiroSul] }],
     });
     const { decidir, pedido } = await comTransferencia(pacote);
     expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toMatchObject({
       erro: { codigo: 'transferencia_antes_dos_dois_dias' },
     });
-    const capataz = { ...usuarioDoCampo('capataz', [I.retiroNorte]), id: OUTRO_USUARIO };
+    const capataz = { ...usuarioDoCampo('capataz', [I.retiroSul]), id: OUTRO_USUARIO };
     expect(await decidir({ ...pedido, usuario: capataz, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });
   });
 
@@ -490,8 +490,9 @@ describe('D-055 · D-207 · decidir lançamento', () => {
       versoes: {},
       pastos: [
         { id: I.pastoBuriti, nome: 'Buriti', retiroId: I.retiroNorte, areaHa: 40 },
-        { id: I.pastoIpe, nome: 'Ipê', retiroId: I.retiroNorte, areaHa: 35 },
-        { id: pastoNovo, nome: 'Mangueira', retiroId: I.retiroNorte, areaHa: 22 },
+        { id: I.pastoIpe, nome: 'Ipê', retiroId: I.retiroSul, areaHa: 35 },
+        { id: pastoNovo, nome: 'Mangueira', retiroId: I.retiroSul, areaHa: 22 },
+        { id: I.pastoSul, nome: 'Sul', retiroId: I.retiroSul, areaHa: 50 },
       ],
     });
     const { decidir, lancamentos, pedido } = await comTransferencia(pacote);
