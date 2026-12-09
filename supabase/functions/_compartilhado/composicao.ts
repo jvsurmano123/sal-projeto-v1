@@ -185,20 +185,19 @@ export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDo
   return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
 }
 
-<<<<<<< HEAD
 export function comporRelatoriosDoHistorico(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
 ): ServidorDosRelatorios {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarRelatoriosDoHistorico(criarLeitorDoUsuarioSupabase(cliente), criarGeradorDoRelatorio(ambiente));
-=======
+}
+
 export function comporPedidosLgpd(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDosPedidosLgpd {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarPedidosLgpd(criarLeitorDoUsuarioSupabase(cliente), {
     ...criarPedidosLgpd(ambiente),
     lerPedido: criarLeitorDePedidoLgpd(ambiente),
   });
->>>>>>> origin/main
 }
 
 export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): MedidorDeUso {

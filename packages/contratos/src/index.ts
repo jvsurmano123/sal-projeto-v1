@@ -202,8 +202,5 @@ export {
   esquemaDoPedidoDaConfiguracaoDaFazenda,
   esquemaDosCanaisDeAviso,
 } from './configuracoes.ts';
-<<<<<<< HEAD
-export * from './relatorios/index.ts';
-=======
 export * from './lgpd/index.ts';
->>>>>>> origin/main
+export * from './relatorios/index.ts';
