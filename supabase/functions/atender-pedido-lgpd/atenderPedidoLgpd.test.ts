@@ -8,10 +8,7 @@ import { definirAtenderPedidoLgpd } from './atenderPedidoLgpd.ts';
 const PEDIDO = '0b000000-0000-4000-8000-0000000000e1';
 const PRAZO = '2026-12-24T12:00:00.000Z';
 
-function servidor(
-  usuario: UsuarioParaAutorizar,
-  aoAtender: () => void = () => undefined,
-): ServidorDosPedidosLgpd {
+function servidor(usuario: UsuarioParaAutorizar, aoAtender: () => void = () => undefined): ServidorDosPedidosLgpd {
   return {
     lerUsuarioParaAutorizar: (usuarioId) => Promise.resolve({ ...usuario, id: usuarioId }),
     registrar: () => Promise.resolve({ ok: true, valor: { pedidoId: PEDIDO, prazoEm: PRAZO } }),
