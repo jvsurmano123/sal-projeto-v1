@@ -14,7 +14,8 @@ import { falhaDoSupabase } from './falhaDoSupabase.ts';
 const FALHA_AO_CONFIRMAR_PELO_SQLSTATE: Readonly<Record<string, CodigoDeFalhaAoConfirmar>> = {
   P0002: 'reserva_desconhecida',
   '55000': 'reserva_ja_confirmada',
-  '22023': 'acima_da_reserva',
+  MD001: 'acima_da_reserva',
+  '22023': 'valor_invalido',
 };
 
 type LinhaDaReserva = { liberado: boolean; motivo: string | null; reserva_id: string | null };

@@ -54,6 +54,10 @@ async function verificarAcimaDaReserva(medidor: MedidorDeUso): Promise<void> {
   if (acima.ok || acima.erro.codigo !== 'acima_da_reserva') {
     throw new Error('confirmar acima do reservado devia falhar com acima_da_reserva');
   }
+  const negativo = await medidor.confirmar({ reservaId: segunda.valor.reservaId, quantidadeOuCusto: -1 });
+  if (negativo.ok || negativo.erro.codigo !== 'valor_invalido') {
+    throw new Error('confirmar valor negativo devia falhar com valor_invalido, não com acima_da_reserva');
+  }
 }
 
 async function verificarConfirmacao(medidor: MedidorDeUso, reservaId: string | undefined): Promise<void> {

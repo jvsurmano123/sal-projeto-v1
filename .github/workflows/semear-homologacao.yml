@@ -1,0 +1,44 @@
+name: Semear homologação
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: semear-homologacao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  semear:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: homologacao
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Conferir o psql do runner
+        run: psql --version
+      - name: Semear a homologação
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          API_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          HOMOLOGACAO_SENHA_CONTAS: ${{ secrets.HOMOLOGACAO_SENHA_CONTAS }}
+        run: node scripts/semear-homologacao.mjs
+      - name: Contagens da homologação
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+        run: |
+          node scripts/semear-homologacao.mjs --contagens > "$RUNNER_TEMP/contagens.json"
+          node -e '
+            const contagens = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            const linhas = Object.entries(contagens).map(([tabela, total]) => `| ${tabela} | ${total} |`);
+            require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["| Tabela | Total |", "| --- | --- |", ...linhas, ""].join("\n"));
+          ' "$RUNNER_TEMP/contagens.json"
