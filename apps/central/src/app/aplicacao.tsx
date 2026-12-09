@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import type { CasosDeUsoDoCampo } from '@central/aplicacao';
+import type { CasosDeUsoDoCampo, RastreadorDeErros } from '@central/aplicacao';
 import { ProvedorDoCampo } from '../funcionalidades/campo';
 import type { Ambiente } from './ambiente';
 import { Carregando } from './carregando';
 import type { CasosDeUso } from './composicao';
+import { contextoDaRota } from './contextoDoErro';
 import { FalhaAoAbrirACentral } from './falhaAoAbrirACentral';
 import { flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
+import { ProvedorDeRastreio } from './rastreioDaTela.tsx';
 import { montarRotas } from './rotas';
 
 type AplicacaoCarregada = {
   readonly casosDeUso: CasosDeUso;
   readonly campo: CasosDeUsoDoCampo;
+  readonly rastreio: RastreadorDeErros;
 };
 
 type CarregadorDaComposicao = () => Promise<typeof import('./composicao')>;
@@ -31,10 +34,21 @@ function CentralCarregada({
   readonly carregada: AplicacaoCarregada;
 }) {
   const [roteador] = useState(() => roteadorDaCentral(ambiente));
+  useEffect(() => {
+    const aoRejeitar = (evento: PromiseRejectionEvent) => {
+      void carregada.rastreio.capturar(evento.reason, contextoDaRota([], window.location.pathname));
+    };
+    window.addEventListener('unhandledrejection', aoRejeitar);
+    return () => {
+      window.removeEventListener('unhandledrejection', aoRejeitar);
+    };
+  }, [carregada.rastreio]);
   return (
     <ProvedorDeCasosDeUso casosDeUso={carregada.casosDeUso}>
       <ProvedorDoCampo campo={carregada.campo}>
-        <RouterProvider router={roteador} />
+        <ProvedorDeRastreio rastreio={carregada.rastreio}>
+          <RouterProvider router={roteador} />
+        </ProvedorDeRastreio>
       </ProvedorDoCampo>
     </ProvedorDeCasosDeUso>
   );
@@ -58,6 +72,7 @@ export function Aplicacao({
         setCarregada({
           casosDeUso: modulo.comporCasosDeUso(ambiente, window.localStorage),
           campo: modulo.comporCampo(ambiente, window),
+          rastreio: modulo.comporRastreio(ambiente.rastreio, window.localStorage),
         });
       })
       .catch(() => {

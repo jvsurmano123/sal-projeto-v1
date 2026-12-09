@@ -21,6 +21,7 @@ describe('ENG-082 · ENG-170 · a Central lê o endereço do Supabase e do app a
     expect(lerAmbiente(COMPLETO)).toEqual({
       supabase: { url: 'http://127.0.0.1:54321', chavePublica: 'chave-publica-de-teste' },
       enderecoDoAppAtual: 'https://app-atual.maxima.test/',
+      rastreio: { ambiente: 'homologacao', versao: 'local' },
     });
   });
 
@@ -134,5 +135,31 @@ describe('D-731 · issue 211 · as regras do Supabase são as mesmas do scripts/
       }
     })();
     expect(aceitaNaCentral).toBe(validarConfigSupabase(url, chave).ok);
+  });
+});
+
+describe('ENG-152 · D-1000 · o DSN do Sentry é opcional e o ambiente separa homologação de produção', () => {
+  it('sem VITE_SENTRY_DSN o rastreio fica sem destino', () => {
+    expect(lerAmbiente(COMPLETO).rastreio?.dsn).toBeUndefined();
+  });
+
+  it('lê o DSN e o ambiente declarado, sem espaços nas pontas', () => {
+    const lido = lerAmbiente({
+      ...COMPLETO,
+      VITE_SENTRY_DSN: ' https://chave@o1.ingest.sentry.io/2 ',
+      VITE_AMBIENTE: 'producao',
+      VITE_VERSAO_DO_APP: '4ff4d98',
+    });
+
+    expect(lido.rastreio).toEqual({
+      dsn: 'https://chave@o1.ingest.sentry.io/2',
+      ambiente: 'producao',
+      versao: '4ff4d98',
+    });
+  });
+
+  it('sem VITE_AMBIENTE, o build de produção conta como produção', () => {
+    expect(lerAmbiente({ ...COMPLETO, PROD: true }).rastreio?.ambiente).toBe('producao');
+    expect(lerAmbiente({ ...COMPLETO, PROD: false }).rastreio?.ambiente).toBe('homologacao');
   });
 });
