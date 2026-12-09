@@ -189,7 +189,7 @@ Deno.test('D-327 · D-724 · repositório do plano de tratos no Supabase', async
 Deno.test('D-353 · D-327 · leitores do cadastro dos planos no Supabase', async (t) => {
   await t.step('categorias da versão vigente (sem as técnicas) e só insumos sanitários ativos', async () => {
     const respostas = {
-      padrao_versao: () => Response.json({ id: 'padrao-categorias-2', numero: 2 }),
+      padrao_versao_vigente: () => Response.json({ id: 'padrao-categorias-2', numero: 2 }),
       categoria_animal: () => Response.json([{ id: VACA }]),
       insumo_fazenda: () => Response.json([{ id: AFTOSA }]),
     };

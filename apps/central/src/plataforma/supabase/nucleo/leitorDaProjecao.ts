@@ -44,7 +44,7 @@ async function carregarContexto(
       .maybeSingle(),
     cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
     cliente.from('insumo_fazenda').select('prazo_entrega_dias').eq('fazenda_id', fazendaId).eq('ativo', true),
-    cliente.from('categoria_animal').select('id, nome'),
+    cliente.from('categoria_animal_vigente').select('id, nome'),
   ]);
   const falhaDasRespostas = falhaDaPrimeiraResposta([documento, reais, insumos, categorias]);
   if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);

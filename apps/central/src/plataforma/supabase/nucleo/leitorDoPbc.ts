@@ -59,7 +59,7 @@ async function carregarCabecalho(
       .order('inicio', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    cliente.from('categoria_animal').select('codigo, nome'),
+    cliente.from('categoria_animal_vigente').select('codigo, nome'),
     cliente
       .from('documento')
       .select('versao_publicada_id')

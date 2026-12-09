@@ -25,10 +25,22 @@ const causa = z.strictObject({
   exigeDescricao: z.boolean().optional(),
 });
 
+const semCodigoRepetido = (itens: ReadonlyArray<{ readonly codigo: string }>) =>
+  new Set(itens.map((item) => item.codigo)).size === itens.length;
+
 export const esquemaDoConteudoDoPadraoDeTabela = z.discriminatedUnion('tipo', [
-  z.strictObject({ tipo: z.literal('categorias'), categorias: z.array(categoria) }),
-  z.strictObject({ tipo: z.literal('racas'), racas: z.array(raca) }),
-  z.strictObject({ tipo: z.literal('causas_morte'), causasMorte: z.array(causa) }),
+  z.strictObject({
+    tipo: z.literal('categorias'),
+    categorias: z.array(categoria).min(1).refine(semCodigoRepetido, { message: 'codigo repetido' }),
+  }),
+  z.strictObject({
+    tipo: z.literal('racas'),
+    racas: z.array(raca).min(1).refine(semCodigoRepetido, { message: 'codigo repetido' }),
+  }),
+  z.strictObject({
+    tipo: z.literal('causas_morte'),
+    causasMorte: z.array(causa).min(1).refine(semCodigoRepetido, { message: 'codigo repetido' }),
+  }),
 ]);
 
 export const esquemaDoPedidoDoPadraoDeTabela = z.strictObject({
