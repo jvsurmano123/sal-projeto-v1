@@ -127,6 +127,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('D-955 · o pacote do campo leva o retiro da ação', :'ret_a',
   (SELECT a ->> 'retiroId' FROM jsonb_array_elements(central.acoes_do_campo(:'faz_a', 'America/Cuiaba')) a
    WHERE a ->> 'titulo' = 'Ação do retiro'));
+RESET ROLE;
 SET LOCAL ROLE service_role;
 
 SELECT pg_temp.confere('D-955 · ação com retiro inexistente é recusada', '23503', pg_temp.tenta(format($s$
