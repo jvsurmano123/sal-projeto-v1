@@ -49,8 +49,8 @@ INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, 
 
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao,
   situacao, regra_versao) VALUES
-  (:'ev_a', :'faz_a', 'transferencia', '2026-12-01', '2026-12-01 10:00:00+00', :'cap_a', 'campo', '{}', 1, 'aguardando_aprovacao', '1.0.0'),
-  (:'ev_b', :'faz_b', 'transferencia', '2026-12-01', '2026-12-01 10:00:00+00', :'cap_a', 'campo', '{}', 1, 'aguardando_aprovacao', '1.0.0');
+  (:'ev_a', :'faz_a', 'transferencia', '2026-12-01', '2026-12-01 10:00:00+00', :'cap_a', 'app_campo', '{}', 1, 'aguardando_aprovacao', '1.0.0'),
+  (:'ev_b', :'faz_b', 'transferencia', '2026-12-01', '2026-12-01 10:00:00+00', :'cap_a', 'app_campo', '{}', 1, 'aguardando_aprovacao', '1.0.0');
 
 SET LOCAL ROLE service_role;
 SELECT central.registrar_negativa_de_decisao(:'faz_a', :'ev_a', :'cap_a', 'transferencia_so_pelo_capataz_do_destino');
