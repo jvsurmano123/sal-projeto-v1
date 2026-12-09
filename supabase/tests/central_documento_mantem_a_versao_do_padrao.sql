@@ -24,15 +24,17 @@ INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES (:'cli', 'C
 INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES (:'faz', :'cli', 'Fazenda E14', 'America/Cuiaba');
 
 INSERT INTO central.padrao_versao (id, tipo, numero) VALUES (:'cat1', 'categorias', 91);
-INSERT INTO central.categoria_animal (id, padrao_versao_id, codigo, nome, ordem) VALUES
-  (gen_random_uuid(), :'cat1', 'garrote', 'Garrote da v1', 5),
-  (gen_random_uuid(), :'cat1', 'vaca', 'Vaca da v1', 6);
+INSERT INTO central.categoria_animal (id, padrao_versao_id, codigo, nome, sexo, ua_referencia, classe_tamanho_lote, ordem)
+  VALUES
+  (gen_random_uuid(), :'cat1', 'garrote', 'Garrote da v1', 'macho', 1, 'garrotes', 5),
+  (gen_random_uuid(), :'cat1', 'vaca', 'Vaca da v1', 'femea', 1, 'novilhas_vacas', 6);
 UPDATE central.padrao_versao SET estado = 'publicada', vigente_desde = '2026-12-01',
   publicado_por = :'max', publicado_em = now() WHERE id = :'cat1';
 
 INSERT INTO central.padrao_versao (id, tipo, numero) VALUES (:'cat2', 'categorias', 92);
-INSERT INTO central.categoria_animal (id, padrao_versao_id, codigo, nome, ordem) VALUES
-  (gen_random_uuid(), :'cat2', 'garrote', 'Garrote da v2', 5);
+INSERT INTO central.categoria_animal (id, padrao_versao_id, codigo, nome, sexo, ua_referencia, classe_tamanho_lote, ordem)
+  VALUES
+  (gen_random_uuid(), :'cat2', 'garrote', 'Garrote da v2', 'macho', 1, 'garrotes', 5);
 UPDATE central.padrao_versao SET estado = 'publicada', vigente_desde = '2026-12-02',
   publicado_por = :'max', publicado_em = now() WHERE id = :'cat2';
 
