@@ -1,4 +1,5 @@
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
+import { VISITAR_FAZENDA } from './acoesDeVisita.ts';
 
 export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
 
@@ -51,7 +52,7 @@ export type TipoDeAcao =
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
-type LinhaDaMatriz = Readonly<Record<PapelNaMatriz, Permissao>>;
+export type LinhaDaMatriz = Readonly<Record<PapelNaMatriz, Permissao>>;
 
 const PLANEJAMENTO_DO_CONSULTOR = {
   admin: 'nao_pode',
@@ -245,21 +246,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     admin: 'pode',
     gerente: 'pode',
   },
-  visitar_fazenda: {
-    admin: 'nao_pode',
-    gerente: 'nao_pode',
-    capataz: 'nao_pode',
-    vaqueiro: 'nao_pode',
-    suplementador: 'nao_pode',
-    leitura: 'nao_pode',
-    dono_cliente: 'nao_pode',
-    consultor_responsavel: 'pode',
-    consultor_secundario: 'pode',
-    gestor_regiao: 'pode',
-    diretoria: 'pode',
-    diretoria_tecnica: 'pode',
-    suporte: 'nao_pode',
-  },
+  visitar_fazenda: VISITAR_FAZENDA,
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
 export const MATRIZ_DOS_PADROES_MAXIMA = {
