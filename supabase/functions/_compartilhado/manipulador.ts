@@ -11,7 +11,11 @@ import {
 import { criarRegistrador, type CamposDaRequisicao, type EscritorDeLog, type Registrador } from './log.ts';
 import { falhaNaFuncao, responderFalha, responderPreflight, responderSucesso, type FalhaNaFuncao } from './resposta.ts';
 
-export type ContextoDaRequisicao = { readonly usuario: UsuarioAutenticado; readonly log: Registrador };
+export type ContextoDaRequisicao = {
+  readonly usuario: UsuarioAutenticado;
+  readonly log: Registrador;
+  readonly token?: string;
+};
 
 export type ExecutarFuncao<Entrada, Saida> = (
   entrada: Entrada,
@@ -98,7 +102,12 @@ async function atender<Entrada, Saida>(
   }
   const entrada = await lerEntrada(requisicao, definicao.entrada);
   if (!entrada.ok) return { resposta: responderFalha(entrada.erro), log: logDoUsuario };
-  const resultado = await definicao.executar(entrada.valor, { usuario, log: logDoUsuario });
+  const token = tokenDaRequisicao(requisicao);
+  const resultado = await definicao.executar(entrada.valor, {
+    usuario,
+    log: logDoUsuario,
+    ...(token === undefined ? {} : { token }),
+  });
   await relatarDefeitoDoResultado(execucao, resultado);
   const resposta = resultado.ok ? responderSucesso(resultado.valor) : responderFalha(resultado.erro);
   return { resposta, log: logDoUsuario };

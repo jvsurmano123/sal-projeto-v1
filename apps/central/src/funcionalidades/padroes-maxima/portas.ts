@@ -40,10 +40,12 @@ export type ResumoDosPadroesDeTabela = {
 type ConteudoDeCategorias = Extract<ConteudoDoPadraoDeTabela, { readonly tipo: 'categorias' }>['categorias'];
 type ConteudoDeRacas = Extract<ConteudoDoPadraoDeTabela, { readonly tipo: 'racas' }>['racas'];
 type ConteudoDeCausas = Extract<ConteudoDoPadraoDeTabela, { readonly tipo: 'causas_morte' }>['causasMorte'];
+type ConteudoDeInsumos = Extract<ConteudoDoPadraoDeTabela, { readonly tipo: 'insumos' }>['insumos'];
 
 export type LinhaDeCategoriaDoPadrao = ConteudoDeCategorias[number] & { readonly id: string };
 export type LinhaDeRacaDoPadrao = ConteudoDeRacas[number] & { readonly id: string };
 export type LinhaDeCausaDoPadrao = ConteudoDeCausas[number] & { readonly id: string };
+export type LinhaDeInsumoDoPadrao = ConteudoDeInsumos[number] & { readonly id: string };
 
 type CabecalhoDaTabelaPublicada = {
   readonly versao: number;
@@ -62,6 +64,10 @@ export type ConteudoPublicadoDeTabela =
   | (CabecalhoDaTabelaPublicada & {
       readonly tipo: 'causas_morte';
       readonly causasMorte: ReadonlyArray<LinhaDeCausaDoPadrao>;
+    })
+  | (CabecalhoDaTabelaPublicada & {
+      readonly tipo: 'insumos';
+      readonly insumos: ReadonlyArray<LinhaDeInsumoDoPadrao>;
     });
 
 export type PedidoDePublicacaoDaTabela = {
