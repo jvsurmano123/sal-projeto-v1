@@ -10,7 +10,7 @@ const PRAZO = '2026-12-24T12:00:00.000Z';
 
 function servidor(
   usuario: UsuarioParaAutorizar,
-  chamadas: { atendeu: number } = { atendeu: 0 },
+  aoAtender: () => void = () => undefined,
 ): ServidorDosPedidosLgpd {
   return {
     lerUsuarioParaAutorizar: (usuarioId) => Promise.resolve({ ...usuario, id: usuarioId }),
@@ -18,7 +18,7 @@ function servidor(
     lerPedido: () =>
       Promise.resolve({ ok: true, valor: { fazendaId: IDS_DO_CAMPO.fazenda, tipo: 'exclusao', situacao: 'aberto' } }),
     atender: () => {
-      chamadas.atendeu += 1;
+      aoAtender();
       return Promise.resolve({ ok: true, valor: { pedidoId: PEDIDO, prazoEm: PRAZO, resumo: 'anonimizado' } });
     },
   };
@@ -47,20 +47,28 @@ Deno.test('E16 · pedido do titular (LGPD)', async (t) => {
   });
 
   await t.step('o admin da fazenda atende e recebe o resumo do que foi anonimizado', async () => {
-    const chamadas = { atendeu: 0 };
-    const funcao = definirAtenderPedidoLgpd(servidor(usuarioDoCampo('admin'), chamadas));
+    let atendeu = 0;
+    const funcao = definirAtenderPedidoLgpd(
+      servidor(usuarioDoCampo('admin'), () => {
+        atendeu += 1;
+      }),
+    );
     const { status, corpo } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
     assert.equal(status, 200);
-    assert.equal(chamadas.atendeu, 1);
+    assert.equal(atendeu, 1);
     assert.equal(JSON.stringify(corpo).includes('anonimizado'), true);
   });
 
   await t.step('o vaqueiro não atende o pedido de ninguém: 403 e nada é anonimizado', async () => {
-    const chamadas = { atendeu: 0 };
-    const funcao = definirAtenderPedidoLgpd(servidor(usuarioDoCampo('vaqueiro'), chamadas));
+    let atendeu = 0;
+    const funcao = definirAtenderPedidoLgpd(
+      servidor(usuarioDoCampo('vaqueiro'), () => {
+        atendeu += 1;
+      }),
+    );
     const { status } = await chamarFuncao(funcao, { acao: 'atender', pedidoId: PEDIDO });
     assert.equal(status, 403);
-    assert.equal(chamadas.atendeu, 0);
+    assert.equal(atendeu, 0);
   });
 
   await t.step('entrada inválida e falta de sessão são recusadas', async () => {
