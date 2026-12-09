@@ -37,17 +37,19 @@ INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES (:'cli', 'C
 INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES (:'faz', :'cli', 'Fazenda da visita', 'America/Cuiaba');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
   VALUES (gen_random_uuid(), :'farm', :'faz', 'usuario_fazenda', 'usuario_fazenda');
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+  VALUES (gen_random_uuid(), :'max', :'faz', 'consultor_responsavel', 'equipe_maxima');
 
 SELECT pg_temp.lanca(:'faz', :'max', 'visita_aberta', jsonb_build_object(
   'visitaId', :'vis', 'objetivo', 'Visita técnica', 'hora', '08:30',
   'local', jsonb_build_object('latitude', -15.5, 'longitude', -56.1, 'precisaoEmMetros', 5),
   'em', '2026-12-09T08:30:00-04:00'));
-SELECT pg_temp.confere('D-948 · a visita avulsa nasce aberta com GPS', 'agendada|t',
+SELECT pg_temp.confere('D-948 · a visita avulsa nasce aberta com GPS', 'agendada|true',
   (SELECT situacao || '|' || (checkin_em IS NOT NULL)::text FROM central.visita WHERE id = :'vis'));
 
 SELECT pg_temp.lanca(:'faz', :'max', 'odometro_inicial', jsonb_build_object(
   'visitaId', :'vis', 'km', 100, 'fotoRef', 'foto-1', 'em', '2026-12-09T08:35:00-04:00'));
-SELECT pg_temp.confere('D-948 · o odômetro inicial põe a visita em andamento', 'em_andamento|100.0',
+SELECT pg_temp.confere('D-948 · o odômetro inicial põe a visita em andamento', 'em_andamento|100',
   (SELECT situacao || '|' || km_inicial::text FROM central.visita WHERE id = :'vis'));
 
 SELECT pg_temp.lanca(:'faz', :'max', 'roteiro_item', jsonb_build_object(
@@ -63,13 +65,13 @@ SELECT pg_temp.confere('D-948 · a observação entra no relatório', 'Cocho do 
 
 SELECT pg_temp.lanca(:'faz', :'max', 'odometro_final', jsonb_build_object(
   'visitaId', :'vis', 'km', 180, 'fotoRef', 'foto-3', 'em', '2026-12-09T11:00:00-04:00'));
-SELECT pg_temp.confere('D-948 · o odômetro final grava o km final', '180.0',
+SELECT pg_temp.confere('D-948 · o odômetro final grava o km final', '180',
   (SELECT km_final::text FROM central.visita WHERE id = :'vis'));
 
 SELECT pg_temp.lanca(:'faz', :'max', 'visita_encerrada', jsonb_build_object(
   'visitaId', :'vis', 'local', jsonb_build_object('latitude', -15.5, 'longitude', -56.1, 'precisaoEmMetros', 5),
   'em', '2026-12-09T11:05:00-04:00', 'tempoNaFazendaMinutos', 155));
-SELECT pg_temp.confere('D-948 · a visita encerrada fica concluída com check-out', 'concluida|t',
+SELECT pg_temp.confere('D-948 · a visita encerrada fica concluída com check-out', 'concluida|true',
   (SELECT situacao || '|' || (checkout_em IS NOT NULL)::text FROM central.visita WHERE id = :'vis'));
 
 SET LOCAL ROLE authenticated;
