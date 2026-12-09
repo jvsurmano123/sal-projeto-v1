@@ -16,7 +16,7 @@ const esquemaDosEventosDoPacote = z.object({
   eventos: z.array(z.looseObject({ sincronizadoEm: z.string().optional() })),
 });
 
-function eventosDoPacote(data: unknown): ReadonlyArray<{ readonly sincronizadoEm?: string }> {
+function eventosDoPacote(data: unknown): ReadonlyArray<Record<string, unknown>> {
   const lido = esquemaDosEventosDoPacote.safeParse(data);
   return lido.success ? lido.data.eventos : [];
 }
@@ -89,9 +89,10 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
     const eventos = eventosDoPacote(data);
     expect(eventos.length).toBeGreaterThan(0);
     expect(
-      eventos.every(
-        (evento) => evento.sincronizadoEm !== undefined && !Number.isNaN(Date.parse(evento.sincronizadoEm)),
-      ),
+      eventos.every((evento) => {
+        const sincronizadoEm = evento['sincronizadoEm'];
+        return typeof sincronizadoEm === 'string' && !Number.isNaN(Date.parse(sincronizadoEm));
+      }),
     ).toBe(true);
   });
 
