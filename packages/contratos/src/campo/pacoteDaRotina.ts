@@ -20,6 +20,7 @@ const evento = z.object({
   tipo: z.string(),
   diaFato: z.string(),
   registradoEm: z.string(),
+  sincronizadoEm: z.string().optional(),
   autorId: z.string(),
   situacao: z.enum(['aceito', 'em_revisao', 'aguardando_aprovacao', 'rejeitado', 'anulado']),
   payload: z.record(z.string(), z.unknown()),
