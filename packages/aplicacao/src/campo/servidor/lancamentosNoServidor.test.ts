@@ -41,6 +41,7 @@ const TRANSFERENCIA: FatoDoCampo = {
 
 const OUTRO_USUARIO = '00000000-0000-4000-8018-000000000099';
 const admin: UsuarioParaAutorizar = { ...usuarioDoCampo('admin'), id: OUTRO_USUARIO };
+const gerente: UsuarioParaAutorizar = { ...usuarioDoCampo('gerente'), id: OUTRO_USUARIO };
 
 function montar(pacote = pacoteDoCampoDeTeste({ versoes: {} }), autores = criarAutoresDoCampoEmMemoria({})) {
   const lancamentos = criarLancamentosEmMemoria(pacote);
@@ -304,6 +305,13 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
     expect(lancamentos.gravados()).toHaveLength(0);
   });
 
+  it('D-987 · autor desativado sem par fica aguardando revisão em vez de reenviar para sempre', async () => {
+    const { registrar, lancamentos } = comAutor([], 'desativada');
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_desativado' } });
+    expect(lancamentos.gravados()).toHaveLength(0);
+  });
+
   it('recusa quando o par foi registrado depois do lançamento', async () => {
     const { registrar } = comAutor([
       {
@@ -406,19 +414,32 @@ describe('D-055 · D-207 · decidir lançamento', () => {
   const pastoDoLote = (lancamentos: ReturnType<typeof montar>['lancamentos']) =>
     lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes)?.pastoId;
 
-  it('a transferência só muda o lote depois que o admin aprova', async () => {
+  it('D-991 · sem capataz no destino, o gerente recebe e o lote só muda depois', async () => {
     const { decidir, lancamentos, pedido } = await comTransferencia();
     expect(pastoDoLote(lancamentos)).toBe(I.pastoBuriti);
-    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });
+    expect(await decidir({ ...pedido, usuario: gerente, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });
     expect(pastoDoLote(lancamentos)).toBe(I.pastoIpe);
-    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toMatchObject({
+    expect(await decidir({ ...pedido, usuario: gerente, decisao: 'aprovado' })).toMatchObject({
       erro: { codigo: 'lancamento_ja_decidido' },
     });
   });
 
+  it('D-967 · com capataz no destino, o admin só recebe depois de dois dias', async () => {
+    const pacote = pacoteDoCampoDeTeste({
+      versoes: {},
+      capatazes: [{ usuarioId: OUTRO_USUARIO, retiros: [I.retiroNorte] }],
+    });
+    const { decidir, pedido } = await comTransferencia(pacote);
+    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toMatchObject({
+      erro: { codigo: 'transferencia_antes_dos_dois_dias' },
+    });
+    const capataz = { ...usuarioDoCampo('capataz', [I.retiroNorte]), id: OUTRO_USUARIO };
+    expect(await decidir({ ...pedido, usuario: capataz, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });
+  });
+
   it('a rejeição exige motivo e não muda nada', async () => {
     const { decidir, lancamentos, pedido } = await comTransferencia();
-    const rejeitar = { ...pedido, usuario: admin, decisao: 'rejeitado' as const };
+    const rejeitar = { ...pedido, usuario: gerente, decisao: 'rejeitado' as const };
     expect(await decidir(rejeitar)).toMatchObject({ erro: { codigo: 'motivo_da_rejeicao_obrigatorio' } });
     expect(await decidir({ ...rejeitar, motivo: 'Pasto molhado' })).toEqual({ ok: true, valor: 'rejeitado' });
     expect(pastoDoLote(lancamentos)).toBe(I.pastoBuriti);
@@ -427,8 +448,8 @@ describe('D-055 · D-207 · decidir lançamento', () => {
   it('capataz não aprova e ninguém decide o próprio pedido', async () => {
     const { decidir, pedido } = await comTransferencia();
     const aprovar = { ...pedido, decisao: 'aprovado' as const };
-    expect(await decidir({ ...aprovar, usuario: usuarioDoCampo('capataz') })).toMatchObject({
-      erro: { codigo: 'acao_fora_do_perfil' },
+    expect(await decidir({ ...aprovar, usuario: { ...usuarioDoCampo('capataz'), id: OUTRO_USUARIO } })).toMatchObject({
+      erro: { codigo: 'transferencia_para_retiro_sem_capataz' },
     });
     expect(await decidir({ ...aprovar, usuario: usuarioDoCampo('gerente') })).toMatchObject({
       erro: { codigo: 'nao_pode_decidir_o_proprio_lancamento' },
@@ -450,7 +471,9 @@ describe('D-055 · D-207 · decidir lançamento', () => {
     expect(await registrar(comando(lancamento))).toMatchObject({ valor: { situacao: 'aguardando_aprovacao' } });
     const pedido = { fazendaId: I.fazenda, eventoId: lancamento.id, decisao: 'aprovado' as const, motivo: null };
     const gerente = { ...usuarioDoCampo('gerente'), id: OUTRO_USUARIO };
-    expect(await decidir({ ...pedido, usuario: gerente })).toMatchObject({ erro: { codigo: 'acao_fora_do_perfil' } });
+    expect(await decidir({ ...pedido, usuario: gerente })).toMatchObject({
+      erro: { codigo: 'compra_venda_abate_so_admin_ou_dono' },
+    });
     expect(await decidir({ ...pedido, usuario: admin })).toEqual({ ok: true, valor: 'aceito' });
     expect(lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes)?.composicao[0]?.cabecas).toBe(90);
   });
@@ -471,7 +494,7 @@ describe('D-055 · D-207 · decidir lançamento', () => {
       { pastoId: pastoNovo, cabecas: 40 },
     ];
 
-    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado', alocacao })).toEqual({
+    expect(await decidir({ ...pedido, usuario: gerente, decisao: 'aprovado', alocacao })).toEqual({
       ok: true,
       valor: 'aceito',
     });
@@ -482,14 +505,30 @@ describe('D-055 · D-207 · decidir lançamento', () => {
     );
   });
 
+  it('D-991 · a negativa de decisão entra na auditoria', async () => {
+    const { decidir, lancamentos, pedido } = await comTransferencia();
+    const outro = { ...usuarioDoCampo('capataz', [I.retiroNorte]), id: OUTRO_USUARIO };
+    expect(await decidir({ ...pedido, usuario: outro, decisao: 'aprovado' })).toMatchObject({
+      erro: { codigo: 'transferencia_para_retiro_sem_capataz' },
+    });
+    expect(lancamentos.negativas()).toEqual([
+      {
+        fazendaId: I.fazenda,
+        eventoId: pedido.eventoId,
+        decisorId: OUTRO_USUARIO,
+        codigo: 'transferencia_para_retiro_sem_capataz',
+      },
+    ]);
+  });
+
   it('a revisão é do admin ou do consultor', async () => {
     const { registrar, decidir } = montar();
     await registrar(comando());
     const conflito = lancamentoDeTeste(DISTRIBUICAO);
     await registrar(comando(conflito, 'celular-b'));
     const pedido = { fazendaId: I.fazenda, eventoId: conflito.id, decisao: 'aprovado' as const, motivo: null };
-    expect(await decidir({ ...pedido, usuario: usuarioDoCampo('gerente') })).toMatchObject({
-      erro: { codigo: 'acao_fora_do_perfil' },
+    expect(await decidir({ ...pedido, usuario: { ...usuarioDoCampo('gerente'), id: OUTRO_USUARIO } })).toMatchObject({
+      erro: { codigo: 'revisao_so_por_admin_ou_consultor' },
     });
     const consultor: UsuarioParaAutorizar = {
       id: OUTRO_USUARIO,
