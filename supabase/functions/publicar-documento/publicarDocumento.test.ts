@@ -82,11 +82,12 @@ async function comRascunho(corpos: ReadonlyArray<unknown> = [LOTACAO]) {
 
 Deno.test('D-724 · D-722 · ENG-103 · publicar-documento publica a lotação recalculada no servidor', async (t) => {
   await t.step('consultor responsável publica: 200 com a versão 1 vigente no dia da fazenda', async () => {
-    const { publicar, lotacoes, autores } = await comRascunho();
+    const { publicar, lotacoes, autores, recalculados } = await comRascunho();
 
     const { status, corpo, linhas } = await chamarFuncao(publicar, PUBLICAR_LOTACAO);
 
     assert.equal(status, 200);
+    assert.deepEqual(recalculados, [FAZENDA]);
     assert.deepEqual(corpo, { ok: true, dados: { tipo: 'carga_suporte', versao: 1, vigenteDesde: HOJE_NA_FAZENDA } });
     assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
     assert.equal(lotacoes.guardados.at(-1)?.documento.rascunho, null);
