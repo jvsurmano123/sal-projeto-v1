@@ -184,7 +184,7 @@ export function criarContasDeAcessoSupabase(cliente: ClienteDoServidor): ContasD
     },
     entrar: async (email, senha) => {
       const { data, error } = await cliente.auth.signInWithPassword({ email, password: senha });
-      if (error === null && data.user !== null) return sucesso(data.user.id);
+      if (error === null) return sucesso(data.user.id);
       return falha({ codigo: 'senha_invalida' });
     },
     desfazerConta: async (usuarioId) => {
