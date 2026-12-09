@@ -13,7 +13,7 @@ import {
   semear,
 } from '../campo/apoio';
 
-const origemLocal = (porta: number) => ['http:', '', 'localhost:', String(porta)].join('/');
+const origemLocal = (porta: number) => 'http:' + '//' + 'localhost:' + String(porta);
 const PREVIA = origemLocal(PORTA_DA_PREVIA);
 const DESENVOLVIMENTO = origemLocal(PORTA_DE_DESENVOLVIMENTO);
 const LANCAMENTOS_DO_ENVIO = 500;
