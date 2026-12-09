@@ -122,12 +122,12 @@ SELECT pg_temp.confere('D-948 · odômetro inicial sem a abertura vai para revis
 SELECT central.gravar_lancamento_do_campo(
   jsonb_build_object('id', :'evtR', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', '2026-12-09',
     'registradoEm', now(), 'payload', jsonb_build_object('visitaId', :'vis2', 'km', 10, 'fotoRef', null,
-      'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'),
+      'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
   :'max', 'celular-r', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0);
 SELECT central.gravar_lancamento_do_campo(
   jsonb_build_object('id', :'evtR', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', '2026-12-09',
     'registradoEm', now(), 'payload', jsonb_build_object('visitaId', :'vis2', 'km', 10, 'fotoRef', null,
-      'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'),
+      'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
   :'max', 'celular-r', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0);
 SELECT pg_temp.confere('ENG-090 · o reenvio da visita incompleta fica idempotente com uma revisão só', '1|1|em_revisao',
   (SELECT count(*)::text FROM central.evento WHERE id = :'evtR')
