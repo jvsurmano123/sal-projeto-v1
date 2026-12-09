@@ -50,9 +50,9 @@ SELECT central.gravar_lancamento_do_campo(
   jsonb_build_object('id', :'evtA', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', '2026-12-09',
     'registradoEm', now(), 'payload', jsonb_build_object('visitaId', :'vis', 'km', 10, 'fotoRef', null,
       'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
-  :'max', 'celular-a', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0) AS retA \gset
+  :'max', 'celular-a', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0) AS retorno_a \gset
 SELECT pg_temp.confere('D-948 · o aparelho recebe em_revisao quando a projeção segura o evento', 'em_revisao',
-  (:'retA'::jsonb ->> 'situacao'));
+  (:'retorno_a'::jsonb ->> 'situacao'));
 SELECT pg_temp.confere('D-948 · o evento segurado não registra agregado', '0|em_revisao|visita_incompleta',
   (SELECT count(*)::text FROM central.evento_agregado WHERE evento_id = :'evtA')
   || '|' || (SELECT e.situacao || '|' || (r.detalhe ->> 'motivo') FROM central.evento e
