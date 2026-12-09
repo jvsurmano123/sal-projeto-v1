@@ -9,7 +9,6 @@ BEGIN;
 \set dono       'f0000000-0000-0000-0000-0000000000a7'
 \set cons       'f0000000-0000-0000-0000-0000000000a8'
 \set sem        'f0000000-0000-0000-0000-0000000000d1'
-\set duplo      'f0000000-0000-0000-0000-0000000000a9'
 \set reg        'f1000000-0000-0000-0000-0000000000a1'
 \set cli        'f2000000-0000-0000-0000-0000000000a1'
 \set faz        'f3000000-0000-0000-0000-0000000000a1'
@@ -54,7 +53,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.confere(text, text, text), pg_temp.tenta(text)
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'u' || right(u, 4) || '@pbc.teste', now()
-FROM unnest(ARRAY[:'adm', :'ger', :'cap', :'vaq', :'sup', :'lei', :'dono', :'cons', :'sem', :'duplo']) AS u;
+FROM unnest(ARRAY[:'adm', :'ger', :'cap', :'vaq', :'sup', :'lei', :'dono', :'cons', :'sem']) AS u;
 
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'adm', 'Helena Admin', 'fazenda', false),
@@ -65,8 +64,7 @@ INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'lei', 'Cláudia Leitura', 'fazenda', false),
   (:'dono', 'Dono do Cliente', 'fazenda', false),
   (:'cons', 'Consultora Responsável', 'maxima', true),
-  (:'sem', 'Pessoa sem vínculo', 'fazenda', false),
-  (:'duplo', 'Dono com exceção', 'fazenda', false);
+  (:'sem', 'Pessoa sem vínculo', 'fazenda', false);
 
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Centro-Oeste');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
@@ -86,10 +84,6 @@ FROM (VALUES (:'adm', 'usuario_fazenda', 'usuario_fazenda'), (:'ger', 'usuario_f
              (:'sup', 'usuario_fazenda', 'usuario_fazenda'), (:'lei', 'usuario_fazenda', 'usuario_fazenda'),
              (:'dono', 'dono_cliente', 'cliente_socio'),
              (:'cons', 'consultor_responsavel', 'equipe_maxima')) AS u(id, papel, origem);
-INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, excecoes) VALUES
-  (gen_random_uuid(), :'duplo', :'faz', 'leitura', '[{"permissao":"ver_pbc","estado":"desliga"}]');
-INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
-  (gen_random_uuid(), :'duplo', :'faz', 'dono_cliente', 'cliente_socio');
 
 INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES (:'doc_ras', :'faz', 'plano_tatico', 2027);
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_ras', :'faz', :'doc_ras', 1);
@@ -157,12 +151,6 @@ SELECT pg_temp.confere('D-058 · o dono do cliente vê a função, as entregas e
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('D-058 · o consultor da Máxima continua vendo a função, as entregas e os documentos', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
-
-SELECT pg_temp.como(:'duplo');
-SELECT pg_temp.confere('D-716 · o dono do cliente com ver_pbc desligado no vínculo da fazenda não vê o PBC',
-  'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
-SELECT pg_temp.confere('D-1009 · o dono com ver_pbc desligado não recebe o PBC do servidor', 'true',
-  (central.pbc_da_fazenda(:'faz') IS NULL)::text);
 
 SELECT pg_temp.como(:'sem');
 SELECT pg_temp.confere('D-058 · sem vínculo com a fazenda não vê a função nem nada do PBC', 'false|0|0|0|0',

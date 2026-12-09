@@ -203,9 +203,6 @@ function autorizarNaFazenda(
   fazendaId: string,
 ): Resultado<Autorizacao, RecusaNaFazenda> {
   const vinculosNaFazenda = usuario.vinculos.filter((vinculo) => vinculo.fazendaId === fazendaId);
-  if (vinculosNaFazenda.some((vinculo) => excecaoDoVinculo(vinculo, acao) === 'desliga')) {
-    return falha(recusar(vinculosNaFazenda, acao, { fazendaId, usuarioId: usuario.id }));
-  }
   const autorizacao = melhorAutorizacao(vinculosNaFazenda, acao, usuario.id);
   if (autorizacao === undefined) {
     return falha(recusar(vinculosNaFazenda, acao, { fazendaId, usuarioId: usuario.id }));

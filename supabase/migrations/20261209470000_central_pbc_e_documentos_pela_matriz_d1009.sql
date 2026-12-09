@@ -44,17 +44,6 @@ AS $$
         )
       )
   )
-  AND NOT EXISTS (
-    SELECT 1
-    FROM central.usuario_fazenda uf
-    WHERE uf.usuario_id = (SELECT auth.uid())
-      AND uf.fazenda_id = p_fazenda_id
-      AND EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements(uf.excecoes) e
-        WHERE e ->> 'permissao' = 'ver_pbc' AND e ->> 'estado' = 'desliga'
-      )
-  )
 $$;
 
 REVOKE ALL ON FUNCTION central.ve_pbc_e_entregas(uuid) FROM PUBLIC, anon;
