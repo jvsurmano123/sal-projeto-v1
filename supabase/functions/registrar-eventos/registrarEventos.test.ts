@@ -40,6 +40,36 @@ const DISTRIBUICAO_RETROATIVA: FatoDoCampo = {
   },
 };
 
+const TRANSFERENCIA_NO_MESMO_RETIRO: FatoDoCampo = {
+  tipo: 'transferencia',
+  payload: {
+    loteId: IDS_DO_CAMPO.loteGarrotes,
+    destinos: [
+      {
+        pastoId: IDS_DO_CAMPO.pastoIpe,
+        juntarComLoteId: null,
+        novoNome: null,
+        linhas: [{ composicaoId: IDS_DO_CAMPO.linhaGarrotes, cabecas: 100 }],
+      },
+    ],
+  },
+};
+
+const TRANSFERENCIA_ENTRE_RETIROS: FatoDoCampo = {
+  tipo: 'transferencia',
+  payload: {
+    loteId: IDS_DO_CAMPO.loteGarrotes,
+    destinos: [
+      {
+        pastoId: IDS_DO_CAMPO.pastoSul,
+        juntarComLoteId: null,
+        novoNome: null,
+        linhas: [{ composicaoId: IDS_DO_CAMPO.linhaGarrotes, cabecas: 100 }],
+      },
+    ],
+  },
+};
+
 function remessa(...eventos: ReadonlyArray<unknown>) {
   return { fazendaId: IDS_DO_CAMPO.fazenda, aparelhoId: 'celular-a', segredoDoAparelho: SEGREDO, eventos };
 }
@@ -110,6 +140,18 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     assert.deepEqual(await enviar(funcao, corpo), [['aceito', 'primeira_vez', null]]);
     assert.deepEqual(await enviar(funcao, corpo), [['aceito', 'ja_gravado', null]]);
     assert.equal(lancamentos.gravados().length, 1);
+  });
+
+  await t.step('D-967 · no mesmo retiro grava direto; entre retiros pede aprovação', async () => {
+    const { servidor } = montarServidorDoCampoEmMemoria('vaqueiro');
+    const resultados = await enviar(
+      definirRegistrarEventos(servidor),
+      remessa(lancamentoDeTeste(TRANSFERENCIA_NO_MESMO_RETIRO), lancamentoDeTeste(TRANSFERENCIA_ENTRE_RETIROS)),
+    );
+    assert.deepEqual(resultados, [
+      ['aceito', 'primeira_vez', null],
+      ['aguardando_aprovacao', 'primeira_vez', null],
+    ]);
   });
 
   await t.step('um lançamento ruim não segura os outros da remessa', async () => {

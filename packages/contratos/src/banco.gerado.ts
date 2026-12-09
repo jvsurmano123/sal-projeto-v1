@@ -1008,6 +1008,45 @@ export type Database = {
           },
         ];
       };
+      codigo_provisorio: {
+        Row: {
+          atualizado_em: string;
+          codigo_hash: string;
+          criado_em: string;
+          erros: number;
+          espera_ate: string | null;
+          expira_em: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          codigo_hash: string;
+          criado_em?: string;
+          erros?: number;
+          espera_ate?: string | null;
+          expira_em: string;
+          usuario_id: string;
+        };
+        Update: {
+          atualizado_em?: string;
+          codigo_hash?: string;
+          criado_em?: string;
+          erros?: number;
+          espera_ate?: string | null;
+          expira_em?: string;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'codigo_provisorio_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: true;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       comando_da_gestao: {
         Row: {
           autor_id: string;
@@ -2013,6 +2052,28 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      espera_do_primeiro_acesso: {
+        Row: {
+          atualizado_em: string;
+          erros: number;
+          espera_ate: string | null;
+          rede_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          erros?: number;
+          espera_ate?: string | null;
+          rede_hash: string;
+        };
+        Update: {
+          atualizado_em?: string;
+          erros?: number;
+          espera_ate?: string | null;
+          rede_hash?: string;
+        };
+        Relationships: [];
       };
       estoque_camada: {
         Row: {
@@ -4063,6 +4124,7 @@ export type Database = {
         Row: {
           atendido_em: string | null;
           atendido_por_id: string | null;
+          banco_anonimizado_em: string | null;
           fazenda_id: string;
           id: string;
           pedido_em: string;
@@ -4077,6 +4139,7 @@ export type Database = {
         Insert: {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
+          banco_anonimizado_em?: string | null;
           fazenda_id: string;
           id: string;
           pedido_em?: string;
@@ -4090,6 +4153,7 @@ export type Database = {
         Update: {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
+          banco_anonimizado_em?: string | null;
           fazenda_id?: string;
           id?: string;
           pedido_em?: string;
@@ -5022,6 +5086,7 @@ export type Database = {
           email: string | null;
           id: string;
           nome: string;
+          nome_de_usuario: string | null;
           telefone: string | null;
           tipo: string;
         };
@@ -5033,6 +5098,7 @@ export type Database = {
           email?: string | null;
           id: string;
           nome: string;
+          nome_de_usuario?: string | null;
           telefone?: string | null;
           tipo: string;
         };
@@ -5043,6 +5109,7 @@ export type Database = {
           email?: string | null;
           id?: string;
           nome?: string;
+          nome_de_usuario?: string | null;
           telefone?: string | null;
           tipo?: string;
         };
@@ -5544,9 +5611,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      avisar_dono_do_codigo: {
+        Args: { p_dono_id: string; p_fazenda_id: string; p_nome: string; p_ocorrencia: string; p_usuario_id: string };
+        Returns: undefined;
+      };
       avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
+      concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
@@ -5554,6 +5626,7 @@ export type Database = {
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
       consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
+      consumir_codigo_provisorio: { Args: { p_usuario_id: string }; Returns: undefined };
       convite_pelo_resumo: { Args: { p_resumo: string }; Returns: Json };
       corrigir_categoria_do_lote_importado: {
         Args: {
@@ -5568,6 +5641,21 @@ export type Database = {
       };
       criar_convite: { Args: { p_autor_id: string; p_linha: Json; p_resumo: string }; Returns: undefined };
       criar_lote_da_implantacao: { Args: { p_autor_id: string; p_linha: Json }; Returns: undefined };
+      criar_pessoa_sem_email: {
+        Args: {
+          p_codigo_hash: string;
+          p_email: string;
+          p_expira_em: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_nome_de_usuario: string;
+          p_perfil: string;
+          p_retiros: string[];
+          p_usuario_autor_id: string;
+          p_usuario_id: string;
+        };
+        Returns: undefined;
+      };
       criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       custos_dos_insumos_que_posso_ver: {
         Args: Record<PropertyKey, never>;
@@ -5599,6 +5687,16 @@ export type Database = {
           p_fazenda_id: string;
           p_motivo: string;
           p_sequencia: number;
+        };
+        Returns: Json;
+      };
+      decidir_primeiro_acesso: {
+        Args: {
+          p_agora: string;
+          p_codigo_hash: string;
+          p_esperas_em_minutos: number[];
+          p_nome_de_usuario: string;
+          p_rede_hash: string;
         };
         Returns: Json;
       };
@@ -6025,6 +6123,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      registrar_erro_da_rede: {
+        Args: { p_agora: string; p_esperas_em_minutos: number[]; p_rede_hash: string };
+        Returns: undefined;
+      };
       registrar_negativa_de_decisao: {
         Args: { p_codigo: string; p_decisor_id: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -6095,6 +6197,10 @@ export type Database = {
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
       trocar_atribuicao_fixa: {
         Args: { p_cliente_id: string; p_consultor_id: string; p_inicio: string; p_tipo: string };
+        Returns: undefined;
+      };
+      trocar_codigo_provisorio: {
+        Args: { p_codigo_hash: string; p_expira_em: string; p_usuario_id: string };
         Returns: undefined;
       };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };

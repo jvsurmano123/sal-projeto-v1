@@ -36,7 +36,34 @@ const FATOS = {
       observacao: null,
     },
   },
-  transferencia: { tipo: 'transferencia', payload: { loteId: I.loteGarrotes, destinos: [] } },
+  transferencia: {
+    tipo: 'transferencia',
+    payload: {
+      loteId: I.loteGarrotes,
+      destinos: [
+        {
+          pastoId: I.pastoIpe,
+          juntarComLoteId: null,
+          novoNome: null,
+          linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
+        },
+      ],
+    },
+  },
+  transferenciaEntreRetiros: {
+    tipo: 'transferencia',
+    payload: {
+      loteId: I.loteGarrotes,
+      destinos: [
+        {
+          pastoId: I.pastoSul,
+          juntarComLoteId: null,
+          novoNome: null,
+          linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
+        },
+      ],
+    },
+  },
   venda: { tipo: 'venda', payload: { loteId: I.loteGarrotes, linhas: [], pesoVivoKg: null, gta: null } },
   chuva: { tipo: 'chuva', payload: { retiroId: I.retiroNorte, leituras: [] } },
   sanitario: { tipo: 'aplicacao_sanitaria', payload: { itemId: I.itemVermifugo, loteId: I.loteGarrotes, cabecas: 1 } },
@@ -90,7 +117,7 @@ describe('D-058 · quem pode lançar cada fato do campo', () => {
     ['batida', ['pode', 'pode', NAO, NAO, 'pode', NAO]],
     ['contagem', ['pode', APROVA, NAO, NAO, NAO, NAO]],
     ['morte', ['pode', 'pode', 'pode', 'pode', NAO, NAO]],
-    ['transferencia', ['pode', APROVA, APROVA, APROVA, NAO, NAO]],
+    ['transferencia', ['pode', 'pode', 'pode', 'pode', NAO, NAO]],
     ['venda', ['pode', APROVA, APROVA, NAO, NAO, NAO]],
     ['chuva', ['pode', 'pode', 'pode', 'pode', NAO, NAO]],
     ['sanitario', ['pode', 'pode', 'pode', 'pode', NAO, NAO]],
@@ -100,6 +127,60 @@ describe('D-058 · quem pode lançar cada fato do campo', () => {
   ] as const)('%s', (nome, esperadas) => {
     const perfis = ['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'] as const;
     expect(perfis.map((perfil) => decisao(perfil, FATOS[nome]))).toEqual(esperadas);
+  });
+
+  it('D-967 · entre retiros, a transferência continua pedindo aprovação', () => {
+    const perfis = ['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'] as const;
+    expect(perfis.map((perfil) => decisao(perfil, FATOS.transferenciaEntreRetiros))).toEqual([
+      'pode',
+      APROVA,
+      APROVA,
+      APROVA,
+      NAO,
+      NAO,
+    ]);
+  });
+
+  it('D-058 · o capataz só transfere direto no retiro dele', () => {
+    const autorizado = autorizarLancamento(
+      pacoteDoCampoDeTeste(),
+      FATOS.transferencia,
+      usuarioDoCampo('capataz', [I.retiroSul]),
+    );
+    expect(autorizado).toMatchObject({ erro: { codigo: 'retiro_fora_do_escopo', retiroId: I.retiroNorte } });
+  });
+
+  it('D-716 · quem teve lançar rebanho desligado não move o lote', () => {
+    const autorizado = autorizarLancamento(
+      pacoteDoCampoDeTeste(),
+      FATOS.transferencia,
+      usuarioDoCampo('vaqueiro', [I.retiroNorte], { lancar_rebanho: 'desliga' }),
+    );
+    expect(autorizado).toMatchObject({ erro: { codigo: 'acao_desligada_para_o_usuario' } });
+  });
+
+  it('um destino no mesmo retiro e outro fora pede aprovação', () => {
+    const misto: FatoDoCampo = {
+      tipo: 'transferencia',
+      payload: {
+        loteId: I.loteGarrotes,
+        destinos: [
+          {
+            pastoId: I.pastoIpe,
+            juntarComLoteId: null,
+            novoNome: null,
+            linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 60 }],
+          },
+          {
+            pastoId: I.pastoSul,
+            juntarComLoteId: null,
+            novoNome: null,
+            linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 40 }],
+          },
+        ],
+      },
+    };
+    expect(decisao('vaqueiro', misto)).toBe(APROVA);
   });
 
   it('o capataz só lança no retiro dele', () => {

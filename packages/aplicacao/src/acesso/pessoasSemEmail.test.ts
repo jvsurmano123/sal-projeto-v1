@@ -1,0 +1,410 @@
+import { describe, expect, it } from 'vitest';
+import {
+  criarGerarNovaSenhaProvisoria,
+  criarPessoaSemEmail,
+  criarPrimeiroAcesso,
+  type AvisoDeCincoErros,
+  type ContasDaPessoaSemEmail,
+  type DecisaoDoPrimeiroAcesso,
+  type DecisorDoPrimeiroAcesso,
+  type NotificadorDoDono,
+  type PessoaSemEmail,
+  type RepositorioDePessoasSemEmail,
+} from './index.ts';
+import type { ContasDeAcesso } from './portas.ts';
+import { paraInstante, type UsuarioParaAutorizar } from '@central/dominio';
+import { criarRelogioEmMemoria } from '../testes/emMemoria.ts';
+
+const FAZENDA = 'fazenda-1';
+const DONO: UsuarioParaAutorizar = {
+  id: 'dono',
+  equipeMaxima: [],
+  vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'admin', retiros: [] }],
+};
+const VAQUEIRO: UsuarioParaAutorizar = {
+  id: 'vaqueiro',
+  equipeMaxima: [],
+  vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'vaqueiro', retiros: [] }],
+};
+const AGORA = '2026-12-09T12:00:00.000Z';
+
+function cofreFalso() {
+  return {
+    sortearSenha: () => Promise.resolve('senha-provisoria-longa'),
+    sortearCodigo: () => '123456',
+    resumirCodigo: (codigo: string) => Promise.resolve(`hash:${codigo}`),
+    resumirRede: (rede: string) => Promise.resolve(`rede:${rede}`),
+  };
+}
+
+function repositorioFalso() {
+  const criadas: PessoaSemEmail[] = [];
+  const consumidas: string[] = [];
+  const trocadas: string[] = [];
+  const repo = {
+    criar: (pedido: { readonly pessoa: PessoaSemEmail }) => {
+      criadas.push(pedido.pessoa);
+      return Promise.resolve({ ok: true as const, valor: null });
+    },
+    trocarCodigo: (usuarioId: string) => {
+      trocadas.push(usuarioId);
+      return Promise.resolve({ ok: true as const, valor: null });
+    },
+    consumirCodigo: (usuarioId: string) => {
+      consumidas.push(usuarioId);
+      return Promise.resolve({ ok: true as const, valor: null });
+    },
+    lerPessoa: () =>
+      Promise.resolve({
+        ok: true as const,
+        valor: {
+          usuarioId: 'usuario-1',
+          fazendaId: FAZENDA,
+          nome: 'João',
+          nomeDeUsuario: 'joao',
+          emailInterno: 'joao@sem-email.central.invalid',
+          perfil: 'vaqueiro' as const,
+          retiros: [],
+        },
+      }),
+  } satisfies RepositorioDePessoasSemEmail;
+  return { repo, criadas, consumidas, trocadas };
+}
+
+function contasFalsas(falha: 'criacao' | 'senha' | 'nenhuma' = 'nenhuma') {
+  const contas = {
+    criarConta: () =>
+      Promise.resolve(
+        falha === 'criacao'
+          ? { ok: false as const, erro: { codigo: 'conta_existente' as const } }
+          : { ok: true as const, valor: 'usuario-1' },
+      ),
+    entrar: () => Promise.resolve({ ok: true as const, valor: 'usuario-1' }),
+    desfazerConta: () => Promise.resolve(),
+  } satisfies ContasDeAcesso;
+  const contasDaPessoa = {
+    atualizarSenha: () =>
+      Promise.resolve(
+        falha === 'senha'
+          ? { ok: false as const, erro: { codigo: 'falha_no_servidor' as const } }
+          : { ok: true as const, valor: null },
+      ),
+  } satisfies ContasDaPessoaSemEmail;
+  return { contas: { ...contas, ...contasDaPessoa } };
+}
+
+const RELOGIO = criarRelogioEmMemoria(paraInstante(Date.parse(AGORA)));
+
+const PEDIDO = {
+  fazendaId: FAZENDA,
+  nome: 'João da Silva',
+  nomeDeUsuario: 'joao',
+  perfil: 'vaqueiro' as const,
+  retiros: [],
+};
+
+describe('criar pessoa sem e-mail (B3)', () => {
+  it('cria a conta interna, a pessoa e devolve o código uma única vez', async () => {
+    const { repo, criadas } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const criar = criarPessoaSemEmail({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await criar(DONO, PEDIDO);
+
+    expect(resultado.ok && resultado.valor).toEqual({ nomeDeUsuario: 'joao', codigo: '123456' });
+    expect(criadas[0]?.emailInterno).toBe('joao@sem-email.central.invalid');
+  });
+
+  it('sugere o nome de usuário a partir do nome quando ele não vem', async () => {
+    const { repo, criadas } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const criar = criarPessoaSemEmail({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await criar(DONO, {
+      fazendaId: FAZENDA,
+      nome: 'João da Silva',
+      perfil: 'vaqueiro',
+      retiros: [],
+    });
+
+    expect(resultado.ok && resultado.valor.nomeDeUsuario).toBe('joao.da.silva');
+    expect(criadas[0]?.nomeDeUsuario).toBe('joao.da.silva');
+  });
+
+  it('recusa quem não é dono ou admin antes de criar a conta', async () => {
+    const { repo, criadas } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const criar = criarPessoaSemEmail({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await criar(VAQUEIRO, PEDIDO);
+
+    expect(resultado.ok).toBe(false);
+    expect(criadas).toHaveLength(0);
+  });
+
+  it('devolve usuário em uso quando a conta interna já existe', async () => {
+    const { repo, criadas } = repositorioFalso();
+    const { contas } = contasFalsas('criacao');
+    const criar = criarPessoaSemEmail({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await criar(DONO, PEDIDO);
+
+    expect(resultado.ok).toBe(false);
+    expect(criadas).toHaveLength(0);
+  });
+
+  it('desfaz a conta quando a gravação da pessoa falha', async () => {
+    let desfez = false;
+    const { repo } = repositorioFalso();
+    const pessoas = {
+      ...repo,
+      criar: () => Promise.resolve({ ok: false as const, erro: { codigo: 'usuario_em_uso' as const } }),
+    };
+    const contas = {
+      criarConta: () => Promise.resolve({ ok: true as const, valor: 'usuario-1' }),
+      entrar: () => Promise.resolve({ ok: true as const, valor: 'usuario-1' }),
+      desfazerConta: () => {
+        desfez = true;
+        return Promise.resolve();
+      },
+      atualizarSenha: () => Promise.resolve({ ok: true as const, valor: null }),
+    };
+    const criar = criarPessoaSemEmail({ pessoas, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await criar(DONO, PEDIDO);
+
+    expect(resultado.ok).toBe(false);
+    expect(desfez).toBe(true);
+  });
+
+  it('exige retiro para o capataz', async () => {
+    const { repo } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const criar = criarPessoaSemEmail({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await criar(DONO, { ...PEDIDO, perfil: 'capataz' });
+
+    expect(resultado.ok).toBe(false);
+  });
+});
+
+function decisorFalso(decisao: DecisaoDoPrimeiroAcesso): DecisorDoPrimeiroAcesso {
+  return { decidir: () => Promise.resolve({ ok: true, valor: decisao }) };
+}
+
+const NOTIFICADOR_VAZIO: NotificadorDoDono = { avisarCincoErros: () => Promise.resolve({ ok: true, valor: null }) };
+
+describe('primeiro acesso (B3)', () => {
+  it('com o código certo grava a senha e apaga o código', async () => {
+    const { repo, consumidas } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
+      pessoas: repo,
+      contas,
+      cofre: cofreFalso(),
+      notificador: NOTIFICADOR_VAZIO,
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '123456',
+      novaSenha: 'senha-nova-forte',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok).toBe(true);
+    expect(consumidas).toEqual(['usuario-1']);
+  });
+
+  it('recusa com o mesmo erro quando o código está errado e avisa o dono no quinto erro', async () => {
+    const avisos: AvisoDeCincoErros[] = [];
+    const { contas } = contasFalsas();
+    const { repo } = repositorioFalso();
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({
+        situacao: 'recusado',
+        usuarioId: 'usuario-1',
+        donoId: 'dono',
+        fazendaId: FAZENDA,
+        ocorrencia: 'primeiro-acesso:1',
+        avisar: true,
+      }),
+      pessoas: repo,
+      contas,
+      cofre: cofreFalso(),
+      notificador: {
+        avisarCincoErros: (aviso) => {
+          avisos.push(aviso);
+          return Promise.resolve({ ok: true, valor: null });
+        },
+      },
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '999999',
+      novaSenha: 'senha-nova-forte',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok).toBe(false);
+    expect(avisos).toHaveLength(1);
+  });
+
+  it('se o código não for apagado depois da senha, o primeiro acesso falha', async () => {
+    const { repo } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const pessoas = {
+      ...repo,
+      consumirCodigo: () => Promise.resolve({ ok: false as const, erro: { codigo: 'falha_no_servidor' as const } }),
+    };
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
+      pessoas,
+      contas,
+      cofre: cofreFalso(),
+      notificador: NOTIFICADOR_VAZIO,
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '123456',
+      novaSenha: 'senha-nova-forte',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok).toBe(false);
+  });
+
+  it('devolve senha_fraca quando o GoTrue recusa a senha escolhida', async () => {
+    const { repo } = repositorioFalso();
+    const contas = {
+      ...contasFalsas().contas,
+      atualizarSenha: () => Promise.resolve({ ok: false as const, erro: { codigo: 'senha_fraca' as const } }),
+    };
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
+      pessoas: repo,
+      contas,
+      cofre: cofreFalso(),
+      notificador: NOTIFICADOR_VAZIO,
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '123456',
+      novaSenha: 'senha-forte-123',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('senha_fraca');
+  });
+
+  it('falha de verdade quando o aviso do quinto erro não grava', async () => {
+    const { repo } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: decisorFalso({
+        situacao: 'recusado',
+        usuarioId: 'usuario-1',
+        donoId: 'dono',
+        fazendaId: FAZENDA,
+        ocorrencia: 'primeiro-acesso:1',
+        avisar: true,
+      }),
+      pessoas: repo,
+      contas,
+      cofre: cofreFalso(),
+      notificador: { avisarCincoErros: () => Promise.resolve({ ok: false, erro: { codigo: 'falha_no_servidor' } }) },
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '999999',
+      novaSenha: 'senha-nova-forte',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok).toBe(false);
+  });
+
+  it('recusa usuário desconhecido, código vencido ou espera com o mesmo erro', async () => {
+    for (const situacao of ['desconhecido', 'vencido', 'aguarde'] as const) {
+      const { repo } = repositorioFalso();
+      const { contas } = contasFalsas();
+      const primeiroAcesso = criarPrimeiroAcesso({
+        decisor: decisorFalso({ situacao }),
+        pessoas: repo,
+        contas,
+        cofre: cofreFalso(),
+        notificador: NOTIFICADOR_VAZIO,
+        relogio: RELOGIO,
+      });
+      const resultado = await primeiroAcesso({
+        usuario: 'joao',
+        codigo: '123456',
+        novaSenha: 'senha-nova-forte',
+        redeHash: 'rede:1',
+      });
+      expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('primeiro_acesso_recusado');
+    }
+  });
+
+  it('recusa código fora do formato sem consultar o banco', async () => {
+    const { repo } = repositorioFalso();
+    const { contas } = contasFalsas();
+    let consultou = false;
+    const primeiroAcesso = criarPrimeiroAcesso({
+      decisor: {
+        decidir: () => {
+          consultou = true;
+          return Promise.resolve({ ok: true, valor: { situacao: 'ok', usuarioId: 'usuario-1' } });
+        },
+      },
+      pessoas: repo,
+      contas,
+      cofre: cofreFalso(),
+      notificador: NOTIFICADOR_VAZIO,
+      relogio: RELOGIO,
+    });
+
+    const resultado = await primeiroAcesso({
+      usuario: 'joao',
+      codigo: '12345',
+      novaSenha: 'senha-nova-forte',
+      redeHash: 'rede:1',
+    });
+
+    expect(resultado.ok).toBe(false);
+    expect(consultou).toBe(false);
+  });
+});
+
+describe('gerar nova senha provisória (B3)', () => {
+  it('troca a senha, gera um código novo e devolve o código ao dono', async () => {
+    const { repo, trocadas } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const gerar = criarGerarNovaSenhaProvisoria({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await gerar(DONO, { fazendaId: FAZENDA, usuarioId: 'usuario-1' });
+
+    expect(resultado.ok && resultado.valor.codigo).toBe('123456');
+    expect(trocadas).toEqual(['usuario-1']);
+  });
+
+  it('recusa quem não é dono ou admin', async () => {
+    const { repo } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const gerar = criarGerarNovaSenhaProvisoria({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await gerar(VAQUEIRO, { fazendaId: FAZENDA, usuarioId: 'usuario-1' });
+
+    expect(resultado.ok).toBe(false);
+  });
+});
