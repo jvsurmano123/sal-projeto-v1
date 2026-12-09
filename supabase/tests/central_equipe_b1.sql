@@ -6,6 +6,7 @@ BEGIN;
 \set cons_o 'a9900000-0000-0000-0000-000000000004'
 \set exist  'a9900000-0000-0000-0000-000000000005'
 \set fazend 'a9900000-0000-0000-0000-000000000006'
+\set supr   'a9900000-0000-0000-0000-000000000007'
 \set reg    'a9910000-0000-0000-0000-000000000001'
 \set reg_o  'a9910000-0000-0000-0000-000000000002'
 \set nova   'a9910000-0000-0000-0000-000000000003'
@@ -41,14 +42,15 @@ $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'equipe' || right(u, 2) || '@b1.teste', now()
-FROM unnest(ARRAY[:'dire', :'gest', :'cons', :'cons_o', :'exist', :'fazend']) AS u;
+FROM unnest(ARRAY[:'dire', :'gest', :'cons', :'cons_o', :'exist', :'fazend', :'supr']) AS u;
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'dire', 'Diretoria', 'maxima', true),
   (:'gest', 'Gestor', 'maxima', true),
   (:'cons', 'Consultor', 'maxima', true),
   (:'cons_o', 'Consultor de fora', 'maxima', true),
   (:'exist', 'Já tem conta', 'maxima', false),
-  (:'fazend', 'Usuário de fazenda', 'fazenda', false);
+  (:'fazend', 'Usuário de fazenda', 'fazenda', false),
+  (:'supr', 'Suporte', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região B1'), (:'reg_o', 'Região de fora');
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'dire', 'diretoria', NULL),
@@ -57,8 +59,7 @@ INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'cons_o', 'consultor', :'reg_o');
 
 SELECT pg_temp.confere('D-999 · o papel suporte existe na equipe',
-  'ok', pg_temp.tenta(format('INSERT INTO central.equipe_maxima (id, usuario_id, papel) VALUES (gen_random_uuid(), %L, %L)', :'exist', 'suporte')));
-DELETE FROM central.equipe_maxima WHERE usuario_id = :'exist' AND papel = 'suporte';
+  'ok', pg_temp.tenta(format('INSERT INTO central.equipe_maxima (id, usuario_id, papel) VALUES (gen_random_uuid(), %L, %L)', :'supr', 'suporte')));
 
 SELECT pg_temp.confere('diretoria convida consultor',
   'ok', pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'dire', pg_temp.linha_do_convite(:'cv_dir', 'novo1@b1.teste', 'consultor', :'reg'), pg_temp.resumo('cv_dir'))));
