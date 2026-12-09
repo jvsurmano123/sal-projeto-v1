@@ -273,4 +273,42 @@ describe('A6.1 · trocar o ano reinicia a revisão do documento', () => {
     });
     expect(screen.queryByText(/Outra pessoa alterou este PAN/)).toBeNull();
   });
+
+  it('trocar o ano com uma edição em voo não contamina a revisão do ano novo', async () => {
+    const pan = await semearPan(criarPanDaFazendaExemploEmMemoria());
+    let soltar: () => void = () => undefined;
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver;
+    });
+    const panComEdicaoLenta = {
+      ...pan,
+      pans: {
+        ...pan.pans,
+        salvar: async (...args: Parameters<typeof pan.pans.salvar>) => {
+          await espera;
+          return pan.pans.salvar(...args);
+        },
+      },
+    };
+    const aberta = abrirPan({ pan: panComEdicaoLenta });
+    await screen.findByRole('table', { name: /Grade do PAN 2027/ });
+    const criarRascunho = criarCriarRascunhoDoPan(pan);
+    await criarRascunho({ ...PEDIDO_DO_PAN, ano: 2028 });
+
+    digitar('Garrote · mar · cabeças', '999');
+
+    await aberta.roteador.navigate('/fazendas/fazenda-exemplo/pan?ano=2028');
+    await screen.findByRole('table', { name: /Grade do PAN 2028/ });
+    soltar();
+    await new Promise((resolver) => {
+      setTimeout(resolver, 0);
+    });
+
+    digitar('Garrote · jan · cabeças', '222');
+
+    await waitFor(() => {
+      expect(celula('Garrote · jan · cabeças').value).toBe('222');
+    });
+    expect(screen.queryByText(/Outra pessoa alterou este PAN/)).toBeNull();
+  });
 });

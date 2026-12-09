@@ -150,7 +150,7 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
   const guardar = async (resultado: Promise<ResultadoDaAcao>) => {
     const guardado = await resultado;
     const nova = guardado.ok ? revisaoDoGuardado(guardado.valor) : undefined;
-    if (nova !== undefined) revisao.current = { chave: revisao.current.chave, valor: nova };
+    if (nova !== undefined && revisao.current.chave === chave) revisao.current = { chave, valor: nova };
     return guardado;
   };
 
