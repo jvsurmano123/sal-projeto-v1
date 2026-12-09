@@ -41,12 +41,12 @@ INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
   (gen_random_uuid(), :'u1', :'faz', 'vaqueiro'),
   (gen_random_uuid(), :'u2', :'faz', 'vaqueiro');
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, ativo) VALUES
+  (gen_random_uuid(), :'cons', 'consultor', true);
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
   (gen_random_uuid(), :'u1', :'faz', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'u2', :'faz', 'usuario_fazenda', 'usuario_fazenda'),
   (gen_random_uuid(), :'cons', :'faz', 'consultor_responsavel', 'atribuicao_cliente');
-INSERT INTO central.equipe_maxima (id, usuario_id, papel, ativo) VALUES
-  (gen_random_uuid(), :'cons', 'consultor', true);
 INSERT INTO central.preferencia_do_usuario (id, usuario_id, versao, tema, fotos_so_no_wifi, canais) VALUES
   (:'u1', :'u1', 1, 'aparelho', true, '{"alerta": ["central", "email"]}'::jsonb);
 
@@ -82,15 +82,6 @@ SELECT pg_temp.confere('D-194 · os tipos novos do CHECK são aceitos', '6',
    WHERE usuario_id = :'u1' AND origem IN ('nps', 'transferencia_a_receber', 'extrato_de_despesas',
      'resposta_do_suporte', 'acao_atribuida_ou_vencendo', 'codigo_provisorio')));
 
-SELECT pg_temp.confere('debug · cons existe', 'true',
-  (SELECT (count(*) = 1)::text FROM central.usuario WHERE id = :'cons'));
-SELECT pg_temp.confere('debug · vínculos do cons (todos)', '1',
-  (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'cons'));
-SELECT pg_temp.confere('debug · vínculo do cons', '1',
-  (SELECT count(*)::text FROM central.vinculo_fazenda
-   WHERE usuario_id = :'cons' AND fazenda_id = :'faz' AND papel_vinculo = 'consultor_responsavel'));
-SELECT pg_temp.confere('debug · pessoas do papel', '1',
-  (SELECT count(*)::text FROM unnest(central.pessoas_da_fazenda_com_papel(:'faz', ARRAY['consultor_responsavel'], '{}'))));
 INSERT INTO central.fato_de_aviso (id, fazenda_id, tipo, ocorrencia, origem_id, papeis_destinatarios, perfis_destinatarios,
   gravidade, titulo, texto)
 VALUES (:'fato', :'faz', 'transferencia_sem_resposta', 'transferencia:2026-12-09', :'acao',
