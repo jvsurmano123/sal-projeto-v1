@@ -552,17 +552,19 @@ Regras de fronteira (alvo):
 ```js
 module.exports = {
   forbidden: [
-    { name: 'dominio-sem-dependencias', severity: 'error', from: { path: '^packages/dominio/' }, to: { pathNot: '^packages/dominio/' } },
-    { name: 'aplicacao-so-conhece-dominio', severity: 'error', from: { path: '^packages/aplicacao/' }, to: { pathNot: '^packages/(aplicacao|dominio)/' } },
-    { name: 'contratos-nao-conhece-aplicacao', severity: 'error', from: { path: '^packages/contratos/' }, to: { path: '^packages/(aplicacao|ui)/' } },
-    { name: 'ui-sem-regra', severity: 'error', from: { path: '^packages/ui/' }, to: { path: '^packages/(dominio|aplicacao|contratos)/' } },
-    { name: 'pacote-nao-conhece-app', severity: 'error', from: { path: '^packages/' }, to: { path: '^(apps|supabase)/' } },
-    { name: 'tela-nao-ve-plataforma', severity: 'error', from: { path: '^apps/central/src/funcionalidades/[^/]+/(telas|componentes|formularios)/' }, to: { path: '^apps/central/src/plataforma/' } },
-    { name: 'dados-so-le-pela-leitura', severity: 'error', from: { path: '^apps/central/src/funcionalidades/[^/]+/dados/' }, to: { path: '^apps/central/src/plataforma/', pathNot: '^apps/central/src/plataforma/leitura/' } },
-    { name: 'so-composicao-liga-adaptadores', severity: 'error', from: { path: '^apps/central/src/app/', pathNot: '^apps/central/src/app/composicao\\.ts$' }, to: { path: '^apps/central/src/plataforma/' } },
-    { name: 'function-usa-composicao', severity: 'error', from: { path: '^supabase/functions/[^_][^/]*/' }, to: { path: '^supabase/functions/_compartilhado/adaptadores/' } },
-    { name: 'central-sem-legado', severity: 'error', from: { path: '^(apps|packages|supabase/functions)/' }, to: { path: '^src/' } },
-    { name: 'sem-ciclos', severity: 'error', from: {}, to: { circular: true } },
+    {"name": "dominio-sem-dependencias", "severity": "error", "from": {"path": "^packages/dominio/"}, "to": {"pathNot": ["^packages/dominio/", "(^|/)node_modules/vitest/"]}},
+    {"name": "aplicacao-so-conhece-dominio", "severity": "error", "from": {"path": "^packages/aplicacao/"}, "to": {"pathNot": ["^packages/(aplicacao|dominio)/", "(^|/)node_modules/vitest/"]}},
+    {"name": "contratos-nao-conhece-aplicacao", "severity": "error", "from": {"path": "^packages/contratos/"}, "to": {"path": "^packages/(aplicacao|ui)/"}},
+    {"name": "ui-sem-regra", "severity": "error", "from": {"path": "^packages/ui/"}, "to": {"path": "^packages/(dominio|aplicacao|contratos)/"}},
+    {"name": "pacote-nao-conhece-app", "severity": "error", "from": {"path": "^packages/"}, "to": {"path": "^(apps|supabase)/"}},
+    {"name": "tela-nao-ve-plataforma", "severity": "error", "from": {"path": "^apps/central/src/funcionalidades/[^/]+/(telas|componentes|formularios)/"}, "to": {"path": "^apps/central/src/plataforma/"}},
+    {"name": "dados-so-le-pela-leitura", "severity": "error", "from": {"path": "^apps/central/src/funcionalidades/[^/]+/dados/"}, "to": {"path": "^apps/central/src/plataforma/", "pathNot": "^apps/central/src/plataforma/leitura/"}},
+    {"name": "so-composicao-liga-adaptadores", "severity": "error", "from": {"path": "^apps/central/src/app/", "pathNot": "^apps/central/src/app/composicao(DeExemplo)?\\.ts$"}, "to": {"path": "^apps/central/src/plataforma/"}},
+    {"name": "composicao-de-producao-sem-exemplo", "severity": "error", "from": {"path": "^apps/central/src/main\\.tsx$"}, "to": {"reachable": true, "path": ["^apps/central/src/app/composicaoDeExemplo\\.ts$", "^packages/aplicacao/src/testes/", "^apps/central/src/plataforma/memoria/exemplos/", "^apps/central/src/plataforma/exemplo/", "^apps/central/src/plataforma/memoria/resumoDaFazendaExemplo\\.ts$", "^apps/central/src/plataforma/memoria/padroesDaFazendaExemplo\\.ts$"]}},
+    {"name": "function-usa-composicao", "severity": "error", "from": {"path": "^supabase/functions/", "pathNot": ["^supabase/functions/_compartilhado/composicao\\.ts$", "^supabase/functions/_compartilhado/adaptadores/"]}, "to": {"path": "^supabase/functions/_compartilhado/adaptadores/"}},
+    {"name": "central-sem-legado", "severity": "error", "from": {"path": "^(apps|packages|supabase/functions)/"}, "to": {"path": "^src/"}},
+    {"name": "producao-sem-apoio-de-teste", "severity": "error", "from": {"path": "^(apps|packages|supabase/functions)/", "pathNot": ["\\.test\\.(ts|tsx)$", "^apps/central/tests/", "^apps/central/fumaca/", "(^|/)testes/", "DeTeste\\.(ts|tsx)$"]}, "to": {"path": "DeTeste\\.(ts|tsx)$"}},
+    {"name": "sem-ciclos", "severity": "error", "from": {}, "to": {"circular": true}},
   ],
 };
 ```

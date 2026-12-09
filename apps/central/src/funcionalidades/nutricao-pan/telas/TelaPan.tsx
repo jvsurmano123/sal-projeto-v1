@@ -101,7 +101,7 @@ export function TelaPan() {
       <h2 id="titulo-do-pan" className="px-4 font-display md:px-12 text-titulo-1 font-semibold text-foreground">
         {`PAN · Programa Anual de Nutrição ${String(ano)}`}
       </h2>
-      <ConteudoDoPan key={`${fazendaId}:${String(ano)}`} fazendaId={fazendaId} ano={ano} />
+      <ConteudoDoPan fazendaId={fazendaId} ano={ano} />
     </section>
   );
 }

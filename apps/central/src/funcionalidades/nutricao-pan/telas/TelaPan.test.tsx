@@ -1,8 +1,18 @@
-import { criarLeitorDeVinculosEmMemoria } from '@central/aplicacao/testes';
+import { criarCriarRascunhoDoPan } from '@central/aplicacao';
+import { criarLeitorDeVinculosEmMemoria, criarPanDaFazendaExemploEmMemoria } from '@central/aplicacao/testes';
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
-import { abrirPan, abrirPanSemeado, celula, digitar, PLANO_DO_EXEMPLO, type CelulaDoExemplo } from './panDeTeste.tsx';
+import {
+  abrirPan,
+  abrirPanSemeado,
+  celula,
+  digitar,
+  PEDIDO_DO_PAN,
+  PLANO_DO_EXEMPLO,
+  semearPan,
+  type CelulaDoExemplo,
+} from './panDeTeste.tsx';
 import { prancheta } from './TelaPan.tsx';
 
 configure({ asyncUtilTimeout: 5000 });
@@ -242,5 +252,63 @@ describe('ENG-059 · D-300 · spec 0006 (P-02) · estados da tela do PAN', () =>
     abrirPan({ vinculos });
 
     expect(await screen.findByRole('heading', { name: 'O PAN é editado pela Máxima' })).toBeTruthy();
+  });
+});
+
+describe('A6.1 · trocar o ano reinicia a revisão do documento', () => {
+  it('editar o PAN do ano seguinte não cai em "desatualizado" por causa da revisão do ano anterior', async () => {
+    const pan = await semearPan(criarPanDaFazendaExemploEmMemoria());
+    const aberta = abrirPan({ pan });
+    await screen.findByRole('table', { name: /Grade do PAN 2027/ });
+    const criarRascunho = criarCriarRascunhoDoPan(pan);
+    await criarRascunho({ ...PEDIDO_DO_PAN, ano: 2028 });
+
+    await aberta.roteador.navigate('/fazendas/fazenda-exemplo/pan?ano=2028');
+    await screen.findByRole('table', { name: /Grade do PAN 2028/ });
+
+    digitar('Garrote · jan · cabeças', '111');
+
+    await waitFor(() => {
+      expect(celula('Garrote · jan · cabeças').value).toBe('111');
+    });
+    expect(screen.queryByText(/Outra pessoa alterou este PAN/)).toBeNull();
+  });
+
+  it('trocar o ano com uma edição em voo não contamina a revisão do ano novo', async () => {
+    const pan = await semearPan(criarPanDaFazendaExemploEmMemoria());
+    let soltar: () => void = () => undefined;
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver;
+    });
+    const panComEdicaoLenta = {
+      ...pan,
+      pans: {
+        ...pan.pans,
+        salvar: async (...args: Parameters<typeof pan.pans.salvar>) => {
+          await espera;
+          return pan.pans.salvar(...args);
+        },
+      },
+    };
+    const aberta = abrirPan({ pan: panComEdicaoLenta });
+    await screen.findByRole('table', { name: /Grade do PAN 2027/ });
+    const criarRascunho = criarCriarRascunhoDoPan(pan);
+    await criarRascunho({ ...PEDIDO_DO_PAN, ano: 2028 });
+
+    digitar('Garrote · mar · cabeças', '999');
+
+    await aberta.roteador.navigate('/fazendas/fazenda-exemplo/pan?ano=2028');
+    await screen.findByRole('table', { name: /Grade do PAN 2028/ });
+    soltar();
+    await new Promise((resolver) => {
+      setTimeout(resolver, 0);
+    });
+
+    digitar('Garrote · jan · cabeças', '222');
+
+    await waitFor(() => {
+      expect(celula('Garrote · jan · cabeças').value).toBe('222');
+    });
+    expect(screen.queryByText(/Outra pessoa alterou este PAN/)).toBeNull();
   });
 });
