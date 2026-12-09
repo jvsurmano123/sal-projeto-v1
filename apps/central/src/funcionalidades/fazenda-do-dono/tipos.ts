@@ -226,12 +226,9 @@ export type DistribuicaoLancada = {
   readonly envio: 'enviado' | 'aguardando' | 'problema';
 };
 
-export type OrigemDaMetaDoLote = 'pan' | 'referencia';
+import type { MetaDoLote } from './tiposDaMeta.ts';
 
-export type MetaDoLote = {
-  readonly gramasPorCabeca: number;
-  readonly origem: OrigemDaMetaDoLote;
-};
+export type { MetaDoLote, OrigemDaMetaDoLote } from './tiposDaMeta.ts';
 
 export type HistoricoDeDistribuicoes = {
   readonly periodo: string;

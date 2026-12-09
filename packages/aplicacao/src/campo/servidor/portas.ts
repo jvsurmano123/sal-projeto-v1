@@ -34,11 +34,15 @@ export type FalhaDaGravacaoDoLancamento =
   | FalhaDeConexao
   | { readonly codigo: 'chave_reutilizada' }
   | { readonly codigo: 'autor_fora_do_aparelho' }
+  | { readonly codigo: 'autor_desativado' }
   | { readonly codigo: 'autor_de_outra_fazenda' }
   | { readonly codigo: 'fora_da_janela_do_campo' };
 
 export type ErroDeRegistrarLancamento =
-  RecusaNaFazenda | FalhaDaGravacaoDoLancamento | { readonly codigo: 'fazenda_nao_encontrada' };
+  | RecusaNaFazenda
+  | FalhaDaGravacaoDoLancamento
+  | { readonly codigo: 'fazenda_nao_encontrada' }
+  | { readonly codigo: 'lote_a_caminho' };
 
 export type AutorDoCampo = {
   readonly usuario: UsuarioParaAutorizar;
@@ -84,10 +88,18 @@ export type AutoresDoCampo = {
   readonly registrarAparelho: (registro: RegistroDoAparelho) => Leitura<number>;
 };
 
+export type NegativaDaDecisao = {
+  readonly fazendaId: string;
+  readonly eventoId: string;
+  readonly decisorId: string;
+  readonly codigo: string;
+};
+
 export type LancamentoParaDecidir = {
   readonly lancamento: LancamentoDoCampo;
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
+  readonly gravadoEm: string;
 };
 
 export type DecisaoDoLancamento = {
@@ -109,4 +121,5 @@ export type RepositorioDosLancamentos = {
   ) => Promise<Resultado<LancamentoGravado | 'refazer', FalhaDaGravacaoDoLancamento>>;
   readonly lerParaDecidir: (fazendaId: string, eventoId: string) => Leitura<LancamentoParaDecidir | null>;
   readonly decidir: (decisao: DecisaoDoLancamento) => Promise<Resultado<SituacaoDoEvento | 'refazer', FalhaDeConexao>>;
+  readonly registrarNegativa: (negativa: NegativaDaDecisao) => Promise<Resultado<null, FalhaDeConexao>>;
 };

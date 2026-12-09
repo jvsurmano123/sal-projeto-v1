@@ -3,6 +3,8 @@ import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasS
 import { lerAmbienteDoRastreio, lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
+import { criarLeitorDePedidoLgpd, criarPedidosLgpd } from './adaptadores/pedidosLgpdSupabase.ts';
+import { ligarPedidosLgpd, type ServidorDosPedidosLgpd } from './pedidosLgpd.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
@@ -91,7 +93,6 @@ export function comporPadroesDeTabela(
   return {
     lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
     repositorio: criarRepositorioDosPadroesDeTabelaSupabase(cliente),
-    relogio: relogioDoServidor,
   };
 }
 
@@ -184,11 +185,20 @@ export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDo
   return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
 }
 
+<<<<<<< HEAD
 export function comporRelatoriosDoHistorico(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
 ): ServidorDosRelatorios {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarRelatoriosDoHistorico(criarLeitorDoUsuarioSupabase(cliente), criarGeradorDoRelatorio(ambiente));
+=======
+export function comporPedidosLgpd(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDosPedidosLgpd {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarPedidosLgpd(criarLeitorDoUsuarioSupabase(cliente), {
+    ...criarPedidosLgpd(ambiente),
+    lerPedido: criarLeitorDePedidoLgpd(ambiente),
+  });
+>>>>>>> origin/main
 }
 
 export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): MedidorDeUso {
