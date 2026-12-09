@@ -1,4 +1,4 @@
-import { dataCurta, diasEntre, type LancamentoNormalizado } from './historicoDeDistribuicoes.ts';
+import { dataCurta, diasEntre, type LancamentoNormalizado } from './historicoDaPlanilha.ts';
 import type { AbaDaPlanilha } from './planilha.ts';
 
 type LinhaDeDesvio = {

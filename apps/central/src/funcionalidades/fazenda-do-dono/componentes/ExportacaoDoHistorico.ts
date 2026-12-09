@@ -25,12 +25,22 @@ const MENSAGEM_DO_PDF: Readonly<Record<string, string>> = {
   'Desvios (PDF)': 'Desvios em PDF gerados com os lançamentos do período.',
 };
 
-export async function exportarDoHistorico(
-  exportacao: ExportacaoVisivel | null,
-  saida: string,
-  fazendaId: string,
-  avisar: (mensagem: string | null) => void,
-) {
+export type PedidoDaExportacao = {
+  readonly exportacao: ExportacaoVisivel | null;
+  readonly saida: string;
+  readonly fazendaId: string;
+  readonly avisar: (mensagem: string | null) => void;
+};
+
+function mensagemDoResultado(resultado: 'gerado' | 'sem_dados' | 'sem_permissao' | 'falhou', gerado: string): string {
+  if (resultado === 'gerado') return gerado;
+  if (resultado === 'sem_dados') return 'Nada para exportar no período.';
+  return resultado === 'sem_permissao'
+    ? 'Indisponível: você não tem acesso a esta fazenda.'
+    : 'Não foi possível gerar o PDF agora. Tente de novo.';
+}
+
+export async function exportarDoHistorico({ exportacao, saida, fazendaId, avisar }: PedidoDaExportacao) {
   if (exportacao === null) {
     avisar('Indisponível: a tabela ainda está carregando.');
     return;
@@ -47,21 +57,13 @@ export async function exportarDoHistorico(
       return;
     }
     avisar(null);
-    const resultado = await exportarRelatorio(
+    const resultado = await exportarRelatorio({
       fazendaId,
-      saida === 'Auditoria (PDF)' ? 'auditoria' : 'desvios',
+      saida: saida === 'Auditoria (PDF)' ? 'auditoria' : 'desvios',
       inicio,
       fim,
-    );
-    avisar(
-      resultado === 'gerado'
-        ? mensagemDoPdf
-        : resultado === 'sem_dados'
-          ? 'Nada para exportar no período.'
-          : resultado === 'sem_permissao'
-            ? 'Indisponível: você não tem acesso a esta fazenda.'
-            : 'Não foi possível gerar o PDF agora. Tente de novo.',
-    );
+    });
+    avisar(mensagemDoResultado(resultado, mensagemDoPdf));
     return;
   }
   const filtrado = { ...exportacao.historico, lancamentos: exportacao.visiveis };

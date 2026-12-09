@@ -6,14 +6,16 @@ const CELULA = 'flex h-10 items-center gap-2 px-3.5 text-sm font-medium text-for
 
 type Saida = 'auditoria' | 'desvios' | 'planilha';
 
+const SAIDAS: ReadonlyArray<Saida> = ['auditoria', 'desvios', 'planilha'];
+
 const ROTULOS: Readonly<Record<Saida, string>> = {
   auditoria: 'Auditoria (PDF)',
   desvios: 'Desvios (PDF)',
   planilha: 'Planilha (XLSX)',
 };
 
-function Icone({ saida, gerando }: { readonly saida: Saida; readonly gerando: boolean }) {
-  if (gerando) return <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />;
+function Icone({ saida, estado }: { readonly saida: Saida; readonly estado: 'gerando' | 'parado' }) {
+  if (estado === 'gerando') return <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />;
   if (saida === 'planilha') return <Table aria-hidden="true" className="size-4" />;
   return saida === 'auditoria' ? (
     <Download aria-hidden="true" className="size-4" />
@@ -31,7 +33,7 @@ export function PainelDeExportacao(props: {
   return (
     <div role="group" aria-label="Exportar" className="flex flex-wrap items-center border border-input bg-card">
       <span className="flex h-10 items-center px-3.5 text-sm font-semibold text-foreground">Exportar</span>
-      {(Object.keys(ROTULOS) as ReadonlyArray<Saida>).map((saida) => (
+      {SAIDAS.map((saida) => (
         <button
           key={saida}
           type="button"
@@ -49,7 +51,7 @@ export function PainelDeExportacao(props: {
           }}
           className={cn(CELULA, 'cursor-pointer hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50')}
         >
-          <Icone saida={saida} gerando={gerando === saida} />
+          <Icone saida={saida} estado={gerando === saida ? 'gerando' : 'parado'} />
           {ROTULOS[saida]}
         </button>
       ))}

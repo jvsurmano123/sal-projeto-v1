@@ -1,4 +1,5 @@
 import { esquemaDeRespostaDaFuncao, esquemaDoRelatorioDoHistorico, type PedidoDeRelatorio } from '@central/contratos';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { clienteSupabaseCompartilhado } from '../supabase/clienteSupabase.ts';
 import { lerAmbienteDoBuild } from '../../app/ambiente.ts';
 
@@ -21,7 +22,7 @@ export async function exportarRelatorioDoHistorico(
   const cliente = clienteSupabaseCompartilhado(lerAmbienteDoBuild().supabase);
   const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: { ...pedido } });
   if (chamada.error !== null) {
-    const contexto = Reflect.get(chamada.error, 'context');
+    const contexto: unknown = chamada.error instanceof FunctionsHttpError ? chamada.error.context : undefined;
     if (contexto instanceof Response) {
       const corpo: unknown = await contexto.json().catch(() => undefined);
       const lida = esquemaDaResposta.safeParse(corpo);

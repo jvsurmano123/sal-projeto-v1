@@ -1,4 +1,4 @@
-import type { LinhasDasDistribuicoes } from './distribuicoesDaFazenda.ts';
+import type { LinhasDasDistribuicoes } from './linhasDasDistribuicoes.ts';
 import { numeroDo } from './lancamentosDoCampo.ts';
 
 function objetoDo(payload: unknown, campo: string): unknown {

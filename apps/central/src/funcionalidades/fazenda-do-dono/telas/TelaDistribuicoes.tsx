@@ -98,7 +98,7 @@ export function TelaDistribuicoes() {
     setExportacao(visivel);
   }, []);
   const exportar = useCallback(
-    (saida: string) => exportarDoHistorico(exportacao, saida, fazenda.fazendaId, setAviso),
+    (saida: string) => exportarDoHistorico({ exportacao, saida, fazendaId: fazenda.fazendaId, avisar: setAviso }),
     [exportacao, fazenda.fazendaId],
   );
   return (

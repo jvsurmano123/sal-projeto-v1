@@ -1,40 +1,16 @@
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
-import { nomeDe, type Nome } from './entregasDaFazenda.ts';
+import { nomeDe } from './entregasDaFazenda.ts';
+import {
+  DIAS_DO_HISTORICO as DIAS,
+  type LinhaDaDistribuicao,
+  type LinhasDasDistribuicoes,
+} from './linhasDasDistribuicoes.ts';
 import { diaCompleto, diaComSemana, horaNoFuso } from './formatos.ts';
 import { numeroDo } from './lancamentosDoCampo.ts';
 import { loteDoLancamento, pesoDoLancamento } from './payloadDaDistribuicao.ts';
 
-export const DIAS_DO_HISTORICO = 30;
-
-export type LinhaDaDistribuicao = {
-  readonly id: string;
-  readonly dia_fato: string;
-  readonly registrado_em: string;
-  readonly autor_id: string;
-  readonly situacao: string;
-  readonly payload: unknown;
-};
-
-export type LinhasDasDistribuicoes = {
-  readonly fuso: string;
-  readonly agora: number;
-  readonly inicio: string;
-  readonly fim: string;
-  readonly eventos: ReadonlyArray<LinhaDaDistribuicao>;
-  readonly cochos: ReadonlyArray<{ readonly id: string; readonly pasto_id: string }>;
-  readonly pastos: ReadonlyArray<{
-    readonly id: string;
-    readonly nome: string;
-    readonly retiro_id: string | null;
-    readonly ativo: boolean;
-  }>;
-  readonly retiros: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
-  readonly pesos: ReadonlyArray<{ readonly suplementoId: string; readonly pesoKg: number }>;
-  readonly nomes: ReadonlyArray<Nome>;
-  readonly lotes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
-  readonly composicoes: ReadonlyArray<{ readonly lote_id: string; readonly cabecas: number }>;
-  readonly suplementos: ReadonlyArray<{ readonly id: string; readonly consumo_referencia_g: number | null }>;
-};
+export { DIAS_DO_HISTORICO } from './linhasDasDistribuicoes.ts';
+export type { LinhaDaDistribuicao, LinhasDasDistribuicoes } from './linhasDasDistribuicoes.ts';
 
 function objetoDo(payload: unknown, campo: string): unknown {
   if (typeof payload !== 'object' || payload === null || !(campo in payload)) return null;
@@ -130,7 +106,7 @@ export function distribuicoesDaFazenda(linhas: LinhasDasDistribuicoes): Historic
     atualizadoAs: horaNoFuso(linhas.agora, linhas.fuso),
     totalDeLancamentos: lancamentos.length,
     totalDeSacos: lancamentos.reduce((soma, lancamento) => soma + lancamento.sacos, 0),
-    lancamentosPorDia: (lancamentos.length / DIAS_DO_HISTORICO).toLocaleString('pt-BR', { maximumFractionDigits: 1 }),
+    lancamentosPorDia: (lancamentos.length / DIAS).toLocaleString('pt-BR', { maximumFractionDigits: 1 }),
     lancamentosComCochoRuim: lancamentos.filter((lancamento) => lancamento.cocho === 'ruim').length,
     lancamentos,
   };
