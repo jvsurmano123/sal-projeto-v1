@@ -9,7 +9,9 @@ import {
   excecoesParaAutorizar,
   type ExcecaoDePermissao,
   type ExcecoesDoUsuario,
+  type PacoteDoCampo,
   type PerfilDaFazenda,
+  type UsuarioParaAutorizar,
 } from '@central/dominio';
 import { IDS_DO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { USUARIO_DE_TESTE } from './dependenciasEmMemoria.ts';
@@ -18,6 +20,8 @@ import { ligarLancamentosDoCampo } from '../lancamentosDoCampo.ts';
 export type OpcoesDoServidorEmMemoria = {
   readonly autores?: Readonly<Record<string, AutorEmMemoria>>;
   readonly pares?: ReadonlyArray<ParEmMemoria>;
+  readonly pacote?: PacoteDoCampo;
+  readonly usuario?: UsuarioParaAutorizar;
 };
 
 function autoresDoTeste(perfil: PerfilDaFazenda, excecoes: ExcecoesDoUsuario, opcoes: OpcoesDoServidorEmMemoria) {
@@ -29,16 +33,18 @@ export function montarServidorDoCampoEmMemoria(
   excecoesGravadas: ReadonlyArray<ExcecaoDePermissao> = [],
   opcoes: OpcoesDoServidorEmMemoria = {},
 ) {
-  const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
+  const lancamentos = criarLancamentosEmMemoria(opcoes.pacote ?? pacoteDoCampoDeTeste({ versoes: {} }));
   const excecoes = excecoesParaAutorizar(excecoesGravadas);
   let perfil = perfilInicial;
   const autores = autoresDoTeste(perfilInicial, excecoes, opcoes);
   const servidor = ligarLancamentosDoCampo(
     (usuarioId) =>
-      Promise.resolve({
-        ...usuarioDoCampo(perfil, [IDS_DO_CAMPO.retiroNorte], excecoes),
-        id: usuarioId,
-      }),
+      Promise.resolve(
+        opcoes.usuario ?? {
+          ...usuarioDoCampo(perfil, [IDS_DO_CAMPO.retiroNorte], excecoes),
+          id: usuarioId,
+        },
+      ),
     {
       lancamentos,
       autores,

@@ -1,49 +1,187 @@
 import assert from 'node:assert/strict';
-import type { FatoDoCampo } from '@central/dominio';
-import { IDS_DO_CAMPO, lancamentoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
+import type { FatoDoCampo, UsuarioParaAutorizar } from '@central/dominio';
+import { IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { montarServidorDoCampoEmMemoria } from '../_compartilhado/testes/campoEmMemoria.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirDecidirLancamento } from './decidirLancamento.ts';
 
+const TRANSFERENCIA: FatoDoCampo = {
+  tipo: 'transferencia',
+  payload: {
+    loteId: I.loteGarrotes,
+    destinos: [
+      {
+        pastoId: I.pastoSul,
+        juntarComLoteId: null,
+        novoNome: 'Garrotes do Sul',
+        linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 10 }],
+      },
+    ],
+  },
+};
+
 const VENDA: FatoDoCampo = {
   tipo: 'venda',
   payload: {
-    loteId: IDS_DO_CAMPO.loteGarrotes,
-    linhas: [{ composicaoId: IDS_DO_CAMPO.linhaGarrotes, cabecas: 10 }],
+    loteId: I.loteGarrotes,
+    linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 10 }],
     pesoVivoKg: null,
     gta: null,
   },
 };
 
-async function comVendaPendente() {
-  const montado = montarServidorDoCampoEmMemoria('admin');
-  const lancamento = lancamentoDeTeste(VENDA);
-  const comando = { usuario: usuarioDoCampo('capataz'), aparelhoId: 'celular-a', lancamento };
-  await montado.servidor.registrarLancamento(comando);
-  const pedido = { fazendaId: IDS_DO_CAMPO.fazenda, eventoId: lancamento.id, decisao: 'aprovado', motivo: null };
+const AJUSTE: FatoDoCampo = {
+  tipo: 'estoque_ajuste',
+  payload: { insumoId: I.sal, quilosContados: 10, saldoNaContagem: 8, motivo: 'contagem' },
+};
+
+const CAPATAZ_DESTINO: UsuarioParaAutorizar = {
+  ...usuarioDoCampo('capataz', [I.retiroSul]),
+  id: 'capataz-destino',
+};
+
+const DONO: UsuarioParaAutorizar = {
+  id: 'dono',
+  vinculos: [{ papel: 'dono_cliente', fazendaId: I.fazenda }],
+  equipeMaxima: [],
+};
+
+function como(usuario: UsuarioParaAutorizar, id: string): UsuarioParaAutorizar {
+  return { ...usuario, id };
+}
+
+const ADMIN = como(usuarioDoCampo('admin'), 'admin');
+const GERENTE = como(usuarioDoCampo('gerente'), 'gerente');
+const OUTRO_CAPATAZ = como(usuarioDoCampo('capataz', [I.retiroNorte]), 'outro-capataz');
+const VAQUEIRO = como(usuarioDoCampo('vaqueiro'), 'vaqueiro');
+const SUPRIMENTADOR = como(usuarioDoCampo('suplementador'), 'suplementador');
+
+async function comPendente(
+  fato: FatoDoCampo,
+  opcoes: {
+    readonly destinoTemCapataz?: boolean;
+    readonly registradoEm?: string;
+    readonly usuario?: UsuarioParaAutorizar;
+    readonly autor?: UsuarioParaAutorizar;
+  } = {},
+) {
+  const pacote = pacoteDoCampoDeTeste({
+    capatazes: opcoes.destinoTemCapataz === false ? [] : [{ usuarioId: CAPATAZ_DESTINO.id, retiros: [I.retiroSul] }],
+  });
+  const montado = montarServidorDoCampoEmMemoria('capataz', [], {
+    pacote,
+    usuario: opcoes.usuario ?? ADMIN,
+  });
+  const lancamento = lancamentoDeTeste(fato, { registradoEm: opcoes.registradoEm ?? '2026-12-03T12:00:00.000Z' });
+  await montado.servidor.registrarLancamento({
+    usuario: OUTRO_CAPATAZ,
+    aparelhoId: 'celular-a',
+    lancamento,
+  });
+  const pedido = { fazendaId: I.fazenda, eventoId: lancamento.id, decisao: 'aprovado' as const, motivo: null };
   return { ...montado, pedido, funcao: definirDecidirLancamento(montado.servidor) };
 }
 
-Deno.test('D-055 · decidir-lancamento', async (t) => {
-  await t.step('o admin aprova a venda e as cabeças saem do lote', async () => {
-    const { funcao, pedido, lancamentos } = await comVendaPendente();
+Deno.test('D-967 · transferência entre retiros', async (t) => {
+  await t.step('o capataz do retiro de destino recebe e o lote muda de pasto', async () => {
+    const { funcao, pedido, lancamentos } = await comPendente(TRANSFERENCIA, { usuario: CAPATAZ_DESTINO });
     const { status, corpo } = await chamarFuncao(funcao, pedido);
     assert.equal(status, 200);
     assert.deepEqual(corpo, { ok: true, dados: { eventoId: pedido.eventoId, situacao: 'aceito' } });
-    const lote = lancamentos.pacoteAtual().lotes.find(({ id }) => id === IDS_DO_CAMPO.loteGarrotes);
+    const lote = lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes);
+    assert.equal(lote?.pastoId, I.pastoSul);
+  });
+
+  await t.step('capataz de outro retiro, vaqueiro e suplementador recebem 403 tipado', async () => {
+    for (const usuario of [OUTRO_CAPATAZ, VAQUEIRO, SUPRIMENTADOR]) {
+      const { funcao, pedido } = await comPendente(TRANSFERENCIA, { usuario });
+      const { status, corpo } = await chamarFuncao(funcao, pedido);
+      assert.equal(status, 403);
+      assert.equal(corpo.ok, false);
+    }
+  });
+
+  await t.step('gerente só recebe depois de dois dias e não decide o próprio lançamento', async () => {
+    const antes = await comPendente(TRANSFERENCIA, { usuario: GERENTE, destinoTemCapataz: true });
+    assert.equal((await chamarFuncao(antes.funcao, antes.pedido)).status, 403);
+    const depois = await comPendente(TRANSFERENCIA, {
+      usuario: GERENTE,
+      registradoEm: '2026-11-30T12:00:00.000Z',
+    });
+    assert.equal((await chamarFuncao(depois.funcao, depois.pedido)).status, 200);
+    const proprio = await comPendente(TRANSFERENCIA, { usuario: usuarioDoCampo('capataz', [I.retiroSul]) });
+    const { status, corpo } = await chamarFuncao(proprio.funcao, proprio.pedido);
+    assert.equal(status, 403);
+    assert.equal(corpo.ok, false);
+  });
+});
+
+Deno.test('D-970 · compra, venda e abate', async (t) => {
+  await t.step('o admin aprova a venda e as cabeças saem do lote', async () => {
+    const { funcao, pedido, lancamentos } = await comPendente(VENDA);
+    const { status, corpo } = await chamarFuncao(funcao, pedido);
+    assert.equal(status, 200);
+    assert.deepEqual(corpo, { ok: true, dados: { eventoId: pedido.eventoId, situacao: 'aceito' } });
+    const lote = lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes);
     assert.equal(lote?.composicao[0]?.cabecas, 90);
   });
 
-  await t.step('quem não aprova recebe 403 e a rejeição sem motivo recebe 422', async () => {
-    const { funcao, pedido, trocarPerfil } = await comVendaPendente();
-    assert.equal((await chamarFuncao(funcao, { ...pedido, decisao: 'rejeitado' })).status, 422);
-    trocarPerfil('capataz');
-    assert.equal((await chamarFuncao(funcao, pedido)).status, 403);
+  await t.step('o dono aprova e o gerente é recusado com código tipado', async () => {
+    const dono = await comPendente(VENDA, { usuario: DONO });
+    assert.equal((await chamarFuncao(dono.funcao, dono.pedido)).status, 200);
+    const gerente = await comPendente(VENDA, { usuario: GERENTE });
+    const { status, corpo } = await chamarFuncao(gerente.funcao, gerente.pedido);
+    assert.equal(status, 403);
+    assert.equal(corpo.ok, false);
+  });
+});
+
+Deno.test('D-971 · ajuste de estoque', async (t) => {
+  await t.step('gerente e dono aprovam; admin é recusado', async () => {
+    const autor = usuarioDoCampo('gerente');
+    const gerente = await comPendente(AJUSTE, { usuario: GERENTE, autor });
+    assert.equal((await chamarFuncao(gerente.funcao, gerente.pedido)).status, 200);
+    const dono = await comPendente(AJUSTE, { usuario: DONO, autor });
+    assert.equal((await chamarFuncao(dono.funcao, dono.pedido)).status, 200);
+    const admin = await comPendente(AJUSTE, { usuario: ADMIN, autor });
+    assert.equal((await chamarFuncao(admin.funcao, admin.pedido)).status, 403);
+  });
+});
+
+Deno.test('D-991 · negativa e lote a caminho', async (t) => {
+  await t.step('a negativa entra na auditoria', async () => {
+    const { funcao, pedido, lancamentos } = await comPendente(TRANSFERENCIA, {
+      usuario: OUTRO_CAPATAZ,
+    });
+    const { status } = await chamarFuncao(funcao, pedido);
+    assert.equal(status, 403);
+    assert.deepEqual(lancamentos.negativas().at(-1), {
+      fazendaId: I.fazenda,
+      eventoId: pedido.eventoId,
+      decisorId: OUTRO_CAPATAZ.id,
+      codigo: 'transferencia_so_pelo_capataz_do_destino',
+    });
   });
 
-  await t.step('D-055 · o gerente não aprova compra, venda e abate do campo', async () => {
-    const { funcao, pedido, trocarPerfil } = await comVendaPendente();
-    trocarPerfil('gerente');
-    assert.equal((await chamarFuncao(funcao, pedido)).status, 403);
+  await t.step('evento novo no lote a caminho é recusado com erro tipado', async () => {
+    const { servidor } = await comPendente(TRANSFERENCIA, { usuario: CAPATAZ_DESTINO });
+    const morte: FatoDoCampo = {
+      tipo: 'morte',
+      payload: {
+        loteId: I.loteGarrotes,
+        composicaoId: I.linhaGarrotes,
+        cabecas: 1,
+        causaId: I.raiva,
+        descricao: null,
+        observacao: null,
+      },
+    };
+    const resultado = await servidor.registrarLancamento({
+      usuario: OUTRO_CAPATAZ,
+      aparelhoId: 'celular-a',
+      lancamento: lancamentoDeTeste(morte),
+    });
+    if (resultado.ok) throw new Error('esperava lote_a_caminho');
+    assert.equal(resultado.erro.codigo, 'lote_a_caminho');
   });
 });

@@ -149,6 +149,18 @@ function lerParaDecidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['
   };
 }
 
+function registrarNegativa(cliente: ClienteDoServidor): RepositorioDosLancamentos['registrarNegativa'] {
+  return async (negativa) => {
+    const { error, status } = await cliente.rpc('registrar_negativa_de_decisao', {
+      p_fazenda_id: negativa.fazendaId,
+      p_evento_id: negativa.eventoId,
+      p_decisor_id: negativa.decisorId,
+      p_codigo: negativa.codigo,
+    });
+    return error === null ? sucesso(null) : falha(falhaDoSupabase(status));
+  };
+}
+
 function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
   return async (decisao) => {
     const { data, error, status } = await cliente.rpc('decidir_lancamento_do_campo', {
@@ -172,5 +184,6 @@ export function criarRepositorioDosLancamentosSupabase(cliente: ClienteDoServido
     gravar: gravar(cliente),
     lerParaDecidir: lerParaDecidir(cliente),
     decidir: decidir(cliente),
+    registrarNegativa: registrarNegativa(cliente),
   };
 }

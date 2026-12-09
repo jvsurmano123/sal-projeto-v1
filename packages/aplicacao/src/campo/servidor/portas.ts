@@ -84,6 +84,13 @@ export type AutoresDoCampo = {
   readonly registrarAparelho: (registro: RegistroDoAparelho) => Leitura<number>;
 };
 
+export type NegativaDaDecisao = {
+  readonly fazendaId: string;
+  readonly eventoId: string;
+  readonly decisorId: string;
+  readonly codigo: string;
+};
+
 export type LancamentoParaDecidir = {
   readonly lancamento: LancamentoDoCampo;
   readonly autorId: string;
@@ -109,4 +116,5 @@ export type RepositorioDosLancamentos = {
   ) => Promise<Resultado<LancamentoGravado | 'refazer', FalhaDaGravacaoDoLancamento>>;
   readonly lerParaDecidir: (fazendaId: string, eventoId: string) => Leitura<LancamentoParaDecidir | null>;
   readonly decidir: (decisao: DecisaoDoLancamento) => Promise<Resultado<SituacaoDoEvento | 'refazer', FalhaDeConexao>>;
+  readonly registrarNegativa: (negativa: NegativaDaDecisao) => Promise<Resultado<null, FalhaDeConexao>>;
 };

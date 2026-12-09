@@ -114,10 +114,13 @@ function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDo
   };
 }
 
-export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
+type NegativaEmMemoria = Parameters<RepositorioDosLancamentos['registrarNegativa']>[0];
+
+function montarRepositorio(inicial: PacoteDoCampo) {
   const servidor = criarServidorEmMemoria(inicial);
   const { estado } = servidor;
   let leiturasDoPacote = 0;
+  const negativas: NegativaEmMemoria[] = [];
   const repositorio: RepositorioDosLancamentos = {
     lerPacote: (fazendaId) => {
       leiturasDoPacote += 1;
@@ -133,12 +136,22 @@ export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
       return Promise.resolve(sucesso(lido));
     },
     decidir: decidirEmMemoria(servidor),
+    registrarNegativa: (negativa) => {
+      negativas.push(negativa);
+      return Promise.resolve(sucesso(null));
+    },
   };
+  return { estado, repositorio, negativas, leituras: () => leiturasDoPacote };
+}
+
+export function criarLancamentosEmMemoria(inicial: PacoteDoCampo) {
+  const { estado, repositorio, negativas, leituras } = montarRepositorio(inicial);
   return {
     ...repositorio,
     pacoteAtual: () => estado.pacote,
     gravados: () => [...estado.gravados.values()],
-    leiturasDoPacote: () => leiturasDoPacote,
+    leiturasDoPacote: leituras,
+    negativas: () => [...negativas],
     recusarPorCorrida: (vezes: number) => {
       estado.recusasPorCorrida = vezes;
     },
