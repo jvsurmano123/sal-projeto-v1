@@ -116,6 +116,12 @@ function conferirPorTipo(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
   return falha({ codigo: 'lancamento_sem_aprovacao' });
 }
 
+function instanteDoSincronizado(valor: string | undefined): Instante | null {
+  if (valor === undefined) return null;
+  const milissegundos = Date.parse(valor);
+  return Number.isNaN(milissegundos) ? null : paraInstante(milissegundos);
+}
+
 export function conferirDecisaoDaTransferencia(pedido: {
   readonly usuario: UsuarioParaAutorizar;
   readonly fazendaId: string;
@@ -132,8 +138,7 @@ export function conferirDecisaoDaTransferencia(pedido: {
     usuario: pedido.usuario,
     fazendaId: pedido.fazendaId,
     pacote: pedido.pacote,
-    gravadoEm:
-      pedido.pendente.sincronizadoEm === undefined ? null : paraInstante(Date.parse(pedido.pendente.sincronizadoEm)),
+    gravadoEm: instanteDoSincronizado(pedido.pendente.sincronizadoEm),
     agora: pedido.agora,
   };
   return destinoTemCapataz(pedido.pacote, retiroId) ? recebeComCapataz(contexto, retiroId) : recebeSemCapataz(contexto);

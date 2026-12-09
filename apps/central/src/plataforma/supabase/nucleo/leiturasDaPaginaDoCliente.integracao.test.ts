@@ -73,6 +73,18 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
     expect(estrutura.valor.conteudo.pastos.length).toBeGreaterThan(0);
   });
 
+  it('C4.1 · o pacote real do campo traz o sincronizadoEm dos eventos do seed', async () => {
+    const { data, error } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
+    expect(error).toBeNull();
+    const eventos = (data as { eventos?: ReadonlyArray<{ sincronizadoEm?: unknown }> }).eventos ?? [];
+    expect(eventos.length).toBeGreaterThan(0);
+    expect(
+      eventos.every(
+        (evento) => typeof evento.sincronizadoEm === 'string' && !Number.isNaN(Date.parse(evento.sincronizadoEm)),
+      ),
+    ).toBe(true);
+  });
+
   it('T-270 · entregas respondem com origem real mesmo sem entrega no seed', async () => {
     const entregas = await criarLeitorDasEntregas({ cliente, relogio: relogioDoAparelho })(fazendaId);
     expect(entregas.ok).toBe(true);
