@@ -67,7 +67,7 @@ Deno.test('aceitar-convite abre e aceita sem sessão, pelo token', async (t) => 
     });
   });
 
-  await t.step('e-mail que já tem conta não cria outra e não grava o vínculo', async () => {
+  await t.step('D-947 · e-mail que já tem conta entra com a senha e só vincula', async () => {
     const { chamar, convites } = await montar('ja@tem.com');
     const { status, corpo } = await chamar({
       tipo: 'aceitar',
@@ -75,9 +75,9 @@ Deno.test('aceitar-convite abre e aceita sem sessão, pelo token', async (t) => 
       nome: 'P',
       senha: 'senha-forte',
     });
-    assert.equal(status, 422);
-    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'conta_existente' }] });
-    assert.equal(convites.aceites.length, 0);
+    assert.equal(status, 200);
+    assert.deepEqual(corpo, { ok: true, dados: { email: 'ja@tem.com' } });
+    assert.deepEqual(convites.aceites, [{ conviteId: ID, usuarioId: 'conta-ja@tem.com', nome: 'P' }]);
   });
 
   await t.step('só POST', async () => {
