@@ -132,12 +132,13 @@ export function TelaCustoDeIa() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerCustoDeIa);
   const indisponivel = useIndisponivel('Editar as cotas de IA ainda não está disponível. Nada é simulado.');
+  const origem = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor.origem : 'banco';
   return (
     <MolduraDaPagina>
       <TopoDaTela
         sobretitulo="Diretoria · todas as regiões · novembro 2026"
         titulo="Custo de IA"
-        origem={leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor.origem : 'banco'}
+        origem={origem}
         acao={
           <Botao
             variante="secundario"

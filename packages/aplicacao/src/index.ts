@@ -10,6 +10,7 @@ export type { ContextoDoErro, GeradorDeId, RastreadorDeErros, Relogio } from './
 export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
 export type * from './documento-versionado/entrega.ts';
 export type * from './documento-versionado/portas.ts';
+export * from './email/index.ts';
 export { REVISAO_DE_DOCUMENTO_NOVO } from './documento-versionado/portas.ts';
 export * from './planejamento/index.ts';
 export type { LeitorDeRebanho, LocalDoLote, LoteAtivo } from './rebanho/portas.ts';
