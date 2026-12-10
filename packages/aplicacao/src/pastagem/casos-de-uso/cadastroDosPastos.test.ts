@@ -68,6 +68,8 @@ describe('T-230 · cadastrarPasto: "+ Novo pasto" grava nome, retiro e área for
         nome: 'Capão Novo',
         retiroId: RETIRO_DA_SEDE,
         areaFormada: 42.5,
+        areaCalculada: null,
+        valeACalculada: false,
         autorId: CONSULTOR_RESPONSAVEL.id,
         registradoEm: AGORA,
       },

@@ -63,6 +63,15 @@ describe('T-283 · importação de pastos', () => {
     expect(lido.valor[0]?.areaHa).toBeGreaterThan(100);
   });
 
+  it('D-204 · o KMZ gera a mesma geometria e a mesma área do KML equivalente', async () => {
+    const kml = await lerImportacao('pastos.kml', bytesDe(KML));
+    const kmz = await lerImportacao('pastos.kmz', zipSync({ 'doc.kml': strToU8(KML) }).buffer);
+    expect(kml.ok && kmz.ok).toBe(true);
+    if (!kml.ok || !kmz.ok) return;
+    expect(kmz.valor[0]?.geometria).toEqual(kml.valor[0]?.geometria);
+    expect(kmz.valor[0]?.areaHa).toBeCloseTo(kml.valor[0]?.areaHa ?? 0, 6);
+  });
+
   it('recusa arquivo acima de 10 MB antes de ler', async () => {
     const grande = new ArrayBuffer(10 * 1024 * 1024 + 1);
     const lido = await lerImportacao('grande.kmz', grande);
