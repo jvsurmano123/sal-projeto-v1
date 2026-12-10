@@ -38,7 +38,7 @@ async function criarEventosDoContrato(cliente: ClienteDoServidor, autorId: strin
       ...evento,
       fazendaId: CONTRATO.fazenda,
       autorId,
-      registradoEm: evento.id === CONTRATO.eventoPendente ? SINCRONIZADO_PENDENTE : REGISTRADO_ULTIMO,
+      registradoEm: REGISTRADO_ULTIMO,
       sincronizadoEm: evento.id === CONTRATO.eventoPendente ? SINCRONIZADO_PENDENTE : REGISTRADO_ULTIMO,
     });
   }
@@ -144,8 +144,8 @@ async function criarEventosDoMotor(cliente: ClienteDoServidor, autorId: string):
     autorId,
     tipo: 'transferencia',
     situacao: 'aguardando_aprovacao',
-    diaFato: '2026-12-06',
-    registradoEm: '2026-12-06T12:00:00.000Z',
+    diaFato: '2026-11-20',
+    registradoEm: '2026-11-20T12:00:00.000Z',
     sincronizadoEm: '2026-12-06T12:00:00.000Z',
   });
 }
