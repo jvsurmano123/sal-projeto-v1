@@ -24,6 +24,10 @@ function problemasDoLancamento(lancamento: DistribuicaoLancada): string {
   return motivos.join(' · ');
 }
 
+function loteIdDoLancamento(lancamento: { readonly loteId?: string | null }): string | null {
+  return lancamento.loteId ?? null;
+}
+
 function normalizado(lancamento: DistribuicaoLancada): LancamentoNormalizado {
   return {
     id: lancamento.id,
@@ -32,6 +36,7 @@ function normalizado(lancamento: DistribuicaoLancada): LancamentoNormalizado {
     retiro: lancamento.retiro,
     pasto: lancamento.pasto,
     lote: lancamento.lote ?? null,
+    loteId: loteIdDoLancamento(lancamento),
     cabecas: lancamento.cabecas ?? null,
     metaEmGramas: lancamento.metaEmGramas ?? null,
     sacosNoCocho: lancamento.sacosNoCocho ?? lancamento.sacos,
@@ -63,6 +68,7 @@ export function historicoParaPlanilha(historico: HistoricoDeDistribuicoes): Hist
     },
     lancamentos,
     metasPorLote: historico.metasPorLote ?? {},
+    animaisDiaPorLote: historico.animaisDiaPorLote ?? {},
   };
 }
 
