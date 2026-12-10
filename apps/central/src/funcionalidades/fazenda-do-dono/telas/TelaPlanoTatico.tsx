@@ -14,7 +14,8 @@ const COLUNAS: ReadonlyArray<ColunaDaTabela<SistemaDoPlano>> = [
     id: 'percentual',
     titulo: 'Realizado ÷ plano',
     tipo: 'numero',
-    celula: (linha) => `${String(Math.round((linha.realizado / linha.planejado) * 100))}%`,
+    celula: (linha) =>
+      linha.planejado === 0 ? '—' : `${String(Math.round((linha.realizado / linha.planejado) * 100))}%`,
   },
   { id: 'etapa', titulo: 'Próxima etapa', tipo: 'texto', celula: (linha) => linha.proximaEtapa },
 ];
