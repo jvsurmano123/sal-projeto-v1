@@ -51,16 +51,16 @@ CREATE FUNCTION pg_temp.evento(p_id uuid, p_dia date DEFAULT '2026-12-09', p_reg
     'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb)
 $$;
 
-CREATE FUNCTION pg_temp.gravar(p_evento uuid, p_autor uuid, p_sessao uuid)
-RETURNS text LANGUAGE sql AS $$
-  SELECT pg_temp.gravar_em(p_evento, '2026-12-09', '2026-12-09T10:00:00-04:00', p_autor, p_sessao)
-$$;
-
 CREATE FUNCTION pg_temp.gravar_em(p_evento uuid, p_dia date, p_registrado timestamptz, p_autor uuid, p_sessao uuid)
 RETURNS text LANGUAGE sql AS $$
   SELECT central.gravar_lancamento_do_campo_em_nome(
     pg_temp.evento(p_evento, p_dia, p_registrado), p_autor, p_sessao, 'celular-vinculo', 'aceito', '{}'::jsonb,
     '{}'::text[], '{}'::jsonb, NULL, 0)::text
+$$;
+
+CREATE FUNCTION pg_temp.gravar(p_evento uuid, p_autor uuid, p_sessao uuid)
+RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.gravar_em(p_evento, '2026-12-09', '2026-12-09T10:00:00-04:00', p_autor, p_sessao)
 $$;
 
 SELECT pg_temp.gravar('cf400000-0000-4000-8000-000000000001', :'vinc', :'vinc');
