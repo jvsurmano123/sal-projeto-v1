@@ -43,7 +43,7 @@ const CENARIO: CenarioDoContratoDoMotor = {
   npsTrimestreSemResposta: '2027-T1',
   npsCliente: {
     primeiraFazendaId: FAZENDA,
-    fazendas: [{ id: FAZENDA, criadoEm: diaDeTeste('2020-01-01') }],
+    fazendas: [{ id: FAZENDA, criadoEm: instanteDeTeste('2020-01-01T12:00:00Z'), fuso: FUSO }],
     donosAtivos: 1,
   },
   clienteInexistente: 'cliente-inexistente',
