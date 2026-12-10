@@ -2,7 +2,7 @@ import type { DadosDaAnaliseDaTelaDePastagem } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
+import { Cartao, Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
 import { Indisponivel } from '../../comum';
 import { baixarPlanilhaXlsx } from '../../comum/exportacao/planilha.ts';
 import { abasDaPlanilhaDaAnalise, NOME_DA_PLANILHA_DA_ANALISE } from '../componentes/planilhaDaAnalise.ts';
@@ -27,10 +27,9 @@ function Corpo({ conteudo, retiro }: { readonly conteudo: DadosDaAnaliseDaTelaDe
     return <p className="text-sm text-muted-foreground">Nenhum pasto cadastrado nesse retiro.</p>;
   }
   const aeeMedia = Math.round(pastos.reduce((soma, pasto) => soma + percentualDeAee(pasto), 0) / pastos.length);
-  const semAvaliacao = pastos.every((pasto) => pasto.perfilDeInvasoras === 'sem base');
   return (
     <>
-      {semAvaliacao ? (
+      {conteudo.semAvaliacao ? (
         <p className="border border-dashed border-muted-foreground bg-status-estimated-soft px-3 py-2 text-sm leading-5 text-foreground">
           Ainda não há avaliação de pasto registrada nesta fazenda. Os cartões de condição, invasoras e estrutura ficam
           sem base até a primeira avaliação.
@@ -46,7 +45,7 @@ function Corpo({ conteudo, retiro }: { readonly conteudo: DadosDaAnaliseDaTelaDe
         />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <EficienciaDeArea pastos={pastos} faixas={conteudo.faixasDaEficiencia} />
+        <EficienciaDeArea pastos={pastos} faixas={conteudo.faixasDaEficiencia} percentual={conteudo.eficienciaDeArea} />
         <AreaPorRetiro pastos={pastos} />
         <DistribuicaoDeAee pastos={pastos} />
       </div>
@@ -54,11 +53,20 @@ function Corpo({ conteudo, retiro }: { readonly conteudo: DadosDaAnaliseDaTelaDe
         <EspeciesDeGramineas pastos={pastos} />
         <PerfilDeCrescimento pastos={pastos} />
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <NivelDeInfestacao pastos={pastos} />
-        <PerfilDeInvasoras pastos={pastos} />
-        <DaninhasPorInfestacao pastos={pastos} />
-      </div>
+      {conteudo.semAvaliacao ? (
+        <Cartao titulo="Invasoras e estrutura">
+          <p className="text-sm text-muted-foreground">
+            Sem base: a escala de invasoras (0–5), o perfil de invasoras e a estrutura aparecem depois da primeira
+            avaliação de pasto. Nenhum pasto é mostrado como zero por falta de dado.
+          </p>
+        </Cartao>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <NivelDeInfestacao pastos={pastos} />
+          <PerfilDeInvasoras pastos={pastos} />
+          <DaninhasPorInfestacao pastos={pastos} />
+        </div>
+      )}
       <EstruturaDosPastos pastos={pastos} />
     </>
   );

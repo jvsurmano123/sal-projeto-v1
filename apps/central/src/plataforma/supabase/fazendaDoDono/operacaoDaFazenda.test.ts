@@ -180,6 +180,7 @@ describe('T-220 · nutrição do dono compara com o alvo do PAN', () => {
 
 const ENTRADA = (mudanca: Partial<EntradaDaTelaDePlanos>): EntradaDaTelaDePlanos => ({
   id: 'e1',
+  categoriaId: null,
   data: '2026-12-10',
   sistemaId: 's1',
   cabecas: 200,
@@ -192,6 +193,9 @@ const ENTRADA = (mudanca: Partial<EntradaDaTelaDePlanos>): EntradaDaTelaDePlanos
 
 describe('T-240 · plano tático do dono usa o que foi planejado e realizado', () => {
   const planoPublicado = {
+    ano: 2026,
+    revisao: 1,
+    categorias: [],
     titulo: 'Plano Tático 2026',
     versaoPublicada: 1,
     alteracoes: 0,

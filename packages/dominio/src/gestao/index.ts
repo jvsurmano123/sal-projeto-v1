@@ -13,4 +13,5 @@ export * from './carteira.ts';
 export * from './renovacao.ts';
 export * from './satisfacao.ts';
 export * from './configuracaoDaFazenda.ts';
+export * from './metas.ts';
 export * from './preferencias.ts';

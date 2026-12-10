@@ -15,6 +15,10 @@ BEGIN;
 \set evtE 'db000000-0000-0000-0000-0000000000ae'
 \set visF 'db000000-0000-0000-0000-0000000000af'
 \set evtF 'db000000-0000-0000-0000-0000000000b0'
+\set visG 'db000000-0000-0000-0000-0000000000b1'
+\set evtG 'db000000-0000-0000-0000-0000000000b2'
+\set visH 'db000000-0000-0000-0000-0000000000b3'
+\set evtH 'db000000-0000-0000-0000-0000000000b4'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -129,5 +133,48 @@ SELECT central.gravar_lancamento_do_campo(
 SELECT pg_temp.confere('E1.3 · reenviar o mesmo id é idempotente e não duplica a revisão', 'em_revisao|true|1',
   (:'retorno_f'::jsonb ->> 'situacao') || '|' || (:'retorno_f'::jsonb ->> 'repetido') || '|' ||
   (SELECT count(*)::text FROM central.evento_revisao WHERE evento_id = :'evtF'));
+
+SELECT pg_temp.confere('E1.3 · aprovar o segundo encerramento é recusado dizendo que a visita já foi encerrada',
+  '23514|visita_ja_encerrada: a visita já foi encerrada; rejeite este lançamento para manter o encerramento registrado',
+  pg_temp.tenta_erro(format('SELECT central.decidir_lancamento_do_campo(%L, %L, %L, %L, NULL, ARRAY[]::text[], %L, 1, now())',
+    :'evtF', :'faz', :'max', 'aprovado', '{}'::jsonb)));
+
+INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio,
+  km_inicial, km_final, checkin_em, checkout_em)
+  VALUES (:'visG', :'faz', 1, :'max', '2026-12-09', '08:00', 'Visita encerrada antes do km tardio', 'concluida', '[]', '',
+    100, 200, '2026-12-09T08:00:00-04:00', '2026-12-09T19:40:00Z');
+SELECT pg_temp.lanca(:'evtG', :'faz', :'max', 'odometro_final', jsonb_build_object(
+  'visitaId', :'visG', 'km', 250, 'fotoRef', null, 'em', '2026-12-09T20:10:00-04:00'));
+SELECT pg_temp.confere('E1.4 · o km final que chega depois do encerramento vai para a revisão',
+  'em_revisao|visita_incompleta|odometro_final_apos_encerrar|200',
+  (SELECT e.situacao || '|' || (r.detalhe ->> 'motivo') || '|' || (r.detalhe ->> 'caso') || '|' || (r.detalhe ->> 'kmFinal')
+   FROM central.evento e JOIN central.evento_revisao r ON r.evento_id = e.id WHERE e.id = :'evtG'));
+SELECT pg_temp.confere('E1.4 · a revisão guarda a hora do encerramento', '2026-12-09 19:40',
+  (SELECT to_char((r.detalhe ->> 'checkoutEm')::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI')
+   FROM central.evento_revisao r WHERE r.evento_id = :'evtG'));
+SELECT pg_temp.confere('E1.4 · o km final, o checkout e a versão da visita encerrada não mudam', 'concluida|200|2026-12-09 19:40|1',
+  (SELECT situacao || '|' || km_final::text || '|' || to_char(checkout_em AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || '|' || versao::text
+   FROM central.visita WHERE id = :'visG'));
+SELECT pg_temp.confere('E1.4 · aprovar o km tardio é recusado dizendo que a visita já foi encerrada',
+  '23514|visita_ja_encerrada: a visita já foi encerrada; rejeite este lançamento para manter o encerramento registrado',
+  pg_temp.tenta_erro(format('SELECT central.decidir_lancamento_do_campo(%L, %L, %L, %L, NULL, ARRAY[]::text[], %L, 1, now())',
+    :'evtG', :'faz', :'max', 'aprovado', '{}'::jsonb)));
+SELECT central.decidir_lancamento_do_campo(:'evtG', :'faz', :'max', 'rejeitado', 'já encerrada', ARRAY[]::text[],
+  '{}'::jsonb, 1, now()) ->> 'situacao' AS decisao_g \gset
+SELECT pg_temp.confere('E1.4 · rejeitar o km tardio resolve a revisão e mantém o km da visita', 'rejeitado|rejeitado|200',
+  :'decisao_g' || '|' || coalesce((SELECT r.resolucao FROM central.evento_revisao r WHERE r.evento_id = :'evtG'), '')
+   || '|' || coalesce((SELECT km_final::text FROM central.visita WHERE id = :'visG'), ''));
+
+INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio, motivo)
+  VALUES (:'visH', :'faz', 1, :'max', '2026-12-09', '08:00', 'Visita cancelada com km', 'cancelada', '[]', '', 'chuva');
+SELECT pg_temp.lanca(:'evtH', :'faz', :'max', 'odometro_final', jsonb_build_object(
+  'visitaId', :'visH', 'km', 300, 'fotoRef', null, 'em', '2026-12-09T20:10:00-04:00'));
+SELECT pg_temp.confere('E1.4 · o km final de visita cancelada vai para a revisão sem gravar km', 'em_revisao|odometro_final_cancelada|',
+  (SELECT e.situacao || '|' || (r.detalhe ->> 'caso') || '|' || coalesce((SELECT km_final::text FROM central.visita WHERE id = :'visH'), '')
+   FROM central.evento e JOIN central.evento_revisao r ON r.evento_id = e.id WHERE e.id = :'evtH'));
+SELECT pg_temp.confere('E1.4 · aprovar evento de visita cancelada é recusado dizendo que ela foi cancelada',
+  '23514|visita_cancelada: a visita foi cancelada; rejeite este lançamento',
+  pg_temp.tenta_erro(format('SELECT central.decidir_lancamento_do_campo(%L, %L, %L, %L, NULL, ARRAY[]::text[], %L, 1, now())',
+    :'evtH', :'faz', :'max', 'aprovado', '{}'::jsonb)));
 
 \ir replica_local/fim.sql

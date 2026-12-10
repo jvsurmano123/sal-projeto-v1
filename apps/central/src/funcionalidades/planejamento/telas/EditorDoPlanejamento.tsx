@@ -1,6 +1,7 @@
 import type { AjusteLocalDaFazenda } from '@central/dominio';
 import { useState } from 'react';
 import { AvisosDoPlanejamento } from '../componentes/AvisosDoPlanejamento.tsx';
+import { BalancoMensal } from '../componentes/BalancoMensal.tsx';
 import { BarraDoPlanejamento } from '../componentes/BarraDoPlanejamento.tsx';
 import { CartaoDaEpoca } from '../componentes/CartaoDaEpoca.tsx';
 import { PesoDosLotes } from '../componentes/PesoDosLotes.tsx';
@@ -139,6 +140,7 @@ export function EditorDoPlanejamento(props: PropsDoEditor) {
       />
       <AvisosDoPlanejamento planejamento={planejamento} />
       <BalancoDasEpocas planejamento={planejamento} ano={ano} />
+      <BalancoMensal meses={planejamento.balancoMensal} carga={planejamento.cargaSuporteMensal} />
       <div className="flex flex-wrap gap-4">
         <SilagemDoDeficit balanco={planejamento.balanco} premissas={planejamento.premissasDaFazenda} />
         <RecomendacaoDoConsultor
