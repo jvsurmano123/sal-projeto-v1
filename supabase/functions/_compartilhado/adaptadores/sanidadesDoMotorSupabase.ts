@@ -25,7 +25,7 @@ async function itensAplicados(
   fazendaId: string,
   ano: number,
 ): Promise<Resultado<ReadonlySet<string>, FalhaDeConexao>> {
-  const { data, error, status } = await cliente.rpc('itens_sanitarios_aplicados', {
+  const { data, error, status } = await cliente.rpc('chaves_sanitarias_aplicadas', {
     p_fazenda_id: fazendaId,
     p_ano: ano,
   });

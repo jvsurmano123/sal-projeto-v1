@@ -79,6 +79,6 @@ SELECT pg_temp.confere('D2 · as categorias do rebanho vêm sem duplicar', '1',
   (SELECT count(*)::text FROM central.categorias_do_rebanho_ativo(:'fazenda')));
 
 SELECT pg_temp.confere('D2 · as aplicações sanitárias vêm sem truncar', '1001',
-  (SELECT count(*)::text FROM central.itens_sanitarios_aplicados(:'fazenda', extract(year FROM current_date)::int)));
+  (SELECT count(*)::text FROM central.chaves_sanitarias_aplicadas(:'fazenda', extract(year FROM current_date)::int)));
 
 \ir replica_local/fim.sql

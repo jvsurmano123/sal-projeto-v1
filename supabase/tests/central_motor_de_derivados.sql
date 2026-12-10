@@ -200,11 +200,11 @@ VALUES ('cf500000-0000-0000-0000-000000000008', :'faz_a', 'aplicacao_sanitaria',
   '2026-11-15T12:00:00Z', '2026-11-15T12:00:00Z', :'cons', 'app_campo',
   '{"itemId": "cf500000-0000-0000-0000-000000000005"}'::jsonb, 1, 'aceito', 'contrato');
 SELECT pg_temp.confere('D2.4 · a aplicação da v1 casa com a chave natural da v2', '1',
-  (SELECT count(*)::text FROM central.itens_sanitarios_aplicados(:'faz_a', 2026) a
+  (SELECT count(*)::text FROM central.chaves_sanitarias_aplicadas(:'faz_a', 2026) a
    WHERE a.categoria_id = (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote')
      AND a.produto_id = 'cf500000-0000-0000-0000-000000000001' AND a.mes = 11));
 SELECT pg_temp.confere('D2.4 · o item novo ou mudado de mês não herda a aplicação', '0',
-  (SELECT count(*)::text FROM central.itens_sanitarios_aplicados(:'faz_a', 2026) a
+  (SELECT count(*)::text FROM central.chaves_sanitarias_aplicadas(:'faz_a', 2026) a
    WHERE a.categoria_id = (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote')
      AND a.produto_id = 'cf500000-0000-0000-0000-000000000001' AND a.mes = 10));
 INSERT INTO central.padrao_versao (id, tipo, numero)

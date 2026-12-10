@@ -1,5 +1,4 @@
-DROP FUNCTION central.itens_sanitarios_aplicados(uuid, integer);
-CREATE FUNCTION central.itens_sanitarios_aplicados(p_fazenda_id uuid, p_ano integer)
+CREATE FUNCTION central.chaves_sanitarias_aplicadas(p_fazenda_id uuid, p_ano integer)
 RETURNS TABLE (categoria_id uuid, produto_id uuid, mes integer)
 LANGUAGE sql
 STABLE
@@ -16,5 +15,5 @@ AS $$
     AND e.dia_fato < make_date(p_ano + 1, 1, 1)
     AND e.payload ->> 'itemId' IS NOT NULL
 $$;
-REVOKE ALL ON FUNCTION central.itens_sanitarios_aplicados(uuid, integer) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION central.itens_sanitarios_aplicados(uuid, integer) TO service_role;
+REVOKE ALL ON FUNCTION central.chaves_sanitarias_aplicadas(uuid, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.chaves_sanitarias_aplicadas(uuid, integer) TO service_role;
