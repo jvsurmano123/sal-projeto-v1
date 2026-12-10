@@ -1,6 +1,6 @@
 # Manual de engenharia · Central Máxima
 
-> Dono: @jvsurmano123 · Versão 1.3 · 09/12/2026 (regras da auditoria por amostra de decisões × testes: ENG-113 a ENG-115, ENG-145, ENG-146, ENG-234 e ENG-223 reforçada; a 1.2 alinhou o "Como verificar" e a seção 9 ao CI da `main`) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
+> Dono: @jvsurmano123 · Versão 1.4 · 10/12/2026 (D-1017: o coordenador e o revisor aprovam as pranchetas que seguem o DESIGN.md; D-1018: só o filho grave segura o ticket pai; a 1.3 trouxe as regras da auditoria por amostra) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
 > Vale para **todo código novo da Central** (pacotes `packages/*`, `apps/central`, `supabase/functions`, migrations do schema `central`), escrito por agentes ou por pessoas. No código legado (o app atual em `src/`) vale a **regra do escoteiro** (D-735): o arquivo que for alterado sai mais limpo do que entrou; o resto é desligado no dia D.
 > Base: [`AGENTS.md`](../../AGENTS.md), [`DESIGN.md`](../../DESIGN.md), [`GLOSSARY.md`](../../GLOSSARY.md), [ADR 0005](../adr/0005-central-maxima-reconstrucao-no-monorepo.md) a [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md), registro de decisões no Traycer (seção 27, D-724, D-736, D-800, D-844), modelo de dados (as migrations em `supabase/migrations`) e inventário de telas (no Traycer).
 > Checklist para colar no PR: [`checklist-revisao.md`](checklist-revisao.md).
@@ -68,7 +68,7 @@
 - Por quê: o dono, os consultores e os agentes falam a mesma língua; "Distribuição" × "Entrega" (D-403) não pode virar sinônimo no código.
 - Como verificar: revisão; script `verificar-glossario` **(alvo)** que lê as palavras _Evite_ do glossário e procura nos identificadores dos arquivos alterados.
 
-**ENG-004 · Design primeiro.** Nenhuma tela ou componente é codificado sem prancheta **aprovada pelo dono no Paper** (D-744). O fluxo completo está na [seção 13](#13-fluxo-design--código).
+**ENG-004 · Design primeiro.** Nenhuma tela ou componente é codificado sem prancheta **aprovada no Paper** (D-744). Aprova o coordenador, com o revisor, a prancheta que segue o `DESIGN.md` e as decisões já tomadas; só a prancheta que muda regra de negócio vai ao dono (D-1017). O fluxo completo está na [seção 13](#13-fluxo-design--código).
 - Por quê: retrabalho de tela é o mais caro; o dono aprova pelo que vê.
 - Como verificar: o PR de tela cita a prancheta T-xxx aprovada (ENG-161); sem ela, o revisor devolve.
 
@@ -876,9 +876,9 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - [ ] História no Storybook com todos os estados (ENG-058) e axe sem violação.
 - [ ] Sem regra de negócio e sem dado (ENG-050).
 
-**ENG-145 · Ticket concluído.** Um ticket só passa para `status: 2` quando **cada critério de aceite tem a sua prova**: o teste (arquivo e nome) ou o job do CI, listada no relatório de quem implementou e conferida pelo revisor (ENG-234). O merge do PR não fecha o ticket. O que ficou para depois vira, na hora, um ticket filho com o que falta e o porquê; o pai fica em `status: 1` até o filho fechar.
-- Por quê: na auditoria por amostra de 09/12/2026, 7 de 8 tickets marcados como concluídos tinham parte do escopo sem entrega (ex.: a migration do C4.1 ficou "para depois do C5" e o ticket fechou).
-- Como verificar: o coordenador confere a tabela de ENG-234 antes de mudar o status.
+**ENG-145 · Ticket concluído.** Um ticket só passa para `status: 2` quando **cada critério de aceite tem a sua prova**: o teste (arquivo e nome) ou o job do CI, listada no relatório de quem implementou e conferida pelo revisor (ENG-234). O merge do PR não fecha o ticket. O que ficou para depois vira, na hora, um ticket filho com o que falta e o porquê. **Só o filho grave segura o pai** (D-1018): segurança, perda de dado ou quebra, isto é, comportamento errado visível ao usuário ou dado errado. Com filho grave aberto, o pai fica em `status: 1` até ele fechar. O **filho menor** (acessibilidade, teste extra de reforço, aviso de texto, limpeza de função antiga, nota de parecer) vai para o backlog "depois do dia D" (`tickets/backlog-pos-dia-d` no épico), com link a partir do pai, e não segura o pai.
+- Por quê: na auditoria por amostra de 09/12/2026, 7 de 8 tickets marcados como concluídos tinham parte do escopo sem entrega (ex.: a migration do C4.1 ficou "para depois do C5" e o ticket fechou). A D-1018 (10/12/2026) reduziu a regra para o que é grave, para os pais não ficarem presos por reforços e avisos antes do dia D.
+- Como verificar: o coordenador confere a tabela de ENG-234 antes de mudar o status e classifica cada filho aberto em grave ou "depois do dia D".
 
 **ENG-146 · Critério de aceite é um comportamento verificável.** Cada critério de aceite diz **o comportamento, a decisão que o origina e as camadas onde precisa valer** (domínio, servidor, banco, tela, aparelho). Ex.: "o gerente recebe a transferência depois de 2 dias sem resposta do capataz, contados pela hora do servidor (D-969): no servidor e na T-543". Não são critério: "os testes passam", "o CI fica verde", "o revisor aprova". Critério que depende de decisão "a confirmar" bloqueia o ticket até a decisão entrar no registro. Critério que contradiz uma decisão volta ao coordenador antes do código.
 - Por quê: na auditoria, todas as correções tinham critério circular; o E8 fechou com um critério que dependia de decisão "a confirmar"; o critério 1 do B5 contradizia a matriz D-058.
@@ -920,13 +920,13 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 ## 13. Fluxo design → código
 
-**ENG-160 · O Paper é a fonte da verdade visual.** O protótipo **aprovado pelo dono** no Paper manda na aparência: layout, tamanhos, cores, tipografia, espaçamento, estados e textos. Por decisão do dono, o `DESIGN.md` será **reescrito a partir do Paper** para a marca Máxima (D-400, D-744); até lá, ele não vale para a Central, e depois disso ele **descreve** o Paper, não o substitui. As regras de "só tokens semânticos" do `AGENTS.md` continuam valendo.
+**ENG-160 · O Paper é a fonte da verdade visual.** O protótipo **aprovado** no Paper (pelo coordenador e o revisor, ou pelo dono quando muda regra de negócio, D-1017) manda na aparência: layout, tamanhos, cores, tipografia, espaçamento, estados e textos. Por decisão do dono, o `DESIGN.md` será **reescrito a partir do Paper** para a marca Máxima (D-400, D-744); até lá, ele não vale para a Central, e depois disso ele **descreve** o Paper, não o substitui. As regras de "só tokens semânticos" do `AGENTS.md` continuam valendo.
 - Por quê: D-744; o dono aprova pelo que vê.
 - Como verificar: revisão; ENG-164.
 
-**ENG-161 · Só se codifica tela aprovada, e ela cita a prancheta.** Uma tela só começa a ser codificada quando a prancheta T-xxx estiver aprovada pelo dono no Paper. O arquivo da tela exporta o **metadado** `export const prancheta = 'T-220' as const;` (sem comentário, ENG-199), e o PR leva o link ou o nome da prancheta. A tabela de rotas guarda o metadado de cada tela, e o rastreio de erros (ENG-152) o envia junto com o erro, então ele tem uso de verdade e não vira código morto. O `eslint-plugin-react-refresh` fica com `allowConstantExport: true` para aceitar essa exportação.
+**ENG-161 · Só se codifica tela aprovada, e ela cita a prancheta.** Uma tela só começa a ser codificada quando a prancheta T-xxx estiver aprovada no Paper. **Prancheta aprovada pelo coordenador vale como aprovada** (D-1017): o coordenador e o revisor aprovam a que segue o `DESIGN.md` e as decisões já tomadas, e só a que muda regra de negócio vai ao dono. O arquivo da tela exporta o **metadado** `export const prancheta = 'T-220' as const;` (sem comentário, ENG-199), e o PR leva o link ou o nome da prancheta. A tabela de rotas guarda o metadado de cada tela, e o rastreio de erros (ENG-152) o envia junto com o erro, então ele tem uso de verdade e não vira código morto. O `eslint-plugin-react-refresh` fica com `allowConstantExport: true` para aceitar essa exportação.
 - Por quê: ENG-004; rastrear de onde veio cada tela, inclusive num erro em produção.
-- Como verificar: (alvo) `scripts/verificar-rastreio.mjs` falha se um arquivo em `funcionalidades/*/telas/` (fora os testes) não exportar `prancheta` com valor `T-\d{3}`; revisão confere a aprovação.
+- Como verificar: (alvo) `scripts/verificar-rastreio.mjs` falha se um arquivo em `funcionalidades/*/telas/` (fora os testes) não exportar `prancheta` com valor `T-\d{3}`; revisão confere a aprovação (do coordenador, ou do dono se a prancheta muda regra de negócio).
 
 **ENG-162 · Tokens saem do Paper para `src/index.css`.** Cores (claro e escuro), tipografia, raios, sombras e espaçamentos são lidos do Paper (`get_tokens`, `get_computed_styles`) e escritos **só** no tema do design system, `packages/ui/src/tema.css` (`@theme inline` e variáveis CSS), exportado como `@central/ui/tema.css` e importado pelo `apps/central/src/index.css` e pelo Storybook (o pacote não importa o app, ADR 0010), com nomes semânticos (`--primary`, `--muted-foreground`, `--status-alerta`...). Componentes e telas usam os tokens (ENG-054). Token novo nasce no Paper primeiro.
 - Por quê: `AGENTS.md` §5: trocar o design system é editar um arquivo.
@@ -1147,9 +1147,9 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção · 113 esperado vem da decisão · 114 paridade da regra repetida · 115 igual ao servidor pelo caminho real |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
 | 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão por agente revisor independente · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR · 234 revisão parte da decisão |
-| 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente · 145 ticket concluído · 146 critério de aceite verificável |
+| 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente · 145 ticket concluído (só filho grave segura) · 146 critério de aceite verificável |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
-| 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
+| 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`; o coordenador aprova, D-1017) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
 | 14. Segurança | 170 segredos · 171 autenticar/autorizar · 172 OWASP · 173 hosts permitidos · 174 dados pessoais · 175 minimização · 176 sem dado real · 177 auditoria imutável · 178 2FA · 179 token delegado · 180 exportação e exclusão |
 | 15. Desempenho | 185 orçamento · 186 divisão de código · 187 imagens · 188 listas · 189 cálculo pesado · 190 banco local · 191 medir antes · 192 animações |
 | 16. Documentação | 195 ADR · 196 glossário · 197 registro · 198 README · 199 código sem comentários · 200 docs junto |

@@ -8,6 +8,8 @@ export type AutorEmMemoria = {
   readonly ativo?: boolean;
   readonly excecoes?: ExcecoesDoUsuario;
   readonly fazendaId?: string;
+  readonly vinculosInativos?: ReadonlyArray<string>;
+  readonly desativadoEm?: string;
 };
 
 export type ParEmMemoria = ParDoAparelho & {
@@ -17,11 +19,28 @@ export type ParEmMemoria = ParDoAparelho & {
 
 function usuarioDoAutorEmMemoria(usuarioId: string, autor: AutorEmMemoria): UsuarioParaAutorizar {
   const usuario = usuarioDoCampo(autor.perfil, [IDS_DO_CAMPO.retiroNorte], autor.excecoes);
-  if (autor.fazendaId === undefined) return { ...usuario, id: usuarioId };
+  const base =
+    autor.fazendaId === undefined
+      ? { ...usuario, id: usuarioId }
+      : {
+          ...usuario,
+          id: usuarioId,
+          vinculos: usuario.vinculos.map((vinculo) => ({
+            ...vinculo,
+            fazendaId: autor.fazendaId ?? vinculo.fazendaId,
+          })),
+        };
+  if (autor.vinculosInativos === undefined) return base;
   return {
-    ...usuario,
-    id: usuarioId,
-    vinculos: usuario.vinculos.map((vinculo) => ({ ...vinculo, fazendaId: autor.fazendaId ?? vinculo.fazendaId })),
+    ...base,
+    vinculosInativos: autor.vinculosInativos,
+    ...(autor.desativadoEm === undefined
+      ? {}
+      : {
+          vinculosInativosEm: Object.fromEntries(
+            autor.vinculosInativos.map((fazendaId) => [fazendaId, autor.desativadoEm ?? '']),
+          ),
+        }),
   };
 }
 
@@ -60,7 +79,14 @@ export function criarAutoresDoCampoEmMemoria(
       const autor = autores[usuarioId];
       if (autor === undefined) return Promise.resolve(sucesso(null));
       const usuario = usuarioDoAutorEmMemoria(usuarioId, autor);
-      return Promise.resolve(sucesso({ usuario, ativo: autor.ativo ?? true }));
+      return Promise.resolve(
+        sucesso({
+          usuario,
+          ativo: autor.ativo ?? true,
+          vinculosInativos: autor.vinculosInativos ?? [],
+          ...(usuario.vinculosInativosEm === undefined ? {} : { vinculosInativosEm: usuario.vinculosInativosEm }),
+        }),
+      );
     },
     lerParDoAparelho: (par) => {
       const achado = parDoRegistro(registro, par);
