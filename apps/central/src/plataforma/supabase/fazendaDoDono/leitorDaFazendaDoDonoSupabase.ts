@@ -21,15 +21,21 @@ import { lerLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
 import { lerLinhasDasDistribuicoes, lerLinhasDasRevisoes } from './leiturasDoCampo.ts';
 import { lerInicioDaFazenda } from './inicioDaFazenda.ts';
 import { criarLeitorDoPbc } from '../nucleo/leitorDoPbc.ts';
-import { criarAdaptadoresDoNucleo } from '../nucleo/adaptadoresDoNucleo.ts';
-import { criarDocumentosDaLotacao } from '../nucleo/documentosDaPastagem.ts';
-import { lerPastagemDaFazenda } from './pastagemDaFazenda.ts';
 import { revisoesDaFazenda } from './revisoesDaFazenda.ts';
+import { criarLeitorDoRebanhoDaFazenda } from './rebanhoDaFazenda.ts';
+import { criarLeitorDaPastagemDaFazenda } from './pastagemDaFazenda.ts';
+import { criarLeitorDaNutricaoDaFazenda } from './nutricaoDaFazenda.ts';
+import { criarLeitorDoPlanoTaticoDaFazenda } from './planoTaticoDaFazenda.ts';
+import { criarLeitorDaBuscaDaFazenda } from './buscaDaFazenda.ts';
 
 export type LeitoresDaFazendaDoDono = Pick<
   ExemplosDaFazenda,
   | 'lerInicio'
+  | 'lerRebanho'
   | 'lerPastagem'
+  | 'lerNutricao'
+  | 'lerPlanoTatico'
+  | 'lerBusca'
   | 'lerEntregas'
   | 'lerRevisoes'
   | 'lerEstoque'
@@ -150,16 +156,12 @@ export function criarLeitorDaFazendaDoDonoSupabase(
 ): LeitoresDaFazendaDoDono {
   const saldos = criarLeitorDosSaldos(cliente, relogio);
   const pbc = criarLeitorDoPbc({ cliente, relogio });
-  const nucleo = criarAdaptadoresDoNucleo(cliente, relogio);
-  const documentosDaLotacao = criarDocumentosDaLotacao({
-    cliente,
-    calculo: { ...nucleo.lotacao, relogio },
-    lerFuso: nucleo.lotacao.lerFuso,
-  });
   return {
-    lerPastagem: comOrigem((fazendaId) =>
-      lerPastagemDaFazenda({ cliente, relogio, documentosDaLotacao: () => documentosDaLotacao }, fazendaId),
-    ),
+    lerRebanho: comOrigem(criarLeitorDoRebanhoDaFazenda(cliente, relogio)),
+    lerPastagem: comOrigem(criarLeitorDaPastagemDaFazenda(cliente, relogio)),
+    lerNutricao: comOrigem(criarLeitorDaNutricaoDaFazenda(cliente, relogio)),
+    lerPlanoTatico: comOrigem(criarLeitorDoPlanoTaticoDaFazenda(cliente, relogio)),
+    lerBusca: comOrigem(criarLeitorDaBuscaDaFazenda(cliente)),
     lerInicio: comOrigem(async (fazendaId) => {
       const permitido = await confereOPbc(cliente, fazendaId);
       if (!permitido.ok) return permitido;

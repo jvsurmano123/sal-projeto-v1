@@ -100,19 +100,52 @@ export const REBANHO: RebanhoDaFazenda = {
 };
 
 export const PASTAGEM: PastagemDaFazenda = {
-  versaoEntregue: 'Versão 3 · 18/11/2026',
   eficienciaPercentual: 87,
+  mapaBase: {
+    urlDosTiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    atribuicao: '© OpenStreetMap contributors',
+    zoomMinimo: 4,
+    zoomMaximo: 19,
+  },
   pastos: [
-    { id: 'p1', nome: 'Sede 1', retiro: 'Sede', areaHa: 184, cabecas: 840, lotacao: 'ok', invasoras: 1 },
-    { id: 'p2', nome: 'Barreiro 2', retiro: 'Barreiro', areaHa: 156, cabecas: 800, lotacao: 'warning', invasoras: 2 },
-    { id: 'p3', nome: 'Aroeira 1', retiro: 'Mata', areaHa: 120, cabecas: 824, lotacao: 'danger', invasoras: 3 },
-    { id: 'p4', nome: 'Mata 2', retiro: 'Mata', areaHa: 98, cabecas: 466, lotacao: 'ok', invasoras: null },
-    { id: 'p5', nome: 'Sede 5', retiro: 'Sede', areaHa: 75, cabecas: 0, lotacao: 'vedado', invasoras: 1 },
+    { id: 'p1', nome: 'Sede 1', retiro: 'Sede', areaHa: 184, cabecas: 840, lotacao: 'ok', invasoras: 1, poligono: [] },
+    {
+      id: 'p2',
+      nome: 'Barreiro 2',
+      retiro: 'Barreiro',
+      areaHa: 156,
+      cabecas: 800,
+      lotacao: 'warning',
+      invasoras: 2,
+      poligono: [],
+    },
+    {
+      id: 'p3',
+      nome: 'Aroeira 1',
+      retiro: 'Mata',
+      areaHa: 120,
+      cabecas: 824,
+      lotacao: 'danger',
+      invasoras: 3,
+      poligono: [],
+    },
+    {
+      id: 'p4',
+      nome: 'Mata 2',
+      retiro: 'Mata',
+      areaHa: 98,
+      cabecas: 466,
+      lotacao: 'ok',
+      invasoras: null,
+      poligono: [],
+    },
+    { id: 'p5', nome: 'Sede 5', retiro: 'Sede', areaHa: 75, cabecas: 0, lotacao: 'vedado', invasoras: 1, poligono: [] },
   ],
 };
 
 export const NUTRICAO: NutricaoDaFazenda = {
   demandaDaSemanaKg: 5360,
+  diasDeConsumo: 7,
   lotes: [
     {
       id: 'n1',

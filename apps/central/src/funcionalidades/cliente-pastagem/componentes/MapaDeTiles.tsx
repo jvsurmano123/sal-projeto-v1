@@ -20,7 +20,7 @@ export function MapaDeTiles({
 }: {
   readonly mapa: MapaBase;
   readonly pastos: readonly PastoDaTelaDePastagem[];
-  readonly corDoPasto: (pasto: PastoDaTelaDePastagem) => CorDoIndicador;
+  readonly corDoPasto?: (pasto: PastoDaTelaDePastagem) => CorDoIndicador;
 }) {
   const container = useRef<HTMLDivElement>(null);
 
@@ -37,6 +37,7 @@ export function MapaDeTiles({
     L.control.zoom({ position: 'topright' }).addTo(mapaDoLeaflet);
     L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapaDoLeaflet);
     if (mapa.urlDosTiles !== '') {
+      L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(mapaDoLeaflet);
       L.tileLayer(mapa.urlDosTiles, {
         attribution: mapa.atribuicao,
         minZoom: mapa.zoomMinimo,
@@ -46,7 +47,7 @@ export function MapaDeTiles({
     const camadas = pastos
       .filter((pasto) => pasto.poligono.length >= 3)
       .map((pasto) => {
-        const cor = COR_DO_LEAFLET[corDoPasto(pasto)];
+        const cor = COR_DO_LEAFLET[corDoPasto?.(pasto) ?? 'verde'];
         return L.polygon(
           pasto.poligono.map((ponto) => ({ lat: ponto[0], lng: ponto[1] })),
           {

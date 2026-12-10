@@ -132,7 +132,7 @@ Deno.test({
   async fn(t) {
     const cliente = criarClienteDoServidor({ urlDoSupabase: URL, chaveDeServico: CHAVE });
     const cenario = await criarFixturesDoMotor(cliente);
-    const contrato = portas(cliente, cenario.ultimoLancamentoEm);
+    const contrato = portas(cliente, AGORA_DO_MOTOR_CONTRATO);
     for (const caso of casosDoContratoDoMotorDeDerivados(contrato, cenario)) {
       await t.step(caso.nome, caso.verificar);
     }

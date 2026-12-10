@@ -1,96 +1,126 @@
-import type { ConteudoDaLotacao, Relogio } from '@central/aplicacao';
-import { analisarPastagens, falha, sucesso, type DocumentoVersionado, type Resultado } from '@central/dominio';
+import type { Relogio } from '@central/aplicacao';
+import { falha, type Resultado } from '@central/dominio';
 import type { ErroDeExemplo } from '../../../funcionalidades/fazenda-do-dono/portas.ts';
 import type { PastagemDaFazenda, PastoDaFazenda } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
+import { mapaBaseOpenStreetMap } from '../../mapa/mapaBaseOpenStreetMap.ts';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
-import { lerPastosDaFazenda } from '../nucleo/lerPastosDaFazenda.ts';
+import { lerPastosDaFazenda, type LeituraDaPastagem } from '../nucleo/lerPastosDaFazenda.ts';
 import { pastosDaTela } from '../nucleo/pastosDaTela.ts';
 
-const FAIXAS_DA_EFICIENCIA = { boa: 80, media: 60 };
+const FAIXA_DE_ALERTA = 1;
+const FAIXA_CRITICA = 1.15;
 
-type DocumentoDeLotacao = DocumentoVersionado<ConteudoDaLotacao>;
-
-type Dependencias = {
-  readonly cliente: ClienteSupabase;
-  readonly relogio: Relogio;
-  readonly documentosDaLotacao: () => {
-    readonly buscar: (fazendaId: string) => Promise<DocumentoDeLotacao | undefined>;
-  };
+export type LinhaDoPastoDaPastagem = {
+  readonly id: string;
+  readonly nome: string;
+  readonly retiro: string;
+  readonly areaHa: number | null;
+  readonly areaEfetivaHa: number;
+  readonly cabecas: number;
+  readonly lotacaoUaHa: number | null;
+  readonly suporteUaHa: number;
+  readonly vedado: boolean;
+  readonly invasoras: number | null;
+  readonly poligono: ReadonlyArray<readonly [number, number]>;
 };
 
-function seloDaLotacao(pasto: {
-  readonly situacao: string;
-  readonly lotacao?: { readonly situacao: string; readonly classificacao?: { readonly faixa: string } };
-}): PastoDaFazenda['lotacao'] {
-  if (pasto.situacao === 'sem_parametros') return 'sem_entrega';
-  if (pasto.lotacao === undefined) return 'sem_entrega';
-  if (pasto.lotacao.situacao === 'vedado') return 'vedado';
-  if (pasto.lotacao.situacao === 'vazio') return 'ok';
-  const faixa = pasto.lotacao.classificacao?.faixa;
-  if (faixa === 'verde') return 'ok';
-  if (faixa === 'amarelo') return 'warning';
-  return 'danger';
+function lotacaoDoPasto(linha: LinhaDoPastoDaPastagem): PastoDaFazenda['lotacao'] {
+  if (linha.vedado) return 'vedado';
+  if (linha.lotacaoUaHa === null || linha.suporteUaHa <= 0) return 'sem_base';
+  const razao = linha.lotacaoUaHa / linha.suporteUaHa;
+  if (razao > FAIXA_CRITICA) return 'danger';
+  return razao > FAIXA_DE_ALERTA ? 'warning' : 'ok';
 }
 
-export async function lerPastagemDaFazenda(
-  dependencias: Dependencias,
-  fazendaId: string,
-): Promise<Resultado<PastagemDaFazenda, ErroDeExemplo>> {
-  const leitura = await lerPastosDaFazenda({ cliente: dependencias.cliente, relogio: dependencias.relogio }, fazendaId);
-  if (!leitura.ok) return falha(leitura.erro);
-  const conferidos = await conferirEntrega(dependencias.documentosDaLotacao, fazendaId);
-  if (!conferidos.ok) return conferidos;
-  const pastos = pastosDaTela(leitura.valor);
-  const analise = analisarPastagens(
-    pastos.map((pasto) => ({
-      areaHa: pasto.areaHa,
-      areaEfetivaHa: pasto.areaEfetivaHa,
-      infestacao: pasto.perfilDeInvasoras === 'sem base' ? null : pasto.nivelDeInfestacao,
+export function pastagemDaFazenda(linhas: ReadonlyArray<LinhaDoPastoDaPastagem>): PastagemDaFazenda {
+  const areaTotal = linhas.reduce((soma, linha) => soma + (linha.areaHa ?? 0), 0);
+  const areaEfetiva = linhas.reduce((soma, linha) => soma + linha.areaEfetivaHa, 0);
+  return {
+    eficienciaPercentual: areaTotal === 0 ? 0 : Math.round((areaEfetiva / areaTotal) * 100),
+    mapaBase: mapaBaseOpenStreetMap(),
+    pastos: linhas.map((linha) => ({
+      id: linha.id,
+      nome: linha.nome,
+      retiro: linha.retiro,
+      areaHa: linha.areaHa,
+      cabecas: linha.cabecas,
+      lotacao: lotacaoDoPasto(linha),
+      invasoras: linha.invasoras,
+      poligono: linha.poligono,
     })),
-    FAIXAS_DA_EFICIENCIA,
-  );
-  const entregues = new Map(conferidos.valor.pastos.map((pasto) => [pasto.pastoId, pasto]));
-  return sucesso({
-    versaoEntregue: conferidos.valor.versaoEntregue,
-    eficienciaPercentual: Math.round(analise.eficienciaDeArea ?? 0),
-    pastos: pastos.map((pasto): PastoDaFazenda => {
-      const entregue = entregues.get(pasto.id);
-      return {
-        id: pasto.id,
-        nome: pasto.nome,
-        retiro: pasto.retiro,
-        areaHa: pasto.areaHa,
-        cabecas: pasto.cabecas,
-        lotacao:
-          entregue === undefined ? (pasto.vedadoHaDias !== null ? 'vedado' : 'sem_entrega') : seloDaLotacao(entregue),
-        invasoras: pasto.perfilDeInvasoras === 'sem base' ? null : pasto.nivelDeInfestacao,
-      };
-    }),
-  });
+  };
 }
 
-type EntregaConferida = {
-  readonly versaoEntregue: string | null;
-  readonly pastos: ReadonlyArray<{
+function infestacaoDoPasto(
+  avaliacoes: ReadonlyArray<{
     readonly pastoId: string;
-    readonly situacao: string;
-    readonly lotacao?: { readonly situacao: string; readonly classificacao?: { readonly faixa: string } };
-  }>;
+    readonly dia_fato: string;
+    readonly infestacao: number | undefined;
+  }>,
+  pastoId: string,
+): number | null {
+  const ultima = avaliacoes
+    .filter((avaliacao) => avaliacao.pastoId === pastoId)
+    .toSorted((a, b) => b.dia_fato.localeCompare(a.dia_fato))[0];
+  return ultima?.infestacao ?? null;
+}
+
+type ResumoDoPasto = {
+  readonly areaEfetivaHa: number;
+  readonly cabecas: number;
+  readonly lotacaoUaHa: number | null;
+  readonly suporteUaHa: number;
+  readonly poligono: ReadonlyArray<readonly [number, number]>;
 };
 
-async function conferirEntrega(
-  documentos: Dependencias['documentosDaLotacao'],
-  fazendaId: string,
-): Promise<Resultado<EntregaConferida, ErroDeExemplo>> {
-  try {
-    const documento = await documentos().buscar(fazendaId);
-    const versao = documento?.versoes[documento.versoes.length - 1];
-    if (documento === undefined || versao === undefined) return sucesso({ versaoEntregue: null, pastos: [] });
-    return sucesso({
-      versaoEntregue: `Versão ${String(versao.numero)} · ${versao.vigenteDesde}`,
-      pastos: versao.conteudo.lotacao.pastos,
-    });
-  } catch {
-    return falha({ codigo: 'falha_no_servidor' });
-  }
+const SEM_RESUMO: ResumoDoPasto = {
+  areaEfetivaHa: 0,
+  cabecas: 0,
+  lotacaoUaHa: null,
+  suporteUaHa: 0,
+  poligono: [],
+};
+
+function resumoDoPasto(pasto: ReturnType<typeof pastosDaTela>[number] | undefined): ResumoDoPasto {
+  if (pasto === undefined) return SEM_RESUMO;
+  return {
+    areaEfetivaHa: pasto.areaEfetivaHa,
+    cabecas: pasto.cabecas,
+    lotacaoUaHa: pasto.lotacaoUaHa,
+    suporteUaHa: pasto.suporteUaHa,
+    poligono: pasto.poligono,
+  };
+}
+
+function linhaDoPasto(
+  linha: LeituraDaPastagem['pastos'][number],
+  daTela: ReadonlyMap<string, ReturnType<typeof pastosDaTela>[number]>,
+  leitura: LeituraDaPastagem,
+): LinhaDoPastoDaPastagem {
+  const pasto = resumoDoPasto(daTela.get(linha.id));
+  return {
+    id: linha.id,
+    nome: linha.nome,
+    retiro: linha.retiro?.nome ?? 'Sem retiro',
+    areaHa: linha.area_oficial_ha,
+    areaEfetivaHa: pasto.areaEfetivaHa,
+    cabecas: pasto.cabecas,
+    lotacaoUaHa: pasto.lotacaoUaHa,
+    suporteUaHa: pasto.suporteUaHa,
+    vedado: leitura.vedacoes.some((vedacao) => vedacao.pasto_id === linha.id && vedacao.fim >= leitura.hojeIso),
+    invasoras: infestacaoDoPasto(leitura.avaliacoes, linha.id),
+    poligono: pasto.poligono,
+  };
+}
+
+export function criarLeitorDaPastagemDaFazenda(cliente: ClienteSupabase, relogio: Relogio) {
+  return async (fazendaId: string): Promise<Resultado<PastagemDaFazenda, ErroDeExemplo>> => {
+    const leitura = await lerPastosDaFazenda({ cliente, relogio }, fazendaId);
+    if (!leitura.ok) return falha(leitura.erro);
+    const daTela = new Map(pastosDaTela(leitura.valor).map((pasto) => [pasto.id, pasto]));
+    return {
+      ok: true,
+      valor: pastagemDaFazenda(leitura.valor.pastos.map((linha) => linhaDoPasto(linha, daTela, leitura.valor))),
+    };
+  };
 }

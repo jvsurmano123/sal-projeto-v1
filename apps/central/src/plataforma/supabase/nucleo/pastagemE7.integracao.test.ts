@@ -3,7 +3,6 @@ import { SENHA_LOCAL_DO_SEED } from '../../../../../../scripts/semear-banco.mjs'
 import { analisarPastagens } from '@central/dominio';
 import { relogioDoAparelho } from '../../relogio.ts';
 import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase.ts';
-import { criarLeitorDaFazendaDoDonoSupabase } from '../fazendaDoDono/leitorDaFazendaDoDonoSupabase.ts';
 import { criarLeitorDePastagemSupabase } from '../leitorDePastagemSupabase.ts';
 import { criarLeitorDaAnaliseDaPastagem, criarLeitorDasAreasEChuva } from './leitorDasAreasEChuva.ts';
 import { criarLeitorDoMapa } from './leitorDoMapa.ts';
@@ -107,19 +106,5 @@ describe('E7 · pastagem real no Supabase local', () => {
     expect(['sem_planejamento', 'em_aberto', 'cumprida', 'parcial']).toContain(
       ficha.valor.comparacaoDaVedacao.situacao,
     );
-  });
-
-  it('D-884 · D-352 · o dono lê os pastos reais e a versão entregue, sem carga suporte viva', async () => {
-    const leitor = criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho);
-    const pastagem = await leitor.lerPastagem(fazendaId);
-
-    expect(pastagem.ok).toBe(true);
-    if (!pastagem.ok) return;
-    expect(pastagem.valor.origem).toBe('banco');
-    expect(Array.isArray(pastagem.valor.conteudo.pastos)).toBe(true);
-    expect(pastagem.valor.conteudo.versaoEntregue).toBeNull();
-    expect(
-      pastagem.valor.conteudo.pastos.every((pasto) => pasto.lotacao === 'sem_entrega' || pasto.lotacao === 'vedado'),
-    ).toBe(true);
   });
 });
