@@ -26,6 +26,7 @@ describe('T-221 a T-224 · nutrição contra o estado real', () => {
     expect(await screen.findByText('Nenhum sistema cadastrado')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '+ Sistema' }));
     expect(screen.getByDisplayValue('Novo sistema')).toBeTruthy();
+    expect(screen.getByDisplayValue('Nova fase')).toBeTruthy();
   });
 
   it('T-224 · confinamento sem giro mostra o vazio real e o editor', async () => {
