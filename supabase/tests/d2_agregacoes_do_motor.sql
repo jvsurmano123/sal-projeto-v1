@@ -35,11 +35,26 @@ SELECT gen_random_uuid(), :'fazenda', 'morte', current_date - 10, now(), :'autor
   jsonb_build_object('cabecas', 1), 1, 'aceito', '1'
 FROM generate_series(1, 1001);
 
+CREATE TEMP TABLE aplicacoes_sanitarias ON COMMIT DROP AS
+  SELECT gen_random_uuid() AS item_id, gen_random_uuid() AS produto_id, n
+  FROM generate_series(1, 1001) AS n;
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo)
+SELECT produto_id, :'fazenda', 'Vacina ' || n, 'sanidade' FROM aplicacoes_sanitarias;
+INSERT INTO central.documento (id, fazenda_id, tipo, ano, estado)
+VALUES ('c9200000-0000-0000-0000-000000000006', :'fazenda', 'calendario_sanitario',
+  extract(year FROM current_date)::int, 'rascunho');
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, regra_versao)
+VALUES ('c9200000-0000-0000-0000-000000000007', :'fazenda', 'c9200000-0000-0000-0000-000000000006', 1, 'rascunho', '1');
+INSERT INTO central.calendario_sanitario_item (id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id,
+  dose, unidade_dose, obrigatorio)
+SELECT a.item_id, :'fazenda', 'c9200000-0000-0000-0000-000000000007',
+  (SELECT id FROM central.categoria_animal WHERE tecnica = false LIMIT 1), 11, a.produto_id, 5, 'ml', true
+FROM aplicacoes_sanitarias a;
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao,
   situacao, regra_versao)
 SELECT gen_random_uuid(), :'fazenda', 'aplicacao_sanitaria', current_date - 10, now(), :'autor', 'api',
-  jsonb_build_object('itemId', gen_random_uuid()), 1, 'aceito', '1'
-FROM generate_series(1, 1001);
+  jsonb_build_object('itemId', item_id), 1, 'aceito', '1'
+FROM aplicacoes_sanitarias;
 
 INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id)
 VALUES (:'lote', :'fazenda', 'L-9999', 'Lote das agregações', 'pasto', gen_random_uuid(),
