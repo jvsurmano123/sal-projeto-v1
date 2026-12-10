@@ -120,7 +120,8 @@ function totalDaAuditoria(linhas: ReadonlyArray<LinhaDoRelatorio>): LinhaDaTabel
 function gpsDa(linha: LinhaDoRelatorio): string | null {
   if (linha.latitude === undefined || linha.latitude === null) return null;
   if (linha.longitude === undefined || linha.longitude === null) return null;
-  return `GPS: ${formatarNumero(linha.latitude, 5)}, ${formatarNumero(linha.longitude, 5)}`;
+  const mapa = `https://www.openstreetmap.org/?mlat=${String(linha.latitude)}&mlon=${String(linha.longitude)}#map=15/${String(linha.latitude)}/${String(linha.longitude)}`;
+  return `GPS: ${formatarNumero(linha.latitude, 5)}, ${formatarNumero(linha.longitude, 5)} · mapa: ${mapa}`;
 }
 
 function metaDa(linha: LinhaDoRelatorio): string | null {

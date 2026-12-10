@@ -76,6 +76,7 @@ Deno.test('E16 · PDF de auditoria e de desvios do histórico', async (t) => {
       '2 lançamentos',
       'DETALHAMENTO DOS ABASTECIMENTOS',
       'GPS:',
+      'openstreetmap.org',
       'meta 10 sc × real 9 sc',
     ]) {
       assert.ok(corrido.includes(esperado), `faltou no PDF: ${esperado}`);
