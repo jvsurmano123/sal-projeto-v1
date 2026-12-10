@@ -67,8 +67,17 @@ export async function conferirCaminho(contextoDoPasseio: NavegadorDoPasseio, cam
     await esperarDadosProntos(nova);
     await expect(nova).not.toHaveURL(/\/entrar$/, { timeout: 5_000 });
   } catch {
+    const diagnostico = await nova.evaluate(() => {
+      const regioes = document.querySelectorAll('main');
+      const principal = regioes[0];
+      const ocupadas = document.querySelectorAll('[aria-busy="true"]').length;
+      const texto = (principal?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 160);
+      return `${String(regioes.length)} main(s), ${String(ocupadas)} aria-busy, texto: ${texto}`;
+    });
     await contexto.close();
-    return [`${caminho}: a tela não mostrou o conteúdo final nem um estado final dentro do teto de tempo`];
+    return [
+      `${caminho}: a tela não mostrou o conteúdo final nem um estado final dentro do teto de tempo (${diagnostico})`,
+    ];
   }
   if ((await nova.getByRole('heading', { name: 'Página não encontrada' }).count()) > 0) {
     problemas.push(`${caminho}: página não encontrada`);
