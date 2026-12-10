@@ -95,3 +95,18 @@ export {
 } from './transferenciaPendente.ts';
 export { fotoDoAparelho, type LancamentoNaFila, type SituacaoNaFila } from './fotoDoAparelho.ts';
 export { MODULOS_DO_CAMPO, modulosDoCampo, retirosDoUsuario, type ModuloDoCampo } from './modulosDoCampo.ts';
+export {
+  BYTES_POR_FOTO,
+  FOTOS_PARA_AVISAR_DE_ESPACO,
+  fotosQueCabem,
+  kmDaVisita,
+  minutosNaFazenda,
+  resumoDaVisita,
+  visitaEmAndamento,
+  visitasNoAparelho,
+  type RespostaDoRoteiro,
+  type ResumoDaVisita,
+  type VisitaNoAparelho,
+} from './visitaNoAparelho.ts';
+export type { LocalDoCampo, PayloadsDaVisita } from './payloadsDaVisita.ts';
+export type { PacoteDoConsultor, VisitaDaAgendaDoConsultor } from './pacoteDoCampo.ts';

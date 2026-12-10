@@ -22,6 +22,7 @@ central_forrageiras_edicao
 central_gestao
 central_gestao_regional
 central_insumos_versionados
+central_km_da_visita
 central_km_padrao_versionado
 central_medidor_de_servicos
 central_motor_de_derivados

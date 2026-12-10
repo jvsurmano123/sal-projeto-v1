@@ -23,6 +23,16 @@ describe('D-058 · módulos que cada perfil vê na grade do campo', () => {
     expect(modulosDoCampo(usuarioDoCampo('leitura'), I.fazenda, RETIROS)).toEqual([]);
   });
 
+  it('E1 · D-948 · o consultor vê a visita e quem é da fazenda não vê', () => {
+    const consultor = {
+      id: I.usuario,
+      vinculos: [{ papel: 'consultor_responsavel' as const, fazendaId: I.fazenda }],
+      equipeMaxima: [],
+    };
+    expect(modulosDoCampo(consultor, I.fazenda, RETIROS)).toContain('visita');
+    expect(modulosDoCampo(usuarioDoCampo('admin'), I.fazenda, RETIROS)).not.toContain('visita');
+  });
+
   it('quem não tem vínculo com a fazenda não vê módulo nenhum', () => {
     expect(modulosDoCampo(usuarioDoCampo('admin'), 'outra-fazenda', RETIROS)).toEqual([]);
   });
