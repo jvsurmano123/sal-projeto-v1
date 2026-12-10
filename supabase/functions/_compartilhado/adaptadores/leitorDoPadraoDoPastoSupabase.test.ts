@@ -43,6 +43,7 @@ function leitor(url: string, documento: DocumentoDoPadraoDeManejo | null = PADRA
 
 const respostasDoBraquiarao = (linha: unknown = LINHA_DO_BRAQUIARAO) => ({
   padrao_versao: () => Response.json({ id: VERSAO_DAS_FORRAGEIRAS }),
+  padrao_versao_vigente: () => Response.json({ id: VERSAO_DAS_FORRAGEIRAS }),
   forrageira: () => Response.json(linha),
 });
 
@@ -114,7 +115,7 @@ Deno.test('D-913 · D-048 · issue 342 · leitor do padrão do pasto no Supabase
   });
 
   await t.step('banco com defeito vira falha_no_servidor', async () => {
-    const respostas = { padrao_versao: () => Response.json({ code: 'XX000', message: 'x' }, { status: 500 }) };
+    const respostas = { padrao_versao_vigente: () => Response.json({ code: 'XX000', message: 'x' }, { status: 500 }) };
     await comPostgrestFalso(respostas, async (url) => {
       assert.deepEqual(
         await leitor(url).leitorDoPadrao.lerPadraoDoPasto(FAZENDA, 'braquiarao'),
