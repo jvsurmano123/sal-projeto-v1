@@ -80,6 +80,7 @@ function animaisDiaDoLote(
   entrada: {
     readonly loteId: string;
     readonly eventosDoRebanho: ReadonlyArray<EventoDaEpoca>;
+    readonly cadastro: Cadastro;
     readonly inicio: string;
     readonly fim: string;
   },
@@ -87,6 +88,7 @@ function animaisDiaDoLote(
   const calculado = animaisDiaDoLoteNaEpoca({
     lote: { id: entrada.loteId, cabecasAtuais: lote.cabecas, criadoEm: lote.criadoEm },
     eventos: entrada.eventosDoRebanho,
+    lotesExistentes: [...entrada.cadastro.lotes.keys()],
     inicio: entrada.inicio,
     fim: entrada.fim,
   });

@@ -1,4 +1,5 @@
-import { calcularDesvioDoLote } from '@central/dominio';
+import { animaisDiaDoLoteNaEpoca, calcularDesvioDoLote } from '@central/dominio';
+import { CENARIO_DO_REBANHO_DA_EPOCA } from '@central/dominio/testes';
 import { describe, expect, it } from 'vitest';
 import {
   abasDoHistoricoDeDistribuicoes,
@@ -42,6 +43,7 @@ const HISTORICO: HistoricoParaPlanilha = {
     diasDoPeriodo: 30,
   },
   metasPorLote: { Vacas: { gramasPorCabeca: 400, origem: 'pan' } },
+  animaisDiaPorLote: { 'lote-1': 3600 },
   lancamentos: [
     LANCAMENTO,
     {
@@ -142,6 +144,27 @@ describe('D-844 · as abas do relatório do app atual (exportService.ts), coluna
     const linha = abasDoHistoricoDeDistribuicoes(comEpoca).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
     expect(linha.slice(5, 8)).toEqual([80, 85, 5.8]);
     expect(linha[8]).toBe('+5.8%');
+  });
+
+  it('o mesmo cenário de eventos passa pela planilha com o desvio do domínio', () => {
+    const animaisDia = animaisDiaDoLoteNaEpoca(CENARIO_DO_REBANHO_DA_EPOCA);
+    if (!animaisDia.ok) throw new Error('o cenário compartilhado não calculou animais-dia');
+    const historico = {
+      ...HISTORICO,
+      metasPorLote: { Vacas: { gramasPorCabeca: CENARIO_DO_REBANHO_DA_EPOCA.metaG, origem: 'pan' as const } },
+      animaisDiaPorLote: { 'lote-1': animaisDia.valor },
+      lancamentos: [{ ...LANCAMENTO, cabecas: 100, pesoKg: CENARIO_DO_REBANHO_DA_EPOCA.entregueKg }],
+    };
+    const linha = abasDoHistoricoDeDistribuicoes(historico).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
+    expect(linha.slice(5, 8)).toEqual([300, 161, -46.2]);
+    expect(linha[8]).toBe('-46.2%');
+  });
+
+  it('sem animais-dia não inventa número: a linha do lote não aparece', () => {
+    const semBase = { ...HISTORICO, animaisDiaPorLote: { 'lote-1': 0 } };
+    const linhas = abasDoHistoricoDeDistribuicoes(semBase).find((aba) => aba.nome === 'Desvios')?.linhas ?? [];
+    expect(linhas[0]?.[0]).toBe('Animais-dia reconstruídos pelo livro de eventos; a coluna Cab é a composição atual');
+    expect(linhas.some((linha) => linha[2] === 'Vacas')).toBe(false);
   });
 
   it('a meta de referência é marcada na célula quando o lote não tem PAN no mês', () => {

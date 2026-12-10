@@ -22,6 +22,14 @@ function metaDoLote(
     : { gramasPorCabeca: lancamento.metaEmGramas, origem: 'referencia' };
 }
 
+function animaisDiaDoLancamento(
+  lancamento: LancamentoNormalizado,
+  animaisDiaPorLote: Readonly<Record<string, number>>,
+): number | undefined {
+  if (lancamento.loteId === null || lancamento.loteId === undefined) return undefined;
+  return animaisDiaPorLote[lancamento.loteId];
+}
+
 type EntradaDosDesvios = {
   readonly lancamentos: ReadonlyArray<LancamentoNormalizado>;
   readonly diasDoPeriodo: number;
@@ -42,13 +50,11 @@ function desviosPorLote(entrada: EntradaDosDesvios): ReadonlyArray<LinhaDeDesvio
     const meta = metaDoLote(entrada.metas, primeiro.lote, primeiro);
     if (meta === undefined || meta.gramasPorCabeca <= 0) return [];
     const entregueKg = doLote.reduce((soma, lancamento) => soma + (lancamento.pesoKg ?? 0), 0);
-    const animaisDia =
-      primeiro.loteId === null || primeiro.loteId === undefined
-        ? undefined
-        : entrada.animaisDiaPorLote[primeiro.loteId];
+    const animaisDia = animaisDiaDoLancamento(primeiro, entrada.animaisDiaPorLote);
+    if (animaisDia === undefined || animaisDia <= 0) return [];
     const calculado = calcularDesvioDoLote({
       metaG: meta.gramasPorCabeca,
-      animaisDia: animaisDia ?? primeiro.cabecas * entrada.diasDoPeriodo,
+      animaisDia,
       entregueKg,
     });
     if (calculado === null) return [];

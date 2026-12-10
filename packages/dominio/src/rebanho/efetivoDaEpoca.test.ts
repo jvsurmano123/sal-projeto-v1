@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { calcularDesvioDoLote } from '../distribuicao/desvioDeConsumo.ts';
+import { idDerivado } from '../campo/apoio.ts';
+import { CENARIO_DO_REBANHO_DA_EPOCA } from '../testes/cenarioDoRebanhoDaEpoca.ts';
 import { animaisDiaDoLoteNaEpoca, type EventoDaEpoca } from './efetivoDaEpoca.ts';
 
 const LOTE = '00000000-0000-4000-8000-000000000001';
 const OUTRO = '00000000-0000-4000-8000-000000000002';
+const E1 = '00000000-0000-4000-8000-0000000000e1';
 
 function transferencia(entrada: {
   readonly id: string;
@@ -39,12 +42,13 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
       lote: lote(100),
       eventos: [
         transferencia({
-          id: '00000000-0000-4000-8000-0000000000e1',
+          id: E1,
           dia: '2026-02-15',
           cabecas: 100,
           novoNome: 'Lote novo',
         }),
       ],
+      lotesExistentes: [LOTE, idDerivado(E1, 100)],
       inicio: '2026-01-01',
       fim: '2026-01-31',
     });
@@ -66,6 +70,7 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
           payload: { loteId: LOTE, cabecas: 10 },
         },
       ],
+      lotesExistentes: [LOTE],
       inicio: '2026-11-01',
       fim: '2026-11-18',
     });
@@ -84,6 +89,7 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
           payload: { loteId: LOTE, linhas: [{ sexo: 'femea', cabecas: 5 }] },
         },
       ],
+      lotesExistentes: [LOTE],
       inicio: '2026-11-01',
       fim: '2026-11-30',
     });
@@ -102,6 +108,7 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
           payload: { loteId: LOTE, zerados: 100 },
         },
       ],
+      lotesExistentes: [LOTE],
       inicio: '2026-11-01',
       fim: '2026-11-30',
     });
@@ -111,10 +118,22 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
 
   it('lote criado depois do período ou arquivado antes dele soma zero', () => {
     expect(
-      animaisDiaDoLoteNaEpoca({ lote: lote(100, '2026-12-01'), eventos: [], inicio: '2026-11-01', fim: '2026-11-30' }),
+      animaisDiaDoLoteNaEpoca({
+        lote: lote(100, '2026-12-01'),
+        eventos: [],
+        lotesExistentes: [LOTE],
+        inicio: '2026-11-01',
+        fim: '2026-11-30',
+      }),
     ).toEqual({ ok: true, valor: 0 });
     expect(
-      animaisDiaDoLoteNaEpoca({ lote: lote(0, '2025-01-01'), eventos: [], inicio: '2026-11-01', fim: '2026-11-30' }),
+      animaisDiaDoLoteNaEpoca({
+        lote: lote(0, '2025-01-01'),
+        eventos: [],
+        lotesExistentes: [LOTE],
+        inicio: '2026-11-01',
+        fim: '2026-11-30',
+      }),
     ).toEqual({
       ok: true,
       valor: 0,
@@ -132,14 +151,35 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
           novoNome: null,
         }),
       ],
+      lotesExistentes: [LOTE],
       inicio: '2026-01-01',
       fim: '2026-01-31',
     });
     expect(resultado).toEqual({ ok: true, valor: 3100 });
   });
 
+  it('o cenário compartilhado passa pelo domínio com 3.100 animais-dia', () => {
+    const resultado = animaisDiaDoLoteNaEpoca(CENARIO_DO_REBANHO_DA_EPOCA);
+    expect(resultado).toEqual({ ok: true, valor: 3100 });
+    expect(
+      calcularDesvioDoLote({
+        metaG: CENARIO_DO_REBANHO_DA_EPOCA.metaG,
+        animaisDia: 3100,
+        entregueKg: CENARIO_DO_REBANHO_DA_EPOCA.entregueKg,
+      })?.desvio.percentual,
+    ).toBe(-46.2);
+  });
+
   it('período inválido devolve falha de domínio', () => {
-    expect(animaisDiaDoLoteNaEpoca({ lote: lote(10), eventos: [], inicio: '2026-02-01', fim: '2026-01-01' })).toEqual({
+    expect(
+      animaisDiaDoLoteNaEpoca({
+        lote: lote(10),
+        eventos: [],
+        lotesExistentes: [LOTE],
+        inicio: '2026-02-01',
+        fim: '2026-01-01',
+      }),
+    ).toEqual({
       ok: false,
       erro: { codigo: 'periodo_invalido' },
     });

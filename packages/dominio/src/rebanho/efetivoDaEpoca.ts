@@ -60,11 +60,15 @@ function totalDosDestinos(destinos: ReadonlyArray<unknown>): number {
   return total;
 }
 
-function movimentoDeLoteInteiro(destinos: ReadonlyArray<unknown>): boolean {
+function movimentoDeLoteInteiro(
+  evento: EventoDaEpoca,
+  destinos: ReadonlyArray<unknown>,
+  lotesExistentes: ReadonlyArray<string>,
+): boolean {
   const primeiro = destinos[0];
   if (destinos.length !== 1 || primeiro === undefined) return false;
-  const nome = texto(primeiro, 'novoNome');
-  return texto(primeiro, 'juntarComLoteId') === null && (nome === null || nome.trim() === '');
+  if (texto(primeiro, 'juntarComLoteId') !== null) return false;
+  return !lotesExistentes.includes(idDerivado(evento.id, PASSOS_DO_DESTINO));
 }
 
 function deltaDoDestino(entrada: {
@@ -80,10 +84,14 @@ function deltaDoDestino(entrada: {
     : 0;
 }
 
-function deltaDaTransferencia(evento: EventoDaEpoca, loteId: string): number | null {
+function deltaDaTransferencia(
+  evento: EventoDaEpoca,
+  loteId: string,
+  lotesExistentes: ReadonlyArray<string>,
+): number | null {
   const origem = texto(evento.payload, 'loteId');
   const destinos = lista(evento.payload, 'destinos');
-  if (origem === null || movimentoDeLoteInteiro(destinos)) return null;
+  if (origem === null || movimentoDeLoteInteiro(evento, destinos, lotesExistentes)) return null;
   const total = totalDosDestinos(destinos);
   let nosDestinos = 0;
   for (const [posicao, destino] of destinos.entries()) {
@@ -115,24 +123,25 @@ function deltaDoEncerramento(evento: EventoDaEpoca, loteId: string): number | nu
 }
 
 const DELTAS: Readonly<Record<string, (evento: EventoDaEpoca, loteId: string) => number | null>> = {
-  transferencia: deltaDaTransferencia,
   morte: deltaDaMorte,
   nascimento: deltaDoNascimento,
   desmama: deltaDaDesmama,
   lote_encerrado: deltaDoEncerramento,
 };
 
-function deltaDoEvento(evento: EventoDaEpoca, loteId: string): number | null {
+function deltaDoEvento(evento: EventoDaEpoca, loteId: string, lotesExistentes: ReadonlyArray<string>): number | null {
+  if (evento.tipo === 'transferencia') return deltaDaTransferencia(evento, loteId, lotesExistentes);
   return Object.hasOwn(DELTAS, evento.tipo) ? (DELTAS[evento.tipo]?.(evento, loteId) ?? null) : null;
 }
 
 function movimentosDaEpoca(
   eventos: ReadonlyArray<EventoDaEpoca>,
   loteId: string,
+  lotesExistentes: ReadonlyArray<string>,
 ): ReadonlyArray<{ readonly dia: string; readonly delta: number }> {
   return eventos
     .flatMap((evento) => {
-      const delta = diaValido(evento.diaFato) ? deltaDoEvento(evento, loteId) : null;
+      const delta = diaValido(evento.diaFato) ? deltaDoEvento(evento, loteId, lotesExistentes) : null;
       return delta === null || delta === 0 ? [] : [{ dia: evento.diaFato, delta }];
     })
     .sort((a, b) => b.dia.localeCompare(a.dia));
@@ -186,6 +195,7 @@ function somarDias(entrada: {
 export function animaisDiaDoLoteNaEpoca(entrada: {
   readonly lote: LoteDaEpoca;
   readonly eventos: ReadonlyArray<EventoDaEpoca>;
+  readonly lotesExistentes: ReadonlyArray<string>;
   readonly inicio: string;
   readonly fim: string;
 }): Resultado<number, ErroDaEpoca> {
@@ -198,7 +208,7 @@ export function animaisDiaDoLoteNaEpoca(entrada: {
   return sucesso(
     somarDias({
       lote: entrada.lote,
-      movimentos: movimentosDaEpoca(entrada.eventos, entrada.lote.id),
+      movimentos: movimentosDaEpoca(entrada.eventos, entrada.lote.id, entrada.lotesExistentes),
       inicio: entrada.inicio,
       fim: entrada.fim,
     }),

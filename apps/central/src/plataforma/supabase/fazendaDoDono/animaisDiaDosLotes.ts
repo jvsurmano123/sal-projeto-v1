@@ -17,6 +17,7 @@ export function animaisDiaDosLotes(linhas: LinhasDasDistribuicoes): Readonly<Rec
     const calculado = animaisDiaDoLoteNaEpoca({
       lote: { id: lote.id, cabecasAtuais: cabecas.get(lote.id) ?? 0, criadoEm: lote.criado_em },
       eventos,
+      lotesExistentes: linhas.lotes.map((lote) => lote.id),
       inicio: linhas.inicio,
       fim: linhas.fim,
     });
