@@ -10,15 +10,15 @@ import {
 } from './formularioDaDespesa.ts';
 
 export type ErrosDoFormulario = {
-  readonly dia?: string;
-  readonly valor?: string;
-  readonly km?: string;
-  readonly valorPorKm?: string;
-  readonly ajuste?: string;
-  readonly comprovante?: string;
-  readonly recibo?: string;
-  readonly rateio?: string;
-  readonly parte?: string;
+  readonly dia?: string | undefined;
+  readonly valor?: string | undefined;
+  readonly km?: string | undefined;
+  readonly valorPorKm?: string | undefined;
+  readonly ajuste?: string | undefined;
+  readonly comprovante?: string | undefined;
+  readonly recibo?: string | undefined;
+  readonly rateio?: string | undefined;
+  readonly parte?: string | undefined;
 };
 
 export type EntradaDaDespesa = {

@@ -135,15 +135,22 @@ function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
       return;
     }
     setSituacaoDaDespesa({ tipo: 'enviando' });
-    void gestao.decidirDespesa({ chave: gestao.novoId(), despesaId: item.id, tipo, motivo }).then((resultado) => {
-      if (!resultado.ok) {
-        setSituacaoDaDespesa({ tipo: 'falhou', texto: textoDaFalha(resultado.erro) });
-        return;
-      }
-      setSituacaoDaDespesa({ tipo: 'gravado' });
-      setDecididas((atuais) => [...atuais, item.id]);
-      aoGravar();
-    });
+    void gestao
+      .decidirDespesa({
+        chave: gestao.novoId(),
+        despesaId: item.id,
+        tipo,
+        ...(motivo === undefined ? {} : { motivo }),
+      })
+      .then((resultado) => {
+        if (!resultado.ok) {
+          setSituacaoDaDespesa({ tipo: 'falhou', texto: textoDaFalha(resultado.erro) });
+          return;
+        }
+        setSituacaoDaDespesa({ tipo: 'gravado' });
+        setDecididas((atuais) => [...atuais, item.id]);
+        aoGravar();
+      });
   };
   return { aviso, situacao, situacaoDaDespesa, decididas, decidir, decidirDespesa };
 }

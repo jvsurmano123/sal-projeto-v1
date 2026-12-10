@@ -317,7 +317,9 @@ describe('T-303 · despesas enviadas lidas do banco', () => {
 
   it('aprova item a item pelo decidir-despesa', async () => {
     await abrirDespesas();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Aprovar item' })[0]);
+    const aprovar = screen.getAllByRole('button', { name: 'Aprovar item' })[0];
+    if (aprovar === undefined) throw new Error('sem item para decidir');
+    fireEvent.click(aprovar);
     expect(await screen.findByText('Gravado.')).toBeTruthy();
     expect(screen.queryByText('Refeições em visita · Alimentação')).not.toBeNull();
     expect(screen.queryByText('Km do mês · Km (odômetro)')).toBeNull();
@@ -325,7 +327,9 @@ describe('T-303 · despesas enviadas lidas do banco', () => {
 
   it('recusar exige o motivo e mostra que gravou', async () => {
     await abrirDespesas();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Recusar item' })[0]);
+    const recusar = screen.getAllByRole('button', { name: 'Recusar item' })[0];
+    if (recusar === undefined) throw new Error('sem item para decidir');
+    fireEvent.click(recusar);
     const confirmar = await screen.findByRole('button', { name: 'Recusar a despesa' });
     expect(confirmar.hasAttribute('disabled')).toBe(true);
     fireEvent.change(screen.getByLabelText('Motivo para o consultor'), { target: { value: 'Falta a nota.' } });

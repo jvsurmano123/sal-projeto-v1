@@ -441,9 +441,12 @@ describe('T-108 · despesas e km do consultor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dividir entre os clientes do dia' }));
     const partes = screen.getAllByLabelText('Parte (R$)');
     expect(partes).toHaveLength(2);
-    expect(partes[0]).toHaveProperty('value', '20,00');
-    expect(partes[1]).toHaveProperty('value', '20,00');
-    fireEvent.change(partes[0], { target: { value: '10' } });
+    const primeira = partes[0];
+    const segunda = partes[1];
+    if (primeira === undefined || segunda === undefined) throw new Error('faltou parte do rateio');
+    expect(primeira).toHaveProperty('value', '20,00');
+    expect(segunda).toHaveProperty('value', '20,00');
+    fireEvent.change(primeira, { target: { value: '10' } });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sem comprovante' }));
     digitar('Por que não há comprovante', 'Sem recibo.');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lançar despesa' }));
