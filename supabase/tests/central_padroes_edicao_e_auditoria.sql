@@ -169,7 +169,8 @@ SELECT pg_temp.confere('ENG-090 · repetir o mesmo ajuste devolve o mesmo regist
       'Seca longa no Pantanal', :'consultor'))
      = (SELECT max(criado_em) FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a'))::text
   || '|' || (SELECT count(*) FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a')
-  || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%' AND depois ->> 'tipo' = 'parametros_manejo'));
+  || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela = 'padrao_ajuste_fazenda'
+     OR (tabela LIKE 'padrao%' AND depois ->> 'tipo' = 'parametros_manejo')));
 SELECT pg_temp.confere('D-216 · novo ajuste inativa o anterior e guarda o histórico', 'ok',
   pg_temp.tenta(format('SELECT central.registrar_ajuste_do_padrao_da_fazenda(%L, %L, %L, %L)',
     :'faz_a', '{"consumo_pv": 0.028}', 'Rebanho mais leve depois da desmama', :'consultor')));
