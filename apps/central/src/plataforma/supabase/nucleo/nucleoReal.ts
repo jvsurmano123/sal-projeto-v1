@@ -8,6 +8,7 @@ import { criarComandosDoNucleo, type ComandosDoNucleo } from './comandos.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { criarGravadorDaConfiguracao } from './gravadorDaConfiguracao.ts';
 import { criarGravadorDoCalendarioSanitario } from './gravadorDoCalendarioSanitario.ts';
+import { criarGravadorDoPlanoTatico } from './gravadorDoPlanoTatico.ts';
 import { criarGravadorDosTratos } from './gravadorDosTratos.ts';
 import { criarLeitorDaConfiguracao } from './leitorDaConfiguracao.ts';
 import { criarLeitorDaEstrutura } from './leitorDaEstrutura.ts';
@@ -76,6 +77,7 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
       calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDoCalendarioSanitario: criarGravadorDoCalendarioSanitario(cliente),
       planoTatico: criarLeitorDoPlanoTatico({ cliente, relogio: relogioDoAparelho }),
+      gravacaoDoPlanoTatico: criarGravadorDoPlanoTatico(cliente),
       metas: criarLeitorDasMetas({ cliente, relogio: relogioDoAparelho }),
     },
     pastagem: {

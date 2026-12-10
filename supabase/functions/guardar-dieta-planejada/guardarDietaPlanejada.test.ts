@@ -15,7 +15,37 @@ import { USUARIO_DE_TESTE } from '../_compartilhado/testes/dependenciasEmMemoria
 import { definirGuardarDietaPlanejada } from './guardarDietaPlanejada.ts';
 
 const CONTEUDO = {
-  meses: [{ mes: 1, categorias: [{ categoria: 'garrote', cabecas: 221 }] }],
+  sistemas: [
+    {
+      id: 'conf',
+      nome: 'Confinamento',
+      descricao: '',
+      ingredientes: ['Milho', 'Núcleo'],
+      fases: [
+        { nome: 'Adaptação', dias: 14, kgPorCabecaDia: 6.5, composicaoPct: { Milho: 70, Núcleo: 30 } },
+        { nome: 'Terminação', dias: 86, kgPorCabecaDia: 8, composicaoPct: { Milho: 70, Núcleo: 30 } },
+      ],
+      entradas: 100,
+      origemDasEntradas: '',
+      periodo: '',
+      comprarAte: {},
+    },
+  ],
+};
+const CONTEUDO_COM_COMPOSICAO_INVALIDA = {
+  sistemas: [
+    {
+      id: 'conf',
+      nome: 'Confinamento',
+      descricao: '',
+      ingredientes: ['Milho', 'Núcleo'],
+      fases: [{ nome: 'Adaptação', dias: 14, kgPorCabecaDia: 6.5, composicaoPct: { Milho: 60, Núcleo: 30 } }],
+      entradas: 100,
+      origemDasEntradas: '',
+      periodo: '',
+      comprarAte: {},
+    },
+  ],
 };
 const PEDIDO = { fazendaId: FAZENDA, conteudo: CONTEUDO };
 const RECUSA = falhaNaFuncao('regra', { codigo: 'falha_ao_gravar_dieta' });
@@ -56,6 +86,22 @@ Deno.test('D-122 · ENG-103 · guardar-dieta-planejada recusa entrada inválida 
   assert.equal((await chamarFuncao(funcao, { ...PEDIDO, fazendaId: 'sem-uuid' })).status, 400);
   assert.equal((await chamarFuncao(funcao, { ...PEDIDO, conteudo: 'texto' })).status, 400);
 });
+
+Deno.test(
+  'D-122 · ENG-103 · guardar-dieta-planejada recusa composição que não soma 100 com 422 e não grava',
+  async () => {
+    const { funcao, gravacoes } = montar();
+
+    const { status, corpo } = await chamarFuncao(funcao, {
+      ...PEDIDO,
+      conteudo: CONTEUDO_COM_COMPOSICAO_INVALIDA,
+    });
+
+    assert.equal(status, 422);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'composicao_nao_soma_100' }] });
+    assert.equal(gravacoes.length, 0);
+  },
+);
 
 Deno.test('D-122 · ENG-103 · guardar-dieta-planejada sem sessão é 401 e não grava', async () => {
   const { funcao, gravacoes } = montar();

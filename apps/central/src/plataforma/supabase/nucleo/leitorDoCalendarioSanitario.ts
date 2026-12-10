@@ -5,6 +5,7 @@ import type {
   Leitura,
   Relogio,
 } from '@central/aplicacao';
+import { esquemaDoConteudoDoPadraoDocumental } from '@central/contratos';
 import { falha, sucesso, type Fuso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
@@ -15,6 +16,7 @@ import { itensDaEntradaDoCalendario } from './entradaDoCalendario.ts';
 
 const COLUNAS_DO_DOCUMENTO =
   'id, revisao, documento_versao!documento_versao_documento_id_fk (id, numero, estado, vigente_desde, entrada)';
+const COLUNAS_DO_PADRAO = 'numero, padrao_documento (conteudo)';
 const FALHA_NO_SERVIDOR = { codigo: 'falha_no_servidor' } as const;
 
 type Dependencias = {
@@ -54,7 +56,7 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
     .eq('ano', ano)
     .maybeSingle();
   const publicada = documento.data === null ? undefined : versoesDoDocumento(documento.data).publicada;
-  const [vigentes, categoriasVigentes, categoriasPublicadas, produtos] = await Promise.all([
+  const [vigentes, categoriasVigentes, categoriasPublicadas, produtos, modelos] = await Promise.all([
     cliente
       .from('calendario_sanitario_item_vigente')
       .select('categoria_id, mes, produto_id, dose, unidade_dose, obrigatorio')
@@ -75,8 +77,15 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
       .eq('tipo', 'sanidade')
       .eq('ativo', true)
       .order('nome'),
+    cliente
+      .from('padrao_versao')
+      .select(COLUNAS_DO_PADRAO)
+      .eq('tipo', 'modelos_sanitarios')
+      .eq('estado', 'publicada')
+      .order('numero', { ascending: false })
+      .limit(1),
   ]);
-  return { documento, vigentes, categoriasVigentes, categoriasPublicadas, produtos };
+  return { documento, vigentes, categoriasVigentes, categoriasPublicadas, produtos, modelos };
 }
 
 type Lido = Awaited<ReturnType<typeof lerDoBanco>>;
@@ -108,6 +117,23 @@ function versoesDoDocumento(
   return { publicada, itensDoRascunho: rascunho === undefined ? null : itensDaEntradaDoCalendario(rascunho.entrada) };
 }
 
+type LinhaDoModeloPublicado = {
+  readonly numero: number;
+  readonly padrao_documento?: ReadonlyArray<{ readonly conteudo: unknown }> | null;
+};
+
+function modelosDaVersao(
+  linhas: ReadonlyArray<LinhaDoModeloPublicado> | null,
+): ReadonlyArray<{ readonly id: string; readonly nome: string; readonly origem: string }> {
+  const linha = linhas?.[0];
+  const conteudo = linha?.padrao_documento?.[0]?.conteudo;
+  if (linha === undefined || conteudo === undefined) return [];
+  const lido = esquemaDoConteudoDoPadraoDocumental.safeParse(conteudo);
+  if (!lido.success || lido.data.tipo !== 'modelos_sanitarios') return [];
+  const origem = `Padrão Máxima v${String(linha.numero)}`;
+  return lido.data.itens.map((item) => ({ id: item.id, nome: item.procedimento, origem }));
+}
+
 function calendarioDoBanco(ano: number, lido: Lido) {
   const { publicada, itensDoRascunho } = versoesDoDocumento(lido.documento.data);
   const itensPublicados = itensPublicadosDas(lido.vigentes.data);
@@ -118,6 +144,7 @@ function calendarioDoBanco(ano: number, lido: Lido) {
     categorias: lido.categoriasVigentes.data ?? [],
     categoriasPublicadas: lido.categoriasPublicadas.valor,
     produtos: lido.produtos.data ?? [],
+    modelos: modelosDaVersao(lido.modelos.data),
     publicada:
       publicada === undefined
         ? null
@@ -131,7 +158,7 @@ export function criarLeitorDoCalendarioSanitario(dependencias: Dependencias) {
     const ano = await anoDoProximoPlano(dependencias, fazendaId);
     if (ano === undefined) return falha(FALHA_NO_SERVIDOR);
     const lido = await lerDoBanco(dependencias.cliente, fazendaId, ano);
-    const comErro = [lido.documento, lido.vigentes, lido.categoriasVigentes, lido.produtos].find(
+    const comErro = [lido.documento, lido.vigentes, lido.categoriasVigentes, lido.produtos, lido.modelos].find(
       (resposta) => resposta.error !== null,
     );
     if (comErro !== undefined) return falha(falhaDaConsulta(comErro.status));

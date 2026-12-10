@@ -11,6 +11,7 @@ export type SistemaDaTelaDePlanos = {
 
 export type EntradaDaTelaDePlanos = {
   readonly id: string;
+  readonly categoriaId: string | null;
   readonly data: string;
   readonly sistemaId: string;
   readonly cabecas: number;
@@ -36,8 +37,16 @@ export type VersaoDoPlanoDaTelaDePlanos = {
   readonly nota: string;
 };
 
+export type CategoriaDoPlanoDaTelaDePlanos = {
+  readonly id: string;
+  readonly codigo: string;
+  readonly nome: string;
+};
+
 export type DadosDoPlanoTaticoDaTelaDePlanos = {
   readonly titulo: string;
+  readonly ano: number;
+  readonly revisao: number;
   readonly versaoPublicada: number;
   readonly alteracoes: number;
   readonly detalheDaBase: string;
@@ -46,6 +55,7 @@ export type DadosDoPlanoTaticoDaTelaDePlanos = {
   readonly capacidadeDoConfinamento: number;
   readonly sistemaDoConfinamento: string;
   readonly versoes: readonly VersaoDoPlanoDaTelaDePlanos[];
+  readonly categorias: readonly CategoriaDoPlanoDaTelaDePlanos[];
   readonly sistemas: readonly SistemaDaTelaDePlanos[];
   readonly entradas: readonly EntradaDaTelaDePlanos[];
   readonly meses: readonly MesDoCronogramaDaTelaDePlanos[];
@@ -139,6 +149,26 @@ export type PedidoDePublicarCalendario = {
   readonly versaoEsperada: number | null;
 };
 
+export type PedidoDoRascunhoDoPlanoTatico = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly revisao: number;
+  readonly periodo: string;
+  readonly capacidadeDoConfinamento: number;
+  readonly sistemaDoConfinamento: string;
+  readonly sistemas: readonly SistemaDaTelaDePlanos[];
+  readonly entradas: readonly EntradaDaTelaDePlanos[];
+};
+
+export type PedidoDePublicarPlanoTatico = PedidoDoRascunhoDoPlanoTatico & {
+  readonly versaoEsperada: number | null;
+};
+
+export type GravadorDoPlanoTatico = {
+  readonly salvarRascunho: (pedido: PedidoDoRascunhoDoPlanoTatico) => GravacaoDaTela;
+  readonly publicar: (pedido: PedidoDePublicarPlanoTatico) => GravacaoDaTela;
+};
+
 export type GravadorDoCalendarioSanitario = {
   readonly salvarRascunho: (pedido: PedidoDoRascunhoDoCalendario) => GravacaoDaTela;
   readonly publicar: (pedido: PedidoDePublicarCalendario) => GravacaoDaTela;
@@ -148,5 +178,6 @@ export type LeitorPlanos = {
   readonly planoTatico: LeitorDaTela<DadosDoPlanoTaticoDaTelaDePlanos>;
   readonly calendarioSanitario: LeitorDaTela<DadosDoCalendarioSanitarioDaTelaDePlanos>;
   readonly gravacaoDoCalendarioSanitario?: GravadorDoCalendarioSanitario;
+  readonly gravacaoDoPlanoTatico?: GravadorDoPlanoTatico;
   readonly metas: LeitorDaTela<DadosDasMetasDaTelaDePlanos>;
 };

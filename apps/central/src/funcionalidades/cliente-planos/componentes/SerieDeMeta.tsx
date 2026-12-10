@@ -27,7 +27,7 @@ export function SerieDeMeta(props: {
         )}
       </h3>
       {serie === null ? (
-        <p className="text-sm text-muted-foreground">Sem série mês a mês nos dados de exemplo para este indicador.</p>
+        <p className="text-sm text-muted-foreground">Sem série mês a mês para este indicador.</p>
       ) : (
         <ol aria-label="Série mensal" className="flex flex-wrap gap-x-2 gap-y-1 text-sm tabular-nums">
           {meses.map((mes, indice) => {
@@ -37,7 +37,7 @@ export function SerieDeMeta(props: {
               <li key={mes}>
                 {mes}{' '}
                 {valor === null ? (
-                  <span className="text-muted-foreground">{depois ? '—' : 'sem pesagem'}</span>
+                  <span className="text-muted-foreground">{depois ? '—' : 'sem base'}</span>
                 ) : (
                   <strong className={corDoMes(valor, serie.meta, props.faixas)}>
                     {valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}

@@ -1,10 +1,11 @@
-import type { EntradaDaTelaDePlanos, SistemaDaTelaDePlanos } from '@central/aplicacao';
+import type { CategoriaDoPlanoDaTelaDePlanos, EntradaDaTelaDePlanos, SistemaDaTelaDePlanos } from '@central/aplicacao';
 import { Botao, CampoDeTexto, NumeroComUnidade } from '@central/ui';
 import { useState } from 'react';
 import { Dialogo, Seletor } from '../../cliente/index.ts';
 import { decimal, pesoDeSaida, saidaParaAbate } from './calculosDeEntrada.ts';
 
 export type DadosDaEntrada = {
+  readonly categoriaId: string;
   readonly sistemaId: string;
   readonly data: string;
   readonly cabecas: number;
@@ -13,6 +14,7 @@ export type DadosDaEntrada = {
 };
 
 type Rascunho = {
+  readonly categoriaId: string;
   readonly sistemaId: string;
   readonly data: string;
   readonly cabecas: string;
@@ -47,8 +49,16 @@ function validar(rascunho: Rascunho, padrao: number | null): DadosDaEntrada | st
   const saida = dias === null ? undefined : saidaParaAbate(rascunho.data, dias);
   const cabecas = decimal(rascunho.cabecas);
   if (saida === undefined || dias === null) return 'Informe a data de entrada (dd/mm/aaaa) e os dias de terminação.';
+  if (rascunho.categoriaId === '') return 'Escolha a categoria da entrada (lista Máxima).';
   if (!Number.isFinite(cabecas) || cabecas < 1) return 'Informe quantas cabeças entram (mínimo 1).';
-  return { sistemaId: rascunho.sistemaId, data: rascunho.data, cabecas, dias, saida };
+  return {
+    categoriaId: rascunho.categoriaId,
+    sistemaId: rascunho.sistemaId,
+    data: rascunho.data,
+    cabecas,
+    dias,
+    saida,
+  };
 }
 
 function textoDaSaida(rascunho: Rascunho, padrao: number | null) {
@@ -64,11 +74,20 @@ function textoDaSaida(rascunho: Rascunho, padrao: number | null) {
 function CamposDeIdentificacao(props: {
   readonly valor: Rascunho;
   readonly sistemas: readonly SistemaDaTelaDePlanos[];
+  readonly categorias: readonly CategoriaDoPlanoDaTelaDePlanos[];
   readonly aoMudar: Mudar;
 }) {
   const ativos = props.sistemas.filter((sistema) => sistema.ativo === 'sim');
   return (
     <>
+      <Seletor
+        rotulo="Categoria"
+        valor={props.valor.categoriaId}
+        aoMudar={(categoriaId) => {
+          props.aoMudar({ categoriaId });
+        }}
+        opcoes={props.categorias.map((categoria) => ({ valor: categoria.id, rotulo: categoria.nome }))}
+      />
       <Seletor
         rotulo="Sistema de terminação"
         valor={props.valor.sistemaId}
@@ -136,10 +155,14 @@ function CamposDePeso(props: { readonly valor: Rascunho; readonly padrao: number
 function rascunhoInicial(
   inicial: EntradaDaTelaDePlanos | undefined,
   sistemas: readonly SistemaDaTelaDePlanos[],
+  categorias: readonly CategoriaDoPlanoDaTelaDePlanos[],
 ): Rascunho {
   const primeiro = sistemas.find((sistema) => sistema.ativo === 'sim')?.id ?? '';
-  if (inicial === undefined) return { sistemaId: primeiro, data: '', cabecas: '', dias: '', peso: '', gmd: '' };
+  const primeiraCategoria = categorias[0]?.id ?? '';
+  if (inicial === undefined)
+    return { categoriaId: primeiraCategoria, sistemaId: primeiro, data: '', cabecas: '', dias: '', peso: '', gmd: '' };
   return {
+    categoriaId: inicial.categoriaId ?? primeiraCategoria,
     sistemaId: inicial.sistemaId,
     data: inicial.data,
     cabecas: String(inicial.cabecas),
@@ -151,11 +174,12 @@ function rascunhoInicial(
 
 export function DialogoDeEntrada(props: {
   readonly sistemas: readonly SistemaDaTelaDePlanos[];
+  readonly categorias: readonly CategoriaDoPlanoDaTelaDePlanos[];
   readonly inicial: EntradaDaTelaDePlanos | undefined;
   readonly aoFechar: () => void;
   readonly aoConfirmar: (entrada: DadosDaEntrada) => void;
 }) {
-  const [rascunho, setRascunho] = useState<Rascunho>(rascunhoInicial(props.inicial, props.sistemas));
+  const [rascunho, setRascunho] = useState<Rascunho>(rascunhoInicial(props.inicial, props.sistemas, props.categorias));
   const [erro, setErro] = useState<string | undefined>();
   const padrao = diasPadraoDoSistema(props.sistemas, rascunho.sistemaId);
   const mudar: Mudar = (novo) => {
@@ -175,7 +199,7 @@ export function DialogoDeEntrada(props: {
       rodape={<Rodape aoFechar={props.aoFechar} aoConfirmar={confirmar} rotulo="Adicionar ao rascunho" />}
     >
       <p className="text-sm text-muted-foreground">Entra no rascunho do Plano Tático. Vale depois de publicar.</p>
-      <CamposDeIdentificacao valor={rascunho} sistemas={props.sistemas} aoMudar={mudar} />
+      <CamposDeIdentificacao valor={rascunho} sistemas={props.sistemas} categorias={props.categorias} aoMudar={mudar} />
       <CamposDePeso valor={rascunho} padrao={padrao} aoMudar={mudar} />
       {saida === undefined ? null : (
         <p className="border-l-4 border-status-info bg-status-info-soft px-3 py-2 text-sm font-semibold text-status-info">

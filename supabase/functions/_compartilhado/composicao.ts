@@ -238,6 +238,7 @@ export {
   comporDocumentoDoCliente,
   comporDocumentosDoCliente,
   comporDocumentosDoNucleo,
+  comporPlanoTatico,
 } from './adaptadores/composicaoDosDocumentos.ts';
 export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
 export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
