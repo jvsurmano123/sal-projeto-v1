@@ -33,6 +33,17 @@ export {
   type FotoDoEstoque,
 } from './fotoDoEstoque.ts';
 export {
+  compraDoInsumo,
+  desembolsoMensal,
+  necessidadeDaDieta,
+  necessidadeDoPan,
+  necessidadeDoSanitario,
+  necessidadeDosTratos,
+  somarNecessidades,
+  type CompraDoInsumo,
+  type NecessidadePorInsumo,
+} from './projecaoDeInsumos.ts';
+export {
   completarPreco,
   converterEmbalagens,
   custoMedio,

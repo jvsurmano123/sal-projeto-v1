@@ -1,4 +1,4 @@
-import { sucesso } from '@central/dominio';
+import { falha, sucesso } from '@central/dominio';
 import type { ExemplosDaFazenda, OrigemDaLeitura } from '../../../funcionalidades/fazenda-do-dono/portas.ts';
 import { DISTRIBUICOES } from './fazendaDeAcompanhamento.ts';
 import { DOCUMENTOS } from './fazendaDosDocumentos.ts';
@@ -34,7 +34,10 @@ export const exemplosDaFazenda: ExemplosDaFazenda = {
   lerAvisos: pronto(AVISOS_DA_FAZENDA),
   lerAjustes: pronto(AJUSTES),
   lerPreferencias: pronto(PREFERENCIAS),
+  lerEventosParaAvaliar: pronto([]),
   marcarEntregaLida: naoGrava,
   decidirRevisao: naoGrava,
   salvarAjustes: naoGrava,
+  responderNotaRapida: naoGrava,
+  gerarLinkDaEntrega: () => Promise.resolve(falha({ codigo: 'exemplo' })),
 };

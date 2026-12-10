@@ -51,7 +51,7 @@ export function identidadeDoDocumento(conteudo: ConteudoDaEntrega): IdentidadeDo
   }
 }
 
-function desenharLogo(folha: Folha): void {
+export function desenharLogo(folha: Folha): void {
   const escala = LARGURA_DO_LOGO_NA_CAPA / LARGURA_DO_LOGO;
   for (const forma of FORMAS_DO_LOGO) {
     folha.pagina().drawSvgPath(forma.caminho, { x: MARGEM, y: TOPO, scale: escala, color: corDoToken(forma.token) });
