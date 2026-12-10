@@ -30,6 +30,8 @@ BEGIN;
 \set com    'a9600000-0000-0000-0000-000000000007'
 \set k6     'a9700000-0000-0000-0000-000000000006'
 \set k7     'a9700000-0000-0000-0000-000000000007'
+\set k8     'a9700000-0000-0000-0000-000000000008'
+\set k9     'a9700000-0000-0000-0000-000000000009'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -228,6 +230,15 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cons_o', 'gc4@g
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES (:'cons_o', 'Consultor de outra região', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg_o', 'Outra região');
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES (gen_random_uuid(), :'cons_o', 'consultor', :'reg_o');
+SELECT pg_temp.confere('D-184 · consultor de outra região não comenta a ação', '23503', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k8', :'cons_o', '{"tipo":"criar"}',
+  jsonb_build_object('id', gen_random_uuid(), 'acao_id', :'acao', 'versao', 1, 'texto', 'De outra região')::text)));
+SELECT pg_temp.confere('D-184 · o responsável com vínculo ativo comenta a ação', 'ok', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k9', :'vaq', '{"tipo":"criar"}',
+  jsonb_build_object('id', 'a9600000-0000-0000-0000-000000000008', 'acao_id', :'acao', 'versao', 1, 'texto', 'Feito')::text)));
+SELECT pg_temp.confere('ENG-090 · reenvio do comentário com a mesma chave devolve sucesso', 'ok', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 1, %L, %L)', :'k6', :'cons', '{"tipo":"criar"}',
+  pg_temp.linha_do_comentario('Combinado com o capataz.')::text)));
 CREATE FUNCTION pg_temp.equipe_que_le() RETURNS text LANGUAGE sql AS $$
   WITH do_teste(id) AS (VALUES ('a9000000-0000-0000-0000-0000000000c1'::uuid), ('a9000000-0000-0000-0000-0000000000c2'),
     ('a9000000-0000-0000-0000-0000000000c3'), ('a9000000-0000-0000-0000-0000000000c4'))

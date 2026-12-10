@@ -42,21 +42,33 @@ AS $$
 DECLARE
   v_acao_id uuid := (p_linha ->> 'acao_id')::uuid;
 BEGIN
-  IF p_versao_esperada <> 0 THEN
-    RAISE EXCEPTION 'central.acao_comentario: comentário não é editável' USING ERRCODE = 'check_violation';
-  END IF;
   IF NOT central.abrir_comando_da_gestao(p_chave, p_autor_id, 'acao_comentario', p_conteudo, (p_linha ->> 'id')::uuid) THEN
     RETURN;
+  END IF;
+  IF p_versao_esperada <> 0 THEN
+    RAISE EXCEPTION 'central.acao_comentario: comentário não é editável' USING ERRCODE = 'check_violation';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM central.acao_do_plano a
     WHERE a.id = v_acao_id AND (
-      a.responsavel_id = p_autor_id
-      OR EXISTS (SELECT 1 FROM central.vinculo_fazenda vf WHERE vf.usuario_id = p_autor_id AND vf.fazenda_id = a.fazenda_id)
-      OR EXISTS (SELECT 1 FROM central.equipe_maxima em WHERE em.usuario_id = p_autor_id AND em.ativo)
+      EXISTS (
+        SELECT 1 FROM central.vinculo_fazenda vf
+        WHERE vf.usuario_id = p_autor_id AND vf.fazenda_id = a.fazenda_id
+          AND vf.papel_vinculo IN ('dono_cliente', 'consultor_responsavel', 'consultor_secundario', 'gestor_regiao',
+            'diretoria', 'diretoria_tecnica')
+      )
+      OR EXISTS (
+        SELECT 1 FROM central.usuario_fazenda uf
+        WHERE uf.usuario_id = p_autor_id AND uf.fazenda_id = a.fazenda_id AND uf.ativo
+          AND (
+            uf.perfil IN ('admin', 'gerente')
+            OR a.responsavel_id = p_autor_id
+            OR (uf.perfil = 'capataz' AND a.retiro_id IS NOT NULL AND a.retiro_id = ANY (uf.retiros))
+          )
+      )
     )
   ) THEN
-    RAISE EXCEPTION 'central.acao_comentario: o autor não tem vínculo com a fazenda da ação'
+    RAISE EXCEPTION 'central.acao_comentario: o autor não pode ver a ação'
       USING ERRCODE = 'foreign_key_violation';
   END IF;
   INSERT INTO central.acao_comentario (id, acao_id, versao, autor_id, texto, criado_em)
