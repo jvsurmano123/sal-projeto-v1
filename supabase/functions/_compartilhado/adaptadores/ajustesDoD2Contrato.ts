@@ -30,10 +30,6 @@ export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor,
     id: D2.versaoNaoVigente,
     tipo: 'alertas',
     numero,
-    estado: 'publicada',
-    vigente_desde: '2027-01-01',
-    publicado_por: autor,
-    publicado_em: '2026-12-10T12:00:00.000Z',
   });
   if (versao.error !== null) throw new Error(`D2.1: ${versao.error.message}`);
   const documento = await cliente.from('padrao_documento').insert({
@@ -49,4 +45,14 @@ export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor,
     },
   });
   if (documento.error !== null) throw new Error(`D2.1: ${documento.error.message}`);
+  const publicada = await cliente
+    .from('padrao_versao')
+    .update({
+      estado: 'publicada',
+      vigente_desde: '2027-01-01',
+      publicado_por: autor,
+      publicado_em: '2026-12-10T12:00:00.000Z',
+    })
+    .eq('id', D2.versaoNaoVigente);
+  if (publicada.error !== null) throw new Error(`D2.1: ${publicada.error.message}`);
 }
