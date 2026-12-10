@@ -111,7 +111,6 @@ async function criarEstoque(cliente: ClienteDoServidor, autor: string): Promise<
     fazenda_id: D2.fazenda,
     suplemento_id: D2.suplemento,
     sacos: 1,
-    versao: 1,
   });
   if (saldo.error !== null) throw new Error(`D2.1: ${saldo.error.message}`);
   await inserirEvento(cliente, {
