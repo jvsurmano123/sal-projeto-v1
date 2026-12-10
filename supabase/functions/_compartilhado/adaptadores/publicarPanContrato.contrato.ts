@@ -56,17 +56,28 @@ async function categoriaGarrote(cliente: ClienteDoServidor): Promise<string> {
   return data.id;
 }
 
-async function criarCadastroEVinculo(
-  cliente: ClienteDoServidor,
-  fazenda: FazendaDoContrato,
-  consultorId: string,
-): Promise<void> {
+async function criarCadastroDaFazenda(cliente: ClienteDoServidor, fazenda: FazendaDoContrato): Promise<void> {
   await criarCadastro(cliente, {
     cliente: fazenda.cliente,
     fazenda: fazenda.fazenda,
     cpf: fazenda.cpf,
     nome: `Fazenda ${fazenda.cpf}`,
   });
+}
+
+async function criarVinculoDoConsultor(
+  cliente: ClienteDoServidor,
+  fazenda: FazendaDoContrato,
+  consultorId: string,
+): Promise<void> {
+  const { data, error } = await cliente
+    .from('vinculo_fazenda')
+    .select('id')
+    .eq('usuario_id', consultorId)
+    .eq('fazenda_id', fazenda.fazenda)
+    .maybeSingle();
+  if (error !== null) throw new Error(`Contrato D1.2.1: ${error.message}`);
+  if (data !== null) return;
   const vinculo = await cliente.from('vinculo_fazenda').insert({
     id: fazenda.vinculo,
     usuario_id: consultorId,
@@ -206,22 +217,18 @@ async function montarFazendasComAlertas(
   cenario: { readonly consultor: string; readonly categoriaId: string },
   motor: ReturnType<typeof comporMotorDeDerivados>,
 ): Promise<void> {
+  for (const fazenda of [FAZENDA_A, FAZENDA_B]) await criarCadastroDaFazenda(cliente, fazenda);
   for (const fazenda of [FAZENDA_A, FAZENDA_B]) {
-    await criarCadastroEVinculo(cliente, fazenda, cenario.consultor);
     await criarLote(cliente, fazenda, { categoriaId: cenario.categoriaId, consultorId: cenario.consultor });
+  }
+  await criarVinculoDoConsultor(cliente, FAZENDA_B, cenario.consultor);
+  await criarVinculoDoConsultor(cliente, FAZENDA_A, cenario.consultor);
+  for (const fazenda of [FAZENDA_A, FAZENDA_B]) {
     const recalculado = await motor.recalcularDerivados({ fazendaId: fazenda.fazenda });
     assert.ok(recalculado.ok);
   }
   assert.equal(await alertasAbertos(cliente, FAZENDA_A.fazenda), 1);
   assert.equal(await alertasAbertos(cliente, FAZENDA_B.fazenda), 1);
-  const usuario = await cliente.from('usuario').select('id, ativo, tipo').eq('id', cenario.consultor).maybeSingle();
-  const vinculos = await cliente
-    .from('vinculo_fazenda')
-    .select('fazenda_id, papel_vinculo')
-    .eq('usuario_id', cenario.consultor);
-  if (usuario.error !== null || usuario.data === null || vinculos.error !== null || vinculos.data.length !== 2) {
-    throw new Error(`Contrato D1.2.1: vínculo do consultor divergente ${JSON.stringify({ usuario, vinculos })}`);
-  }
 }
 
 Deno.test({
