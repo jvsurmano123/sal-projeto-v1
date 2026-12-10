@@ -16,17 +16,21 @@ async function nomesDosProdutos(
   return sucesso(new Map(data.map((produto) => [produto.id, produto.nome])));
 }
 
+function chaveDaAplicacao(categoriaId: string, produtoId: string, mes: number): string {
+  return `${categoriaId}:${produtoId}:${String(mes)}`;
+}
+
 async function itensAplicados(
   cliente: ClienteDoServidor,
   fazendaId: string,
   ano: number,
 ): Promise<Resultado<ReadonlySet<string>, FalhaDeConexao>> {
-  const { data, error, status } = await cliente.rpc('itens_sanitarios_aplicados', {
+  const { data, error, status } = await cliente.rpc('chaves_sanitarias_aplicadas', {
     p_fazenda_id: fazendaId,
     p_ano: ano,
   });
   if (error !== null) return falha(falhaDoSupabase(status));
-  return sucesso(new Set(data.map((linha) => linha.item_id)));
+  return sucesso(new Set(data.map((linha) => chaveDaAplicacao(linha.categoria_id, linha.produto_id, linha.mes))));
 }
 
 export async function lerSanidades(
@@ -37,7 +41,7 @@ export async function lerSanidades(
   const [calendario, aplicadas] = await Promise.all([
     cliente
       .from('calendario_sanitario_item_vigente')
-      .select('id, mes, produto_id')
+      .select('id, categoria_id, mes, produto_id')
       .eq('fazenda_id', fazendaId)
       .eq('ano', ano),
     itensAplicados(cliente, fazendaId, ano),
@@ -52,7 +56,7 @@ export async function lerSanidades(
       nome: produtos.valor.get(item.produto_id) ?? 'Produto sanitário',
       ano,
       mes: item.mes,
-      aplicada: aplicadas.valor.has(item.id),
+      aplicada: aplicadas.valor.has(chaveDaAplicacao(item.categoria_id, item.produto_id, item.mes)),
     })),
   );
 }
