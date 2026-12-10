@@ -2,12 +2,7 @@ import type { SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { Cartao, Seletor } from '../../cliente/index.ts';
 import { inteiro, somar } from './formatar.ts';
-
-export type LinhaDaFormula = {
-  readonly nome: string;
-  readonly origem: 'catalogo' | 'estoque';
-  readonly kgPorT: number;
-};
+import type { LinhaDaFormula } from '../tiposDaFormula.ts';
 
 function LinhaDoIngrediente(props: {
   readonly linha: LinhaDaFormula;
@@ -127,6 +122,7 @@ export function PainelDaFormula(props: {
   readonly suplemento: SuplementoDaTelaDeNutricao;
   readonly linhas: readonly LinhaDaFormula[];
   readonly candidatos: readonly string[];
+  readonly gravando: 'sim' | 'nao';
   readonly aoMudar: (nome: string, kgPorT: number) => void;
   readonly aoAdicionar: (nome: string) => void;
   readonly aoCancelar: () => void;
@@ -160,7 +156,9 @@ export function PainelDaFormula(props: {
         <Botao variante="secundario" onClick={props.aoCancelar}>
           Cancelar
         </Botao>
-        <Botao onClick={props.aoSalvar}>Salvar como v{suplemento.versao + 1}</Botao>
+        <Botao carregando={props.gravando === 'sim'} textoCarregando="Salvando" onClick={props.aoSalvar}>
+          Salvar como v{suplemento.versao + 1}
+        </Botao>
       </div>
     </Cartao>
   );
