@@ -4,6 +4,7 @@ import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 const PASSOS_DO_DESTINO = 100;
 const TAMANHO_DO_DIA = 10;
 const CRIACAO_DESCONHECIDA = '0000-01-01';
+const MILISSEGUNDOS_POR_DIA = 86_400_000;
 
 export type EventoDaEpoca = {
   readonly id: string;
@@ -216,7 +217,7 @@ export function animaisDiaDoLoteNaEpoca(entrada: {
 }
 
 function diasDoPeriodo(inicio: string, fim: string): number {
-  return Math.round((Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86_400_000) + 1;
+  return Math.round((Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / MILISSEGUNDOS_POR_DIA) + 1;
 }
 
 export function cabecasMediasDaFazendaNaEpoca(entrada: {

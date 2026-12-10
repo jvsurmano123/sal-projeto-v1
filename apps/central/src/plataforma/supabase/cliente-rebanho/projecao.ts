@@ -120,7 +120,7 @@ function montarDados(entrada: EntradaDaMontagem): DadosDaProjecaoDaTelaDeRebanho
       ...entrada.real,
       ano,
       mesAtual,
-      cabecasAtuais: Object.values(entrada.rebanho.porCodigo).reduce((total, cabecas) => total + (cabecas ?? 0), 0),
+      cabecasAtuais: Object.values(entrada.rebanho.porCodigo).reduce((total, cabecas) => total + cabecas, 0),
     }),
     mesAtual,
     temRebanho: temRebanho(entrada.rebanho.porCodigo) ? 'sim' : 'nao',
