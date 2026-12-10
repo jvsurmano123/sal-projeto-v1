@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { casosDoContratoDoMotorDeDerivados } from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
+import {
+  casosDoContratoDoMotorDeDerivados,
+  casosDoUltimoLancamentoDoCampo,
+} from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
 import { criarRecalcularDerivados } from '@central/aplicacao';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDaFazendaDoMotorSupabase } from './leitorDaFazendaDoMotorSupabase.ts';
@@ -9,6 +12,7 @@ import { criarRepositorioDosFatosDeAvisoSupabase } from './repositorioDosFatosDe
 import {
   AGORA_DO_MOTOR_CONTRATO,
   criarFazendaDoMotor,
+  criarFazendasDosCasosDoUltimoLancamento,
   criarFixturesDoMotor,
 } from './motorDeDerivadosSupabase.cenario.ts';
 import { MOTOR } from './motorDeDerivadosSupabase.fixtures.ts';
@@ -69,6 +73,10 @@ Deno.test({
     const cenario = await criarFixturesDoMotor(cliente);
     const contrato = portas(cliente, cenario.ultimoLancamentoEm);
     for (const caso of casosDoContratoDoMotorDeDerivados(contrato, cenario)) {
+      await t.step(caso.nome, caso.verificar);
+    }
+    await criarFazendasDosCasosDoUltimoLancamento(cliente);
+    for (const caso of casosDoUltimoLancamentoDoCampo(contrato)) {
       await t.step(caso.nome, caso.verificar);
     }
     await t.step('duas execuções não criam alerta, fato nem auditoria nova', () => conferirMotor(cliente));
