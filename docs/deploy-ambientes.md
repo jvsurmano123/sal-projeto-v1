@@ -38,7 +38,7 @@ na Vercel: `central-maxima-homologacao` (`prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo`).
 
 | Peça | Como fica |
 | --- | --- |
-| Site | `central-maxima-homologacao`, publicado pelo pipeline do A2 a cada merge na `main` |
+| Site | `central-maxima-homologacao`, publicado pelo `Publicar` manual (D-1024) |
 | Banco | `znbkwjirbxcnujlgzkfa` (`central-maxima-teste`, `sa-east-1`) |
 | `VITE_AMBIENTE` | `homologacao` no projeto da Vercel; `producao` no projeto de produção |
 | Flags | todas `ligada` na homologação, para o time treinar a Central completa |
@@ -105,8 +105,9 @@ Edge Functions validam `SUPABASE_URL` e `SUPABASE_ANON_KEY`, injetadas pelo Supa
 
 ## Central Máxima em produção
 
-A Central publica num **projeto de produção próprio** (D-1002), num endereço da Vercel separado do app atual. Cada
-merge na `main` publica sozinho, primeiro na homologação e depois na produção, sempre com o mesmo SHA (D-998).
+A Central publica num **projeto de produção próprio** (D-1002), num endereço da Vercel separado do app atual. A
+publicação é **manual, uma vez só**, por `workflow_dispatch` na `main`, quando o dono decide: primeiro a homologação e
+depois a produção, sempre com o mesmo SHA (D-998, D-1024).
 
 | Ambiente | Projeto Supabase | Projeto da Vercel |
 | --- | --- | --- |
@@ -119,8 +120,9 @@ de Vault nem de função: o aplicador e os scripts do pipeline recusam os dois p
 ### O workflow de publicação
 
 [`.github/workflows/publicar.yml`](../.github/workflows/publicar.yml) substitui o `migrations-nucleo-producao.yml` e o
-`fumaca-central.yml`. Ele dispara quando o **CI termina verde** numa execução de push da `main`, no environment do
-ambiente, e roda em fila (`concurrency: publicar`, `cancel-in-progress: false`).
+`fumaca-central.yml`. Ele **não dispara sozinho**: só roda por `workflow_dispatch` na `main` (D-1024), no environment
+do ambiente, em fila (`concurrency: publicar`, `cancel-in-progress: false`). O SHA é o do disparo, e o primeiro job
+confere se ele ainda é a ponta da `main`.
 
 Em cada ambiente, nesta ordem, e para no primeiro passo que falhar:
 
@@ -229,8 +231,7 @@ lê só o `db_schema` e nunca imprime o corpo.
 ### Site sem deploy pelo Git
 
 O deploy pelo Git está desligado no `apps/central/vercel.json` (`git.deploymentEnabled: false`). O site da Central só
-sobe pelo passo 6 do workflow, sempre com o SHA da execução. Assim, um merge que só mexe em docs não pula uma mudança
-de app que ainda não subiu.
+sobe pelo passo 6 do workflow, sempre com o SHA do disparo.
 
 O `vercel.json` da raiz é do **app atual** (`rotasmaxima`) e fica como está (`main: true`, com o `ignoreCommand`): o dono
 quer o app atual publicando quando ele mudar. O projeto `central-maxima` lê esse arquivo da raiz; por isso a Vercel
@@ -248,18 +249,17 @@ projeto e o domínio; depois disso, só o workflow publica.
 O projeto `central-maxima` está **pausado** até o aceite (F2). Antes de publicar o site, o pipeline consulta o
 projeto na API da Vercel (`GET /v9/projects/<id>`): se ele estiver pausado, `pull`, `build`, `deploy` e a fumaça são
 pulados, o resumo mostra `::warning::Site de produção pausado (D-1002): banco e funções publicados, site pulado`, a
-sonda continua rodando e a execução termina verde — banco e funções seguem publicados a cada merge. Os passos do site
+sonda continua rodando e a execução termina verde — banco e funções seguem publicados. Os passos do site
 só rodam com `success()` e `pausado == 'false'`; se a consulta falhar (token, 401, 5xx) ou o estado não for lido, o
 passo falha e **nada do site é tentado** — pausa ou dúvida não viram desculpa para publicar. Ao despausar (Vercel >
-Settings > General > Unpause Project), o merge seguinte publica o site sem mais nada a mudar.
+Settings > General > Unpause Project), o disparo seguinte publica o site sem mais nada a mudar.
 
 ### Fila de execuções
 
-O grupo de `concurrency` é único e não cancela a execução em curso. O GitHub mantém **uma** execução pendente por
-grupo: com mais de dois merges em sequência, a do meio pode ser descartada. Isso não perde conteúdo, porque cada
-execução aplica **todas** as migrations pendentes e publica o site do seu próprio SHA — a execução seguinte
-reconcilia o que ficou para trás. Se o descarte incomodar, o próximo passo é um workflow que processe uma fila
-própria; não é necessário agora.
+O grupo de `concurrency` é único e não cancela a execução em curso: um segundo disparo espera o primeiro. Como o
+disparo é manual (D-1024), não há fila de merges; e se o SHA de um disparo antigo não for mais a ponta da `main`, o
+primeiro job desiste sem publicar. Cada execução aplica **todas** as migrations pendentes e publica o site do próprio
+SHA.
 
 ### Volta atrás
 
@@ -272,7 +272,7 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
 | Build do site falhou (variável faltando ou chave errada) | Nada a desfazer: a Vercel não publica e o deploy anterior continua no ar. Corrigir a variável e rodar o `Publicar` de novo |
 | Migration falhou no `aplicar` | Ela foi desfeita inteira (transação) e não entrou no histórico; as anteriores ficaram aplicadas. O resumo diz qual falhou. Corrigir com uma **migration nova** (nunca editar a antiga) e mergear |
 | Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo pipeline. Migration destrutiva exige a aprovação do dono |
-| A fumaça falhou na homologação | A produção não roda. Corrigir, mergear na `main`; a homologação publica de novo e, verde, a produção segue |
+| A fumaça falhou na homologação | A produção não roda. Corrigir, mergear na `main` e disparar o `Publicar` de novo |
 | Expor o `central` deixou a API pior | `PATCH` na Management API tirando o `central` da lista; a API deixa de servir o núcleo na hora, sem apagar dado |
 | Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos schemas expostos |
 
@@ -282,7 +282,8 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
    em 08/12/2026.
 2. A conta de teste e os `FUMACA_*` da homologação, quando o A3 entregar a semente.
 3. O primeiro `vercel deploy` manual do projeto de produção, para criar o projeto e o domínio.
-4. Acompanhar o primeiro `Publicar` depois do merge, que vai pedir a aprovação de `producao-destrutiva` uma vez.
+4. Disparar o primeiro `Publicar` à mão, na `main`, quando a construção terminar; ele vai pedir a aprovação de
+   `producao-destrutiva` uma vez.
 
 ## E-mail (Brevo) e recuperação de senha
 

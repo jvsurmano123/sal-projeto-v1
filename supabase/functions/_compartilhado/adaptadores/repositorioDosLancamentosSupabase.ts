@@ -31,7 +31,12 @@ const respostaDaGravacaoEmNome = z.object({
   erro: z.string().optional(),
 });
 
-const codigosDaRecusa = z.enum(['autor_fora_do_aparelho', 'autor_de_outra_fazenda', 'fora_da_janela_do_campo']);
+const codigosDaRecusa = z.enum([
+  'autor_fora_do_aparelho',
+  'autor_de_outra_fazenda',
+  'fora_da_janela_do_campo',
+  'lancamento_apos_desativacao',
+]);
 
 const linhaDoEvento = z.object({
   id: z.string(),

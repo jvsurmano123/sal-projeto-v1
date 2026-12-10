@@ -40,6 +40,8 @@ jobs:
       ui: ${{ steps.filtro.outputs.ui }}
       banco: ${{ steps.filtro.outputs.banco }}
       functions: ${{ steps.filtro.outputs.functions }}
+      e2e_acesso: ${{ steps.filtro.outputs.e2e_acesso }}
+      e2e_campo: ${{ steps.filtro.outputs.e2e_campo }}
       ci: ${{ steps.filtro.outputs.ci }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -65,6 +67,41 @@ jobs:
               - 'scripts/conferir-importacao.mjs'
               - 'scripts/testar-importacao-app-atual.sh'
               - 'packages/contratos/**'
+            e2e_acesso:
+              - 'apps/central/**'
+              - 'packages/dominio/**'
+              - 'packages/aplicacao/**'
+              - 'packages/contratos/**'
+              - 'packages/ui/**'
+              - 'supabase/config.toml'
+              - 'supabase/migrations/**'
+              - 'supabase/seed/**'
+              - 'scripts/banco.sh'
+              - 'scripts/semear-banco.mjs'
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig*.json'
+            e2e_campo:
+              - 'apps/central/**'
+              - 'packages/dominio/**'
+              - 'packages/aplicacao/**'
+              - 'packages/contratos/**'
+              - 'packages/ui/**'
+              - 'supabase/config.toml'
+              - 'supabase/migrations/**'
+              - 'supabase/seed/**'
+              - 'supabase/functions/**'
+              - 'scripts/banco.sh'
+              - 'scripts/semear-banco.mjs'
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig*.json'
             functions:
               - 'supabase/functions/**'
             ci:
@@ -150,10 +187,18 @@ jobs:
         run: pnpm run build
       - name: Bundle inicial do app atual sem biblioteca pesada (ENG-186)
         run: pnpm verificar:bundle
-      - name: Build do PWA da Central
+      - name: Build do PWA da Central com as variáveis fictícias da produção (D-1024)
+        env:
+          VITE_AMBIENTE: producao
         run: pnpm --filter @central/app build
       - name: O build de produção não tem a faixa da homologação (D-997, A3)
         run: node scripts/verificar-faixa-de-ambiente.mjs
+      - name: Build do PWA da Central com as variáveis fictícias da homologação (D-1024)
+        env:
+          VITE_AMBIENTE: homologacao
+        run: pnpm --filter @central/app exec vite build --outDir dist-homologacao
+      - name: O build da homologação tem a faixa da homologação (D-997, D-1024)
+        run: node scripts/verificar-faixa-de-ambiente.mjs apps/central/dist-homologacao --exigir
       - name: Guardar o build da Central para o orçamento de tamanho
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -305,6 +350,16 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           cd supabase/functions
           deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/autoresDoCampoSupabase.contrato.ts
+      - name: Contrato do evento de rebanho do relatório contra o banco local (E16.2.1)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          cd supabase/functions
+          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/eventosDoRebanhoSupabase.contrato.ts
+
       - name: Contrato dos adaptadores do motor de derivados contra o banco local (ENG-223)
         run: |
           eval "$(pnpm -s banco:status -o env)"
@@ -345,9 +400,22 @@ jobs:
         if: always()
         run: pnpm banco:derrubar
 
+  migrations-permitidas:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Classificar as migrations novas do PR contra a lista de permitidos (D-1024)
+        run: node scripts/classificar-migrations-do-pr.mjs
+
   central-acesso:
     needs: mudancas
-    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
+    if: ${{ needs.mudancas.outputs.e2e_acesso == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -395,7 +463,7 @@ jobs:
 
   central-campo:
     needs: mudancas
-    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
+    if: ${{ needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:

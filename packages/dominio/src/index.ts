@@ -180,6 +180,12 @@ export {
   type LinhaDaComposicao,
 } from './rebanho/composicaoDoLote.ts';
 export {
+  animaisDiaDoLoteNaEpoca,
+  type ErroDaEpoca,
+  type EventoDaEpoca,
+  type LoteDaEpoca,
+} from './rebanho/efetivoDaEpoca.ts';
+export {
   indicesDoHistorico,
   projetarRebanho,
   type EventoDoHistoricoDaProjecao,

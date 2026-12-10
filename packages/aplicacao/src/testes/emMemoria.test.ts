@@ -52,6 +52,7 @@ describe('ADR 0010 · ENG-223 · autores do campo em memória cumprem o contrato
     aparelhoId: 'aparelho-do-contrato',
     segredoHash: 'a'.repeat(64),
     ativoComVinculo: 'autor-ativo',
+    ativoComVinculoInativo: 'autor-ativo-vinculo-inativo',
     inativoComVinculo: 'autor-inativo',
     inativoSemVinculo: 'autor-inativo-sem-vinculo',
     inexistente: 'autor-inexistente',
@@ -59,6 +60,11 @@ describe('ADR 0010 · ENG-223 · autores do campo em memória cumprem o contrato
   const criar = () =>
     criarAutoresDoCampoEmMemoria({
       [CENARIO.ativoComVinculo]: { perfil: 'vaqueiro', fazendaId: CENARIO.fazendaId },
+      [CENARIO.ativoComVinculoInativo]: {
+        perfil: 'vaqueiro',
+        fazendaId: 'outra-fazenda',
+        vinculosInativos: [CENARIO.fazendaId],
+      },
       [CENARIO.inativoComVinculo]: { perfil: 'vaqueiro', ativo: false, fazendaId: CENARIO.fazendaId },
       [CENARIO.inativoSemVinculo]: { perfil: 'vaqueiro', ativo: false, fazendaId: 'outra-fazenda' },
     });

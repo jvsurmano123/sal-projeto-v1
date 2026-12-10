@@ -1,105 +1,37 @@
-> **Antes de codar, leia [`docs/engenharia/manual.md`](docs/engenharia/manual.md)** (regras `ENG-xxx`) e use [`docs/engenharia/checklist-revisao.md`](docs/engenharia/checklist-revisao.md) no PR.
-> **O protótipo aprovado no Paper é a fonte da verdade visual** da Central Máxima: só se codifica tela aprovada, e diferença entre código e Paper é bug.
-> **Arquitetura**: siga a [ADR 0010](docs/adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md) (camadas, portas e adaptadores, SOLID); copie o molde do exemplo.
-> **Código sem comentários**: nenhum comentário no código; o porquê vai no teste, no commit, no PR e nas ADRs (ENG-199).
+> **Única leitura obrigatória: [`docs/engenharia/regras-essenciais.md`](docs/engenharia/regras-essenciais.md)** (modo entrega, D-1024), junto com o ticket do seu módulo. O resto de `docs/engenharia/` é consulta.
 
 SEMPRE FALE COMIGO EM PORTUGUES DO BRASIL.
-SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR
-Use o MCP do Supabase só para consultar e entender o banco de dados. Mudanças no banco só por migration versionada, revisada e aplicada pelo pipeline (D-731; manual ENG-070 e seguintes).
-Use o mcp do context 7 para achar documentações de dependencias antes de instalar e para resolver problemas de versões ou conflitos.
-Sempre use @DESIGN.md como padrão de design do meu sistema --> Ele é a fonte de verdade para qualquer coisa relacionado ao nosso sistema.
+SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR.
 
-# AMBIENTE E VARIÁVEIS
+# Segurança e ambientes
 
-- **Homologação (Supabase)**: o projeto `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`, URL `https://znbkwjirbxcnujlgzkfa.supabase.co`, região `sa-east-1`) é a **homologação** da Central (D-997). Os agentes **nunca gravam** nela: os dados de teste são dela, e o aceite da diretoria não pode ser sujado por experimento. O MCP do Supabase (`project_id` = `znbkwjirbxcnujlgzkfa`) serve só para **ler** a homologação e entender o banco.
-- **Testes de banco dos agentes**: rodam no **Supabase local do CI**, que sobe a cada PR (`pnpm banco:subir` + `pnpm banco:testar`). Na VPS compartilhada, nunca rode `supabase start` nem `banco:subir`: a prova de banco é o job `banco` do CI. Só suba o Supabase local numa máquina com folga.
-- **Produção**: `ayilvxvjutisbaukhmyw` (`central-maxima-producao`) nunca é usada por agente, para teste ou leitura. `vyqhrmmhimrrmdufnzdn` (app atual) e `omnbwnwskhckqgekqidx` também nunca são destino de migration, de Vault, de função ou de teste. Detalhes em `docs/deploy-ambientes.md`.
+- **Produção nunca.** Nenhum agente usa `ayilvxvjutisbaukhmyw` (`central-maxima-producao`) para teste ou para leitura. Os projetos `vyqhrmmhimrrmdufnzdn` (app atual) e `omnbwnwskhckqgekqidx` também nunca são destino de migration, de Vault, de função ou de teste. Detalhes em `docs/deploy-ambientes.md`.
+- **Homologação** (`znbkwjirbxcnujlgzkfa`, `central-maxima-teste`, D-997): o MCP do Supabase só **lê** esse projeto, para entender o banco. Nenhum agente grava nele.
+- **Banco:**
+  - toda mudança é uma migration versionada, aplicada pelo pipeline, que **só acrescenta** (D-731, D-998);
+  - o teste de banco roda no Supabase local do CI;
+  - na VPS, nunca rode `supabase start` nem `banco:subir`.
+- **Chaves:**
+  - nunca grave nem exiba uma chave em código, log ou PR, nem em teste: gere em tempo de execução;
+  - a chave `service_role`/`secret` nunca vai para o front-end;
+  - o `.env` não é versionado (veja o `.env.example`).
+- **Antes de cada push:** `gitleaks git --config .gitleaks.toml --redact --log-opts="origin/main..HEAD" .`
 
-- Gerenciador de pacotes: SOMENTE pnpm (`pnpm install --frozen-lockfile`).
-- O `.env` NÃO é versionado. Copie `.env.example` para `.env.local` e use um projeto Supabase de TESTE; nunca o de produção. Guia e passo da Vercel em `docs/deploy-ambientes.md`.
-- Nunca grave nem exiba chaves em código, logs ou PRs. Chave `service_role`/`secret` jamais vai para o front-end (o build recusa).
+# Código
 
-# REGRAS DE ESTILIZAÇÃO — NUNCA USE CSS HARDCODED
+- **Pacotes:** só pnpm (`pnpm install --frozen-lockfile`). Use o Context7 para a documentação e as versões das dependências.
+- **Arquitetura:** siga a [ADR 0010](docs/adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md). A regra fica no domínio, o caso de uso na aplicação e o fornecedor só dentro de um adaptador.
+- **Comentários:** nenhum comentário no código. O porquê vai no teste, no commit e no PR.
 
-## 1. SEMPRE use tokens semânticos do Tailwind (nunca hex codes diretos)
+# Visual: `DESIGN.md` e tokens
 
-O design system está configurado em `src/index.css` via CSS custom properties (@theme inline).
-TODAS as cores devem ser referenciadas por classes Tailwind semânticas:
-
-### CORES — use as classes, NUNCA `bg-[#xxx]`, `text-[#xxx]`, `border-[#xxx]`
-
-| NUNCA use | USE |
-|-----------|-----|
-| `bg-[#4a7c3f]` | `bg-primary` ou `bg-signal` |
-| `text-[#2b1f14]` | `text-foreground` |
-| `text-[#6b5e4f]` | `text-muted-foreground` |
-| `border-[#d4cec2]` | `border-border` |
-| `bg-[#fafaf5]` | `bg-background` |
-| `bg-[#f0ede6]` | `bg-secondary` ou `bg-muted` |
-| `text-[#a83a2a]` | `text-destructive` |
-| `bg-[#c4943a]` | `bg-accent` |
-| `text-[#ffffff]` | `text-primary-foreground` |
-| `bg-[#1a1814]` | `bg-card` (dark mode automático) |
-| `text-[#a09888]` | `text-muted-foreground` (dark mode automático) |
-| `border-[#3a3630]` | `border-border` (dark mode automático) |
-
-### RAIO — use as classes de radius do shadcn, nunca valores arbitrários
-
-| NUNCA use | USE |
-|-----------|-----|
-| `rounded-[24px]` | `rounded-none` (padrão Máxima = 0px) |
-| `rounded-[8px]` | `rounded-none` |
-| `rounded-[12px]` | `rounded-none` |
-| `rounded-[16px]` | `rounded-none` |
-| `rounded-[20px]` | `rounded-none` |
-| `rounded-full` (em botões/cards) | `rounded-none` |
-| `rounded-full` (em avatares/switches) | `rounded-full` (circular é ok) |
-| `rounded-[3px]` (em badges) | `rounded-[3px]` (badges = 3px é ok) |
-
-### FONTES — use as variáveis CSS
-
-| NUNCA use | USE |
-|-----------|-----|
-| `font-['Inter']` | `font-body` (var(--font-body)) |
-| `font-['Newsreader']` | `font-display` (var(--font-display)) |
-| `font-['Switzer']` | `font-body` (substituído por Inter) |
-
-## 2. NUNCA use `style={{}}` com cores hardcoded
-
-Se precisar de estilo inline, use `var(--nome-da-variavel)`:
-
-```tsx
-// CORRETO
-style={{ backgroundColor: 'var(--signal)' }}
-style={{ color: 'var(--foreground)' }}
-
-// NUNCA
-style={{ backgroundColor: '#4a7c3f' }}
-style={{ color: '#2b1f14' }}
-```
-
-Prefira sempre classes Tailwind. Só use `style` quando for dinâmico (ex: gráficos, progress bars).
-
-## 3. NUNCA use cores do Tailwind não-semânticas
-
-| NUNCA use | USE |
-|-----------|-----|
-| `text-green-500` | `text-signal` |
-| `bg-green-500` | `bg-signal` |
-| `text-red-500` | `text-destructive` |
-| `bg-red-500` | `bg-destructive` |
-| `text-amber-400` | `text-muted-foreground` |
-| `text-orange-500` | `text-muted-foreground` |
-| `text-blue-500` | `text-signal` (Máxima usa verde como link) |
-| `bg-gray-100` | `bg-secondary` ou `bg-muted` |
-| `border-gray-200` | `border-border` |
-
-## 4. SEMPRE use `border-border` (nunca `border-[#xxx]` ou `border-gray-X`)
-
-O token `--border` do DESIGN.md muda entre light (`#d4cec2`) e dark (`#3a3630`).
-Usar `border-border` garante que funcione nos dois temas.
-
-## 5. Design system swap — mágica com 1 arquivo
-
-Se todas as regras acima forem seguidas, trocar o design system inteiro é só editar `src/index.css`.
-Nenhuma página ou componente precisa ser alterado.
+- O [`DESIGN.md`](DESIGN.md) é o padrão visual. Se houver prancheta no Paper, use como referência; se não houver, siga o `DESIGN.md` e o padrão das telas que já existem.
+- **Só classes semânticas do Tailwind**, definidas em `src/index.css`:
+  - cores: `bg-primary`, `bg-signal`, `text-foreground`, `text-muted-foreground`, `bg-background`, `bg-card`, `bg-secondary`, `bg-muted`, `text-destructive`, `bg-accent`, `border-border` e `border-input`;
+  - **nunca** hex (`bg-[#…]`, `text-[#…]`, `style={{ color: '#…' }}`) nem cor crua do Tailwind (`text-green-500`, `bg-gray-100`…);
+  - em estilo inline, só `var(--token)`, e só quando o valor é dinâmico (gráfico, barra de progresso).
+- **Raio:**
+  - `rounded-none` em botão, campo e cartão;
+  - `rounded-[3px]` só em badge e chip;
+  - `rounded-full` só em avatar, switch, botão de voz e contador.
+- **Fontes:** `font-display` (Newsreader) nos títulos de 24 px ou mais, e `font-body` (Inter) no resto.

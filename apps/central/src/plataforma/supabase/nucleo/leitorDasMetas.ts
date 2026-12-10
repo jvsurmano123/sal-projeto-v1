@@ -96,14 +96,7 @@ type FazendaDasMetas = {
 };
 
 async function lerPadrao(cliente: ClienteSupabase) {
-  const versao = await cliente
-    .from('padrao_versao')
-    .select('id, numero')
-    .eq('tipo', 'metas')
-    .eq('estado', 'publicada')
-    .order('numero', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const versao = await cliente.from('padrao_versao_vigente').select('id, numero').eq('tipo', 'metas').maybeSingle();
   if (versao.error !== null) return falha(falhaDaConsulta(versao.status));
   if (versao.data === null) return sucesso<PadraoDasMetas | null>(null);
   const documento = await cliente

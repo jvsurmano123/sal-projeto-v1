@@ -1,6 +1,8 @@
 # Manual de engenharia · Central Máxima
 
-> Dono: @jvsurmano123 · Versão 1.3 · 09/12/2026 (regras da auditoria por amostra de decisões × testes: ENG-113 a ENG-115, ENG-145, ENG-146, ENG-234 e ENG-223 reforçada; a 1.2 alinhou o "Como verificar" e a seção 9 ao CI da `main`) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
+> **Consulta. Em modo entrega, vale [`regras-essenciais.md`](regras-essenciais.md)** (D-1024, D-1025, 10/12/2026), que é a única leitura obrigatória. Quando este manual disser o contrário, vale o resumo. Continuam valendo as regras de segurança (seção 14), de migration e banco (seção 6) e de CI (seção 9). Ficam suspensas ou viram boa prática as regras marcadas no texto: ENG-004, ENG-113 a ENG-115, ENG-135 (em parte), ENG-140 (em parte), ENG-145, ENG-146, ENG-160 a ENG-167, ENG-223 (em parte) e ENG-234.
+>
+> Dono: @jvsurmano123 · Versão 1.5 · 10/12/2026 (modo entrega: a D-1025 suspende as regras que travam a entrega; a 1.4 aplicou as D-1017 e D-1018; a 1.3 trouxe as regras da auditoria por amostra) · Status: **em vigor** (pontos decididos pelo dono em 01/12/2026, seção 18; aprovações delegadas ao coordenador pela D-924)
 > Vale para **todo código novo da Central** (pacotes `packages/*`, `apps/central`, `supabase/functions`, migrations do schema `central`), escrito por agentes ou por pessoas. No código legado (o app atual em `src/`) vale a **regra do escoteiro** (D-735): o arquivo que for alterado sai mais limpo do que entrou; o resto é desligado no dia D.
 > Base: [`AGENTS.md`](../../AGENTS.md), [`DESIGN.md`](../../DESIGN.md), [`GLOSSARY.md`](../../GLOSSARY.md), [ADR 0005](../adr/0005-central-maxima-reconstrucao-no-monorepo.md) a [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md), registro de decisões no Traycer (seção 27, D-724, D-736, D-800, D-844), modelo de dados (as migrations em `supabase/migrations`) e inventário de telas (no Traycer).
 > Checklist para colar no PR: [`checklist-revisao.md`](checklist-revisao.md).
@@ -16,7 +18,7 @@
 - **O código não tem comentários** (ENG-199, D-900). Os exemplos deste manual também não. O porquê vai no nome do teste, no commit, no PR, nas ADRs e no registro de decisões.
 - Quando uma regra depende de uma ferramenta que **ainda não existe** no repositório, ela aparece marcada como **(alvo)**. A tabela da [seção 9](#9-qualidade-contínua-no-ci) mostra o que já existe hoje e o que falta criar. Até a ferramenta existir, a regra vale pelo checklist de revisão.
 - Uma regra deste manual **não passa por cima** de uma decisão D-xxx ou de uma ADR. Os pontos de atrito foram decididos pelo dono em 01/12/2026 e estão registrados na [seção 18 · Pontos para o dono](#18-pontos-para-o-dono).
-- Para mudar uma regra: PR que altera este arquivo, com o motivo, aprovado pelo dono.
+- Para mudar uma regra: PR que altera este arquivo, com o motivo, aprovado pelo coordenador (D-924).
 
 ### Ordem das fontes da verdade
 
@@ -24,7 +26,7 @@
 |---|---|---|
 | O que o produto faz | Registro de decisões (D-xxx) | Specs, inventário de telas |
 | Como a arquitetura funciona | ADRs | Este manual |
-| Como as telas ficam (visual) | **Protótipo aprovado no Paper** (D-744) | `DESIGN.md` reescrito a partir dele, tokens em `src/index.css` |
+| Como as telas ficam (visual) | **`DESIGN.md`** e tokens em `src/index.css` (D-1024) | Prancheta do Paper, quando existir, como referência |
 | Nomes das coisas | `GLOSSARY.md` | Código, banco, telas |
 | Como o código é escrito | **Este manual** | `AGENTS.md`, configs de lint e CI |
 
@@ -68,7 +70,7 @@
 - Por quê: o dono, os consultores e os agentes falam a mesma língua; "Distribuição" × "Entrega" (D-403) não pode virar sinônimo no código.
 - Como verificar: revisão; script `verificar-glossario` **(alvo)** que lê as palavras _Evite_ do glossário e procura nos identificadores dos arquivos alterados.
 
-**ENG-004 · Design primeiro.** Nenhuma tela ou componente é codificado sem prancheta **aprovada pelo dono no Paper** (D-744). O fluxo completo está na [seção 13](#13-fluxo-design--código).
+**ENG-004 · Design primeiro.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. Nenhuma tela ou componente é codificado sem prancheta **aprovada pelo dono no Paper** (D-744). O fluxo completo está na [seção 13](#13-fluxo-design--código).
 - Por quê: retrabalho de tela é o mais caro; o dono aprova pelo que vê.
 - Como verificar: o PR de tela cita a prancheta T-xxx aprovada (ENG-161); sem ela, o revisor devolve.
 
@@ -284,7 +286,7 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 - Por quê: o compilador aponta todos os lugares a revisar; nada é esquecido.
 - Como verificar: `tsc` + `@typescript-eslint/switch-exhaustiveness-check` (ENG-039).
 
-**ENG-223 · L · Toda implementação de uma porta se comporta igual.** Pergunta: "se eu trocar o adaptador real pelo em memória, o caso de uso percebe?". Cada porta tem uma **suíte de contrato** (função `verificarContratoDe<Porta>(criar)`) que roda contra a versão em memória e contra cada adaptador real (banco local com `fake-indexeddb`, Postgres na réplica do CI). A versão em memória é **tão estrita quanto o banco**: não devolve o que o banco não devolve (ex.: vínculos de um usuário inativo), não aceita o que o banco recusa e conhece todos os estados que o banco conhece (ex.: alerta `tratado`). Adaptador de saída **novo** do app (`apps/central/src/plataforma/`) só entra com a suíte de contrato da sua porta; se a porta ainda não tem suíte, o PR que cria o adaptador cria a suíte. Para adaptador **alterado** e para todo adaptador das Edge Functions (Deno), a exigência é **(alvo)** até existir job do CI com banco para as functions; até lá, a suíte que faltar vira nota do revisor com ticket filho (ENG-145).
+**ENG-223 · L · Toda implementação de uma porta se comporta igual.** **No modo entrega (D-1025), a suíte de contrato é recomendação, não obrigação.** Pergunta: "se eu trocar o adaptador real pelo em memória, o caso de uso percebe?". Cada porta tem uma **suíte de contrato** (função `verificarContratoDe<Porta>(criar)`) que roda contra a versão em memória e contra cada adaptador real (banco local com `fake-indexeddb`, Postgres na réplica do CI). A versão em memória é **tão estrita quanto o banco**: não devolve o que o banco não devolve (ex.: vínculos de um usuário inativo), não aceita o que o banco recusa e conhece todos os estados que o banco conhece (ex.: alerta `tratado`). Adaptador de saída **novo** do app (`apps/central/src/plataforma/`) só entra com a suíte de contrato da sua porta; se a porta ainda não tem suíte, o PR que cria o adaptador cria a suíte. Para adaptador **alterado** e para todo adaptador das Edge Functions (Deno), a exigência é **(alvo)** até existir job do CI com banco para as functions; até lá, a suíte que faltar vira nota do revisor com ticket filho (ENG-145).
 - Por quê: o teste do caso de uso com o adaptador em memória só vale se o adaptador real fizer o mesmo (ex.: idempotência, ENG-090). Na auditoria por amostra de 09/12/2026, o dublê divergia do banco em 9 de 10 tickets, e um defeito em produção passou assim: o lançamento de autor desativado é recusado pelo servidor, e o dublê dizia que ia para a revisão (D-986, D-987). Até então só duas portas tinham suíte, e só contra a versão em memória.
 - Como verificar: o adaptador de saída tem o teste que chama a suíte de contrato da sua porta; quando o adaptador fala com o Postgres, o teste roda no banco local do CI (jobs `banco`, `central-acesso` ou `central-campo`); a revisão recusa adaptador novo do app sem esse teste e, para adaptador alterado ou das functions, registra a falta como nota com ticket filho (ENG-234); (alvo) job do CI com banco para os testes das Edge Functions; (alvo) `scripts/verificar-contratos.mjs` falha se um adaptador de `plataforma/` ou de `_compartilhado/adaptadores/` não tiver teste que chame `verificarContratoDe`.
 
@@ -698,15 +700,15 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 - Por quê: `AGENTS.md`; proteger as fazendas em uso.
 - Como verificar: CI usa só valores fictícios (já existe); revisão.
 
-**ENG-113 · O esperado vem da decisão, não da implementação.** O valor esperado de um teste sai da decisão D-xxx, da fórmula ou de uma conta feita à parte (à mão, na planilha da Máxima, no app atual), nunca de constante, função ou fixture do módulo testado. Não contam como prova: comparar duas constantes do mesmo arquivo; inserir um valor e conferir o mesmo valor; conversor que não converte, provado só pelo número da versão; `toBeTruthy` ou `typeof` onde a decisão diz o valor; expressão regular que casa com qualquer mensagem; lista vazia num teste que diz que um botão de linha sumiu. Pergunta obrigatória: "se eu quebrar a regra, este teste falha?". Teste que passaria com a regra quebrada não conta como cobertura.
+**ENG-113 · O esperado vem da decisão, não da implementação.** **Boa prática no modo entrega, não bloqueia (D-1025).** O valor esperado de um teste sai da decisão D-xxx, da fórmula ou de uma conta feita à parte (à mão, na planilha da Máxima, no app atual), nunca de constante, função ou fixture do módulo testado. Não contam como prova: comparar duas constantes do mesmo arquivo; inserir um valor e conferir o mesmo valor; conversor que não converte, provado só pelo número da versão; `toBeTruthy` ou `typeof` onde a decisão diz o valor; expressão regular que casa com qualquer mensagem; lista vazia num teste que diz que um botão de linha sumiu. Pergunta obrigatória: "se eu quebrar a regra, este teste falha?". Teste que passaria com a regra quebrada não conta como cobertura.
 - Por quê: na auditoria por amostra de 09/12/2026, 9 de 10 tickets tinham teste espelho (ex.: o contrato D-963 do E14 comparava duas constantes que a tela nem usava; o prazo de 15 dias do E16 era inserido e lido de volta).
 - Como verificar: revisão (ENG-234); o revisor aponta a linha e diz como quebrar a regra sem quebrar o teste.
 
-**ENG-114 · Regra em mais de um lugar tem teste de paridade.** A regra fica no domínio (ENG-002, D-993). Quando ela precisa existir também em outra camada (SQL de uma função ou de uma política de RLS, por desempenho ou segurança), essa cópia tem um **teste de paridade**: a mesma tabela de casos roda contra o domínio e contra a cópia, com o mesmo resultado. A tela não reimplementa regra: chama a função do domínio (ENG-028). O texto de um código de erro ou de situação vem de um lugar só (ENG-154).
+**ENG-114 · Regra em mais de um lugar tem teste de paridade.** **Boa prática no modo entrega, não bloqueia (D-1025).** A regra fica no domínio (ENG-002, D-993). Quando ela precisa existir também em outra camada (SQL de uma função ou de uma política de RLS, por desempenho ou segurança), essa cópia tem um **teste de paridade**: a mesma tabela de casos roda contra o domínio e contra a cópia, com o mesmo resultado. A tela não reimplementa regra: chama a função do domínio (ENG-028). O texto de um código de erro ou de situação vem de um lugar só (ENG-154).
 - Por quê: na auditoria, TS e SQL discordavam no autor desativado (C1, C5), a T-403 tinha uma cópia própria da regra de decisão (C4), o padrão da matriz vivia em três lugares (B6) e "desvio" tinha três definições na mesma exportação (E16).
 - Como verificar: revisão pergunta "esta regra existe em outro lugar?"; o PR que cria ou muda a cópia traz o teste de paridade (pgTAP com os mesmos casos do teste do domínio).
 
-**ENG-115 · "Igual ao servidor" se prova pelo caminho real.** Teste que afirma que a tela, o aparelho ou o PDF mostram o que o servidor decidiu usa o caminho real: o leitor real sobre o banco local do CI (jobs `central-acesso` e `central-campo`). Não valem: injetar campo que o banco não emite, marcar fixture de exemplo como `origem: 'real'`, servidor falso que sempre responde sucesso, abrir a tela pela URL quando o perfil do teste não tem link até ela.
+**ENG-115 · "Igual ao servidor" se prova pelo caminho real.** **Boa prática no modo entrega, não bloqueia (D-1025).** Teste que afirma que a tela, o aparelho ou o PDF mostram o que o servidor decidiu usa o caminho real: o leitor real sobre o banco local do CI (jobs `central-acesso` e `central-campo`). Não valem: injetar campo que o banco não emite, marcar fixture de exemplo como `origem: 'real'`, servidor falso que sempre responde sucesso, abrir a tela pela URL quando o perfil do teste não tem link até ela.
 - Por quê: na auditoria, a T-543 foi testada com um `sincronizadoEm` que nenhuma migration emite (C4.1); "leitor real" foi cumprido com fixture (E8, B6, E14); a T-543 abre pela URL e o capataz da D-967 não tem link até ela (C4).
 - Como verificar: critério de aceite com "leitor real" ou "igual ao servidor" pede o teste num job com o banco local (ENG-146); revisão (ENG-234).
 
@@ -804,7 +806,7 @@ Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (pran
 - Por quê: o revisor (agente ou dono) sabe o que procurar.
 - Como verificar: (alvo) `.github/pull_request_template.md` com este modelo; revisão recusa PR sem as decisões citadas.
 
-**ENG-135 · Revisão por agente revisor independente.** Todo PR passa pela revisão de um agente revisor que não escreveu o código (`traycer-review`), com este manual e o checklist (D-736, D-800). O revisor aponta as regras ENG feridas e dá o parecer APPROVE ou REQUEST_CHANGES no SHA revisado. Durante a construção, o dono delegou ao coordenador a aprovação dos PRs, inclusive os de regra de negócio e de tela (D-924). O dono pode pedir para revisar qualquer PR antes do merge.
+**ENG-135 · Revisão por agente revisor independente.** **No modo entrega (D-1024, D-1025):** o PR entra com o CI verde. O revisor só segura, numa rodada, o PR que toca migration, RLS, auth ou Edge Function, e só por segurança ou perda de dado. Os outros ele lê depois do merge e abre correção se achar algo grave. Todo PR passa pela revisão de um agente revisor que não escreveu o código (`traycer-review`), com este manual e o checklist (D-736, D-800). O revisor aponta as regras ENG feridas e dá o parecer APPROVE ou REQUEST_CHANGES no SHA revisado. Durante a construção, o dono delegou ao coordenador a aprovação dos PRs, inclusive os de regra de negócio e de tela (D-924). O dono pode pedir para revisar qualquer PR antes do merge.
 - Por quê: D-736, D-800, D-924.
 - Como verificar: parecer APPROVE do revisor no SHA do merge, com a tabela de ENG-234; a proteção da `main` exige os checks obrigatórios (strict, enforce_admins) e nenhuma aprovação no GitHub.
 
@@ -825,7 +827,7 @@ Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (pran
 - Por quê: o dono acompanha o andamento pelo épico no Traycer, e cada PR aponta para o critério de aceite que precisa cumprir.
 - Como verificar: revisão recusa PR sem o ticket do Traycer e as decisões citadas (ENG-134).
 
-**ENG-234 · A revisão parte da decisão, não do diff.** Antes do parecer (ENG-135), o revisor monta para o ticket a tabela **comportamento esperado × teste × veredito**: primeiro lista os comportamentos a partir das decisões D-xxx e dos critérios de aceite, sem olhar os testes; depois lê o corpo de cada teste e classifica em coberto, parcial, fraco (ENG-113, ENG-114, ENG-115, ENG-223) ou sem teste, e anota toda divergência entre decisão e código. APPROVE quando cada critério de aceite está coberto ou virou ticket filho registrado, e cada divergência entre decisão e código foi corrigida ou virou ticket filho. REQUEST_CHANGES fica para segurança, perda de dado ou quebra. A tabela vai no parecer.
+**ENG-234 · A revisão parte da decisão, não do diff.** **Suspensa no modo entrega (D-1024, D-1025).** O revisor não monta a tabela do parecer. Ele só segura PR que toca migration, RLS, auth ou Edge Function, e só por segurança ou perda de dado, numa rodada. Antes do parecer (ENG-135), o revisor monta para o ticket a tabela **comportamento esperado × teste × veredito**: primeiro lista os comportamentos a partir das decisões D-xxx e dos critérios de aceite, sem olhar os testes; depois lê o corpo de cada teste e classifica em coberto, parcial, fraco (ENG-113, ENG-114, ENG-115, ENG-223) ou sem teste, e anota toda divergência entre decisão e código. APPROVE quando cada critério de aceite está coberto ou virou ticket filho registrado, e cada divergência entre decisão e código foi corrigida ou virou ticket filho. REQUEST_CHANGES fica para segurança, perda de dado ou quebra. A tabela vai no parecer.
 - Por quê: na auditoria por amostra de 09/12/2026, só 47% dos comportamentos entregues tinham teste que provava a regra, e os 10 tickets auditados, todos revisados e aprovados, tinham código que divergia da decisão.
 - Como verificar: o parecer traz a tabela; o coordenador não faz merge nem fecha ticket sem ela.
 ---
@@ -834,7 +836,7 @@ Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (pran
 
 Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI está verde.
 
-**ENG-140 · Tela.**
+**ENG-140 · Tela.** **No modo entrega (D-1024, D-1025), a prancheta e as capturas lado a lado com o Paper não são exigidas;** a tela segue o `DESIGN.md` e o padrão das telas existentes.
 - [ ] Prancheta T-xxx aprovada no Paper, citada no PR e no metadado `prancheta` da tela (ENG-161).
 - [ ] Celular e PC, tema claro e escuro, iguais ao Paper (ENG-164), com valores extraídos do Paper (ENG-163).
 - [ ] Os cinco estados (ENG-059) e o status de sincronização nas telas de campo.
@@ -876,11 +878,11 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - [ ] História no Storybook com todos os estados (ENG-058) e axe sem violação.
 - [ ] Sem regra de negócio e sem dado (ENG-050).
 
-**ENG-145 · Ticket concluído.** Um ticket só passa para `status: 2` quando **cada critério de aceite tem a sua prova**: o teste (arquivo e nome) ou o job do CI, listada no relatório de quem implementou e conferida pelo revisor (ENG-234). O merge do PR não fecha o ticket. O que ficou para depois vira, na hora, um ticket filho com o que falta e o porquê; o pai fica em `status: 1` até o filho fechar.
+**ENG-145 · Ticket concluído.** **Suspensa no modo entrega (D-1024, D-1025).** Não há tickets filhos nem prova critério a critério: o agente entrega o módulo inteiro, e pronto = CI verde. Um ticket só passa para `status: 2` quando **cada critério de aceite tem a sua prova**: o teste (arquivo e nome) ou o job do CI, listada no relatório de quem implementou e conferida pelo revisor (ENG-234). O merge do PR não fecha o ticket. O que ficou para depois vira, na hora, um ticket filho com o que falta e o porquê; o pai fica em `status: 1` até o filho fechar.
 - Por quê: na auditoria por amostra de 09/12/2026, 7 de 8 tickets marcados como concluídos tinham parte do escopo sem entrega (ex.: a migration do C4.1 ficou "para depois do C5" e o ticket fechou).
 - Como verificar: o coordenador confere a tabela de ENG-234 antes de mudar o status.
 
-**ENG-146 · Critério de aceite é um comportamento verificável.** Cada critério de aceite diz **o comportamento, a decisão que o origina e as camadas onde precisa valer** (domínio, servidor, banco, tela, aparelho). Ex.: "o gerente recebe a transferência depois de 2 dias sem resposta do capataz, contados pela hora do servidor (D-969): no servidor e na T-543". Não são critério: "os testes passam", "o CI fica verde", "o revisor aprova". Critério que depende de decisão "a confirmar" bloqueia o ticket até a decisão entrar no registro. Critério que contradiz uma decisão volta ao coordenador antes do código.
+**ENG-146 · Critério de aceite é um comportamento verificável.** **Suspensa no modo entrega (D-1024, D-1025).** Não há tickets filhos nem prova critério a critério: o agente entrega o módulo inteiro, e pronto = CI verde. Cada critério de aceite diz **o comportamento, a decisão que o origina e as camadas onde precisa valer** (domínio, servidor, banco, tela, aparelho). Ex.: "o gerente recebe a transferência depois de 2 dias sem resposta do capataz, contados pela hora do servidor (D-969): no servidor e na T-543". Não são critério: "os testes passam", "o CI fica verde", "o revisor aprova". Critério que depende de decisão "a confirmar" bloqueia o ticket até a decisão entrar no registro. Critério que contradiz uma decisão volta ao coordenador antes do código.
 - Por quê: na auditoria, todas as correções tinham critério circular; o E8 fechou com um critério que dependia de decisão "a confirmar"; o critério 1 do B5 contradizia a matriz D-058.
 - Como verificar: o coordenador confere na quebra em tickets (`traycer-ticket-breakdown`); o implementador devolve ao coordenador o critério que não cumpre esta regra.
 
@@ -920,13 +922,15 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 ## 13. Fluxo design → código
 
-**ENG-160 · O Paper é a fonte da verdade visual.** O protótipo **aprovado pelo dono** no Paper manda na aparência: layout, tamanhos, cores, tipografia, espaçamento, estados e textos. Por decisão do dono, o `DESIGN.md` será **reescrito a partir do Paper** para a marca Máxima (D-400, D-744); até lá, ele não vale para a Central, e depois disso ele **descreve** o Paper, não o substitui. As regras de "só tokens semânticos" do `AGENTS.md` continuam valendo.
+> **Seção suspensa no modo entrega (D-1024, D-1025).** O Paper não trava a tela. A prancheta, se existir, é referência; sem ela, vale o `DESIGN.md` e o padrão das telas existentes. A ENG-162, a ENG-163 e a ENG-168 continuam como boa prática.
+
+**ENG-160 · O Paper é a fonte da verdade visual.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. O protótipo **aprovado pelo dono** no Paper manda na aparência: layout, tamanhos, cores, tipografia, espaçamento, estados e textos. Por decisão do dono, o `DESIGN.md` será **reescrito a partir do Paper** para a marca Máxima (D-400, D-744); até lá, ele não vale para a Central, e depois disso ele **descreve** o Paper, não o substitui. As regras de "só tokens semânticos" do `AGENTS.md` continuam valendo.
 - Por quê: D-744; o dono aprova pelo que vê.
 - Como verificar: revisão; ENG-164.
 
-**ENG-161 · Só se codifica tela aprovada, e ela cita a prancheta.** Uma tela só começa a ser codificada quando a prancheta T-xxx estiver aprovada pelo dono no Paper. O arquivo da tela exporta o **metadado** `export const prancheta = 'T-220' as const;` (sem comentário, ENG-199), e o PR leva o link ou o nome da prancheta. A tabela de rotas guarda o metadado de cada tela, e o rastreio de erros (ENG-152) o envia junto com o erro, então ele tem uso de verdade e não vira código morto. O `eslint-plugin-react-refresh` fica com `allowConstantExport: true` para aceitar essa exportação.
+**ENG-161 · Só se codifica tela aprovada, e ela cita a prancheta.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. Uma tela só começa a ser codificada quando a prancheta T-xxx estiver aprovada pelo dono no Paper. O arquivo da tela exporta o **metadado** `export const prancheta = 'T-220' as const;` (sem comentário, ENG-199), e o PR leva o link ou o nome da prancheta. A tabela de rotas guarda o metadado de cada tela, e o rastreio de erros (ENG-152) o envia junto com o erro, então ele tem uso de verdade e não vira código morto. O `eslint-plugin-react-refresh` fica com `allowConstantExport: true` para aceitar essa exportação.
 - Por quê: ENG-004; rastrear de onde veio cada tela, inclusive num erro em produção.
-- Como verificar: (alvo) `scripts/verificar-rastreio.mjs` falha se um arquivo em `funcionalidades/*/telas/` (fora os testes) não exportar `prancheta` com valor `T-\d{3}`; revisão confere a aprovação.
+- Como verificar: (alvo) `scripts/verificar-rastreio.mjs` falha se um arquivo em `funcionalidades/*/telas/` (fora os testes) não exportar `prancheta` com valor `T-\d{3}`; revisão confere a aprovação (do coordenador, ou do dono se a prancheta muda regra de negócio).
 
 **ENG-162 · Tokens saem do Paper para `src/index.css`.** Cores (claro e escuro), tipografia, raios, sombras e espaçamentos são lidos do Paper (`get_tokens`, `get_computed_styles`) e escritos **só** no tema do design system, `packages/ui/src/tema.css` (`@theme inline` e variáveis CSS), exportado como `@central/ui/tema.css` e importado pelo `apps/central/src/index.css` e pelo Storybook (o pacote não importa o app, ADR 0010), com nomes semânticos (`--primary`, `--muted-foreground`, `--status-alerta`...). Componentes e telas usam os tokens (ENG-054). Token novo nasce no Paper primeiro.
 - Por quê: `AGENTS.md` §5: trocar o design system é editar um arquivo.
@@ -936,19 +940,19 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - Por quê: captura de tela tem compressão, escala e cor alterada.
 - Como verificar: revisão (o PR de tela diz quais nós do Paper foram lidos); ENG-054.
 
-**ENG-164 · Diferença entre código e Paper é bug.** Se a tela codificada difere da prancheta aprovada, é bug, vira ticket de correção no Traycer, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do coordenador durante a construção (D-924), e depois o código.
+**ENG-164 · Diferença entre código e Paper é bug.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. Se a tela codificada difere da prancheta aprovada, é bug, vira ticket de correção no Traycer, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do coordenador durante a construção (D-924), e depois o código.
 - Por quê: uma fonte só (ENG-002).
 - Como verificar: comparação lado a lado no PR (ENG-165, ENG-107).
 
-**ENG-165 · Comparação lado a lado no PR de tela.** O PR de tela traz, para celular e PC, nos temas claro e escuro, a exportação da prancheta (`export` do Paper) e a captura da tela codificada com os mesmos dados. É a garantia visual do projeto (não há regressão visual automática, ENG-107): o revisor-agente confere primeiro, o dono aprova.
+**ENG-165 · Comparação lado a lado no PR de tela.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. O PR de tela traz, para celular e PC, nos temas claro e escuro, a exportação da prancheta (`export` do Paper) e a captura da tela codificada com os mesmos dados. É a garantia visual do projeto (não há regressão visual automática, ENG-107): o revisor-agente confere primeiro, o dono aprova.
 - Por quê: o dono aprova olhando os dois juntos.
 - Como verificar: checklist de revisão de tela.
 
-**ENG-166 · Componente cita o nó do Paper.** Componente de `@central/ui` exporta o **metadado** com o caminho do componente no Paper: `export const noPaper = 'Componentes/Botão/Primário' as const;` (sem comentário, ENG-199). A história do Storybook usa esse valor como `title`, então o catálogo mostra o mesmo caminho do Paper.
+**ENG-166 · Componente cita o nó do Paper.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. Componente de `@central/ui` exporta o **metadado** com o caminho do componente no Paper: `export const noPaper = 'Componentes/Botão/Primário' as const;` (sem comentário, ENG-199). A história do Storybook usa esse valor como `title`, então o catálogo mostra o mesmo caminho do Paper.
 - Por quê: achar a origem quando o desenho mudar; o catálogo e o Paper ficam com os mesmos nomes.
 - Como verificar: (alvo) `scripts/verificar-rastreio.mjs` falha se um arquivo de componente em `packages/ui/src/componentes/` não exportar `noPaper`; revisão confere que o caminho existe no Paper.
 
-**ENG-167 · Textos da tela vêm do protótipo.** Rótulos, vazios e mensagens seguem o texto aprovado no Paper e o glossário. Texto novo que não está no Paper volta para o Paper.
+**ENG-167 · Textos da tela vêm do protótipo.** **Suspensa no modo entrega (D-1024, D-1025).** A prancheta do Paper, se existir, é referência; sem ela, a tela segue o `DESIGN.md` e o padrão das telas existentes. Rótulos, vazios e mensagens seguem o texto aprovado no Paper e o glossário. Texto novo que não está no Paper volta para o Paper.
 - Por quê: o texto é parte do design aprovado.
 - Como verificar: revisão.
 
@@ -1147,9 +1151,9 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção · 113 esperado vem da decisão · 114 paridade da regra repetida · 115 igual ao servidor pelo caminho real |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
 | 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão por agente revisor independente · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR · 234 revisão parte da decisão |
-| 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente · 145 ticket concluído · 146 critério de aceite verificável |
+| 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente · 145 ticket concluído (só filho grave segura) · 146 critério de aceite verificável |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
-| 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
+| 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`; o coordenador aprova, D-1017) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
 | 14. Segurança | 170 segredos · 171 autenticar/autorizar · 172 OWASP · 173 hosts permitidos · 174 dados pessoais · 175 minimização · 176 sem dado real · 177 auditoria imutável · 178 2FA · 179 token delegado · 180 exportação e exclusão |
 | 15. Desempenho | 185 orçamento · 186 divisão de código · 187 imagens · 188 listas · 189 cálculo pesado · 190 banco local · 191 medir antes · 192 animações |
 | 16. Documentação | 195 ADR · 196 glossário · 197 registro · 198 README · 199 código sem comentários · 200 docs junto |
