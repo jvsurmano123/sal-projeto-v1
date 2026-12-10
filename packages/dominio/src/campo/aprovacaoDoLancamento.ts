@@ -68,7 +68,7 @@ function destinoTemCapataz(pacote: PacoteDoCampo, retiroId: string): boolean {
   return pacote.capatazes.some((capataz) => capataz.retiros.includes(retiroId));
 }
 
-function passaramOsDiasDeEspera(gravadoEm: Instante | null, agora: Instante): boolean {
+export function passaramOsDiasDeEspera(gravadoEm: Instante | null, agora: Instante): boolean {
   return gravadoEm !== null && agora - gravadoEm >= DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA;
 }
 
