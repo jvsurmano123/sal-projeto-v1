@@ -1,10 +1,14 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { sucesso } from '@central/dominio';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { consultorDeExemplo } from '../../../app/composicaoDeExemplo';
 import type { ConsultorReal } from '../portas.ts';
 import type { DespesasDoMes } from '../tipos.ts';
+
+vi.mock('../../campo/componentes/fotoDoCelular.ts', () => ({
+  comprimirParaJpeg: () => Promise.resolve('UkVDSUJP'),
+}));
 
 configure({ asyncUtilTimeout: 5_000 });
 
@@ -451,6 +455,44 @@ describe('T-108 · despesas e km do consultor', () => {
     digitar('Por que não há comprovante', 'Sem recibo.');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lançar despesa' }));
     expect(await screen.findByText('As partes precisam somar o valor da despesa.')).toBeTruthy();
+  });
+
+  it('T-108 · a foto do recibo sobe antes da despesa e o caminho guardado vai no lançamento', async () => {
+    const anexos: unknown[] = [];
+    const lancamentos: unknown[] = [];
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: consultorComLeitor(EXEMPLO_DE_DESPESAS, {
+        enviarAnexoDaDespesa: (anexo) => {
+          anexos.push(anexo);
+          return Promise.resolve(
+            sucesso({ caminho: `despesa/${anexo.despesaId}/recibo.jpg`, repeticao: 'primeira_vez' }),
+          );
+        },
+        enviarDespesa: (pedido) => {
+          lancamentos.push(pedido.comando);
+          return Promise.resolve(sucesso(null));
+        },
+      }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    digitar('Dia (dd/mm)', '28/11');
+    digitar('Valor (R$)', '40');
+    const dialogo = screen.getByRole('dialog');
+    const arquivo = dialogo.querySelector('input[type="file"]');
+    if (arquivo === null) throw new Error('faltou o campo da foto do recibo');
+    fireEvent.change(arquivo, { target: { files: [new File(['recibo'], 'recibo.jpg', { type: 'image/jpeg' })] } });
+    expect(await within(dialogo).findByAltText('Foto do lançamento')).toBeTruthy();
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Lançar despesa' }));
+    await waitFor(() => {
+      expect(lancamentos).toHaveLength(1);
+    });
+    expect(anexos).toEqual([{ despesaId: expect.any(String), jpegBase64: 'UkVDSUJP' }]);
+    const [anexo] = anexos as ReadonlyArray<{ readonly despesaId: string }>;
+    expect(lancamentos[0]).toMatchObject({
+      tipo: 'lancar',
+      despesa: { fotoRef: `despesa/${anexo?.despesaId ?? ''}/recibo.jpg` },
+    });
   });
 
   it('T-108 · despesa recusada mostra o motivo e fica fora do total', async () => {
