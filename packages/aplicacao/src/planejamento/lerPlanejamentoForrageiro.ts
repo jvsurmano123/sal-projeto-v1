@@ -1,9 +1,6 @@
 import {
   balancoForrageiroPorEpoca,
-  calendarioDasEpocas,
   curvaDaPremissa,
-  diasDeSafraDaFazenda,
-  falha,
   lotesNoBalancoDoAno,
   parametrosDeManejoDaFazenda,
   sucesso,
@@ -17,6 +14,7 @@ import {
   type LoteNoBalanco,
   type ParametrosDeManejo,
   type PremissaDoLote,
+  type AreaIntegradaNoBalanco,
   type Resultado,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
@@ -32,12 +30,13 @@ import {
   calcularPastos,
   type ErroDoPastoNaLotacao,
   type GadoDoLoteAtivo,
-  type PastagemLida,
   type PastoCalculado,
   type PastoDaConsulta,
 } from '../pastagem/pastosDaLotacao.ts';
 import type { PadroesVigentes } from '../pastagem/portas.ts';
 import { premissasDaFazenda } from './premissasDaFazenda.ts';
+import { calendarioDoPlanejamento } from './calendarioDoPlanejamento.ts';
+import { mensalDoPlanejamento, type LeitorDasAreasDoBalanco } from './balancoMensalDoPlanejamento.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
 import { curvasDisponiveis, lotesDoPlanejamento } from './lotesDoPlanejamento.ts';
 import {
@@ -47,7 +46,9 @@ import {
   type PlanejamentoForrageiroConsultado,
 } from './planejamentoForrageiroConsultado.ts';
 
-export type DependenciasDoCalculoDoPlanejamento = Pick<DependenciasDaLotacao, 'pastagem' | 'padroes' | 'rebanho'>;
+export type DependenciasDoCalculoDoPlanejamento = Pick<DependenciasDaLotacao, 'pastagem' | 'padroes' | 'rebanho'> & {
+  readonly areasIntegradas?: LeitorDasAreasDoBalanco | undefined;
+};
 
 export type PedidoDePlanejamentoForrageiro = {
   readonly fazenda: FazendaDaLotacao;
@@ -67,7 +68,7 @@ type LotesDoBalanco = {
   readonly avisos: ReadonlyArray<AvisoDoPlanejamentoForrageiro>;
 };
 
-type LidoDaFazenda = DadosDaLotacao;
+type LidoDaFazenda = DadosDaLotacao & { readonly areasIntegradas: ReadonlyArray<AreaIntegradaNoBalanco> };
 
 type BaseDoPlanejamento = {
   readonly manejo: ParametrosDeManejo;
@@ -83,8 +84,13 @@ export async function lerPlanejamentoForrageiro(
   dependencias: DependenciasDoCalculoDoPlanejamento,
   pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
 ): Promise<Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro>> {
-  const leitura = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
-  return leitura.ok ? calcularPlanejamento(leitura.valor, pedido) : leitura;
+  const [leitura, areas] = await Promise.all([
+    lerDadosDaLotacao(dependencias, pedido.fazenda.id),
+    dependencias.areasIntegradas?.(pedido.fazenda.id),
+  ]);
+  if (!leitura.ok) return leitura;
+  if (areas !== undefined && !areas.ok) return areas;
+  return calcularPlanejamento({ ...leitura.valor, areasIntegradas: areas?.valor ?? [] }, pedido);
 }
 
 function calcularPlanejamento(
@@ -130,6 +136,14 @@ function partesDoPlanejamento({ base, lido, ano, premissas, doBalanco }: Entrada
     calendario,
     padroes,
     balanco: balancoDoAno(base, doBalanco.lotes, padroes),
+    ...mensalDoPlanejamento({
+      calendario,
+      manejo,
+      calculados,
+      lotes: doBalanco.lotes,
+      tabelaDeUa: padroes.categorias.uaDeReferencia,
+      areasIntegradas: lido.areasIntegradas,
+    }),
     premissas,
     pastosSemParametros: pastos.length - calculados.length,
     pastos: {
@@ -181,7 +195,7 @@ function baseDoPlanejamento(
     return pastos;
   }
   const calculados = pastos.valor.flatMap((pasto) => (pasto.situacao === 'calculado' ? [pasto] : []));
-  const calendario = calendarioDoAno({ ano, manejo: manejo.valor, calculados, pastagem, padroes });
+  const calendario = calendarioDoPlanejamento({ ano, manejo: manejo.valor, calculados, pastagem, padroes });
   if (!calendario.ok) {
     return calendario;
   }
@@ -192,32 +206,6 @@ function baseDoPlanejamento(
     calendario: calendario.valor,
     gadoDosLotes,
   });
-}
-
-type PartesDoCalendario = {
-  readonly ano: number;
-  readonly manejo: ParametrosDeManejo;
-  readonly calculados: ReadonlyArray<PastoCalculado>;
-  readonly pastagem: PastagemLida;
-  readonly padroes: PadroesVigentes;
-};
-
-function calendarioDoAno(
-  partes: PartesDoCalendario,
-): Resultado<CalendarioDasEpocas, ErroDoCalendarioDasEpocas | { readonly codigo: 'fazenda_sem_pasto_com_parametros' }> {
-  const diasDeSafra = diasDeSafraDaFazenda(
-    partes.calculados.flatMap(({ pastoId, naLotacao }) => {
-      const forrageiraId = partes.pastagem.parametros.find((parametro) => parametro.pastoId === pastoId)?.forrageiraId;
-      const forrageira = partes.padroes.forrageiras.parametros.get(forrageiraId ?? '');
-      return forrageira === undefined
-        ? []
-        : [{ diasDeSafra: forrageira.diasDeSafra, areaEfetiva: naLotacao.areaEfetiva }];
-    }),
-  );
-  if (diasDeSafra === null) {
-    return falha({ codigo: 'fazenda_sem_pasto_com_parametros' });
-  }
-  return calendarioDasEpocas({ ano: partes.ano, mesDeInicioDasAguas: partes.manejo.mesDeInicioDasAguas, diasDeSafra });
 }
 
 function lotesComPremissa(

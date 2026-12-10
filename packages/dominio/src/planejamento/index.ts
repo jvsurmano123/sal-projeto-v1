@@ -11,6 +11,7 @@ export {
 } from './balancoForrageiro.ts';
 export {
   balancoForrageiroMensal,
+  pesoVivoDosLotesPorMes,
   VERSAO_REGRA_DO_BALANCO_MENSAL,
   type AreaIntegradaNoBalanco,
   type BalancoForrageiroMensal,

@@ -20,6 +20,7 @@ import {
   type LeitorDePadroes,
   type LeitorDePadroesVigentes,
   type LeitorDePastagem,
+  type LeitorDasAreasDoBalanco,
   type LeitorDeRebanho,
   type LeitorDoRebanhoAtual,
   type Relogio,
@@ -39,6 +40,7 @@ export type DependenciasDosDocumentosDoNucleo = {
   readonly pastagem: LeitorDePastagem;
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
+  readonly areasIntegradas?: LeitorDasAreasDoBalanco | undefined;
   readonly relogio: Relogio;
   readonly lotacoes: RepositorioDeDocumentos<ConteudoDaLotacao>;
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;
@@ -106,11 +108,15 @@ export function ligarCasosDeUsoDosDocumentosDoNucleo(
 ): CasosDeUsoDosDocumentosDoNucleo {
   const { lotacoes: documentos, planejamentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
   const calculo = { pastagem: dependencias.pastagem, padroes: dependencias.padroes, rebanho: dependencias.rebanho };
+  const doPlanejamento = { ...calculo, areasIntegradas: dependencias.areasIntegradas };
   return {
     salvarRecomendacaoDaLotacao: criarSalvarRecomendacaoDaLotacao({ ...calculo, relogio, documentos }),
     publicarLotacao: criarPublicarLotacao({ ...calculo, documentos, relogio }),
-    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro({ ...calculo, planejamentos }),
-    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({ ...calculo, planejamentos, relogio }),
+    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro({
+      ...doPlanejamento,
+      planejamentos,
+    }),
+    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({ ...doPlanejamento, planejamentos, relogio }),
     criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho: dependencias.rebanhoAtual }),
     preencherComUsoAtual: criarPreencherComUsoAtual({
       pans,

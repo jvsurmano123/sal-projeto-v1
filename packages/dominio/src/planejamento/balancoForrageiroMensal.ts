@@ -77,6 +77,21 @@ export function balancoForrageiroMensal(entrada: EntradaDoBalancoMensal): Balanc
   );
 }
 
+export function pesoVivoDosLotesPorMes(
+  lotes: ReadonlyArray<LoteNoBalanco>,
+  tabelaDeUa: TabelaDeUaDeReferencia,
+): ReadonlyArray<number | null> {
+  const pesos = lotes.filter((lote) => lote.cabecas > 0).map((lote) => pesoVivoDoLoteNosMeses(lote, tabelaDeUa));
+  return Array.from({ length: MESES_DO_ANO }, (_, indice) => {
+    const mes = mesDepoisDe(JANEIRO, indice);
+    const doMes = pesos.flatMap((doLote) => {
+      const peso = doLote.get(mes);
+      return peso === undefined ? [] : [peso.cabecas * peso.quilos];
+    });
+    return doMes.length === 0 ? null : doMes.reduce((soma, quilos) => soma + quilos, 0);
+  });
+}
+
 function mesDoBalanco(
   mes: MesDoAno,
   entrada: EntradaDoBalancoMensal,

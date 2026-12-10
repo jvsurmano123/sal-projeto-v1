@@ -14,6 +14,7 @@ import {
 } from '../testes/index.ts';
 import {
   balancoForrageiroMensal,
+  pesoVivoDosLotesPorMes,
   type AreaIntegradaNoBalanco,
   type EntradaDoPlanoTatico,
 } from './balancoForrageiroMensal.ts';
@@ -213,5 +214,23 @@ describe('D-101 · D-104 · D-105 · balanço forrageiro mês a mês, em kg de M
 
     expect(meses.find((mes) => mes.mes === 11)?.ofertaDosPastosKgMs).toBe(0);
     expect(meses.find((mes) => mes.mes === 10)?.ofertaDosPastosKgMs).toBeGreaterThan(0);
+  });
+
+  it('D-310 · o peso vivo de cada mês soma só os lotes que estão no rebanho naquele mês', () => {
+    const doAno: LoteNoBalanco = {
+      cabecas: cabecasDeTeste(100),
+      categoria: 'boi_terminacao',
+      pesoMedio: pesoMedioDeTeste(300, 'pesagem'),
+      curva: null,
+      mesInicial: mesDoAnoDeTeste(1),
+    };
+    const queEntraEmMaio: LoteNoBalanco = { ...doAno, cabecas: cabecasDeTeste(10), mesInicial: mesDoAnoDeTeste(5) };
+
+    const pesos = pesoVivoDosLotesPorMes([doAno, queEntraEmMaio], TABELA_UA);
+
+    expect(pesos).toHaveLength(12);
+    expect(pesos[3]).toBe(30_000);
+    expect(pesos[4]).toBe(33_000);
+    expect(pesoVivoDosLotesPorMes([], TABELA_UA)[0]).toBeNull();
   });
 });
