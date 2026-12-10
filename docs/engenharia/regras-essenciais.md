@@ -6,7 +6,7 @@
 
 - O ticket da frente (E2, E3, … G8) é o contrato inteiro: banco, functions, domínio, leitores, telas e testes.
 - Faça um PR por módulo, ou poucos PRs grandes. Não há tickets filhos.
-- Use subagentes para entender o código em paralelo e para codar partes independentes do módulo, cada um em arquivos diferentes. Máximo de 3 ao mesmo tempo, e só um rodando `tsc` ou testes por vez. Você revisa e junta tudo.
+- Use subagentes para entender o código em paralelo e para codar partes independentes do módulo, cada um em arquivos diferentes. No máximo 2 subagentes por agente, e só o agente principal roda comando pesado. Você revisa e junta tudo.
 - Decida os detalhes sozinho. Só pergunte ao coordenador o que muda uma regra de negócio, pelo `traycer_send_message` com `expectReply: true`. Nunca pergunte ao dono.
 
 ## 2. Telas
@@ -35,6 +35,7 @@
 
 ## 5. Na VPS, só o leve
 
+- **Um comando pesado por vez na VPS inteira.** Todo `tsc`, `vitest`, `deno test`, `eslint` ou build roda assim: `flock /tmp/central-pesado.lock <comando>`. Às 12:10 de 10/12/2026, vários `tsc` em paralelo, de 1,3 GB cada, encheram a swap de 6 GB.
 - **Na VPS:** o `tsc` do pacote, o `eslint` e o `prettier` dos arquivos mexidos, e o arquivo de teste que você mexeu.
 - **Só no CI:** a suíte inteira, o Playwright, o pgTAP e qualquer coisa com banco.
 - Nunca rode `supabase start` nem `banco:subir` na VPS, e não deixe processo em segundo plano.
