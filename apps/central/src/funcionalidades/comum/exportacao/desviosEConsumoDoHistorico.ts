@@ -1,3 +1,4 @@
+import { calcularDesvioDeConsumo, type DesvioDeConsumo } from '@central/dominio';
 import { dataCurta, diasEntre, type LancamentoNormalizado, type MetaDoLoteNaPlanilha } from './historicoDaPlanilha.ts';
 import type { AbaDaPlanilha } from './planilha.ts';
 
@@ -5,7 +6,7 @@ type LinhaDeDesvio = {
   readonly lancamento: LancamentoNormalizado;
   readonly esperadoG: number;
   readonly realizadoG: number;
-  readonly desvio: number;
+  readonly desvio: DesvioDeConsumo;
   readonly origemDaMeta: MetaDoLoteNaPlanilha['origem'];
 };
 
@@ -41,12 +42,14 @@ function desviosPorLote(
     if (diasAnimal <= 0) return [];
     const entregueKg = doLote.reduce((soma, lancamento) => soma + (lancamento.pesoKg ?? 0), 0);
     const realizadoG = (entregueKg * 1000) / diasAnimal;
+    const desvio = calcularDesvioDeConsumo(meta.gramasPorCabeca, realizadoG);
+    if (desvio === null) return [];
     return [
       {
         lancamento: primeiro,
         esperadoG: meta.gramasPorCabeca,
         realizadoG,
-        desvio: (realizadoG - meta.gramasPorCabeca) / meta.gramasPorCabeca,
+        desvio,
         origemDaMeta: meta.origem,
       },
     ];
@@ -81,10 +84,8 @@ export function abasDosDesvios(
           diasDoPeriodo,
           Math.round(esperadoG),
           Math.round(realizadoG),
-          Number((desvio * 100).toFixed(1)),
-          origemDaMeta === 'pan'
-            ? `${desvio > 0 ? '+' : ''}${(desvio * 100).toFixed(1)}%`
-            : `meta de referência · ${desvio > 0 ? '+' : ''}${(desvio * 100).toFixed(1)}%`,
+          desvio.percentual,
+          origemDaMeta === 'pan' ? desvio.texto : `meta de referência · ${desvio.texto}`,
         ],
       ),
       ['Cabeças pela composição atual do lote, sem reconstrução histórica do rebanho'],

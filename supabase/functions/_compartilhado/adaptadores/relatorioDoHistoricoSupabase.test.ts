@@ -31,3 +31,54 @@ Deno.test('E16 · relatório sem evento nenhum', async (t) => {
     assert.ok(textos.includes('Nenhum registro no período'));
   });
 });
+
+import { desviosDosLotes, linhaDo, type Cadastro, type Evento } from './relatorioDoHistoricoSupabase.ts';
+
+const EVENTO: Evento = {
+  id: 'e1',
+  dia_fato: '2026-11-10',
+  registrado_em: '2026-11-10T10:00:00Z',
+  autor_id: 'u1',
+  situacao: 'aceito',
+  payload: {
+    loteId: 'lote-1',
+    cochoId: 'cocho-1',
+    sacos: 324,
+    sacosDaInstrucao: 360,
+    detalhes: { local: { latitude: -15.6, longitude: -56.1, precisaoEmMetros: 5 } },
+  },
+};
+
+const CADASTRO: Cadastro = {
+  fazenda: 'Fazenda de Teste',
+  nomes: new Map([['u1', 'Ana']]),
+  cochos: new Map([['cocho-1', 'pasto-1']]),
+  pastos: new Map([['pasto-1', { nome: 'Pasto 01', retiroId: 'retiro-1' }]]),
+  retiros: new Map([['retiro-1', 'Sede']]),
+  lotes: new Map([['lote-1', { nome: 'Lote 01', cabecas: 10 }]]),
+  pesoDoSacoKg: 25,
+};
+
+Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app atual', async (t) => {
+  await t.step('a linha do abastecimento traz GPS e meta × real em sacos', () => {
+    const linha = linhaDo(EVENTO, CADASTRO);
+    assert.equal(linha.latitude, -15.6);
+    assert.equal(linha.longitude, -56.1);
+    assert.equal(linha.esperadoSacos, 360);
+    assert.equal(linha.realizadoSacos, 324);
+    assert.equal(linha.desvioSacos?.texto, '-10.0%');
+  });
+
+  await t.step('o lote converte os sacos em g/cab/dia e aplica o mesmo desvio', () => {
+    const linhas = [linhaDo(EVENTO, CADASTRO)];
+    const desvios = desviosDosLotes([EVENTO], linhas, CADASTRO, '2026-11-01', '2026-11-30');
+    assert.equal(desvios.length, 1);
+    const [desvio] = desvios;
+    assert.equal(desvio?.lote, 'Lote 01');
+    assert.equal(desvio?.cabecas, 10);
+    assert.equal(desvio?.dias, 30);
+    assert.equal(desvio?.esperadoG, 30000);
+    assert.equal(desvio?.realizadoG, 27000);
+    assert.equal(desvio?.desvio.texto, '-10.0%');
+  });
+});

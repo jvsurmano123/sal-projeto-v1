@@ -1,4 +1,5 @@
 import type { SaidaDoRelatorio } from '@central/contratos';
+import { calcularDesvioDeConsumo, type DesvioDeConsumo } from '@central/dominio';
 import { PDFDocument } from 'pdf-lib';
 import {
   escreverCabecalhoDoConteudo,
@@ -7,6 +8,7 @@ import {
   escreverTituloDaPagina,
   pular,
 } from './blocosDoPdf.ts';
+import { formatarNumero } from './formatos.ts';
 import { abrirFolha, type Folha } from './folhaDoPdf.ts';
 import { desenharTabela, type Coluna, type LinhaDaTabela } from './tabelaDoPdf.ts';
 
@@ -19,7 +21,23 @@ export type LinhaDoRelatorio = {
   readonly sobra: string;
   readonly autor: string;
   readonly envio: string;
-  readonly desvio: string;
+  readonly latitude?: number | null;
+  readonly longitude?: number | null;
+  readonly esperadoSacos?: number | null;
+  readonly realizadoSacos?: number;
+  readonly desvioSacos?: DesvioDeConsumo | null;
+  readonly problemas?: string;
+};
+
+export type LinhaDeDesvioDoLote = {
+  readonly retiro: string;
+  readonly pasto: string;
+  readonly lote: string;
+  readonly cabecas: number;
+  readonly dias: number;
+  readonly esperadoG: number;
+  readonly realizadoG: number;
+  readonly desvio: DesvioDeConsumo;
 };
 
 export type RelatorioDoHistorico = {
@@ -29,6 +47,7 @@ export type RelatorioDoHistorico = {
   readonly fim: string;
   readonly geradoEm: Date;
   readonly linhas: ReadonlyArray<LinhaDoRelatorio>;
+  readonly desvios?: ReadonlyArray<LinhaDeDesvioDoLote>;
 };
 
 const TITULO: Readonly<Record<SaidaDoRelatorio, string>> = {
@@ -47,12 +66,14 @@ const COLUNAS_DA_AUDITORIA: ReadonlyArray<Coluna> = [
 ];
 
 const COLUNAS_DOS_DESVIOS: ReadonlyArray<Coluna> = [
-  { titulo: 'Dia', largura: 74, alinhamento: 'esquerda' },
-  { titulo: 'Retiro', largura: 76, alinhamento: 'esquerda' },
-  { titulo: 'Pasto', largura: 84, alinhamento: 'esquerda' },
-  { titulo: 'Sacos', largura: 42, alinhamento: 'direita' },
-  { titulo: 'Lançado por', largura: 71, alinhamento: 'esquerda' },
-  { titulo: 'Desvio', largura: 124, alinhamento: 'esquerda' },
+  { titulo: 'Retiro', largura: 80, alinhamento: 'esquerda' },
+  { titulo: 'Pasto', largura: 90, alinhamento: 'esquerda' },
+  { titulo: 'Lote', largura: 78, alinhamento: 'esquerda' },
+  { titulo: 'Cab', largura: 35, alinhamento: 'direita' },
+  { titulo: 'Dias', largura: 35, alinhamento: 'direita' },
+  { titulo: 'Esp. (g)', largura: 55, alinhamento: 'direita' },
+  { titulo: 'Real. (g)', largura: 55, alinhamento: 'direita' },
+  { titulo: 'Desvio (%)', largura: 70, alinhamento: 'direita' },
 ];
 
 function celulas(textos: ReadonlyArray<string>): LinhaDaTabela {
@@ -65,10 +86,18 @@ function linhasDaAuditoria(linhas: ReadonlyArray<LinhaDoRelatorio>): ReadonlyArr
   );
 }
 
-function linhasDosDesvios(linhas: ReadonlyArray<LinhaDoRelatorio>): ReadonlyArray<LinhaDaTabela> {
-  const comDesvio = linhas.filter((linha) => linha.desvio !== '');
-  return comDesvio.map((linha) =>
-    celulas([linha.dia, linha.retiro, linha.pasto, String(linha.sacos), linha.autor, linha.desvio]),
+function linhasDosDesvios(desvios: ReadonlyArray<LinhaDeDesvioDoLote>): ReadonlyArray<LinhaDaTabela> {
+  return desvios.map((linha) =>
+    celulas([
+      linha.retiro,
+      linha.pasto,
+      linha.lote,
+      String(linha.cabecas),
+      String(linha.dias),
+      formatarNumero(linha.esperadoG),
+      formatarNumero(linha.realizadoG),
+      linha.desvio.texto,
+    ]),
   );
 }
 
@@ -88,6 +117,60 @@ function totalDaAuditoria(linhas: ReadonlyArray<LinhaDoRelatorio>): LinhaDaTabel
   };
 }
 
+function detalhesDaAuditoria(folha: Folha, linhas: ReadonlyArray<LinhaDoRelatorio>): void {
+  const comDetalhe = linhas.filter(
+    (linha) =>
+      (linha.latitude !== undefined &&
+        linha.latitude !== null &&
+        linha.longitude !== undefined &&
+        linha.longitude !== null) ||
+      (linha.esperadoSacos !== undefined && linha.esperadoSacos !== null) ||
+      (linha.problemas ?? '') !== '',
+  );
+  if (comDetalhe.length === 0) return;
+  pular(folha, 8);
+  escreverSobretitulo(folha, 'Detalhamento dos abastecimentos');
+  comDetalhe.forEach((linha) => {
+    const partes = [`${linha.dia} · ${linha.pasto}`];
+    if (
+      linha.latitude !== undefined &&
+      linha.latitude !== null &&
+      linha.longitude !== undefined &&
+      linha.longitude !== null
+    ) {
+      partes.push(`GPS: ${formatarNumero(linha.latitude, 5)}, ${formatarNumero(linha.longitude, 5)}`);
+    }
+    if (linha.esperadoSacos !== undefined && linha.esperadoSacos !== null) {
+      const desvio = linha.desvioSacos ?? calcularDesvioDeConsumo(linha.esperadoSacos, linha.realizadoSacos ?? 0);
+      partes.push(
+        `meta ${formatarNumero(linha.esperadoSacos)} sc × real ${formatarNumero(linha.realizadoSacos ?? 0)} sc${desvio === null ? '' : ` (${desvio.texto})`}`,
+      );
+    }
+    if ((linha.problemas ?? '') !== '') partes.push(linha.problemas ?? '');
+    escreverParagrafo(folha, partes.join(' · '));
+  });
+}
+
+function resumoDosDesvios(folha: Folha, desvios: ReadonlyArray<LinhaDeDesvioDoLote>): void {
+  const diasAnimal = desvios.reduce((soma, linha) => soma + linha.cabecas * linha.dias, 0);
+  if (diasAnimal <= 0) return;
+  const esperadoG = desvios.reduce(
+    (soma, linha) => soma + (linha.esperadoG * linha.cabecas * linha.dias) / diasAnimal,
+    0,
+  );
+  const realizadoG = desvios.reduce(
+    (soma, linha) => soma + (linha.realizadoG * linha.cabecas * linha.dias) / diasAnimal,
+    0,
+  );
+  const geral = calcularDesvioDeConsumo(esperadoG, realizadoG);
+  if (geral === null) return;
+  escreverParagrafo(
+    folha,
+    `Média da fazenda: esperado ${formatarNumero(esperadoG)} g/cab/dia · real ${formatarNumero(realizadoG)} g/cab/dia · desvio ${geral.texto}.`,
+  );
+  pular(folha, 4);
+}
+
 export async function gerarPdfDoHistorico(relatorio: RelatorioDoHistorico): Promise<Uint8Array> {
   const documento = await PDFDocument.create({ updateMetadata: false });
   documento.setTitle(`${relatorio.fazenda} · ${TITULO[relatorio.saida]}`);
@@ -103,6 +186,7 @@ export async function gerarPdfDoHistorico(relatorio: RelatorioDoHistorico): Prom
   });
   escreverTituloDaPagina(folha, TITULO[relatorio.saida]);
   escreverSobretitulo(folha, `${relatorio.fazenda} · ${relatorio.inicio} a ${relatorio.fim}`);
+  if (relatorio.saida === 'desvios') escreverSobretitulo(folha, 'Consumo esperado × real por lote');
   pular(folha, 4);
   desenharRelatorio(folha, relatorio);
   pular(folha, 8);
@@ -114,12 +198,21 @@ export async function gerarPdfDoHistorico(relatorio: RelatorioDoHistorico): Prom
 }
 
 function desenharRelatorio(folha: Folha, relatorio: RelatorioDoHistorico): void {
-  const auditoria = relatorio.saida === 'auditoria';
-  const tabela = auditoria ? linhasDaAuditoria(relatorio.linhas) : linhasDosDesvios(relatorio.linhas);
-  if (tabela.length === 0) {
-    escreverParagrafo(folha, 'Nenhum registro no período.');
+  if (relatorio.saida === 'auditoria') {
+    const tabela = linhasDaAuditoria(relatorio.linhas);
+    if (tabela.length === 0) {
+      escreverParagrafo(folha, 'Nenhum registro no período.');
+      return;
+    }
+    desenharTabela(folha, COLUNAS_DA_AUDITORIA, [...tabela, totalDaAuditoria(relatorio.linhas)]);
+    detalhesDaAuditoria(folha, relatorio.linhas);
     return;
   }
-  const linhas = auditoria ? [...tabela, totalDaAuditoria(relatorio.linhas)] : tabela;
-  desenharTabela(folha, auditoria ? COLUNAS_DA_AUDITORIA : COLUNAS_DOS_DESVIOS, linhas);
+  const desvios = relatorio.desvios ?? [];
+  if (desvios.length === 0) {
+    escreverParagrafo(folha, 'Nenhum lote com meta e consumo no período.');
+    return;
+  }
+  resumoDosDesvios(folha, desvios);
+  desenharTabela(folha, COLUNAS_DOS_DESVIOS, linhasDosDesvios(desvios));
 }
