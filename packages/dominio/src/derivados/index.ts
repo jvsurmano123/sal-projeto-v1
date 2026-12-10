@@ -5,6 +5,6 @@ export {
   formatarDiaBrasileiro,
   trimestreDaFazenda,
 } from './datas.ts';
-export { npsSemResposta, transferenciaSemResposta } from './ganchos.ts';
+export { podeLembrarDoNps, npsSemResposta, transferenciaSemResposta, type ClienteDoNps } from './ganchos.ts';
 export { aplicarAjustesDosLimites, limitesDoPadraoDeAlertas } from './limites.ts';
 export * from './tipos.ts';

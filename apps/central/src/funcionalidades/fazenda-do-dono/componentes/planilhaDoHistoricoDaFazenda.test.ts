@@ -57,7 +57,7 @@ describe('T-411 · a planilha da fazenda usa o modelo normalizado do histórico'
       lancamentos: [{ ...LANCAMENTO, cocho: 'ruim' as const, sobraAntes: 'sim' as const, localAlerta: 'sim' as const }],
     };
     const lancamento = historicoParaPlanilha(comDesvio).lancamentos[0];
-    expect(lancamento?.desvio).toBe(
+    expect(lancamento?.problemas).toBe(
       'Qualidade do cocho ruim · Sobra no cocho antes do abastecimento · Lançado fora do pasto',
     );
   });
