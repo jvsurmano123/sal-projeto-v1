@@ -66,6 +66,16 @@ const alertas = z.strictObject({
 const saude = z.strictObject({
   tipo: z.literal('saude'),
   pesos: lista(z.strictObject({ id, rotulo: texto, percentual: decimal(0, 101), restricao: texto })),
+  faixas: z.strictObject({ verde: decimal(0, 101), amarelo: decimal(0, 101) }).optional(),
+  parametros: z
+    .strictObject({
+      alertaCritico: decimal(0, 101),
+      alertaDeAtencao: decimal(0, 101),
+      diasDeLancamentoEmDia: decimal(0, 366),
+      diasSemLancamentoZeramARotina: decimal(0, 366),
+      acaoVencida: decimal(0, 101),
+    })
+    .optional(),
   tempos: lista(tempo),
   capacidades: lista(tempo),
 });
