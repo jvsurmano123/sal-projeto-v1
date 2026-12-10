@@ -116,7 +116,7 @@ SELECT pg_temp.confere('D-184 · quem não vê a ação não comenta', '23503', 
 SELECT pg_temp.confere('D-184 · o consultor comenta a ação', 'ok', pg_temp.tenta(format(
   'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k6', :'cons', '{"tipo":"criar"}',
   pg_temp.linha_do_comentario('Combinado com o capataz.')::text)));
-SELECT pg_temp.confere('D-184 · o comentário grava autor e hora', 'a9000000-0000-0000-0000-0000000000c1|t',
+SELECT pg_temp.confere('D-184 · o comentário grava autor e hora', 'a9000000-0000-0000-0000-0000000000c1|true',
   (SELECT autor_id || '|' || (criado_em IS NOT NULL)::text FROM central.acao_comentario WHERE id = :'com'));
 SELECT pg_temp.confere('D-184 · comentário não se edita', '23514', pg_temp.tenta(format(
   'SELECT central.guardar_comentario_da_acao(%L, %L, 1, %L, %L)', :'k7', :'cons', '{"tipo":"criar"}',
