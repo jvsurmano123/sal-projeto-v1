@@ -156,7 +156,7 @@ SELECT pg_temp.confere('D-1009 · o capataz não lê o documento do PAN pela API
 SELECT pg_temp.confere('D-058 · o capataz recebe a instrução de PAN no pacote do campo',
   'true', (jsonb_array_length(central.pacote_do_campo(:'faz') -> 'pan') > 0)::text);
 INSERT INTO pan_do_capataz SELECT central.pacote_do_campo(:'faz') -> 'pan';
-SELECT pg_temp.confere('D-958 · o PAN do pacote leva o mês, a categoria e o suplemento', '1|true|true|1.5',
+SELECT pg_temp.confere('D-958 · o PAN do pacote leva o mês, a categoria e o suplemento', '1|true|true|2',
   (SELECT (pan -> 0 ->> 'mes') || '|' ||
     ((pan -> 0 ->> 'categoriaId') = (SELECT id::text FROM central.categoria_animal ORDER BY ordem, id LIMIT 1))::text || '|' ||
     ((pan -> 0 ->> 'suplementoId') = :'sup_pan')::text || '|' ||
