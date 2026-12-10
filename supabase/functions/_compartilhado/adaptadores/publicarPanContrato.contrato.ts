@@ -15,7 +15,6 @@ const ANO = 2026;
 type FazendaDoContrato = {
   readonly cliente: string;
   readonly fazenda: string;
-  readonly vinculo: string;
   readonly evento: string;
   readonly lote: string;
   readonly composicao: string;
@@ -25,7 +24,6 @@ type FazendaDoContrato = {
 const FAZENDA_A: FazendaDoContrato = {
   cliente: 'b9e20000-0000-4000-8000-000000000001',
   fazenda: 'b9e30000-0000-4000-8000-000000000001',
-  vinculo: 'b9e40000-0000-4000-8000-000000000001',
   evento: 'b9e50000-0000-4000-8000-000000000001',
   lote: 'b9e60000-0000-4000-8000-000000000001',
   composicao: 'b9e70000-0000-4000-8000-000000000001',
@@ -35,7 +33,6 @@ const FAZENDA_A: FazendaDoContrato = {
 const FAZENDA_B: FazendaDoContrato = {
   cliente: 'b9e20000-0000-4000-8000-000000000002',
   fazenda: 'b9e30000-0000-4000-8000-000000000002',
-  vinculo: 'b9e40000-0000-4000-8000-000000000002',
   evento: 'b9e50000-0000-4000-8000-000000000002',
   lote: 'b9e60000-0000-4000-8000-000000000002',
   composicao: 'b9e70000-0000-4000-8000-000000000002',
@@ -63,29 +60,6 @@ async function criarCadastroDaFazenda(cliente: ClienteDoServidor, fazenda: Fazen
     cpf: fazenda.cpf,
     nome: `Fazenda ${fazenda.cpf}`,
   });
-}
-
-async function criarVinculoDoConsultor(
-  cliente: ClienteDoServidor,
-  fazenda: FazendaDoContrato,
-  consultorId: string,
-): Promise<void> {
-  const { data, error } = await cliente
-    .from('vinculo_fazenda')
-    .select('id')
-    .eq('usuario_id', consultorId)
-    .eq('fazenda_id', fazenda.fazenda)
-    .maybeSingle();
-  if (error !== null) throw new Error(`Contrato D1.2.1: ${error.message}`);
-  if (data !== null) return;
-  const vinculo = await cliente.from('vinculo_fazenda').insert({
-    id: fazenda.vinculo,
-    usuario_id: consultorId,
-    fazenda_id: fazenda.fazenda,
-    papel_vinculo: 'consultor_responsavel',
-    origem: 'atribuicao_cliente',
-  });
-  if (vinculo.error !== null) throw new Error(`Contrato D1.2.1: ${vinculo.error.message}`);
 }
 
 async function criarEventoDoLote(
@@ -212,6 +186,24 @@ async function alertasAbertos(cliente: ClienteDoServidor, fazendaId: string): Pr
   return data.length;
 }
 
+async function criarEquipeEDesignacao(cliente: ClienteDoServidor, consultorId: string): Promise<void> {
+  const equipe = await cliente.from('equipe_maxima').insert({
+    id: 'b9e40000-0000-4000-8000-000000000001',
+    usuario_id: consultorId,
+    papel: 'consultor',
+    ativo: true,
+  });
+  if (equipe.error !== null) throw new Error(`Contrato D1.2.1: ${equipe.error.message}`);
+  const atribuicao = await cliente.from('atribuicao_cliente').insert({
+    id: 'b9e40000-0000-4000-8000-000000000002',
+    cliente_id: FAZENDA_A.cliente,
+    consultor_id: consultorId,
+    tipo: 'responsavel',
+    inicio: '2020-01-01',
+  });
+  if (atribuicao.error !== null) throw new Error(`Contrato D1.2.1: ${atribuicao.error.message}`);
+}
+
 async function montarFazendasComAlertas(
   cliente: ClienteDoServidor,
   cenario: { readonly consultor: string; readonly categoriaId: string },
@@ -221,8 +213,7 @@ async function montarFazendasComAlertas(
   for (const fazenda of [FAZENDA_A, FAZENDA_B]) {
     await criarLote(cliente, fazenda, { categoriaId: cenario.categoriaId, consultorId: cenario.consultor });
   }
-  await criarVinculoDoConsultor(cliente, FAZENDA_B, cenario.consultor);
-  await criarVinculoDoConsultor(cliente, FAZENDA_A, cenario.consultor);
+  await criarEquipeEDesignacao(cliente, cenario.consultor);
   for (const fazenda of [FAZENDA_A, FAZENDA_B]) {
     const recalculado = await motor.recalcularDerivados({ fazendaId: fazenda.fazenda });
     assert.ok(recalculado.ok);
