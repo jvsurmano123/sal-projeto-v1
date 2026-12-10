@@ -58,6 +58,17 @@ function desvioDoPonto(ponto: Ponto | undefined): number | null {
   return Math.round(((ponto.atual - ponto.original) / ponto.original) * 100);
 }
 
+function Variacao({ desvio }: { readonly desvio: number }) {
+  if (desvio === 0) return <span className="font-semibold text-muted-foreground">0%</span>;
+  const alerta = Math.abs(desvio) > LIMITE_DO_ALERTA;
+  return (
+    <span className={alerta ? 'font-semibold text-status-danger' : 'font-semibold text-status-warning'}>
+      ⚠ {desvio > 0 ? '+' : '−'}
+      {String(Math.abs(desvio))}%
+    </span>
+  );
+}
+
 function ResumoDoPonto(props: { readonly ponto: Ponto | undefined; readonly desvio: number | null }) {
   if (props.ponto === undefined) return null;
   const mes = `${props.ponto.mes[0]?.toUpperCase() ?? ''}${props.ponto.mes.slice(1)}`;
@@ -70,23 +81,10 @@ function ResumoDoPonto(props: { readonly ponto: Ponto | undefined; readonly desv
       </p>
     );
   }
-  const alerta = Math.abs(props.desvio) > LIMITE_DO_ALERTA;
-  const variacao = props.desvio === 0 ? '0%' : `${props.desvio > 0 ? '+' : '−'}${Math.abs(props.desvio)}%`;
   return (
     <p className="text-sm leading-5 text-foreground">
       {mes}: {inteiro(props.ponto.atual)} real × {inteiro(props.ponto.original)} no original (
-      <span
-        className={
-          props.desvio === 0
-            ? 'font-semibold text-muted-foreground'
-            : alerta
-              ? 'font-semibold text-status-danger'
-              : 'font-semibold text-status-warning'
-        }
-      >
-        {props.desvio === 0 ? '' : '⚠ '}
-        {variacao}
-      </span>
+      <Variacao desvio={props.desvio} />
       ). Acima de {LIMITE_DO_ALERTA}% vira alerta para revisar projeção e PAN (D-322).
     </p>
   );
