@@ -1,25 +1,9 @@
 import type { Json } from '@central/contratos';
+import { D2 } from './idsDoD2Contrato.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { criarCadastro, criarEvento, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 
-export const D2 = {
-  cliente: 'c9f20000-0000-4000-8000-000000000001',
-  fazenda: 'c9f30000-0000-4000-8000-000000000001',
-  loteEvento: 'c9f40000-0000-4000-8000-000000000001',
-  lote: 'c9f50000-0000-4000-8000-000000000001',
-  composicao: 'c9f60000-0000-4000-8000-000000000001',
-  morte: 'c9f70000-0000-4000-8000-000000000001',
-  suplemento: 'c9f80000-0000-4000-8000-000000000001',
-  saldo: 'c9f90000-0000-4000-8000-000000000001',
-  distribuicao: 'c9fa0000-0000-4000-8000-000000000001',
-  insumo: 'c9fb0000-0000-4000-8000-000000000001',
-  calendario: 'c9fc0000-0000-4000-8000-000000000001',
-  calendarioVersao: 'c9fc0000-0000-4000-8000-000000000002',
-  itemSanitario: 'c9fc0000-0000-4000-8000-000000000003',
-  pan: 'c9fd0000-0000-4000-8000-000000000001',
-  panVersao: 'c9fd0000-0000-4000-8000-000000000002',
-  panItem: 'c9fd0000-0000-4000-8000-000000000003',
-} as const;
+export { D2 } from './idsDoD2Contrato.ts';
 
 export async function categoriaGarrote(cliente: ClienteDoServidor): Promise<string> {
   const { data, error } = await cliente
