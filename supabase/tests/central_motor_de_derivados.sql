@@ -215,7 +215,7 @@ VALUES ('cf400000-0000-0000-0000-000000000002', 'cf400000-0000-0000-0000-0000000
   '{"tipo": "alertas", "itens": [{"id": "mortalidade", "limite": "> 100 % ao ano (12 meses)"},
     {"id": "estoque", "limite": "dura < 1000 dias"}]}'::jsonb);
 UPDATE central.padrao_versao
-SET estado = 'publicada', vigente_desde = '2027-01-01', publicado_por = :'cons', publicado_em = now()
+SET estado = 'publicada', vigente_desde = current_date + 30, publicado_por = :'cons', publicado_em = now()
 WHERE id = 'cf400000-0000-0000-0000-000000000001';
 SELECT central.registrar_ajuste_dos_alertas_da_fazenda(:'faz_a', '{"mortalidade.percentual": 1000}',
   'Contrato D2.3', :'cons');
