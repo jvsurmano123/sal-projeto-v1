@@ -7,6 +7,7 @@ export * from './equipe.ts';
 export * from './excecoesParaAutorizar.ts';
 export * from './visita.ts';
 export * from './despesa.ts';
+export * from './hierarquiaDasAcoes.ts';
 export * from './implantacao.ts';
 export * from './carteira.ts';
 export * from './renovacao.ts';

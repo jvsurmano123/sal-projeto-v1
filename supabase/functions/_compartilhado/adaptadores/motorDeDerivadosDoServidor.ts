@@ -1,3 +1,4 @@
+import type { Relogio } from '@central/aplicacao';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDaFazendaDoMotorSupabase } from './leitorDaFazendaDoMotorSupabase.ts';
@@ -11,6 +12,7 @@ import { ligarMotorDeDerivados, type ServidorDoMotorDeDerivados } from '../motor
 
 export function comporMotorDeDerivados(
   ambiente: Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveDeServico'> = lerAmbienteDoServidor(),
+  relogio: Relogio = relogioDoServidor,
 ): ServidorDoMotorDeDerivados {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarMotorDeDerivados(ambiente.chaveDeServico, {
@@ -22,6 +24,6 @@ export function comporMotorDeDerivados(
       fonte: criarLeitorDaSaudeDoMotorSupabase(cliente),
       registro: criarRepositorioDaSaudeSupabase(cliente),
     },
-    relogio: relogioDoServidor,
+    relogio,
   });
 }
