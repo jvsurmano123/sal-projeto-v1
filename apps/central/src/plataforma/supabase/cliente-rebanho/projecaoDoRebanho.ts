@@ -201,7 +201,9 @@ export function categoriasDaProjecao(
   meses: ReadonlyArray<RebanhoPorCategoria>,
   nomes: ReadonlyMap<string, string>,
 ): ReadonlyArray<CategoriaDaProjecaoDaTelaDeRebanho> {
-  return CATEGORIAS_ANIMAIS.filter((codigo) => nomes.has(codigo)).map((codigo) => ({
+  return CATEGORIAS_ANIMAIS.filter(
+    (codigo) => nomes.has(codigo) && meses.some((mes) => (mes[codigo] ?? 0) > 0),
+  ).map((codigo) => ({
     nome: nomes.get(codigo) ?? codigo,
     meses: meses.map((mes) => mes[codigo] ?? 0),
     movimento: '—',
