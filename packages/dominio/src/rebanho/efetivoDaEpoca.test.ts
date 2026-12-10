@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calcularDesvioDoLote } from '../distribuicao/desvioDeConsumo.ts';
 import { idDerivado } from '../campo/apoio.ts';
 import { CENARIO_DO_REBANHO_DA_EPOCA } from '../testes/cenarioDoRebanhoDaEpoca.ts';
-import { animaisDiaDoLoteNaEpoca, type EventoDaEpoca } from './efetivoDaEpoca.ts';
+import { animaisDiaDoLoteNaEpoca, cabecasMediasDaFazendaNaEpoca, type EventoDaEpoca } from './efetivoDaEpoca.ts';
 
 const LOTE = '00000000-0000-4000-8000-000000000001';
 const OUTRO = '00000000-0000-4000-8000-000000000002';
@@ -183,5 +183,46 @@ describe('E16.2.1 · animais-dia do lote pela época', () => {
       ok: false,
       erro: { codigo: 'periodo_invalido' },
     });
+  });
+});
+
+describe('E5.1 · rebanho real da fazenda no mês pela média de animais-dia', () => {
+  it('soma os lotes e divide pelos dias do mês: 1.000 + 1.500 animais-dia em 30 dias dão 83 cabeças', () => {
+    expect(
+      cabecasMediasDaFazendaNaEpoca({
+        lotes: [lote(0), { id: OUTRO, cabecasAtuais: 50, criadoEm: '2025-01-01' }],
+        eventos: [
+          {
+            id: '00000000-0000-4000-8000-0000000000e4',
+            tipo: 'lote_encerrado',
+            diaFato: '2026-11-10',
+            payload: { loteId: LOTE, zerados: 100 },
+          },
+        ],
+        inicio: '2026-11-01',
+        fim: '2026-11-30',
+      }),
+    ).toEqual({ ok: true, valor: 83 });
+  });
+
+  it('sem nenhum animal no mês devolve sem base (null), nunca zero inventado', () => {
+    expect(cabecasMediasDaFazendaNaEpoca({ lotes: [], eventos: [], inicio: '2026-11-01', fim: '2026-11-30' })).toEqual({
+      ok: true,
+      valor: null,
+    });
+    expect(
+      cabecasMediasDaFazendaNaEpoca({
+        lotes: [lote(100, '2026-12-01')],
+        eventos: [],
+        inicio: '2026-11-01',
+        fim: '2026-11-30',
+      }),
+    ).toEqual({ ok: true, valor: null });
+  });
+
+  it('período inválido devolve a falha do domínio', () => {
+    expect(
+      cabecasMediasDaFazendaNaEpoca({ lotes: [lote(10)], eventos: [], inicio: '2026-11-30', fim: '2026-11-01' }),
+    ).toEqual({ ok: false, erro: { codigo: 'periodo_invalido' } });
   });
 });

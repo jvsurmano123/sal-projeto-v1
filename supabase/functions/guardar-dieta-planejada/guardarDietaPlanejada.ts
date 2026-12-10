@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { autorizar, falha, sucesso } from '@central/dominio';
+import { autorizar, falha, sucesso, validarDietaPlanejada } from '@central/dominio';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import type { ServidorDaProjecaoDoCliente } from '../_compartilhado/projecoesDoCliente.ts';
@@ -29,6 +29,8 @@ export function definirGuardarDietaPlanejada(
       }
       const autorizado = autorizar(autor, { tipo: 'editar_pan' }, fazenda);
       if (!autorizado.ok) return falha(falhaDoCasoDeUso(autorizado.erro));
+      const dieta = validarDietaPlanejada(entrada.conteudo);
+      if (!dieta.ok) return falha(falhaNaFuncao('regra', { codigo: dieta.erro.codigo }));
       const gravado = await servidor.gravar({
         fazendaId: entrada.fazendaId,
         conteudo: entrada.conteudo,

@@ -4,14 +4,23 @@ import type {
   IndicadorDeMetaDaTelaDePlanos,
   Leitura,
 } from '@central/aplicacao';
-import { falha, sucesso } from '@central/dominio';
+import {
+  faixasDaLogica,
+  falha,
+  numeroDaMeta,
+  realizadoMensal,
+  semaforoDaMeta,
+  sucesso,
+  sugestaoDaMeta,
+  type RealizadoMensal,
+} from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { falhaDaPrimeiraResposta } from './auxiliaresDoPbc.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 
-const FAIXAS = { ok: 95, atencao: 80 };
+const MESES_DO_ANO = 12;
 const OPCIONAIS_DISPONIVEIS = [
   { id: 'peso-ao-abate', nome: 'Peso ao abate (kg)' },
   { id: 'idade-ao-abate', nome: 'Idade ao abate (meses)' },
@@ -22,10 +31,26 @@ type Dependencias = { readonly cliente: ClienteSupabase; readonly relogio: impor
 type IndicadorDoPadrao = {
   readonly id: string;
   readonly nome: string;
+  readonly unidade: string;
+  readonly logica: string;
   readonly grupo: 'nucleo' | 'opcional';
 };
 
 type ValorDaMeta = { readonly sugestao: string; readonly acordado: string | null };
+
+type RealizadoDaFazenda = ReadonlyMap<string, ReadonlyArray<number | null>>;
+
+type ContextoDoIndicador = {
+  readonly valores: ReadonlyMap<string, ValorDaMeta>;
+  readonly realizado: RealizadoDaFazenda;
+  readonly mesAtual: number;
+};
+
+type EntradaDaMontagem = {
+  readonly fazenda: FazendaDasMetas;
+  readonly realizado: RealizadoDaFazenda;
+  readonly hojeIso: string;
+};
 
 function objeto(valor: unknown): Readonly<Record<string, unknown>> | undefined {
   if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) return undefined;
@@ -46,6 +71,10 @@ function numeroOuTexto(valor: unknown): string | undefined {
   return typeof valor === 'string' && valor !== '' ? valor : undefined;
 }
 
+function formatar(valor: number): string {
+  return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function indicadoresDoPadrao(conteudo: unknown): ReadonlyArray<IndicadorDoPadrao> {
   const registro = objeto(conteudo);
   return lista(registro?.['indicadores']).flatMap((item) => {
@@ -54,7 +83,9 @@ function indicadoresDoPadrao(conteudo: unknown): ReadonlyArray<IndicadorDoPadrao
     const id = texto(indicador, 'id');
     const nome = texto(indicador, 'nome');
     if (id === undefined || nome === undefined) return [];
-    return [{ id, nome, grupo: indicador['grupo'] === 'opcional' ? 'opcional' : 'nucleo' }];
+    const unidade = texto(indicador, 'unidade') ?? '';
+    const logica = texto(indicador, 'logica') ?? '';
+    return [{ id, nome, unidade, logica, grupo: indicador['grupo'] === 'opcional' ? 'opcional' : 'nucleo' }];
   });
 }
 
@@ -71,21 +102,69 @@ function valoresDaFazenda(conteudo: unknown): ReadonlyMap<string, ValorDaMeta> {
   return new Map(valores);
 }
 
-function indicadorDaTela(
-  indicador: IndicadorDoPadrao,
-  valores: ReadonlyMap<string, ValorDaMeta>,
-): IndicadorDeMetaDaTelaDePlanos {
-  const valor = valores.get(indicador.id);
+function ehMesDoAno(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isInteger(valor) && valor >= 1 && valor <= MESES_DO_ANO;
+}
+
+function seriesDoRealizado(valor: unknown): RealizadoDaFazenda {
+  const series = new Map<string, (number | null)[]>();
+  for (const bruto of lista(valor)) {
+    const registro = objeto(bruto);
+    if (registro === undefined) continue;
+    const indicador = texto(registro, 'indicador');
+    const mes = registro['mes'];
+    const num = registro['valor'];
+    if (indicador === undefined || !ehMesDoAno(mes) || typeof num !== 'number' || !Number.isFinite(num)) continue;
+    const serie = series.get(indicador) ?? new Array<number | null>(MESES_DO_ANO).fill(null);
+    serie[mes - 1] = num;
+    series.set(indicador, serie);
+  }
+  return series;
+}
+
+function metaSugerida(valor: ValorDaMeta | undefined, realizado: RealizadoMensal): number | null {
+  const daFazenda = numeroDaMeta(valor?.sugestao ?? '');
+  if (daFazenda !== null) return daFazenda;
+  return sugestaoDaMeta({ historico: realizado.serie, referenciaMaxima: null });
+}
+
+function textoDaSugestao(valor: ValorDaMeta | undefined, sugerida: number | null): string {
+  if (valor !== undefined) return valor.sugestao;
+  return sugerida === null ? '—' : formatar(sugerida);
+}
+
+function acordoDaMeta(valor: ValorDaMeta | undefined, realizado: RealizadoMensal) {
+  const sugerida = metaSugerida(valor, realizado);
+  return {
+    sugestao: textoDaSugestao(valor, sugerida),
+    acordado: valor?.acordado ?? null,
+    meta: numeroDaMeta(valor?.acordado ?? '') ?? sugerida,
+  };
+}
+
+function indicadorDaTela(indicador: IndicadorDoPadrao, contexto: ContextoDoIndicador): IndicadorDeMetaDaTelaDePlanos {
+  const valor = contexto.valores.get(indicador.id);
+  const realizado = realizadoMensal(contexto.realizado.get(indicador.id) ?? []);
+  const acordo = acordoDaMeta(valor, realizado);
+  const serie =
+    acordo.meta === null
+      ? null
+      : { meta: acordo.meta, unidade: indicador.unidade, mesAtual: contexto.mesAtual, meses: realizado.serie };
   return {
     id: indicador.id,
     nome: indicador.nome,
     tipo: indicador.grupo === 'nucleo' ? ('núcleo' as const) : ('opcional' as const),
-    realizado: 'sem pesagem',
-    realizadoEstimado: 'nao',
-    sugestao: valor?.sugestao ?? '—',
-    acordado: valor?.acordado ?? null,
-    situacao: { estado: 'estimated', palavra: 'Sem base para o semáforo' },
-    serie: null,
+    realizado: realizado.acumulado === null ? 'sem base' : formatar(realizado.acumulado),
+    realizadoEstimado: realizado.temBase && realizado.serie.some((mes) => mes === null) ? 'sim' : 'nao',
+    sugestao: acordo.sugestao,
+    acordado: acordo.acordado,
+    situacao: semaforoDaMeta({
+      realizado: realizado.acumulado,
+      meta: acordo.meta,
+      faixas: faixasDaLogica(indicador.logica),
+      logica: indicador.logica,
+    }),
+    serie,
   };
 }
 
@@ -135,6 +214,12 @@ async function lerDaFazenda(cliente: ClienteSupabase, fazendaId: string, ano: nu
   });
 }
 
+async function lerRealizado(cliente: ClienteSupabase, fazendaId: string, ano: number) {
+  const resposta = await cliente.rpc('realizado_das_metas', { p_fazenda_id: fazendaId, p_ano: ano });
+  if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+  return sucesso(seriesDoRealizado(resposta.data));
+}
+
 function descricaoDaBase(padrao: PadraoDasMetas | null, publicada: FazendaDasMetas['publicada']): string {
   if (padrao === null) return 'Sem versão publicada do padrão de metas.';
   const daFazenda =
@@ -142,18 +227,22 @@ function descricaoDaBase(padrao: PadraoDasMetas | null, publicada: FazendaDasMet
   return `Padrão Máxima de metas v${String(padrao.numero)} · ${daFazenda}`;
 }
 
-function montarMetas(padrao: PadraoDasMetas | null, fazenda: FazendaDasMetas): DadosDasMetasDaTelaDePlanos {
+function montarMetas(padrao: PadraoDasMetas | null, { fazenda, realizado, hojeIso }: EntradaDaMontagem) {
   const valores = valoresDaFazenda(fazenda.publicada?.entrada);
+  const indicadores = padrao?.indicadores ?? [];
+  const anoRealizado = fazenda.ano - 1;
+  const mesAtual = anoRealizado < Number(hojeIso.slice(0, 4)) ? MESES_DO_ANO : Number(hojeIso.slice(5, 7));
+  const contexto: ContextoDoIndicador = { valores, realizado, mesAtual };
   return {
     titulo: `Metas ${String(fazenda.ano)}`,
     estado: fazenda.publicada === null ? 'Sem metas do ano' : valores.size === 0 ? 'Sugestão enviada' : 'Acordada',
     descricao: descricaoDaBase(padrao, fazenda.publicada),
-    anoRealizado: fazenda.ano - 1,
+    anoRealizado,
     anoAcordado: fazenda.ano,
-    faixas: FAIXAS,
+    faixas: faixasDaLogica(indicadores[0]?.logica ?? ''),
     observacao:
-      'Faixas do semáforo vêm do Padrão Máxima (D-151, D-154). Sem pesagem ou fechamento no período, o realizado fica marcado como sem base.',
-    indicadores: (padrao?.indicadores ?? []).map((indicador) => indicadorDaTela(indicador, valores)),
+      'Faixas do semáforo vêm do Padrão Máxima (D-151, D-154). Mês sem pesagem, morte ou fechamento fica sem base.',
+    indicadores: indicadores.map((indicador) => indicadorDaTela(indicador, contexto)),
     opcionaisDisponiveis: OPCIONAIS_DISPONIVEIS,
   };
 }
@@ -169,6 +258,9 @@ export function criarLeitorDasMetas({ cliente, relogio }: Dependencias) {
     ]);
     if (!padrao.ok) return padrao;
     if (!fazenda.ok) return fazenda;
-    return sucesso({ origem: 'real', conteudo: montarMetas(padrao.valor, fazenda.valor) });
+    const doRealizado = await lerRealizado(cliente, fazendaId, fazenda.valor.ano - 1);
+    if (!doRealizado.ok) return doRealizado;
+    const entrada = { fazenda: fazenda.valor, realizado: doRealizado.valor, hojeIso };
+    return sucesso({ origem: 'real', conteudo: montarMetas(padrao.valor, entrada) });
   };
 }

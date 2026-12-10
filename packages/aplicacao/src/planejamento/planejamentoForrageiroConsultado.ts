@@ -1,6 +1,8 @@
 import {
   VERSAO_REGRA_DO_BALANCO_FORRAGEIRO,
   type BalancoForrageiro,
+  type BalancoForrageiroMensal,
+  type MesDaCargaSuporte,
   type CalendarioDasEpocas,
   type Epoca,
   type MesDoAno,
@@ -27,6 +29,8 @@ export type PlanejamentoForrageiroConsultado = {
   readonly ano: number;
   readonly epocas: Readonly<Record<Epoca, EpocaDoPlanejamento>>;
   readonly balanco: BalancoForrageiro;
+  readonly balancoMensal: BalancoForrageiroMensal;
+  readonly cargaSuporteMensal: ReadonlyArray<MesDaCargaSuporte> | null;
   readonly premissas: ReadonlyArray<PremissaDoLote>;
   readonly pastosSemParametros: number;
   readonly pastos: PastosNaConta;

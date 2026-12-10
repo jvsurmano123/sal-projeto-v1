@@ -20,6 +20,8 @@ import {
   type LeitorDePadroes,
   type LeitorDePadroesVigentes,
   type LeitorDePastagem,
+  type LeitorDasAreasDoBalanco,
+  type LeitorDoPlanoTaticoDoBalanco,
   type LeitorDeRebanho,
   type LeitorDoRebanhoAtual,
   type Relogio,
@@ -39,6 +41,8 @@ export type DependenciasDosDocumentosDoNucleo = {
   readonly pastagem: LeitorDePastagem;
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
+  readonly areasIntegradas?: LeitorDasAreasDoBalanco | undefined;
+  readonly planoTatico?: LeitorDoPlanoTaticoDoBalanco | undefined;
   readonly relogio: Relogio;
   readonly lotacoes: RepositorioDeDocumentos<ConteudoDaLotacao>;
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;
@@ -104,13 +108,13 @@ function ligarCasosDeUsoDosPlanos(dependencias: DependenciasDosDocumentosDoNucle
 export function ligarCasosDeUsoDosDocumentosDoNucleo(
   dependencias: DependenciasDosDocumentosDoNucleo,
 ): CasosDeUsoDosDocumentosDoNucleo {
-  const { lotacoes: documentos, planejamentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
+  const { lotacoes: documentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
   const calculo = { pastagem: dependencias.pastagem, padroes: dependencias.padroes, rebanho: dependencias.rebanho };
   return {
     salvarRecomendacaoDaLotacao: criarSalvarRecomendacaoDaLotacao({ ...calculo, relogio, documentos }),
     publicarLotacao: criarPublicarLotacao({ ...calculo, documentos, relogio }),
-    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro({ ...calculo, planejamentos }),
-    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({ ...calculo, planejamentos, relogio }),
+    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro(dependencias),
+    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro(dependencias),
     criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho: dependencias.rebanhoAtual }),
     preencherComUsoAtual: criarPreencherComUsoAtual({
       pans,

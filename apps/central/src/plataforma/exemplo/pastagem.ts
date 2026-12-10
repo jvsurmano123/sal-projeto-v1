@@ -1,5 +1,5 @@
 import type { LeitorPastagem } from '@central/aplicacao';
-import { sucesso } from '@central/dominio';
+import { analisarPastagens, sucesso } from '@central/dominio';
 import { AREAS_E_CHUVA_DE_EXEMPLO } from './pastagem/chuva.ts';
 import { PASTOS_DE_EXEMPLO } from './pastagem/pastos.ts';
 import { TRATOS_DE_EXEMPLO } from './pastagem/tratos.ts';
@@ -11,8 +11,8 @@ export const pastagemDeExemplo: LeitorPastagem = {
         origem: 'exemplo',
         conteudo: {
           mapaBase: {
-            urlDosTiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            atribuicao: '&copy; OpenStreetMap contributors',
+            urlDosTiles: '',
+            atribuicao: 'Desenho dos pastos · sem mapa de ruas (D-959)',
             zoomMinimo: 2,
             zoomMaximo: 19,
           },
@@ -30,7 +30,19 @@ export const pastagemDeExemplo: LeitorPastagem = {
     Promise.resolve(
       sucesso({
         origem: 'exemplo',
-        conteudo: { pastos: PASTOS_DE_EXEMPLO, faixasDaEficiencia: { boa: 80, media: 60 } },
+        conteudo: {
+          pastos: PASTOS_DE_EXEMPLO,
+          faixasDaEficiencia: { boa: 80, media: 60 },
+          eficienciaDeArea: analisarPastagens(
+            PASTOS_DE_EXEMPLO.map((pasto) => ({
+              areaHa: pasto.areaHa,
+              areaEfetivaHa: pasto.areaEfetivaHa,
+              infestacao: pasto.perfilDeInvasoras === 'sem base' ? null : pasto.nivelDeInfestacao,
+            })),
+            { boa: 80, media: 60 },
+          ).eficienciaDeArea,
+          semAvaliacao: PASTOS_DE_EXEMPLO.every((pasto) => pasto.perfilDeInvasoras === 'sem base'),
+        },
       }),
     ),
 };

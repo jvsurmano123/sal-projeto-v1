@@ -98,6 +98,23 @@ describe('DESIGN 2.2 · D-911 · T-234 · gráfico oferta × demanda por época 
   });
 });
 
+describe('E7.6 · E7.5 · D-101 · D-310 · balanço e carga × suporte mês a mês', TELA_INTEIRA, () => {
+  it('mostra os 12 meses com o saldo do caso de uso e o selo de carga × suporte com palavra', async () => {
+    const aberto = await abrirPlanejamentoPronto(comOsBoisDaSpec());
+    const planejamento = await planejamentoDoCasoDeUso(aberto);
+    const secao = within(screen.getByRole('region', { name: 'Balanço mês a mês' }));
+
+    expect(planejamento.balancoMensal).toHaveLength(12);
+    expect(secao.getAllByRole('row')).toHaveLength(13);
+    const janeiro = planejamento.balancoMensal[0];
+    if (janeiro === undefined) throw new ErroInterno('janeiro ausente no balanço mensal');
+    const saldoDeJaneiro = comSinal(Math.round(toneladas(janeiro.saldoEmKgMs)));
+    expect(secao.getAllByText((texto) => texto.startsWith(saldoDeJaneiro)).length).toBeGreaterThan(0);
+    expect(planejamento.cargaSuporteMensal).toHaveLength(12);
+    expect(secao.getAllByText(/^(Dentro|Atenção|Acima)$/).length).toBe(12);
+  });
+});
+
 describe('spec 0006 BF-05 · tabela do balanço: no déficit, t de silagem e ha', TELA_INTEIRA, () => {
   it('o déficit das águas de 8 t MS vira ≈ 24 t de silagem e ≈ 0,6 ha de milho', async () => {
     await abrirPlanejamentoPronto(comOsBoisDaSpec());

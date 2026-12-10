@@ -1,6 +1,6 @@
 import type { DadosDaDietaDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao } from '@central/ui';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Cartao } from '../../cliente/index.ts';
 import { decimal } from './formatar.ts';
 
@@ -27,26 +27,26 @@ function campo(rotulo: string, valor: string, aoMudar: (valor: string) => void) 
   );
 }
 
-function sistemaVazio(quantidade: number): Sistema {
-  return {
-    id: `sistema-${String(quantidade + 1)}`,
-    nome: 'Novo sistema',
-    descricao: '',
-    ingredientes: [],
-    fases: [],
-    entradas: 0,
-    origemDasEntradas: '',
-    periodo: '',
-    comprarAte: {},
-  };
-}
-
 function faseVazia(ingredientes: ReadonlyArray<string>): Fase {
   return {
     nome: 'Nova fase',
     dias: 1,
     kgPorCabecaDia: 0,
     composicaoPct: Object.fromEntries(ingredientes.map((ingrediente) => [ingrediente, 0])),
+  };
+}
+
+function sistemaVazio(quantidade: number): Sistema {
+  return {
+    id: `sistema-${String(quantidade + 1)}`,
+    nome: 'Novo sistema',
+    descricao: '',
+    ingredientes: [],
+    fases: [faseVazia([])],
+    entradas: 0,
+    origemDasEntradas: '',
+    periodo: '',
+    comprarAte: {},
   };
 }
 
@@ -117,14 +117,16 @@ function FasesDoSistema(props: {
             })}
           </div>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {sistema.ingredientes.map((ingrediente) =>
-              campo(`${ingrediente} · %`, texto(fase.composicaoPct[ingrediente] ?? 0), (valor) => {
-                mudarFase(indice, (atual) => ({
-                  ...atual,
-                  composicaoPct: { ...atual.composicaoPct, [ingrediente]: Number(valor.replace(',', '.')) || 0 },
-                }));
-              }),
-            )}
+            {sistema.ingredientes.map((ingrediente) => (
+              <Fragment key={ingrediente}>
+                {campo(`${ingrediente} · %`, texto(fase.composicaoPct[ingrediente] ?? 0), (valor) => {
+                  mudarFase(indice, (atual) => ({
+                    ...atual,
+                    composicaoPct: { ...atual.composicaoPct, [ingrediente]: Number(valor.replace(',', '.')) || 0 },
+                  }));
+                })}
+              </Fragment>
+            ))}
           </div>
         </div>
       ))}
