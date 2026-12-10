@@ -2,6 +2,7 @@ import type { EntregaDaTelaDeDocumentos } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { TriangleAlert } from 'lucide-react';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
+import { CelulaDoLink, TextoDasAberturas, type AcoesDoLink } from './CelulaDoLink.tsx';
 import { TextoDaSituacao, type TomDoTexto } from './TextoDaSituacao.tsx';
 
 type Linha = EntregaDaTelaDeDocumentos;
@@ -29,23 +30,23 @@ export function TabelaDeEntregas(props: {
   readonly entregas: readonly Linha[];
   readonly aoEmitir: () => void;
   readonly aoGerarPdf: (linha: Linha) => void;
+  readonly acoesDoLink: AcoesDoLink;
 }) {
   const colunas: ColunaDeLeitura<Linha>[] = [
     { id: 'nome', titulo: 'Entrega', tipo: 'texto', celula: (linha) => linha.nome },
     { id: 'versao', titulo: 'Versão', tipo: 'texto', celula: (linha) => linha.versao },
     { id: 'data', titulo: 'Entregue', tipo: 'texto', celula: (linha) => linha.entregueEm },
     {
-      id: 'visto',
-      titulo: 'Visualizações',
+      id: 'aberturas',
+      titulo: 'Aberturas',
       tipo: 'texto',
-      celula: (linha) => linha.visualizacoes ?? <span className="text-status-warning">não vista</span>,
+      celula: (linha) => <TextoDasAberturas linha={linha} />,
     },
     {
       id: 'link',
       titulo: 'Link',
       tipo: 'texto',
-      celula: (linha) =>
-        linha.linkVencido === 'sim' ? <span className="text-muted-foreground">vencido</span> : linha.linkValeAte,
+      celula: (linha) => <CelulaDoLink linha={linha} acoes={props.acoesDoLink} />,
     },
     {
       id: 'pdf',
