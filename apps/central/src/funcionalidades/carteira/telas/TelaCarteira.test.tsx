@@ -111,10 +111,11 @@ describe('D-155 · D-624 · T-101 · carteira por cliente com a nota de saúde',
 
   it('o filtro de área mostra só quem está fora daquela área', async () => {
     abrirCarteira(comDoisClientes());
+    await screen.findByText('Agropecuária Exemplo');
 
-    fireEvent.change(await screen.findByLabelText('Área'), { target: { value: 'nutricao' } });
+    fireEvent.change(screen.getByLabelText('Área'), { target: { value: 'nutricao' } });
 
-    expect(screen.getByText('Pecuária Rio Manso')).toBeTruthy();
+    expect(await screen.findByText('Pecuária Rio Manso')).toBeTruthy();
     expect(screen.queryByText('Agropecuária Exemplo')).toBeNull();
   });
 
