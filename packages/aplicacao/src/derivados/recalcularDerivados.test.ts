@@ -49,6 +49,55 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
     ]);
   });
 
+  it('abre os alertas das fontes que existem e fecha quando todas somem', async () => {
+    const c = cenario({
+      fontes: {
+        mortes: [{ id: 'morte-1', diaFato: diaDeTeste('2026-12-01'), cabecas: 30 }],
+        rebanho: 1000,
+        estoques: [{ suplementoId: 'suplemento-1', nome: 'Proteinado', saldoSacos: 5, consumoDiarioSacos: 1 }],
+        sanidades: [{ itemId: 'item-1', nome: 'Raiva', ano: 2026, mes: 10, aplicada: false }],
+        categoriasSemPlanoNoPan: [{ categoriaId: 'categoria-1', nome: 'Garrotes', comPlano: false }],
+        limites: { mortalidade: { percentual: 2, janelaDias: 365 }, estoque: { dias: 10 } },
+      },
+    });
+
+    expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({
+      ok: true,
+      valor: { alertasAbertos: 6, alertasFechados: 0, fatosRegistrados: 2 },
+    });
+    expect(c.alertas.map((alerta) => alerta.tipo).sort()).toEqual([
+      'acao_vencida',
+      'categoria_sem_plano_no_pan',
+      'estoque_acabando',
+      'fazenda_sem_lancamentos',
+      'mortalidade_anormal',
+      'sanitario_atrasado',
+    ]);
+    expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({
+      ok: true,
+      valor: { alertasAbertos: 0, alertasFechados: 0, fatosRegistrados: 0 },
+    });
+
+    c.trocar({
+      ultimoLancamentoEm: AGORA,
+      acoes: [],
+      transferencias: [],
+      npsDoTrimestre: 'respondida',
+      fontes: {
+        mortes: [],
+        rebanho: 0,
+        estoques: [],
+        sanidades: [],
+        categoriasSemPlanoNoPan: [],
+        limites: null,
+      },
+    });
+    expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({
+      ok: true,
+      valor: { alertasAbertos: 0, alertasFechados: 6, fatosRegistrados: 0 },
+    });
+  });
+
   it('não gera NPS sem fazenda elegível e usa a primeira fazenda do cliente', async () => {
     const sem = cenario({ npsCliente: null });
     await sem.recalcular({ fazendaId: FAZENDA });

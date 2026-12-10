@@ -81,6 +81,7 @@ const CENARIO: CenarioDoContratoDoMotor = {
   fazendaInexistente: 'b99c0000-0000-4000-8000-000000000001',
   clienteId: CONTRATO.cliente,
   fuso: fuso(),
+  hoje: dia('2026-12-09'),
   acaoAberta: {
     id: CONTRATO.acaoAberta,
     titulo: 'Ação do contrato',

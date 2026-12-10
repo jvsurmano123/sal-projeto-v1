@@ -29,6 +29,7 @@ const CENARIO: CenarioDoContratoDoMotor = {
   fazendaInexistente: 'fazenda-inexistente',
   clienteId: CLIENTE,
   fuso: FUSO,
+  hoje: diaDeTeste('2026-12-09'),
   acaoAberta: ABERTA,
   acaoFechada: FECHADA,
   ultimoLancamentoEm: ULTIMO,

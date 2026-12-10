@@ -10,7 +10,12 @@ import {
   criarDiaDaFazenda,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
-import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor } from '../derivados/portas.ts';
+import type {
+  DependenciasDoMotorDeDerivados,
+  FatoDeAvisoGravado,
+  FazendaDoMotor,
+  FontesDosAlertas,
+} from '../derivados/portas.ts';
 
 export type DadosDoMotorEmMemoria = {
   readonly agora: Instante;
@@ -21,6 +26,16 @@ export type DadosDoMotorEmMemoria = {
   readonly npsDoTrimestre: 'respondida' | 'sem_resposta';
   readonly npsRespostas?: ReadonlyArray<string>;
   readonly npsCliente?: ClienteDoNps | null;
+  readonly fontes?: FontesDosAlertas;
+};
+
+const FONTES_VAZIAS: FontesDosAlertas = {
+  mortes: [],
+  rebanho: 0,
+  estoques: [],
+  sanidades: [],
+  categoriasSemPlanoNoPan: [],
+  limites: null,
 };
 
 type AlertaGuardado = AlertaVigente & { situacao: 'aberto' | 'tratado' | 'fechado' };
@@ -57,6 +72,7 @@ class MotorDeDerivadosEmMemoria {
         lerAcoesAbertas: () =>
           Promise.resolve(sucesso(this.conteudo.acoes.filter((acao) => acao.situacao === 'aberta'))),
         lerTransferenciasPendentes: () => Promise.resolve(sucesso(this.conteudo.transferencias)),
+        lerFontesDosAlertas: () => Promise.resolve(sucesso(this.conteudo.fontes ?? FONTES_VAZIAS)),
       },
       alertas: this.portasDosAlertas(),
       fatos: { registrar: (novos) => this.registrar(novos) },

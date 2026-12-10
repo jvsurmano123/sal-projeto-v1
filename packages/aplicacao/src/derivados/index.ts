@@ -2,6 +2,7 @@ export type {
   DependenciasDoMotorDeDerivados,
   FatoDeAvisoGravado,
   FazendaDoMotor,
+  FontesDosAlertas,
   LeitorDaFazendaDoMotor,
   LeitorDoNps,
   RepositorioDosAlertasDoMotor,

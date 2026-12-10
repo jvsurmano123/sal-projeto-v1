@@ -3,6 +3,7 @@ import type {
   AlertaEsperado,
   AlertaVigente,
   ClienteDoNps,
+  DiaDaFazenda,
   Fuso,
   Instante,
   TransferenciaPendenteNoMotor,
@@ -14,6 +15,7 @@ export type CenarioDoContratoDoMotor = {
   readonly fazendaInexistente: string;
   readonly clienteId: string;
   readonly fuso: Fuso;
+  readonly hoje: DiaDaFazenda;
   readonly acaoAberta: AcaoParaAlerta;
   readonly acaoFechada: AcaoParaAlerta;
   readonly ultimoLancamentoEm: Instante;
@@ -54,6 +56,21 @@ async function verificarAcoes(portas: DependenciasDoMotorDeDerivados, cenario: C
   const aberta = lidas.valor.find((acao) => acao.id === cenario.acaoAberta.id);
   if (!(aberta !== undefined)) naoConforme('a ação aberta não voltou');
   if (!lidas.valor.every((acao) => acao.id !== cenario.acaoFechada.id)) naoConforme('a ação fechada voltou');
+}
+
+async function verificarFontes(portas: DependenciasDoMotorDeDerivados, cenario: CenarioDoContratoDoMotor) {
+  const lidas = await portas.fazenda.lerFontesDosAlertas(cenario.fazendaId, cenario.hoje);
+  if (!lidas.ok) naoConforme('as fontes de alerta não voltaram');
+  const fontes = lidas.valor;
+  if (
+    !Array.isArray(fontes.mortes) ||
+    !Array.isArray(fontes.estoques) ||
+    !Array.isArray(fontes.sanidades) ||
+    !Array.isArray(fontes.categoriasSemPlanoNoPan) ||
+    typeof fontes.rebanho !== 'number'
+  ) {
+    naoConforme('as fontes de alerta vieram fora da forma');
+  }
 }
 
 async function verificarTransferencias(portas: DependenciasDoMotorDeDerivados, cenario: CenarioDoContratoDoMotor) {
@@ -152,6 +169,7 @@ function casosDaLeitura(portas: DependenciasDoMotorDeDerivados, cenario: Cenario
     { nome: 'lê o último lançamento', verificar: () => verificarUltimoLancamento(portas, cenario) },
     { nome: 'lê só as ações abertas', verificar: () => verificarAcoes(portas, cenario) },
     { nome: 'lê as transferências ainda pendentes', verificar: () => verificarTransferencias(portas, cenario) },
+    { nome: 'lê as fontes de alerta agregadas (D2)', verificar: () => verificarFontes(portas, cenario) },
   ];
 }
 
