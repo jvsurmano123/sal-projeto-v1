@@ -84,6 +84,14 @@ describe('T-240 · D-357 · o Plano Tático lê o rascunho, que sobrevive ao rec
     expect(lido.entradas[0]?.data).toBe('05/01/27');
   });
 
+  it('D-1026 · a entrada traz a categoria e o peso médio quando o plano informa, e nulo quando não', () => {
+    const base = conteudo(300);
+    const comPeso = { ...base, entradas: [{ ...base.entradas[0], pesoMedioKg: 380 }] };
+
+    expect(montar(comPeso, [PUBLICADA]).entradas[0]).toMatchObject({ categoriaId: 'cat-garrote', pesoMedioKg: 380 });
+    expect(montar(base, [PUBLICADA]).entradas[0]?.pesoMedioKg).toBeNull();
+  });
+
   it('sem documento, devolve o plano vazio com as categorias da lista Máxima', () => {
     const lido = planoVazioDaTela(2027, CATEGORIAS);
 

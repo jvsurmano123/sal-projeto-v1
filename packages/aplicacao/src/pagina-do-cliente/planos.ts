@@ -19,6 +19,7 @@ export type EntradaDaTelaDePlanos = {
   readonly saida: string;
   readonly situacao: 'planejada' | 'realizada' | 'cancelada';
   readonly cabecasReais: number | null;
+  readonly pesoMedioKg?: number | null;
 };
 
 export type ContagemPorSistemaDaTelaDePlanos = Readonly<Record<string, number>>;

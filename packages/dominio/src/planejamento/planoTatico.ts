@@ -11,6 +11,7 @@ export type EntradaDoPlanoTatico = {
   readonly dias: number;
   readonly situacao: SituacaoDaEntradaDoPlano;
   readonly cabecasReais: number | null;
+  readonly pesoMedioKg?: number | null;
 };
 
 export type SistemaDoPlanoTatico = {

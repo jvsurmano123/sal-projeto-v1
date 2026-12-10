@@ -30,6 +30,7 @@ const entrada = z.strictObject({
   dias: z.number().int().positive(),
   situacao: z.enum(['planejada', 'realizada', 'cancelada']),
   cabecasReais: z.number().int().positive().nullable(),
+  pesoMedioKg: z.number().positive().nullable().optional(),
 });
 
 const esquema = z.strictObject({

@@ -126,3 +126,17 @@ Deno.test('D-357 · sem sessão não grava; fazenda inexistente é sem vínculo'
   assert.deepEqual(inexistente.corpo, { ok: false, erros: [{ codigo: 'sem_vinculo_com_a_fazenda' }] });
   assert.equal(semSessao.gravacoes.length + semVinculo.gravacoes.length, 0);
 });
+
+Deno.test('D-1026 · a entrada grava o peso médio opcional e recusa peso que não é positivo', async () => {
+  const entrada = corpo().entradas[0];
+  const comPeso = montar();
+  const gravado = await chamarFuncao(comPeso.funcao, corpo({ entradas: [{ ...entrada, pesoMedioKg: 380 }] }));
+  assert.equal(gravado.status, 200);
+  assert.equal(comPeso.gravacoes[0]?.entradas[0]?.pesoMedioKg, 380);
+  assert.equal(comPeso.gravacoes[0]?.entradas[0]?.categoriaId, CATEGORIAS[0]);
+
+  const pesoInvalido = montar();
+  const recusado = await chamarFuncao(pesoInvalido.funcao, corpo({ entradas: [{ ...entrada, pesoMedioKg: 0 }] }));
+  assert.equal(recusado.status, 400);
+  assert.equal(pesoInvalido.gravacoes.length, 0);
+});

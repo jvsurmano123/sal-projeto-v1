@@ -11,6 +11,7 @@ export type DadosDaEntrada = {
   readonly cabecas: number;
   readonly dias: number;
   readonly saida: string;
+  readonly pesoMedioKg: number | null;
 };
 
 type Rascunho = {
@@ -44,6 +45,12 @@ function diasEfetivos(rascunho: Rascunho, padrao: number | null) {
   return rascunho.dias === '' ? padrao : decimal(rascunho.dias);
 }
 
+function pesoInformado(texto: string): number | null | undefined {
+  if (texto.trim() === '') return null;
+  const peso = decimal(texto);
+  return Number.isFinite(peso) && peso > 0 ? peso : undefined;
+}
+
 function validar(rascunho: Rascunho, padrao: number | null): DadosDaEntrada | string {
   const dias = diasEfetivos(rascunho, padrao);
   const saida = dias === null ? undefined : saidaParaAbate(rascunho.data, dias);
@@ -51,6 +58,8 @@ function validar(rascunho: Rascunho, padrao: number | null): DadosDaEntrada | st
   if (saida === undefined || dias === null) return 'Informe a data de entrada (dd/mm/aaaa) e os dias de terminação.';
   if (rascunho.categoriaId === '') return 'Escolha a categoria da entrada (lista Máxima).';
   if (!Number.isFinite(cabecas) || cabecas < 1) return 'Informe quantas cabeças entram (mínimo 1).';
+  const pesoMedioKg = pesoInformado(rascunho.peso);
+  if (pesoMedioKg === undefined) return 'O peso médio de entrada, se informado, precisa ser maior que zero.';
   return {
     categoriaId: rascunho.categoriaId,
     sistemaId: rascunho.sistemaId,
@@ -58,6 +67,7 @@ function validar(rascunho: Rascunho, padrao: number | null): DadosDaEntrada | st
     cabecas,
     dias,
     saida,
+    pesoMedioKg,
   };
 }
 
@@ -167,7 +177,7 @@ function rascunhoInicial(
     data: inicial.data,
     cabecas: String(inicial.cabecas),
     dias: String(inicial.dias),
-    peso: '',
+    peso: inicial.pesoMedioKg === undefined || inicial.pesoMedioKg === null ? '' : String(inicial.pesoMedioKg),
     gmd: '',
   };
 }

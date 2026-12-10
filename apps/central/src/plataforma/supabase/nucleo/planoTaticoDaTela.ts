@@ -91,6 +91,7 @@ function entradaDoRegistro(registro: Readonly<Record<string, unknown>>): Entrada
     saida: textoDo(registro, 'saida') ?? data,
     situacao,
     cabecasReais: numeroDo(registro, 'cabecasReais') ?? null,
+    pesoMedioKg: numeroDo(registro, 'pesoMedioKg') ?? null,
   };
 }
 
