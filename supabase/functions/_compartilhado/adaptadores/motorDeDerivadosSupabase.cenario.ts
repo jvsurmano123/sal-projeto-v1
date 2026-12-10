@@ -1,4 +1,5 @@
 import type { CenarioDoContratoDoMotor } from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
+import { CASOS_DO_ULTIMO_LANCAMENTO_DO_CAMPO } from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import {
   CONTRATO,
@@ -10,6 +11,7 @@ import {
   criarCadastro,
   criarDono,
   criarEvento,
+  criarPerfilNaFazenda,
   criarResposta,
   criarUsuario,
   dia,
@@ -22,8 +24,14 @@ const AGORA_DO_MOTOR = '2026-12-09T16:00:00.000Z';
 type Pessoas = { readonly responsavel: string; readonly dono: string };
 
 async function criarPessoas(cliente: ClienteDoServidor, prefixo: string): Promise<Pessoas> {
-  const responsavel = await criarUsuario(cliente, `${prefixo}-responsavel@contrato.teste`, 'Responsável do contrato');
-  const dono = await criarUsuario(cliente, `${prefixo}-dono@contrato.teste`, 'Dono do contrato');
+  const responsavel = await criarUsuario(cliente, {
+    email: `${prefixo}-responsavel@contrato.teste`,
+    nome: 'Responsável do contrato',
+  });
+  const dono = await criarUsuario(cliente, {
+    email: `${prefixo}-dono@contrato.teste`,
+    nome: 'Dono do contrato',
+  });
   return { responsavel, dono };
 }
 
@@ -120,6 +128,7 @@ export async function criarFixturesDoMotor(cliente: ClienteDoServidor): Promise<
     nome: 'Fazenda do contrato do motor',
   });
   await criarDono(cliente, { id: CONTRATO.vinculo, usuarioId: pessoas.dono, fazendaId: CONTRATO.fazenda });
+  await criarPerfilNaFazenda(cliente, { usuarioId: pessoas.responsavel, fazendaId: CONTRATO.fazenda });
   await criarEventosDoContrato(cliente, pessoas.responsavel);
   await criarAcoesDoContrato(cliente, pessoas.responsavel);
   await criarAlertasDoContrato(cliente, pessoas.responsavel);
@@ -159,6 +168,7 @@ export async function criarFazendaDoMotor(cliente: ClienteDoServidor): Promise<v
     nome: 'Fazenda do motor do contrato',
   });
   await criarDono(cliente, { id: MOTOR.vinculo, usuarioId: pessoas.dono, fazendaId: MOTOR.fazenda });
+  await criarPerfilNaFazenda(cliente, { usuarioId: pessoas.responsavel, fazendaId: MOTOR.fazenda });
   await criarEventosDoMotor(cliente, pessoas.responsavel);
   await criarAcao(cliente, {
     id: MOTOR.acaoAberta,
@@ -167,6 +177,36 @@ export async function criarFazendaDoMotor(cliente: ClienteDoServidor): Promise<v
     prazo: '2026-12-08',
     situacao: 'aberta',
   });
+}
+
+export async function criarFazendasDosCasosDoUltimoLancamento(cliente: ClienteDoServidor): Promise<void> {
+  for (const [indice, caso] of CASOS_DO_ULTIMO_LANCAMENTO_DO_CAMPO.entries()) {
+    await criarCadastro(cliente, {
+      cliente: caso.clienteId,
+      fazenda: caso.fazendaId,
+      cpf: String(10_000_000_001 + indice),
+      nome: `Fazenda ${String(indice + 1)} do último lançamento`,
+    });
+    const autorId = await criarUsuario(cliente, {
+      email: `ultimo-lancamento-${String(indice + 1)}@contrato.teste`,
+      nome: `Autor ${String(indice + 1)} do último lançamento`,
+      tipo: caso.autor,
+    });
+    if (caso.autor === 'fazenda') {
+      await criarPerfilNaFazenda(cliente, { usuarioId: autorId, fazendaId: caso.fazendaId });
+    }
+    await criarEvento(cliente, {
+      id: caso.eventoId,
+      fazendaId: caso.fazendaId,
+      autorId,
+      tipo: caso.evento.tipo,
+      situacao: caso.evento.situacao,
+      diaFato: '2026-12-08',
+      registradoEm: '2026-12-08T12:00:00.000Z',
+      sincronizadoEm: '2026-12-08T12:00:00.000Z',
+      origem: caso.evento.origem,
+    });
+  }
 }
 
 export const AGORA_DO_MOTOR_CONTRATO = instante(AGORA_DO_MOTOR);
