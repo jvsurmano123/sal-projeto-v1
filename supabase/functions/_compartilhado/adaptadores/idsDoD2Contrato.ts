@@ -19,4 +19,6 @@ export const D2 = {
   atribuicao: 'c9f00000-0000-4000-8000-000000000002',
   versaoNaoVigente: 'c9f00000-0000-4000-8000-000000000003',
   documentoNaoVigente: 'c9f00000-0000-4000-8000-000000000004',
+  versaoDeHoje: 'c9f00000-0000-4000-8000-000000000005',
+  documentoDeHoje: 'c9f00000-0000-4000-8000-000000000006',
 } as const;

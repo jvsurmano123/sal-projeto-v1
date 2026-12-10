@@ -1,10 +1,15 @@
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { D2 } from './idsDoD2Contrato.ts';
+import { relogioDoServidor } from './relogio.ts';
 
-export async function registrarAjusteDeMortalidade(cliente: ClienteDoServidor, autor: string): Promise<void> {
+export async function registrarAjusteDeMortalidade(
+  cliente: ClienteDoServidor,
+  autor: string,
+  percentual = 1000,
+): Promise<void> {
   const { error } = await cliente.rpc('registrar_ajuste_dos_alertas_da_fazenda', {
     p_fazenda_id: D2.fazenda,
-    p_valores: { 'mortalidade.percentual': 1000 },
+    p_valores: { 'mortalidade.percentual': percentual },
     p_justificativa: 'Contrato D2.1',
     p_autor_id: autor,
   });
@@ -24,39 +29,71 @@ async function proximoNumeroDeAlertas(cliente: ClienteDoServidor): Promise<numbe
   return data?.numero ?? 0;
 }
 
-async function publicarVersaoDeAlertas(cliente: ClienteDoServidor, autor: string): Promise<void> {
+type VersaoDeAlertas = {
+  readonly versaoId: string;
+  readonly documentoId: string;
+  readonly mortalidade: string;
+  readonly estoque: string;
+  readonly vigenteDesde: string;
+};
+
+async function publicarVersaoDeAlertas(
+  cliente: ClienteDoServidor,
+  autor: string,
+  versao: VersaoDeAlertas,
+): Promise<void> {
   const publicada = await cliente
     .from('padrao_versao')
     .update({
       estado: 'publicada',
-      vigente_desde: '2027-01-01',
+      vigente_desde: versao.vigenteDesde,
       publicado_por: autor,
       publicado_em: '2026-12-10T12:00:00.000Z',
     })
-    .eq('id', D2.versaoNaoVigente);
+    .eq('id', versao.versaoId);
   if (publicada.error !== null) throw new Error(`D2.1: ${publicada.error.message}`);
 }
 
-export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor, autor: string): Promise<void> {
+async function criarVersaoDeAlertas(cliente: ClienteDoServidor, autor: string, versao: VersaoDeAlertas): Promise<void> {
   const numero = (await proximoNumeroDeAlertas(cliente)) + 1;
-  const versao = await cliente.from('padrao_versao').insert({
-    id: D2.versaoNaoVigente,
-    tipo: 'alertas',
-    numero,
-  });
-  if (versao.error !== null) throw new Error(`D2.1: ${versao.error.message}`);
+  const criada = await cliente.from('padrao_versao').insert({ id: versao.versaoId, tipo: 'alertas', numero });
+  if (criada.error !== null) throw new Error(`D2.1: ${criada.error.message}`);
   const documento = await cliente.from('padrao_documento').insert({
-    id: D2.documentoNaoVigente,
-    padrao_versao_id: D2.versaoNaoVigente,
+    id: versao.documentoId,
+    padrao_versao_id: versao.versaoId,
     padrao_tipo: 'alertas',
     conteudo: {
       tipo: 'alertas',
       itens: [
-        { id: 'mortalidade', limite: '> 100 % ao ano (12 meses)' },
-        { id: 'estoque', limite: 'dura < 1000 dias' },
+        { id: 'mortalidade', limite: versao.mortalidade },
+        { id: 'estoque', limite: versao.estoque },
       ],
     },
   });
   if (documento.error !== null) throw new Error(`D2.1: ${documento.error.message}`);
-  await publicarVersaoDeAlertas(cliente, autor);
+  await publicarVersaoDeAlertas(cliente, autor, versao);
+}
+
+function diaDeHoje(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cuiaba' }).format(new Date(relogioDoServidor.agora()));
+}
+
+export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor, autor: string): Promise<void> {
+  await criarVersaoDeAlertas(cliente, autor, {
+    versaoId: D2.versaoNaoVigente,
+    documentoId: D2.documentoNaoVigente,
+    mortalidade: '> 100 % ao ano (12 meses)',
+    estoque: 'dura < 1000 dias',
+    vigenteDesde: '2027-01-01',
+  });
+}
+
+export async function criarVersaoDeAlertasDeHoje(cliente: ClienteDoServidor, autor: string): Promise<void> {
+  await criarVersaoDeAlertas(cliente, autor, {
+    versaoId: D2.versaoDeHoje,
+    documentoId: D2.documentoDeHoje,
+    mortalidade: '> 100 % ao ano (12 meses)',
+    estoque: 'dura < 10 dias',
+    vigenteDesde: diaDeHoje(),
+  });
 }
