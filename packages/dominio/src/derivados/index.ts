@@ -6,4 +6,5 @@ export {
   trimestreDaFazenda,
 } from './datas.ts';
 export { npsSemResposta, transferenciaSemResposta } from './ganchos.ts';
+export { aplicarAjustesDosLimites, limitesDoPadraoDeAlertas } from './limites.ts';
 export * from './tipos.ts';

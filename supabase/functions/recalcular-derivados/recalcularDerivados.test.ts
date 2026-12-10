@@ -14,7 +14,7 @@ const CHAVE = 'chave-de-servico-do-motor';
 const FAZENDA = '0190f3a2-7c4e-7a10-9b1d-0000000000fa';
 const AGORA = instanteDeTeste('2026-12-09T12:00:00-04:00');
 
-function cenario() {
+function cenario(inicial: Partial<Parameters<typeof criarMotorDeDerivadosEmMemoria>[0]> = {}) {
   const emMemoria = criarMotorDeDerivadosEmMemoria({
     agora: AGORA,
     fazenda: { id: FAZENDA, clienteId: 'cliente-1', fuso: fusoDeTeste('America/Cuiaba'), ativa: true },
@@ -30,6 +30,7 @@ function cenario() {
     ],
     transferencias: [{ eventoId: 'evento-1', sincronizadoEm: instanteDeTeste('2026-12-07T12:00:00-04:00') }],
     npsDoTrimestre: 'sem_resposta',
+    ...inicial,
   });
   const definicao = definirRecalcularDerivados({
     chaveDeServico: CHAVE,
@@ -114,6 +115,45 @@ Deno.test('D-993 · recalcular-derivados · contrato da função de serviço', a
     assert.deepEqual(corpo, {
       ok: true,
       dados: { fazendaId: FAZENDA, alertasAbertos: 0, alertasFechados: 2, fatosRegistrados: 0 },
+    });
+  });
+
+  await t.step('as fontes novas abrem os alertas e a execução seguinte os fecha', async () => {
+    const c = cenario({
+      fontes: {
+        mortes: [{ id: 'morte-1', diaFato: diaDeTeste('2026-12-01'), cabecas: 30 }],
+        rebanho: 1000,
+        estoques: [{ suplementoId: 'suplemento-1', nome: 'Proteinado', saldoSacos: 5, consumoDiarioSacos: 1 }],
+        sanidades: [{ itemId: 'item-1', nome: 'Raiva', ano: 2026, mes: 10, aplicada: false }],
+        categoriasSemPlanoNoPan: [{ categoriaId: 'categoria-1', nome: 'Garrotes', comPlano: false }],
+        limites: { mortalidade: { percentual: 2, janelaDias: 365 }, estoque: { dias: 10 } },
+      },
+    });
+
+    const primeira = await c.chamar(pedido());
+    assert.deepEqual(await primeira.json(), {
+      ok: true,
+      dados: { fazendaId: FAZENDA, alertasAbertos: 6, alertasFechados: 0, fatosRegistrados: 2 },
+    });
+
+    c.emMemoria.trocar({
+      ultimoLancamentoEm: AGORA,
+      acoes: [],
+      transferencias: [],
+      npsDoTrimestre: 'respondida',
+      fontes: {
+        mortes: [],
+        rebanho: 0,
+        estoques: [],
+        sanidades: [],
+        categoriasSemPlanoNoPan: [],
+        limites: null,
+      },
+    });
+    const segunda = await c.chamar(pedido());
+    assert.deepEqual(await segunda.json(), {
+      ok: true,
+      dados: { fazendaId: FAZENDA, alertasAbertos: 0, alertasFechados: 6, fatosRegistrados: 0 },
     });
   });
 
