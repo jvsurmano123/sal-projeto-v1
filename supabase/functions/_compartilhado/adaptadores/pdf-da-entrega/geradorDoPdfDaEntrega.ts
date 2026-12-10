@@ -3,6 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { escreverCabecalhoDoConteudo } from './blocosDoPdf.ts';
 import { desenharCapa, identidadeDoDocumento } from './capaDaEntrega.ts';
 import { abrirFolha, type Folha } from './folhaDoPdf.ts';
+import { desenharFechamento } from './paginaDoFechamento.ts';
 import { desenharLotacao } from './paginaDaLotacao.ts';
 import { desenharPan } from './paginaDoPan.ts';
 import { desenharPlanejamento } from './paginaDoPlanejamento.ts';
@@ -20,6 +21,9 @@ function desenharConteudo(folha: Folha, conteudo: ConteudoDaEntrega): void {
       return;
     case 'pan':
       desenharPan(folha, conteudo);
+      return;
+    case 'fechamento_consumo':
+      desenharFechamento(folha, conteudo);
   }
 }
 
