@@ -1,5 +1,5 @@
-> **Antes de codar, leia [`docs/engenharia/manual.md`](docs/engenharia/manual.md)** (regras `ENG-xxx`) e use [`docs/engenharia/checklist-revisao.md`](docs/engenharia/checklist-revisao.md) no PR.
-> **O protótipo aprovado no Paper é a fonte da verdade visual** da Central Máxima: só se codifica tela aprovada, e diferença entre código e Paper é bug.
+> **Antes de codar, leia [`docs/engenharia/regras-essenciais.md`](docs/engenharia/regras-essenciais.md)** (modo entrega, D-1024): é a única leitura obrigatória, junto com o ticket. O [`manual.md`](docs/engenharia/manual.md) e o [`checklist-revisao.md`](docs/engenharia/checklist-revisao.md) são consulta e estão congelados até a primeira entrega (D-1021).
+> **Paper como referência visual** da Central Máxima: se existir prancheta, siga-a; se não existir, a tela segue o `DESIGN.md` e o padrão das telas que já existem (D-1024 suspende a ENG-161 até a primeira entrega).
 > **Arquitetura**: siga a [ADR 0010](docs/adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md) (camadas, portas e adaptadores, SOLID); copie o molde do exemplo.
 > **Código sem comentários**: nenhum comentário no código; o porquê vai no teste, no commit, no PR e nas ADRs (ENG-199).
 
