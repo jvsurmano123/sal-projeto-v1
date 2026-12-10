@@ -153,6 +153,7 @@ export type RecusaDaImplantacao =
   | { readonly codigo: 'nome_obrigatorio' }
   | { readonly codigo: 'cabecas_invalidas' }
   | { readonly codigo: 'composicao_incoerente' }
+  | { readonly codigo: 'composicao_repetida' }
   | { readonly codigo: 'era_invalida' };
 
 const FORMATO_DA_ERA = /^\d{4}-\d{2}-01$/;
@@ -180,6 +181,8 @@ function recusaDaComposicao(lote: LoteNovoDaImplantacao, hoje: string): RecusaDa
   if (total !== lote.cabecas || composicao[0]?.categoriaId !== lote.categoriaId) {
     return { codigo: 'composicao_incoerente' };
   }
+  const chaves = composicao.map((linha) => `${linha.categoriaId}|${linha.era ?? ''}|${linha.racaId ?? ''}`);
+  if (new Set(chaves).size !== chaves.length) return { codigo: 'composicao_repetida' };
   const eraRuim = composicao.some(
     (linha) => linha.era !== null && (!FORMATO_DA_ERA.test(linha.era) || linha.era > hoje),
   );

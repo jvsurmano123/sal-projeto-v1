@@ -195,6 +195,14 @@ describe('T-121 · implantação: só o consultor da fazenda cria retiro e lote'
     ['era no futuro', [{ categoriaId: 'k1', cabecas: 120, era: '2027-01-01' }], 'era_invalida'],
     ['era fora do primeiro dia do mês', [{ categoriaId: 'k1', cabecas: 120, era: '2025-03-15' }], 'era_invalida'],
     ['linha sem cabeças', [{ categoriaId: 'k1', cabecas: 0, era: null }], 'cabecas_invalidas'],
+    [
+      'duas linhas iguais (mesma categoria, era e raça)',
+      [
+        { categoriaId: 'k1', cabecas: 60, era: null },
+        { categoriaId: 'k1', cabecas: 60, era: null },
+      ],
+      'composicao_repetida',
+    ],
   ])('recusa %s', (...[, linhas, esperado]) => {
     const composicao = linhas.map((linha) => ({ ...linha, eraEstimada: true, racaId: null }));
     expect(codigo(decidirImplantacao(null, { ...lote, lote: { ...lote.lote, composicao } }, por(CONSULTOR)))).toBe(

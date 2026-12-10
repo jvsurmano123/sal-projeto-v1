@@ -87,6 +87,44 @@ $$;
 REVOKE ALL ON FUNCTION central.canais_de_aviso_validos(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION central.canais_de_aviso_validos(jsonb) TO authenticated, service_role;
 
+CREATE FUNCTION central.avisar_cliente_novo(p_cliente_id uuid, p_autor_id uuid, p_regiao_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_destinatarios uuid[];
+  v_nome text;
+  v_fazendas integer;
+BEGIN
+  SELECT c.nome, (SELECT count(*)::integer FROM central.fazenda f WHERE f.cliente_id = c.id)
+  INTO v_nome, v_fazendas
+  FROM central.cliente c WHERE c.id = p_cliente_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'central.avisar_cliente_novo: cliente não encontrado' USING ERRCODE = 'no_data_found';
+  END IF;
+  SELECT coalesce(array_agg(DISTINCT e.usuario_id), '{}') INTO v_destinatarios
+  FROM central.equipe_maxima e
+  WHERE e.ativo AND e.papel = 'gestor' AND p_regiao_id IS NOT NULL AND e.regiao_id = p_regiao_id
+    AND e.usuario_id <> p_autor_id;
+  IF cardinality(v_destinatarios) = 0 THEN
+    SELECT coalesce(array_agg(DISTINCT e.usuario_id), '{}') INTO v_destinatarios
+    FROM central.equipe_maxima e
+    WHERE e.ativo AND e.papel = 'diretoria' AND e.usuario_id <> p_autor_id;
+  END IF;
+  PERFORM central.avisar_com_ocorrencia(
+    v_destinatarios, NULL, 'cliente_novo', p_cliente_id, '', 'info',
+    'Cliente novo: ' || v_nome,
+    format('%s cadastrou o cliente com %s fazenda(s) e vai começar a implantação.',
+      coalesce((SELECT u.nome FROM central.usuario u WHERE u.id = p_autor_id), 'O consultor'), v_fazendas),
+    'cliente:' || p_cliente_id::text
+  );
+END
+$$;
+REVOKE ALL ON FUNCTION central.avisar_cliente_novo(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.avisar_cliente_novo(uuid, uuid, uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION central.guardar_cliente_novo(
   p_chave uuid, p_autor_id uuid, p_versao_esperada integer, p_conteudo jsonb, p_linha jsonb
 )
@@ -97,9 +135,7 @@ AS $$
 DECLARE
   v_cliente_id uuid := (p_linha ->> 'id')::uuid;
   v_regiao uuid;
-  v_hoje date := (now() AT TIME ZONE 'America/Cuiaba')::date;
-  v_destinatarios uuid[];
-  v_fazendas integer := jsonb_array_length(coalesce(p_linha -> 'fazendas', '[]'::jsonb));
+  v_hoje date;
 BEGIN
   IF NOT central.abrir_comando_da_gestao(p_chave, p_autor_id, 'cliente', p_conteudo, v_cliente_id) THEN
     RETURN;
@@ -119,6 +155,10 @@ BEGIN
   SELECT CASE WHEN count(DISTINCT em.regiao_id) = 1 THEN min(em.regiao_id::text)::uuid END INTO v_regiao
   FROM central.equipe_maxima em
   WHERE em.usuario_id = p_autor_id AND em.ativo AND em.regiao_id IS NOT NULL;
+  SELECT least(min((now() AT TIME ZONE (f.item ->> 'fuso'))::date), (now() AT TIME ZONE 'America/Cuiaba')::date)
+  INTO v_hoje
+  FROM jsonb_array_elements(p_linha -> 'fazendas') AS f(item);
+  v_hoje := coalesce(v_hoje, (now() AT TIME ZONE 'America/Cuiaba')::date);
 
   INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa, provisorio)
   VALUES (v_cliente_id, p_linha ->> 'nome', p_linha ->> 'documento', p_linha ->> 'tipo_pessoa', true);
@@ -131,21 +171,7 @@ BEGIN
   INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
   VALUES (gen_random_uuid(), v_cliente_id, p_autor_id, 'responsavel', v_hoje);
 
-  SELECT coalesce(array_agg(DISTINCT e.usuario_id), '{}') INTO v_destinatarios
-  FROM central.equipe_maxima e
-  WHERE e.ativo AND e.papel = 'gestor' AND v_regiao IS NOT NULL AND e.regiao_id = v_regiao AND e.usuario_id <> p_autor_id;
-  IF cardinality(v_destinatarios) = 0 THEN
-    SELECT coalesce(array_agg(DISTINCT e.usuario_id), '{}') INTO v_destinatarios
-    FROM central.equipe_maxima e
-    WHERE e.ativo AND e.papel = 'diretoria' AND e.usuario_id <> p_autor_id;
-  END IF;
-  PERFORM central.avisar_com_ocorrencia(
-    v_destinatarios, NULL, 'cliente_novo', v_cliente_id, '', 'info',
-    'Cliente novo: ' || (p_linha ->> 'nome'),
-    format('%s cadastrou o cliente com %s fazenda(s) e vai começar a implantação.',
-      coalesce((SELECT u.nome FROM central.usuario u WHERE u.id = p_autor_id), 'O consultor'), v_fazendas),
-    'cliente:' || v_cliente_id::text
-  );
+  PERFORM central.avisar_cliente_novo(v_cliente_id, p_autor_id, v_regiao);
 END
 $$;
 REVOKE ALL ON FUNCTION central.guardar_cliente_novo(uuid, uuid, integer, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
@@ -366,7 +392,7 @@ $$;
 REVOKE ALL ON FUNCTION central.pode_convidar(uuid, central.convite) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.pode_convidar(uuid, central.convite) TO service_role;
 
-CREATE POLICY convite_le_o_consultor_responsavel ON central.convite
+CREATE POLICY convite_le_o_consultor_da_fazenda ON central.convite
   FOR SELECT TO authenticated
   USING (alvo = 'fazenda' AND fazenda_id IN (
     SELECT vf.fazenda_id FROM central.vinculo_fazenda vf
@@ -504,6 +530,26 @@ REVOKE ALL ON FUNCTION central.criar_pessoa_sem_email(uuid, uuid, uuid, text, te
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.criar_pessoa_sem_email(uuid, uuid, uuid, text, text, text, text, uuid[], text, timestamptz)
   TO service_role;
+
+CREATE FUNCTION central.tirar_dono_ao_deixar_de_ser_admin() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT NEW.ativo OR NEW.perfil <> 'admin' THEN
+    DELETE FROM central.vinculo_fazenda
+    WHERE usuario_id = NEW.usuario_id AND fazenda_id = NEW.fazenda_id
+      AND papel_vinculo = 'dono_cliente' AND origem = 'cliente_socio';
+  END IF;
+  RETURN NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION central.tirar_dono_ao_deixar_de_ser_admin() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER usuario_fazenda_tira_o_dono AFTER UPDATE OF ativo, perfil ON central.usuario_fazenda
+  FOR EACH ROW WHEN (OLD.perfil = 'admin' AND (NOT NEW.ativo OR NEW.perfil <> 'admin'))
+  EXECUTE FUNCTION central.tirar_dono_ao_deixar_de_ser_admin();
 
 CREATE FUNCTION central.fazenda_tem_dono_convidado(p_fazenda_id uuid)
 RETURNS boolean

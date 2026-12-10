@@ -14,6 +14,7 @@ import { resultadoDaGravacao } from './repositoriosDaGestaoSupabase.ts';
 const FALTA_O_MINIMO = '23514';
 const SEM_PERMISSAO = '42501';
 const PREFIXO_DA_FALTA = 'central.abrir_fazenda: falta ';
+const SEM_VINCULO = 'central.abrir_fazenda: sem permissão';
 
 const esquemaDoResumo = z.object({
   fazenda_id: z.string(),
@@ -69,7 +70,9 @@ function abrir(cliente: ClienteDoServidor): RepositorioDaAberturaDaFazenda['abri
       p_autor_id: autorId,
     });
     if (error === null) return sucesso({ abertaEm: new Date(data).toISOString(), abertaPor: autorId });
-    if (error.code === SEM_PERMISSAO) return falha({ codigo: 'sem_vinculo_com_a_fazenda' });
+    if (error.code === SEM_PERMISSAO && error.message.includes(SEM_VINCULO)) {
+      return falha({ codigo: 'sem_vinculo_com_a_fazenda' });
+    }
     const recusa = error.code === FALTA_O_MINIMO ? recusaDoMinimoParaAbrirFazenda(faltasDaMensagemDoBanco(error.message)) : null;
     if (recusa !== null) return falha(recusa);
     const gravado = resultadoDaGravacao({ error, status });

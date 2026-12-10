@@ -64,12 +64,17 @@ INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'cons', 'consultor', :'reg'), (gen_random_uuid(), :'cons_o', 'consultor', :'reg'),
   (gen_random_uuid(), :'gest', 'gestor', :'reg'), (gen_random_uuid(), :'dire', 'diretoria', NULL);
 
-SELECT pg_temp.confere('T-120 · D-343 · o cliente novo é gravado com o fuso escolhido e os sócios', 'ok', pg_temp.tenta(format(
+SET ROLE service_role;
+SELECT pg_temp.confere('T-120 · D-343 · o cliente novo é gravado com o fuso escolhido e os sócios (pela função de serviço)', 'ok', pg_temp.tenta(format(
   'SELECT central.guardar_cliente_novo(%L, %L, 0, %L, %L)', :'k1', :'cons', '{"tipo":"cadastrar"}',
   jsonb_build_object('id', :'cli', 'versao', 1, 'nome', 'Agro E9', 'tipo_pessoa', 'juridica',
     'documento', '27184930000162', 'consultor_id', :'cons', 'socios', jsonb_build_array('Ana Sócia', 'Beto Sócio'),
     'fazendas', jsonb_build_array(jsonb_build_object('fazendaId', :'faz', 'nome', 'Fazenda Acre',
       'fuso', 'America/Rio_Branco')))::text)));
+RESET ROLE;
+SELECT pg_temp.confere('T-120 · o consultor entra como responsável mesmo com a fazenda num fuso atrás de Cuiabá', '1',
+  (SELECT count(*)::text FROM central.vinculo_fazenda WHERE fazenda_id = :'faz' AND usuario_id = :'cons'
+     AND papel_vinculo = 'consultor_responsavel'));
 SELECT pg_temp.confere('T-120 · a fazenda guarda o fuso escolhido, não o de Cuiabá', 'America/Rio_Branco',
   (SELECT fuso FROM central.fazenda WHERE id = :'faz'));
 SELECT pg_temp.confere('T-120 · os sócios do cliente ficam gravados', 'Ana Sócia,Beto Sócio',
@@ -186,6 +191,13 @@ SELECT pg_temp.confere('D-1003 · o consultor responsável cria o admin sem e-ma
       'hash-e9', now() + interval '7 days')),
     (SELECT perfil FROM central.usuario_fazenda WHERE usuario_id = :'semail'),
     (SELECT count(*) FROM central.vinculo_fazenda WHERE usuario_id = :'semail' AND papel_vinculo = 'dono_cliente')));
+
+UPDATE central.usuario_fazenda SET perfil = 'gerente' WHERE usuario_id = :'semail' AND fazenda_id = :'faz';
+SELECT pg_temp.confere('B4 · quem deixa de ser admin perde o vínculo de dono do cliente', '0',
+  (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'semail' AND papel_vinculo = 'dono_cliente'));
+UPDATE central.usuario_fazenda SET ativo = false WHERE usuario_id = :'dono' AND fazenda_id = :'faz';
+SELECT pg_temp.confere('B4 · o admin desativado perde o vínculo de dono do cliente', '0',
+  (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'dono' AND papel_vinculo = 'dono_cliente'));
 
 SET ROLE authenticated;
 SELECT pg_temp.como(:'cons');

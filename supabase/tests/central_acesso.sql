@@ -93,7 +93,7 @@ SELECT pg_temp.confere('D-053 · capataz sem retiro é recusado', '23514',
     pg_temp.linha_da_fazenda(:'cv2', :'faz_a', 'capataz', '{}'), pg_temp.resumo('b'))));
 SELECT pg_temp.confere('D-1003 · B4 · o admin convida outro admin da própria fazenda', 'ok',
   pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'adm',
-    pg_temp.linha_da_fazenda(:'cv_adm', :'faz_a', 'admin', '{}'), pg_temp.resumo('z'))));
+    pg_temp.linha_da_fazenda(:'cv_adm', :'faz_a', 'admin', '{}'), pg_temp.resumo('9'))));
 SELECT pg_temp.confere('D-1003 · B4 · o admin não recebe retiro', '23514',
   pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'adm',
     pg_temp.linha_da_fazenda(:'cv2', :'faz_a', 'admin', '{' || :'ret_a' || '}'), pg_temp.resumo('b'))));
