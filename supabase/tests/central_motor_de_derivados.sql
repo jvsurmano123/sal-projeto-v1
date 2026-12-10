@@ -207,5 +207,21 @@ SELECT pg_temp.confere('D2.4 · o item novo ou mudado de mês não herda a aplic
   (SELECT count(*)::text FROM central.itens_sanitarios_aplicados(:'faz_a', 2026) a
    WHERE a.categoria_id = (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote')
      AND a.produto_id = 'cf500000-0000-0000-0000-000000000001' AND a.mes = 10));
+INSERT INTO central.padrao_versao (id, tipo, numero)
+VALUES ('cf400000-0000-0000-0000-000000000001', 'alertas',
+  (SELECT coalesce(max(numero), 0) + 1 FROM central.padrao_versao WHERE tipo = 'alertas'));
+INSERT INTO central.padrao_documento (id, padrao_versao_id, padrao_tipo, conteudo)
+VALUES ('cf400000-0000-0000-0000-000000000002', 'cf400000-0000-0000-0000-000000000001', 'alertas',
+  '{"tipo": "alertas", "itens": [{"id": "mortalidade", "limite": "> 100 % ao ano (12 meses)"},
+    {"id": "estoque", "limite": "dura < 1000 dias"}]}'::jsonb);
+UPDATE central.padrao_versao
+SET estado = 'publicada', vigente_desde = '2027-01-01', publicado_por = :'cons', publicado_em = now()
+WHERE id = 'cf400000-0000-0000-0000-000000000001';
+SELECT central.registrar_ajuste_dos_alertas_da_fazenda(:'faz_a', '{"mortalidade.percentual": 1000}',
+  'Contrato D2.3', :'cons');
+SELECT pg_temp.confere('D2.3 · o ajuste usa a versão vigente, não a publicada futura',
+  (SELECT id::text FROM central.padrao_versao_vigente WHERE tipo = 'alertas'),
+  (SELECT padrao_versao_id::text FROM central.padrao_ajuste_fazenda
+   WHERE fazenda_id = :'faz_a' AND chave = 'mortalidade.percentual' AND ativo));
 
 \ir replica_local/fim.sql
