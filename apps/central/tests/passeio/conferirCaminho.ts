@@ -12,8 +12,11 @@ const CONTEUDO_FINAL = [
   'main [role="img"]',
   'main form',
   'main article',
+  'main section',
   'main ul',
   'main dl',
+  'main p',
+  'main h2',
 ].join(', ');
 
 export async function esperarDadosProntos(pagina: Page, teto = TETO_DA_ESPERA): Promise<void> {
