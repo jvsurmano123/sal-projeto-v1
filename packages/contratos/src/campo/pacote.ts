@@ -1,6 +1,7 @@
 import type { PacoteDoCampo } from '@central/dominio';
 import { z } from 'zod';
 import { esquemasDaRotinaNoPacote } from './pacoteDaRotina.ts';
+import { esquemaDoPacoteDoConsultor } from './pacoteDoConsultor.ts';
 
 const numeroOuNulo = z.number().nullable();
 const textoOuNulo = z.string().nullable();
@@ -122,7 +123,7 @@ const esquemaBase = z.object({
   ...cadastro,
   ...estoque,
   ...esquemasDaRotinaNoPacote,
-  consultor: z.unknown().optional(),
+  consultor: esquemaDoPacoteDoConsultor.optional(),
 });
 
 export const esquemaDoPacoteDoCampo: z.ZodType<PacoteDoCampo, z.input<typeof esquemaBase>> = esquemaBase;
