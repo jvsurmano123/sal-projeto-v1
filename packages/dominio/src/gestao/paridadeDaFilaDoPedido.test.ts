@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { PapelDaMaxima } from '../autorizacao/matrizDePermissoes.ts';
 import { decidirPedido, type PedidoDeAprovacao, type TipoDoPedido } from './aprovacao.ts';
-import tabela from './paridade/casosDaFilaDoPedido.json' with { type: 'json' };
+import tabela from '../../../../supabase/tests/dados/casosDaFilaDoPedido.json' with { type: 'json' };
 
 type Excecao = 'nenhuma' | 'liga' | 'desliga';
 

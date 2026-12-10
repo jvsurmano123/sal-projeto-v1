@@ -1,6 +1,6 @@
 BEGIN;
 
-\set casos `cat ../../packages/dominio/src/gestao/paridade/casosDaFilaDoPedido.json`
+\set casos `cat dados/casosDaFilaDoPedido.json`
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
