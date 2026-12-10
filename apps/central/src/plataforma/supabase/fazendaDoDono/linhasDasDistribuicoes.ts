@@ -15,6 +15,12 @@ export type LinhasDasDistribuicoes = {
   readonly inicio: string;
   readonly fim: string;
   readonly eventos: ReadonlyArray<LinhaDaDistribuicao>;
+  readonly eventosDoRebanho: ReadonlyArray<{
+    readonly id: string;
+    readonly tipo: string;
+    readonly dia_fato: string;
+    readonly payload: unknown;
+  }>;
   readonly cochos: ReadonlyArray<{ readonly id: string; readonly pasto_id: string }>;
   readonly pastos: ReadonlyArray<{
     readonly id: string;
@@ -25,7 +31,12 @@ export type LinhasDasDistribuicoes = {
   readonly retiros: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly pesos: ReadonlyArray<{ readonly suplementoId: string; readonly pesoKg: number }>;
   readonly nomes: ReadonlyArray<{ readonly usuarioId: string; readonly nome: string }>;
-  readonly lotes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly lotes: ReadonlyArray<{
+    readonly id: string;
+    readonly nome: string;
+    readonly situacao: string;
+    readonly criado_em: string | null;
+  }>;
   readonly composicoes: ReadonlyArray<{
     readonly lote_id: string;
     readonly categoria_id: string;

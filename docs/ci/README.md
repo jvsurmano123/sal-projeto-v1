@@ -1,6 +1,6 @@
 # CI · como o pipeline roda e o que bloqueia
 
-Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). A medição da fazenda grande tem workflow próprio, [`.github/workflows/campo-grande.yml`](../../.github/workflows/campo-grande.yml), fora da conclusão do CI que a publicação espera. O passo comum de preparo (pnpm, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas` nem `edge-functions` (que não usam Node/pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
+Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). A medição da fazenda grande tem workflow próprio, [`.github/workflows/campo-grande.yml`](../../.github/workflows/campo-grande.yml), fora do `ci.yml`. O passo comum de preparo (`pnpm`, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas`, `migrations-permitidas` nem `edge-functions` (que não instalam pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
 
 ## Onde cada job roda
 
@@ -22,14 +22,16 @@ comandos permitidos e a volta atrás estão em [`docs/deploy-ambientes.md`](../d
 | `qualidade` | `ubuntu-24.04` | sempre, depois de `mudancas` | comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735) |
 | `testes` | `ubuntu-24.04` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`) | sim |
 | `testes-pacotes` | `ubuntu-24.04` | sempre, depois de `mudancas` | `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
-| `build` | `ubuntu-24.04` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central | sim |
+| `build` | `ubuntu-24.04` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central com as variáveis fictícias da produção e da homologação (D-1024) | sim |
 | `tamanho` | `ubuntu-24.04` | depois de `build`, mesmo se ele falhar | JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185) | sim |
 | `arquitetura` | `ubuntu-24.04` | push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI | `pnpm arquitetura` (ADR 0010) | sim |
 | `edge-functions` | `ubuntu-24.04` | PR com mudança em `packages/`, `supabase/functions/` ou no CI | `deno task verificar`, `deno task testar` | sim |
 | `central-pwa` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA (Chromium com `--with-deps`) | sim |
 | `storybook` | `ubuntu-24.04` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
-| `central-acesso` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
-| `banco` | `ubuntu-24.04` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
+| `migrations-permitidas` | `ubuntu-24.04` | todo PR | classifica as migrations novas contra a lista de permitidos e lista as que ficam fora no resumo (não falha por achado) | não |
+| `central-acesso` | `ubuntu-24.04` | PR ou push na `main` com mudança no filtro `e2e_acesso` (`apps/central/`, pacotes, `supabase/config.toml`, `supabase/migrations/`, `supabase/seed/`, scripts do banco, o CI), e **não** em `supabase/tests/` nem em `.md` | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
+| `central-campo` | `ubuntu-24.04` | PR ou push na `main` com mudança no filtro `e2e_campo` (o mesmo do acesso mais `supabase/functions/`) | Supabase local com as funções, seed e a prova offline do campo | não |
+| `banco` | `ubuntu-24.04` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, **todas** as migrations do zero, tipos, seed, importação | sim |
 
 A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da **#462**, que traz o `--coverage` e o piso. O #451 está fechado e entregou só `packages/dominio` (PR #453).
 
@@ -38,8 +40,7 @@ O orçamento de tamanho usa a mesma meta do **#450**, já alinhada lá: **≤ 25
 ## Fazenda grande (workflow separado)
 
 A medição da fazenda grande (C3, D-232, D-990) fica em
-[`campo-grande.yml`](../../.github/workflows/campo-grande.yml), **fora** do `ci.yml` e da conclusão do CI que o
-`publicar.yml` espera. Ela roda:
+[`campo-grande.yml`](../../.github/workflows/campo-grande.yml), **fora** do `ci.yml`. Ela roda:
 
 - em PR que toca só o campo: testes, telas e plataforma do campo, pacotes do campo, gerador, proxy e migrations com
   `campo` ou `pacote` no nome do arquivo;
@@ -50,10 +51,11 @@ O job não é check obrigatório e não bloqueia nem atrasa a publicação. O ar
 guarda só os dois JSONs de números (`fazenda-grande-banco.json` e `fazenda-grande-aparelho.json`); o pacote usado na
 medição e o `test-results` ficam fora do artefato.
 
-## Publicação, depois do CI
+## Publicação, à mão, quando o dono decidir
 
-O [`publicar.yml`](../../.github/workflows/publicar.yml) não é check de PR: ele dispara quando o **CI termina verde**
-numa execução da `main` (`workflow_run`), no SHA daquela execução. Roda em fila (`concurrency: publicar`,
+O [`publicar.yml`](../../.github/workflows/publicar.yml) não é check de PR e **não dispara sozinho**: desde a D-1024
+ele só roda por `workflow_dispatch` na `main`, quando o dono decide publicar. O SHA é o do disparo (`github.sha`), e o
+primeiro job confere se ele ainda é a ponta da `main`. Roda em fila (`concurrency: publicar`,
 `cancel-in-progress: false`) e tem dois blocos iguais, um por ambiente:
 
 | Job | Environment | O que faz |

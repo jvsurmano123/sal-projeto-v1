@@ -6,12 +6,9 @@ export function criarLeitorDeGuiasSupabase(cliente: ClienteSupabase): LeitorDeGu
   return {
     lerGuias: async (): Promise<ReadonlyArray<GuiaDoCampo>> => {
       const { data: versao, error: erroDaVersao } = await cliente
-        .from('padrao_versao')
+        .from('padrao_versao_vigente')
         .select('id, numero')
         .eq('tipo', 'pops')
-        .eq('estado', 'publicada')
-        .order('numero', { ascending: false })
-        .limit(1)
         .maybeSingle();
       if (erroDaVersao !== null || versao === null) return [];
       const { data: documento, error: erroDoDocumento } = await cliente
