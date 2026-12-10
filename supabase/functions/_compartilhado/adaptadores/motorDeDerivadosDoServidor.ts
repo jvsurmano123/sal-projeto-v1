@@ -1,6 +1,8 @@
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDaFazendaDoMotorSupabase } from './leitorDaFazendaDoMotorSupabase.ts';
+import { criarLeitorDaSaudeDoMotorSupabase } from './leitorDaSaudeDoMotorSupabase.ts';
+import { criarRepositorioDaSaudeSupabase } from './repositorioDaSaudeSupabase.ts';
 import { criarLeitorDoNpsSupabase } from './leitorDoNpsSupabase.ts';
 import { criarRepositorioDosAlertasDoMotorSupabase } from './repositorioDosAlertasDoMotorSupabase.ts';
 import { criarRepositorioDosFatosDeAvisoSupabase } from './repositorioDosFatosDeAvisoSupabase.ts';
@@ -16,6 +18,10 @@ export function comporMotorDeDerivados(
     alertas: criarRepositorioDosAlertasDoMotorSupabase(cliente),
     fatos: criarRepositorioDosFatosDeAvisoSupabase(cliente),
     nps: criarLeitorDoNpsSupabase(cliente),
+    saude: {
+      fonte: criarLeitorDaSaudeDoMotorSupabase(cliente),
+      registro: criarRepositorioDaSaudeSupabase(cliente),
+    },
     relogio: relogioDoServidor,
   });
 }

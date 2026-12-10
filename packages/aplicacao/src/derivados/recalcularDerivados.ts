@@ -19,6 +19,7 @@ import {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor, FontesDosAlertas } from './portas.ts';
+import { gravarSaude } from './saudeDoMotor.ts';
 
 export type ComandoDeRecalcularDerivados = { readonly fazendaId: string };
 
@@ -55,6 +56,8 @@ export function criarRecalcularDerivados(dependencias: DependenciasDoMotorDeDeri
     if (!reconciliacao.ok) return reconciliacao;
     const fatos = await registrarFatosDoMotor({ dependencias, fazenda, agora, hoje });
     if (!fatos.ok) return fatos;
+    const saude = await gravarSaude({ dependencias, fazenda, agora, hoje });
+    if (!saude.ok) return saude;
     return sucesso({
       fazendaId,
       alertasAbertos: reconciliacao.valor.abertos,
