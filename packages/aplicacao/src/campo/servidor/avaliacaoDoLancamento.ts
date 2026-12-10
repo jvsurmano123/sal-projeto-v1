@@ -85,7 +85,7 @@ function motivoDoAutorDesativado(autor: Autor): {
   readonly autorDeclarado?: string;
 } {
   return {
-    codigo: 'autor_desativado',
+    codigo: autor.vinculoInativo ? 'vinculo_desativado' : 'autor_desativado',
     ...(autor.autorDeclarado === undefined ? {} : { autorDeclarado: autor.autorDeclarado }),
   };
 }
@@ -99,7 +99,7 @@ function autorizacaoOuRevisao({
   lancamento,
   autor,
 }: PedidoDeAvaliacao): Resultado<Autorizacao, ErroDeRegistrarLancamento> {
-  if (!autor.ativo) {
+  if (autor.vinculoInativo || !autor.ativo) {
     return sucesso({ tipo: 'revisar', avaliacao: emRevisao(pacote, lancamento, motivoDoAutorDesativado(autor)) });
   }
   const autorizado = autorizarLancamento(pacote, lancamento, autor.usuario);
@@ -108,12 +108,26 @@ function autorizacaoOuRevisao({
   return sucesso({ tipo: 'decidir', decisao: autorizado.valor === 'pode' ? 'aceito' : 'aguardando_aprovacao' });
 }
 
+function erroDaEpocaDoVinculo(
+  autor: Autor,
+  lancamento: LancamentoDoCampo,
+  hojeDoRegistro: string,
+): ErroDeRegistrarLancamento | null {
+  if (!autor.vinculoInativo) return null;
+  if (autor.desativadoEm === undefined || Date.parse(lancamento.registradoEm) >= Date.parse(autor.desativadoEm)) {
+    return { codigo: 'lancamento_apos_desativacao' };
+  }
+  return foraDaJanelaDoCampo(lancamento.diaFato, hojeDoRegistro);
+}
+
 export function avaliar({
   pacote,
   lancamento,
   autor,
   hojeDoRegistro,
 }: PedidoDeAvaliacao): Resultado<Avaliacao, ErroDeRegistrarLancamento> {
+  const erroDaEpoca = erroDaEpocaDoVinculo(autor, lancamento, hojeDoRegistro);
+  if (erroDaEpoca !== null) return falha(erroDaEpoca);
   const autorizacao = autorizacaoOuRevisao({ pacote, lancamento, autor, hojeDoRegistro });
   if (!autorizacao.ok) return autorizacao;
   if (autorizacao.valor.tipo === 'revisar') return sucesso(autorizacao.valor.avaliacao);

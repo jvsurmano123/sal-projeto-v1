@@ -5758,6 +5758,14 @@ export type Database = {
           categoria_id: string;
         }[];
       };
+      chaves_sanitarias_aplicadas: {
+        Args: { p_ano: number; p_fazenda_id: string };
+        Returns: {
+          categoria_id: string;
+          mes: number;
+          produto_id: string;
+        }[];
+      };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       concluir_revisao_da_importacao: {

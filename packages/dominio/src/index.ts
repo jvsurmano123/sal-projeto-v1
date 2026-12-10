@@ -179,6 +179,12 @@ export {
   type ComposicaoDoLote,
   type LinhaDaComposicao,
 } from './rebanho/composicaoDoLote.ts';
+export {
+  animaisDiaDoLoteNaEpoca,
+  type ErroDaEpoca,
+  type EventoDaEpoca,
+  type LoteDaEpoca,
+} from './rebanho/efetivoDaEpoca.ts';
 export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote.ts';
 export {
   criarPesoMedio,

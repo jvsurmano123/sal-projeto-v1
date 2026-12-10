@@ -120,7 +120,8 @@ async function procurarAutor(
   const { usuario, aparelhoId, segredoHash, lancamento } = comando;
   const autorId = autorIdDoLancamento(lancamento, usuario);
   const jaGravado = jaGravadoNoPacote(pacote, lancamento);
-  if (jaGravado) return { autor: { ok: true, valor: { usuario, ativo: true, autorId } }, jaGravado };
+  if (jaGravado)
+    return { autor: { ok: true, valor: { usuario, ativo: true, vinculoInativo: false, autorId } }, jaGravado };
   return {
     autor: await resolverAutor({
       autores: dependencias.autores,
@@ -189,7 +190,9 @@ async function registrarUmEvento({
   pacotes,
 }: PedidoDoEvento): Promise<ResultadoDeUmLancamento> {
   const ve = autorizar(usuario, { tipo: 'ver_a_fazenda' }, { id: lancamento.fazendaId });
-  if (!ve.ok) return falha(ve.erro);
+  const autorId = autorIdDoLancamento(lancamento, usuario);
+  const vinculoInativo = autorId === usuario.id && (usuario.vinculosInativos ?? []).includes(lancamento.fazendaId);
+  if (!ve.ok && !vinculoInativo) return falha(ve.erro);
   const lido = await lerPacote({ dependencias, pacotes, fazendaId: lancamento.fazendaId, origem: 'memoria' });
   if (!lido.ok) return lido;
   if (lido.valor === null) return falha({ codigo: 'fazenda_nao_encontrada' });

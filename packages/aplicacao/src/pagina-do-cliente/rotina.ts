@@ -118,6 +118,7 @@ export type DadosDoHistoricoDeDistribuicoesDaTelaDeRotina = {
   readonly fim?: string;
   readonly diasDoPeriodo?: number;
   readonly metasPorLote?: Readonly<Record<string, MetaDoLoteDaRotina>>;
+  readonly animaisDiaPorLote?: Readonly<Record<string, number>>;
   readonly retiros: readonly string[];
   readonly kgPorSaco: number;
   readonly sacosNoPeriodo: number;

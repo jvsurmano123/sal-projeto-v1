@@ -1,6 +1,6 @@
 # Planejamento e tarefas · Central Máxima
 
-> Dono: @jvsurmano123 · Versão 2.1 · 09/12/2026 (critério de aceite, ticket concluído e revisão pela decisão: ENG-145, ENG-146, ENG-234) · Regras do manual: [ENG-139](manual.md#10-git-e-pr), [ENG-145 e ENG-146](manual.md#11-definição-de-pronto-dod), [ENG-234](manual.md#10-git-e-pr)
+> Dono: @jvsurmano123 · Versão 3.0 · 10/12/2026 · **Modo entrega (D-1024, D-1025):** um agente por módulo, sem tickets filhos, e pronto = CI verde. A leitura obrigatória é [`regras-essenciais.md`](regras-essenciais.md).
 > O planejamento segue a **metodologia do Traycer**, com as skills `traycer-*`, e vive num épico privado do Traycer. O GitHub guarda **só código, PRs e CI**. As issues antigas foram fechadas em 07/12/2026 com o aviso "migrado para o Traycer", e não se abrem issues novas.
 
 ---
@@ -44,66 +44,47 @@ Antes de redigir o plano, o coordenador escreve ao dono uma **checagem de pronti
 
 Depois propõe redigir e espera o dono confirmar.
 
-## 4. Ticket (`traycer-ticket-breakdown`)
+## 4. Ticket = módulo (D-1024)
 
-- Cada ticket é um artefato próprio e se basta para o agente que vai implementar. Ele diz o que entra e o que fica fora, as dependências e quais artefatos de planejamento o governam: brief, Core Flows, plano técnico e as decisões `D-xxx` e telas `T-xxx`.
-- Prefira tickets **do tamanho de uma história**, agrupados por componente, preocupação, fluxo ou camada: o menor conjunto útil, não um ticket por função.
-- A sequência põe as dependências primeiro, e cada ticket deixa o código funcionando.
-- **Critério de aceite** (ENG-146): cada um diz o comportamento, a decisão que o origina e as camadas onde precisa valer (domínio, servidor, banco, tela, aparelho). Ex.: "o gerente recebe a transferência depois de 2 dias sem resposta do capataz, contados pela hora do servidor (D-969): no servidor e na T-543". "Os testes passam", "o CI fica verde" e "o revisor aprova" não são critério, nem nos tickets de correção. Critério que depende de decisão "a confirmar" bloqueia o ticket até a decisão entrar no registro.
-- O ticket tem `status` (0 a fazer, 1 em andamento, 2 concluído). Ele só vai para 2 quando cada critério de aceite tem a sua prova (ENG-145); o merge do PR não fecha o ticket. Um diagrama de que o ticket precise vira um artefato HTML ao lado dele.
-- Ticket de tela só começa com a prancheta aprovada no Paper (ENG-161).
+- O ticket da frente (E2, E3, … G8) é o **contrato inteiro do módulo**: banco, functions, domínio, leitores, telas e testes.
+- Ele diz o que entra, o que fica fora, as dependências e as decisões `D-xxx` e telas `T-xxx` que governam o módulo.
+- **Não há tickets filhos.** Onde já existem subtickets por tela (E2, E5, E6, E7), eles são o checklist do módulo, entregue pelo mesmo agente.
+- Status do ticket: 0 a fazer, 1 em andamento, 2 concluído. O ticket vai para 2 quando o PR do módulo entra com o CI verde.
+- **A tela não espera o Paper.** A prancheta, se existir, é referência; se não existir, a tela segue o `DESIGN.md` e o padrão das telas existentes.
 
-## 5. Execução (`traycer-execute` e `traycer-implement`)
+## 5. Execução
 
-1. O coordenador lê os artefatos e os tickets, e agrupa em **lotes** os tickets que podem correr em paralelo, respeitando as dependências.
-2. **Despacha o lote inteiro**, com um agente filho por ticket. Cada filho recebe limites de escopo explícitos e o aviso de que há outros agentes no mesmo código, sem desfazer o trabalho um do outro. O próximo lote só começa quando todos os filhos do atual responderem.
-3. O filho segue o `traycer-implement`:
-   - pergunta ao coordenador quando a dúvida afeta correção, escopo, compatibilidade ou comportamento visível;
-   - decide sozinho as escolhas locais;
-   - ao terminar, relata as interpretações, os desvios intencionais, os trade-offs, o que verificou e os riscos que ficaram, e lista **cada critério de aceite com a sua prova** (arquivo e nome do teste, ou o job do CI) e o que não foi entregue (ENG-145).
-4. **Revisão:** o coordenador decide o alinhamento com duas lentes:
-   - **produto**: as decisões do dono são inegociáveis, e todo desvio é corrigido;
-   - **técnica**: o desvio é aceito se não muda o resultado nem fere uma restrição, e fica registrado.
-
-   A leitura do código vai para um agente revisor novo, com o `traycer-review` (lentes de base, correção em contexto, reuso, simplificação, eficiência, altitude e alinhamento). Neste repositório, quem escreveu o código nunca o revisa. Todo achado é conferido no código antes de ser relatado. O revisor parte das decisões, não do diff (ENG-234): antes de olhar os testes, lista os comportamentos que as decisões e os critérios pedem, e o parecer traz a tabela comportamento esperado × teste × veredito.
-5. O coordenador age sobre os achados:
-
-| Achado | O que fazer |
-|---|---|
-| Bem implementado, com cada critério de aceite provado (ENG-145) | Marca o ticket como concluído |
-| Parte do escopo ficou para depois | Cria um ticket filho com o que falta e o porquê; o pai fica em andamento até o filho fechar (ENG-145) |
-| Problema pequeno | Cria um ticket de correção abaixo do original e devolve ao mesmo agente, que corrige com novos commits no PR do ticket original (antes do merge). Revalida até ficar certo |
-| Desvio técnico, mas tecnicamente correto | Registra o desvio e o motivo num `spec` da execução |
-| Desalinhamento de produto ou desvio grande | Para e chama o dono: diz o que desviou e dá as opções |
-
-6. **Protocolo do laço** (`traycer-references/loop-protocol.md`):
-   - em todo momento, exatamente um agente deve o próximo passo;
-   - toda passagem real de trabalho vai com `expectReply: true`;
-   - nunca se encerra um turno no meio do trabalho sem algo em andamento: quem para devolve o passo com `expectReply: true`, e o coordenador pode agendar um retorno;
-   - o filho nunca fala com o dono, só com o coordenador.
-7. Com todos os tickets concluídos, o coordenador manda ao dono um resumo curto.
+1. O coordenador dá **um módulo por agente**. O agente decide os detalhes sozinho e só pergunta ao coordenador o que muda uma regra de negócio, sempre com `expectReply: true`. O agente nunca fala com o dono.
+2. O agente entrega num PR por módulo, ou em poucos PRs grandes. Antes do relatório, ele faz merge da `origin/main` e deixa o CI verde.
+3. O relatório ao coordenador traz:
+   - o PR, o SHA e o CI;
+   - o que entregou e o que ficou de fora;
+   - as decisões que tomou sozinho.
+4. **Revisão:**
+   - **PR que toca migration, RLS, auth ou Edge Function:** o revisor segura, numa rodada, só por segurança ou perda de dado ([`checklist-revisao.md`](checklist-revisao.md)).
+   - **Os outros PRs:** entram com o CI verde. O revisor lê depois do merge e abre uma correção se achar algo grave.
+5. **Desalinhamento de produto** (uma decisão do dono não cumprida): o coordenador corrige, ou chama o dono se houver opções reais.
 
 ## 6. Complementos deste repositório
 
-As skills do Traycer não cobrem os pontos abaixo. Eles valem junto com elas:
-
-- **Modelos:** o coordenador e os revisores usam um modelo de raciocínio forte; a implementação e as correções usam um modelo de custo menor, sempre a partir de um ticket fechado ou da nota exata da revisão.
-- **Testes no CI do GitHub.** A revisão usa o CI como evidência. A `main` é protegida: o merge só acontece pelo PR, com os checks obrigatórios verdes. Os jobs pulados pelo filtro de caminhos contam como aprovados.
-- **Um PR por ticket** (ENG-132); o ticket de correção entra no PR do original. A descrição segue a ENG-134. Na linha "Por quê" ficam o título do ticket no Traycer e as decisões e telas cobertas. Não se usa `Closes #N`.
-- **Merge:** o coordenador faz o merge depois do APPROVE do revisor e com o CI verde nesse SHA. Durante a construção, o dono delegou ao coordenador a aprovação, inclusive dos PRs de regra de negócio e de tela (D-924, ENG-135), e pode pedir para revisar qualquer PR. Com o `strict`, a branch precisa estar em dia com a `main`: atualizar a branch muda o SHA, e o novo SHA precisa de novo parecer. Usa-se `merge_method=merge` (ENG-138), e a branch é apagada depois.
-- **O merge é travado no SHA revisado:**
+- **Testes no CI do GitHub.** A `main` é protegida: o merge só acontece pelo PR, com os checks obrigatórios verdes. Os jobs pulados pelo filtro de caminhos contam como aprovados. Na VPS, só roda o teste leve.
+- **Descrição do PR:**
+  - segue a ENG-134;
+  - cita o ticket do módulo no Traycer e as decisões;
+  - não usa `Closes #N`.
+- **Migration:** a versão é o horário real do último push (`AAAAMMDDHHMMSS`). Se a `main` tiver uma versão maior na hora do merge, faça `git mv` para o horário atual.
+- **Merge:** o coordenador faz o merge com o CI verde no SHA do PR (`merge_method=merge`), e a branch é apagada depois.
 
 ```bash
 gh api -X PUT repos/jvsurmano123/sal-projeto-v1/pulls/<N>/merge \
   -f merge_method=merge -f sha=<headRefOid lido com gh pr view>
 ```
 
-- Checklist de revisão: [`checklist-revisao.md`](checklist-revisao.md).
-
 ## 7. O que não se usa mais
 
 - Issues, marcos, rótulos de status e quadro do GitHub Projects.
 - Os modelos `.github/ISSUE_TEMPLATE/`, os arquivos de dados e o script que geravam o backlog no GitHub (`docs/engenharia/backlog/`).
 - `Closes #N` nos PRs.
+- Até a primeira entrega (D-1024, D-1025): tickets filhos, prova critério a critério (ENG-145, ENG-146), tabela do parecer (ENG-234) e prancheta aprovada como trava (ENG-161).
 
 As issues fechadas continuam no GitHub como histórico, só para consulta.
