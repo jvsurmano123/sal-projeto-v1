@@ -117,7 +117,7 @@ export async function criarEvento(
     registrado_em: evento.registradoEm,
     sincronizado_em: evento.sincronizadoEm,
     autor_id: evento.autorId,
-    origem: 'contrato',
+    origem: 'central',
     payload: {},
     payload_versao: 1,
     situacao: evento.situacao,
