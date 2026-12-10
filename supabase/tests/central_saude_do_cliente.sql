@@ -105,11 +105,11 @@ SELECT pg_temp.confere('D-643 · a fazenda não lê a nota completa', '0',
 
 RESET ROLE;
 SET LOCAL ROLE service_role;
-SELECT pg_temp.confere('D-727 · o motor grava a nota sem satisfação', '1',
-  (WITH troca AS (UPDATE central.saude_do_cliente SET calculado_em = now() WHERE fazenda_id = :'faz' RETURNING id)
-   SELECT count(*)::text FROM troca));
-SELECT pg_temp.confere('D-727 · o motor grava a nota completa', '1',
-  (WITH troca AS (UPDATE central.saude_do_cliente_completa SET calculado_em = now() WHERE fazenda_id = :'faz' RETURNING id)
-   SELECT count(*)::text FROM troca));
+WITH troca AS (UPDATE central.saude_do_cliente SET calculado_em = now() WHERE fazenda_id = :'faz' RETURNING id)
+INSERT INTO resultado (teste, esperado, obtido)
+  SELECT 'D-727 · o motor grava a nota sem satisfação', '1', count(*)::text FROM troca;
+WITH troca AS (UPDATE central.saude_do_cliente_completa SET calculado_em = now() WHERE fazenda_id = :'faz' RETURNING id)
+INSERT INTO resultado (teste, esperado, obtido)
+  SELECT 'D-727 · o motor grava a nota completa', '1', count(*)::text FROM troca;
 
 \ir replica_local/fim.sql

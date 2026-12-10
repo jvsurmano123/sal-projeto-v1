@@ -1,4 +1,4 @@
-import type { ParametrosDaSaude, FaixasDaSaude } from '../derivados/index.ts';
+import type { ParametrosDaSaude, FaixasDaSaude } from '../derivados/saude.ts';
 import type { DocumentoVersionado } from '../documento-versionado/documentoVersionado.ts';
 
 export const TIPOS_DE_PADRAO_DOCUMENTAL = [
