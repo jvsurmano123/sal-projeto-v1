@@ -7,12 +7,19 @@ export type AlocacaoDaTransferencia = { readonly pastoId: string; readonly cabec
 
 export type TransferenciaPendente = {
   readonly eventoId: string;
+  readonly autorId: string;
+  readonly registradoEm: string;
+  readonly sincronizadoEm?: string;
   readonly loteId: string;
   readonly pastoDeOrigemId: string | null;
   readonly pastosDeDestino: ReadonlyArray<string>;
   readonly cabecasPorPasto: ReadonlyArray<{ readonly pastoId: string; readonly cabecas: number }>;
   readonly cabecas: number;
 };
+
+function comSincronizadoEm(evento: PacoteDoCampo['eventos'][number]): Pick<TransferenciaPendente, 'sincronizadoEm'> {
+  return evento.sincronizadoEm === undefined ? {} : { sincronizadoEm: evento.sincronizadoEm };
+}
 
 function linhasDoPayload(payload: PayloadsDoCampo['transferencia']): ReadonlyArray<LinhaQueSai> {
   return payload.destinos.flatMap(({ linhas }) => linhas);
@@ -53,10 +60,9 @@ function destinosDoPayload(payload: Readonly<Record<string, unknown>>): Readonly
 export function transferenciasPendentes(pacote: PacoteDoCampo): ReadonlyArray<TransferenciaPendente> {
   return pacote.eventos.flatMap((evento) => {
     if (evento.tipo !== 'transferencia' || evento.situacao !== 'aguardando_aprovacao') return [];
-    const payload = evento.payload;
-    const loteId = typeof payload['loteId'] === 'string' ? payload['loteId'] : null;
+    const loteId = typeof evento.payload['loteId'] === 'string' ? evento.payload['loteId'] : null;
     if (loteId === null) return [];
-    const destinos = destinosDoPayload(payload);
+    const destinos = destinosDoPayload(evento.payload);
     if (destinos.length === 0) return [];
     const lote = pacote.lotes.find(({ id }) => id === loteId);
     const cabecas = destinos.reduce(
@@ -66,6 +72,9 @@ export function transferenciasPendentes(pacote: PacoteDoCampo): ReadonlyArray<Tr
     return [
       {
         eventoId: evento.id,
+        autorId: evento.autorId,
+        registradoEm: evento.registradoEm,
+        ...comSincronizadoEm(evento),
         loteId,
         pastoDeOrigemId: lote?.pastoId ?? null,
         pastosDeDestino: destinos.map(({ pastoId }) => pastoId),
@@ -77,6 +86,10 @@ export function transferenciasPendentes(pacote: PacoteDoCampo): ReadonlyArray<Tr
       },
     ];
   });
+}
+
+export function lotesACaminho(pacote: PacoteDoCampo): ReadonlySet<string> {
+  return new Set(transferenciasPendentes(pacote).map(({ loteId }) => loteId));
 }
 
 export function pastosBloqueadosPorTransferencia(pacote: PacoteDoCampo): ReadonlySet<string> {

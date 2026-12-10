@@ -37,7 +37,7 @@ pnpm banco:subir --network-id sal-local
 
 ## Um banco por dono: CI e agentes na mesma máquina
 
-O runner do CI (`vps-central`) e os agentes rodam na mesma VPS. Para um não derrubar nem sujar o banco do outro, o `scripts/banco.sh` aceita duas variáveis:
+O CI roda no `ubuntu-24.04` do GitHub (cada job numa máquina limpa); os agentes rodam na VPS. Quando o CI volta para o runner `vps-central` (fallback), os dois passam a dividir a máquina. Para um não derrubar nem sujar o banco do outro, o `scripts/banco.sh` aceita duas variáveis:
 
 | Variável | Padrão | Efeito |
 |---|---|---|
@@ -143,7 +143,7 @@ pnpm banco:semear-app-atual             # pode repetir: apaga e recria com os me
 - Datas fixas (2026), ids fixos: rodar de novo dá o mesmo resultado.
 - O teste `supabase/tests/seed_app_atual.sql` (no `banco:testar`) confere cada critério da #313; o job `banco` do CI semeia duas vezes.
 - Depois do `pnpm importar:app-atual`, os consultores `controller` viram usuários do `central` (#321) e o seed do app atual não se recria mais nesse banco: para repetir, monte um banco limpo (`banco:derrubar`, `banco:subir`, `banco:testar`, seeds).
-- `pnpm equipe:definir lista.json` põe gestores e diretoria na equipe Máxima a partir de uma lista do dono; o formato e as regras estão no [plano da migração](specs/0004-migracao-15-fazendas/plano.md) (seção 2). O `pnpm banco:testar-importacao` exercita o comando.
+- `pnpm equipe:definir lista.json` põe gestores e diretoria na equipe Máxima a partir de uma lista do dono; a lista é um array JSON com `email`, `papel` (`gestor`, `diretoria` ou `diretoria_tecnica`) e `regiao` (obrigatória para `gestor` e proibida nos outros papéis), por exemplo `[{ "email": "gestora@exemplo.com", "papel": "gestor", "regiao": "Centro-Oeste" }]`. A pessoa precisa já ter login. Consultores não entram por esta lista. As regras estão em `scripts/definir-equipe.mjs`. O `pnpm banco:testar-importacao` exercita o comando.
 
 ## O que fica desligado e por quê
 

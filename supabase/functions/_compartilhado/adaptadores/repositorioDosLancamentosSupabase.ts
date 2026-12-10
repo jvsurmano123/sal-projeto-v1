@@ -1,6 +1,17 @@
-import type { LancamentoParaDecidir, RepositorioDosLancamentos } from '@central/aplicacao';
-import { esquemaDoLancamentoDoCampo, esquemaDoPacoteDoCampo, type Json } from '@central/contratos';
-import { ErroInterno, falha, sucesso } from '@central/dominio';
+import type {
+  FalhaDaGravacaoDoLancamento,
+  GravacaoDoLancamento,
+  LancamentoGravado,
+  LancamentoParaDecidir,
+  RepositorioDosLancamentos,
+} from '@central/aplicacao';
+import {
+  converterParaAVersaoAtual,
+  esquemaDoLancamentoDoCampo,
+  esquemaDoPacoteDoCampo,
+  type Json,
+} from '@central/contratos';
+import { ErroInterno, falha, sucesso, type Resultado } from '@central/dominio';
 import { z } from 'zod';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
@@ -14,12 +25,26 @@ const respostaDaGravacao = z.object({
   repetido: z.boolean().optional(),
 });
 
+const respostaDaGravacaoEmNome = z.object({
+  situacao: z.union([situacaoDoEvento, z.literal('refazer'), z.literal('recusado')]),
+  repetido: z.boolean().optional(),
+  erro: z.string().optional(),
+});
+
+const codigosDaRecusa = z.enum([
+  'autor_fora_do_aparelho',
+  'autor_de_outra_fazenda',
+  'fora_da_janela_do_campo',
+  'lancamento_apos_desativacao',
+]);
+
 const linhaDoEvento = z.object({
   id: z.string(),
   fazenda_id: z.string(),
   tipo: z.string(),
   dia_fato: z.string(),
   registrado_em: z.string(),
+  sincronizado_em: z.string(),
   autor_id: z.string(),
   versoes_conhecidas: z.unknown(),
   payload: z.unknown(),
@@ -29,7 +54,7 @@ const linhaDoEvento = z.object({
 });
 
 const COLUNAS_DO_EVENTO =
-  'id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, versoes_conhecidas, payload, payload_versao, situacao, regra_versao';
+  'id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, versoes_conhecidas, payload, payload_versao, situacao, regra_versao';
 
 function emJson(valor: unknown): Json {
   const texto = JSON.stringify(valor);
@@ -38,7 +63,7 @@ function emJson(valor: unknown): Json {
 
 function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
   const linha = linhaDoEvento.parse(valor);
-  const lancamento = esquemaDoLancamentoDoCampo.safeParse({
+  const lido = esquemaDoLancamentoDoCampo.safeParse({
     id: linha.id,
     fazendaId: linha.fazenda_id,
     diaFato: linha.dia_fato,
@@ -49,8 +74,15 @@ function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
     tipo: linha.tipo,
     payload: linha.payload,
   });
-  if (!lancamento.success) throw new ErroInterno(`evento ${linha.id} fora do formato do campo`);
-  return { lancamento: lancamento.data, autorId: linha.autor_id, situacao: linha.situacao };
+  if (!lido.success) throw new ErroInterno(`evento ${linha.id} fora do formato do campo`);
+  const lancamento = converterParaAVersaoAtual(lido.data);
+  if ('codigo' in lancamento) throw new ErroInterno(`evento ${linha.id} com ${lancamento.codigo}`);
+  return {
+    lancamento,
+    autorId: linha.autor_id,
+    situacao: linha.situacao,
+    gravadoEm: new Date(linha.sincronizado_em).toISOString(),
+  };
 }
 
 function lerPacote(cliente: ClienteDoServidor): RepositorioDosLancamentos['lerPacote'] {
@@ -62,24 +94,56 @@ function lerPacote(cliente: ClienteDoServidor): RepositorioDosLancamentos['lerPa
   };
 }
 
+function resultadoDaGravacao(data: unknown): Resultado<LancamentoGravado | 'refazer', FalhaDaGravacaoDoLancamento> {
+  const resposta = respostaDaGravacaoEmNome.parse(data);
+  if (resposta.situacao === 'refazer') return sucesso(resposta.situacao);
+  if (resposta.situacao === 'recusado') {
+    const codigo = codigosDaRecusa.safeParse(resposta.erro);
+    if (!codigo.success) return falha({ codigo: 'falha_no_servidor' });
+    return falha({ codigo: codigo.data });
+  }
+  return sucesso({
+    situacao: resposta.situacao,
+    repeticao: resposta.repetido === true ? 'ja_gravado' : 'primeira_vez',
+  });
+}
+
+function argumentosDaGravacao(gravacao: GravacaoDoLancamento) {
+  const {
+    lancamento,
+    autorId,
+    sessaoId,
+    aparelhoId,
+    segredoHash,
+    decisao,
+    motivoDaRevisao,
+    agregados,
+    efeitos,
+    sequencia,
+  } = gravacao;
+  return {
+    p_evento: emJson(lancamento),
+    p_autor_id: autorId,
+    p_sessao_id: sessaoId,
+    p_aparelho_id: aparelhoId,
+    p_decisao: decisao,
+    p_detalhe: emJson({ ...(motivoDaRevisao ?? {}), autor_declarado: motivoDaRevisao?.autor_declarado ?? autorId }),
+    p_agregados: [...agregados],
+    p_efeitos: emJson(efeitos ?? {}),
+    p_segredo_hash: segredoHash,
+    p_sequencia: sequencia,
+  };
+}
+
 function gravar(cliente: ClienteDoServidor): RepositorioDosLancamentos['gravar'] {
   return async (gravacao) => {
-    const { lancamento, autorId, aparelhoId, decisao, motivoDaRevisao, agregados, efeitos, sequencia } = gravacao;
-    const { data, error, status } = await cliente.rpc('gravar_lancamento_do_campo', {
-      p_evento: emJson(lancamento),
-      p_autor_id: autorId,
-      p_aparelho_id: aparelhoId,
-      p_decisao: decisao,
-      p_detalhe: emJson(motivoDaRevisao ?? {}),
-      p_agregados: [...agregados],
-      p_efeitos: emJson(efeitos ?? {}),
-      p_sequencia: sequencia,
-    });
+    const { data, error, status } = await cliente.rpc(
+      'gravar_lancamento_do_campo_em_nome',
+      argumentosDaGravacao(gravacao),
+    );
     if (error?.code === CHAVE_JA_USADA_COM_OUTRO_CONTEUDO) return falha({ codigo: 'chave_reutilizada' });
     if (error !== null) return falha(falhaDoSupabase(status));
-    const { situacao, repetido } = respostaDaGravacao.parse(data);
-    if (situacao === 'refazer') return sucesso(situacao);
-    return sucesso({ situacao, repeticao: repetido === true ? 'ja_gravado' : 'primeira_vez' });
+    return resultadoDaGravacao(data);
   };
 }
 
@@ -93,6 +157,18 @@ function lerParaDecidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['
       .maybeSingle();
     if (error !== null) return falha(falhaDoSupabase(status));
     return sucesso(data === null ? null : lancamentoDaLinha(data));
+  };
+}
+
+function registrarNegativa(cliente: ClienteDoServidor): RepositorioDosLancamentos['registrarNegativa'] {
+  return async (negativa) => {
+    const { error, status } = await cliente.rpc('registrar_negativa_de_decisao', {
+      p_fazenda_id: negativa.fazendaId,
+      p_evento_id: negativa.eventoId,
+      p_decisor_id: negativa.decisorId,
+      p_codigo: negativa.codigo,
+    });
+    return error === null ? sucesso(null) : falha(falhaDoSupabase(status));
   };
 }
 
@@ -119,5 +195,6 @@ export function criarRepositorioDosLancamentosSupabase(cliente: ClienteDoServido
     gravar: gravar(cliente),
     lerParaDecidir: lerParaDecidir(cliente),
     decidir: decidir(cliente),
+    registrarNegativa: registrarNegativa(cliente),
   };
 }

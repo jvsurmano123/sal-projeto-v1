@@ -1,5 +1,5 @@
 import {
-  areaQueVale,
+  areaVigenteDoPasto,
   criarDiaDaFazenda,
   criarFracao,
   criarHectares,
@@ -13,7 +13,7 @@ import {
 import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoNaLotacao } from '@central/aplicacao';
 import { converterTodas, LINHA_INVALIDA, type LinhaInvalida } from './respostaDaLeitura';
 
-export const COLUNAS_DO_PASTO = 'id, nome, retiro_id, area_oficial_ha, area_calculada_ha';
+export const COLUNAS_DO_PASTO = 'id, nome, retiro_id, area_oficial_ha, area_calculada_ha, vale_a_calculada';
 
 export type LinhaDoPasto = {
   readonly id: string;
@@ -21,6 +21,7 @@ export type LinhaDoPasto = {
   readonly retiro_id: string;
   readonly area_oficial_ha: number | null;
   readonly area_calculada_ha: number | null;
+  readonly vale_a_calculada: boolean;
 };
 
 export const COLUNAS_DO_PARAMETRO_DO_PASTO = `pasto_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
@@ -45,31 +46,44 @@ const PRODUCAO_EFETIVA_SEM_DESCONTO = 1;
 
 type ValoresDoAjusteDoPasto = AjusteLocalDoPasto['valores'];
 
-function hectaresOuNulo(valor: number | null): Hectares | null | 'invalida' {
+type AreaDaLinha = { readonly ok: true; readonly valor: Hectares | null } | { readonly ok: false };
+
+function hectaresOuInvalido(valor: number | null): Hectares | null | 'invalido' {
   if (valor === null) return null;
-  const hectares = criarHectares(valor);
-  return hectares.ok ? hectares.valor : 'invalida';
+  const area = criarHectares(valor);
+  return area.ok ? area.valor : 'invalido';
+}
+
+function areaDaLinha(linha: LinhaDoPasto): AreaDaLinha {
+  const oficial = hectaresOuInvalido(linha.area_oficial_ha);
+  if (oficial === 'invalido') return { ok: false };
+  const calculada = hectaresOuInvalido(linha.area_calculada_ha);
+  if (calculada === 'invalido') return { ok: false };
+  return {
+    ok: true,
+    valor: areaVigenteDoPasto({
+      areaOficial: oficial,
+      areaCalculada: calculada,
+      valeACalculada: linha.vale_a_calculada,
+    }),
+  };
 }
 
 function pastoDaLinha(linha: LinhaDoPasto): Resultado<ReadonlyArray<PastoDaFazenda>, LinhaInvalida> {
-  const oficial = hectaresOuNulo(linha.area_oficial_ha);
-  const calculada = hectaresOuNulo(linha.area_calculada_ha);
-  if (oficial === 'invalida' || calculada === 'invalida') {
-    return falha(LINHA_INVALIDA);
-  }
-  const prevalecente = areaQueVale({ oficial, calculada });
-  if (!prevalecente.ok) {
-    return sucesso([]);
-  }
+  const area = areaDaLinha(linha);
+  if (!area.ok) return falha(LINHA_INVALIDA);
+  if (area.valor === null) return sucesso([]);
+  const oficial = hectaresOuInvalido(linha.area_oficial_ha);
+  const calculada = hectaresOuInvalido(linha.area_calculada_ha);
   return sucesso([
     {
       pastoId: linha.id,
       nome: linha.nome,
       retiroId: linha.retiro_id,
-      areaFormada: prevalecente.valor.hectares,
-      areaOficial: oficial,
-      areaCalculada: calculada,
-      origemDaArea: prevalecente.valor.origem,
+      areaFormada: area.valor,
+      areaOficial: oficial === 'invalido' ? null : oficial,
+      areaCalculada: calculada === 'invalido' ? null : calculada,
+      valeACalculada: linha.vale_a_calculada,
     },
   ]);
 }

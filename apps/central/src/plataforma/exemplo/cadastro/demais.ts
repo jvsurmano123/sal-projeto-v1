@@ -42,7 +42,6 @@ export const IMPORTACAO_DE_EXEMPLO: DadosDaImportacaoDaTelaDeCadastro = {
       nome: 'São José 12',
       retiroId: 'novo',
       areaHa: 52.4,
-      capacidadeUa: 60,
       pontos: '10,40 160,5 180,120 20,150',
     },
     {
@@ -50,7 +49,6 @@ export const IMPORTACAO_DE_EXEMPLO: DadosDaImportacaoDaTelaDeCadastro = {
       nome: 'São José 13',
       retiroId: 'novo',
       areaHa: 47.9,
-      capacidadeUa: 55,
       pontos: '160,5 280,30 300,140 180,120',
     },
     {
@@ -58,7 +56,6 @@ export const IMPORTACAO_DE_EXEMPLO: DadosDaImportacaoDaTelaDeCadastro = {
       nome: 'Brejinho',
       retiroId: 'novo',
       areaHa: 33,
-      capacidadeUa: null,
       pontos: '20,150 180,120 190,200 40,220',
     },
     {
@@ -66,7 +63,6 @@ export const IMPORTACAO_DE_EXEMPLO: DadosDaImportacaoDaTelaDeCadastro = {
       nome: 'Polígono 4',
       retiroId: null,
       areaHa: 8.1,
-      capacidadeUa: null,
       pontos: '180,120 270,145 250,175 195,170',
     },
     {
@@ -74,7 +70,6 @@ export const IMPORTACAO_DE_EXEMPLO: DadosDaImportacaoDaTelaDeCadastro = {
       nome: 'Pasto 31',
       retiroId: 'novo',
       areaHa: 61.2,
-      capacidadeUa: 70,
       pontos: '190,200 270,180 290,250 210,260',
     },
   ],

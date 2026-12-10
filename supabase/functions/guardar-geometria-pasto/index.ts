@@ -1,4 +1,4 @@
-import { comporGeometriaDoPasto } from '../_compartilhado/adaptadores/geometriaDoPastoDoServidor.ts';
+import { comporGeometriaDoPasto } from '../_compartilhado/composicao.ts';
 import { servirFuncao } from '../_compartilhado/servir.ts';
 import { definirGuardarGeometriaDoPasto } from './guardarGeometriaDoPasto.ts';
 

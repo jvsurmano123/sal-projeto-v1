@@ -1,0 +1,87 @@
+# Política de retenção e de pedidos do titular (LGPD)
+
+Vale para os dados da Central Máxima. As decisões que a sustentam são a D-738 (pedido do titular, registrado com
+prazo), a D-739 (retenção), a D-958 (exportação e LGPD) e a D-1007 (a auditoria guarda o dado pessoal pelo prazo legal);
+a regra de engenharia é a ENG-180 do [manual](../engenharia/manual.md).
+
+## Quem pede e quem atende
+
+- **Quem pede é o próprio titular**, e só pessoa da fazenda: `usuario.tipo = 'fazenda'` com vínculo ativo
+  (`usuario_fazenda` ou `dono_cliente`) naquela fazenda. Pessoa da equipe Máxima não é titular e é recusada.
+- **Quem atende é o admin da fazenda** — inclusive o próprio titular, quando ele é admin. Quando ele for o **único**
+  admin, o atendimento fica com a Máxima e o consultor é avisado.
+- Um pedido por tipo por pessoa e por fazenda: enquanto o anterior está aberto, o novo é recusado pelo banco.
+- Todo pedido nasce com `prazo_em = pedido_em + 15 dias` (LGPD, art. 19, §1º) e situação `aberto`.
+
+## Cópia (portabilidade)
+
+- O pacote da fazenda em arquivo **ainda não existe**. Até ele entrar, atender um pedido de cópia responde
+  "cópia ainda indisponível" e o pedido **continua aberto** — nada é marcado como atendido sem o arquivo na mão.
+- Quando o pacote entrar, ele reusa a exportação do E16 (planilha e PDFs) e é entregue ao titular.
+
+## Exclusão: anonimizar, não apagar
+
+A Central **não apaga** o registro operacional. A auditoria é imutável e os cálculos (consumo, alertas, fechamento,
+retrospectiva) dependem dos lançamentos; apagar o evento quebraria o histórico da fazenda.
+
+A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, atendente_id)` (SECURITY DEFINER,
+`search_path` vazio, só `service_role` executa), que numa transação:
+
+| Dado | O que acontece |
+| --- | --- |
+| `central.usuario` (nome, e-mail, telefone) | Viram o marcador de pessoa anonimizada; a conta fica inativa |
+| `central.convite` com o e-mail antigo | E-mail e nome viram o marcador (o convite **não** é apagado) |
+| Conta do Auth | E-mail reescrito para `anonimizado+<id>@invalido.local` (a troca também atualiza o `identity_data`), cada chave de `user_metadata` e de `app_metadata` enviada como `null` (o GoTrue apaga a chave) e banimento. O **telefone** é o resíduo: o GoTrue ignora `phone` vazio na API de administração, e a escrita direta no schema `auth` é desaconselhada |
+| Pedido em `central.pedido_lgpd` | Fica com situação `atendido`, data, responsável e o resumo do que foi anonimizado |
+
+- Antes da função, a API de administração reescreve a conta do Auth de forma idempotente; se a função falhar, o pedido
+  continua `aberto` e o atendimento pode ser repetido.
+- Atender duas vezes o mesmo pedido é recusado (`pedido_ja_atendido`).
+- A exclusão vale para **todas as fazendas** da pessoa: o cadastro é único, e o marcador vale em qualquer vínculo.
+
+## O que continua pseudônimo (não é apagado)
+
+- `central.evento.autor_id` e `central.evento_revisao.detalhe`: o lançamento fica, e o autor passa a ser o marcador.
+  A revisão pode citar o nome antigo no texto livre, e isso é tratado caso a caso no atendimento.
+- `central.aparelho_da_pessoa` e `central.vinculo_fazenda`: ligam ids, não nomes; ficam para a auditoria de acesso.
+- `central.auditoria`: **guarda** o antes e o depois, inclusive o nome e o e-mail antigos, para cumprir obrigação legal
+  e permitir o exercício de direitos (D-1007). O acesso é restrito à equipe autorizada, e o prazo de guarda será
+  definido com o jurídico (D-739). O `auditar_escrita` e o `auditoria_recusar_mudanca` continuam como estão (D-216).
+
+## Resíduo conhecido da conta do Auth
+
+- O **telefone** da conta do Auth não é limpável pela API de administração: o GoTrue só aplica `phone` quando o valor
+  é válido e não vazio (`adminUserUpdate`), e escrever direto no schema `auth` é desaconselhado pelo Supabase. O número
+  fica como resíduo na conta banida.
+- A Central **não cadastra telefone no login**: o acesso é por e-mail (e o celular do campo não é credencial). Se o
+  login por SMS entrar, a anonimização terá de limpar o campo — e aí este resíduo sai da política.
+- Conferido na fonte do GoTrue: `user_metadata`/`app_metadata` apagam a chave quando ela vai como `null`, e a troca de
+  e-mail atualiza o `identity_data` da identidade de e-mail (`identity.UpdateIdentityData`).
+
+## O que ainda não está pronto
+
+- **Arquivos**: a remoção de fotos, áudios e documentos do titular (buckets `campo-audios`, fotos de lançamento e
+  documentos) **não** está implementada. O pedido de exclusão anonimiza o cadastro e os convites, mas os arquivos
+  continuam nos buckets até o ticket de remoção de arquivos por titular entrar. Esta política não promete o que o
+  código não faz.
+- **Tela de pedidos**: ainda não existe. Até lá o pedido entra pela função e é acompanhado pela
+  tabela `central.pedido_lgpd`.
+
+## Retenção por tipo de dado
+
+| Dado | Prazo | Depois do prazo |
+| --- | --- | --- |
+| Eventos do livro (`central.evento`) e derivados | Enquanto a fazenda estiver ativa | Ficam; são anonimizados por pedido do titular |
+| Áudios do campo (`campo-audios`) | 90 dias (D-954) | Job apaga o arquivo; o lançamento fica |
+| Fotos de lançamento e documentos | Enquanto a fazenda estiver ativa | Anonimização por pedido; remoção de arquivo pendente (acima) |
+| Pedidos do titular (`central.pedido_lgpd`) | 5 anos, para provar o atendimento | Ficam; o resumo não tem dado pessoal |
+| Registros de auditoria (`central.auditoria`) | Prazo legal, a definir com o jurídico (D-739, D-1007) | Acesso restrito à equipe autorizada |
+| Convites e sessões | Até o uso ou a expiração | O convite fica anonimizado; a sessão expira |
+| Logs de função e de erro | 30 dias | Descartados pelo fornecedor do log |
+
+## Consentimento e termo
+
+- O aceite do termo de uso e do uso de dados anonimizados fica registrado em `central.aceite_do_termo`, com data e
+  versão (D-215).
+- A revogação do consentimento de dados anonimizados não desfaz o que já foi publicado em comparativos agregados sem
+  identificação; o pedido de exclusão dos dados pessoais vale a partir do atendimento.

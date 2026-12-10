@@ -2,80 +2,94 @@ import {
   agregadosDoLancamento,
   aplicarLancamento,
   autorizar,
+  conferirDecisaoDoLancamento,
+  conferirRevisaoDoLancamento,
   efeitosDoLancamento,
   falha,
   hojeDoLancamento,
+  paraInstante,
   sucesso,
-  type AlocacaoDaTransferencia,
   type ErroDoCampo,
+  type Instante,
   type LancamentoDoCampo,
   type PacoteDoCampo,
-  type RecusaNaFazenda,
   type Resultado,
   type SituacaoDoEvento,
-  type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
-import type { FalhaDaGravacaoDoLancamento, LancamentoParaDecidir, DecisaoDoLancamento } from './portas.ts';
-import { ehCompraVendaOuAbate, ehGerenteDaFazenda, podeResolverRevisao } from './regrasDaDecisao.ts';
 import { aprovarComAlocacao } from './aprovacaoComAlocacao.ts';
+import type { ComandoDeDecidirLancamento, ErroDeDecidirLancamento } from './contratoDaDecisao.ts';
+import type { LancamentoParaDecidir, DecisaoDoLancamento } from './portas.ts';
 import type { DependenciasDosLancamentos } from './registrarLancamento.ts';
 import { tentarDeNovo } from './tentativas.ts';
 
-export type ComandoDeDecidirLancamento = {
-  readonly usuario: UsuarioParaAutorizar;
-  readonly fazendaId: string;
-  readonly eventoId: string;
-  readonly decisao: 'aprovado' | 'rejeitado';
-  readonly motivo: string | null;
-  readonly alocacao?: ReadonlyArray<AlocacaoDaTransferencia> | undefined;
-};
+export type { ComandoDeDecidirLancamento, ErroDeDecidirLancamento } from './contratoDaDecisao.ts';
 
-export type ErroDeDecidirLancamento =
-  | RecusaNaFazenda
-  | FalhaDeConexao
-  | FalhaDaGravacaoDoLancamento
-  | ErroDoCampo
-  | { readonly codigo: 'lancamento_nao_encontrado' }
-  | { readonly codigo: 'lancamento_ja_decidido' }
-  | { readonly codigo: 'motivo_da_rejeicao_obrigatorio' }
-  | { readonly codigo: 'nao_pode_decidir_o_proprio_lancamento' }
-  | { readonly codigo: 'alocacao_so_na_transferencia' };
+const CODIGOS_DE_NEGATIVA: ReadonlySet<string> = new Set([
+  'nao_pode_decidir_o_proprio_lancamento',
+  'transferencia_so_pelo_capataz_do_destino',
+  'transferencia_para_retiro_sem_capataz',
+  'transferencia_antes_dos_dois_dias',
+  'transferencia_sem_retiro_de_destino',
+  'compra_venda_abate_so_admin_ou_dono',
+  'ajuste_de_estoque_so_gerente_ou_dono',
+  'lancamento_sem_aprovacao',
+  'revisao_so_por_admin_ou_consultor',
+]);
 
 function autorizarRevisao(
   { usuario, fazendaId }: ComandoDeDecidirLancamento,
   situacao: LancamentoParaDecidir['situacao'],
+  autorId: string,
 ): Resultado<null, ErroDeDecidirLancamento> {
   if (situacao !== 'em_revisao') return falha({ codigo: 'lancamento_ja_decidido' });
-  return podeResolverRevisao(usuario, fazendaId)
-    ? sucesso(null)
-    : falha({ codigo: 'acao_fora_do_perfil', acao: 'aprovar', fazendaId });
+  return conferirRevisaoDoLancamento({ usuario, fazendaId, autorId });
 }
 
-function autorizarAprovacao(
-  { usuario, fazendaId, decisao, motivo }: ComandoDeDecidirLancamento,
-  { autorId, situacao }: LancamentoParaDecidir,
-): Resultado<null, ErroDeDecidirLancamento> {
-  if (situacao !== 'aguardando_aprovacao') return falha({ codigo: 'lancamento_ja_decidido' });
-  const autorizado = autorizar(usuario, { tipo: 'aprovar' }, { id: fazendaId });
-  if (!autorizado.ok) return falha(autorizado.erro);
+type PedidoDeAutorizacao = {
+  readonly comando: ComandoDeDecidirLancamento;
+  readonly alvo: LancamentoParaDecidir;
+  readonly pacote: PacoteDoCampo;
+  readonly agora: Instante;
+};
+
+function autorizarAprovacao({
+  comando,
+  alvo,
+  pacote,
+  agora,
+}: PedidoDeAutorizacao): Resultado<null, ErroDeDecidirLancamento> {
+  const { usuario, fazendaId, decisao, motivo } = comando;
+  if (alvo.situacao !== 'aguardando_aprovacao') return falha({ codigo: 'lancamento_ja_decidido' });
   if (decisao === 'rejeitado' && motivo === null) return falha({ codigo: 'motivo_da_rejeicao_obrigatorio' });
-  return autorId === usuario.id ? falha({ codigo: 'nao_pode_decidir_o_proprio_lancamento' }) : sucesso(null);
+  return conferirDecisaoDoLancamento({
+    usuario,
+    fazendaId,
+    pacote,
+    lancamento: alvo.lancamento,
+    autorId: alvo.autorId,
+    gravadoEm: paraInstante(Date.parse(alvo.gravadoEm)),
+    agora,
+  });
 }
 
-function autorizarDecisao(
+function autorizarDecisao(pedido: PedidoDeAutorizacao): Resultado<null, ErroDeDecidirLancamento> {
+  const { comando, alvo } = pedido;
+  if (alvo.situacao === 'em_revisao') return autorizarRevisao(comando, alvo.situacao, alvo.autorId);
+  return autorizarAprovacao(pedido);
+}
+
+async function auditarNegativa(
+  dependencias: DependenciasDosLancamentos,
   comando: ComandoDeDecidirLancamento,
-  alvo: LancamentoParaDecidir,
-): Resultado<null, ErroDeDecidirLancamento> {
-  if (
-    comando.decisao === 'aprovado' &&
-    ehCompraVendaOuAbate(alvo.lancamento.tipo) &&
-    ehGerenteDaFazenda(comando.usuario, comando.fazendaId)
-  ) {
-    return falha({ codigo: 'acao_fora_do_perfil', acao: 'aprovar', fazendaId: comando.fazendaId });
-  }
-  if (alvo.situacao === 'em_revisao') return autorizarRevisao(comando, alvo.situacao);
-  return autorizarAprovacao(comando, alvo);
+  erro: ErroDeDecidirLancamento,
+): Promise<void> {
+  if (!CODIGOS_DE_NEGATIVA.has(erro.codigo)) return;
+  await dependencias.lancamentos.registrarNegativa({
+    fazendaId: comando.fazendaId,
+    eventoId: comando.eventoId,
+    decisorId: comando.usuario.id,
+    codigo: erro.codigo,
+  });
 }
 
 type Consequencia = Pick<DecisaoDoLancamento, 'agregados' | 'efeitos' | 'sequencia'>;
@@ -97,7 +111,7 @@ type PedidoLido = {
   readonly pacote: PacoteDoCampo;
   readonly lancamento: LancamentoDoCampo;
   readonly hoje: string;
-  readonly agora: number;
+  readonly agora: Instante;
 };
 
 async function lerPedido(
@@ -107,12 +121,15 @@ async function lerPedido(
   const lido = await dependencias.lancamentos.lerParaDecidir(comando.fazendaId, comando.eventoId);
   if (!lido.ok) return lido;
   if (lido.valor === null) return falha({ codigo: 'lancamento_nao_encontrado' });
-  const autorizado = autorizarDecisao(comando, lido.valor);
-  if (!autorizado.ok) return autorizado;
   const pacote = await dependencias.lancamentos.lerPacote(comando.fazendaId);
   if (!pacote.ok) return pacote;
   if (pacote.valor === null) return falha({ codigo: 'lancamento_nao_encontrado' });
   const agora = dependencias.relogio.agora();
+  const autorizado = autorizarDecisao({ comando, alvo: lido.valor, pacote: pacote.valor, agora });
+  if (!autorizado.ok) {
+    await auditarNegativa(dependencias, comando, autorizado.erro);
+    return autorizado;
+  }
   const { lancamento } = lido.valor;
   return sucesso({
     pacote: pacote.valor,

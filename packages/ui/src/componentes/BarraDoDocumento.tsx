@@ -94,7 +94,7 @@ export function BarraDoDocumento({
       role="region"
       aria-label={`Documento ${documento}`}
       aria-busy={acaoEmAndamento !== 'nenhuma'}
-      className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-secondary px-12 py-2"
+      className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background px-12 py-2"
     >
       <span className="font-body text-sm leading-[18px] font-semibold whitespace-pre text-foreground">{documento}</span>
       <span className="rounded-[3px] bg-status-warning-soft px-2 py-0.5 font-body text-xs leading-4 font-semibold whitespace-nowrap text-status-warning">

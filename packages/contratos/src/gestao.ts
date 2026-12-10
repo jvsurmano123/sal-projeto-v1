@@ -6,6 +6,7 @@ import {
   PRIORIDADES_DA_ACAO,
   RESPOSTAS_DO_ROTEIRO,
   TIPOS_DO_PEDIDO,
+  type ExcecaoDePermissao,
 } from '@central/dominio';
 import { z } from 'zod';
 import { decimal } from './decimal.ts';
@@ -25,9 +26,19 @@ export const roteiroDaGestao = z
   .array(z.strictObject({ item: titulo, resposta: z.enum(RESPOSTAS_DO_ROTEIRO).nullable(), observacao: texto }))
   .max(ITENS_NO_ROTEIRO);
 export const perfilDaGestao = z.enum(['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura']);
-export const excecoesDaGestao = z.array(
-  z.strictObject({ permissao: z.enum(PERMISSOES_DA_FAZENDA), estado: z.enum(['liga', 'desliga']) }),
-);
+export const excecaoDaGestao = z.strictObject({
+  permissao: z.enum(PERMISSOES_DA_FAZENDA),
+  estado: z.enum(['liga', 'desliga']),
+});
+export const excecoesDaGestao = z.array(excecaoDaGestao);
+
+export function excecoesDaLinha(valor: unknown): ReadonlyArray<ExcecaoDePermissao> {
+  if (!Array.isArray(valor)) return [];
+  return valor.flatMap((item) => {
+    const lido = excecaoDaGestao.safeParse(item);
+    return lido.success ? [lido.data] : [];
+  });
+}
 export const fazendasDoContrato = z
   .array(z.strictObject({ fazendaId: z.uuid(), frequencia: z.enum(FREQUENCIAS_DE_VISITA) }))
   .max(FAZENDAS_POR_CONTRATO);
@@ -45,6 +56,7 @@ const camposDaAcao = {
   prioridade: z.enum(PRIORIDADES_DA_ACAO),
   origem: z.enum(ORIGENS_DA_ACAO),
   origemId: z.uuid().nullable(),
+  retiroId: z.uuid().nullable().default(null),
   prazo: dia,
   responsavelId: z.uuid(),
 };

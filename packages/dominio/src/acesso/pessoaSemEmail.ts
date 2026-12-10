@@ -1,0 +1,35 @@
+import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/registro.ts';
+import { PERFIS_CONVIDAVEIS } from './convite.ts';
+
+const PERFIS_DA_PESSOA_SEM_EMAIL: ReadonlyArray<PerfilDaFazenda> = PERFIS_CONVIDAVEIS;
+
+export type ErroDaPessoaSemEmail =
+  | { readonly codigo: 'perfil_invalido' }
+  | { readonly codigo: 'retiro_obrigatorio' }
+  | { readonly codigo: 'retiros_nao_permitidos' };
+
+export function podeCriarPessoaSemEmail(
+  autor: UsuarioParaAutorizar,
+  fazendaId: string,
+): Resultado<null, RecusaDoComando> {
+  const permitido = exigirPapel(autor, fazendaId, DONOS_DA_FAZENDA);
+  return permitido.ok ? sucesso(null) : permitido;
+}
+
+export function conferirPerfilERetiros(
+  perfil: PerfilDaFazenda,
+  retiros: ReadonlyArray<string>,
+): Resultado<ReadonlyArray<string>, ErroDaPessoaSemEmail> {
+  if (!PERFIS_DA_PESSOA_SEM_EMAIL.includes(perfil)) {
+    return falha({ codigo: 'perfil_invalido' });
+  }
+  if (perfil === 'capataz' && retiros.length === 0) {
+    return falha({ codigo: 'retiro_obrigatorio' });
+  }
+  if (perfil !== 'capataz' && retiros.length > 0) {
+    return falha({ codigo: 'retiros_nao_permitidos' });
+  }
+  return sucesso([...new Set(retiros)]);
+}

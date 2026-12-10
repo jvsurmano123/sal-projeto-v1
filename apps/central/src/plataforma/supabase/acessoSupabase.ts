@@ -141,19 +141,62 @@ function falhaDoAuth(erro: unknown): FalhaDeConexao {
   return isAuthRetryableFetchError(erro) ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' };
 }
 
+type FalhaDaTrocaDeSenha = Awaited<ReturnType<ContaDaSessao['trocarSenha']>>;
+
+type AutenticacaoDaSenha = {
+  readonly exchangeCodeForSession: (codigo: string) => Promise<{ readonly error: unknown }>;
+  readonly getSession: () => Promise<{ readonly data: { readonly session: unknown } }>;
+  readonly updateUser: (credenciais: { readonly password: string }) => Promise<{ readonly error: unknown }>;
+  readonly verifyOtp: (parametros: {
+    readonly type: 'recovery';
+    readonly token_hash: string;
+  }) => Promise<{ readonly error: unknown }>;
+};
+
+type CodigosDoLinkDeRecuperacao = {
+  readonly codigo: string | undefined;
+  readonly tokenHash: string | undefined;
+};
+
+export async function trocarSenhaComCodigo(
+  autenticacao: AutenticacaoDaSenha,
+  senha: string,
+  { codigo, tokenHash }: CodigosDoLinkDeRecuperacao,
+): Promise<FalhaDaTrocaDeSenha> {
+  if (tokenHash !== undefined) {
+    const { error } = await autenticacao.verifyOtp({ type: 'recovery', token_hash: tokenHash });
+    if (error !== null) {
+      return falha(isAuthRetryableFetchError(error) ? falhaDoAuth(error) : { codigo: 'sem_sessao' });
+    }
+  } else {
+    const { data } = await autenticacao.getSession();
+    if (data.session === null) {
+      if (codigo === undefined) return falha({ codigo: 'sem_sessao' });
+      const { error } = await autenticacao.exchangeCodeForSession(codigo);
+      if (error !== null) return falha(falhaDoAuth(error));
+    }
+  }
+  const { error } = await autenticacao.updateUser({ password: senha });
+  if (error === null) return sucesso(null);
+  return isAuthRetryableFetchError(error) ? falha(falhaDoAuth(error)) : falha({ codigo: 'senha_recusada' });
+}
+
+function parametroDoLink(nome: string): string | undefined {
+  const valor = new URLSearchParams(window.location.search).get(nome)?.trim();
+  return valor === undefined || valor.length === 0 ? undefined : valor;
+}
+
 function criarConta(cliente: ClienteSupabase): ContaDaSessao {
   return {
     pedirLinkDeNovaSenha: async (email, voltarPara) => {
       const { error } = await cliente.auth.resetPasswordForEmail(email.trim(), { redirectTo: voltarPara });
       return error === null || !isAuthRetryableFetchError(error) ? sucesso(null) : falha(falhaDoAuth(error));
     },
-    trocarSenha: async (senha) => {
-      const { data } = await cliente.auth.getSession();
-      if (data.session === null) return falha({ codigo: 'sem_sessao' });
-      const { error } = await cliente.auth.updateUser({ password: senha });
-      if (error === null) return sucesso(null);
-      return isAuthRetryableFetchError(error) ? falha(falhaDoAuth(error)) : falha({ codigo: 'senha_recusada' });
-    },
+    trocarSenha: (senha) =>
+      trocarSenhaComCodigo(cliente.auth, senha, {
+        codigo: parametroDoLink('code'),
+        tokenHash: parametroDoLink('token_hash'),
+      }),
     sairDosOutrosAparelhos: async () => {
       const { error } = await cliente.auth.signOut({ scope: 'others' });
       return error === null ? sucesso(null) : falha(falhaDoAuth(error));

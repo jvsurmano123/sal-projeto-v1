@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 const FOCAVEIS = 'button:not(:disabled), input:not(:disabled), select:not(:disabled)';
 
@@ -18,11 +18,15 @@ function prenderTab(evento: KeyboardEvent, caixa: HTMLElement | null) {
 
 function useFocoPreso(aoCancelar: () => void) {
   const caixa = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const fechar = useRef(aoCancelar);
+  useLayoutEffect(() => {
+    fechar.current = aoCancelar;
+  }, [aoCancelar]);
+  useLayoutEffect(() => {
     const gatilho = document.activeElement;
     caixa.current?.querySelector<HTMLElement>(FOCAVEIS)?.focus();
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') aoCancelar();
+      if (evento.key === 'Escape') fechar.current();
       if (evento.key === 'Tab') prenderTab(evento, caixa.current);
     };
     document.addEventListener('keydown', aoTeclar);
@@ -30,7 +34,7 @@ function useFocoPreso(aoCancelar: () => void) {
       document.removeEventListener('keydown', aoTeclar);
       if (gatilho instanceof HTMLElement) gatilho.focus();
     };
-  }, [aoCancelar]);
+  }, []);
   return caixa;
 }
 

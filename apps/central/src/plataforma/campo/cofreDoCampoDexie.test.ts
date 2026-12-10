@@ -9,6 +9,7 @@ import {
 } from '@central/aplicacao';
 import {
   AGORA_NO_CAMPO,
+  criarAutoresDoCampoEmMemoria,
   criarGeradorDeIdEmMemoria,
   criarLancamentosEmMemoria,
   criarRelogioEmMemoria,
@@ -68,7 +69,6 @@ function montar(nome: string, servidorDoTeste: ReturnType<typeof criarServidor>)
     sincronizar: () =>
       criarSincronizarCampo({ cofre, servidor: servidorDoTeste.servidor, relogio })({
         fazendaId: I.fazenda,
-        autorId: usuario.id,
       }),
   };
 }
@@ -77,6 +77,7 @@ function criarServidor() {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
   const registrar = criarRegistrarLancamento({
     lancamentos,
+    autores: criarAutoresDoCampoEmMemoria({}),
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
   });

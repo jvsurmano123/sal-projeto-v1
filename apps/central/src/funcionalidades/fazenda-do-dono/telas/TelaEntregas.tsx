@@ -124,7 +124,6 @@ function CorpoDasEntregas(props: {
         {atual === undefined ? null : (
           <PreviaDaEntrega
             entrega={atual}
-            avisar={setAviso}
             aoBaixar={() => {
               void comandos.baixar(atual);
             }}

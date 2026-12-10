@@ -24,6 +24,17 @@ export type LoteDoCampo = {
 
 export type RetiroDoCampo = { readonly id: string; readonly nome: string };
 
+export type CurralDoCampo = {
+  readonly id: string;
+  readonly nome: string;
+  readonly retiroId: string;
+  readonly sistemaDeTerminacaoId: string | null;
+};
+
+export type SistemaDeTerminacaoDoCampo = { readonly id: string; readonly nome: string };
+
+export type CapatazDoCampo = { readonly usuarioId: string; readonly retiros: ReadonlyArray<string> };
+
 export type PastoDoCampo = {
   readonly id: string;
   readonly nome: string;
@@ -38,7 +49,12 @@ export type VedacaoDoCampo = {
   readonly motivo: string;
 };
 
-export type CochoDoCampo = { readonly id: string; readonly nome: string; readonly pastoId: string };
+export type CochoDoCampo = {
+  readonly id: string;
+  readonly nome: string;
+  readonly pastoId: string;
+  readonly principal: boolean;
+};
 
 export type CochoDoLote = {
   readonly loteId: string;
@@ -141,6 +157,7 @@ export type PluviometroDoCampo = { readonly id: string; readonly nome: string; r
 
 export type AcaoDoCampo = {
   readonly id: string;
+  readonly retiroId?: string | null | undefined;
   readonly titulo: string;
   readonly detalhe: string | null;
   readonly area: string;
@@ -159,6 +176,7 @@ export type EventoDoPacote = {
   readonly tipo: string;
   readonly diaFato: string;
   readonly registradoEm: string;
+  readonly sincronizadoEm?: string | undefined;
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
   readonly payload: Readonly<Record<string, unknown>>;
@@ -173,6 +191,9 @@ export type PacoteDoCampo = {
   readonly versoes: Readonly<Partial<Record<string, number>>>;
   readonly retiros: ReadonlyArray<RetiroDoCampo>;
   readonly pastos: ReadonlyArray<PastoDoCampo>;
+  readonly currais: ReadonlyArray<CurralDoCampo>;
+  readonly sistemasDeTerminacao: ReadonlyArray<SistemaDeTerminacaoDoCampo>;
+  readonly capatazes: ReadonlyArray<CapatazDoCampo>;
   readonly vedacoes: ReadonlyArray<VedacaoDoCampo>;
   readonly cochos: ReadonlyArray<CochoDoCampo>;
   readonly cochosDosLotes: ReadonlyArray<CochoDoLote>;
@@ -191,4 +212,5 @@ export type PacoteDoCampo = {
   readonly pluviometros: ReadonlyArray<PluviometroDoCampo>;
   readonly acoes: ReadonlyArray<AcaoDoCampo>;
   readonly eventos: ReadonlyArray<EventoDoPacote>;
+  readonly consultor?: unknown;
 };

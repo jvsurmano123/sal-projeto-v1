@@ -34,7 +34,7 @@ export type PastoDaLista = {
   readonly areaFormada: Hectares;
   readonly areaOficial: Hectares | null;
   readonly areaCalculada: Hectares | null;
-  readonly origemDaArea: 'oficial' | 'calculada';
+  readonly valeACalculada: boolean;
   readonly cadastro: ParametrosDoPastoNaFazenda | undefined;
   readonly forrageira: NomeNaPastagem | undefined;
   readonly lotes: ReadonlyArray<LoteNoPasto>;
@@ -132,11 +132,11 @@ function pastoDaLista(pasto: PastoDaFazenda, { lotacao, cadastro }: PartesDosPas
   };
 }
 
-function areasDoPasto(pasto: PastoDaFazenda): Pick<PastoDaLista, 'areaOficial' | 'areaCalculada' | 'origemDaArea'> {
+function areasDoPasto(pasto: PastoDaFazenda): Pick<PastoDaLista, 'areaOficial' | 'areaCalculada' | 'valeACalculada'> {
   return {
     areaOficial: pasto.areaOficial ?? null,
     areaCalculada: pasto.areaCalculada ?? null,
-    origemDaArea: pasto.origemDaArea ?? 'oficial',
+    valeACalculada: pasto.valeACalculada ?? false,
   };
 }
 

@@ -12,7 +12,7 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 
 export type PanCarregado = {
@@ -71,33 +71,51 @@ function falhou(erro: ErroDaAcao): LeituraDoPan {
   return { tipo: 'falhou', codigo: erro.codigo };
 }
 
+function chaveDoDocumento(fazendaId: string, ano: number): string {
+  return `${fazendaId}:${String(ano)}`;
+}
+
+function revisaoAtual(
+  guardada: { readonly chave: string; readonly valor: number },
+  chave: string,
+  lida: number,
+): { readonly chave: string; valor: number } {
+  if (guardada.chave !== chave) return { chave, valor: lida };
+  return lida > guardada.valor ? { chave, valor: lida } : guardada;
+}
+
 function useLeituraDoPan(fazendaId: string, ano: number) {
   const casos = useCasosDeUso();
-  const [leitura, setLeitura] = useState<LeituraDoPan>({ tipo: 'carregando' });
+  const chave = chaveDoDocumento(fazendaId, ano);
+  const [estado, setEstado] = useState<{ readonly chave: string; readonly leitura: LeituraDoPan }>({
+    chave,
+    leitura: { tipo: 'carregando' },
+  });
   const [tentativa, setTentativa] = useState(0);
+  const leitura: LeituraDoPan = estado.chave === chave ? estado.leitura : { tipo: 'carregando' };
 
   useEffect(() => {
     let ativo = true;
     lerPan(casos, fazendaId, ano).then(
       (lida) => {
-        if (ativo) setLeitura(lida);
+        if (ativo) setEstado({ chave, leitura: lida });
       },
       () => {
-        if (ativo) setLeitura({ tipo: 'falhou', codigo: 'falha_desconhecida' });
+        if (ativo) setEstado({ chave, leitura: { tipo: 'falhou', codigo: 'falha_desconhecida' } });
       },
     );
     return () => {
       ativo = false;
     };
-  }, [casos, fazendaId, ano, tentativa]);
+  }, [casos, fazendaId, ano, chave, tentativa]);
 
   const recarregar = useCallback(() => {
     setTentativa((anterior) => anterior + 1);
   }, []);
   const tentarDeNovo = useCallback(() => {
-    setLeitura({ tipo: 'carregando' });
+    setEstado({ chave, leitura: { tipo: 'carregando' } });
     setTentativa((anterior) => anterior + 1);
-  }, []);
+  }, [chave]);
   return { casos, leitura, recarregar, tentarDeNovo };
 }
 
@@ -124,14 +142,15 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
   const lido = leitura.tipo === 'pronto' ? leitura.pan.resumo : undefined;
   const revisaoLida = lido?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO;
   const versaoEsperada = lido?.versaoPublicada ?? null;
-  const revisao = useRef(revisaoLida);
-  useEffect(() => {
-    revisao.current = revisaoLida;
-  }, [revisaoLida]);
+  const chave = chaveDoDocumento(fazendaId, ano);
+  const revisao = useRef<{ readonly chave: string; valor: number }>({ chave, valor: revisaoLida });
+  useLayoutEffect(() => {
+    revisao.current = revisaoAtual(revisao.current, chave, revisaoLida);
+  }, [chave, revisaoLida]);
   const guardar = async (resultado: Promise<ResultadoDaAcao>) => {
     const guardado = await resultado;
     const nova = guardado.ok ? revisaoDoGuardado(guardado.valor) : undefined;
-    if (nova !== undefined) revisao.current = nova;
+    if (nova !== undefined && revisao.current.chave === chave) revisao.current = { chave, valor: nova };
     return guardado;
   };
 
@@ -147,15 +166,23 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
       }),
     editarCelula: (categoria: CategoriaAnimal, mes: number, celula: CelulaInformada) =>
       agir(async (usuario) =>
-        guardar(casos.editarCelulaDoPan({ ...pedido(usuario), categoria, mes, celula, revisao: revisao.current })),
+        guardar(
+          casos.editarCelulaDoPan({ ...pedido(usuario), categoria, mes, celula, revisao: revisao.current.valor }),
+        ),
       ),
     editarCabecas: (categoria: CategoriaAnimal, mes: number, cabecas: number) =>
       agir(async (usuario) =>
         guardar(
-          casos.editarCabecasPlanejadas({ ...pedido(usuario), categoria, mes, cabecas, revisao: revisao.current }),
+          casos.editarCabecasPlanejadas({
+            ...pedido(usuario),
+            categoria,
+            mes,
+            cabecas,
+            revisao: revisao.current.valor,
+          }),
         ),
       ),
-    publicar: () => agir((usuario) => casos.publicarPan({ ...pedido(usuario), versaoEsperada })),
+    publicar: () => agir((usuario) => guardar(casos.publicarPan({ ...pedido(usuario), versaoEsperada }))),
   };
 }
 

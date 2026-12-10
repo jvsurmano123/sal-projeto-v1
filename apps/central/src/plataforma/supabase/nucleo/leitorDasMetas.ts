@@ -96,16 +96,32 @@ type FazendaDasMetas = {
 };
 
 async function lerPadrao(cliente: ClienteSupabase) {
-  const versao = await cliente.from('padrao_versao').select('id, numero').eq('tipo', 'metas').eq('estado', 'publicada').order('numero', { ascending: false }).limit(1).maybeSingle();
+  const versao = await cliente.from('padrao_versao_vigente').select('id, numero').eq('tipo', 'metas').maybeSingle();
   if (versao.error !== null) return falha(falhaDaConsulta(versao.status));
   if (versao.data === null) return sucesso<PadraoDasMetas | null>(null);
-  const documento = await cliente.from('padrao_documento').select('conteudo').eq('padrao_versao_id', versao.data.id).eq('padrao_tipo', 'metas').maybeSingle();
+  const documento = await cliente
+    .from('padrao_documento')
+    .select('conteudo')
+    .eq('padrao_versao_id', versao.data.id)
+    .eq('padrao_tipo', 'metas')
+    .maybeSingle();
   if (documento.error !== null) return falha(falhaDaConsulta(documento.status));
-  return sucesso<PadraoDasMetas | null>({ numero: versao.data.numero, indicadores: indicadoresDoPadrao(documento.data?.conteudo) });
+  return sucesso<PadraoDasMetas | null>({
+    numero: versao.data.numero,
+    indicadores: indicadoresDoPadrao(documento.data?.conteudo),
+  });
 }
 
 async function lerDaFazenda(cliente: ClienteSupabase, fazendaId: string, ano: number) {
-  const documento = await cliente.from('documento').select('ano, versao_publicada_id').eq('fazenda_id', fazendaId).eq('tipo', 'metas').eq('ano', ano).order('criado_em', { ascending: false }).limit(1).maybeSingle();
+  const documento = await cliente
+    .from('documento')
+    .select('ano, versao_publicada_id')
+    .eq('fazenda_id', fazendaId)
+    .eq('tipo', 'metas')
+    .eq('ano', ano)
+    .order('criado_em', { ascending: false })
+    .limit(1)
+    .maybeSingle();
   if (documento.error !== null) return falha(falhaDaConsulta(documento.status));
   const anoDoDocumento = documento.data?.ano ?? ano;
   const versaoId = documento.data?.versao_publicada_id ?? null;
@@ -121,7 +137,8 @@ async function lerDaFazenda(cliente: ClienteSupabase, fazendaId: string, ano: nu
 
 function descricaoDaBase(padrao: PadraoDasMetas | null, publicada: FazendaDasMetas['publicada']): string {
   if (padrao === null) return 'Sem versão publicada do padrão de metas.';
-  const daFazenda = publicada === null ? 'nenhuma versão da fazenda publicada' : `versão da fazenda v${String(publicada.numero)}`;
+  const daFazenda =
+    publicada === null ? 'nenhuma versão da fazenda publicada' : `versão da fazenda v${String(publicada.numero)}`;
   return `Padrão Máxima de metas v${String(padrao.numero)} · ${daFazenda}`;
 }
 

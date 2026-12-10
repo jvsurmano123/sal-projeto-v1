@@ -1,0 +1,126 @@
+{
+  "excecoes": [
+    {
+      "pacote": "xmldom",
+      "advisories": [
+        "GHSA-crh6-fp67-6883",
+        "GHSA-wh4c-j3r5-mjhp",
+        "GHSA-2v35-w6hq-6mfw",
+        "GHSA-f6ww-3ggp-fr8h",
+        "GHSA-x6wf-f3px-wcqx",
+        "GHSA-j759-j44w-7fr8",
+        "GHSA-w2rr-34g9-rvrj",
+        "GHSA-4w3w-2rp5-g8jm",
+        "GHSA-c7q8-3ch8-vqpv",
+        "GHSA-27p8-2357-5qqv",
+        "GHSA-8344-3jmq-59r6",
+        "GHSA-965w-775f-mr7g",
+        "GHSA-93r5-fhx6-vmg9"
+      ],
+      "motivo": "Transitiva de togeojson, a importação de KML do app legado. Trocar a biblioteca muda o importador, fora deste ticket (ENG-207)."
+    },
+    {
+      "pacote": "minimist",
+      "advisories": ["GHSA-xvch-5gv4-984h"],
+      "motivo": "Transitiva de togeojson. Os argumentos vêm do próprio código, nunca do usuário (ENG-207)."
+    },
+    {
+      "pacote": "serialize-javascript",
+      "advisories": ["GHSA-5c6j-r48x-rmvq"],
+      "motivo": "Transitiva de vite-plugin-pwa. Só roda no build do service worker, sem dado do usuário (ENG-207)."
+    },
+    {
+      "pacote": "react-router",
+      "advisories": [
+        "GHSA-49rj-9fvp-4h2h",
+        "GHSA-8x6r-g9mw-2r78",
+        "GHSA-chx6-hx7r-mcp5",
+        "GHSA-qwww-vcr4-c8h2",
+        "GHSA-2rq8-3rm6-2w8f",
+        "GHSA-qhgm-jj2j-75wj",
+        "GHSA-x8j4-g9rr-8j87"
+      ],
+      "motivo": "Dependência direta do app da Central. O app é SPA no navegador (createBrowserRouter), sem SSR, RSC nem dados hidratados do servidor, então as falhas de SSR, RSC e do turbo-stream não se aplicam; o ReDoS de matchPath recebe os padrões de rota do próprio app. A correção vem com a subida de versão da atualização semanal (ENG-207)."
+    },
+    {
+      "pacote": "@babel/plugin-transform-modules-systemjs",
+      "advisories": ["GHSA-fv7c-fp4j-7gwp"],
+      "motivo": "Transitiva de vite-plugin-pwa. Só roda no build do service worker (ENG-207)."
+    },
+    {
+      "pacote": "tmp",
+      "advisories": ["GHSA-ph9p-34f9-6g65"],
+      "motivo": "Transitiva de exceljs, usada em diretório temporário do próprio processo (ENG-207)."
+    },
+    {
+      "pacote": "ws",
+      "advisories": ["GHSA-96hv-2xvq-fx4p", "GHSA-37g9-w4hg-h9qr"],
+      "motivo": "Transitiva de @supabase/supabase-js no Realtime. A versão é fixada pelo cliente oficial (ENG-207)."
+    },
+    {
+      "pacote": "brace-expansion",
+      "advisories": [
+        "GHSA-3jxr-9vmj-r5cp",
+        "GHSA-mh99-v99m-4gvg",
+        "GHSA-rgw5-rvv9-x895",
+        "GHSA-qhr7-859c-m2p7",
+        "GHSA-6j4f-fj2g-mc7p"
+      ],
+      "motivo": "Transitiva de exceljs e vite-plugin-pwa. A expansão de padrão recebe só caminho interno (ENG-207)."
+    },
+    {
+      "pacote": "fast-uri",
+      "advisories": [
+        "GHSA-v2hh-gcrm-f6hx",
+        "GHSA-7p8r-x3mc-p8w7",
+        "GHSA-q3j6-qgpj-74h6",
+        "GHSA-v39h-62p7-jpjc",
+        "GHSA-f65p-4m7j-42xc",
+        "GHSA-jqff-g426-hqxp",
+        "GHSA-4c8g-83qw-93j6",
+        "GHSA-qw65-cvwx-89v3"
+      ],
+      "motivo": "Transitiva de vite-plugin-pwa (ajv). Só roda no build (ENG-207)."
+    },
+    {
+      "pacote": "postcss",
+      "advisories": ["GHSA-6g55-p6wh-862q", "GHSA-r28c-9q8g-f849"],
+      "motivo": "Transitiva de @tailwindcss/vite. Só roda no build do CSS (ENG-207)."
+    },
+    {
+      "pacote": "nanoid",
+      "advisories": ["GHSA-28wg-ghj8-5hjv", "GHSA-2v37-7h3g-55p8", "GHSA-xwg4-73v4-xw9w"],
+      "motivo": "Transitiva de @tailwindcss/vite. Só roda no build do CSS (ENG-207)."
+    },
+    {
+      "pacote": "browserslist",
+      "advisories": ["GHSA-c83g-rgw3-j3cx", "GHSA-73wf-gq98-2v4g"],
+      "motivo": "Transitiva de vite-plugin-pwa. Só roda no build (ENG-207)."
+    },
+    {
+      "pacote": "source-map-js",
+      "advisories": ["GHSA-68fv-2mgg-jv7q"],
+      "motivo": "Transitiva de @tailwindcss/vite. Só roda no build do CSS (ENG-207)."
+    },
+    {
+      "pacote": "vite",
+      "advisories": ["GHSA-587h-7wmj-h5pm"],
+      "motivo": "Transitiva de @tailwindcss/vite. Só roda no build, nunca no site publicado (ENG-207)."
+    },
+    {
+      "pacote": "cross-spawn",
+      "advisories": ["GHSA-ghv9-86vm-4v8m", "GHSA-m6qr-m48x-3xhh", "GHSA-w3gc-668g-rf8f"],
+      "motivo": "Transitiva de vite-plugin-pwa. Só roda no build (ENG-207)."
+    },
+    {
+      "pacote": "dompurify",
+      "advisories": ["GHSA-hrxw-jjj6-2g2j"],
+      "motivo": "Transitiva de jspdf nos relatórios do app legado. O código usa autoTable, não doc.html(), então o DOMPurify não é chamado (ENG-207)."
+    },
+    {
+      "pacote": "unzipper",
+      "advisories": ["GHSA-2756-j7rr-9464"],
+      "motivo": "Transitiva de exceljs, que no app roda só no navegador pelo campo browser (dist/exceljs.min.js), sem sistema de arquivos; unzipper é o caminho Node e não entra no bundle. A correção vem com a subida de versão da atualização semanal (ENG-207)."
+    }
+  ]
+}

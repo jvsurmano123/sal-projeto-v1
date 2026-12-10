@@ -2,14 +2,25 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { URL_LOCAL_PADRAO, validarUrlLocal } from './semear-banco.mjs';
-import { REF_DE_PRODUCAO, lerServidorRemoto } from './importacao-app-atual/destino.mjs';
+import { lerServidorRemoto } from './importacao-app-atual/destino.mjs';
 import { criarExecutorDeSql } from './importacao-app-atual/psql.mjs';
+import { migrationsForaDosPermitidos } from './classificar-comandos.mjs';
+import { anotarNoResumo } from './anotar-no-resumo.mjs';
+import {
+  PROJETO_DE_HOMOLOGACAO,
+  PROJETO_DE_PRODUCAO,
+  PROJETOS_DO_APP_ANTIGO,
+  motivoDoAppAntigo,
+} from './projetos-da-central.mjs';
+
+export { PROJETO_DE_HOMOLOGACAO, PROJETO_DE_PRODUCAO, PROJETOS_DO_APP_ANTIGO, motivoDoAppAntigo };
 
 export const PASTA_DAS_MIGRATIONS = 'supabase/migrations';
 export const MIGRATION_DO_NUCLEO = /^(\d{14})_((?:central|migracao)_[a-z0-9_]+)\.sql$/;
 export const EXECUCAO_DO_PIPELINE = /^https:\/\/github\.com\/jvsurmano123\/sal-projeto-v1\/actions\/runs\/\d+$/;
 export const RAMO_DE_PRODUCAO = 'refs/heads/main';
 export const MODOS = ['plano', 'aplicar'];
+export const APROVACAO_DE_DESTRUTIVAS = 'MIGRATIONS_DESTRUTIVAS_APROVADAS';
 
 const recusar = (erro) => ({ ok: false, erro });
 
@@ -36,9 +47,19 @@ export function planejarMigrations(doNucleo, versoesAplicadas) {
   return { ok: true, pendentes, jaNoBanco };
 }
 
+const recusaDoAppAntigo = (ref) => {
+  const motivo = motivoDoAppAntigo(ref);
+  return motivo === undefined ? undefined : recusar(motivo);
+};
+
 function destinoDeProducao(remoto, ambiente) {
-  if (remoto.ref !== REF_DE_PRODUCAO) {
-    return recusar('MIGRATIONS_AMBIENTE=producao, mas a BANCO_URL não é o projeto de produção.');
+  const doAppAntigo = recusaDoAppAntigo(remoto.ref);
+  if (doAppAntigo !== undefined) return doAppAntigo;
+  if (ambiente.SUPABASE_PROJECT_REF !== PROJETO_DE_PRODUCAO) {
+    return recusar(`produção só com SUPABASE_PROJECT_REF no projeto de produção da Central (${PROJETO_DE_PRODUCAO}).`);
+  }
+  if (remoto.ref !== PROJETO_DE_PRODUCAO) {
+    return recusar('MIGRATIONS_AMBIENTE=producao, mas a BANCO_URL não é o projeto de produção da Central.');
   }
   if (ambiente.GITHUB_ACTIONS !== 'true' || ambiente.GITHUB_REF !== RAMO_DE_PRODUCAO) {
     return recusar('produção só pelo pipeline (D-731): o workflow da main, nunca à mão.');
@@ -56,9 +77,15 @@ function destinoDeProducao(remoto, ambiente) {
 }
 
 function destinoDeHomologacao(remoto, ambiente) {
-  if (remoto.ref === REF_DE_PRODUCAO) return recusar('o projeto informado como homologação é o de produção.');
-  if (ambiente.MIGRATIONS_HOMOLOGACAO_REF !== remoto.ref) {
-    return recusar('MIGRATIONS_HOMOLOGACAO_REF precisa ser o mesmo projeto da BANCO_URL.');
+  const doAppAntigo = recusaDoAppAntigo(remoto.ref);
+  if (doAppAntigo !== undefined) return doAppAntigo;
+  if (ambiente.SUPABASE_PROJECT_REF !== PROJETO_DE_HOMOLOGACAO) {
+    return recusar(
+      `homologação só com SUPABASE_PROJECT_REF no projeto de homologação (${PROJETO_DE_HOMOLOGACAO}).`,
+    );
+  }
+  if (remoto.ref !== PROJETO_DE_HOMOLOGACAO) {
+    return recusar('a BANCO_URL não é o projeto de homologação da Central.');
   }
   return { ok: true, ambiente: 'homologacao', destino: `projeto ${remoto.ref}`, conexao: remoto.conexao };
 }
@@ -72,7 +99,7 @@ export function resolverDestinoDasMigrations(url, ambiente = {}) {
   if (ambiente.MIGRATIONS_AMBIENTE === 'producao') return destinoDeProducao(remoto, ambiente);
   if (ambiente.MIGRATIONS_AMBIENTE === 'homologacao') return destinoDeHomologacao(remoto, ambiente);
   return recusar(
-    'o banco não é local: informe MIGRATIONS_AMBIENTE=homologacao, ou rode o workflow de produção aprovado pelo dono.',
+    'o banco não é local: informe MIGRATIONS_AMBIENTE=homologacao, ou rode o workflow de publicação aprovado pelo dono.',
   );
 }
 
@@ -129,6 +156,18 @@ export function rodarMigrationsDoNucleo({ url, ambiente = {}, modo = 'plano', ra
 
   const base = { ambiente: destino.ambiente, destino: destino.destino, modo, pendentes: plano.pendentes };
   if (modo === 'plano') return { ok: true, ...base, aplicadas: [] };
+
+  if (destino.ambiente !== 'local' && ambiente[APROVACAO_DE_DESTRUTIVAS] !== 'true') {
+    const foraDosPermitidos = migrationsForaDosPermitidos(plano.pendentes, raiz, PASTA_DAS_MIGRATIONS);
+    if (foraDosPermitidos.length > 0) {
+      return recusar(
+        `há migration com comando fora da lista de permitidos (${foraDosPermitidos
+          .map((m) => m.arquivo)
+          .join(', ')}): só segue com a aprovação do dono no environment producao-destrutiva (D-998).`,
+      );
+    }
+  }
+
   const resultado = aplicarEmOrdem(plano.pendentes, raiz, rodarSql);
   return { ...base, ...resultado };
 }
@@ -148,15 +187,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   for (const migracao of resultado.aplicadas ?? []) console.log(`aplicada: ${migracao.arquivo}`);
   if (!resultado.ok) {
     console.error(`ERRO: ${resultado.erro}`);
+    anotarNoResumo(`migrations (${process.env.MIGRATIONS_AMBIENTE ?? 'local'}): falhou`);
     process.exit(1);
   }
   console.log(`ok: ${resultado.modo} das migrations do núcleo (${resultado.ambiente}, ${resultado.destino})`);
   if (resultado.modo === 'plano') {
     for (const migracao of resultado.pendentes) console.log(`pendente: ${migracao.arquivo}`);
   }
-  console.log(
+  const total =
     resultado.modo === 'plano'
-      ? `${resultado.pendentes.length} migration(s) pendente(s); nada foi gravado.`
-      : `${resultado.aplicadas.length} migration(s) aplicada(s).`,
-  );
+      ? `${resultado.pendentes.length} migration(s) pendente(s); nada foi gravado`
+      : `${resultado.aplicadas.length} migration(s) aplicada(s)`;
+  console.log(`${total}.`);
+  anotarNoResumo(`migrations (${resultado.ambiente}): ${total}`);
 }

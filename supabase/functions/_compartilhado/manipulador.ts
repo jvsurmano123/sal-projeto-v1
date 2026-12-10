@@ -1,5 +1,6 @@
 import { errosDaEntradaInvalida, type EsquemaDeEntrada } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
+import type { RastreadorDeErros } from '@central/aplicacao';
 import {
   faltaOSegundoFator,
   tokenDaRequisicao,
@@ -10,7 +11,11 @@ import {
 import { criarRegistrador, type CamposDaRequisicao, type EscritorDeLog, type Registrador } from './log.ts';
 import { falhaNaFuncao, responderFalha, responderPreflight, responderSucesso, type FalhaNaFuncao } from './resposta.ts';
 
-export type ContextoDaRequisicao = { readonly usuario: UsuarioAutenticado; readonly log: Registrador };
+export type ContextoDaRequisicao = {
+  readonly usuario: UsuarioAutenticado;
+  readonly log: Registrador;
+  readonly token?: string;
+};
 
 export type ExecutarFuncao<Entrada, Saida> = (
   entrada: Entrada,
@@ -27,6 +32,7 @@ export type DependenciasDaFuncao = {
   readonly verificarSessao: VerificadorDeSessao;
   readonly exigeSegundoFator: ConsultaDoSegundoFator;
   readonly escreverLog: EscritorDeLog;
+  readonly rastrearErro: RastreadorDeErros;
   readonly agoraEmMs: () => number;
   readonly novoIdDeRequisicao: () => string;
 };
@@ -34,6 +40,12 @@ export type DependenciasDaFuncao = {
 export type ManipuladorDaFuncao = (requisicao: Request) => Promise<Response>;
 
 type Chegada = { readonly requisicao: Request; readonly log: Registrador };
+
+type Execucao<Entrada, Saida> = {
+  readonly definicao: DefinicaoDaFuncao<Entrada, Saida>;
+  readonly dependencias: DependenciasDaFuncao;
+  readonly requisicaoId: string;
+};
 
 type Atendimento = { readonly resposta: Response; readonly log: Registrador; readonly erroTipo?: string };
 
@@ -51,7 +63,8 @@ export function criarManipulador<Entrada, Saida>(
     const inicio = dependencias.agoraEmMs();
     const campos = camposDaRequisicao(definicao.nome, requisicao, dependencias.novoIdDeRequisicao());
     const log = criarRegistrador(dependencias.escreverLog, campos);
-    const atendimento = await atenderSemDeixarEscapar(definicao, dependencias, { requisicao, log });
+    const execucao: Execucao<Entrada, Saida> = { definicao, dependencias, requisicaoId: campos.requisicaoId };
+    const atendimento = await atenderSemDeixarEscapar(execucao, { requisicao, log });
     registrarConclusao(atendimento, Math.round(dependencias.agoraEmMs() - inicio));
     atendimento.resposta.headers.set(CABECALHO_DO_ID_DA_REQUISICAO, campos.requisicaoId);
     return atendimento.resposta;
@@ -59,23 +72,23 @@ export function criarManipulador<Entrada, Saida>(
 }
 
 async function atenderSemDeixarEscapar<Entrada, Saida>(
-  definicao: DefinicaoDaFuncao<Entrada, Saida>,
-  dependencias: DependenciasDaFuncao,
+  execucao: Execucao<Entrada, Saida>,
   chegada: Chegada,
 ): Promise<Atendimento> {
   try {
-    return await atender(definicao, dependencias, chegada);
+    return await atender(execucao, chegada);
   } catch (erro) {
+    await relatarDefeito(execucao, erro);
     const resposta = responderFalha(falhaNaFuncao('defeito', { codigo: 'defeito_interno' }));
     return { resposta, log: chegada.log, erroTipo: tipoDoErro(erro) };
   }
 }
 
 async function atender<Entrada, Saida>(
-  definicao: DefinicaoDaFuncao<Entrada, Saida>,
-  dependencias: DependenciasDaFuncao,
+  execucao: Execucao<Entrada, Saida>,
   { requisicao, log }: Chegada,
 ): Promise<Atendimento> {
+  const { definicao, dependencias } = execucao;
   if (requisicao.method !== 'POST') {
     return { resposta: responderFalha(falhaNaFuncao('metodo_nao_permitido', { codigo: 'metodo_nao_permitido' })), log };
   }
@@ -89,9 +102,29 @@ async function atender<Entrada, Saida>(
   }
   const entrada = await lerEntrada(requisicao, definicao.entrada);
   if (!entrada.ok) return { resposta: responderFalha(entrada.erro), log: logDoUsuario };
-  const resultado = await definicao.executar(entrada.valor, { usuario, log: logDoUsuario });
+  const token = tokenDaRequisicao(requisicao);
+  const resultado = await definicao.executar(entrada.valor, {
+    usuario,
+    log: logDoUsuario,
+    ...(token === undefined ? {} : { token }),
+  });
+  await relatarDefeitoDoResultado(execucao, resultado);
   const resposta = resultado.ok ? responderSucesso(resultado.valor) : responderFalha(resultado.erro);
   return { resposta, log: logDoUsuario };
+}
+
+async function relatarDefeitoDoResultado<Entrada, Saida>(
+  execucao: Execucao<Entrada, Saida>,
+  resultado: Resultado<Saida, FalhaNaFuncao>,
+): Promise<void> {
+  if (resultado.ok || resultado.erro.tipo !== 'defeito') return;
+  await relatarDefeito(execucao, new Error(resultado.erro.erros[0].codigo));
+}
+
+async function relatarDefeito<Entrada, Saida>(execucao: Execucao<Entrada, Saida>, erro: unknown): Promise<void> {
+  await execucao.dependencias.rastrearErro
+    .capturar(erro, { funcao: execucao.definicao.nome, requisicaoId: execucao.requisicaoId })
+    .catch(() => undefined);
 }
 
 async function autenticar(

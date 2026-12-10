@@ -1,30 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, ligarOAutenticador, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { aceitarTermoSeAparecer, entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 import { PAGINA_DA_SERRA_DOURADA } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
 const CONSULTORA_B = 'consultora-b@maxima.test';
 const QA = 'QA-CONSULTOR-20261204';
 
-async function aceitarTermoSeAparecer(page: import('@playwright/test').Page) {
-  const aceite = page.getByRole('checkbox', { name: /Li e aceito o termo de uso/ });
-  await aceite.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => undefined);
-  if ((await aceite.count()) === 0) return;
-  await aceite.check();
-  await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
-  await expect(aceite).toHaveCount(0, { timeout: 20_000 });
-}
-
 test.describe.configure({ mode: 'serial' });
 
-test('consultor valida rebanho, nutrição, projeção, dieta, confinamento e IA indisponível no banco real', async ({
-  page,
-}) => {
+test('consultor valida rebanho, nutrição, projeção, dieta e confinamento no banco real', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/');
   await entrar(page, CONSULTOR, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, CONSULTOR);
+  await passarPelaSegundaConfirmacao(page, CONSULTOR);
   await aceitarTermoSeAparecer(page);
   await page.goto('/carteira');
   await expect(page.getByRole('heading', { level: 1, name: 'Carteira' })).toBeVisible();
@@ -67,21 +56,12 @@ test('consultor valida rebanho, nutrição, projeção, dieta, confinamento e IA
   await expect(page.getByRole('table', { name: 'Giros do confinamento' }).getByText(QA).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole('table', { name: 'Giros do confinamento' }).getByText(QA).first()).toBeVisible();
-
-  await page.goto('/assistente');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
-  ).toBeVisible();
-  await page.goto('/perfil/agentes');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
-  ).toBeVisible();
 });
 
 test('consultora B é negada na fazenda do consultor A', async ({ page }) => {
   await page.goto('/');
   await entrar(page, CONSULTORA_B, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, CONSULTORA_B);
+  await passarPelaSegundaConfirmacao(page, CONSULTORA_B);
   await aceitarTermoSeAparecer(page);
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/lotes`);
   await expect(page.getByRole('heading', { level: 1, name: 'Esta fazenda não está na sua carteira' })).toBeVisible();

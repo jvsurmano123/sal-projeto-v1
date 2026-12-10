@@ -309,7 +309,7 @@ INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminh
   ('cbe00000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'faz_b' || '/cbe00000-0000-0000-0000-0000000000b1.pdf',
    repeat('b', 64), 2048, :'gestor');
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 84 tabelas da spec 0003, da gestão, do campo (revisão, aprovação e fotos, D-206), da área do consultor, gestão e dono (convite, termo, satisfação, capacidade, despesa, aviso, leitura da entrega, padrão documental, progresso da trilha, configuração da fazenda e preferências do usuário) e da nutrição do cliente (dieta planejada e giro de confinamento, D-122 e D-123)', '84',
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 97 tabelas da spec 0003, da gestão, do campo (revisão, aprovação e fotos, D-206, e aparelho da pessoa, D-987), da área do consultor, gestão e dono (convite, termo, satisfação, capacidade, despesa, aviso, leitura da entrega, padrão documental, progresso da trilha, configuração da fazenda e preferências do usuário), da nutrição do cliente (dieta planejada e giro de confinamento, D-122 e D-123), do medidor de serviços externos (D-996, D-1000), da estrutura da fazenda (curral e sistema de terminação, D-064), do km padrão (D-978), dos insumos versionados (T-604), do pedido do titular (D-738), dos fatos de aviso do motor de derivados (D-993), da entrega do aviso (D-194) e do código provisório e da espera do primeiro acesso (B3)', '97',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
@@ -364,8 +364,13 @@ SELECT pg_temp.confere('D-715 · suplementador da fazenda A lê os cochos da A',
   (SELECT string_agg(id::text, ',' ORDER BY id) FROM central.cocho));
 SELECT pg_temp.confere('D-715 · suplementador da fazenda A não lê os cochos da B', '0',
   (SELECT count(*)::text FROM central.cocho WHERE fazenda_id = :'faz_b'));
-SELECT pg_temp.confere('D-715 · suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
-  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-715 · suplementador da A, ' || t.nome || ': lê a A e não a B',
+  CASE WHEN t.nome IN ('documento', 'documento_versao', 'pan_item', 'pan_rebanho_planejado', 'pan_suplemento')
+    THEN 'false|false' ELSE 'true|false' END,
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t
+  WHERE t.nome <> 'entrega' ORDER BY t.nome;
+SELECT pg_temp.confere('D-058 · o suplementador não vê as entregas da A', 'false|false',
+  pg_temp.ve('entrega', :'faz_a', :'faz_b'));
 SELECT pg_temp.confere('D-715 · suplementador da A lê só o próprio usuario', :'sup_a',
   (SELECT string_agg(id::text, ',') FROM central.usuario));
 
@@ -460,8 +465,11 @@ SELECT pg_temp.confere('D-740 · diretoria técnica só com a senha (aal1) não 
   (SELECT count(*) FROM central.padrao_versao)::text);
 
 SELECT pg_temp.como_sem_segundo_fator(:'sup_a');
-SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
-  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: suplementador da A, ' || t.nome || ': lê a A e não a B',
+  CASE WHEN t.nome IN ('documento', 'documento_versao', 'pan_item', 'pan_rebanho_planejado', 'pan_suplemento')
+    THEN 'false|false' ELSE 'true|false' END,
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t
+  WHERE t.nome <> 'entrega' ORDER BY t.nome;
 
 SELECT pg_temp.como_sem_segundo_fator(:'dono_a');
 SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: dono do cliente A, ' || t.nome || ': lê a A e não a B', 'true|false',

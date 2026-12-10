@@ -7,7 +7,7 @@ function hectares(valor: number) {
 export function CartaoDaArea({ pasto }: { readonly pasto: PastoDaLista }) {
   const oficial = pasto.areaOficial ?? null;
   const calculada = pasto.areaCalculada ?? null;
-  const vale = pasto.origemDaArea === 'calculada' ? 'calculada' : 'oficial';
+  const vale = pasto.valeACalculada ? 'calculada' : 'oficial';
   return (
     <section aria-label="Área do pasto" className="flex flex-col gap-3 border border-border bg-card p-4">
       <div className="flex flex-col gap-1">

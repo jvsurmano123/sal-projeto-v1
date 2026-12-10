@@ -1,7 +1,7 @@
 # ADR 0005 · Central Máxima: reconstrução no mesmo repositório, com schema novo no mesmo banco
 
 > Autor: Arquiteto · Data: 27/11/2026 · Status: **aceita** pelo dono em 27/11/2026
-> Decisões de origem: D-002, D-500, D-505, D-700 a D-703 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-002, D-500, D-505, D-700 a D-703 no registro de decisões de produto (mantido no Traycer)
 > **Revisa** a [ADR 0004](0004-central-maxima-evoluir-o-sal.md): a premissa "evoluir por módulo novo sem reescrever" foi substituída.
 
 ## Contexto

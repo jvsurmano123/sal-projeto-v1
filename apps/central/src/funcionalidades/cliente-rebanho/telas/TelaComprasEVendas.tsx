@@ -1,12 +1,10 @@
 import type { DadosDeComprasEVendasDaTelaDeRebanho, OperacaoDeAnimaisDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { Indisponivel } from '../../comum';
 import { FaixaDeNumeros, Numero, PaginaDaAba, Seletor, TabelaDeLeitura, useDadosDaTela } from '../../cliente/index.ts';
-import { DialogoDeAcao } from '../componentes/DialogoDeAcao.tsx';
 import { inteiro, reais, somar } from '../componentes/formatar.ts';
 import { GraficoDeVolume, GraficoDoPreco } from '../componentes/GraficosDeCompras.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-216' as const;
 
@@ -123,33 +121,20 @@ function Historico(props: {
 
 function Compras({ conjunto }: { readonly conjunto: DadosDeComprasEVendasDaTelaDeRebanho }) {
   const [periodo, setPeriodo] = useState(conjunto.periodos[0] ?? '');
-  const [registrando, setRegistrando] = useState<'sim' | 'nao'>('nao');
-  const { aviso, simular } = useSimulacao();
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="text-sm leading-5 text-muted-foreground">
           Calculado dos eventos de compra, venda e abate (D-073, D-074). Não existe mais lançamento mensal agregado.
         </p>
-        <div className="flex flex-wrap items-end gap-2">
-          <Seletor
-            rotulo="Período"
-            valor={periodo}
-            opcoes={conjunto.periodos.map((item) => ({ valor: item, rotulo: item }))}
-            aoMudar={setPeriodo}
-          />
-          <Botao variante="secundario" onClick={simular}>
-            Exportar Excel
-          </Botao>
-          <Botao
-            onClick={() => {
-              setRegistrando('sim');
-            }}
-          >
-            + Registrar compra ou venda
-          </Botao>
-        </div>
+        <Seletor
+          rotulo="Período"
+          valor={periodo}
+          opcoes={conjunto.periodos.map((item) => ({ valor: item, rotulo: item }))}
+          aoMudar={setPeriodo}
+        />
       </div>
+      <Indisponivel motivo="Registrar compra ou venda e exportar para Excel ainda não gravam no banco. Nada é simulado." />
       <Indicadores operacoes={conjunto.operacoes} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <GraficoDeVolume meses={conjunto.meses} operacoes={conjunto.operacoes} />
@@ -159,23 +144,6 @@ function Compras({ conjunto }: { readonly conjunto: DadosDeComprasEVendasDaTelaD
       <p className="text-[13px] leading-[18px] text-muted-foreground">
         Quem não vê R$ (D-054) vê só cabeças, peso e documentos; as colunas de valor somem.
       </p>
-      {aviso}
-      {registrando === 'sim' ? (
-        <DialogoDeAcao
-          titulo="Registrar compra ou venda"
-          descricao="Informe tipo, lote, cabeças, peso e valor. O documento (GTA ou romaneio) entra pela foto."
-          campos={[
-            { rotulo: 'Tipo', valor: 'Compra' },
-            { rotulo: 'Lote', valor: '' },
-            { rotulo: 'Cabeças', valor: '' },
-          ]}
-          rotuloDeConfirmar="Registrar"
-          aoFechar={() => {
-            setRegistrando('nao');
-          }}
-          aoConfirmar={simular}
-        />
-      ) : null}
     </>
   );
 }

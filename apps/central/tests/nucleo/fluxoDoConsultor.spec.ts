@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, ligarOAutenticador, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 import { PAGINA_DA_SERRA_DOURADA, varrerAsTelasDaPaginaDoCliente } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
@@ -30,7 +30,7 @@ test('D-820 · D-310 · D-349 · D-080 · D-175 · pasto → lotação → plane
   test.setTimeout(MINUTOS_DO_FLUXO * MILISSEGUNDOS_POR_MINUTO);
   await page.goto('/');
   await entrar(page, CONSULTOR, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, CONSULTOR);
+  await passarPelaSegundaConfirmacao(page, CONSULTOR);
   await expect(page.getByRole('heading', { level: 1, name: 'Carteira' })).toBeVisible();
 
   await page.goto(`${SERRA_DOURADA}/pastos`);
@@ -96,7 +96,7 @@ test('D-058 · D-715 · o gerente da fazenda não entra na Central para publicar
 test('D-066 · D-715 · a consultora de outra fazenda não abre a Serra Dourada', async ({ page }) => {
   await page.goto('/');
   await entrar(page, CONSULTORA_B, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, CONSULTORA_B);
+  await passarPelaSegundaConfirmacao(page, CONSULTORA_B);
   await page.goto(`${SERRA_DOURADA}/pan`);
   await expect(page.getByRole('heading', { level: 1, name: 'Esta fazenda não está na sua carteira' })).toBeVisible();
 });

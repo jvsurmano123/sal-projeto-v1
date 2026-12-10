@@ -1,5 +1,4 @@
 import type { EventoDoRebanhoDaTelaDeRebanho, MesDoHistoricoDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
@@ -13,7 +12,7 @@ const TIPOS = {
   ajuste: 'Ajuste',
 } as const;
 
-function colunasDoHistorico(aoAgir: () => void): readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho>[] {
+function colunasDoHistorico(): readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho>[] {
   return [
     { id: 'dia', titulo: 'Dia', tipo: 'texto', celula: (evento) => evento.dia },
     { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (evento) => TIPOS[evento.tipo] },
@@ -23,19 +22,6 @@ function colunasDoHistorico(aoAgir: () => void): readonly ColunaDeLeitura<Evento
     { id: 'pasto', titulo: 'Pasto', tipo: 'texto', celula: (evento) => evento.pasto },
     { id: 'por', titulo: 'Registrado por', tipo: 'texto', celula: (evento) => evento.registradoPor },
     { id: 'envio', titulo: 'Envio', tipo: 'texto', celula: (evento) => <SeloDoLote situacao={evento.envio} /> },
-    {
-      id: 'acao',
-      titulo: 'Ação',
-      tipo: 'texto',
-      celula: (evento) =>
-        evento.acao === null ? (
-          '—'
-        ) : (
-          <Botao variante="texto" aria-label={`${evento.acao} evento de ${evento.dia}`} onClick={aoAgir}>
-            {evento.acao}
-          </Botao>
-        ),
-    },
   ];
 }
 
@@ -43,7 +29,6 @@ export function MesDoHistorico(props: {
   readonly mes: MesDoHistoricoDaTelaDeRebanho;
   readonly eventos: readonly EventoDoRebanhoDaTelaDeRebanho[];
   readonly abertoNoInicio: 'sim' | 'nao';
-  readonly aoAgir: () => void;
 }) {
   const [aberto, setAberto] = useState<'sim' | 'nao'>(props.abertoNoInicio);
   const { mes } = props;
@@ -74,7 +59,7 @@ export function MesDoHistorico(props: {
           chaveDaLinha={(evento) => evento.id}
           vazio="Nenhum evento com esses filtros."
           linhas={props.eventos}
-          colunas={colunasDoHistorico(props.aoAgir)}
+          colunas={colunasDoHistorico()}
         />
       ) : null}
     </section>

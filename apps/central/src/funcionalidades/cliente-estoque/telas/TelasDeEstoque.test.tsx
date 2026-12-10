@@ -27,7 +27,7 @@ describe('T-250 · saldos de estoque', () => {
     expect(within(dialogo).getByRole('button', { name: 'Escreva o motivo' }).hasAttribute('disabled')).toBe(true);
     fireEvent.change(within(dialogo).getByLabelText('Motivo do ajuste'), { target: { value: 'contagem física' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Ajustar saldo' }));
-    expect(screen.getByText(/Simulado: nada foi gravado/)).toBeTruthy();
+    expect(screen.getByText('Indisponível')).toBeTruthy();
   });
 });
 

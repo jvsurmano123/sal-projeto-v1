@@ -12,7 +12,7 @@ export type EstadoDoEnvio =
 
 const INTERVALO_DO_ENVIO_EM_MS = 60_000;
 
-export function useSincronizacao(fazendaId: string, autorId: string, pendentes: number) {
+export function useSincronizacao(fazendaId: string, pendentes: number) {
   const { sincronizarCampo, enviarFotosDoCampo, conexao, agora } = useCasosDoCampo();
   const [online, setOnline] = useState(conexao.estaOnline());
   const [semSinalDesde, setSemSinalDesde] = useState<number | null>(() => (conexao.estaOnline() ? null : agora()));
@@ -28,7 +28,7 @@ export function useSincronizacao(fazendaId: string, autorId: string, pendentes: 
     emAndamento.current = true;
     const totalNoInicio = pendentesAgora.current;
     setEnvio((anterior) => ({ tipo: 'enviando', ultimoEnvioEm: anterior.ultimoEnvioEm, totalNoInicio }));
-    const resultado = await sincronizarCampo({ fazendaId, autorId });
+    const resultado = await sincronizarCampo({ fazendaId });
     if (resultado.ok && conexao.estaEmWifi()) await enviarFotosDoCampo({ fazendaId });
     emAndamento.current = false;
     setEnvio((anterior) =>
@@ -36,7 +36,7 @@ export function useSincronizacao(fazendaId: string, autorId: string, pendentes: 
         ? { tipo: 'parado', ultimoEnvioEm: new Date(agora()).toISOString() }
         : { tipo: 'falhou', ultimoEnvioEm: anterior.ultimoEnvioEm, motivo: resultado.erro.codigo },
     );
-  }, [sincronizarCampo, enviarFotosDoCampo, conexao, fazendaId, autorId, agora]);
+  }, [sincronizarCampo, enviarFotosDoCampo, conexao, fazendaId, agora]);
 
   useEffect(
     () =>

@@ -107,7 +107,7 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
   };
 }
 
-function criarNucleoReal(cliente: ClienteSupabase) {
+export function criarNucleoReal(cliente: ClienteSupabase) {
   return {
     adaptadores: criarAdaptadoresDoNucleo(cliente, relogioDoAparelho),
     comandos: criarComandosDoNucleo({ cliente, ids: geradorDeIdDoAparelho }),

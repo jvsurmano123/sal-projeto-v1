@@ -47,6 +47,13 @@ function conflitosParaRevisao(quantidade: number): string {
 
 function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa): Visual {
   switch (estado.tipo) {
+    case 'conflito':
+      return {
+        icone: icone(GitMerge),
+        titulo: conflitosParaRevisao(estado.conflitos),
+        detalhe: null,
+        cor: 'bg-status-conflict-soft text-status-conflict border-status-conflict',
+      };
     case 'tudo_enviado':
       return {
         icone: icone(CircleCheck),
@@ -81,13 +88,6 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
         titulo: `${String(estado.problemas)} com problema`,
         detalhe: 'Ver',
         cor: COR_DE_PERIGO,
-      };
-    case 'conflito':
-      return {
-        icone: icone(GitMerge),
-        titulo: conflitosParaRevisao(estado.conflitos),
-        detalhe: null,
-        cor: 'bg-status-conflict-soft text-status-conflict border-status-conflict',
       };
     case 'muitos_acumulados':
       return {

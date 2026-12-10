@@ -3,11 +3,11 @@ import type {
   DetalheDoLoteDaTelaDeRebanho,
   LoteDaTelaDeRebanho,
 } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { Link, useParams } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { enderecoDaFazenda, FalhaDaLeitura } from '../../carteira/index.ts';
 import { AvisoDeDadosDeExemplo, CabecalhoDaAba, MolduraDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { Indisponivel } from '../../comum';
 import {
   CochosDoLote,
   ComposicaoDoLote,
@@ -16,73 +16,24 @@ import {
   LinhaDoTempoDoLote,
 } from '../componentes/SecoesDoLote.tsx';
 import { SeloDoLote } from '../componentes/SeloDoLote.tsx';
-import { useAcoesDoLote, type AcaoDoLote } from '../componentes/useAcoesDoLote.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-211' as const;
 
 function CabecalhoDoLote(props: {
   readonly lote: LoteDaTelaDeRebanho;
   readonly detalhe: DetalheDoLoteDaTelaDeRebanho;
-  readonly abrir: (acao: AcaoDoLote, lote: LoteDaTelaDeRebanho) => void;
 }) {
-  const { lote, abrir } = props;
+  const { lote } = props;
   return (
     <CabecalhoDaAba
       titulo={`${lote.id} · ${lote.nome}`}
       descricao={props.detalhe.descricao}
-      acoes={
-        <>
-          <SeloDoLote situacao={lote.situacao} />
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              abrir('transferir', lote);
-            }}
-          >
-            Transferir
-          </Botao>
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              abrir('morte', lote);
-            }}
-          >
-            Registrar morte
-          </Botao>
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              abrir('editar', lote);
-            }}
-          >
-            Editar
-          </Botao>
-          <Botao
-            variante="secundario"
-            className="border-destructive text-destructive"
-            onClick={() => {
-              abrir('encerrar', lote);
-            }}
-          >
-            Encerrar lote
-          </Botao>
-          <Botao
-            onClick={() => {
-              abrir('pesagem', lote);
-            }}
-          >
-            Lançar pesagem
-          </Botao>
-        </>
-      }
+      acoes={<SeloDoLote situacao={lote.situacao} />}
     />
   );
 }
 
 function ConteudoDoLote(props: { readonly loteId: string; readonly conjunto: DadosDosDetalhesDeLoteDaTelaDeRebanho }) {
-  const { aviso, simular } = useSimulacao();
-  const { abrir, dialogos } = useAcoesDoLote(simular);
   const lote = props.conjunto.lotes.find((candidato) => candidato.id === props.loteId);
   const detalhe = props.conjunto.detalhes.find((candidato) => candidato.loteId === props.loteId);
   if (lote === undefined || detalhe === undefined) {
@@ -90,20 +41,19 @@ function ConteudoDoLote(props: { readonly loteId: string; readonly conjunto: Dad
   }
   return (
     <>
-      <CabecalhoDoLote lote={lote} detalhe={detalhe} abrir={abrir} />
+      <CabecalhoDoLote lote={lote} detalhe={detalhe} />
+      <Indisponivel motivo="Editar, transferir, registrar morte, lançar pesagem e encerrar o lote ainda não gravam no banco. Nada é simulado." />
       <IndicadoresDoLote detalhe={detalhe} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <ComposicaoDoLote detalhe={detalhe} simular={simular} />
+          <ComposicaoDoLote detalhe={detalhe} />
           <CochosDoLote detalhe={detalhe} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <GmdDoLote detalhe={detalhe} />
-          <LinhaDoTempoDoLote detalhe={detalhe} simular={simular} />
+          <LinhaDoTempoDoLote detalhe={detalhe} />
         </div>
       </div>
-      {aviso}
-      {dialogos}
     </>
   );
 }

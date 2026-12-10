@@ -31,10 +31,16 @@ describe('ENG-013 · ADR 0010 seção 4 · pastas de apps/central/src', () => {
   });
 });
 
-describe('ENG-214 · ADR 0010 · só app/composicao.ts liga adaptadores de plataforma/', () => {
-  it('nenhum arquivo de app/ além de composicao.ts importa plataforma/', () => {
+describe('ENG-214 · ADR 0010 · só as composições ligam adaptadores de plataforma/', () => {
+  const COMPOSICOES = [
+    '/src/app/composicao.ts',
+    '/src/app/composicaoDeExemplo.ts',
+    '/src/app/composicaoProducao.test.ts',
+  ];
+
+  it('nenhum arquivo de app/ além das composições importa plataforma/', () => {
     const importadores = Object.entries(codigosDoApp)
-      .filter(([caminho, codigo]) => caminho !== '/src/app/composicao.ts' && importaPlataforma(codigo))
+      .filter(([caminho, codigo]) => !COMPOSICOES.includes(caminho) && importaPlataforma(codigo))
       .map(([caminho]) => caminho);
     expect(importadores).toEqual([]);
   });

@@ -1,6 +1,6 @@
 # Funcionalidade · padrões
 
-Padrões Máxima do Núcleo para a diretoria técnica (T-600, T-602 e parâmetros de manejo) e o ajuste local da fazenda para o consultor (T-281). Tarefa #353, épico #309; pranchetas da #312 (diário `docs/produto/central-maxima/prototipos/nucleo-312.md`).
+Padrões Máxima do Núcleo para a diretoria técnica (T-600, T-602 e parâmetros de manejo) e o ajuste local da fazenda para o consultor (T-281). Tarefa #353, épico #309; pranchetas da #312.
 
 ## Telas e pranchetas (Paper)
 

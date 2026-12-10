@@ -1,9 +1,10 @@
 import { sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
-import { paginaComLeitoresReais, paginaDoClienteDeExemplo } from './composicao';
+import { paginaComLeitoresReais } from './composicao';
+import { paginaDoClienteDeExemplo } from './composicaoDeExemplo';
 
 describe('ADR 0010 · a página do cliente troca só as telas que já leem o banco', () => {
-  it('sem núcleo real, tudo continua com dados de exemplo', () => {
+  it('sem leitor real, a base recebida continua; na produção a base é a página Indisponível', () => {
     expect(paginaComLeitoresReais(paginaDoClienteDeExemplo, undefined)).toBe(paginaDoClienteDeExemplo);
   });
 

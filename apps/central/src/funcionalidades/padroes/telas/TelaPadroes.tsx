@@ -1,19 +1,18 @@
 import type { DocumentoDoPadraoDeManejo } from '@central/dominio';
 import { usePapeisDaSessao } from '../../acesso';
-import {
-  CAMINHO_DAS_FORRAGEIRAS,
-  CAMINHO_DOS_PARAMETROS_DE_MANEJO,
-  CabecalhoDaPagina,
-  ehDiretoriaTecnica,
-  MolduraDaPagina,
-  TelaSemPermissao,
-} from '../../casca';
+import { CabecalhoDaPagina, ehDiretoriaTecnica, MolduraDaPagina, TelaSemPermissao } from '../../casca';
 import { EsperaDaTela, ehSemPermissao, FalhaDaTela } from '../componentes/EstadosDaTela.tsx';
 import { formatarDia, textoDeQuantidade } from '../componentes/formatos.ts';
 import { mudancasDoPadrao } from '../componentes/mudancasDoPadrao.ts';
 import { PainelDeVersoes } from '../componentes/PainelDeVersoes.tsx';
 import { RegraDasVersoes } from '../componentes/RegraDasVersoes.tsx';
 import { TabelaDosPadroes, type LinhaDoPadrao } from '../componentes/TabelaDosPadroes.tsx';
+import {
+  CATALOGO_DOS_PADROES,
+  motivoDoPadraoSemEfeito,
+  type ItemDoCatalogo,
+  type ResumoDoCatalogo,
+} from '../../padroes-maxima/dados/catalogoDosPadroes.ts';
 import { useVisaoGeralDosPadroes, type VisaoGeralDosPadroes } from '../dados/useVisaoGeralDosPadroes.ts';
 
 export const prancheta = 'T-600' as const;
@@ -25,26 +24,39 @@ function textoDoRascunho(manejo: DocumentoDoPadraoDeManejo) {
   return `Rascunho v${String((vigente?.numero ?? 0) + 1)} · ${textoDeQuantidade(alteracoes, 'alteração', 'alterações')}`;
 }
 
-function linhaDoManejo(manejo: VisaoGeralDosPadroes['manejo']): LinhaDoPadrao {
-  const vigente = manejo?.versoes.at(-1);
-  return {
-    codigo: '—',
-    nome: 'Parâmetros de manejo',
-    endereco: CAMINHO_DOS_PARAMETROS_DE_MANEJO,
-    versaoEmUso: vigente === undefined ? 'sem versão' : `v${String(vigente.numero)}`,
-    publicada: vigente === undefined ? '—' : formatarDia(vigente.vigenteDesde),
-    rascunho: manejo === null ? undefined : textoDoRascunho(manejo),
-  };
+type ResumoDaVersao = { readonly versao: number; readonly publicadaEm: string };
+
+const RESUMO_POR_ITEM: Readonly<Record<ResumoDoCatalogo, (visao: VisaoGeralDosPadroes) => ResumoDaVersao | null>> = {
+  categorias: ({ tabelas }) => tabelas?.categorias ?? null,
+  racas: ({ tabelas }) => tabelas?.racas ?? null,
+  causas_morte: ({ tabelas }) => tabelas?.causas ?? null,
+  metas: ({ tabelas }) => tabelas?.metas ?? null,
+  trilha: ({ tabelas }) => tabelas?.trilha ?? null,
+  forrageiras: ({ forrageiras }) =>
+    forrageiras === null ? null : { versao: forrageiras.versao, publicadaEm: forrageiras.vigenteDesde },
+  parametros_manejo: ({ manejo }) => {
+    const vigente = manejo?.versoes.at(-1);
+    return vigente === undefined ? null : { versao: vigente.numero, publicadaEm: vigente.vigenteDesde };
+  },
+};
+
+function resumoDoItem(item: ItemDoCatalogo, visao: VisaoGeralDosPadroes): ResumoDaVersao | null {
+  return item.resumo === null ? null : RESUMO_POR_ITEM[item.resumo](visao);
 }
 
-function linhaDasForrageiras(forrageiras: VisaoGeralDosPadroes['forrageiras']): LinhaDoPadrao {
+function linhaDoItem(item: ItemDoCatalogo, visao: VisaoGeralDosPadroes): LinhaDoPadrao {
+  const resumo = resumoDoItem(item, visao);
+  const disponivel = item.leitor !== null;
   return {
-    codigo: 'T-602',
-    nome: 'Forrageiras',
-    endereco: CAMINHO_DAS_FORRAGEIRAS,
-    versaoEmUso: forrageiras === null ? 'sem versão' : `v${String(forrageiras.versao)}`,
-    publicada: forrageiras === null ? '—' : formatarDia(forrageiras.vigenteDesde),
-    rascunho: undefined,
+    chave: item.tipo,
+    codigo: item.tela,
+    nome: item.nome,
+    endereco: item.endereco,
+    consumidor: item.leitor ?? motivoDoPadraoSemEfeito(item.tipo),
+    disponivel,
+    versaoEmUso: resumo === null ? 'sem versão' : `v${String(resumo.versao)}`,
+    publicada: resumo === null ? '—' : formatarDia(resumo.publicadaEm),
+    rascunho: item.tipo === 'parametros_manejo' && visao.manejo !== null ? textoDoRascunho(visao.manejo) : undefined,
   };
 }
 
@@ -55,16 +67,16 @@ function ConteudoDaVisaoGeral() {
     if (ehSemPermissao(leitura.erro)) return <SemPermissaoNosPadroes />;
     return <FalhaDaTela erro={leitura.erro} oQue="Os padrões" aoTentarDeNovo={tentarDeNovo} />;
   }
-  const { manejo, forrageiras } = leitura.valor;
+  const visao = leitura.valor;
   return (
     <>
-      <TabelaDosPadroes linhas={[linhaDasForrageiras(forrageiras), linhaDoManejo(manejo)]} />
-      {manejo === null ? null : (
+      <TabelaDosPadroes linhas={CATALOGO_DOS_PADROES.map((item) => linhaDoItem(item, visao))} />
+      {visao.manejo === null ? null : (
         <div className="max-w-[640px]">
           <h2 className="pb-3 font-display text-titulo-2 font-semibold text-foreground">
             Parâmetros de manejo · o que mudou em cada versão
           </h2>
-          <PainelDeVersoes documento={manejo} />
+          <PainelDeVersoes documento={visao.manejo} />
         </div>
       )}
     </>

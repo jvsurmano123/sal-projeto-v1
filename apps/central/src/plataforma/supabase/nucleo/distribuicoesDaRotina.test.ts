@@ -30,6 +30,7 @@ const BASE: LinhasDasDistribuicoes = {
       payload: { cochoId: 'c1', sacos: 9, suplementoId: 's1', detalhes: { cochoRuim: true } },
     },
   ],
+  eventosDoRebanho: [],
   cochos: [{ id: 'c1', pasto_id: 'p1' }],
   pastos: [
     { id: 'p1', nome: 'Pasto 12', retiro_id: 'r1', ativo: true },
@@ -37,6 +38,12 @@ const BASE: LinhasDasDistribuicoes = {
   ],
   retiros: [{ id: 'r1', nome: 'Sede' }],
   pesos: [{ suplementoId: 's1', pesoKg: 30 }],
+  lotes: [{ id: 'l1', nome: 'Vacas', situacao: 'ativo', criado_em: '2025-01-01T12:00:00Z' }],
+  composicoes: [{ lote_id: 'l1', categoria_id: 'k1', cabecas: 120 }],
+  panPublicados: [],
+  panItens: [],
+  panRebanho: [],
+  suplementos: [{ id: 's1', consumo_referencia_g: 400 }],
   nomes: [{ usuarioId: 'u1', nome: 'Zé Luiz' }],
 };
 

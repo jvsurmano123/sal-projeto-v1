@@ -1,15 +1,20 @@
-import type { ErroDeRegistrarLancamento } from '@central/aplicacao';
+import type { ErroDeRegistrarLancamento, ResultadoDeUmLancamento } from '@central/aplicacao';
 import {
+  converterParaAVersaoAtual,
   errosDaEntradaInvalida,
   esquemaDeRegistrarEventos,
   esquemaDoLancamentoDoCampo,
+  esquemaDoLancamentoNaVersao,
+  versaoDoPayload,
   type EventoRegistradoNaResposta,
   type EventosRegistrados,
   type RegistrarEventos,
 } from '@central/contratos';
-import { sucesso, type UsuarioParaAutorizar } from '@central/dominio';
+import { sucesso, type LancamentoDoCampo, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
 import type { ServidorDosLancamentos } from '../_compartilhado/lancamentosDoCampo.ts';
 import type { ContextoDaRequisicao, DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
+import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
+import { hashDoSegredo } from '../_compartilhado/segredoDoAparelho.ts';
 
 type Remessa = {
   readonly usuario: UsuarioParaAutorizar;
@@ -19,6 +24,8 @@ type Remessa = {
 };
 
 type EventoDaRemessa = { readonly posicao: number; readonly informado: unknown };
+
+type Valido = { readonly posicao: number; readonly lancamento: LancamentoDoCampo };
 
 function idInformado(informado: unknown): string | null {
   if (typeof informado !== 'object' || informado === null || !('id' in informado)) return null;
@@ -34,40 +41,116 @@ function semGravar(
 }
 
 function naoGravou(evento: EventoDaRemessa, erro: ErroDeRegistrarLancamento): EventoRegistradoNaResposta {
-  const ehPassageiro = erro.codigo === 'sem_conexao' || erro.codigo === 'falha_no_servidor';
+  const ehPassageiro =
+    erro.codigo === 'sem_conexao' || erro.codigo === 'falha_no_servidor' || erro.codigo === 'autor_fora_do_aparelho';
   return semGravar(evento, ehPassageiro ? 'nao_processado' : 'recusado', { codigo: erro.codigo, campo: null });
 }
 
-async function registrarUm(
-  servidor: ServidorDosLancamentos,
-  remessa: Remessa,
+function campoInvalido(informado: unknown): string | null {
+  const invalido = esquemaDoLancamentoDoCampo.safeParse(informado);
+  if (invalido.success) return 'payloadVersao';
+  const [{ campo = null }] = errosDaEntradaInvalida(invalido.error);
+  return campo;
+}
+
+function lancamentoDoEvento(
   evento: EventoDaRemessa,
-): Promise<EventoRegistradoNaResposta> {
-  const lido = esquemaDoLancamentoDoCampo.safeParse(evento.informado);
+  fazendaId: string,
+): EventoRegistradoNaResposta | LancamentoDoCampo {
+  const versao = versaoDoPayload(evento.informado);
+  const esquema = versao === null ? undefined : esquemaDoLancamentoNaVersao(versao);
+  if (versao === null) {
+    return semGravar(evento, 'recusado', { codigo: 'lancamento_invalido', campo: campoInvalido(evento.informado) });
+  }
+  if (esquema === undefined) {
+    return semGravar(evento, 'recusado', { codigo: 'payload_versao_desconhecida', campo: 'payloadVersao' });
+  }
+  const lido = esquema.safeParse(evento.informado);
   if (!lido.success) {
     const [{ campo = null }] = errosDaEntradaInvalida(lido.error);
     return semGravar(evento, 'recusado', { codigo: 'lancamento_invalido', campo });
   }
-  const { usuario, fazendaId, aparelhoId } = remessa;
-  if (lido.data.fazendaId !== fazendaId)
+  if (lido.data.fazendaId !== fazendaId) {
     return semGravar(evento, 'recusado', { codigo: 'lancamento_de_outra_fazenda', campo: 'fazendaId' });
-  const gravado = await servidor.registrarLancamento({ usuario, aparelhoId, lancamento: lido.data });
-  if (!gravado.ok) return naoGravou(evento, gravado.erro);
-  return { posicao: evento.posicao, id: lido.data.id, erro: null, ...gravado.valor };
+  }
+  const convertido = converterParaAVersaoAtual(lido.data);
+  if ('codigo' in convertido) {
+    return semGravar(evento, 'recusado', { codigo: convertido.codigo, campo: 'payloadVersao' });
+  }
+  return convertido;
 }
 
-async function registrarSemDerrubar(
+function separarEventos(eventos: ReadonlyArray<unknown>, fazendaId: string) {
+  const resultados = new Map<number, EventoRegistradoNaResposta>();
+  const validos: Valido[] = [];
+  for (const [posicao, informado] of eventos.entries()) {
+    const lido = lancamentoDoEvento({ posicao, informado }, fazendaId);
+    if ('erro' in lido) resultados.set(posicao, lido);
+    else validos.push({ posicao, lancamento: lido });
+  }
+  return { resultados, validos };
+}
+
+function falhaDaRemessa(validos: ReadonlyArray<Valido>, codigo: string): ReadonlyArray<EventoRegistradoNaResposta> {
+  return validos.map(({ posicao, lancamento }) =>
+    semGravar({ posicao, informado: lancamento }, 'nao_processado', { codigo, campo: null }),
+  );
+}
+
+function montarResposta(
+  resultados: ReadonlyMap<number, EventoRegistradoNaResposta>,
+  validos: ReadonlyArray<Valido>,
+  gravados: ReadonlyArray<ResultadoDeUmLancamento>,
+): EventoRegistradoNaResposta[] {
+  const doLote = validos.flatMap(({ posicao, lancamento }, indice): EventoRegistradoNaResposta[] => {
+    const gravado = gravados[indice];
+    if (gravado === undefined)
+      return [
+        semGravar({ posicao, informado: lancamento }, 'nao_processado', { codigo: 'falha_no_servidor', campo: null }),
+      ];
+    if (!gravado.ok) return [naoGravou({ posicao, informado: lancamento }, gravado.erro)];
+    return [{ posicao, id: lancamento.id, erro: null, ...gravado.valor }];
+  });
+  return [...resultados.values(), ...doLote].sort((a, b) => a.posicao - b.posicao);
+}
+
+function resultadosDaFalha(
+  resultados: ReadonlyMap<number, EventoRegistradoNaResposta>,
+  validos: ReadonlyArray<Valido>,
+): EventoRegistradoNaResposta[] {
+  return [...resultados.values(), ...falhaDaRemessa(validos, 'falha_no_servidor')].sort(
+    (a, b) => a.posicao - b.posicao,
+  );
+}
+
+async function executarRemessa(
   servidor: ServidorDosLancamentos,
-  remessa: Remessa,
-  evento: EventoDaRemessa,
-): Promise<EventoRegistradoNaResposta> {
+  { fazendaId, aparelhoId, segredoDoAparelho, eventos }: RegistrarEventos,
+  { usuario, log }: ContextoDaRequisicao,
+): Promise<Resultado<EventosRegistrados, FalhaNaFuncao>> {
+  const segredoHash = segredoDoAparelho === undefined ? null : await hashDoSegredo(segredoDoAparelho);
+  const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
+  const aparelho = await servidor.registrarAparelho({
+    aparelhoId,
+    usuarioId: usuario.id,
+    segredoHash: segredoHash ?? '',
+  });
+  if (!aparelho.ok) log.relatarErro('aparelho da pessoa não registrado', { erroTipo: aparelho.erro.codigo });
+  const remessa: Remessa = { usuario: autor, fazendaId, aparelhoId, log };
+  const { resultados, validos } = separarEventos(eventos, fazendaId);
   try {
-    return await registrarUm(servidor, remessa, evento);
+    const gravados = await servidor.registrarLancamentos({
+      usuario: remessa.usuario,
+      aparelhoId,
+      segredoHash: segredoHash ?? undefined,
+      lancamentos: validos.map(({ lancamento }) => lancamento),
+    });
+    return sucesso({ resultados: montarResposta(resultados, validos, gravados) });
   } catch (erro) {
     remessa.log.relatarErro('lançamento do campo com defeito', {
       erroTipo: erro instanceof Error ? erro.name : typeof erro,
     });
-    return semGravar(evento, 'nao_processado', { codigo: 'falha_no_servidor', campo: null });
+    return sucesso({ resultados: resultadosDaFalha(resultados, validos) });
   }
 }
 
@@ -77,14 +160,6 @@ export function definirRegistrarEventos(
   return {
     nome: 'registrar-eventos',
     entrada: esquemaDeRegistrarEventos,
-    executar: async ({ fazendaId, aparelhoId, eventos }, { usuario, log }) => {
-      const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
-      const resultados: EventoRegistradoNaResposta[] = [];
-      for (const [posicao, informado] of eventos.entries()) {
-        const remessa = { usuario: autor, fazendaId, aparelhoId, log };
-        resultados.push(await registrarSemDerrubar(servidor, remessa, { posicao, informado }));
-      }
-      return sucesso({ resultados });
-    },
+    executar: (entrada, contexto) => executarRemessa(servidor, entrada, contexto),
   };
 }

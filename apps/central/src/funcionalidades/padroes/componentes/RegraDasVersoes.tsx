@@ -11,12 +11,6 @@ const PASSOS = [
     resto: ' que usaram (D-047).',
     cores: 'bg-status-info-soft text-status-info',
   },
-  {
-    numero: 3,
-    destaque: 'Consultores afetados recebem aviso',
-    resto: ' e revisam se quiserem.',
-    cores: 'bg-status-warning-soft text-status-warning',
-  },
 ] as const;
 
 export function RegraDasVersoes() {

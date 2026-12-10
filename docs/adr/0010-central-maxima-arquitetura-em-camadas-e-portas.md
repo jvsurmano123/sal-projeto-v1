@@ -1,7 +1,7 @@
 # ADR 0010 · Central Máxima: arquitetura em camadas, portas e adaptadores
 
 > Autor: Arquiteto · Data: 01/12/2026 · Status: **aceita** pelo dono em 01/12/2026 (D-899, D-900)
-> Decisões de origem: D-704, D-705, D-713, D-718, D-720, D-722, D-730, D-734, D-899, D-900 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-704, D-705, D-713, D-718, D-720, D-722, D-730, D-734, D-899, D-900 no registro de decisões de produto (mantido no Traycer)
 > Completa a [ADR 0006](0006-central-maxima-nucleo-de-dominio-compartilhado.md) (núcleo puro) e se apoia nas ADRs [0007](0007-central-maxima-livro-de-eventos.md) (livro de eventos), [0008](0008-central-maxima-sincronizacao-offline.md) (offline) e [0009](0009-central-maxima-modelo-de-acesso.md) (acesso). As regras verificáveis estão no [manual de engenharia](../engenharia/manual.md), seções 2.3, 2.4 e 4.1 (ENG-210 a ENG-233) e ENG-199.
 
 ## Contexto
@@ -50,7 +50,7 @@ As setas significam "importa" e **só apontam para dentro**. Nenhuma camada inte
 | `dominio` | `packages/dominio` (`@central/dominio`) | Entidades, agregados, objetos de valor, eventos e sua aplicação na foto atual, regras e cálculos puros, `autorizar`, erros tipados (`Resultado`) | Nada de I/O, plataforma, Zod, hora real ou id aleatório (ENG-011, ENG-023); **sem dependências** |
 | `aplicacao` | `packages/aplicacao` (`@central/aplicacao`) | **Casos de uso** com nome de ação do negócio (`lancarDistribuicao`, `transferirLote`, `publicarPan`); **define as portas** que precisa; orquestra: autoriza, lê pelas portas, chama o domínio, grava pelas portas | Não calcula nem decide regra (isso é do domínio); não conhece Supabase, Dexie, React, Zod nem Deno; depende **só** do `dominio` |
 | `adaptadores` | `apps/central/src/plataforma/`, `apps/central/src/funcionalidades/*/`, `supabase/functions/` (incluindo `_compartilhado/`) | **Saída**: implementam portas (banco local + fila offline, Postgres pelas Edge Functions, Sentry, voz, câmera, mapas, serviços externos D-720). **Entrada**: telas React (pelos hooks de `dados/`), Edge Functions da API `/v1`, MCP, IA. Validam com `@central/contratos` (Zod) tudo o que vem de fora | Nenhuma regra de negócio; só traduzem entre o mundo externo e os tipos do domínio |
-| `composicao` | `apps/central/src/app/composicao.ts` (celular), `supabase/functions/_compartilhado/composicao.ts` (servidor), a função `montarCenario` de cada teste | Cria os adaptadores e os entrega às fábricas dos casos de uso. **Um lugar por ambiente**, por função comum, sem framework de injeção | Nenhuma lógica além de ligar peças |
+| `composicao` | `apps/central/src/app/composicao.ts` (celular, produção), `apps/central/src/app/composicaoDeExemplo.ts` (celular, só testes e Storybook), `supabase/functions/_compartilhado/composicao.ts` (servidor), a função `montarCenario` de cada teste | Cria os adaptadores e os entrega às fábricas dos casos de uso. **Um lugar por ambiente**, por função comum, sem framework de injeção. A composição de produção não importa exemplo nem `@central/aplicacao/testes` | Nenhuma lógica além de ligar peças |
 
 `@central/contratos` (Zod) e `@central/ui` (componentes do Paper) continuam como estão (ENG-010): contratos é usado pelos adaptadores de entrada para validar antes de chamar o caso de uso; a `aplicacao` não importa Zod.
 
@@ -115,7 +115,8 @@ packages/
 └── ui/                         componentes do Paper
 apps/central/src/
 ├── app/
-│   ├── composicao.ts           liga adaptadores às portas no celular
+│   ├── composicao.ts           liga adaptadores às portas no celular (produção)
+│   ├── composicaoDeExemplo.ts  liga adaptadores de exemplo: só testes e Storybook
 │   └── ProvedorDeCasosDeUso.tsx entrega os casos de uso às telas (useCasosDeUso)
 ├── plataforma/                 adaptadores de saída: banco-local/, fila/, leitura/, supabase/, sentry/, voz/, relogio.ts, ids.ts
 └── funcionalidades/<funcionalidade>/
@@ -551,17 +552,19 @@ Regras de fronteira (alvo):
 ```js
 module.exports = {
   forbidden: [
-    { name: 'dominio-sem-dependencias', severity: 'error', from: { path: '^packages/dominio/' }, to: { pathNot: '^packages/dominio/' } },
-    { name: 'aplicacao-so-conhece-dominio', severity: 'error', from: { path: '^packages/aplicacao/' }, to: { pathNot: '^packages/(aplicacao|dominio)/' } },
-    { name: 'contratos-nao-conhece-aplicacao', severity: 'error', from: { path: '^packages/contratos/' }, to: { path: '^packages/(aplicacao|ui)/' } },
-    { name: 'ui-sem-regra', severity: 'error', from: { path: '^packages/ui/' }, to: { path: '^packages/(dominio|aplicacao|contratos)/' } },
-    { name: 'pacote-nao-conhece-app', severity: 'error', from: { path: '^packages/' }, to: { path: '^(apps|supabase)/' } },
-    { name: 'tela-nao-ve-plataforma', severity: 'error', from: { path: '^apps/central/src/funcionalidades/[^/]+/(telas|componentes|formularios)/' }, to: { path: '^apps/central/src/plataforma/' } },
-    { name: 'dados-so-le-pela-leitura', severity: 'error', from: { path: '^apps/central/src/funcionalidades/[^/]+/dados/' }, to: { path: '^apps/central/src/plataforma/', pathNot: '^apps/central/src/plataforma/leitura/' } },
-    { name: 'so-composicao-liga-adaptadores', severity: 'error', from: { path: '^apps/central/src/app/', pathNot: '^apps/central/src/app/composicao\\.ts$' }, to: { path: '^apps/central/src/plataforma/' } },
-    { name: 'function-usa-composicao', severity: 'error', from: { path: '^supabase/functions/[^_][^/]*/' }, to: { path: '^supabase/functions/_compartilhado/adaptadores/' } },
-    { name: 'central-sem-legado', severity: 'error', from: { path: '^(apps|packages|supabase/functions)/' }, to: { path: '^src/' } },
-    { name: 'sem-ciclos', severity: 'error', from: {}, to: { circular: true } },
+    {"name": "dominio-sem-dependencias", "severity": "error", "from": {"path": "^packages/dominio/"}, "to": {"pathNot": ["^packages/dominio/", "(^|/)node_modules/vitest/"]}},
+    {"name": "aplicacao-so-conhece-dominio", "severity": "error", "from": {"path": "^packages/aplicacao/"}, "to": {"pathNot": ["^packages/(aplicacao|dominio)/", "(^|/)node_modules/vitest/"]}},
+    {"name": "contratos-nao-conhece-aplicacao", "severity": "error", "from": {"path": "^packages/contratos/"}, "to": {"path": "^packages/(aplicacao|ui)/"}},
+    {"name": "ui-sem-regra", "severity": "error", "from": {"path": "^packages/ui/"}, "to": {"path": "^packages/(dominio|aplicacao|contratos)/"}},
+    {"name": "pacote-nao-conhece-app", "severity": "error", "from": {"path": "^packages/"}, "to": {"path": "^(apps|supabase)/"}},
+    {"name": "tela-nao-ve-plataforma", "severity": "error", "from": {"path": "^apps/central/src/funcionalidades/[^/]+/(telas|componentes|formularios)/"}, "to": {"path": "^apps/central/src/plataforma/"}},
+    {"name": "dados-so-le-pela-leitura", "severity": "error", "from": {"path": "^apps/central/src/funcionalidades/[^/]+/dados/"}, "to": {"path": "^apps/central/src/plataforma/", "pathNot": "^apps/central/src/plataforma/leitura/"}},
+    {"name": "so-composicao-liga-adaptadores", "severity": "error", "from": {"path": "^apps/central/src/app/", "pathNot": "^apps/central/src/app/composicao(DeExemplo)?\\.ts$"}, "to": {"path": "^apps/central/src/plataforma/"}},
+    {"name": "composicao-de-producao-sem-exemplo", "severity": "error", "from": {"path": "^apps/central/src/main\\.tsx$"}, "to": {"reachable": true, "path": ["^apps/central/src/app/composicaoDeExemplo\\.ts$", "^packages/aplicacao/src/testes/", "^apps/central/src/plataforma/memoria/exemplos/", "^apps/central/src/plataforma/exemplo/", "^apps/central/src/plataforma/memoria/resumoDaFazendaExemplo\\.ts$", "^apps/central/src/plataforma/memoria/padroesDaFazendaExemplo\\.ts$"]}},
+    {"name": "function-usa-composicao", "severity": "error", "from": {"path": "^supabase/functions/", "pathNot": ["^supabase/functions/_compartilhado/composicao\\.ts$", "^supabase/functions/_compartilhado/adaptadores/"]}, "to": {"path": "^supabase/functions/_compartilhado/adaptadores/"}},
+    {"name": "central-sem-legado", "severity": "error", "from": {"path": "^(apps|packages|supabase/functions)/"}, "to": {"path": "^src/"}},
+    {"name": "producao-sem-apoio-de-teste", "severity": "error", "from": {"path": "^(apps|packages|supabase/functions)/", "pathNot": ["\\.test\\.(ts|tsx)$", "^apps/central/tests/", "^apps/central/fumaca/", "(^|/)testes/", "DeTeste\\.(ts|tsx)$"]}, "to": {"path": "DeTeste\\.(ts|tsx)$"}},
+    {"name": "sem-ciclos", "severity": "error", "from": {}, "to": {"circular": true}},
   ],
 };
 ```

@@ -1,5 +1,5 @@
 import type { FazendaDaPessoa } from '@central/aplicacao';
-import { podeAbrirAreaDaFazenda, type AreaDaFazenda } from '@central/dominio';
+import { areaDaFazendaLiberada, type AreaDaFazenda } from '@central/dominio';
 import { useState, type ReactNode } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -8,6 +8,7 @@ import { ConteudoDaLeitura, useLeitura } from '../../comum';
 import { CAMINHO_DA_CARTEIRA, caminhoNaFazenda } from '../caminhos.ts';
 import { BarraInferior } from '../componentes/BarraInferior.tsx';
 import { BarraSuperior } from '../componentes/BarraSuperior.tsx';
+import { FaixaDoAmbienteDeValidacao } from '../componentes/FaixaDoAmbienteDeValidacao.tsx';
 import { GrupoDeLinks } from '../componentes/GrupoDeLinks.tsx';
 import type { ModoDoMenu } from '../componentes/ItemDoMenu.tsx';
 import { EscolhaDaFazenda, MenuDaFazenda } from '../componentes/MenuDaFazenda.tsx';
@@ -19,7 +20,9 @@ import { PularParaOConteudo } from './CascaDoPc.tsx';
 export const prancheta = 'S-03' as const;
 
 function primeiroTrecho(fazenda: FazendaDaPessoa) {
-  return podeAbrirAreaDaFazenda(fazenda.papel, 'painel') ? 'inicio' : 'campo';
+  if (areaDaFazendaLiberada(fazenda, 'pbc')) return 'inicio';
+  if (areaDaFazendaLiberada(fazenda, 'campo')) return 'campo';
+  return 'rebanho';
 }
 
 function CascaAberta(props: { readonly atual: FazendaDaPessoa; readonly fazendas: ReadonlyArray<FazendaDaPessoa> }) {
@@ -37,6 +40,7 @@ function CascaAberta(props: { readonly atual: FazendaDaPessoa; readonly fazendas
           }}
         />
         <div className="flex min-w-0 grow flex-col">
+          <FaixaDoAmbienteDeValidacao />
           <BarraSuperior
             busca={caminhoNaFazenda(atual.fazendaId, 'busca')}
             rotuloDaBusca={`Buscar em ${atual.nome}: lote, pasto, entrega…`}
@@ -59,7 +63,7 @@ function SemFazenda() {
   return (
     <MolduraDaPagina>
       <AvisoDaTela nivel={1} titulo="Você ainda não está em nenhuma fazenda" acoes={<BotaoSair />}>
-        Peça um convite ao dono da fazenda ou à consultora da Máxima. O convite chega no número do seu celular.
+        Peça um convite ao dono da fazenda ou à consultora da Máxima.
       </AvisoDaTela>
     </MolduraDaPagina>
   );
@@ -105,14 +109,20 @@ export function CascaDaFazenda() {
   );
 }
 
-export function PortaoDaFazenda({ area, children }: { readonly area: AreaDaFazenda; readonly children: ReactNode }) {
+export function PortaoDaFazenda({ area, children }: { readonly area: AreaDaFazenda; readonly children?: ReactNode }) {
   const fazenda = useFazendaDaSessao();
-  if (podeAbrirAreaDaFazenda(fazenda.papel, area)) return children;
+  if (areaDaFazendaLiberada(fazenda, area)) return children ?? <Outlet />;
+  const titulo =
+    area === 'pbc'
+      ? 'O PBC e as entregas não estão liberados'
+      : area === 'painel'
+        ? 'O painel é do dono e do gerente'
+        : 'Esta área é do dono';
   return (
     <MolduraDaPagina>
       <AvisoDaTela
         nivel={1}
-        titulo={area === 'painel' ? 'O painel é do dono e do gerente' : 'Esta área é do dono'}
+        titulo={titulo}
         acoes={
           <LinkComoBotao para={caminhoNaFazenda(fazenda.fazendaId, primeiroTrecho(fazenda))}>
             Voltar ao início

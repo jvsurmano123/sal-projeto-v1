@@ -1,16 +1,22 @@
 import { errosDaEntradaInvalida, type EsquemaDeEntrada } from '@central/contratos';
 import type { Resultado } from '@central/dominio';
+import type { RastreadorDeErros } from '@central/aplicacao';
 import { criarRegistrador, type EscritorDeLog, type Registrador } from './log.ts';
 import { falhaNaFuncao, responderFalha, responderPreflight, responderSucesso, type FalhaNaFuncao } from './resposta.ts';
 
 export type DefinicaoDaFuncaoPublica<Entrada, Saida> = {
   readonly nome: string;
   readonly entrada: EsquemaDeEntrada<Entrada>;
-  readonly executar: (entrada: Entrada, log: Registrador) => Promise<Resultado<Saida, FalhaNaFuncao>>;
+  readonly executar: (
+    entrada: Entrada,
+    log: Registrador,
+    requisicao: Request,
+  ) => Promise<Resultado<Saida, FalhaNaFuncao>>;
 };
 
 export type DependenciasDaFuncaoPublica = {
   readonly escreverLog: EscritorDeLog;
+  readonly rastrearErro: RastreadorDeErros;
   readonly agoraEmMs: () => number;
   readonly novoIdDeRequisicao: () => string;
 };
@@ -38,7 +44,7 @@ async function atender<Entrada, Saida>(
   if (!validacao.success) {
     return responderFalha({ tipo: 'entrada_invalida', erros: errosDaEntradaInvalida(validacao.error) });
   }
-  const resultado = await definicao.executar(validacao.data, log);
+  const resultado = await definicao.executar(validacao.data, log, requisicao);
   return resultado.ok ? responderSucesso(resultado.valor) : responderFalha(resultado.erro);
 }
 
@@ -57,9 +63,10 @@ export function criarManipuladorPublico<Entrada, Saida>(
       versaoApp: null,
       aparelhoId: null,
     });
-    const resposta = await atender(definicao, requisicao, log).catch(() =>
-      responderFalha(falhaNaFuncao('defeito', { codigo: 'defeito_interno' })),
-    );
+    const resposta = await atender(definicao, requisicao, log).catch(async (erro: unknown) => {
+      await dependencias.rastrearErro.capturar(erro, { funcao: definicao.nome, requisicaoId }).catch(() => undefined);
+      return responderFalha(falhaNaFuncao('defeito', { codigo: 'defeito_interno' }));
+    });
     const extras = { duracaoMs: Math.round(dependencias.agoraEmMs() - inicio), status: resposta.status };
     if (resposta.status >= PRIMEIRO_STATUS_DE_DEFEITO) log.relatarErro('requisição com defeito', extras);
     else log.informar('requisição atendida', extras);

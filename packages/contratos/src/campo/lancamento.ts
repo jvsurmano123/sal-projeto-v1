@@ -1,25 +1,33 @@
-import { VERSAO_DO_PAYLOAD_DO_CAMPO, type LancamentoDoCampo } from '@central/dominio';
+import type { LancamentoDoCampo } from '@central/dominio';
 import { z } from 'zod';
 import { esquemasDaRotina } from './payloadsDaRotina.ts';
 import { esquemasDoEstoque } from './payloadsDoEstoque.ts';
 import { esquemasDoRebanho } from './payloadsDoRebanho.ts';
+import { esquemasDaVisita } from './payloadsDaVisita.ts';
+import { distribuicaoDaVersao1, distribuicaoDaVersao2 } from './distribuicaoPorVersao.ts';
+
+export type LancamentoRecebidoDoCampo = LancamentoDoCampo extends infer Lancamento
+  ? Lancamento extends LancamentoDoCampo
+    ? Omit<Lancamento, 'payloadVersao'> & { readonly payloadVersao: number }
+    : never
+  : never;
 
 const envelope = {
   id: z.uuid(),
   fazendaId: z.uuid(),
   diaFato: z.iso.date(),
   registradoEm: z.iso.datetime({ offset: true }),
-  payloadVersao: z.literal(VERSAO_DO_PAYLOAD_DO_CAMPO),
+  payloadVersao: z.number().int().min(1),
   regraVersao: z.string().min(1),
   versoesConhecidas: z.record(z.string(), z.number().int().min(0)),
+  autorId: z.uuid().optional(),
 };
 
 function lancamento<Tipo extends string, Payload extends z.ZodType>(tipo: Tipo, payload: Payload) {
   return z.strictObject({ ...envelope, tipo: z.literal(tipo), payload });
 }
 
-export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoDoCampo> = z.discriminatedUnion('tipo', [
-  lancamento('distribuicao', esquemasDoEstoque.distribuicao),
+const OUTROS_TIPOS = [
   lancamento('batida', esquemasDoEstoque.batida),
   lancamento('estoque_entrada', esquemasDoEstoque.estoque_entrada),
   lancamento('estoque_baixa', esquemasDoEstoque.estoque_baixa),
@@ -40,13 +48,30 @@ export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoDoCampo> = z.discri
   lancamento('trato_executado', esquemasDaRotina.trato_executado),
   lancamento('acao_feita', esquemasDaRotina.acao_feita),
   lancamento('acao_comentada', esquemasDaRotina.acao_comentada),
-]);
+  lancamento('visita_aberta', esquemasDaVisita.visita_aberta),
+  lancamento('roteiro_item', esquemasDaVisita.roteiro_item),
+  lancamento('observacao', esquemasDaVisita.observacao),
+  lancamento('odometro_inicial', esquemasDaVisita.odometro_inicial),
+  lancamento('odometro_final', esquemasDaVisita.odometro_final),
+  lancamento('visita_encerrada', esquemasDaVisita.visita_encerrada),
+];
+
+function lancamentos<Payload extends z.ZodType>(distribuicao: Payload) {
+  return z.discriminatedUnion('tipo', [lancamento('distribuicao', distribuicao), ...OUTROS_TIPOS]);
+}
+
+export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoRecebidoDoCampo> = lancamentos(
+  esquemasDoEstoque.distribuicao,
+);
+export const esquemaDoLancamentoDaVersao1 = lancamentos(distribuicaoDaVersao1);
+export const esquemaDoLancamentoDaVersao2 = lancamentos(distribuicaoDaVersao2);
 
 export const TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS = 50;
 
 export const esquemaDeRegistrarEventos = z.strictObject({
   fazendaId: z.uuid(),
   aparelhoId: z.string().min(1).max(100),
+  segredoDoAparelho: z.string().min(32).max(128).optional(),
   eventos: z.array(z.unknown()).min(1).max(TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS),
 });
 

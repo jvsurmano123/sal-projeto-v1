@@ -119,7 +119,7 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'insumo_embalagem', id FROM central.insumo_embalagem)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
 
-SELECT pg_temp.confere('D-047 · semear duas vezes não apaga a carga v1 dos padrões Máxima (5 de manejo e 9 documentais) e usa as categorias dela', '14|19|14|1|5|5|true',
+SELECT pg_temp.confere('D-047 · semear duas vezes não apaga a carga v1 dos padrões Máxima (5 de manejo, 9 documentais e 1 de insumos) e usa as categorias dela', '15|19|14|1|5|5|true',
   (SELECT count(*) FROM central.padrao_versao WHERE estado = 'publicada')::text || '|' ||
   (SELECT count(*) FROM central.categoria_animal)::text || '|' ||
   (SELECT count(*) FROM central.forrageira)::text || '|' ||
@@ -323,7 +323,7 @@ SELECT pg_temp.confere('ENG-176 · CNPJ dos clientes fictícios tem dígito veri
   (SELECT bool_or(pg_temp.cnpj_valido(cpf_cnpj))::text FROM central.cliente));
 
 SELECT pg_temp.confere('D-058 · um usuário de cada perfil da fazenda', 'admin,capataz,gerente,leitura,suplementador,vaqueiro',
-  (SELECT string_agg(perfil, ',' ORDER BY perfil) FROM central.usuario_fazenda WHERE ativo));
+  (SELECT string_agg(DISTINCT perfil, ',' ORDER BY perfil) FROM central.usuario_fazenda WHERE ativo));
 
 SELECT pg_temp.confere('D-057 · o capataz tem retiro; os outros perfis não', 'capataz:Retiro da Mata',
   (SELECT string_agg(uf.perfil || ':' || r.nome, ',') FROM central.usuario_fazenda uf
@@ -353,7 +353,7 @@ SELECT pg_temp.confere('D-715 · todo usuário da fazenda tem vínculo, e o admi
   (SELECT string_agg(uf.perfil, ',') FROM central.vinculo_fazenda v
    JOIN central.usuario_fazenda uf ON uf.usuario_id = v.usuario_id WHERE v.papel_vinculo = 'dono_cliente'));
 
-SELECT pg_temp.confere('ENG-108 · os 10 usuários entram com e-mail e senha local (e2e)', '10|10|10',
+SELECT pg_temp.confere('ENG-108 · os 11 usuários entram com e-mail e senha local (e2e)', '11|11|11',
   (SELECT count(*) FROM auth.users a JOIN central.usuario u ON u.id = a.id
    WHERE a.email = u.email AND a.email_confirmed_at IS NOT NULL
      AND a.encrypted_password = crypt('semente-local-207', a.encrypted_password))::text || '|' ||

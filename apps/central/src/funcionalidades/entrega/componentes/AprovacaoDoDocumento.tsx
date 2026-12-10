@@ -1,8 +1,4 @@
-import type {
-  AcaoDaAprovacao,
-  AprovacaoNaTela,
-  PedidoDaAprovacaoNaTela,
-} from '../../../plataforma/supabase/nucleo/aprovacaoDoDocumento.ts';
+import type { AcaoDaAprovacao, AprovacaoNaTela, PedidoDaAprovacaoNaTela } from '../dados/useAprovacaoDoDocumento.ts';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { useId, useState } from 'react';
 import { useAprovacaoDoDocumento } from '../dados/useAprovacaoDoDocumento.ts';

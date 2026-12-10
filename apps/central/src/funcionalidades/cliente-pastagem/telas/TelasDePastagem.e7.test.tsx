@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel } from '../../../app/cenarioDeTeste';
-import { paginaDoClienteDeExemplo } from '../../../app/composicao';
+import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
 import { PASTOS_DE_EXEMPLO } from '../../../plataforma/exemplo/pastagem/pastos.ts';
 
 const BASE = '/fazendas/fazenda-exemplo';

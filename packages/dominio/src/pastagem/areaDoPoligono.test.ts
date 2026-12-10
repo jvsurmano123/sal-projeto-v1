@@ -1,68 +1,94 @@
 import { describe, expect, it } from 'vitest';
-import { areaDoPoligono, type PontoDoPoligono } from './areaDoPoligono.ts';
+import { calcularAreaDoPoligono, type GeometriaDeArea } from './areaDoPoligono.ts';
 
-const LADO_DE_100_METROS = 100 / 111_320;
+const QUADRADO_DE_UM_CENTESIMO: GeometriaDeArea = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [0, 0],
+      [0.01, 0],
+      [0.01, 0.01],
+      [0, 0.01],
+      [0, 0],
+    ],
+  ],
+};
 
-function retangulo(latitude: number, longitude: number, ladoEmGraus: number): ReadonlyArray<PontoDoPoligono> {
-  return [
-    [latitude, longitude],
-    [latitude, longitude + ladoEmGraus],
-    [latitude + ladoEmGraus, longitude + ladoEmGraus],
-    [latitude + ladoEmGraus, longitude],
-  ];
-}
+const EXTERNO_COM_BURACO: GeometriaDeArea = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [0, 0],
+      [0.02, 0],
+      [0.02, 0.02],
+      [0, 0.02],
+      [0, 0],
+    ],
+    [
+      [0.005, 0.005],
+      [0.015, 0.005],
+      [0.015, 0.015],
+      [0.005, 0.015],
+      [0.005, 0.005],
+    ],
+  ],
+};
 
-describe('D-204 · a área calculada vem do polígono, em hectares', () => {
-  it('um quadrado de 100 m × 100 m na linha do Equador tem 1 ha', () => {
-    const area = areaDoPoligono(retangulo(0, 0, LADO_DE_100_METROS));
+const DOIS_POLIGONOS: GeometriaDeArea = {
+  type: 'MultiPolygon',
+  coordinates: [QUADRADO_DE_UM_CENTESIMO.coordinates, QUADRADO_DE_UM_CENTESIMO.coordinates],
+};
+
+describe('D-204 · área calculada do polígono do pasto', () => {
+  it('converte um quadrado de 0,01 grau no equador em hectares', () => {
+    const area = calcularAreaDoPoligono(QUADRADO_DE_UM_CENTESIMO);
 
     expect(area.ok).toBe(true);
-    expect(area.ok && area.valor).toBeCloseTo(1, 6);
+    expect(area.ok ? area.valor : 0).toBeCloseTo(123.92, 1);
   });
 
-  it('a ordem dos vértices não muda a área (a área é sempre positiva)', () => {
-    const horario = retangulo(0, 0, LADO_DE_100_METROS);
-    const antiHorario = [...horario].reverse();
+  it('desconta o buraco do polígono', () => {
+    const area = calcularAreaDoPoligono(EXTERNO_COM_BURACO);
 
-    const primeira = areaDoPoligono(horario);
-    const segunda = areaDoPoligono(antiHorario);
-
-    expect(primeira.ok && segunda.ok).toBe(true);
-    expect(primeira.ok && segunda.ok && Math.abs(primeira.valor - segunda.valor)).toBeLessThan(1e-9);
+    expect(area.ok).toBe(true);
+    expect(area.ok ? area.valor : 0).toBeCloseTo(371.76, 1);
   });
 
-  it('um retângulo de 200 m × 50 m tem 1 ha', () => {
-    const altura = 50 / 111_320;
-    const largura = 200 / 111_320;
-    const area = areaDoPoligono([
-      [0, 0],
-      [0, largura],
-      [altura, largura],
-      [altura, 0],
-    ]);
+  it('soma as partes de um multipolígono', () => {
+    const area = calcularAreaDoPoligono(DOIS_POLIGONOS);
 
-    expect(area.ok && area.valor).toBeCloseTo(1, 6);
+    expect(area.ok).toBe(true);
+    expect(area.ok ? area.valor : 0).toBeCloseTo(247.84, 1);
   });
 
-  it('menos de três pontos não forma polígono', () => {
-    expect(
-      areaDoPoligono([
-        [0, 0],
-        [0, 1],
-      ]),
-    ).toEqual({
-      ok: false,
-      erro: { codigo: 'poligono_com_menos_de_tres_pontos', pontos: 2 },
+  it('recusa anel com menos de quatro pontos', () => {
+    const area = calcularAreaDoPoligono({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [0.01, 0],
+          [0.01, 0.01],
+        ],
+      ],
     });
+
+    expect(area).toEqual({ ok: false, erro: { codigo: 'anel_invalido' } });
   });
 
-  it('três pontos alinhados não formam área', () => {
-    expect(
-      areaDoPoligono([
-        [0, 0],
-        [0, 1],
-        [0, 2],
-      ]),
-    ).toEqual({ ok: false, erro: { codigo: 'poligono_sem_area' } });
+  it('recusa polígono sem área, como quatro pontos repetidos', () => {
+    const area = calcularAreaDoPoligono({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [0, 0],
+          [0, 0],
+          [0, 0],
+        ],
+      ],
+    });
+
+    expect(area).toEqual({ ok: false, erro: { codigo: 'poligono_sem_area' } });
   });
 });

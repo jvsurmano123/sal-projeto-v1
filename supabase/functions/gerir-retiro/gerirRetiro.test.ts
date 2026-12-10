@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sucesso, type UsuarioParaAutorizar } from '@central/dominio';
-import type { ServidorDosRetiros } from '../_compartilhado/adaptadores/retirosDoServidor.ts';
+import type { ServidorDosRetiros } from '../_compartilhado/retiros.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirGerirRetiro } from './gerirRetiro.ts';
 
@@ -17,17 +17,28 @@ function servidorQue(): ServidorDosRetiros {
 }
 
 Deno.test('T-280 · gerir-retiro', async (t) => {
-  await t.step('o admin cria e inativa retiro', async () => {
-    for (const tipo of ['criar', 'inativar'] as const) {
+  await t.step('o consultor cria, renomeia e inativa retiro', async () => {
+    const comandos = [
+      { tipo: 'criar', fazendaId: FAZENDA, nome: 'Sede' },
+      { tipo: 'editar', fazendaId: FAZENDA, nome: 'Sede Nova' },
+      { tipo: 'inativar', fazendaId: FAZENDA },
+    ] as const;
+    for (const comando of comandos) {
       const funcao = definirGerirRetiro(servidorQue(), () => Promise.resolve(ADMIN));
-      const corpo =
-        tipo === 'criar'
-          ? { chave: RETIRO, id: RETIRO, comando: { tipo, fazendaId: FAZENDA, nome: 'Sede' } }
-          : { chave: RETIRO, id: RETIRO, comando: { tipo, fazendaId: FAZENDA } };
-      const { status, corpo: resposta } = await chamarFuncao(funcao, corpo);
+      const { status, corpo } = await chamarFuncao(funcao, { chave: RETIRO, id: RETIRO, comando });
       assert.equal(status, 200);
-      assert.deepEqual(resposta, { ok: true, dados: { id: RETIRO, versao: 1 } });
+      assert.deepEqual(corpo, { ok: true, dados: { id: RETIRO, versao: 1 } });
     }
+  });
+
+  await t.step('nome vazio é recusado na entrada', async () => {
+    const funcao = definirGerirRetiro(servidorQue(), () => Promise.resolve(ADMIN));
+    const { status } = await chamarFuncao(funcao, {
+      chave: RETIRO,
+      id: RETIRO,
+      comando: { tipo: 'editar', fazendaId: FAZENDA, nome: '   ' },
+    });
+    assert.equal(status, 400);
   });
 
   await t.step('quem não é da fazenda recebe 403', async () => {

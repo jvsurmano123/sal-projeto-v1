@@ -1,5 +1,5 @@
 import type { BlocoDaTelaDeVisao, NumeroDoBlocoDaTelaDeVisao, TomDaTelaDeVisao } from '@central/aplicacao';
-import type { LeituraDoPbc } from './pbcDaFazenda.ts';
+import type { LeituraDoPbc } from './leituraDoPbc.ts';
 import { formatar, numero } from './blocosDoPbc.ts';
 
 const TOLERANCIA_DE_CONSUMO = 10;

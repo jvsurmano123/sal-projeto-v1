@@ -48,9 +48,31 @@ describe('D-655 · DESIGN.md 4.3 · rodapé do formulário de campo: voz + botã
     );
     const botao = screen.getByRole('button', { name: 'Informe a quantidade' });
 
-    await userEvent.click(botao);
+    expect(botao.getAttribute('aria-disabled')).toBe('true');
+
+    await userEvent.click(botao, { force: true });
+
+    expect(aoSalvar).not.toHaveBeenCalled();
+  });
+
+  it('DESIGN.md 4.1 · o botão desabilitado ignora Enter e Espaço', async () => {
+    const aoSalvar = vi.fn();
+    render(
+      <RodapeDoFormulario
+        aoFalar={() => undefined}
+        aoSalvar={aoSalvar}
+        rotulo="Salvar · 7 sacos"
+        oQueFalta="Informe a quantidade"
+      />,
+    );
+    const botao = screen.getByRole('button', { name: 'Informe a quantidade' });
 
     expect(botao.getAttribute('aria-disabled')).toBe('true');
+
+    botao.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+
     expect(aoSalvar).not.toHaveBeenCalled();
   });
 

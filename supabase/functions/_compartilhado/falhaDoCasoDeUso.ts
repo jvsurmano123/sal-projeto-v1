@@ -6,19 +6,35 @@ export type ErroDoCasoDeUso = { readonly codigo: string };
 const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> = {
   sem_vinculo_com_a_fazenda: 'sem_permissao',
   acao_fora_do_perfil: 'sem_permissao',
+  acao_desligada_para_o_usuario: 'sem_permissao',
   retiro_fora_do_escopo: 'sem_permissao',
   acao_fora_do_papel_na_equipe: 'sem_permissao',
+  senha_invalida: 'entrada_invalida',
+  conta_existente: 'entrada_invalida',
   chave_reutilizada: 'conflito_de_versao',
   registro_desatualizado: 'conflito_de_versao',
   pedido_da_propria_pessoa: 'sem_permissao',
+  titular_invalido: 'sem_permissao',
+  pedido_ja_atendido: 'conflito_de_versao',
+  pedido_ja_aberto: 'conflito_de_versao',
+  copia_ainda_indisponivel: 'conflito_de_versao',
   visita_de_outro_consultor: 'sem_permissao',
   despesa_de_outra_pessoa: 'sem_permissao',
+  nao_pode_decidir_o_proprio_lancamento: 'sem_permissao',
+  transferencia_so_pelo_capataz_do_destino: 'sem_permissao',
+  transferencia_para_retiro_sem_capataz: 'sem_permissao',
+  transferencia_antes_dos_dois_dias: 'sem_permissao',
+  transferencia_sem_retiro_de_destino: 'sem_permissao',
+  compra_venda_abate_so_admin_ou_dono: 'sem_permissao',
+  ajuste_de_estoque_so_gerente_ou_dono: 'sem_permissao',
+  revisao_so_por_admin_ou_consultor: 'sem_permissao',
   foto_de_outra_pessoa: 'sem_permissao',
   nao_muda_o_proprio_acesso: 'sem_permissao',
   rascunho_desatualizado: 'conflito_de_versao',
   documento_travado: 'conflito_de_versao',
   sem_conexao: 'defeito',
   falha_no_servidor: 'defeito',
+  senha_fraca: 'entrada_invalida',
 };
 
 const CHAVES_DO_CAMPO = ['campo', 'classe', 'grupo', 'forrageira'] as const;
@@ -47,6 +63,9 @@ function erroDaFuncao(erro: ErroDoCasoDeUso): ErroDaFuncao {
 }
 
 export function falhaDoCasoDeUso(erro: ErroDoCasoDeUso): FalhaNaFuncao {
+  if (erro.codigo === 'senha_fraca') {
+    return falhaNaFuncao('entrada_invalida', { codigo: 'senha_fraca', campo: 'novaSenha' });
+  }
   const tipo = TIPO_DA_FALHA_PELO_CODIGO[erro.codigo] ?? 'regra';
   if (tipo === 'defeito') return falhaNaFuncao('defeito', { codigo: 'defeito_interno' });
   return falhaNaFuncao(tipo, erroDaFuncao(erro));

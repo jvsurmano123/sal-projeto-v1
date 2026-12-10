@@ -89,6 +89,9 @@ import_map = "./functions/deno.json"
 [functions.registrar-eventos]
 import_map = "./functions/deno.json"
 
+[functions.registrar-aparelho]
+import_map = "./functions/deno.json"
+
 [functions.decidir-lancamento]
 import_map = "./functions/deno.json"
 
@@ -132,6 +135,9 @@ import_map = "./functions/deno.json"
 [functions.gerir-padrao-documental]
 import_map = "./functions/deno.json"
 
+[functions.gerir-padrao-de-tabela]
+import_map = "./functions/deno.json"
+
 [functions.registrar-despesa]
 import_map = "./functions/deno.json"
 
@@ -150,3 +156,63 @@ import_map = "./functions/deno.json"
 [functions.aceitar-convite]
 import_map = "./functions/deno.json"
 verify_jwt = false
+
+[functions.aprovar-documento]
+import_map = "./functions/deno.json"
+
+[functions.decidir-sugestao]
+import_map = "./functions/deno.json"
+
+[functions.distribuir-carteira]
+import_map = "./functions/deno.json"
+
+[functions.ficha-da-batida]
+import_map = "./functions/deno.json"
+
+[functions.exportar-relatorio]
+import_map = "./functions/deno.json"
+
+[functions.atender-pedido-lgpd]
+import_map = "./functions/deno.json"
+
+[functions.gerir-retiro]
+import_map = "./functions/deno.json"
+
+[functions.gerir-estrutura]
+import_map = "./functions/deno.json"
+
+[functions.definir-capatazes]
+import_map = "./functions/deno.json"
+
+[functions.guardar-dieta-planejada]
+import_map = "./functions/deno.json"
+
+[functions.guardar-geometria-pasto]
+import_map = "./functions/deno.json"
+
+[functions.guardar-giro-de-confinamento]
+import_map = "./functions/deno.json"
+
+[functions.responder-satisfacao]
+import_map = "./functions/deno.json"
+
+[functions.salvar-documento-do-cliente]
+import_map = "./functions/deno.json"
+
+[functions.distribuir-avisos]
+import_map = "./functions/deno.json"
+verify_jwt = false
+
+[functions.recalcular-derivados]
+import_map = "./functions/deno.json"
+verify_jwt = false
+
+[functions.criar-pessoa-sem-email]
+import_map = "./functions/deno.json"
+
+[functions.primeiro-acesso]
+import_map = "./functions/deno.json"
+verify_jwt = false
+
+[functions.gerar-nova-senha-provisoria]
+import_map = "./functions/deno.json"

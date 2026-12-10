@@ -411,4 +411,18 @@ SELECT pg_temp.confere('ENG-071 · ' || t || ': anônimo não lê', '42501',
 FROM unnest(ARRAY['insumo_catalogo', 'insumo_embalagem', 'estoque_saldo', 'estoque_camada', 'estoque_custo',
                   'estoque_entrada_preco']) AS t ORDER BY t;
 
+RESET ROLE;
+UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"ver_valores","estado":"desliga"}]'
+  WHERE usuario_id = :'ger' AND fazenda_id = :'faz_a';
+UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"ver_valores","estado":"liga"}]'
+  WHERE usuario_id = :'cap' AND fazenda_id = :'faz_a';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'ger');
+SELECT pg_temp.confere('D-716 · D-054 · gerente com ver_valores desligada perde a função e a RLS dos valores em R$', 'false|0',
+  central.ve_valores_em_reais(:'faz_a')::text || '|' || pg_temp.contagem('estoque_custo', :'faz_a'));
+SELECT pg_temp.como(:'cap');
+SELECT pg_temp.confere('D-716 · D-054 · capataz com ver_valores ligada ganha a função e a RLS dos valores em R$', 'true|1',
+  central.ve_valores_em_reais(:'faz_a')::text || '|' || pg_temp.contagem('estoque_custo', :'faz_a'));
+RESET ROLE;
+
 \ir replica_local/fim.sql

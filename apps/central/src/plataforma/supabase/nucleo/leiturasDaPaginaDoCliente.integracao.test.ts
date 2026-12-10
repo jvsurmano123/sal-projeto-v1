@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { esquemaDoPacoteDoCampo } from '@central/contratos';
 import { SENHA_LOCAL_DO_SEED } from '../../../../../../scripts/semear-banco.mjs';
 import { relogioDoAparelho } from '../../relogio.ts';
 import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase.ts';
@@ -71,6 +72,25 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
     expect(estrutura.valor.origem).toBe('real');
     expect(estrutura.valor.conteudo.retiros.length).toBeGreaterThan(0);
     expect(estrutura.valor.conteudo.pastos.length).toBeGreaterThan(0);
+  });
+
+  it('C4.1 · o pacote real do campo traz o sincronizadoEm dos eventos do seed', async () => {
+    const { data, error } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
+    expect(error).toBeNull();
+    const pacote = esquemaDoPacoteDoCampo.safeParse(data);
+    expect(pacote.success).toBe(true);
+    if (!pacote.success) return;
+    expect(pacote.data.eventos.length).toBeGreaterThan(0);
+    expect(pacote.data.eventos.every((evento) => evento.sincronizadoEm !== undefined)).toBe(true);
+  });
+
+  it('T-280 · D-204 · o leitor real traz a área calculada e qual vale em cada pasto', async () => {
+    const estrutura = await criarLeitorDaEstrutura(cliente)(fazendaId);
+    expect(estrutura.ok).toBe(true);
+    if (!estrutura.ok) return;
+    const pasto = estrutura.valor.conteudo.pastos[0];
+    expect(typeof pasto?.valeACalculada).toBe('boolean');
+    expect(pasto?.areaCalculada === null || typeof pasto?.areaCalculada === 'number').toBe(true);
   });
 
   it('T-270 · entregas respondem com origem real mesmo sem entrega no seed', async () => {

@@ -11,7 +11,7 @@ type ConfigDaCentral = ConfigVercel & {
   buildCommand?: string;
   outputDirectory?: string;
   ignoreCommand?: string;
-  git?: { deploymentEnabled?: Record<string, boolean> };
+  git?: { deploymentEnabled?: Record<string, boolean> | boolean };
 };
 
 const raiz = resolve(__dirname, '../..');
@@ -55,14 +55,17 @@ afterAll(() => {
 });
 
 describe('issue 356 · D-505 · o apps/central tem projeto próprio na Vercel e o app atual fica igual', () => {
-  it('a Central publica só a main, como o app atual', () => {
-    expect(central.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
+  it('a Central não publica pelo Git: o site sobe pelo pipeline, com o SHA da execução (D-998)', () => {
+    expect(central.git?.deploymentEnabled).toBe(false);
+    expect(central.ignoreCommand).toBeUndefined();
+  });
+
+  it('o app atual continua publicando só a main, como antes', () => {
     expect(appAtual.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
   });
 
-  it('a Central constrói o próprio app (vite build do apps/central) e só quando ele, os pacotes ou o lockfile mudam', () => {
+  it('a Central constrói o próprio app (vite build do apps/central)', () => {
     expect(central).toMatchObject({ framework: 'vite', buildCommand: 'pnpm build', outputDirectory: 'dist' });
-    expect(central.ignoreCommand).toMatch(/^git diff --quiet HEAD\^ HEAD -- \. \.\.\/\.\.\/packages /);
   });
 
   it('o vercel.json do app atual não conhece a Central (build, rotas e deploy do app atual iguais)', () => {
@@ -117,8 +120,14 @@ describe('issue 356 · ENG-170 · segurança da Central na Vercel', () => {
     expect(diretiva('object-src')).toEqual(["'none'"]);
   });
 
-  it('CSP libera o Supabase (API e tempo real) e as fontes do Google que o index.html usa', () => {
-    expect(diretiva('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co']);
+  it('CSP libera o Supabase (API e tempo real), a ingestão do Sentry e as fontes do Google que o index.html usa', () => {
+    expect(diretiva('connect-src')).toEqual([
+      "'self'",
+      'https://*.supabase.co',
+      'wss://*.supabase.co',
+      'https://*.ingest.sentry.io',
+      'https://*.ingest.us.sentry.io',
+    ]);
     expect(htmlDaCentral).toContain('https://fonts.googleapis.com/css2');
     expect(diretiva('style-src')).toContain('https://fonts.googleapis.com');
     expect(diretiva('font-src')).toContain('https://fonts.gstatic.com');

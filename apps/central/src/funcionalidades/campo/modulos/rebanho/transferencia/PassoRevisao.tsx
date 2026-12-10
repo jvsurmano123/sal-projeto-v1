@@ -1,4 +1,4 @@
-import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
+import type { DecisaoDeAutorizacao, LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { cabecasDoLote } from '@central/dominio';
 import { numero } from '../../../componentes/formatos.ts';
 import { dataCurta, nomeDoPasto, vedacaoDoPasto } from '../apoioDoRebanho.ts';
@@ -17,6 +17,7 @@ export type PropsPassoRevisao = {
   readonly dia: string;
   readonly estado: EstadoDaTransferencia;
   readonly precisaDeAprovacao: boolean;
+  readonly decisao: DecisaoDeAutorizacao | null;
 };
 
 const SOBRETITULO = 'font-body text-base leading-4 font-semibold tracking-widest uppercase';
@@ -53,7 +54,7 @@ function VaiPara({ foto, origem, estado }: Pick<PropsPassoRevisao, 'foto' | 'ori
   );
 }
 
-export function PassoRevisao({ foto, origem, dia, estado, precisaDeAprovacao }: PropsPassoRevisao) {
+export function PassoRevisao({ foto, origem, dia, estado, precisaDeAprovacao, decisao }: PropsPassoRevisao) {
   const total = cabecasDoLote(origem);
   const soma = somaDosDestinos(estado, total);
   const vedados = estado.destinos.flatMap((destino) => {
@@ -80,7 +81,12 @@ export function PassoRevisao({ foto, origem, dia, estado, precisaDeAprovacao }: 
       ))}
       {precisaDeAprovacao ? (
         <AvisoDoRebanho tom="informativo">
-          <strong>Precisa de aprovação</strong> do gerente. Os animais só mudam de pasto depois que ele aprovar.
+          <strong>Precisa de aprovação</strong> do capataz do retiro de destino. O gerente ou o dono só pode receber
+          depois de 2 dias. Os animais só mudam de pasto depois da aprovação.
+        </AvisoDoRebanho>
+      ) : decisao === 'pode' ? (
+        <AvisoDoRebanho tom="informativo">
+          <strong>Vai direto, sem aprovação</strong>: é dentro do mesmo retiro, então os animais mudam de pasto na hora.
         </AvisoDoRebanho>
       ) : null}
     </div>

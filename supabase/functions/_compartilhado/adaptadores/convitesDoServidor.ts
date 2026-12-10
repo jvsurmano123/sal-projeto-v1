@@ -1,5 +1,6 @@
-import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
-import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import { lerAmbienteDoRastreio, lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
+import { criarClienteDeLogin, criarClienteDoServidor } from './clienteDoServidor.ts';
+import { criarRastreioDoSentry } from './rastreioDoSentry.ts';
 import {
   cofreDeTokensDoServidor,
   criarContasDeAcessoSupabase,
@@ -13,7 +14,12 @@ import { ligarConvites, type ServidorDeConvites } from '../convites.ts';
 import type { DependenciasDaFuncaoPublica } from '../manipuladorPublico.ts';
 
 export function comporServidorPublico(): DependenciasDaFuncaoPublica {
-  return { escreverLog: escreverLogNoConsole, agoraEmMs: agoraEmMsDoServidor, novoIdDeRequisicao };
+  return {
+    escreverLog: escreverLogNoConsole,
+    rastrearErro: criarRastreioDoSentry(lerAmbienteDoRastreio()),
+    agoraEmMs: agoraEmMsDoServidor,
+    novoIdDeRequisicao,
+  };
 }
 
 export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDeConvites {
@@ -22,7 +28,7 @@ export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
     convites: criarRepositorioDeConvitesSupabase(cliente),
     cofre: cofreDeTokensDoServidor,
-    contas: criarContasDeAcessoSupabase(cliente),
+    contas: criarContasDeAcessoSupabase(cliente, () => criarClienteDeLogin(ambiente)),
     relogio: relogioDoServidor,
   });
 }

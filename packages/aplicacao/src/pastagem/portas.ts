@@ -21,7 +21,7 @@ export type PastoDaFazenda = {
   readonly areaFormada: Hectares;
   readonly areaOficial?: Hectares | null;
   readonly areaCalculada?: Hectares | null;
-  readonly origemDaArea?: 'oficial' | 'calculada';
+  readonly valeACalculada?: boolean;
 };
 
 export type ParametrosDoPastoNaFazenda = {

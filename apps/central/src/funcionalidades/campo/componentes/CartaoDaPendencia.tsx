@@ -16,6 +16,13 @@ export const ERROS: Readonly<Record<string, string>> = {
   retiro_fora_do_escopo: 'Esse retiro não é seu. Descarte e peça ao gerente.',
   acao_fora_do_perfil: 'Seu perfil não pode fazer esse lançamento. Descarte e peça ao gerente.',
   lancamento_invalido: 'O lançamento veio incompleto. Descarte e lance de novo.',
+  fora_da_janela_do_campo: 'Este dia já saiu da janela de 62 dias do aparelho. Descarte e lance no dia de hoje.',
+  autor_fora_do_aparelho: 'Este lançamento foi feito em outro aparelho. Peça para a pessoa entrar neste aparelho.',
+  autor_de_outra_fazenda: 'Este lançamento é de outra fazenda. Descarte e lance na fazenda certa.',
+  vinculo_desativado:
+    'O vínculo com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: ele foi para a revisão.',
+  lancamento_apos_desativacao:
+    'Este lançamento é depois da desativação do vínculo. Descarte e lance com o vínculo ativo.',
 };
 
 const TEXTO_DO_CONFLITO =
@@ -74,7 +81,8 @@ function moldura(situacao: ItemDaFila['situacao']): string {
 }
 
 function mensagem({ situacao, erro }: ItemDaFila): ReactNode {
-  if (situacao === 'em_revisao') return TEXTO_DO_CONFLITO;
+  if (situacao === 'em_revisao')
+    return erro?.codigo === 'vinculo_desativado' ? ERROS['vinculo_desativado'] : TEXTO_DO_CONFLITO;
   if (situacao !== 'recusado' && situacao !== 'rejeitado') return null;
   if (erro === null) return 'O servidor não aceitou este lançamento.';
   return ERROS[erro.codigo] ?? `O servidor não aceitou (${erro.codigo}).`;

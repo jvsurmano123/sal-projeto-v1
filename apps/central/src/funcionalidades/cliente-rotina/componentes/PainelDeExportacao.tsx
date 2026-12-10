@@ -1,54 +1,60 @@
-import type { LancamentoDeDistribuicaoDaTelaDeRotina } from '@central/aplicacao';
 import { cn } from '@central/ui';
+import { Download, FileText, LoaderCircle, Table } from 'lucide-react';
+import { useState } from 'react';
 
-const CELULA = 'h-10 px-3.5 text-sm font-medium text-foreground border-l border-border';
+const CELULA = 'flex h-10 items-center gap-2 px-3.5 text-sm font-medium text-foreground border-l border-border';
 
-const CABECALHO = ['Data', 'Retiro', 'Pasto', 'Sacos', 'Reservatório', 'Qualidade', 'Envio'];
+type Saida = 'auditoria' | 'desvios' | 'planilha';
 
-function celula(valor: string | number | null): string {
-  const texto = valor === null ? '' : String(valor);
-  return `"${texto.replaceAll('"', '""')}"`;
-}
+const SAIDAS: ReadonlyArray<Saida> = ['auditoria', 'desvios', 'planilha'];
 
-function csvDe(lancamentos: readonly LancamentoDeDistribuicaoDaTelaDeRotina[]): string {
-  const linhas = lancamentos.map((lancamento) =>
-    [
-      lancamento.data,
-      lancamento.retiro,
-      lancamento.pasto,
-      lancamento.sacosAdicionados,
-      lancamento.reservatorio,
-      lancamento.qualidade,
-      lancamento.envio,
-    ]
-      .map(celula)
-      .join(';'),
+const ROTULOS: Readonly<Record<Saida, string>> = {
+  auditoria: 'Auditoria (PDF)',
+  desvios: 'Desvios (PDF)',
+  planilha: 'Planilha (XLSX)',
+};
+
+function Icone({ saida, estado }: { readonly saida: Saida; readonly estado: 'gerando' | 'parado' }) {
+  if (estado === 'gerando') return <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />;
+  if (saida === 'planilha') return <Table aria-hidden="true" className="size-4" />;
+  return saida === 'auditoria' ? (
+    <Download aria-hidden="true" className="size-4" />
+  ) : (
+    <FileText aria-hidden="true" className="size-4" />
   );
-  return `\ufeff${[CABECALHO.map(celula).join(';'), ...linhas].join('\r\n')}`;
 }
 
-export function baixarPlanilhaDeDistribuicoes(lancamentos: readonly LancamentoDeDistribuicaoDaTelaDeRotina[]) {
-  const arquivo = new Blob([csvDe(lancamentos)], { type: 'text/csv;charset=utf-8' });
-  const endereco = URL.createObjectURL(arquivo);
-  const link = document.createElement('a');
-  link.href = endereco;
-  link.download = 'distribuicoes.csv';
-  link.click();
-  URL.revokeObjectURL(endereco);
-}
-
-export function PainelDeExportacao(props: { readonly vazio: 'sim' | 'nao'; readonly aoExportar: () => void }) {
+export function PainelDeExportacao(props: {
+  readonly vazio: 'sim' | 'nao';
+  readonly aoExportar: (saida: Saida) => Promise<void>;
+}) {
+  const [gerando, setGerando] = useState<Saida | null>(null);
+  const bloqueado = props.vazio === 'sim' || gerando !== null;
   return (
     <div role="group" aria-label="Exportar" className="flex flex-wrap items-center border border-input bg-card">
       <span className="flex h-10 items-center px-3.5 text-sm font-semibold text-foreground">Exportar</span>
-      <button
-        type="button"
-        disabled={props.vazio === 'sim'}
-        onClick={props.aoExportar}
-        className={cn(CELULA, 'cursor-pointer hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50')}
-      >
-        Planilha (CSV)
-      </button>
+      {SAIDAS.map((saida) => (
+        <button
+          key={saida}
+          type="button"
+          disabled={bloqueado}
+          title={props.vazio === 'sim' ? 'Nada para exportar no período' : undefined}
+          aria-busy={gerando === saida}
+          onClick={() => {
+            setGerando(saida);
+            void props
+              .aoExportar(saida)
+              .catch(() => undefined)
+              .finally(() => {
+                setGerando(null);
+              });
+          }}
+          className={cn(CELULA, 'cursor-pointer hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50')}
+        >
+          <Icone saida={saida} estado={gerando === saida ? 'gerando' : 'parado'} />
+          {ROTULOS[saida]}
+        </button>
+      ))}
     </div>
   );
 }

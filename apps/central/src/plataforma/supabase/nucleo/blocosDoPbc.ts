@@ -4,7 +4,7 @@ import type {
   PastoDaTelaDePastagem,
   TomDaTelaDeVisao,
 } from '@central/aplicacao';
-import type { LeituraDoPbc } from './pbcDaFazenda.ts';
+import type { LeituraDoPbc } from './leituraDoPbc.ts';
 
 const META_DE_MORTALIDADE = 1.5;
 
@@ -145,7 +145,11 @@ export function blocoDaArea(leitura: LeituraDoPbc): BlocoDaTelaDeVisao {
     titulo: '1 · Área e pastagem',
     abrirRotulo: 'Abrir Pastagem →',
     abrirDestino: 'mapa',
-    numeros: [numeroDaLotacao(pastos, ua, area), numeroDaEficiencia(area, areaTotal(pastos)), numeroDaChuva(leitura.chuva)],
+    numeros: [
+      numeroDaLotacao(pastos, ua, area),
+      numeroDaEficiencia(area, areaTotal(pastos)),
+      numeroDaChuva(leitura.chuva),
+    ],
     grafico: {
       tipo: 'faixa',
       titulo: `Lotação × suporte por pasto · ${String(pastos.length)} pastos`,
