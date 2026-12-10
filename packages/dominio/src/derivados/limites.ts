@@ -1,0 +1,83 @@
+import type { LimitesDosAlertas } from './tipos.ts';
+
+const PERCENTUAL = /(\d+(?:[.,]\d+)?)\s*%/u;
+const MESES = /(\d+)\s*m[eê]s/iu;
+const DIAS = /(\d+)\s*dias?/iu;
+const DIAS_POR_MES = 30;
+const DIAS_POR_ANO = 365;
+const MESES_POR_ANO = 12;
+
+type ItemDoPadrao = { readonly id?: unknown; readonly limite?: unknown };
+
+function ehRegistro(valor: unknown): valor is Readonly<Record<string, unknown>> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function ehItem(valor: unknown): valor is ItemDoPadrao {
+  return ehRegistro(valor);
+}
+
+function numero(texto: string): number {
+  return Number(texto.replace(',', '.'));
+}
+
+function item(conteudo: Readonly<Record<string, unknown>>, id: string): ItemDoPadrao | null {
+  const itens = conteudo['itens'];
+  if (!Array.isArray(itens)) return null;
+  for (const candidato of itens) {
+    if (ehItem(candidato) && candidato.id === id) return candidato;
+  }
+  return null;
+}
+
+function janelaEmDias(limite: string): number {
+  const meses = MESES.exec(limite)?.[1];
+  if (meses === undefined) return DIAS_POR_ANO;
+  return Number(meses) === MESES_POR_ANO ? DIAS_POR_ANO : Number(meses) * DIAS_POR_MES;
+}
+
+function limitarMortalidade(encontrado: ItemDoPadrao | null): LimitesDosAlertas['mortalidade'] | null {
+  if (encontrado === null) return null;
+  const limite = encontrado.limite;
+  if (typeof limite !== 'string') return null;
+  const textoPercentual = PERCENTUAL.exec(limite)?.[1];
+  if (textoPercentual === undefined) return null;
+  return { percentual: numero(textoPercentual), janelaDias: janelaEmDias(limite) };
+}
+
+function limitarEstoque(encontrado: ItemDoPadrao | null): LimitesDosAlertas['estoque'] | null {
+  if (encontrado === null) return null;
+  const limite = encontrado.limite;
+  if (typeof limite !== 'string') return null;
+  const dias = DIAS.exec(limite)?.[1];
+  return dias === undefined ? null : { dias: Number(dias) };
+}
+
+export function limitesDoPadraoDeAlertas(conteudo: unknown): LimitesDosAlertas | null {
+  if (!ehRegistro(conteudo) || conteudo['tipo'] !== 'alertas') return null;
+  const mortalidade = limitarMortalidade(item(conteudo, 'mortalidade'));
+  const estoque = limitarEstoque(item(conteudo, 'estoque'));
+  if (mortalidade === null || estoque === null) return null;
+  return { mortalidade, estoque };
+}
+
+function positivo(valor: number | undefined, padrao: number): number {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor > 0 ? valor : padrao;
+}
+
+function inteiroPositivo(valor: number | undefined, padrao: number): number {
+  return Math.trunc(positivo(valor, padrao));
+}
+
+export function aplicarAjustesDosLimites(
+  limites: LimitesDosAlertas,
+  ajustes: Readonly<Record<string, number>>,
+): LimitesDosAlertas {
+  return {
+    mortalidade: {
+      percentual: positivo(ajustes['mortalidade.percentual'], limites.mortalidade.percentual),
+      janelaDias: inteiroPositivo(ajustes['mortalidade.janela_dias'], limites.mortalidade.janelaDias),
+    },
+    estoque: { dias: inteiroPositivo(ajustes['estoque.dias'], limites.estoque.dias) },
+  };
+}

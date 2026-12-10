@@ -42,6 +42,8 @@ central_rls_por_perfil
 central_sanitario_e_tratos
 central_trilha_do_consultor
 central_visita_do_campo
+d2_agregacoes_do_motor
+d2_ajuste_dos_limites
 estoque_batidas
 estoque_so_por_rpc
 farms_admin_configuracoes
