@@ -4,6 +4,7 @@ import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServi
 import { criarLeitorDaVersaoVigenteSupabase } from './documentoDoNucleoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './leitorDoUsuarioSupabase.ts';
 import { criarServidorDoDocumentoDoCliente } from './documentoDoClienteSupabase.ts';
+import { criarServidorDoPlanoTatico } from './planoTaticoSupabase.ts';
 import {
   criarLeitorDeNutricaoSupabase,
   criarLeitorDePadroesVigentesSupabase,
@@ -16,6 +17,8 @@ import {
   criarLeitorDeRebanhoSupabase,
   type LeitorDaFazenda,
 } from './leitoresDoNucleoSupabase.ts';
+import { criarLeitorDasAreasDoBalancoSupabase } from './areasDoBalancoSupabase.ts';
+import { criarLeitorDoPlanoTaticoDoBalancoSupabase } from './planoTaticoDoBalancoSupabase.ts';
 import { relogioDoServidor } from './relogio.ts';
 import { criarRepositorioDaLotacaoSupabase } from './repositorioDaLotacaoSupabase.ts';
 import { criarRepositorioDoPanSupabase } from './repositorioDoPanSupabase.ts';
@@ -28,6 +31,7 @@ import {
 import { criarRepositorioDoPlanejamentoForrageiroSupabase } from './repositorioDoPlanejamentoForrageiroSupabase.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from '../documentosDoNucleo.ts';
 import type { ServidorDoDocumentoDoCliente } from '../documentoDoCliente.ts';
+import type { ServidorDoPlanoTatico } from '../planoTatico.ts';
 import { recalcularLotacao, recalcularPlanejamento } from '../recalculoDosDocumentos.ts';
 import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 
@@ -81,6 +85,10 @@ export function comporDocumentoDoCliente(
   return criarServidorDoDocumentoDoCliente(criarClienteDoServidor(ambiente));
 }
 
+export function comporPlanoTatico(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDoPlanoTatico {
+  return criarServidorDoPlanoTatico(criarClienteDoServidor(ambiente));
+}
+
 export function comporDocumentosDoNucleo(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
   relogio: Relogio = relogioDoServidor,
@@ -105,6 +113,8 @@ export function comporDocumentosDoNucleo(
       ligarCasosDeUsoDosDocumentosDoNucleo({
         ...calculo,
         ...nutricao,
+        areasIntegradas: criarLeitorDasAreasDoBalancoSupabase(cliente),
+        planoTatico: criarLeitorDoPlanoTaticoDoBalancoSupabase(cliente),
         ...repositoriosDoAutor({ cliente, calculo, lerFazenda }, autorId),
       }),
   };

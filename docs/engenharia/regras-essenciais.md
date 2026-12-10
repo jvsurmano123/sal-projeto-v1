@@ -21,7 +21,7 @@
   - só pelo pipeline e só acrescentando: `CREATE`, `ADD COLUMN` anulável ou com padrão, `GRANT`, RLS e `INSERT … ON CONFLICT DO NOTHING`;
   - nada de `UPDATE`, `DELETE`, `DO`, `DROP` solto, `RENAME` ou `ALTER COLUMN TYPE`;
   - toda tabela nova leva RLS e a política `exige_segundo_fator_da_equipe_maxima`.
-- **Versão da migration:** é o horário real do último push (`AAAAMMDDHHMMSS`). Se, na hora do merge, a `main` tiver uma versão maior, faça `git mv` para o horário atual, sem mudar o conteúdo.
+- **Versão da migration:** `20261211` + o horário (`HHMMSS`) do último push. Se, na hora do merge, a `main` tiver uma versão maior, faça `git mv` para o horário atual, sem mudar o conteúdo.
 - **Nenhum segredo literal, nem em teste.** Gere em tempo de execução. Antes de cada push, rode:
 
   `gitleaks git --config .gitleaks.toml --redact --log-opts="origin/main..HEAD" .`
@@ -35,7 +35,8 @@
 
 ## 5. Na VPS, só o leve
 
-- **Um comando pesado por vez na VPS inteira.** Todo `tsc`, `vitest`, `deno test`, `eslint` ou build roda assim: `flock /tmp/central-pesado.lock <comando>`. Às 12:10 de 10/12/2026, vários `tsc` em paralelo, de 1,3 GB cada, encheram a swap de 6 GB.
+- **Comando pesado só com `pesado`.** Todo `tsc`, `vitest`, `deno test`, `eslint` ou build roda assim: `pesado <comando>` (`/usr/local/bin/pesado`). São 2 vagas na VPS inteira, e quem chega depois espera. Às 12:10 de 10/12/2026, vários `tsc` em paralelo, de 1,3 GB cada, encheram a swap de 6 GB.
+- **Prova local antes do push (D-1027):** o `tsc` do pacote mexido e os testes dos arquivos mexidos, verdes, com `pesado`. Faça um push só, com todas as correções juntas.
 - **Na VPS:** o `tsc` do pacote, o `eslint` e o `prettier` dos arquivos mexidos, e o arquivo de teste que você mexeu.
 - **Só no CI:** a suíte inteira, o Playwright, o pgTAP e qualquer coisa com banco.
 - Nunca rode `supabase start` nem `banco:subir` na VPS, e não deixe processo em segundo plano.

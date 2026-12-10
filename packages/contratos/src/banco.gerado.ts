@@ -5382,6 +5382,55 @@ export type Database = {
           },
         ];
       };
+      vedacao_planejada: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          motivo: string;
+          pasto_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          motivo?: string;
+          pasto_id: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          motivo?: string;
+          pasto_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vedacao_planejada_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'vedacao_planejada_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       vinculo_fazenda: {
         Row: {
           criado_em: string;
@@ -5895,6 +5944,7 @@ export type Database = {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
       };
+      conferir_plano_tatico: { Args: { p_entrada: Json; p_fazenda_id: string }; Returns: undefined };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
       consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
@@ -6021,6 +6071,13 @@ export type Database = {
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
+      giros_do_plano_tatico: {
+        Args: { p_ano: number; p_fazenda_id: string };
+        Returns: {
+          cabecas: number;
+          data: string;
+        }[];
+      };
       gravar_conteudo_da_carga_suporte: {
         Args: {
           p_conteudo: Json;
@@ -6130,6 +6187,20 @@ export type Database = {
       };
       guardar_alerta_da_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
+      guardar_area_integrada: {
+        Args: {
+          p_area_ha: number;
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_kg_ms_por_ha: number;
+          p_meses: Json;
+          p_nome: string;
+          p_origem: string;
+          p_tipo: string;
+        };
         Returns: undefined;
       };
       guardar_carteira_do_cliente: {
@@ -6264,6 +6335,18 @@ export type Database = {
       guardar_usuario_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
+      };
+      guardar_vedacao_planejada: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_fim: string;
+          p_inicio: string;
+          p_motivo: string;
+          p_pasto_id: string;
+        };
+        Returns: string;
       };
       guardar_visita: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -6423,9 +6506,28 @@ export type Database = {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
       };
+      publicar_plano_tatico: {
+        Args: {
+          p_ano: number;
+          p_autor_id: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_revisao_esperada?: number;
+          p_vigente_desde: string;
+        };
+        Returns: string;
+      };
       publicar_tabela_de_forrageiras: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
+      };
+      realizado_das_metas: {
+        Args: { p_ano: number; p_fazenda_id: string };
+        Returns: {
+          indicador: string;
+          mes: number;
+          valor: number;
+        }[];
       };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
       regioes_que_gerencio: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -6446,6 +6548,10 @@ export type Database = {
         Returns: number;
       };
       registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
+      registrar_chuva: {
+        Args: { p_autor_id: string; p_chave: string; p_dia: string; p_fazenda_id: string; p_leituras: Json };
+        Returns: string;
+      };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
@@ -6521,6 +6627,10 @@ export type Database = {
       salvar_rascunho_do_padrao: {
         Args: { p_autor_id: string; p_baseado_na?: number; p_conteudo: Json; p_tipo: string };
         Returns: undefined;
+      };
+      salvar_rascunho_do_plano_tatico: {
+        Args: { p_ano: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_revisao_esperada?: number };
+        Returns: number;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       situacao_dos_servicos: {

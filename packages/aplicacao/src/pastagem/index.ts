@@ -37,6 +37,18 @@ export {
   type ErroDeConsultarPastos,
   type FazendaNaoEncontrada,
 } from './casos-de-uso/consultarPastos.ts';
+export {
+  criarConsultarFichaDoPasto,
+  FICHA_VAZIA,
+  type AvaliacaoDoPasto,
+  type ComandoDeConsultarFichaDoPasto,
+  type DependenciasDaFichaDoPasto,
+  type ErroDeConsultarFichaDoPasto,
+  type EventoDaFichaDoPasto,
+  type FichaDoPasto,
+  type TratoExecutadoDoPasto,
+  type VedacaoRealizadaDoPasto,
+} from './fichaDoPasto.ts';
 export type {
   ForrageiraDoPadrao,
   LoteEmPastoDesconhecido,
@@ -102,3 +114,4 @@ export * from './casos-de-uso/alterarCadastroDoPasto.ts';
 export * from './casos-de-uso/inativarPastos.ts';
 export type * from './cadastroDosPastos.ts';
 export type * from './portasDoCadastro.ts';
+export * from './gravacaoDaPastagem.ts';

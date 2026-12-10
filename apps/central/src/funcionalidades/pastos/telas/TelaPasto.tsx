@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router';
 import { CAMINHO_DA_CARTEIRA } from '../../casca';
 import { enderecoDosPastos } from '../caminhos.ts';
 import { CabecalhoDoPasto } from '../componentes/CabecalhoDoPasto.tsx';
+import { CartaoDaArea } from '../componentes/CartaoDaArea.tsx';
+import { SecoesDaFichaDoPasto } from '../componentes/SecoesDaFichaDoPasto.tsx';
 import { CartaoDoCadastro } from '../componentes/CartaoDoCadastro.tsx';
 import { CartaoDoSuporte } from '../componentes/CartaoDoSuporte.tsx';
 import { AvisoDosPastos, EsperaDosPastos, FalhaDosPastos } from '../componentes/EstadosDosPastos.tsx';
@@ -20,6 +22,7 @@ import { TabelaDaProducao } from '../componentes/TabelaDaProducao.tsx';
 import { useAjusteDoPasto } from '../dados/useAjusteDoPasto.ts';
 import { useCadastroDosPastos } from '../dados/useCadastroDosPastos.ts';
 import { useCadastroDoPasto, type CadastroDoPastoEmEdicao } from './useCadastroDoPasto.ts';
+import { useFichaDoPasto } from '../dados/useFichaDoPasto.ts';
 import { usePastosDaFazenda } from '../dados/usePastosDaFazenda.ts';
 import { useFormularioDoAjuste, type FormularioEmEdicao } from './useFormularioDoAjuste.ts';
 
@@ -136,6 +139,11 @@ function PastoAberto(props: PropsDoPasto) {
   const { edicao, cadastro, alterado, confirmacao, vedar, mudarForrageira, salvar } = useEdicaoDoPasto(props);
   const { formulario } = edicao;
   const ajustados = camposAjustados(formulario, forrageiras);
+  const { ficha, recarregar: recarregarFicha } = useFichaDoPasto(props.fazendaId, pasto.pastoId);
+  const aoMudarTudo = () => {
+    props.aoMudarOCadastro();
+    recarregarFicha();
+  };
   const retiro = pastos.retiros.find((candidato) => candidato.retiroId === pasto.retiroId)?.nome ?? pasto.retiroId;
   return (
     <section className={MOLDURA} aria-label={`Pasto ${pasto.nome}`}>
@@ -148,6 +156,7 @@ function PastoAberto(props: PropsDoPasto) {
         aoSalvar={() => void salvar()}
       />
       <Confirmacao texto={confirmacao} />
+      <CartaoDaArea pasto={pasto} />
       {edicao.erros.geral === undefined ? null : (
         <p role="alert" className="text-sm leading-5 text-destructive">
           {edicao.erros.geral}
@@ -172,6 +181,7 @@ function PastoAberto(props: PropsDoPasto) {
           edicao.voltarAoPadrao(ajustados);
         }}
       />
+      <SecoesDaFichaDoPasto pasto={pasto} fazendaId={props.fazendaId} ficha={ficha} aoMudar={aoMudarTudo} />
       <SecaoDaVedacao pasto={pasto} aoVedar={vedar} />
     </section>
   );

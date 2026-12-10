@@ -6,7 +6,7 @@ import type {
   PluviometroDaTelaDePastagem,
   Relogio,
 } from '@central/aplicacao';
-import { falha, sucesso } from '@central/dominio';
+import { analisarPastagens, falha, sucesso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaPrimeiraResposta } from './auxiliaresDoPbc.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
@@ -22,9 +22,23 @@ export function criarLeitorDaAnaliseDaPastagem(dependencias: Dependencias) {
   return async (fazendaId: string): Leitura<DadosDaTela<DadosDaAnaliseDaTelaDePastagem>> => {
     const leitura = await lerPastosDaFazenda(dependencias, fazendaId);
     if (!leitura.ok) return falha(leitura.erro);
+    const pastos = pastosDaTela(leitura.valor);
+    const analise = analisarPastagens(
+      pastos.map((pasto) => ({
+        areaHa: pasto.areaHa,
+        areaEfetivaHa: pasto.areaEfetivaHa,
+        infestacao: pasto.perfilDeInvasoras === 'sem base' ? null : pasto.nivelDeInfestacao,
+      })),
+      FAIXAS_DA_EFICIENCIA,
+    );
     return sucesso({
       origem: 'real',
-      conteudo: { pastos: pastosDaTela(leitura.valor), faixasDaEficiencia: FAIXAS_DA_EFICIENCIA },
+      conteudo: {
+        pastos,
+        faixasDaEficiencia: FAIXAS_DA_EFICIENCIA,
+        eficienciaDeArea: analise.eficienciaDeArea,
+        semAvaliacao: analise.pastosComAvaliacao === 0,
+      },
     });
   };
 }
