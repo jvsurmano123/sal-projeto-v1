@@ -30,7 +30,11 @@ function LinhaDaCompra(props: { readonly compra: CompraPrevista; readonly vePrec
       <span className="w-[150px] shrink-0 text-sm tabular-nums">{compra.quantidade}</span>
       {props.vePreco === 'sim' ? (
         <span className="w-[120px] shrink-0 text-right text-sm font-semibold tabular-nums">
-          ≈ {reaisInteiros(compra.custoEstimado)}
+          {compra.custoEstimado === null ? (
+            <span className="font-normal text-muted-foreground">sem preço</span>
+          ) : (
+            `≈ ${reaisInteiros(compra.custoEstimado)}`
+          )}
         </span>
       ) : null}
       <span className="w-[120px] shrink-0 text-right text-[13px] leading-4 text-muted-foreground">

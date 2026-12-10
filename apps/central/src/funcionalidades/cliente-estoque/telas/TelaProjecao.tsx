@@ -2,6 +2,7 @@ import type { DadosDaProjecaoDaTelaDeEstoque, InsumoDaProjecaoDaTelaDeEstoque } 
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { AvisosDaProjecao } from '../componentes/AvisosDaProjecao.tsx';
 import { GavetaDoCalculo } from '../componentes/GavetaDoCalculo.tsx';
 import { ResumoDaProjecao } from '../componentes/ResumoDaProjecao.tsx';
 import { TabelaDaProjecao } from '../componentes/TabelaDaProjecao.tsx';
@@ -10,7 +11,7 @@ export const prancheta = 'T-251' as const;
 
 function descricaoDe(conteudo: DadosDaProjecaoDaTelaDeEstoque | undefined) {
   if (conteudo === undefined) return undefined;
-  return `Calculada do ${conteudo.pan} × rebanho projetado × saldo de hoje. Prazo de entrega do fornecedor: ${String(conteudo.prazoDoFornecedorDias)} dias.`;
+  return `Calculada do ${conteudo.pan}, da dieta, dos tratos e do calendário sanitário × rebanho projetado × saldo contado. Data de compra pelo estoque de segurança e pelo prazo de entrega de cada insumo (até ${String(conteudo.prazoDoFornecedorDias)} dias).`;
 }
 
 export function TelaProjecao() {
@@ -29,6 +30,7 @@ export function TelaProjecao() {
       {(conteudo) => (
         <>
           <TabelaDaProjecao conteudo={conteudo} aoVerCalculo={setAberto} />
+          <AvisosDaProjecao conteudo={conteudo} />
           <p className="text-[13px] leading-[18px] text-muted-foreground">
             Clicar num mês abre o cálculo: categorias × g/cab/dia do PAN × cabeças projetadas. Mês de troca de época usa
             a fórmula das duas épocas.

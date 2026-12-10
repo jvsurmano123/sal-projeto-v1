@@ -7,6 +7,7 @@ import type {
 } from '../../../funcionalidades/fazenda-do-dono/portas.ts';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao } from '../nucleo/chamarFuncao.ts';
+import { criarLeitorDaProjecaoDeInsumos } from '../nucleo/leitorDaProjecao.ts';
 import { criarLeitorDosSaldos } from '../nucleo/leitorDosSaldos.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { avisosDaFazenda } from './avisosDaFazenda.ts';
@@ -155,6 +156,7 @@ export function criarLeitorDaFazendaDoDonoSupabase(
   relogio: Relogio,
 ): LeitoresDaFazendaDoDono {
   const saldos = criarLeitorDosSaldos(cliente, relogio);
+  const projecao = criarLeitorDaProjecaoDeInsumos({ cliente, relogio });
   const pbc = criarLeitorDoPbc({ cliente, relogio });
   return {
     lerRebanho: comOrigem(criarLeitorDoRebanhoDaFazenda(cliente, relogio)),
@@ -178,8 +180,9 @@ export function criarLeitorDaFazendaDoDonoSupabase(
     lerEntregas: comOrigem((fazendaId) => lerEntregas(cliente, fazendaId)),
     lerRevisoes: comOrigem((fazendaId) => lerRevisoes(cliente, fazendaId)),
     lerEstoque: comOrigem(async (fazendaId) => {
-      const lido = await saldos(fazendaId);
-      return lido.ok ? sucesso(estoqueDaFazenda(lido.valor.conteudo)) : lido;
+      const [lido, projetado] = await Promise.all([saldos(fazendaId), projecao(fazendaId)]);
+      if (!lido.ok) return lido;
+      return projetado.ok ? sucesso(estoqueDaFazenda(lido.valor.conteudo, projetado.valor)) : projetado;
     }),
     lerDocumentos: comOrigem((fazendaId) => lerDocumentos(cliente, fazendaId, relogio.agora())),
     lerLinhaDoTempo: comOrigem((fazendaId) => lerLinhaDoTempo(cliente, fazendaId)),

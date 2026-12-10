@@ -17,13 +17,14 @@ export function ResumoDaProjecao({ conteudo }: { readonly conteudo: DadosDaProje
   const compra = proximaCompra(conteudo);
   const primeiro = conteudo.meses[0] ?? '';
   const ultimo = conteudo.meses[conteudo.meses.length - 1] ?? '';
+  const total = desembolsoTotal(conteudo);
   return (
     <div className="flex gap-6">
       {conteudo.podeVerReais === 'sim' ? (
         <Destaque
           rotulo={`Desembolso ${primeiro}–${ultimo}`}
-          valor={`R$ ${milReais(desembolsoTotal(conteudo))}`}
-          classe="text-foreground"
+          valor={total === null ? 'sem preço' : `R$ ${milReais(total)}`}
+          classe={total === null ? 'text-muted-foreground' : 'text-foreground'}
         />
       ) : null}
       {compra === undefined ? null : (
