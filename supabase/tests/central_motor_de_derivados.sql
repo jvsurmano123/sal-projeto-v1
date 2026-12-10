@@ -171,14 +171,23 @@ INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo)
 VALUES ('cf500000-0000-0000-0000-000000000001', :'faz_a', 'Vacina D2.4', 'sanidade');
 INSERT INTO central.documento (id, fazenda_id, tipo, ano, estado)
 VALUES ('cf500000-0000-0000-0000-000000000002', :'faz_a', 'calendario_sanitario', 2026, 'rascunho');
-INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, regra_versao) VALUES
-  ('cf500000-0000-0000-0000-000000000003', :'faz_a', 'cf500000-0000-0000-0000-000000000002', 1, 'rascunho', 'contrato'),
-  ('cf500000-0000-0000-0000-000000000004', :'faz_a', 'cf500000-0000-0000-0000-000000000002', 2, 'rascunho', 'contrato');
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, regra_versao)
+VALUES ('cf500000-0000-0000-0000-000000000003', :'faz_a', 'cf500000-0000-0000-0000-000000000002', 1, 'rascunho', 'contrato');
+INSERT INTO central.calendario_sanitario_item (id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id,
+  dose, unidade_dose, obrigatorio)
+VALUES ('cf500000-0000-0000-0000-000000000005', :'faz_a', 'cf500000-0000-0000-0000-000000000003',
+  (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote'), 11,
+  'cf500000-0000-0000-0000-000000000001', 5, 'ml', true);
+UPDATE central.documento_versao
+SET estado = 'publicada', vigente_desde = '2026-01-01', publicado_por = :'cons', publicado_em = now()
+WHERE id = 'cf500000-0000-0000-0000-000000000003';
+UPDATE central.documento
+SET estado = 'publicado', versao_publicada_id = 'cf500000-0000-0000-0000-000000000003'
+WHERE id = 'cf500000-0000-0000-0000-000000000002';
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, regra_versao)
+VALUES ('cf500000-0000-0000-0000-000000000004', :'faz_a', 'cf500000-0000-0000-0000-000000000002', 2, 'rascunho', 'contrato');
 INSERT INTO central.calendario_sanitario_item (id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id,
   dose, unidade_dose, obrigatorio) VALUES
-  ('cf500000-0000-0000-0000-000000000005', :'faz_a', 'cf500000-0000-0000-0000-000000000003',
-    (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote'), 11,
-    'cf500000-0000-0000-0000-000000000001', 5, 'ml', true),
   ('cf500000-0000-0000-0000-000000000006', :'faz_a', 'cf500000-0000-0000-0000-000000000004',
     (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote'), 11,
     'cf500000-0000-0000-0000-000000000001', 5, 'ml', true),
