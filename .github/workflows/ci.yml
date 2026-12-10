@@ -321,7 +321,7 @@ jobs:
           test -n "$SUPABASE_URL"
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           cd supabase/functions
-          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY publicar-documento/publicarDocumento.contrato.ts
+          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/publicarDocumentoContrato.contrato.ts
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

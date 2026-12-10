@@ -1,22 +1,18 @@
 import assert from 'node:assert/strict';
+import type { ErroDoRecalculo } from '@central/aplicacao';
 import { falha } from '@central/dominio';
-import { definirPublicarDocumento } from './publicarDocumento.ts';
-import { definirSalvarRascunho } from '../salvar-rascunho/salvarRascunho.ts';
+import { definirPublicarDocumento } from '../../publicar-documento/publicarDocumento.ts';
+import { definirSalvarRascunho } from '../../salvar-rascunho/salvarRascunho.ts';
 import {
   CONSULTOR_RESPONSAVEL,
   FAZENDA,
   RECOMENDACAO_DA_LOTACAO,
   chamarFuncao,
   montarServidorDosDocumentosEmMemoria,
-} from '../_compartilhado/testes/documentosEmMemoria.ts';
-import { comporMotorDeDerivados } from '../_compartilhado/adaptadores/motorDeDerivadosDoServidor.ts';
-import { criarClienteDoServidor } from '../_compartilhado/adaptadores/clienteDoServidor.ts';
-import {
-  criarCadastro,
-  criarEvento,
-  criarPerfilNaFazenda,
-  criarUsuario,
-} from '../_compartilhado/adaptadores/motorDeDerivadosSupabase.fixtures.ts';
+} from '../testes/documentosEmMemoria.ts';
+import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
+import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import { criarCadastro, criarEvento, criarPerfilNaFazenda, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -91,7 +87,7 @@ async function conferirFalha(t: Deno.TestContext): Promise<void> {
   const cenario = montarServidorDosDocumentosEmMemoria(CONSULTOR_RESPONSAVEL);
   const servidor = {
     ...cenario.servidor,
-    recalcularDerivados: () => Promise.resolve(falha({ codigo: 'sem_conexao' })),
+    recalcularDerivados: () => Promise.resolve(falha<ErroDoRecalculo>({ codigo: 'sem_conexao' })),
   };
   assert.equal((await chamarFuncao(definirSalvarRascunho(servidor), LOTACAO)).status, 200);
   const publicar = definirPublicarDocumento(servidor);
