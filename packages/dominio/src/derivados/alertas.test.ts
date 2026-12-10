@@ -79,9 +79,27 @@ describe('D-191 · D-993 · regra de fazenda sem lançamentos absorvida do SQL',
     ]);
   });
 
-  it('não abre nem antes do limite nem sem nenhum lançamento', () => {
+  it('não abre sem nenhum lançamento nem sem histórico, mas abre com histórico e sem lançamento do campo', () => {
     expect(entrada({ ultimoLancamentoEm: instanteDeTeste('2026-12-04T12:00:00.001Z') })).toEqual([]);
     expect(entrada({ ultimoLancamentoEm: null })).toEqual([]);
+    expect(
+      condicoesDeAlertaComOPadrao({
+        ativa: true,
+        ultimoLancamentoEm: null,
+        temEventos: true,
+        acoes: [],
+        hoje: HOJE,
+        agora: AGORA,
+      }),
+    ).toEqual([
+      {
+        tipo: 'fazenda_sem_lancamentos',
+        origemId: null,
+        gravidade: 'atencao',
+        titulo: 'Fazenda sem lançamentos',
+        detalhe: 'Nenhum lançamento há mais de 5 dias',
+      },
+    ]);
   });
 
   it('não abre em fazenda inativa', () => {

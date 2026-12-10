@@ -15,6 +15,7 @@ import {
   type Instante,
   type Resultado,
   type TransferenciaPendenteNoMotor,
+  type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor, FontesDosAlertas } from './portas.ts';
@@ -71,7 +72,7 @@ type PedidoDoRecalculo = {
 };
 
 type EntradasDaReconciliacao = {
-  readonly ultimoLancamentoEm: Instante | null;
+  readonly ultimoLancamento: UltimoLancamentoDoCampo;
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly existentes: ReadonlyArray<AlertaVigente>;
   readonly fontes: FontesDosAlertas;
@@ -93,7 +94,7 @@ async function lerParaReconciliar(
   if (!existentes.ok) return existentes;
   if (!fontes.ok) return fontes;
   return sucesso({
-    ultimoLancamentoEm: ultimo.valor,
+    ultimoLancamento: ultimo.valor,
     acoes: acoes.valor,
     existentes: existentes.valor,
     fontes: fontes.valor,
@@ -130,7 +131,8 @@ async function reconciliar({
   if (!lidas.ok) return lidas;
   const esperados = condicoesDeAlertaComOPadrao({
     ativa: fazenda.ativa,
-    ultimoLancamentoEm: lidas.valor.ultimoLancamentoEm,
+    ultimoLancamentoEm: lidas.valor.ultimoLancamento.em,
+    temEventos: lidas.valor.ultimoLancamento.temEventos,
     acoes: lidas.valor.acoes,
     hoje,
     agora,

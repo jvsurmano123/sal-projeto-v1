@@ -6,5 +6,14 @@ export {
   trimestreDaFazenda,
 } from './datas.ts';
 export { podeLembrarDoNps, npsSemResposta, transferenciaSemResposta, type ClienteDoNps } from './ganchos.ts';
+export {
+  ORIGEM_DO_LANCAMENTO_DO_CAMPO,
+  SITUACOES_QUE_CONTAM_COMO_LANCAMENTO_DO_CAMPO,
+  TIPOS_DE_VISITA_DA_MAXIMA,
+  contaComoLancamentoDoCampo,
+  ultimoLancamentoDoCampo,
+  type EventoDoCampoParaUltimoLancamento,
+  type UltimoLancamentoDoCampo,
+} from './lancamentosDoCampo.ts';
 export { aplicarAjustesDosLimites, limitesDoPadraoDeAlertas } from './limites.ts';
 export * from './tipos.ts';
