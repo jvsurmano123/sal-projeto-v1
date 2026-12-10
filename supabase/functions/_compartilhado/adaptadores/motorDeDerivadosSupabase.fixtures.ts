@@ -79,10 +79,10 @@ export async function criarUsuario(
 
 export async function criarPerfilNaFazenda(
   cliente: ClienteDoServidor,
-  vinculo: { readonly usuarioId: string; readonly fazendaId: string },
+  vinculo: { readonly usuarioId: string; readonly fazendaId: string; readonly id?: string },
 ): Promise<void> {
   const { error } = await cliente.from('usuario_fazenda').insert({
-    id: idDoPerfilNaFazenda(),
+    id: vinculo.id ?? idDoPerfilNaFazenda(),
     usuario_id: vinculo.usuarioId,
     fazenda_id: vinculo.fazendaId,
     perfil: 'gerente',

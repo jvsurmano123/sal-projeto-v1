@@ -43,7 +43,11 @@ async function criarFazendaDaPublicacao(cliente: ReturnType<typeof criarClienteD
     email: 'publicacao@contrato.teste',
     nome: 'Autor da publicação',
   });
-  await criarPerfilNaFazenda(cliente, { usuarioId: autor, fazendaId: PUBLICACAO.fazenda });
+  await criarPerfilNaFazenda(cliente, {
+    id: 'b9d30000-0000-4000-8000-000000000001',
+    usuarioId: autor,
+    fazendaId: PUBLICACAO.fazenda,
+  });
   await criarEvento(cliente, {
     id: PUBLICACAO.evento,
     fazendaId: PUBLICACAO.fazenda,
