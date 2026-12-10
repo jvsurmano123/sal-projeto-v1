@@ -17,11 +17,14 @@ const UM_DIA_EM_MILISSEGUNDOS = 86_400_000;
 function alertaDaFazendaSemLancamentos({
   ativa,
   ultimoLancamentoEm,
+  temEventos = false,
   agora,
   diasSemLancamento,
 }: EntradaDosAlertasDaFazenda): ReadonlyArray<AlertaEsperado> {
-  if (!ativa || ultimoLancamentoEm === null) return [];
-  if (agora - ultimoLancamentoEm < diasSemLancamento * UM_DIA_EM_MILISSEGUNDOS) return [];
+  if (!ativa) return [];
+  if (ultimoLancamentoEm === null && !temEventos) return [];
+  if (ultimoLancamentoEm !== null && agora - ultimoLancamentoEm < diasSemLancamento * UM_DIA_EM_MILISSEGUNDOS)
+    return [];
   return [
     {
       tipo: 'fazenda_sem_lancamentos',
