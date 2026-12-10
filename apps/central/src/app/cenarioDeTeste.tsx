@@ -114,6 +114,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly consultor?: ConsultorReal;
   readonly servidorDoCampo?: ServidorDoCampo;
   readonly comandosDoCliente?: AdaptadoresDaCentral['comandosDoCliente'];
+  readonly fazendaDoDono?: NonNullable<AdaptadoresDaCentral['fazendaDoDono']>;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -192,6 +193,7 @@ function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
     ...(cenario.servidorDoCampo === undefined ? {} : { servidorDoCampo: cenario.servidorDoCampo }),
     ...(cenario.comandosDoCliente === undefined ? {} : { comandosDoCliente: cenario.comandosDoCliente }),
+    ...(cenario.fazendaDoDono === undefined ? {} : { fazendaDoDono: cenario.fazendaDoDono }),
   };
 }
 
