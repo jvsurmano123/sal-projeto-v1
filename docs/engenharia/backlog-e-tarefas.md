@@ -72,7 +72,8 @@ Depois propõe redigir e espera o dono confirmar.
   - segue a ENG-134;
   - cita o ticket do módulo no Traycer e as decisões;
   - não usa `Closes #N`.
-- **Migration:** a versão é o horário real do último push (`AAAAMMDDHHMMSS`). Se a `main` tiver uma versão maior na hora do merge, faça `git mv` para o horário atual.
+- **Migration:** a versão é `20261211` + o horário (`HHMMSS`) do último push. Se a `main` tiver uma versão maior na hora do merge, faça `git mv` para o horário atual.
+- **Antes do push (D-1027):** o `tsc` do pacote mexido e os testes dos arquivos mexidos, verdes, com `pesado <comando>`. Um push só, com todas as correções.
 - **Merge:** o coordenador faz o merge com o CI verde no SHA do PR (`merge_method=merge`), e a branch é apagada depois.
 
 ```bash
