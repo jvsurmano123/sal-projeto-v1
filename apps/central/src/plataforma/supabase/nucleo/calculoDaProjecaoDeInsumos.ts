@@ -153,7 +153,7 @@ function foraDaConta(contexto: ContextoDoInsumo, base: Necessidades, rebanho: Re
     avisos.push(`PAN ${String(contexto.ano)} não publicado: suplementação fora da conta`);
   }
   if (rebanho.origem === 'sem_rebanho') avisos.push(SEM_CABECAS);
-  return [...avisos, ...base.foraDaDieta];
+  return [...new Set([...avisos, ...base.foraDaDieta])];
 }
 
 export function calcularProjecaoDeInsumos(linhas: LinhasDaProjecaoDeInsumos): ProjecaoDeInsumos {
