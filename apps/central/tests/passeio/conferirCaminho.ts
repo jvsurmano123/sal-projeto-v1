@@ -2,6 +2,25 @@ import { expect, type Browser, type BrowserContext, type Page } from '@playwrigh
 
 type EstadoDaSessao = Awaited<ReturnType<BrowserContext['storageState']>>;
 
+const TETO_DA_ESPERA = 15_000;
+
+const CONTEUDO_FINAL = [
+  'main table',
+  'main [role="table"]',
+  'main [role="status"]:not([aria-busy="true"])',
+  'main [role="alert"]',
+  'main [role="img"]',
+  'main form',
+  'main article',
+  'main ul',
+  'main dl',
+].join(', ');
+
+export async function esperarDadosProntos(pagina: Page, teto = TETO_DA_ESPERA): Promise<void> {
+  await expect(pagina.locator(CONTEUDO_FINAL).first()).toBeVisible({ timeout: teto });
+  await expect(pagina.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: teto });
+}
+
 async function abrirCaminho(pagina: Page, caminho: string): Promise<boolean> {
   for (let tentativa = 0; tentativa < 3; tentativa += 1) {
     try {
@@ -42,12 +61,11 @@ export async function conferirCaminho(contextoDoPasseio: NavegadorDoPasseio, cam
     return [`${caminho}: a navegação foi interrompida`];
   }
   try {
-    await expect(nova.getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
-    await expect(nova.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+    await esperarDadosProntos(nova);
     await expect(nova).not.toHaveURL(/\/entrar$/, { timeout: 5_000 });
   } catch {
     await contexto.close();
-    return [`${caminho}: a tela não abriu ou voltou para a entrada`];
+    return [`${caminho}: a tela não mostrou o conteúdo final nem um estado final dentro do teto de tempo`];
   }
   if ((await nova.getByRole('heading', { name: 'Página não encontrada' }).count()) > 0) {
     problemas.push(`${caminho}: página não encontrada`);
