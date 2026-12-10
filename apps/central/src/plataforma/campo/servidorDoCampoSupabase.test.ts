@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import { IDS_DO_CAMPO as I, pacoteDoCampoDeTeste } from '@central/dominio/testes';
-import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
+import { criarClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { criarServidorDoCampoSupabase } from './servidorDoCampoSupabase.ts';
 
 const CONSULTOR: UsuarioParaAutorizar = {
@@ -31,9 +31,9 @@ const CONSULTOR_PACOTE = {
 };
 
 function clienteCom(respostas: Record<string, unknown>) {
-  return {
-    rpc: vi.fn(async (nome: string) => respostaDe(respostas[nome])),
-  } as unknown as ClienteSupabase;
+  const cliente = criarClienteSupabase({ url: 'http://127.0.0.1:54321', chavePublica: 'chave-de-teste' });
+  vi.spyOn(cliente, 'rpc').mockImplementation((nome) => Promise.resolve(respostaDe(respostas[nome])));
+  return cliente;
 }
 
 function respostaDe(valor: unknown) {

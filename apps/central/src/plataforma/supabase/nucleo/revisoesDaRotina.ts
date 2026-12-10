@@ -27,6 +27,27 @@ function autorDeclarado(revisao: LinhaDaRevisao, evento: LinhaDoEvento, nomes: r
   return declarado === null ? nomeDe(nomes, evento.autor_id) : nomeDe(nomes, declarado);
 }
 
+function avisoDaRevisao(entrada: {
+  readonly revisao: LinhaDaRevisao;
+  readonly evento: LinhaDoEvento;
+  readonly nomes: readonly Nome[];
+  readonly visitaRepetida: boolean;
+  readonly vinculoDesativado: boolean;
+  readonly conflito: boolean;
+  readonly horaDoCheckout: string | null;
+  readonly autor: string;
+}): string | null {
+  if (entrada.visitaRepetida) {
+    return `A visita já foi encerrada${entrada.horaDoCheckout === null ? '' : ` às ${entrada.horaDoCheckout}`}; este segundo encerramento não foi aplicado.`;
+  }
+  if (entrada.vinculoDesativado) {
+    return `O vínculo de ${entrada.autor} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`;
+  }
+  return entrada.conflito
+    ? null
+    : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.';
+}
+
 function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRevisaoDaTelaDeRotina | undefined {
   const evento = linhas.eventos.find((linha) => linha.id === revisao.evento_id);
   if (evento === undefined) return undefined;
@@ -49,13 +70,16 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     titulo: `${resumoDoLancamento(evento.tipo, evento.payload)} · ${diaCurto(evento.dia_fato)}`,
     apoio: `${autor} · ${quando}`,
     comparacao: null,
-    aviso: visitaRepetida
-      ? `A visita já foi encerrada${horaDoCheckout === null ? '' : ` às ${horaDoCheckout}`}; este segundo encerramento não foi aplicado.`
-      : vinculoDesativado
-        ? `O vínculo de ${autor} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`
-        : conflito
-          ? null
-          : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.',
+    aviso: avisoDaRevisao({
+      revisao,
+      evento,
+      nomes: linhas.nomes,
+      visitaRepetida,
+      vinculoDesativado,
+      conflito,
+      horaDoCheckout,
+      autor,
+    }),
     acoesDoAviso: [],
   };
 }
