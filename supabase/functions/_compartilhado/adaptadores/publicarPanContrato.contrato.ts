@@ -151,7 +151,7 @@ async function criarPan(salvar: ReturnType<typeof definirSalvarRascunho>, consul
     { tipo: 'pan', fazendaId: FAZENDA_A.fazenda, ano: ANO, alteracao: { acao: 'criar' } },
     contextoDoConsultor(consultor),
   );
-  if (!criado.ok) throw new Error(`Contrato D1.2.1: o PAN não foi criado (${String(criado.erro.tipo)})`);
+  if (!criado.ok) throw new Error(`Contrato D1.2.1: o PAN não foi criado (${criado.erro.tipo})`);
   return criado.valor.revisao;
 }
 
@@ -241,7 +241,7 @@ Deno.test({
         { tipo: 'pan', fazendaId: FAZENDA_A.fazenda, ano: ANO, versaoEsperada: null },
         contextoDoConsultor(consultor),
       );
-      if (!publicado.ok) throw new Error(`Contrato D1.2.1: a publicação falhou (${String(publicado.erro.tipo)})`);
+      if (!publicado.ok) throw new Error(`Contrato D1.2.1: a publicação falhou (${publicado.erro.tipo})`);
       assert.equal(await alertasAbertos(cliente, FAZENDA_A.fazenda), 0);
     });
 
