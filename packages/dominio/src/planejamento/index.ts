@@ -10,6 +10,16 @@ export {
   type SilagemDoDeficit,
 } from './balancoForrageiro.ts';
 export {
+  balancoForrageiroMensal,
+  VERSAO_REGRA_DO_BALANCO_MENSAL,
+  type AreaIntegradaNoBalanco,
+  type BalancoForrageiroMensal,
+  type EntradaDoBalancoMensal,
+  type EntradaDoPlanoTatico,
+  type MesDoBalancoMensal,
+  type UsoDoMesDaArea,
+} from './balancoForrageiroMensal.ts';
+export {
   calendarioDasEpocas,
   type CalendarioDasEpocas,
   type EpocaDoCalendario,

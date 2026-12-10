@@ -100,6 +100,7 @@ export const REBANHO: RebanhoDaFazenda = {
 };
 
 export const PASTAGEM: PastagemDaFazenda = {
+  versaoEntregue: 'Versão 3 · 18/11/2026',
   eficienciaPercentual: 87,
   pastos: [
     { id: 'p1', nome: 'Sede 1', retiro: 'Sede', areaHa: 184, cabecas: 840, lotacao: 'ok', invasoras: 1 },

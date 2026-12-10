@@ -1,4 +1,5 @@
 import {
+  areaQueVale,
   criarDiaDaFazenda,
   criarFracao,
   criarHectares,
@@ -6,18 +7,20 @@ import {
   falha,
   sucesso,
   type AjusteLocalDoPasto,
+  type Hectares,
   type Resultado,
 } from '@central/dominio';
 import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoNaLotacao } from '@central/aplicacao';
 import { converterTodas, LINHA_INVALIDA, type LinhaInvalida } from './respostaDaLeitura';
 
-export const COLUNAS_DO_PASTO = 'id, nome, retiro_id, area_oficial_ha';
+export const COLUNAS_DO_PASTO = 'id, nome, retiro_id, area_oficial_ha, area_calculada_ha';
 
 export type LinhaDoPasto = {
   readonly id: string;
   readonly nome: string;
   readonly retiro_id: string;
   readonly area_oficial_ha: number | null;
+  readonly area_calculada_ha: number | null;
 };
 
 export const COLUNAS_DO_PARAMETRO_DO_PASTO = `pasto_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
@@ -42,15 +45,33 @@ const PRODUCAO_EFETIVA_SEM_DESCONTO = 1;
 
 type ValoresDoAjusteDoPasto = AjusteLocalDoPasto['valores'];
 
+function hectaresOuNulo(valor: number | null): Hectares | null | 'invalida' {
+  if (valor === null) return null;
+  const hectares = criarHectares(valor);
+  return hectares.ok ? hectares.valor : 'invalida';
+}
+
 function pastoDaLinha(linha: LinhaDoPasto): Resultado<ReadonlyArray<PastoDaFazenda>, LinhaInvalida> {
-  if (linha.area_oficial_ha === null) {
-    return sucesso([]);
-  }
-  const areaFormada = criarHectares(linha.area_oficial_ha);
-  if (!areaFormada.ok) {
+  const oficial = hectaresOuNulo(linha.area_oficial_ha);
+  const calculada = hectaresOuNulo(linha.area_calculada_ha);
+  if (oficial === 'invalida' || calculada === 'invalida') {
     return falha(LINHA_INVALIDA);
   }
-  return sucesso([{ pastoId: linha.id, nome: linha.nome, retiroId: linha.retiro_id, areaFormada: areaFormada.valor }]);
+  const prevalecente = areaQueVale({ oficial, calculada });
+  if (!prevalecente.ok) {
+    return sucesso([]);
+  }
+  return sucesso([
+    {
+      pastoId: linha.id,
+      nome: linha.nome,
+      retiroId: linha.retiro_id,
+      areaFormada: prevalecente.valor.hectares,
+      areaOficial: oficial,
+      areaCalculada: calculada,
+      origemDaArea: prevalecente.valor.origem,
+    },
+  ]);
 }
 
 export function pastosDasLinhas(

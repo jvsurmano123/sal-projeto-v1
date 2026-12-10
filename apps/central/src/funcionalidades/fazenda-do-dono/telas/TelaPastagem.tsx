@@ -9,6 +9,7 @@ export const prancheta = 'T-230' as const;
 
 function SeloDaLotacao({ lotacao }: { readonly lotacao: PastoDaFazenda['lotacao'] }) {
   if (lotacao === 'vedado') return <SeloDeStatus estado="info" palavra="Vedado" icone={Lock} />;
+  if (lotacao === 'sem_entrega') return <SeloDeStatus estado="info" palavra="Sem versão entregue" />;
   return <SeloDeStatus estado={lotacao} />;
 }
 
@@ -25,7 +26,7 @@ const COLUNAS: ReadonlyArray<ColunaDaTabela<PastoDaFazenda>> = [
   { id: 'cabecas', titulo: 'Cabeças', tipo: 'numero', celula: (linha) => textoDoNumero(linha.cabecas) },
   {
     id: 'lotacao',
-    titulo: 'Lotação × suporte',
+    titulo: 'Suporte entregue',
     tipo: 'texto',
     celula: (linha) => <SeloDaLotacao lotacao={linha.lotacao} />,
   },
@@ -41,6 +42,16 @@ function CorpoDaPastagem({ pastagem }: { readonly pastagem: PastagemDaFazenda })
   const area = pastagem.pastos.reduce((soma, pasto) => soma + pasto.areaHa, 0);
   return (
     <>
+      {pastagem.versaoEntregue === null ? (
+        <p className="border border-dashed border-muted-foreground bg-status-estimated-soft px-3 py-2 text-sm leading-5 text-foreground">
+          O mapa mostra os pastos ao vivo. A carga suporte e o planejamento alimentar aparecem aqui só depois da
+          primeira entrega do consultor (D-352).
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Carga suporte da versão entregue: <strong className="text-foreground">{pastagem.versaoEntregue}</strong>
+        </p>
+      )}
       <GradeDeNumeros>
         <Numero
           rotulo="Eficiência de área"

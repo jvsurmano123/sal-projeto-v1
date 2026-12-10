@@ -19,23 +19,72 @@ const PARAMETRO_SEM_AJUSTE: LinhaDoParametroDoPasto = {
 
 describe('ENG-037 · linha do pasto vira PastoDaFazenda', () => {
   it('converte área oficial em hectares e mantém retiro e nome', () => {
-    expect(pastosDasLinhas([{ id: 'pasto-1', nome: 'Jatobá', retiro_id: 'retiro-1', area_oficial_ha: 12.5 }])).toEqual({
+    expect(
+      pastosDasLinhas([
+        { id: 'pasto-1', nome: 'Jatobá', retiro_id: 'retiro-1', area_oficial_ha: 12.5, area_calculada_ha: null },
+      ]),
+    ).toEqual({
       ok: true,
-      valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 12.5 }],
+      valor: [
+        {
+          pastoId: 'pasto-1',
+          nome: 'Jatobá',
+          retiroId: 'retiro-1',
+          areaFormada: 12.5,
+          areaOficial: 12.5,
+          areaCalculada: null,
+          origemDaArea: 'oficial',
+        },
+      ],
     });
   });
 
   it('D-043 · pasto sem área oficial fica fora da conta da lotação, sem área inventada', () => {
     expect(
-      pastosDasLinhas([{ id: 'pasto-1', nome: 'Sem área', retiro_id: 'retiro-1', area_oficial_ha: null }]),
+      pastosDasLinhas([
+        { id: 'pasto-1', nome: 'Sem área', retiro_id: 'retiro-1', area_oficial_ha: null, area_calculada_ha: null },
+      ]),
     ).toEqual({
       ok: true,
       valor: [],
     });
   });
 
+  it('D-204 · sem área oficial, a calculada do polígono vale e fica registrado que é a calculada', () => {
+    expect(
+      pastosDasLinhas([
+        { id: 'pasto-1', nome: 'Polígono', retiro_id: 'retiro-1', area_oficial_ha: null, area_calculada_ha: 8.25 },
+      ]),
+    ).toEqual({
+      ok: true,
+      valor: [
+        {
+          pastoId: 'pasto-1',
+          nome: 'Polígono',
+          retiroId: 'retiro-1',
+          areaFormada: 8.25,
+          areaOficial: null,
+          areaCalculada: 8.25,
+          origemDaArea: 'calculada',
+        },
+      ],
+    });
+  });
+
+  it('D-204 · com oficial e calculada, a oficial vale', () => {
+    const convertido = pastosDasLinhas([
+      { id: 'pasto-1', nome: 'Duas áreas', retiro_id: 'retiro-1', area_oficial_ha: 12.5, area_calculada_ha: 12.8 },
+    ]);
+
+    expect(convertido.ok && convertido.valor[0]).toMatchObject({ areaFormada: 12.5, origemDaArea: 'oficial' });
+  });
+
   it('área zero ou negativa é linha inválida', () => {
-    expect(pastosDasLinhas([{ id: 'pasto-1', nome: 'Zerado', retiro_id: 'retiro-1', area_oficial_ha: 0 }])).toEqual({
+    expect(
+      pastosDasLinhas([
+        { id: 'pasto-1', nome: 'Zerado', retiro_id: 'retiro-1', area_oficial_ha: 0, area_calculada_ha: null },
+      ]),
+    ).toEqual({
       ok: false,
       erro: { codigo: 'linha_invalida' },
     });

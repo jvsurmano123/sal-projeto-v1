@@ -6,7 +6,7 @@ import type {
   PluviometroDaTelaDePastagem,
   Relogio,
 } from '@central/aplicacao';
-import { falha, sucesso } from '@central/dominio';
+import { analisarPastagens, falha, sucesso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaPrimeiraResposta } from './auxiliaresDoPbc.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
@@ -22,9 +22,23 @@ export function criarLeitorDaAnaliseDaPastagem(dependencias: Dependencias) {
   return async (fazendaId: string): Leitura<DadosDaTela<DadosDaAnaliseDaTelaDePastagem>> => {
     const leitura = await lerPastosDaFazenda(dependencias, fazendaId);
     if (!leitura.ok) return falha(leitura.erro);
+    const pastos = pastosDaTela(leitura.valor);
+    const analise = analisarPastagens(
+      pastos.map((pasto) => ({
+        areaHa: pasto.areaHa,
+        areaEfetivaHa: pasto.areaEfetivaHa,
+        infestacao: pasto.perfilDeInvasoras === 'sem base' ? null : pasto.nivelDeInfestacao,
+      })),
+      FAIXAS_DA_EFICIENCIA,
+    );
     return sucesso({
       origem: 'real',
-      conteudo: { pastos: pastosDaTela(leitura.valor), faixasDaEficiencia: FAIXAS_DA_EFICIENCIA },
+      conteudo: {
+        pastos,
+        faixasDaEficiencia: FAIXAS_DA_EFICIENCIA,
+        eficienciaDeArea: analise.eficienciaDeArea,
+        semAvaliacao: analise.pastosComAvaliacao === 0,
+      },
     });
   };
 }
@@ -134,13 +148,14 @@ type EntradaDosPluviometros = {
   readonly ano: number;
 };
 
-function pluviometrosDaTela({
-  linhas,
-  chuvas,
-  hojeIso,
-  ano,
-}: EntradaDosPluviometros): { readonly pluviometros: PluviometroDaTelaDePastagem[]; readonly anosDaMedia: number } {
-  const series = linhas.map((pluviometro) => ({ pluviometro, serie: seriesDoPluviometro(pluviometro.id, chuvas, ano) }));
+function pluviometrosDaTela({ linhas, chuvas, hojeIso, ano }: EntradaDosPluviometros): {
+  readonly pluviometros: PluviometroDaTelaDePastagem[];
+  readonly anosDaMedia: number;
+} {
+  const series = linhas.map((pluviometro) => ({
+    pluviometro,
+    serie: seriesDoPluviometro(pluviometro.id, chuvas, ano),
+  }));
   return {
     pluviometros: series.map(({ pluviometro, serie }) => ({
       id: pluviometro.id,
@@ -172,9 +187,21 @@ export function criarLeitorDasAreasEChuva({ cliente, relogio }: Dependencias) {
     const hojeIso = await lerHojeDaFazenda(relogio, lerFuso, fazendaId);
     if (hojeIso === null) return falha({ codigo: 'falha_no_servidor' });
     const [areas, pluviometros, chuvas] = await Promise.all([
-      cliente.from('area_integrada').select('id, nome, origem, tipo, area_ha, kg_ms_por_ha, meses').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+      cliente
+        .from('area_integrada')
+        .select('id, nome, origem, tipo, area_ha, kg_ms_por_ha, meses')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
       cliente.from('pluviometro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
-      cliente.from('evento').select('dia_fato, payload').eq('fazenda_id', fazendaId).eq('tipo', 'chuva').in('situacao', ['aceito', 'em_revisao']).order('dia_fato', { ascending: false }).limit(2000),
+      cliente
+        .from('evento')
+        .select('dia_fato, payload')
+        .eq('fazenda_id', fazendaId)
+        .eq('tipo', 'chuva')
+        .in('situacao', ['aceito', 'em_revisao'])
+        .order('dia_fato', { ascending: false })
+        .limit(2000),
     ]);
     const falhaDasRespostas = falhaDaPrimeiraResposta([areas, pluviometros, chuvas]);
     if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);

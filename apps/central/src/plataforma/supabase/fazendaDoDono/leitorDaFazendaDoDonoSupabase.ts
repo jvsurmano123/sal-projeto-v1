@@ -20,11 +20,15 @@ import { lerLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
 import { lerLinhasDasDistribuicoes, lerLinhasDasRevisoes } from './leiturasDoCampo.ts';
 import { lerInicioDaFazenda } from './inicioDaFazenda.ts';
 import { criarLeitorDoPbc } from '../nucleo/leitorDoPbc.ts';
+import { criarAdaptadoresDoNucleo } from '../nucleo/adaptadoresDoNucleo.ts';
+import { criarDocumentosDaLotacao } from '../nucleo/documentosDaPastagem.ts';
+import { lerPastagemDaFazenda } from './pastagemDaFazenda.ts';
 import { revisoesDaFazenda } from './revisoesDaFazenda.ts';
 
 export type LeitoresDaFazendaDoDono = Pick<
   ExemplosDaFazenda,
   | 'lerInicio'
+  | 'lerPastagem'
   | 'lerEntregas'
   | 'lerRevisoes'
   | 'lerEstoque'
@@ -131,7 +135,16 @@ export function criarLeitorDaFazendaDoDonoSupabase(
 ): LeitoresDaFazendaDoDono {
   const saldos = criarLeitorDosSaldos(cliente, relogio);
   const pbc = criarLeitorDoPbc({ cliente, relogio });
+  const nucleo = criarAdaptadoresDoNucleo(cliente, relogio);
+  const documentosDaLotacao = criarDocumentosDaLotacao({
+    cliente,
+    calculo: { ...nucleo.lotacao, relogio },
+    lerFuso: nucleo.lotacao.lerFuso,
+  });
   return {
+    lerPastagem: comOrigem((fazendaId) =>
+      lerPastagemDaFazenda({ cliente, relogio, documentosDaLotacao: () => documentosDaLotacao }, fazendaId),
+    ),
     lerInicio: comOrigem(async (fazendaId) =>
       lerInicioDaFazenda({
         cliente,

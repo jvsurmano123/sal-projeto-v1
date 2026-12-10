@@ -46,6 +46,14 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     expect(screen.getByText('Dados de exemplo')).toBeTruthy();
   });
 
+  it('D-884 · D-352 · o dono vê o mapa de pastos ao vivo e a carga suporte só da versão entregue', async () => {
+    await abrir('admin', 'pastagem');
+
+    expect(await screen.findByRole('columnheader', { name: 'Suporte entregue' })).toBeTruthy();
+    expect(screen.getByText(/Carga suporte da versão entregue/)).toBeTruthy();
+    expect(screen.getByText('Versão 3 · 18/11/2026')).toBeTruthy();
+  });
+
   it('D-054 · papel só leitura não vê R$ no estoque nem no início', async () => {
     await abrir('leitura', 'estoque');
     expect(await screen.findByText(/Próximas compras/, { selector: 'h2' })).toBeTruthy();

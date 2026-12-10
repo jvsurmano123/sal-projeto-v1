@@ -9,6 +9,8 @@ import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { criarGravadorDaConfiguracao } from './gravadorDaConfiguracao.ts';
 import { criarGravadorDoCalendarioSanitario } from './gravadorDoCalendarioSanitario.ts';
 import { criarGravadorDosTratos } from './gravadorDosTratos.ts';
+import { criarGravadorDasAreasEChuva } from './gravadorDasAreasEChuva.ts';
+import { criarGravadorDaFichaDoPasto } from './gravadorDaFichaDoPasto.ts';
 import { criarLeitorDaConfiguracao } from './leitorDaConfiguracao.ts';
 import { criarLeitorDaEstrutura } from './leitorDaEstrutura.ts';
 import { criarLeitorDasAcoes } from './leitorDasAcoes.ts';
@@ -84,6 +86,8 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
       gravacaoDosTratos: criarGravadorDosTratos(cliente),
       analise: criarLeitorDaAnaliseDaPastagem({ cliente, relogio: relogioDoAparelho }),
       areasEChuva: criarLeitorDasAreasEChuva({ cliente, relogio: relogioDoAparelho }),
+      gravacaoDeAreasEChuva: criarGravadorDasAreasEChuva(cliente),
+      gravacaoDaFichaDoPasto: criarGravadorDaFichaDoPasto(cliente),
     },
     rotina: {
       acoes: criarLeitorDasAcoes({ cliente, relogio: relogioDoAparelho, lerFuso }),

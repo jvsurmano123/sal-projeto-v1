@@ -11,6 +11,7 @@ import type {
   TamanhoMaximoDeLote,
 } from '@central/dominio';
 import type { Leitura } from '../compartilhado/portas.ts';
+import type { FichaDoPasto } from './fichaDoPasto.ts';
 import type { VedacaoDoPasto } from './portasDoCadastro.ts';
 
 export type PastoDaFazenda = {
@@ -18,6 +19,9 @@ export type PastoDaFazenda = {
   readonly nome: string;
   readonly retiroId: string;
   readonly areaFormada: Hectares;
+  readonly areaOficial?: Hectares | null;
+  readonly areaCalculada?: Hectares | null;
+  readonly origemDaArea?: 'oficial' | 'calculada';
 };
 
 export type ParametrosDoPastoNaFazenda = {
@@ -34,6 +38,7 @@ export type LeitorDePastagem = {
   readonly lerPastos: (fazendaId: string) => Leitura<ReadonlyArray<PastoDaFazenda>>;
   readonly lerParametrosDosPastos: (fazendaId: string) => Leitura<ReadonlyArray<ParametrosDoPastoNaFazenda>>;
   readonly lerVedacoes: (fazendaId: string) => Leitura<ReadonlyArray<VedacaoNaLotacao>>;
+  readonly lerFichaDoPasto?: (fazendaId: string, pastoId: string) => Leitura<FichaDoPasto>;
 };
 
 export type MetasDaLotacao = { readonly pastosDentroDoSuporte: Fracao; readonly lotesAdequados: Fracao };

@@ -32,6 +32,9 @@ export type PastoDaLista = {
   readonly nome: string;
   readonly retiroId: string;
   readonly areaFormada: Hectares;
+  readonly areaOficial: Hectares | null;
+  readonly areaCalculada: Hectares | null;
+  readonly origemDaArea: 'oficial' | 'calculada';
   readonly cadastro: ParametrosDoPastoNaFazenda | undefined;
   readonly forrageira: NomeNaPastagem | undefined;
   readonly lotes: ReadonlyArray<LoteNoPasto>;
@@ -112,6 +115,7 @@ function pastoDaLista(pasto: PastoDaFazenda, { lotacao, cadastro }: PartesDosPas
   const consultada = lotacao.pastos.find((candidato) => candidato.pastoId === pastoId);
   return {
     ...pasto,
+    ...areasDoPasto(pasto),
     cadastro: parametros,
     forrageira: parametros === undefined ? undefined : nomeNaPastagem(cadastro.forrageiras, parametros.forrageiraId),
     lotes: lotesNoPasto(pastoId, cadastro.lotes),
@@ -125,6 +129,14 @@ function pastoDaLista(pasto: PastoDaFazenda, { lotacao, cadastro }: PartesDosPas
     vedacoes,
     vedadoAte: vedacaoNoDia(vedacoes, lotacao.referencia.dia)?.fim,
     cochos: cadastro.cochos.find((candidato) => candidato.pastoId === pastoId)?.cochos ?? 0,
+  };
+}
+
+function areasDoPasto(pasto: PastoDaFazenda): Pick<PastoDaLista, 'areaOficial' | 'areaCalculada' | 'origemDaArea'> {
+  return {
+    areaOficial: pasto.areaOficial ?? null,
+    areaCalculada: pasto.areaCalculada ?? null,
+    origemDaArea: pasto.origemDaArea ?? 'oficial',
   };
 }
 
