@@ -4138,7 +4138,7 @@ export type Database = {
           id: string;
           pedido_em?: string;
           pedido_por_id: string;
-          prazo_em: string;
+          prazo_em?: string;
           resumo?: string | null;
           situacao?: string;
           tipo: string;

@@ -21,7 +21,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
   });
 
   it('roda em fila, sem cancelar a execução em curso', () => {
-    expect(publicar).toMatch(/concurrency:\n\s+group: publicar\n\s+cancel-in-progress: false/);
+    expect(publicar).toMatch(/concurrency:\n\s+group: publicar-v2\n\s+cancel-in-progress: false/);
   });
 
   it('publica a homologação antes da produção, cada uma no seu environment', () => {

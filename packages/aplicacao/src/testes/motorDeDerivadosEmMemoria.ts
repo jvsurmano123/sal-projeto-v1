@@ -7,7 +7,11 @@ import {
   type Resultado,
   type TransferenciaPendenteNoMotor,
   type ClienteDoNps,
-  criarDiaDaFazenda,
+  FUSO_UTC,
+  paraInstante,
+  ultimoLancamentoDoCampo,
+  type EventoDoCampoParaUltimoLancamento,
+  type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
@@ -27,6 +31,7 @@ export type DadosDoMotorEmMemoria = {
   readonly npsRespostas?: ReadonlyArray<string>;
   readonly npsCliente?: ClienteDoNps | null;
   readonly fontes?: FontesDosAlertas;
+  readonly eventosDoCampo?: Readonly<Record<string, ReadonlyArray<EventoDoCampoParaUltimoLancamento>>>;
 };
 
 const FONTES_VAZIAS: FontesDosAlertas = {
@@ -68,7 +73,7 @@ class MotorDeDerivadosEmMemoria {
       fazenda: {
         ler: (fazendaId) =>
           Promise.resolve(sucesso(this.conteudo.fazenda?.id === fazendaId ? this.conteudo.fazenda : null)),
-        lerUltimoLancamentoEm: () => Promise.resolve(sucesso(this.conteudo.ultimoLancamentoEm)),
+        lerUltimoLancamentoEm: (fazendaId) => Promise.resolve(sucesso(this.ultimoLancamentoEm(fazendaId))),
         lerAcoesAbertas: () =>
           Promise.resolve(sucesso(this.conteudo.acoes.filter((acao) => acao.situacao === 'aberta'))),
         lerTransferenciasPendentes: () => Promise.resolve(sucesso(this.conteudo.transferencias)),
@@ -79,6 +84,15 @@ class MotorDeDerivadosEmMemoria {
       nps: this.portasDoNps(),
       relogio: { agora: () => this.conteudo.agora },
     };
+  }
+
+  private ultimoLancamentoEm(fazendaId: string): UltimoLancamentoDoCampo {
+    const eventos = this.conteudo.eventosDoCampo;
+    if (eventos === undefined) {
+      return { em: this.conteudo.ultimoLancamentoEm, temEventos: this.conteudo.ultimoLancamentoEm !== null };
+    }
+    const doCampo = eventos[fazendaId] ?? [];
+    return { em: ultimoLancamentoDoCampo(doCampo), temEventos: doCampo.length > 0 };
   }
 
   private portasDosAlertas(): DependenciasDoMotorDeDerivados['alertas'] {
@@ -107,9 +121,17 @@ class MotorDeDerivadosEmMemoria {
   private clienteDoNps(): ClienteDoNps | null {
     if (this.conteudo.npsCliente !== undefined) return this.conteudo.npsCliente;
     const id = this.conteudo.fazenda?.id ?? 'fazenda-1';
-    const fundacao = criarDiaDaFazenda('2000-01-01');
-    if (!fundacao.ok) throw new Error('data de fundação do dublê inválida');
-    return { primeiraFazendaId: id, fazendas: [{ id, criadoEm: fundacao.valor }], donosAtivos: 1 };
+    return {
+      primeiraFazendaId: id,
+      fazendas: [
+        {
+          id,
+          criadoEm: paraInstante(Date.parse('2000-01-01T12:00:00.000Z')),
+          fuso: this.conteudo.fazenda?.fuso ?? FUSO_UTC,
+        },
+      ],
+      donosAtivos: 1,
+    };
   }
 
   private lerAbertos(): ReadonlyArray<AlertaVigente> {

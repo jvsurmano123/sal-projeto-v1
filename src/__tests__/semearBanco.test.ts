@@ -123,6 +123,7 @@ describe('ENG-108 · usuários do seed para os testes e o e2e (D-058, D-715)', (
     expect(USUARIOS_DO_SEED.map((u) => u.perfil)).toEqual([
       'admin',
       'gerente',
+      'gerente',
       'capataz',
       'vaqueiro',
       'suplementador',

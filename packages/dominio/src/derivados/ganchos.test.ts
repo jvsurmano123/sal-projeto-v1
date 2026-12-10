@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diaDeTeste, instanteDeTeste } from '../testes/index.ts';
+import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '../testes/index.ts';
 import {
   podeLembrarDoNps,
   npsSemResposta,
@@ -94,9 +94,10 @@ describe('D-964 · D-993 · trimestre da fazenda', () => {
 
 describe('D-964 · D-993 · elegibilidade do NPS no domínio', () => {
   const INICIO = diaDeTeste('2026-10-01');
+  const CUIABA = fusoDeTeste('America/Cuiaba');
   const cliente = (parcial: Partial<ClienteDoNps> = {}): ClienteDoNps => ({
     primeiraFazendaId: 'fazenda-1',
-    fazendas: [{ id: 'fazenda-1', criadoEm: diaDeTeste('2026-01-01') }],
+    fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-01-01T12:00:00Z'), fuso: CUIABA }],
     donosAtivos: 1,
     ...parcial,
   });
@@ -104,9 +105,26 @@ describe('D-964 · D-993 · elegibilidade do NPS no domínio', () => {
   it('libera só com fazenda anterior ao trimestre e dono ativo', () => {
     expect(podeLembrarDoNps(cliente(), INICIO)).toEqual({ primeiraFazendaId: 'fazenda-1' });
     expect(
-      podeLembrarDoNps(cliente({ fazendas: [{ id: 'fazenda-1', criadoEm: diaDeTeste('2026-10-01') }] }), INICIO),
+      podeLembrarDoNps(
+        cliente({
+          fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-10-01T12:00:00Z'), fuso: CUIABA }],
+        }),
+        INICIO,
+      ),
     ).toBeNull();
     expect(podeLembrarDoNps(cliente({ donosAtivos: 0 }), INICIO)).toBeNull();
     expect(podeLembrarDoNps(null, INICIO)).toBeNull();
+  });
+
+  it('conta o dia da criação pelo fuso da fazenda, não por UTC', () => {
+    const criadaEm30DeSetembroPelaFazenda = cliente({
+      fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-10-01T02:00:00Z'), fuso: CUIABA }],
+    });
+    const criadaEm1DeOutubroPelaFazenda = cliente({
+      fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-10-01T05:00:00Z'), fuso: CUIABA }],
+    });
+
+    expect(podeLembrarDoNps(criadaEm30DeSetembroPelaFazenda, INICIO)).toEqual({ primeiraFazendaId: 'fazenda-1' });
+    expect(podeLembrarDoNps(criadaEm1DeOutubroPelaFazenda, INICIO)).toBeNull();
   });
 });

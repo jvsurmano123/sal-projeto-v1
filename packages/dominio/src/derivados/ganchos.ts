@@ -1,4 +1,10 @@
-import { contarDiasEntre, type DiaDaFazenda, type Instante } from '../compartilhado/datas.ts';
+import {
+  contarDiasEntre,
+  paraDiaDaFazenda,
+  type DiaDaFazenda,
+  type Fuso,
+  type Instante,
+} from '../compartilhado/datas.ts';
 import { DIAS_PARA_O_GERENTE_RECEBER, passaramOsDiasDeEspera } from '../campo/aprovacaoDoLancamento.ts';
 import { DIAS_DO_LEMBRETE_DO_NPS } from './datas.ts';
 import type { EntradaDoNpsSemResposta, FatoDeAvisoDoMotor, TransferenciaPendenteNoMotor } from './tipos.ts';
@@ -37,7 +43,7 @@ export function npsSemResposta(entrada: EntradaDoNpsSemResposta): FatoDeAvisoDoM
 
 export type ClienteDoNps = {
   readonly primeiraFazendaId: string;
-  readonly fazendas: ReadonlyArray<{ readonly id: string; readonly criadoEm: DiaDaFazenda }>;
+  readonly fazendas: ReadonlyArray<{ readonly id: string; readonly criadoEm: Instante; readonly fuso: Fuso }>;
   readonly donosAtivos: number;
 };
 
@@ -46,7 +52,8 @@ export function podeLembrarDoNps(
   inicioDoTrimestre: DiaDaFazenda,
 ): { readonly primeiraFazendaId: string } | null {
   if (cliente === null) return null;
-  if (!cliente.fazendas.some((fazenda) => fazenda.criadoEm < inicioDoTrimestre)) return null;
+  if (!cliente.fazendas.some((fazenda) => paraDiaDaFazenda(fazenda.criadoEm, fazenda.fuso) < inicioDoTrimestre))
+    return null;
   if (cliente.donosAtivos === 0) return null;
   return { primeiraFazendaId: cliente.primeiraFazendaId };
 }

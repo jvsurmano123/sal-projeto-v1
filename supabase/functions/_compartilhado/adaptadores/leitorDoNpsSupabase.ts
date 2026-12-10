@@ -1,15 +1,19 @@
 import type { LeitorDoNps } from '@central/aplicacao';
-import { criarDiaDaFazenda, ErroInterno, falha, sucesso, type ClienteDoNps } from '@central/dominio';
+import { criarFuso, ErroInterno, falha, paraInstante, sucesso, type ClienteDoNps } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 
-function diasDasFazendas(
-  fazendas: ReadonlyArray<{ readonly id: string; readonly criado_em: string }>,
+function fazendasDoCliente(
+  fazendas: ReadonlyArray<{ readonly id: string; readonly criado_em: string; readonly fuso: string }>,
 ): ClienteDoNps['fazendas'] {
   return fazendas.map((fazenda) => {
-    const dia = criarDiaDaFazenda(fazenda.criado_em.slice(0, 10));
-    if (!dia.ok) throw new ErroInterno(`fazenda com criação fora do calendário: ${fazenda.criado_em}`);
-    return { id: fazenda.id, criadoEm: dia.valor };
+    const fuso = criarFuso(fazenda.fuso);
+    if (!fuso.ok) throw new ErroInterno(`fazenda com fuso inválido: ${fazenda.fuso}`);
+    return {
+      id: fazenda.id,
+      criadoEm: paraInstante(Date.parse(fazenda.criado_em)),
+      fuso: fuso.valor,
+    };
   });
 }
 
@@ -30,7 +34,7 @@ async function contarDonosAtivos(cliente: ClienteDoServidor, fazendas: ReadonlyA
 async function lerCliente(cliente: ClienteDoServidor, clienteId: string) {
   const fazendas = await cliente
     .from('fazenda')
-    .select('id, criado_em')
+    .select('id, criado_em, fuso')
     .eq('cliente_id', clienteId)
     .order('criado_em')
     .order('id');
@@ -44,7 +48,7 @@ async function lerCliente(cliente: ClienteDoServidor, clienteId: string) {
   if (!ativos.ok) return ativos;
   return sucesso({
     primeiraFazendaId: primeira.id,
-    fazendas: diasDasFazendas(fazendas.data),
+    fazendas: fazendasDoCliente(fazendas.data),
     donosAtivos: ativos.valor,
   });
 }

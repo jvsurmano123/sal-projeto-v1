@@ -68,9 +68,10 @@ describe('T-601, T-604 e T-612 · tabelas lidas e publicadas de verdade (D-929)'
 });
 
 describe('D-963 · padrão documental sem módulo leitor fica indisponível', () => {
-  it('T-600 não lista nenhum dos seis padrões sem leitor', async () => {
+  it('T-600 lista os padrões sem leitor como Indisponível, com o consumidor previsto', async () => {
     abrir('/padroes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Padrões e versões' })).toBeTruthy();
+    const tabela = within(await screen.findByRole('table'));
     for (const titulo of [
       'Fatores de condição e tolerâncias',
       'Modelos sanitários',
@@ -79,8 +80,24 @@ describe('D-963 · padrão documental sem módulo leitor fica indisponível', ()
       'Roteiro de visita',
       'Recomendações padrão',
     ]) {
-      expect(screen.queryByText(titulo)).toBeNull();
+      const linha = tabela.getByRole('rowheader', { name: titulo });
+      expect(within(linha.closest('tr') ?? linha).getByText('Indisponível')).toBeTruthy();
     }
+  });
+
+  it('T-600 marca o km padrão e os insumos como Indisponível, sem leitor (D-978, D-963)', async () => {
+    abrir('/padroes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Padrões e versões' })).toBeTruthy();
+    const tabela = within(await screen.findByRole('table'));
+    const km =
+      tabela.getByRole('rowheader', { name: 'Valor do km' }).closest('tr') ?? (await screen.findByRole('table'));
+    expect(within(km).getByText('Indisponível')).toBeTruthy();
+    expect(within(km).getByText(/E3 \(despesas\)/)).toBeTruthy();
+    const insumos =
+      tabela.getByRole('rowheader', { name: 'Insumos e embalagens' }).closest('tr') ??
+      (await screen.findByRole('table'));
+    expect(within(insumos).getByText('Indisponível')).toBeTruthy();
+    expect(within(insumos).getByText(/E5 \(estoque\)/)).toBeTruthy();
   });
 
   it.each(TELAS_SEM_EFEITO)('%s abre com o título "%s" e o consumidor "%s"', async (caminho, titulo, consumidor) => {

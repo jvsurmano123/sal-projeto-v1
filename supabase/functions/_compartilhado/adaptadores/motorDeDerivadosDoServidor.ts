@@ -8,7 +8,7 @@ import { relogioDoServidor } from './relogio.ts';
 import { ligarMotorDeDerivados, type ServidorDoMotorDeDerivados } from '../motorDeDerivados.ts';
 
 export function comporMotorDeDerivados(
-  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+  ambiente: Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveDeServico'> = lerAmbienteDoServidor(),
 ): ServidorDoMotorDeDerivados {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarMotorDeDerivados(ambiente.chaveDeServico, {
