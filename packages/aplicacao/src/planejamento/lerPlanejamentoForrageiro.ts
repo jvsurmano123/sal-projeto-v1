@@ -37,6 +37,11 @@ import type { PadroesVigentes } from '../pastagem/portas.ts';
 import { premissasDaFazenda } from './premissasDaFazenda.ts';
 import { calendarioDoPlanejamento } from './calendarioDoPlanejamento.ts';
 import { mensalDoPlanejamento, type LeitorDasAreasDoBalanco } from './balancoMensalDoPlanejamento.ts';
+import {
+  entradasDoPlanoTaticoNoBalanco,
+  type EntradaPublicadaDoPlanoTatico,
+  type LeitorDoPlanoTaticoDoBalanco,
+} from './planoTaticoDoBalanco.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
 import { curvasDisponiveis, lotesDoPlanejamento } from './lotesDoPlanejamento.ts';
 import {
@@ -48,6 +53,7 @@ import {
 
 export type DependenciasDoCalculoDoPlanejamento = Pick<DependenciasDaLotacao, 'pastagem' | 'padroes' | 'rebanho'> & {
   readonly areasIntegradas?: LeitorDasAreasDoBalanco | undefined;
+  readonly planoTatico?: LeitorDoPlanoTaticoDoBalanco | undefined;
 };
 
 export type PedidoDePlanejamentoForrageiro = {
@@ -68,7 +74,10 @@ type LotesDoBalanco = {
   readonly avisos: ReadonlyArray<AvisoDoPlanejamentoForrageiro>;
 };
 
-type LidoDaFazenda = DadosDaLotacao & { readonly areasIntegradas: ReadonlyArray<AreaIntegradaNoBalanco> };
+type LidoDaFazenda = DadosDaLotacao & {
+  readonly areasIntegradas: ReadonlyArray<AreaIntegradaNoBalanco>;
+  readonly planoTatico: ReadonlyArray<EntradaPublicadaDoPlanoTatico>;
+};
 
 type BaseDoPlanejamento = {
   readonly manejo: ParametrosDeManejo;
@@ -84,13 +93,16 @@ export async function lerPlanejamentoForrageiro(
   dependencias: DependenciasDoCalculoDoPlanejamento,
   pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
 ): Promise<Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro>> {
-  const [leitura, areas] = await Promise.all([
+  const [leitura, areas, plano] = await Promise.all([
     lerDadosDaLotacao(dependencias, pedido.fazenda.id),
     dependencias.areasIntegradas?.(pedido.fazenda.id),
+    dependencias.planoTatico?.(pedido.fazenda.id, pedido.ano),
   ]);
   if (!leitura.ok) return leitura;
   if (areas !== undefined && !areas.ok) return areas;
-  return calcularPlanejamento({ ...leitura.valor, areasIntegradas: areas?.valor ?? [] }, pedido);
+  if (plano !== undefined && !plano.ok) return plano;
+  const extras = { areasIntegradas: areas?.valor ?? [], planoTatico: plano?.valor ?? [] };
+  return calcularPlanejamento({ ...leitura.valor, ...extras }, pedido);
 }
 
 function calcularPlanejamento(
@@ -143,6 +155,7 @@ function partesDoPlanejamento({ base, lido, ano, premissas, doBalanco }: Entrada
       lotes: doBalanco.lotes,
       tabelaDeUa: padroes.categorias.uaDeReferencia,
       areasIntegradas: lido.areasIntegradas,
+      entradasDoPlanoTatico: entradasDoPlanoTaticoNoBalanco(lido.planoTatico, calendario),
     }),
     premissas,
     pastosSemParametros: pastos.length - calculados.length,

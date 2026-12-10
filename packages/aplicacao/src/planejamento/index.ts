@@ -26,6 +26,12 @@ export {
   type MensalDoPlanejamento,
 } from './balancoMensalDoPlanejamento.ts';
 export {
+  entradasDoPlanoTaticoNoBalanco,
+  entradasPublicadasDoPlanoTatico,
+  type EntradaPublicadaDoPlanoTatico,
+  type LeitorDoPlanoTaticoDoBalanco,
+} from './planoTaticoDoBalanco.ts';
+export {
   lerPlanejamentoForrageiro,
   type DependenciasDoCalculoDoPlanejamento,
   type ErroDaConsultaDoPlanejamentoForrageiro,

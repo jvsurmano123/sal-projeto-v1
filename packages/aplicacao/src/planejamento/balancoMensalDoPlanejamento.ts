@@ -7,6 +7,7 @@ import {
   type AreaIntegradaNoBalanco,
   type BalancoForrageiroMensal,
   type CalendarioDasEpocas,
+  type EntradaDoPlanoTatico,
   type LoteNoBalanco,
   type MesDaCargaSuporte,
   type ParametrosDeManejo,
@@ -32,6 +33,7 @@ export type EntradaDoMensal = {
   readonly lotes: ReadonlyArray<LoteNoBalanco>;
   readonly tabelaDeUa: TabelaDeUaDeReferencia;
   readonly areasIntegradas: ReadonlyArray<AreaIntegradaNoBalanco>;
+  readonly entradasDoPlanoTatico: ReadonlyArray<EntradaDoPlanoTatico>;
 };
 
 export function mensalDoPlanejamento(entrada: EntradaDoMensal): MensalDoPlanejamento {
@@ -43,7 +45,7 @@ export function mensalDoPlanejamento(entrada: EntradaDoMensal): MensalDoPlanejam
       pastos,
       lotes: entrada.lotes,
       areasIntegradas: entrada.areasIntegradas,
-      entradasDoPlanoTatico: [],
+      entradasDoPlanoTatico: entrada.entradasDoPlanoTatico,
       tabelaDeUa: entrada.tabelaDeUa,
     }),
     cargaSuporteMensal: cargaMensal(entrada, pastos),

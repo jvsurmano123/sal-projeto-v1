@@ -1,6 +1,6 @@
 import type { MesDaCargaSuporte, MesDoBalancoMensal } from '@central/dominio';
 import { palavraDaFaixa, SeloDaFaixa } from '../../lotacao/componentes/SeloDaFaixa.tsx';
-import { comSinal, decimal, inteiro, mesCurto, toneladas } from '../exibicao.ts';
+import { comOrigem, comSinal, decimal, inteiro, mesCurto, toneladas } from '../exibicao.ts';
 
 const CABECALHO = ['Mês', 'Oferta', 'Demanda', 'Saldo', 'Silagem', 'Carga × suporte'] as const;
 
@@ -14,10 +14,12 @@ function Barras({ mes, maximo }: { readonly mes: MesDoBalancoMensal; readonly ma
   return (
     <div className="flex h-24 items-end gap-0.5" aria-hidden="true">
       <span className="w-2 bg-primary" style={{ height: altura(mes.ofertaEmKgMs) }} />
-      <span
-        className={`w-2 ${mes.saldoEmKgMs < 0 ? 'bg-status-danger' : 'bg-muted-foreground'}`}
-        style={{ height: altura(mes.demandaEmKgMs) }}
-      />
+      {mes.planoTatico === 'sem_base' ? null : (
+        <span
+          className={`w-2 ${mes.saldoEmKgMs < 0 ? 'bg-status-danger' : 'bg-muted-foreground'}`}
+          style={{ height: altura(mes.demandaEmKgMs) }}
+        />
+      )}
     </div>
   );
 }
@@ -59,14 +61,36 @@ function LinhaDoMes({
   readonly mes: MesDoBalancoMensal;
   readonly carga: MesDaCargaSuporte | undefined;
 }) {
+  if (mes.planoTatico === 'sem_base') {
+    return (
+      <tr className="border-t border-border">
+        <th scope="row" className="px-3 py-2 text-left font-medium">
+          {mesCurto(mes.mes)}
+        </th>
+        <td className="px-3 py-2 text-right tabular-nums">{inteiro(toneladas(mes.ofertaEmKgMs))}</td>
+        <td colSpan={3} className="px-3 py-2 text-right text-muted-foreground">
+          Sem base: não há rebanho no mês para estimar o peso das entradas do Plano Tático
+        </td>
+        <td className="px-3 py-2">
+          <SeloDoMes carga={carga} />
+        </td>
+      </tr>
+    );
+  }
   const deficit = mes.saldoEmKgMs < 0;
+  const estimada = mes.planoTatico === 'estimado';
   return (
     <tr className={`border-t border-border ${deficit ? 'bg-status-danger-soft' : ''}`}>
       <th scope="row" className="px-3 py-2 text-left font-medium">
         {mesCurto(mes.mes)}
       </th>
       <td className="px-3 py-2 text-right tabular-nums">{inteiro(toneladas(mes.ofertaEmKgMs))}</td>
-      <td className="px-3 py-2 text-right tabular-nums">{inteiro(toneladas(mes.demandaEmKgMs))}</td>
+      <td
+        className="px-3 py-2 text-right tabular-nums"
+        title={estimada ? 'Entradas do Plano Tático com o peso médio do rebanho no mês' : undefined}
+      >
+        {comOrigem(inteiro(toneladas(mes.demandaEmKgMs)), estimada ? 'estimado' : 'pesagem')}
+      </td>
       <td className={`px-3 py-2 text-right tabular-nums ${deficit ? 'font-semibold text-status-danger' : ''}`}>
         {`${comSinal(Math.round(toneladas(mes.saldoEmKgMs)))}${deficit ? ' · Déficit' : ''}`}
       </td>
@@ -88,7 +112,7 @@ export function BalancoMensal({
   readonly carga: ReadonlyArray<MesDaCargaSuporte> | null;
 }) {
   if (meses.length === 0) return null;
-  const mesesComDeficit = meses.filter((mes) => mes.saldoEmKgMs < 0).length;
+  const mesesComDeficit = meses.filter((mes) => mes.planoTatico !== 'sem_base' && mes.saldoEmKgMs < 0).length;
   return (
     <section aria-label="Balanço mês a mês" className="flex flex-col gap-4 border border-border bg-card p-4">
       <div className="flex flex-col gap-1">

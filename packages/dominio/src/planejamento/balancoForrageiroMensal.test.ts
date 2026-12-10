@@ -199,6 +199,46 @@ describe('D-101 · D-104 · D-105 · balanço forrageiro mês a mês, em kg de M
     expect(marco?.demandaDoPlanoTaticoKgMs).toBeCloseTo(-4_500, 6);
     expect(abril?.demandaDoPlanoTaticoKgMs).toBeCloseTo((-20 * 300 * 0.025 * 215) / 7, 6);
     expect(marco?.demandaEmKgMs).toBeCloseTo((fevereiro?.demandaEmKgMs ?? 0) - 4_500, 6);
+    expect(marco?.planoTatico).toBe('informado');
+  });
+
+  it('D-1026 · entrada sem categoria nem peso usa o peso médio do rebanho no mês da entrada e sai estimada', () => {
+    const lote: LoteNoBalanco = {
+      cabecas: cabecasDeTeste(100),
+      categoria: 'boi_terminacao',
+      pesoMedio: pesoMedioDeTeste(300, 'pesagem'),
+      curva: null,
+      mesInicial: mesDoAnoDeTeste(1),
+    };
+    const meses = balancoForrageiroMensal({
+      calendario: calendario(),
+      manejo: MANEJO,
+      pastos: [],
+      lotes: [lote],
+      areasIntegradas: [],
+      entradasDoPlanoTatico: [{ mesDeEntrada: mesDoAnoDeTeste(3), cabecas: cabecasDeTeste(20) }],
+      tabelaDeUa: TABELA_UA,
+    });
+
+    expect(mesDe(meses, 2).planoTatico).toBe('sem_entrada');
+    expect(mesDe(meses, 3).planoTatico).toBe('estimado');
+    expect(mesDe(meses, 3).demandaDoPlanoTaticoKgMs).toBeCloseTo(-4_500, 6);
+  });
+
+  it('D-1026 · D-043 · sem rebanho no mês da entrada para tirar a média, o mês fica sem base e sem silagem', () => {
+    const meses = balancoForrageiroMensal({
+      calendario: calendario(),
+      manejo: MANEJO,
+      pastos: [],
+      lotes: [],
+      areasIntegradas: [],
+      entradasDoPlanoTatico: [{ mesDeEntrada: mesDoAnoDeTeste(3), cabecas: cabecasDeTeste(20) }],
+      tabelaDeUa: TABELA_UA,
+    });
+
+    expect(mesDe(meses, 3).planoTatico).toBe('sem_base');
+    expect(mesDe(meses, 3).silagem).toBeNull();
+    expect(mesDe(meses, 1).planoTatico).toBe('sem_entrada');
   });
 
   it('pasto vedado no mês não oferece forragem naquele mês', () => {

@@ -5,6 +5,7 @@ import {
   criarPublicarPlanejamentoForrageiro,
   criarSalvarRascunhoDoPlanejamentoForrageiro,
   type LeitorDasAreasDoBalanco,
+  type LeitorDoPlanoTaticoDoBalanco,
   type LeitorDePadroes,
   type LeitorDePastagem,
   type LeitorDeRebanho,
@@ -28,6 +29,7 @@ export type AdaptadoresDoPlanejamento = {
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
   readonly areasIntegradas?: LeitorDasAreasDoBalanco;
+  readonly planoTatico?: LeitorDoPlanoTaticoDoBalanco;
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;
   readonly padraoDeManejo: RepositorioDoPadraoDeManejo;
   readonly ajustes: RepositorioDeAjustesDaFazenda;

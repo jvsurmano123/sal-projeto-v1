@@ -9,6 +9,7 @@ import {
   criarLeitorDoFuso,
 } from './cadastroDaPastagem.ts';
 import { criarLeitorDasAreasDoBalanco } from './areasDoBalanco.ts';
+import { criarLeitorDoPlanoTaticoDoBalanco } from './planoTaticoDoBalanco.ts';
 import { criarDocumentosDaLotacao, criarDocumentosDoPlanejamento } from './documentosDaPastagem.ts';
 import { criarLeitorDaRevisaoDaImportacaoSupabase } from './leitorDaRevisaoDaImportacao.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './leitorDoPadraoDoPasto.ts';
@@ -58,6 +59,7 @@ export function criarAdaptadoresDoNucleo(cliente: ClienteSupabase, relogio: Relo
     planejamento: {
       ...doCalculo,
       areasIntegradas: criarLeitorDasAreasDoBalanco(cliente),
+      planoTatico: criarLeitorDoPlanoTaticoDoBalanco(cliente),
       planejamentos: criarDocumentosDoPlanejamento(documentos),
       padraoDeManejo,
       ajustes,

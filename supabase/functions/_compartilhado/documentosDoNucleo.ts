@@ -21,6 +21,7 @@ import {
   type LeitorDePadroesVigentes,
   type LeitorDePastagem,
   type LeitorDasAreasDoBalanco,
+  type LeitorDoPlanoTaticoDoBalanco,
   type LeitorDeRebanho,
   type LeitorDoRebanhoAtual,
   type Relogio,
@@ -41,6 +42,7 @@ export type DependenciasDosDocumentosDoNucleo = {
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
   readonly areasIntegradas?: LeitorDasAreasDoBalanco | undefined;
+  readonly planoTatico?: LeitorDoPlanoTaticoDoBalanco | undefined;
   readonly relogio: Relogio;
   readonly lotacoes: RepositorioDeDocumentos<ConteudoDaLotacao>;
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;
@@ -108,7 +110,11 @@ export function ligarCasosDeUsoDosDocumentosDoNucleo(
 ): CasosDeUsoDosDocumentosDoNucleo {
   const { lotacoes: documentos, planejamentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
   const calculo = { pastagem: dependencias.pastagem, padroes: dependencias.padroes, rebanho: dependencias.rebanho };
-  const doPlanejamento = { ...calculo, areasIntegradas: dependencias.areasIntegradas };
+  const doPlanejamento = {
+    ...calculo,
+    areasIntegradas: dependencias.areasIntegradas,
+    planoTatico: dependencias.planoTatico,
+  };
   return {
     salvarRecomendacaoDaLotacao: criarSalvarRecomendacaoDaLotacao({ ...calculo, relogio, documentos }),
     publicarLotacao: criarPublicarLotacao({ ...calculo, documentos, relogio }),

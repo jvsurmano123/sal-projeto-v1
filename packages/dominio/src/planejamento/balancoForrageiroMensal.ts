@@ -1,15 +1,23 @@
-import type { Cabecas } from '../compartilhado/cabecas.ts';
 import { ErroInterno } from '../compartilhado/erroInterno.ts';
 import { marcar } from '../compartilhado/marca.ts';
 import { MESES_DO_ANO, mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno.ts';
-import { KG_POR_UA } from '../compartilhado/unidadeAnimal.ts';
 import { suporteNaEpoca } from '../pastagem/capacidadeDeSuporte.ts';
 import type { Epoca } from '../pastagem/epoca.ts';
 import { estaVedadoNoDia } from '../pastagem/vedacao.ts';
-import type { CategoriaAnimal, TabelaDeUaDeReferencia } from '../rebanho/categoriaAnimal.ts';
-import type { OrigemDoPeso, PesoMedio } from '../rebanho/pesoMedio.ts';
+import type { TabelaDeUaDeReferencia } from '../rebanho/categoriaAnimal.ts';
 import type { CalendarioDasEpocas, EpocaDoCalendario } from './calendarioDasEpocas.ts';
 import { projetarPeso } from './projecaoDePeso.ts';
+import {
+  demandaDoPlanoTaticoNoMes,
+  pesoDeReferencia,
+  type DemandaDoPlanoNoMes,
+  type EntradaDoPlanoTatico,
+  type PesoDoMes,
+  type PesosDosLotes,
+  type PlanoTaticoNoMes,
+} from './planoTaticoNoBalanco.ts';
+
+export type { EntradaDoPlanoTatico, PlanoTaticoNoMes } from './planoTaticoNoBalanco.ts';
 import type { LoteNoBalanco, ManejoDoBalanco, PastoNoBalanco, SilagemDoDeficit } from './balancoForrageiro.ts';
 
 export const VERSAO_REGRA_DO_BALANCO_MENSAL = 1;
@@ -28,13 +36,6 @@ export type AreaIntegradaNoBalanco = {
   readonly meses: ReadonlyArray<UsoDoMesDaArea>;
 };
 
-export type EntradaDoPlanoTatico = {
-  readonly mesDeEntrada: MesDoAno;
-  readonly cabecas: Cabecas;
-  readonly categoria: CategoriaAnimal;
-  readonly pesoMedio?: PesoMedio;
-};
-
 export type MesDoBalancoMensal = {
   readonly mes: MesDoAno;
   readonly epoca: Epoca;
@@ -42,6 +43,7 @@ export type MesDoBalancoMensal = {
   readonly ofertaDasAreasKgMs: number;
   readonly demandaDosLotesKgMs: number;
   readonly demandaDoPlanoTaticoKgMs: number;
+  readonly planoTatico: PlanoTaticoNoMes;
   readonly ofertaEmKgMs: number;
   readonly demandaEmKgMs: number;
   readonly saldoEmKgMs: number;
@@ -60,13 +62,9 @@ export type EntradaDoBalancoMensal = {
   readonly tabelaDeUa: TabelaDeUaDeReferencia;
 };
 
-type PesoDoMes = { readonly cabecas: number; readonly quilos: number; readonly origem: OrigemDoPeso };
-
-type PesosDosLotes = ReadonlyArray<ReadonlyMap<MesDoAno, PesoDoMes>>;
-
 type OfertaDoMes = { readonly dosPastos: number; readonly dasAreas: number };
 
-type DemandaDoMes = { readonly dosLotes: number; readonly doPlanoTatico: number };
+type DemandaDoMes = { readonly dosLotes: number; readonly doPlanoTatico: DemandaDoPlanoNoMes };
 
 export function balancoForrageiroMensal(entrada: EntradaDoBalancoMensal): BalancoForrageiroMensal {
   const pesosDosLotes = entrada.lotes
@@ -144,18 +142,14 @@ function demandaDoMes({ entrada, mes, epocaDoCalendario, pesosDosLotes }: Demand
       (soma, pesos) => soma + demandaDoLoteNoMes({ pesos, mes, consumoDoPesoVivo: consumo, diasPorMes }),
       0,
     ),
-    doPlanoTatico: entrada.entradasDoPlanoTatico.reduce(
-      (soma, plano) =>
-        soma -
-        demandaDaEntradaDoPlano({
-          entrada: plano,
-          mes,
-          tabelaDeUa: entrada.tabelaDeUa,
-          consumoDoPesoVivo: consumo,
-          diasPorMes,
-        }),
-      0,
-    ),
+    doPlanoTatico: demandaDoPlanoTaticoNoMes({
+      entradas: entrada.entradasDoPlanoTatico,
+      mes,
+      tabelaDeUa: entrada.tabelaDeUa,
+      pesosDosLotes,
+      consumoDoPesoVivo: consumo,
+      diasPorMes,
+    }),
   };
 }
 
@@ -169,7 +163,8 @@ type PartesDoMes = {
 
 function montarMes({ mes, epoca, oferta, demanda, manejo }: PartesDoMes): MesDoBalancoMensal {
   const ofertaEmKgMs = oferta.dosPastos + oferta.dasAreas;
-  const demandaEmKgMs = Math.max(0, demanda.dosLotes + demanda.doPlanoTatico);
+  const demandaEmKgMs = Math.max(0, demanda.dosLotes + demanda.doPlanoTatico.kgMs);
+  const semBase = demanda.doPlanoTatico.origem === 'sem_base';
   const saldoEmKgMs = ofertaEmKgMs - demandaEmKgMs;
   return {
     mes,
@@ -177,11 +172,12 @@ function montarMes({ mes, epoca, oferta, demanda, manejo }: PartesDoMes): MesDoB
     ofertaDosPastosKgMs: oferta.dosPastos,
     ofertaDasAreasKgMs: oferta.dasAreas,
     demandaDosLotesKgMs: demanda.dosLotes,
-    demandaDoPlanoTaticoKgMs: demanda.doPlanoTatico,
+    demandaDoPlanoTaticoKgMs: demanda.doPlanoTatico.kgMs,
+    planoTatico: demanda.doPlanoTatico.origem,
     ofertaEmKgMs,
     demandaEmKgMs,
     saldoEmKgMs,
-    silagem: silagemDoSaldo(saldoEmKgMs, manejo),
+    silagem: semBase ? null : silagemDoSaldo(saldoEmKgMs, manejo),
   };
 }
 
@@ -223,20 +219,6 @@ function demandaDoLoteNoMes({ pesos, mes, consumoDoPesoVivo, diasPorMes }: Deman
   return doMes.cabecas * doMes.quilos * consumoDoPesoVivo * diasPorMes;
 }
 
-type DemandaDoPlano = {
-  readonly entrada: EntradaDoPlanoTatico;
-  readonly mes: MesDoAno;
-  readonly tabelaDeUa: TabelaDeUaDeReferencia;
-  readonly consumoDoPesoVivo: number;
-  readonly diasPorMes: number;
-};
-
-function demandaDaEntradaDoPlano({ entrada, mes, tabelaDeUa, consumoDoPesoVivo, diasPorMes }: DemandaDoPlano): number {
-  if (mes < entrada.mesDeEntrada) return 0;
-  const peso = entrada.pesoMedio ?? pesoDeReferencia(entrada.categoria, tabelaDeUa);
-  return entrada.cabecas * peso.quilos * consumoDoPesoVivo * diasPorMes;
-}
-
 function diasLivresNoMes(pasto: PastoNoBalanco, mes: MesDoAno, epocaDoCalendario: EpocaDoCalendario): number {
   const mesFormatado = String(mes).padStart(DIGITOS_DO_MES, '0');
   const diasDoMes = epocaDoCalendario.diasDeCalendario.filter(
@@ -265,13 +247,6 @@ function pesoVivoDoLoteNosMeses(
         : [],
     ),
   );
-}
-
-function pesoDeReferencia(categoria: CategoriaAnimal, tabelaDeUa: TabelaDeUaDeReferencia): PesoMedio {
-  return marcar<{ readonly quilos: number; readonly origem: OrigemDoPeso }, 'PesoMedio'>({
-    quilos: tabelaDeUa[categoria] * KG_POR_UA,
-    origem: 'estimado',
-  });
 }
 
 function silagemDoSaldo(saldoEmKgMs: number, manejo: ManejoDoBalanco): SilagemDoDeficit | null {

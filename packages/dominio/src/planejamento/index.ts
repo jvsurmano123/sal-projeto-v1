@@ -18,6 +18,7 @@ export {
   type EntradaDoBalancoMensal,
   type EntradaDoPlanoTatico,
   type MesDoBalancoMensal,
+  type PlanoTaticoNoMes,
   type UsoDoMesDaArea,
 } from './balancoForrageiroMensal.ts';
 export {

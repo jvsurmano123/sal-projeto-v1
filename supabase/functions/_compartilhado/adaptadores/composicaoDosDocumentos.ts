@@ -16,6 +16,7 @@ import {
   type LeitorDaFazenda,
 } from './leitoresDoNucleoSupabase.ts';
 import { criarLeitorDasAreasDoBalancoSupabase } from './areasDoBalancoSupabase.ts';
+import { criarLeitorDoPlanoTaticoDoBalancoSupabase } from './planoTaticoDoBalancoSupabase.ts';
 import { relogioDoServidor } from './relogio.ts';
 import { criarRepositorioDaLotacaoSupabase } from './repositorioDaLotacaoSupabase.ts';
 import { criarRepositorioDoPanSupabase } from './repositorioDoPanSupabase.ts';
@@ -102,6 +103,7 @@ export function comporDocumentosDoNucleo(
         ...calculo,
         ...nutricao,
         areasIntegradas: criarLeitorDasAreasDoBalancoSupabase(cliente),
+        planoTatico: criarLeitorDoPlanoTaticoDoBalancoSupabase(cliente),
         ...repositoriosDoAutor({ cliente, calculo, lerFazenda }, autorId),
       }),
   };
