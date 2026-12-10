@@ -34,9 +34,9 @@ VALUES (:'faz_a', :'faz_a', 1, 25, 6000), (:'faz_b', :'faz_b', 1, 25, 6000);
 
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao)
 VALUES
-  (:'e_dentro', :'faz_a', 'distribuicao', '2026-11-10', '2026-11-10 10:00:00+00', :'u1', 'central', '{"tipo":"distribuicao","loteId":"lote-a","cochoId":"cocho-a","sacos":10,"sacosDaInstrucao":10,"detalhes":{}}', 1, 'aceito', 'teste'),
-  (:'e_fora', :'faz_a', 'distribuicao', '2026-10-10', '2026-10-10 10:00:00+00', :'u1', 'central', '{"tipo":"distribuicao","loteId":"lote-a","cochoId":"cocho-a","sacos":9,"sacosDaInstrucao":10,"detalhes":{}}', 1, 'aceito', 'teste'),
-  (:'e_outra', :'faz_b', 'distribuicao', '2026-11-10', '2026-11-10 10:00:00+00', :'u2', 'central', '{"tipo":"distribuicao","loteId":"lote-b","cochoId":"cocho-b","sacos":8,"sacosDaInstrucao":10,"detalhes":{}}', 1, 'aceito', 'teste');
+  (:'e_dentro', :'faz_a', 'distribuicao', '2026-11-10', '2026-11-10 10:00:00+00', :'u1', 'central', '{"cochoId":"ce500000-0000-4000-8000-000000000001","loteId":"ce500000-0000-4000-8000-000000000002","suplementoId":"ce500000-0000-4000-8000-000000000003","sacos":10,"instrucaoSacos":1,"modo":"hoje","detalhes":{"cochoRuim":false,"reservatorio":null,"observacao":null,"local":null}}', 1, 'aceito', 'teste'),
+  (:'e_fora', :'faz_a', 'distribuicao', '2026-10-10', '2026-10-10 10:00:00+00', :'u1', 'central', '{"cochoId":"ce500000-0000-4000-8000-000000000001","loteId":"ce500000-0000-4000-8000-000000000002","suplementoId":"ce500000-0000-4000-8000-000000000003","sacos":9,"instrucaoSacos":1,"modo":"hoje","detalhes":{"cochoRuim":false,"reservatorio":null,"observacao":null,"local":null}}', 1, 'aceito', 'teste'),
+  (:'e_outra', :'faz_b', 'distribuicao', '2026-11-10', '2026-11-10 10:00:00+00', :'u2', 'central', '{"cochoId":"ce500000-0000-4000-8000-000000000004","loteId":"ce500000-0000-4000-8000-000000000005","suplementoId":"ce500000-0000-4000-8000-000000000003","sacos":8,"instrucaoSacos":1,"modo":"hoje","detalhes":{"cochoRuim":false,"reservatorio":null,"observacao":null,"local":null}}', 1, 'aceito', 'teste');
 
 SET ROLE authenticated;
 SELECT pg_temp.como(:'u1');

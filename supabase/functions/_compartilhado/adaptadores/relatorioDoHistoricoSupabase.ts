@@ -91,7 +91,7 @@ export function linhaDo(evento: Evento, cadastro: Cadastro): LinhaDoRelatorio {
   const nomes = nomeDaFazenda(cadastro, pasto);
   const reservatorio = campo(campo(evento.payload, 'detalhes'), 'reservatorio');
   const local = campo(campo(evento.payload, 'detalhes'), 'local');
-  const esperadoSacos = numeroOuNulo(evento.payload, 'sacosDaInstrucao');
+  const esperadoSacos = numeroOuNulo(evento.payload, 'instrucaoSacos');
   const realizadoSacos = numeroOuZero(evento.payload, 'sacos');
   return {
     dia: diaCurto(evento.dia_fato),
@@ -115,24 +115,56 @@ type GrupoDeLote = {
   linhas: LinhaDoRelatorio[];
   esperadoSacos: number;
   realizadoSacos: number;
+  metaG: number | null;
+  entregueKg: number;
 };
+
+type EventoDaLinha = {
+  readonly evento: Evento;
+  readonly linha: LinhaDoRelatorio;
+  readonly cadastro: Cadastro;
+};
+
+function valorOuZero(valor: number | null | undefined): number {
+  return typeof valor === 'number' ? valor : 0;
+}
+
+function metaDoGrupo(grupo: GrupoDeLote, suplemento: { readonly metaG: number } | undefined): number | null {
+  if (grupo.metaG !== null) return grupo.metaG;
+  return suplemento?.metaG ?? null;
+}
+
+function acrescentarNoGrupo(grupo: GrupoDeLote, eventoDaLinha: EventoDaLinha): GrupoDeLote {
+  const suplemento = eventoDaLinha.cadastro.suplementos.get(texto(eventoDaLinha.evento.payload, 'suplementoId') ?? '');
+  const peso = suplemento?.pesoKg ?? eventoDaLinha.cadastro.pesoDoSacoKg;
+  return {
+    ...grupo,
+    linhas: [...grupo.linhas, eventoDaLinha.linha],
+    esperadoSacos: grupo.esperadoSacos + valorOuZero(eventoDaLinha.linha.esperadoSacos),
+    realizadoSacos: grupo.realizadoSacos + valorOuZero(eventoDaLinha.linha.realizadoSacos),
+    metaG: metaDoGrupo(grupo, suplemento),
+    entregueKg: peso === null ? grupo.entregueKg : grupo.entregueKg + eventoDaLinha.linha.sacos * peso,
+  };
+}
 
 function gruposPorLote(
   eventos: ReadonlyArray<Evento>,
   linhas: ReadonlyArray<LinhaDoRelatorio>,
+  cadastro: Cadastro,
 ): ReadonlyMap<string, GrupoDeLote> {
   const porLote = new Map<string, GrupoDeLote>();
   eventos.forEach((evento, indice) => {
     const loteId = texto(evento.payload, 'loteId');
     const linha = linhas[indice];
     if (loteId === null || linha === undefined) return;
-    const atual: GrupoDeLote = porLote.get(loteId) ?? { linhas: [], esperadoSacos: 0, realizadoSacos: 0 };
-    atual.linhas.push(linha);
-    const esperado = typeof linha.esperadoSacos === 'number' ? linha.esperadoSacos : 0;
-    const realizado = typeof linha.realizadoSacos === 'number' ? linha.realizadoSacos : 0;
-    atual.esperadoSacos = atual.esperadoSacos + esperado;
-    atual.realizadoSacos = atual.realizadoSacos + realizado;
-    porLote.set(loteId, atual);
+    const atual: GrupoDeLote = porLote.get(loteId) ?? {
+      linhas: [],
+      esperadoSacos: 0,
+      realizadoSacos: 0,
+      metaG: null,
+      entregueKg: 0,
+    };
+    porLote.set(loteId, acrescentarNoGrupo(atual, { evento, linha, cadastro }));
   });
   return porLote;
 }
@@ -145,14 +177,12 @@ function desvioDoGrupo(entrada: {
 }): LinhaDeDesvioDoLote | null {
   const lote = entrada.cadastro.lotes.get(entrada.loteId);
   const primeira = entrada.grupo.linhas[0];
-  const peso = entrada.cadastro.pesoDoSacoKg;
-  if (lote === undefined || primeira === undefined || lote.cabecas <= 0 || peso === null || peso <= 0) return null;
+  if (lote === undefined || primeira === undefined || lote.cabecas <= 0 || entrada.grupo.metaG === null) return null;
   const calculado = calcularDesvioDoLote({
-    esperadoSacos: entrada.grupo.esperadoSacos,
-    realizadoSacos: entrada.grupo.realizadoSacos,
+    metaG: entrada.grupo.metaG,
     cabecas: lote.cabecas,
     dias: entrada.dias,
-    pesoDoSacoKg: peso,
+    entregueKg: entrada.grupo.entregueKg,
   });
   if (calculado === null) return null;
   return {
@@ -175,7 +205,7 @@ export function desviosDosLotes(entrada: {
   readonly fim: string;
 }): ReadonlyArray<LinhaDeDesvioDoLote> {
   const dias = diasDoPeriodo(entrada.inicio, entrada.fim);
-  return [...gruposPorLote(entrada.eventos, entrada.linhas).entries()].flatMap(([loteId, grupo]) => {
+  return [...gruposPorLote(entrada.eventos, entrada.linhas, entrada.cadastro).entries()].flatMap(([loteId, grupo]) => {
     const desvio = desvioDoGrupo({ loteId, grupo, cadastro: entrada.cadastro, dias });
     return desvio === null ? [] : [desvio];
   });

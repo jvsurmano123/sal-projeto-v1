@@ -8,6 +8,7 @@ export type Cadastro = {
   readonly retiros: ReadonlyMap<string, string>;
   readonly lotes: ReadonlyMap<string, { nome: string; cabecas: number }>;
   readonly pesoDoSacoKg: number | null;
+  readonly suplementos: ReadonlyMap<string, { metaG: number; pesoKg: number | null }>;
 };
 
 export function consultaDeAutores(autores: ReadonlyArray<string>): ReadonlyArray<string> | null {
@@ -31,27 +32,26 @@ async function consultasDoCadastro(
   fazendaId: string,
   consulta: ReadonlyArray<string> | null,
 ) {
-  const [cochos, pastos, retiros, fazenda, lotes, composicoes, configuracao] = await Promise.all([
-    cliente.from('cocho').select('id, pasto_id').eq('fazenda_id', fazendaId),
-    cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
-    cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
-    cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-    cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
-    cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
-    cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
-  ]);
+  const [cochos, pastos, retiros, fazenda, lotes, composicoes, configuracao, suplementos, embalagens] =
+    await Promise.all([
+      cliente.from('cocho').select('id, pasto_id').eq('fazenda_id', fazendaId),
+      cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
+      cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
+      cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
+      cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
+      cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
+      cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
+      cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
+      cliente.from('embalagem').select('suplemento_id, peso_kg').eq('fazenda_id', fazendaId).eq('ativo', true),
+    ]);
+  const nomes = await nomesDoCadastro(cliente, consulta);
+  return { cochos, pastos, retiros, fazenda, lotes, composicoes, configuracao, suplementos, embalagens, nomes };
+}
+
+async function nomesDoCadastro(cliente: ClienteDoServidor, consulta: ReadonlyArray<string> | null) {
   const resposta =
     consulta === null ? { data: [], error: null } : await cliente.from('usuario').select('id, nome').in('id', consulta);
-  return {
-    cochos,
-    pastos,
-    retiros,
-    fazenda,
-    lotes,
-    composicoes,
-    configuracao,
-    nomes: nomesDaConsulta(consulta, resposta),
-  };
+  return nomesDaConsulta(consulta, resposta);
 }
 
 type RespostasDoCadastro = Awaited<ReturnType<typeof consultasDoCadastro>>;
@@ -65,6 +65,8 @@ function respostasComErro(respostas: RespostasDoCadastro): boolean {
     respostas.lotes,
     respostas.composicoes,
     respostas.configuracao,
+    respostas.suplementos,
+    respostas.embalagens,
   ].some((resposta) => resposta.error !== null);
 }
 
@@ -83,6 +85,9 @@ function cabecasPorLote(respostas: RespostasDoCadastro): ReadonlyMap<string, num
 function montarCadastro(respostas: RespostasDoCadastro): Cadastro | null {
   if (respostas.fazenda.data === null || respostas.nomes === null) return null;
   const cabecas = cabecasPorLote(respostas);
+  const pesoPorSuplemento = new Map(
+    lista(respostas.embalagens.data).map((linha) => [linha.suplemento_id, linha.peso_kg]),
+  );
   return {
     fazenda: respostas.fazenda.data.nome,
     nomes: respostas.nomes,
@@ -95,6 +100,12 @@ function montarCadastro(respostas: RespostasDoCadastro): Cadastro | null {
       lista(respostas.lotes.data).map((linha) => [linha.id, { nome: linha.nome, cabecas: cabecas.get(linha.id) ?? 0 }]),
     ),
     pesoDoSacoKg: respostas.configuracao.data?.peso_do_saco_kg ?? null,
+    suplementos: new Map(
+      lista(respostas.suplementos.data).map((linha) => [
+        linha.id,
+        { metaG: linha.consumo_referencia_g ?? 0, pesoKg: pesoPorSuplemento.get(linha.id) ?? null },
+      ]),
+    ),
   };
 }
 

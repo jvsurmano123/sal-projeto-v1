@@ -1,4 +1,4 @@
-import { calcularDesvioDeConsumo, type DesvioDeConsumo } from '@central/dominio';
+import { calcularDesvioDoLote, type DesvioDeConsumo } from '@central/dominio';
 import { dataCurta, diasEntre, type LancamentoNormalizado, type MetaDoLoteNaPlanilha } from './historicoDaPlanilha.ts';
 import type { AbaDaPlanilha } from './planilha.ts';
 
@@ -38,18 +38,20 @@ function desviosPorLote(
     if (primeiro === undefined || primeiro.cabecas === null || primeiro.lote === null) return [];
     const meta = metaDoLote(metas, primeiro.lote, primeiro);
     if (meta === undefined || meta.gramasPorCabeca <= 0) return [];
-    const diasAnimal = primeiro.cabecas * diasDoPeriodo;
-    if (diasAnimal <= 0) return [];
     const entregueKg = doLote.reduce((soma, lancamento) => soma + (lancamento.pesoKg ?? 0), 0);
-    const realizadoG = (entregueKg * 1000) / diasAnimal;
-    const desvio = calcularDesvioDeConsumo(meta.gramasPorCabeca, realizadoG);
-    if (desvio === null) return [];
+    const calculado = calcularDesvioDoLote({
+      metaG: meta.gramasPorCabeca,
+      cabecas: primeiro.cabecas,
+      dias: diasDoPeriodo,
+      entregueKg,
+    });
+    if (calculado === null) return [];
     return [
       {
         lancamento: primeiro,
-        esperadoG: meta.gramasPorCabeca,
-        realizadoG,
-        desvio,
+        esperadoG: calculado.esperadoG,
+        realizadoG: calculado.realizadoG,
+        desvio: calculado.desvio,
         origemDaMeta: meta.origem,
       },
     ];

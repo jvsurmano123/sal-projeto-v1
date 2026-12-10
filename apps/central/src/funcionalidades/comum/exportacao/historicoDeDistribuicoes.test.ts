@@ -1,4 +1,4 @@
-import { calcularDesvioDeConsumo } from '@central/dominio';
+import { calcularDesvioDoLote } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import {
   abasDoHistoricoDeDistribuicoes,
@@ -126,11 +126,10 @@ describe('D-844 · as abas do relatório do app atual (exportService.ts), coluna
 
   it('DESVIOS: a planilha usa a mesma definição de desvio do domínio', () => {
     const linha = abasDoHistoricoDeDistribuicoes(HISTORICO).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
-    const realizadoG = (525 * 1000) / (120 * 30);
-    const desvio = calcularDesvioDeConsumo(400, realizadoG);
+    const desvio = calcularDesvioDoLote({ metaG: 400, cabecas: 120, dias: 30, entregueKg: 525 });
     expect(desvio).not.toBeNull();
-    expect(linha[7]).toBe(desvio?.percentual);
-    expect(linha[8]).toBe(desvio?.texto);
+    expect(linha[7]).toBe(desvio?.desvio.percentual);
+    expect(linha[8]).toBe(desvio?.desvio.texto);
   });
 
   it('a meta de referência é marcada na célula quando o lote não tem PAN no mês', () => {

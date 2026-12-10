@@ -42,22 +42,30 @@ const EVENTO: Evento = {
   autor_id: 'u1',
   situacao: 'aceito',
   payload: {
-    loteId: 'lote-1',
-    cochoId: 'cocho-1',
-    sacos: 324,
-    sacosDaInstrucao: 360,
-    detalhes: { local: { latitude: -15.6, longitude: -56.1, precisaoEmMetros: 5 } },
+    loteId: 'ce500000-0000-4000-8000-000000000002',
+    cochoId: 'ce500000-0000-4000-8000-000000000001',
+    suplementoId: 'ce500000-0000-4000-8000-000000000003',
+    sacos: 9,
+    instrucaoSacos: 1,
+    modo: 'hoje',
+    detalhes: {
+      cochoRuim: false,
+      reservatorio: null,
+      observacao: null,
+      local: { latitude: -15.6, longitude: -56.1, precisaoEmMetros: 5 },
+    },
   },
 };
 
 const CADASTRO: Cadastro = {
   fazenda: 'Fazenda de Teste',
   nomes: new Map([['u1', 'Ana']]),
-  cochos: new Map([['cocho-1', 'pasto-1']]),
+  cochos: new Map([['ce500000-0000-4000-8000-000000000001', 'pasto-1']]),
   pastos: new Map([['pasto-1', { nome: 'Pasto 01', retiroId: 'retiro-1' }]]),
   retiros: new Map([['retiro-1', 'Sede']]),
-  lotes: new Map([['lote-1', { nome: 'Lote 01', cabecas: 10 }]]),
+  lotes: new Map([['ce500000-0000-4000-8000-000000000002', { nome: 'Lote 01', cabecas: 10 }]]),
   pesoDoSacoKg: 25,
+  suplementos: new Map([['ce500000-0000-4000-8000-000000000003', { metaG: 1000, pesoKg: 30 }]]),
 };
 
 Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app atual', async (t) => {
@@ -65,9 +73,9 @@ Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app at
     const linha = linhaDo(EVENTO, CADASTRO);
     assert.equal(linha.latitude, -15.6);
     assert.equal(linha.longitude, -56.1);
-    assert.equal(linha.esperadoSacos, 360);
-    assert.equal(linha.realizadoSacos, 324);
-    assert.equal(linha.desvioSacos?.texto, '-10.0%');
+    assert.equal(linha.esperadoSacos, 1);
+    assert.equal(linha.realizadoSacos, 9);
+    assert.equal(linha.desvioSacos?.texto, '+800.0%');
   });
 
   await t.step('o lote converte os sacos em g/cab/dia e aplica o mesmo desvio', () => {
@@ -85,8 +93,8 @@ Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app at
     assert.equal(desvio.lote, 'Lote 01');
     assert.equal(desvio.cabecas, 10);
     assert.equal(desvio.dias, 30);
-    assert.equal(desvio.esperadoG, 30000);
-    assert.equal(desvio.realizadoG, 27000);
+    assert.equal(desvio.esperadoG, 1000);
+    assert.equal(desvio.realizadoG, 900);
     assert.equal(desvio.desvio.texto, '-10.0%');
   });
 });
