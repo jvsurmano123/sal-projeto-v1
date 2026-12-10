@@ -3,6 +3,7 @@ import { sucesso } from '@central/dominio';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { useLeitura } from '../../comum';
+import { diaDaGestao } from '../../comum/dados/hojeDaGestao.ts';
 
 export function usePedidos(fazendaId: string) {
   const { gestao } = useCasosDeUso();
@@ -47,7 +48,10 @@ export function useContratos() {
   const { gestao, consultarCarteira } = useCasosDeUso();
   return useLeitura(
     useCallback(async () => {
-      const [contratos, carteira] = await Promise.all([gestao.lerContratos(), consultarCarteira()]);
+      const [contratos, carteira] = await Promise.all([
+        gestao.lerContratos(),
+        consultarCarteira({ hoje: diaDaGestao(gestao.hoje()) }),
+      ]);
       if (!contratos.ok) return contratos;
       if (!carteira.ok) return carteira;
       return sucesso({ contratos: contratos.valor, fazendas: carteira.valor.fazendas });

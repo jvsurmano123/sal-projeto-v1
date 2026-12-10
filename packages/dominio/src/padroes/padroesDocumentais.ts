@@ -1,3 +1,4 @@
+import type { ParametrosDaSaude, FaixasDaSaude } from '../derivados/saude.ts';
 import type { DocumentoVersionado } from '../documento-versionado/documentoVersionado.ts';
 
 export const TIPOS_DE_PADRAO_DOCUMENTAL = [
@@ -90,6 +91,8 @@ export type TempoDoPadrao = { readonly rotulo: string; readonly horas: string };
 export type ConteudoDaSaude = {
   readonly tipo: 'saude';
   readonly pesos: ReadonlyArray<PesoDaNotaDeSaude>;
+  readonly faixas?: FaixasDaSaude | undefined;
+  readonly parametros?: ParametrosDaSaude | undefined;
   readonly tempos: ReadonlyArray<TempoDoPadrao>;
   readonly capacidades: ReadonlyArray<TempoDoPadrao>;
 };
