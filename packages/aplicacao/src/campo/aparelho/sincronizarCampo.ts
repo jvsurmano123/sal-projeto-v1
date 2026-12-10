@@ -1,4 +1,5 @@
 import { sucesso, type Resultado } from '@central/dominio';
+import type { UsuarioParaAutorizar } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Relogio } from '../../compartilhado/portas.ts';
 import type { CofreDoCampo, ItemDaFila, MarcacaoDoItem, ResultadoDoEnvio, ServidorDoCampo } from './portas.ts';
@@ -9,7 +10,10 @@ export type DependenciasDeSincronizarCampo = {
   readonly relogio: Relogio;
 };
 
-export type ComandoDeSincronizarCampo = { readonly fazendaId: string };
+export type ComandoDeSincronizarCampo = {
+  readonly fazendaId: string;
+  readonly usuario?: UsuarioParaAutorizar | undefined;
+};
 
 const LANCAMENTOS_POR_ENVIO = 25;
 
@@ -61,7 +65,7 @@ export function criarSincronizarCampo(dependencias: DependenciasDeSincronizarCam
   return async (comando: ComandoDeSincronizarCampo): Promise<Resultado<null, FalhaDeConexao>> => {
     const enviado = await enviarFila(dependencias, comando.fazendaId);
     if (!enviado.ok) return enviado;
-    const pacote = await dependencias.servidor.lerPacote(comando.fazendaId);
+    const pacote = await dependencias.servidor.lerPacote(comando.fazendaId, comando.usuario);
     if (!pacote.ok) return pacote;
     await dependencias.cofre.guardarPacote(pacote.valor);
     await atualizarSituacoes(dependencias, comando.fazendaId);

@@ -83,7 +83,10 @@ export type FichaDaBatidaDoCampo = {
 export type FichaDaBatidaGerada = { readonly nome: string; readonly pdfEmBase64: string };
 
 export type ServidorDoCampo = {
-  readonly lerPacote: (fazendaId: string) => Leitura<PacoteDoCampo>;
+  readonly lerPacote: (
+    fazendaId: string,
+    usuario?: import('@central/dominio').UsuarioParaAutorizar,
+  ) => Leitura<PacoteDoCampo>;
   readonly registrar: (
     fazendaId: string,
     lancamentos: ReadonlyArray<LancamentoDoCampo>,
