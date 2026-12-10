@@ -84,7 +84,7 @@
 - [ ] Sequência: banco → funções → site, no mesmo SHA, com a homologação inteira antes da produção; `needs` entre os jobs, sem passo pulado por engano (D-998)
 - [ ] Classificação: todo comando novo cai na lista de permitidos do `scripts/classificar-comandos.mjs` ou desvia para o environment `producao-destrutiva`; troca `DROP`+`CREATE` só com o mesmo nome e a mesma tabela; o que o classificador não reconhece desvia (falha fechada)
 - [ ] Environments: `homologacao` e `producao` só leem os nomes combinados (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `BANCO_URL`, `SUPABASE_SECRET_KEY`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`); `producao-destrutiva` não tem segredo; o projeto do app antigo é recusado como destino (D-1002)
-- [ ] SHA fixo: o checkout e o site usam o SHA da execução (`workflow_run.head_sha`, `--meta sha_da_execucao`), e o deploy pelo Git continua desligado no `apps/central/vercel.json`
+- [ ] SHA fixo: o checkout e o site usam o SHA do disparo (`github.sha`, `--meta sha_da_execucao`), e o deploy pelo Git continua desligado no `apps/central/vercel.json`
 - [ ] Resumo sem dados: a execução mostra nomes de passo, códigos e totais, nunca nome de fazenda, pessoa ou valor; segredo não aparece em log, nem em erro do banco
 - [ ] Segredos: gitleaks verde no diff e no histórico; nenhum segredo em log, PR ou exemplo (ENG-170)
 - [ ] Dependências: `pnpm auditar:dependencias` verde; exceção nova tem pacote, advisory e motivo em `scripts/auditoria-excecoes.json` (ENG-208)
