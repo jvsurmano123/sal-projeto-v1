@@ -67,10 +67,12 @@ function useCheckin() {
   return { ...lancar, foto, visita, semGps, ocupado: buscando || lancar.estado.tipo === 'salvando', fazerCheckin };
 }
 
-function RodapeDoCheckin({ ocupado, aoClicar }: { readonly ocupado: boolean; readonly aoClicar: () => void }) {
+type PropsDoRodape = { readonly envio: 'livre' | 'ocupado'; readonly aoClicar: () => void };
+
+function RodapeDoCheckin({ envio, aoClicar }: PropsDoRodape) {
   return (
     <div className="border-t border-border bg-card px-4 pt-3 pb-4">
-      <BotaoDeCampo className="w-full" onClick={aoClicar} {...(ocupado ? { carregando: true } : {})}>
+      <BotaoDeCampo className="w-full" onClick={aoClicar} {...(envio === 'ocupado' ? { carregando: true } : {})}>
         Fazer check-in
       </BotaoDeCampo>
     </div>
@@ -88,7 +90,7 @@ export function TelaChegadaDaVisita() {
       voltarPara={`/campo/${fazendaId}/visita`}
       rodape={
         <RodapeDoCheckin
-          ocupado={checkin.ocupado}
+          envio={checkin.ocupado ? 'ocupado' : 'livre'}
           aoClicar={() => {
             void checkin.fazerCheckin(lerKm(km));
           }}
