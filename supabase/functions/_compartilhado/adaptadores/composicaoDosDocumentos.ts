@@ -4,6 +4,7 @@ import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServi
 import { criarLeitorDaVersaoVigenteSupabase } from './documentoDoNucleoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './leitorDoUsuarioSupabase.ts';
 import { criarServidorDoDocumentoDoCliente } from './documentoDoClienteSupabase.ts';
+import { criarServidorDoPlanoTatico } from './planoTaticoSupabase.ts';
 import {
   criarLeitorDeNutricaoSupabase,
   criarLeitorDePadroesVigentesSupabase,
@@ -28,6 +29,7 @@ import {
 import { criarRepositorioDoPlanejamentoForrageiroSupabase } from './repositorioDoPlanejamentoForrageiroSupabase.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from '../documentosDoNucleo.ts';
 import type { ServidorDoDocumentoDoCliente } from '../documentoDoCliente.ts';
+import type { ServidorDoPlanoTatico } from '../planoTatico.ts';
 import { recalcularLotacao, recalcularPlanejamento } from '../recalculoDosDocumentos.ts';
 import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 
@@ -79,6 +81,10 @@ export function comporDocumentoDoCliente(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
 ): ServidorDoDocumentoDoCliente {
   return criarServidorDoDocumentoDoCliente(criarClienteDoServidor(ambiente));
+}
+
+export function comporPlanoTatico(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDoPlanoTatico {
+  return criarServidorDoPlanoTatico(criarClienteDoServidor(ambiente));
 }
 
 export function comporDocumentosDoNucleo(

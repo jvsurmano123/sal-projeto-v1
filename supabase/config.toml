@@ -187,6 +187,9 @@ import_map = "./functions/deno.json"
 [functions.guardar-dieta-planejada]
 import_map = "./functions/deno.json"
 
+[functions.guardar-plano-tatico]
+import_map = "./functions/deno.json"
+
 [functions.guardar-geometria-pasto]
 import_map = "./functions/deno.json"
 

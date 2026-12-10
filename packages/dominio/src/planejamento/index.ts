@@ -49,3 +49,14 @@ export {
   type ErroDaRecomendacaoDoPlanejamentoForrageiro,
 } from './recomendacaoDoPlanejamentoForrageiro.ts';
 export { lotesNoBalancoDoAno, MES_INICIAL_DO_BALANCO, type LotesNoBalancoDoAno } from './loteNoBalanco.ts';
+export {
+  entradasComRealizado,
+  totalPlanejadoPorSistema,
+  validarPlanoTatico,
+  type EntradaDoPlanoTatico,
+  type ErroDoPlanoTatico,
+  type LoteQueEntrouNaTerminacao,
+  type PlanoTaticoInformado,
+  type SistemaDoPlanoTatico,
+  type SituacaoDaEntradaDoPlano,
+} from './planoTatico.ts';

@@ -153,6 +153,9 @@ function leitoresDaFazendaReal(): LeitoresDaFazendaDoDono {
     lerPlanoTatico: banco(
       planoTaticoDaFazenda(
         {
+          ano: 2026,
+          revisao: 1,
+          categorias: [],
           titulo: 'Plano Tático 2026',
           versaoPublicada: 1,
           alteracoes: 0,
@@ -166,6 +169,7 @@ function leitoresDaFazendaReal(): LeitoresDaFazendaDoDono {
           entradas: [
             {
               id: 'e1',
+              categoriaId: null,
               data: '2026-12-10',
               sistemaId: 's1',
               cabecas: 200,
