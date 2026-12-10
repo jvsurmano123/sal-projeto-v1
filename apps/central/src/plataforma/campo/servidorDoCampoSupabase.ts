@@ -13,6 +13,7 @@ import {
   esquemaDeRespostaDaFuncao,
   esquemaDoLancamentoDecidido,
   esquemaDoPacoteDoCampo,
+  esquemaDoPacoteDoConsultor,
   esquemaDosEventosRegistrados,
   type EventoRegistradoNaResposta,
 } from '@central/contratos';
@@ -97,22 +98,40 @@ async function fichaDaBatida(
   return sucesso(lida.data.dados);
 }
 
+export type RpcDoPacote = (
+  nome: 'pacote_do_campo' | 'pacote_do_consultor',
+  args: { readonly p_fazenda_id: string },
+) => Promise<{ readonly data: unknown; readonly error: { readonly message: string } | null; readonly status: number }>;
+
+export function criarLeitorDePacote(rpc: RpcDoPacote): ServidorDoCampo['lerPacote'] {
+  return async (fazendaId, usuario) => {
+    const pacote = await rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
+    if (pacote.error !== null) return falha(falhaDaConsulta(pacote.status));
+    const lido = esquemaDoPacoteDoCampo.safeParse(pacote.data);
+    if (!lido.success) return falha({ codigo: 'falha_no_servidor' });
+    const daMaxima =
+      usuario !== undefined &&
+      usuario.equipeMaxima.length > 0 &&
+      usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
+    if (!daMaxima) return sucesso(lido.data);
+    const consultor = await rpc('pacote_do_consultor', { p_fazenda_id: fazendaId });
+    if (consultor.error !== null || consultor.data === null) return falha(falhaDaConsulta(consultor.status));
+    const consultorLido = esquemaDoPacoteDoConsultor.safeParse(consultor.data);
+    if (!consultorLido.success) return falha({ codigo: 'falha_no_servidor' });
+    return sucesso({ ...lido.data, consultor: consultorLido.data });
+  };
+}
+
 export function criarServidorDoCampoSupabase(
   cliente: ClienteSupabase,
   aparelhoId: () => string,
   segredo: () => string,
 ): ServidorDoCampo {
   return {
-    lerPacote: async (fazendaId) => {
-      const { data, error, status } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
-      if (error !== null) return falha(falhaDaConsulta(status));
-      const lido = esquemaDoPacoteDoCampo.safeParse(data);
-      if (!lido.success) return falha({ codigo: 'falha_no_servidor' });
-      const consultor = await cliente.rpc('pacote_do_consultor', { p_fazenda_id: fazendaId });
-      return consultor.error === null && consultor.data !== null
-        ? sucesso({ ...lido.data, consultor: consultor.data })
-        : sucesso(lido.data);
-    },
+    lerPacote: criarLeitorDePacote(async (nome, args) => {
+      const resposta = await cliente.rpc(nome, args);
+      return { data: resposta.data, error: resposta.error, status: resposta.status };
+    }),
     registrar: (fazendaId, lancamentos) => registrar(cliente, { aparelhoId, segredo }, { fazendaId, lancamentos }),
     decidir: (comando) => decidir(cliente, comando),
     fichaDaBatida: (ficha) => fichaDaBatida(cliente, ficha),
