@@ -46,7 +46,7 @@ import {
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
-import { ligarCasosDeUso, type AdaptadoresDaCentral, type LeitoresDaRegiao } from './composicao';
+import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
 import {
   consultorDeExemplo,
   exemplosDaCentral,
@@ -63,6 +63,7 @@ import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoC
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
 import { padroesDocumentaisDoCenario } from './padroesDocumentaisDoCenario.ts';
+import { portasDaEntregaDoCenario, type PortasDaEntrega } from './portasDaEntregaDoCenario.ts';
 
 export { criarPadroesEmMemoria } from './composicaoDeExemplo';
 
@@ -86,8 +87,6 @@ export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
   autenticadorConfirmado: true,
   confirmadoEm: paraInstante(AGORA_DE_TESTE - 3_600_000),
 } as const;
-
-type PortasDaEntrega = Pick<AdaptadoresDaCentral, 'linksDaEntrega' | 'relatorioDaVisita' | 'fazendaDoDono'>;
 
 export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
   PortasDaEntrega & {
@@ -192,9 +191,7 @@ function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
     consultor: cenario.consultor ?? consultorDeExemplo,
     padroesDeTabela: padroesDeTabelaDeExemplo,
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
-    ...(cenario.linksDaEntrega === undefined ? {} : { linksDaEntrega: cenario.linksDaEntrega }),
-    ...(cenario.relatorioDaVisita === undefined ? {} : { relatorioDaVisita: cenario.relatorioDaVisita }),
-    ...(cenario.fazendaDoDono === undefined ? {} : { fazendaDoDono: cenario.fazendaDoDono }),
+    ...portasDaEntregaDoCenario(cenario),
   };
 }
 
