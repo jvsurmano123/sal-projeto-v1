@@ -5,11 +5,7 @@ export {
   type FaixasDaEficiencia,
   type PastoParaAnalise,
 } from './analiseDaPastagem.ts';
-export {
-  cargaSuporteMensal,
-  type EntradaDaCargaSuporteMensal,
-  type MesDaCargaSuporte,
-} from './cargaSuporteMensal.ts';
+export { cargaSuporteMensal, type EntradaDaCargaSuporteMensal, type MesDaCargaSuporte } from './cargaSuporteMensal.ts';
 export {
   classificarPeloIndicador,
   INDICADORES_DO_MAPA,
