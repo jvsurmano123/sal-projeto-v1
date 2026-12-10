@@ -46,6 +46,8 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'publicar_planejamento_forrageiro' }
   | { readonly tipo: 'editar_pan' }
   | { readonly tipo: 'publicar_pan' }
+  | { readonly tipo: 'editar_formula' }
+  | { readonly tipo: 'publicar_fechamento' }
   | { readonly tipo: 'editar_calendario_sanitario' }
   | { readonly tipo: 'publicar_calendario_sanitario' }
   | { readonly tipo: 'editar_tratos' }
