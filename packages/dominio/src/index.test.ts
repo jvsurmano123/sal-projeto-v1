@@ -102,6 +102,7 @@ const API_PUBLICA = [
   'VERSAO_REGRA_DO_PAN',
   'VERSAO_REGRA_DO_PLANO_DE_TRATOS',
   'VERSAO_REGRA_DO_SANITARIO_DO_MES',
+  'VISITAS_CONTRATADAS_NO_MES',
   'acoesDoLancamento',
   'acoesVisiveis',
   'agregadosDoLancamento',
@@ -217,6 +218,7 @@ const API_PUBLICA = [
   'decidirAlerta',
   'decidirCarteira',
   'decidirClienteNovo',
+  'decidirComentario',
   'decidirConfiguracaoDaFazenda',
   'decidirContrato',
   'decidirDespesa',
@@ -342,6 +344,7 @@ const API_PUBLICA = [
   'sacosParaQuilos',
   'saldoEmCabecas',
   'sanitarioDoMes',
+  'situacaoDaFrequencia',
   'situacaoDoCocho',
   'somarCabecas',
   'sucesso',
@@ -384,6 +387,7 @@ const API_PUBLICA = [
   'versaoVigente',
   'versaoVigenteNoDia',
   'versoesConhecidas',
+  'visitasContratadasNoMes',
 ] as const;
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
