@@ -179,6 +179,15 @@ export {
   type ComposicaoDoLote,
   type LinhaDaComposicao,
 } from './rebanho/composicaoDoLote.ts';
+export {
+  indicesDoHistorico,
+  projetarRebanho,
+  type EventoDoHistoricoDaProjecao,
+  type IndicesDaProjecao,
+  type MovimentoDaProjecao,
+  type ProjecaoCalculada,
+  type RebanhoPorCategoria,
+} from './rebanho/projecaoDeRebanho.ts';
 export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote.ts';
 export {
   criarPesoMedio,

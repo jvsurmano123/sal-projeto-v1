@@ -107,7 +107,7 @@ describe('D-715 · ENG-104 · leitura de rebanho e nutrição do cliente com o R
       categorias: [{ nome: 'QA-CONSULTOR-20261204', meses: [1], movimento: '—' }],
       alteradas: [],
       movimentos: [],
-      serie: [{ mes: 'jan', atual: 1, original: 1 }],
+      serie: [{ mes: 'jan', atual: 1, original: 1, origem: 'reprojetado' }],
       mesAtual: 0,
       anoOriginal: 'QA-CONSULTOR-20261204',
     };
