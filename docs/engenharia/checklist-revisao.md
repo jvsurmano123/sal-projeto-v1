@@ -18,9 +18,9 @@
 - [ ] Nenhum segredo, dado pessoal real ou dado de produção (ENG-170, ENG-176)
 - [ ] Docs, README e glossário atualizados junto (ENG-198, ENG-200)
 
-**Ticket e prova** (ENG-145, ENG-146)
+**Ticket e prova** (ENG-145, ENG-146, D-1018)
 - [ ] Cada critério de aceite do ticket está listado no PR com a sua prova: arquivo e nome do teste, ou o job do CI
-- [ ] O que ficou para depois virou ticket filho, com o que falta e o porquê; o ticket não foi marcado como concluído
+- [ ] O que ficou para depois virou ticket filho, com o que falta e o porquê. Filho **grave** (segurança, perda de dado ou quebra): o ticket não foi marcado como concluído. Filho **menor** (acessibilidade, teste extra de reforço, aviso de texto, limpeza, nota de parecer): foi para o backlog "depois do dia D" e não segura o ticket (D-1018)
 - [ ] Critério circular ("testes passam", "CI verde", "revisor aprova"), que depende de decisão "a confirmar" ou que contradiz uma decisão foi devolvido ao coordenador antes do código
 
 **Testes provam a decisão** (ENG-113 a ENG-115)
@@ -92,7 +92,7 @@
 - [ ] Functions: pasta nova entrou no `config.toml` com `import_map`; só `aceitar-convite` tem `verify_jwt = false` (D-998)
 
 **Tela e componente** — aprovação do coordenador (D-924, ENG-135); o dono pode pedir para revisar
-- [ ] Prancheta T-xxx aprovada no Paper, citada no PR e no metadado `export const prancheta` da tela; componente de `@central/ui` exporta `noPaper` (ENG-161, ENG-166)
+- [ ] Prancheta T-xxx aprovada no Paper (pelo coordenador e o revisor; pelo dono só se muda regra de negócio, D-1017), citada no PR e no metadado `export const prancheta` da tela; componente de `@central/ui` exporta `noPaper` (ENG-161, ENG-166)
 - [ ] Valores extraídos do Paper (`get_computed_styles`/`get_jsx`), nunca de screenshot (ENG-163)
 - [ ] Capturas lado a lado com o Paper: celular e PC, claro e escuro; é a garantia visual, sem regressão automática (ENG-107, ENG-165)
 - [ ] Só tokens semânticos; nenhum hex, cor do Tailwind ou `style` fixo (ENG-054, ENG-055)
