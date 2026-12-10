@@ -27,26 +27,26 @@ function campo(rotulo: string, valor: string, aoMudar: (valor: string) => void) 
   );
 }
 
-function sistemaVazio(quantidade: number): Sistema {
-  return {
-    id: `sistema-${String(quantidade + 1)}`,
-    nome: 'Novo sistema',
-    descricao: '',
-    ingredientes: [],
-    fases: [],
-    entradas: 0,
-    origemDasEntradas: '',
-    periodo: '',
-    comprarAte: {},
-  };
-}
-
 function faseVazia(ingredientes: ReadonlyArray<string>): Fase {
   return {
     nome: 'Nova fase',
     dias: 1,
     kgPorCabecaDia: 0,
     composicaoPct: Object.fromEntries(ingredientes.map((ingrediente) => [ingrediente, 0])),
+  };
+}
+
+function sistemaVazio(quantidade: number): Sistema {
+  return {
+    id: `sistema-${String(quantidade + 1)}`,
+    nome: 'Novo sistema',
+    descricao: '',
+    ingredientes: [],
+    fases: [faseVazia([])],
+    entradas: 0,
+    origemDasEntradas: '',
+    periodo: '',
+    comprarAte: {},
   };
 }
 

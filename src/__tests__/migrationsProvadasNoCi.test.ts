@@ -76,11 +76,14 @@ describe('D-1024 · a classificação das migrations novas do PR, sem banco', ()
 });
 
 describe('D-1024 · o CI prova a publicação antes do disparo manual', () => {
-  it('o job migrations-permitidas roda o classificador no PR e não bloqueia por achado', () => {
-    const texto = job('migrations-permitidas');
-    expect(texto).toContain("if: \${{ github.event_name == 'pull_request' }}");
-    expect(texto).toContain('node scripts/classificar-migrations-do-pr.mjs');
-    expect(texto).not.toContain('pnpm');
+  it('o job verificacoes-rapidas roda o classificador no PR, com o histórico inteiro, e não bloqueia por achado', () => {
+    const texto = job('verificacoes-rapidas');
+    const passo = texto.split(/^ {6}- /m).find((trecho) => trecho.includes('classificar-migrations-do-pr.mjs')) ?? '';
+    expect(texto).toContain('fetch-depth: 0');
+    expect(passo).toContain("if: \${{ !cancelled() && github.event_name == 'pull_request' }}");
+    expect(passo).toContain('run: node scripts/classificar-migrations-do-pr.mjs');
+    expect(passo).not.toContain('pnpm');
+    expect(passo).not.toContain('continue-on-error');
   });
 
   it('o job banco aplica todas as migrations do zero sobre a réplica', () => {

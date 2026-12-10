@@ -4,7 +4,7 @@ import {
   criarMesDoAno,
   criarPesoMedio,
   type CalendarioDasEpocas,
-  type EntradaDoPlanoTatico,
+  type EntradaDoPlanoTaticoNoBalanco,
   type Resultado,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
@@ -51,12 +51,12 @@ export function entradasPublicadasDoPlanoTatico(conteudo: unknown): ReadonlyArra
   });
 }
 
-function categoriaDe(informada: string | null): Pick<EntradaDoPlanoTatico, 'categoria'> {
+function categoriaDe(informada: string | null): Pick<EntradaDoPlanoTaticoNoBalanco, 'categoria'> {
   const categoria = CATEGORIAS_ANIMAIS.find((conhecida) => conhecida === informada);
   return categoria === undefined ? {} : { categoria };
 }
 
-function pesoDe(informado: number | null): Pick<EntradaDoPlanoTatico, 'pesoMedio'> {
+function pesoDe(informado: number | null): Pick<EntradaDoPlanoTaticoNoBalanco, 'pesoMedio'> {
   if (informado === null) return {};
   const peso = criarPesoMedio(informado, 'pesagem');
   return peso.ok ? { pesoMedio: peso.valor } : {};
@@ -65,7 +65,7 @@ function pesoDe(informado: number | null): Pick<EntradaDoPlanoTatico, 'pesoMedio
 export function entradasDoPlanoTaticoNoBalanco(
   publicadas: ReadonlyArray<EntradaPublicadaDoPlanoTatico>,
   calendario: CalendarioDasEpocas,
-): ReadonlyArray<EntradaDoPlanoTatico> {
+): ReadonlyArray<EntradaDoPlanoTaticoNoBalanco> {
   const dias = new Set<string>([
     ...calendario.epocas.aguas.diasDeCalendario,
     ...calendario.epocas.seca.diasDeCalendario,
