@@ -48,14 +48,8 @@ import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
 import { ligarCasosDeUso, type AdaptadoresDaCentral, type LeitoresDaRegiao } from './composicao';
-import {
-  consultorDeExemplo,
-  exemplosDaCentral,
-  ligarPadroesEmMemoria,
-  paginaDoClienteDeExemplo,
-  padroesDeTabelaDeExemplo,
-  type PadroesEmMemoria,
-} from './composicaoDeExemplo';
+import { ligarPadroesEmMemoria, paginaDoClienteDeExemplo, type PadroesEmMemoria } from './composicaoDeExemplo';
+import { composicaoDeExemploDoCenario } from './composicaoDoCenario.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
@@ -185,18 +179,6 @@ function gestaoDo(cenario: CenarioDaCentral) {
   return cenario.canalDaGestao === undefined
     ? gestao
     : { ...gestao, canal: { ...gestao.canal, ...cenario.canalDaGestao } };
-}
-
-function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
-  return {
-    exemplos: exemplosDaCentral,
-    consultor: cenario.consultor ?? consultorDeExemplo,
-    padroesDeTabela: padroesDeTabelaDeExemplo,
-    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
-    ...(cenario.servidorDoCampo === undefined ? {} : { servidorDoCampo: cenario.servidorDoCampo }),
-    ...(cenario.comandosDoCliente === undefined ? {} : { comandosDoCliente: cenario.comandosDoCliente }),
-    ...(cenario.fazendaDoDono === undefined ? {} : { fazendaDoDono: cenario.fazendaDoDono }),
-  };
 }
 
 function montarRoteiro(cenario: CenarioDaCentral, casosDeUso: ReturnType<typeof ligarCasosDeUso>) {
