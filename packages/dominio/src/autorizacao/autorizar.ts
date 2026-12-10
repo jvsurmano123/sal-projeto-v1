@@ -33,6 +33,7 @@ export type UsuarioParaAutorizar = {
   readonly id: string;
   readonly vinculos: ReadonlyArray<VinculoComAFazenda>;
   readonly equipeMaxima: ReadonlyArray<PapelNaEquipeMaxima>;
+  readonly vinculosInativos?: ReadonlyArray<string>;
 };
 
 export type FazendaParaAutorizar = { readonly id: string };

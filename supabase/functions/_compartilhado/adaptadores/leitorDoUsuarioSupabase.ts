@@ -24,6 +24,7 @@ type LinhaDoPerfil = {
 export type AutorLidoDoBanco = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
+  readonly vinculosInativos: ReadonlyArray<string>;
 };
 
 const PAPEIS_DO_VINCULO = [
@@ -91,16 +92,20 @@ export async function lerAutorComAtivo(
   if (lido === null) return null;
   const ativo = lido.ativo;
   const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
-  const linhasDosPerfis = (linhasOuDefeito(perfis) ?? []).filter((linha) => !ativo || linha.ativo);
+  const linhasDosPerfis = linhasOuDefeito(perfis) ?? [];
+  const visiveis = ativo ? linhasDosPerfis.filter((linha) => linha.ativo) : linhasDosPerfis;
+  const vinculosInativos = linhasDosPerfis.filter((linha) => !linha.ativo).map((linha) => linha.fazenda_id);
 
   return {
     ativo,
+    vinculosInativos,
     usuario: {
       id: usuarioId,
-      vinculos: linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, linhasDosPerfis)),
+      vinculos: linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, visiveis)),
       equipeMaxima: ativo
         ? (linhasOuDefeito(equipe) ?? []).map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima)
         : [],
+      vinculosInativos,
     },
   };
 }

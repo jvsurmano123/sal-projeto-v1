@@ -20,6 +20,7 @@ function novoId(): string {
 }
 const CLIENTE = 'a9950000-0000-4000-8000-000000000001';
 const FAZENDA = 'a9950000-0000-4000-8000-000000000002';
+const OUTRA_FAZENDA = 'a9950000-0000-4000-8000-000000000003';
 
 type Cliente = ReturnType<typeof criarClienteDoServidor>;
 
@@ -52,10 +53,14 @@ async function criarCadastro(cliente: Cliente): Promise<void> {
     .from('cliente')
     .insert({ id: CLIENTE, nome: 'Cliente do contrato', cpf_cnpj: '48370521000191', tipo_pessoa: 'juridica' });
   if (erroDoCliente !== null && !erroDoCliente.message.includes('duplicate')) exigir(erroDoCliente);
-  const { error: erroDaFazenda } = await cliente
-    .from('fazenda')
-    .insert({ id: FAZENDA, cliente_id: CLIENTE, nome: 'Fazenda do contrato', uf: 'MT', fuso: 'America/Cuiaba' });
-  if (erroDaFazenda !== null && !erroDaFazenda.message.includes('duplicate')) exigir(erroDaFazenda);
+  const fazendas = [
+    { id: FAZENDA, cliente_id: CLIENTE, nome: 'Fazenda do contrato', uf: 'MT', fuso: 'America/Cuiaba' },
+    { id: OUTRA_FAZENDA, cliente_id: CLIENTE, nome: 'Outra fazenda do contrato', uf: 'MT', fuso: 'America/Cuiaba' },
+  ];
+  for (const fazenda of fazendas) {
+    const { error: erroDaFazenda } = await cliente.from('fazenda').insert(fazenda);
+    if (erroDaFazenda !== null && !erroDaFazenda.message.includes('duplicate')) exigir(erroDaFazenda);
+  }
 }
 
 async function criarVinculos(
@@ -87,13 +92,40 @@ async function criarVinculos(
   exigir(erroDosPerfis);
 }
 
+async function criarVinculoInativoComOutraAtiva(cliente: Cliente, usuarioId: string): Promise<void> {
+  const vinculos = [FAZENDA, OUTRA_FAZENDA].map((fazendaId) => ({
+    id: novoId(),
+    usuario_id: usuarioId,
+    fazenda_id: fazendaId,
+    papel_vinculo: 'usuario_fazenda',
+    origem: 'usuario_fazenda',
+  }));
+  const { error: erroDosVinculos } = await cliente.from('vinculo_fazenda').insert(vinculos);
+  exigir(erroDosVinculos);
+  const perfis = [
+    { fazenda_id: FAZENDA, ativo: false },
+    { fazenda_id: OUTRA_FAZENDA, ativo: true },
+  ].map(({ fazenda_id, ativo }) => ({
+    id: novoId(),
+    usuario_id: usuarioId,
+    fazenda_id,
+    perfil: 'vaqueiro',
+    retiros: [],
+    ativo,
+  }));
+  const { error: erroDosPerfis } = await cliente.from('usuario_fazenda').insert(perfis);
+  exigir(erroDosPerfis);
+}
+
 async function criarFixtures(cliente: Cliente) {
   await criarCadastro(cliente);
   const ativo = await criarUsuario(cliente, 'ativo');
+  const ativoComVinculoInativo = await criarUsuario(cliente, 'ativo-vinculo-inativo');
   const inativo = await criarUsuario(cliente, 'inativo');
   const inativoSemVinculo = await criarUsuario(cliente, 'inativo-sem-vinculo');
   await criarVinculos(cliente, { ativo, inativo });
-  return { ativo, inativo, inativoSemVinculo, inexistente: novoId() };
+  await criarVinculoInativoComOutraAtiva(cliente, ativoComVinculoInativo);
+  return { ativo, ativoComVinculoInativo, inativo, inativoSemVinculo, inexistente: novoId() };
 }
 
 Deno.test({
@@ -107,6 +139,7 @@ Deno.test({
       aparelhoId: `${PREFIXO}-aparelho`,
       segredoHash: 'a'.repeat(64),
       ativoComVinculo: ids.ativo,
+      ativoComVinculoInativo: ids.ativoComVinculoInativo,
       inativoComVinculo: ids.inativo,
       inativoSemVinculo: ids.inativoSemVinculo,
       inexistente: ids.inexistente,

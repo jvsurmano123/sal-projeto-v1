@@ -8,6 +8,7 @@ export type AutorEmMemoria = {
   readonly ativo?: boolean;
   readonly excecoes?: ExcecoesDoUsuario;
   readonly fazendaId?: string;
+  readonly vinculosInativos?: ReadonlyArray<string>;
 };
 
 export type ParEmMemoria = ParDoAparelho & {
@@ -17,12 +18,18 @@ export type ParEmMemoria = ParDoAparelho & {
 
 function usuarioDoAutorEmMemoria(usuarioId: string, autor: AutorEmMemoria): UsuarioParaAutorizar {
   const usuario = usuarioDoCampo(autor.perfil, [IDS_DO_CAMPO.retiroNorte], autor.excecoes);
-  if (autor.fazendaId === undefined) return { ...usuario, id: usuarioId };
-  return {
-    ...usuario,
-    id: usuarioId,
-    vinculos: usuario.vinculos.map((vinculo) => ({ ...vinculo, fazendaId: autor.fazendaId ?? vinculo.fazendaId })),
-  };
+  const base =
+    autor.fazendaId === undefined
+      ? { ...usuario, id: usuarioId }
+      : {
+          ...usuario,
+          id: usuarioId,
+          vinculos: usuario.vinculos.map((vinculo) => ({
+            ...vinculo,
+            fazendaId: autor.fazendaId ?? vinculo.fazendaId,
+          })),
+        };
+  return autor.vinculosInativos === undefined ? base : { ...base, vinculosInativos: autor.vinculosInativos };
 }
 
 function parDoRegistro(registro: ReadonlyArray<ParEmMemoria>, par: ParDoAparelho): ParEmMemoria | undefined {
@@ -60,7 +67,9 @@ export function criarAutoresDoCampoEmMemoria(
       const autor = autores[usuarioId];
       if (autor === undefined) return Promise.resolve(sucesso(null));
       const usuario = usuarioDoAutorEmMemoria(usuarioId, autor);
-      return Promise.resolve(sucesso({ usuario, ativo: autor.ativo ?? true }));
+      return Promise.resolve(
+        sucesso({ usuario, ativo: autor.ativo ?? true, vinculosInativos: autor.vinculosInativos ?? [] }),
+      );
     },
     lerParDoAparelho: (par) => {
       const achado = parDoRegistro(registro, par);

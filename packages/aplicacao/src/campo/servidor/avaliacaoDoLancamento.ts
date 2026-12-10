@@ -85,7 +85,7 @@ function motivoDoAutorDesativado(autor: Autor): {
   readonly autorDeclarado?: string;
 } {
   return {
-    codigo: 'autor_desativado',
+    codigo: autor.vinculoInativo ? 'vinculo_desativado' : 'autor_desativado',
     ...(autor.autorDeclarado === undefined ? {} : { autorDeclarado: autor.autorDeclarado }),
   };
 }
@@ -99,7 +99,7 @@ function autorizacaoOuRevisao({
   lancamento,
   autor,
 }: PedidoDeAvaliacao): Resultado<Autorizacao, ErroDeRegistrarLancamento> {
-  if (!autor.ativo) {
+  if (autor.vinculoInativo || !autor.ativo) {
     return sucesso({ tipo: 'revisar', avaliacao: emRevisao(pacote, lancamento, motivoDoAutorDesativado(autor)) });
   }
   const autorizado = autorizarLancamento(pacote, lancamento, autor.usuario);

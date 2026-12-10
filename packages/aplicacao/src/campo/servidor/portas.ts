@@ -53,6 +53,7 @@ export type ErroDeRegistrarLancamento =
 export type AutorDoCampo = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
+  readonly vinculosInativos: ReadonlyArray<string>;
 };
 
 export type ParDoAparelho = {
