@@ -52,8 +52,8 @@ const GRUPOS: ReadonlyArray<GrupoDaFazenda> = [
     itens: [
       { trecho: 'rebanho', rotulo: 'Rebanho', icone: UsersRound, area: 'painel' },
       { trecho: 'pastagem', rotulo: 'Pastagem', icone: Sprout, area: 'painel' },
-      { trecho: 'nutricao', rotulo: 'Nutrição e suplementos', icone: CookingPot, area: 'painel' },
-      { trecho: 'plano-tatico', rotulo: 'Plano Tático', icone: CalendarDays, area: 'painel' },
+      { trecho: 'nutricao', rotulo: 'Nutrição e suplementos', icone: CookingPot, area: 'pbc' },
+      { trecho: 'plano-tatico', rotulo: 'Plano Tático', icone: CalendarDays, area: 'pbc' },
       { trecho: 'estoque', rotulo: 'Estoque e compras', icone: Package, area: 'painel' },
     ],
   },
@@ -65,7 +65,7 @@ const GRUPOS: ReadonlyArray<GrupoDaFazenda> = [
       APROVACOES,
       { trecho: 'documentos', rotulo: 'Documentos', icone: Folder, area: 'pbc' },
       { trecho: 'linha-do-tempo', rotulo: 'Linha do tempo', icone: History, area: 'painel' },
-      { trecho: 'distribuicoes', rotulo: 'Histórico de distribuições', icone: Truck, area: 'painel' },
+      { trecho: 'distribuicoes', rotulo: 'Histórico de distribuições', icone: Truck, area: 'pbc' },
     ],
   },
   {

@@ -51,7 +51,8 @@ INSERT INTO semente_usuario VALUES
   (7, 'Rafael Moreira Castro', 'consultor@maxima.test', 'maxima', NULL, NULL),
   (8, 'Juliana Alves Pacheco', 'consultora-b@maxima.test', 'maxima', NULL, NULL),
   (9, 'Sérgio Mendes Barros', 'gestor@maxima.test', 'maxima', NULL, NULL),
-  (10, 'Beatriz Lopes Andrade', 'diretoria-tecnica@maxima.test', 'maxima', NULL, NULL);
+  (10, 'Beatriz Lopes Andrade', 'diretoria-tecnica@maxima.test', 'maxima', NULL, NULL),
+  (11, 'Paulo Henrique Alves', 'gerente-sem-pbc@serradourada.test', 'fazenda', 'gerente', NULL);
 
 CREATE TEMP TABLE semente_regiao (n int PRIMARY KEY, nome text);
 INSERT INTO semente_regiao VALUES (1, 'Centro-Oeste'), (2, 'Norte');
@@ -443,9 +444,10 @@ CROSS JOIN semente_data d;
 INSERT INTO central.retiro (id, fazenda_id, nome)
 SELECT pg_temp.semente_id(6, r.n), pg_temp.semente_id(3, r.fazenda_n), r.nome FROM semente_retiro r;
 
-INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros)
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, excecoes)
 SELECT pg_temp.semente_id(4, u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, u.perfil,
-       CASE WHEN u.retiro_n IS NULL THEN '{}'::uuid[] ELSE ARRAY[pg_temp.semente_id(6, u.retiro_n)] END
+       CASE WHEN u.retiro_n IS NULL THEN '{}'::uuid[] ELSE ARRAY[pg_temp.semente_id(6, u.retiro_n)] END,
+       CASE WHEN u.n = 11 THEN '[{"permissao":"ver_pbc","estado":"desliga"}]'::jsonb ELSE '[]'::jsonb END
 FROM semente_usuario u CROSS JOIN semente_data d
 WHERE u.perfil IS NOT NULL;
 

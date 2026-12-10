@@ -2,6 +2,30 @@ import { expect, type Browser, type BrowserContext, type Page } from '@playwrigh
 
 type EstadoDaSessao = Awaited<ReturnType<BrowserContext['storageState']>>;
 
+const TETO_DA_ESPERA = 15_000;
+
+function temTextoFinal(): boolean {
+  if (document.querySelector('[aria-busy="true"]') !== null) return false;
+  const principal = document.querySelector('main');
+  if (principal === null) return false;
+  const folhas = [...principal.querySelectorAll('*')].filter(
+    (elemento) =>
+      elemento.children.length === 0 &&
+      !['H1', 'H2', 'H3', 'H4', 'H5', 'H6'].includes(elemento.tagName) &&
+      elemento.closest('header, nav, [role="tablist"], .sr-only') === null,
+  );
+  return folhas.some((elemento) => elemento.textContent.trim().length > 0);
+}
+
+export async function esperarDadosProntos(pagina: Page, teto = TETO_DA_ESPERA): Promise<void> {
+  await expect
+    .poll(() => pagina.evaluate(temTextoFinal), {
+      timeout: teto,
+      message: 'conteúdo final ou estado final (sem aria-busy)',
+    })
+    .toBe(true);
+}
+
 async function abrirCaminho(pagina: Page, caminho: string): Promise<boolean> {
   for (let tentativa = 0; tentativa < 3; tentativa += 1) {
     try {
@@ -42,12 +66,20 @@ export async function conferirCaminho(contextoDoPasseio: NavegadorDoPasseio, cam
     return [`${caminho}: a navegação foi interrompida`];
   }
   try {
-    await expect(nova.getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
-    await expect(nova.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+    await esperarDadosProntos(nova);
     await expect(nova).not.toHaveURL(/\/entrar$/, { timeout: 5_000 });
   } catch {
+    const diagnostico = await nova.evaluate(() => {
+      const regioes = document.querySelectorAll('main');
+      const principal = regioes[0];
+      const ocupadas = document.querySelectorAll('[aria-busy="true"]').length;
+      const texto = (principal?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 160);
+      return `${String(regioes.length)} main(s), ${String(ocupadas)} aria-busy, texto: ${texto}`;
+    });
     await contexto.close();
-    return [`${caminho}: a tela não abriu ou voltou para a entrada`];
+    return [
+      `${caminho}: a tela não mostrou o conteúdo final nem um estado final dentro do teto de tempo (${diagnostico})`,
+    ];
   }
   if ((await nova.getByRole('heading', { name: 'Página não encontrada' }).count()) > 0) {
     problemas.push(`${caminho}: página não encontrada`);
