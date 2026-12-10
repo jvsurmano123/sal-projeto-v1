@@ -28,7 +28,7 @@ test('A6.2.1 · a tela que nunca mostra conteúdo final falha no teto de tempo',
   const pagina = await browser.newPage();
   await pagina.setContent(TELA_QUE_NUNCA_CHEGA);
 
-  await expect(esperarDadosProntos(pagina, 700)).rejects.toThrow(/main table|teto|Timeout/i);
+  await expect(esperarDadosProntos(pagina, 700)).rejects.toThrow(/conteúdo final|estado final|Timeout/i);
 
   await pagina.close();
 });

@@ -4,24 +4,26 @@ type EstadoDaSessao = Awaited<ReturnType<BrowserContext['storageState']>>;
 
 const TETO_DA_ESPERA = 15_000;
 
-const CONTEUDO_FINAL = [
-  'main table',
-  'main [role="table"]',
-  'main [role="status"]:not([aria-busy="true"])',
-  'main [role="alert"]',
-  'main [role="img"]',
-  'main form',
-  'main article',
-  'main section',
-  'main ul',
-  'main dl',
-  'main p',
-  'main h2',
-].join(', ');
+function temTextoFinal(): boolean {
+  if (document.querySelector('[aria-busy="true"]') !== null) return false;
+  const principal = document.querySelector('main');
+  if (principal === null) return false;
+  const folhas = [...principal.querySelectorAll('*')].filter(
+    (elemento) =>
+      elemento.children.length === 0 &&
+      !['H1', 'H2', 'H3', 'H4', 'H5', 'H6'].includes(elemento.tagName) &&
+      elemento.closest('header, nav, [role="status"], [role="tablist"], .sr-only') === null,
+  );
+  return folhas.some((elemento) => elemento.textContent.trim().length > 0);
+}
 
 export async function esperarDadosProntos(pagina: Page, teto = TETO_DA_ESPERA): Promise<void> {
-  await expect(pagina.locator(CONTEUDO_FINAL).first()).toBeVisible({ timeout: teto });
-  await expect(pagina.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: teto });
+  await expect
+    .poll(() => pagina.evaluate(temTextoFinal), {
+      timeout: teto,
+      message: 'conteúdo final ou estado final (sem aria-busy)',
+    })
+    .toBe(true);
 }
 
 async function abrirCaminho(pagina: Page, caminho: string): Promise<boolean> {
