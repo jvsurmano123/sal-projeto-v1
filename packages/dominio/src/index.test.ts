@@ -299,6 +299,7 @@ const API_PUBLICA = [
   'podeAbrirAreaDaFazenda',
   'podeCriarPessoaSemEmail',
   'podeDecidirPedido',
+  'podeLembrarDoNps',
   'preencherComUsoAtual',
   'producaoEfetiva',
   'projetarPeso',
