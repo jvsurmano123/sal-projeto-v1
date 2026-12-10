@@ -55,20 +55,34 @@ DECLARE
   v_cocho uuid;
 BEGIN
   UPDATE central.lote_cocho SET ativo = false
-  WHERE fazenda_id = p_fazenda_id AND suplemento_id = p_suplemento_id AND lote_id <> ALL (p_lotes);
+  WHERE fazenda_id = p_fazenda_id AND suplemento_id = p_suplemento_id AND ativo AND lote_id <> ALL (p_lotes);
   FOREACH v_lote IN ARRAY p_lotes LOOP
-    SELECT c.id INTO v_cocho FROM central.cocho c
-    JOIN central.lote l ON l.id = v_lote AND l.fazenda_id = c.fazenda_id
-    WHERE c.fazenda_id = p_fazenda_id AND c.ativo
+    CONTINUE WHEN EXISTS (
+      SELECT 1 FROM central.lote_cocho lc
+      WHERE lc.fazenda_id = p_fazenda_id AND lc.lote_id = v_lote AND lc.suplemento_id = p_suplemento_id AND lc.ativo
+    );
+    v_cocho := NULL;
+    SELECT c.id INTO v_cocho FROM central.lote l
+    JOIN central.cocho c ON c.pasto_id = l.local_id AND c.fazenda_id = l.fazenda_id
+    WHERE l.id = v_lote AND l.fazenda_id = p_fazenda_id AND l.local_tipo = 'pasto' AND c.ativo
     ORDER BY c.nome, c.id
     LIMIT 1;
     IF v_cocho IS NULL THEN
-      RAISE EXCEPTION 'central.formula: o lote % não tem cocho para receber o suplemento (D-084)', v_lote
+      RAISE EXCEPTION 'central.formula: o pasto do lote % não tem cocho ativo para receber o suplemento (D-084, D-821)', v_lote
         USING ERRCODE = 'check_violation';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM central.lote_cocho lc
+      WHERE lc.lote_id = v_lote AND lc.cocho_id = v_cocho AND lc.ativo AND lc.suplemento_id <> p_suplemento_id
+    ) THEN
+      RAISE EXCEPTION 'central.formula: o cocho do lote % já serve outro suplemento; troque no cadastro do cocho (D-713, D-821)', v_lote
+        USING ERRCODE = 'unique_violation';
     END IF;
     INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id, ativo)
     VALUES (gen_random_uuid(), p_fazenda_id, v_lote, v_cocho, p_suplemento_id, true)
-    ON CONFLICT (lote_id, cocho_id) DO UPDATE SET suplemento_id = EXCLUDED.suplemento_id, ativo = true;
+    ON CONFLICT (lote_id, cocho_id) DO UPDATE
+      SET suplemento_id = EXCLUDED.suplemento_id, categorias_atendidas = EXCLUDED.categorias_atendidas, ativo = true
+      WHERE NOT central.lote_cocho.ativo;
   END LOOP;
 END
 $$;

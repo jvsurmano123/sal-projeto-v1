@@ -47,6 +47,7 @@ async function lerFormulasDaTela(
       .from('lote')
       .select('id, codigo, nome, lote_cocho (suplemento_id)')
       .eq('fazenda_id', fazendaId)
+      .eq('lote_cocho.ativo', true)
       .eq('situacao', 'ativo')
       .order('codigo'),
   ]);

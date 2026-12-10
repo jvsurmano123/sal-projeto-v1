@@ -23,8 +23,9 @@ SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM central.documento d
-    JOIN central.documento_versao v ON v.id = d.versao_publicada_id AND v.fazenda_id = d.fazenda_id
+    JOIN central.documento_versao v ON v.documento_id = d.id AND v.fazenda_id = d.fazenda_id
     WHERE d.fazenda_id = p_fazenda_id
+      AND v.estado = 'publicada'
       AND d.tipo = 'fechamento_consumo'
       AND d.ano = extract(year FROM p_dia)::integer
       AND (v.entrada ->> 'mes')::integer = extract(month FROM p_dia)::integer

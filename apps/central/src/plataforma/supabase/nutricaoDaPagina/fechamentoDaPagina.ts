@@ -144,6 +144,7 @@ async function consultarFechamento(
           'id, codigo, nome, lote_composicao (cabecas, categoria_id, categoria_animal (id, codigo, nome)), lote_cocho (cocho_id, suplemento_id, categorias_atendidas)',
         )
         .eq('fazenda_id', fazendaId)
+        .eq('lote_cocho.ativo', true)
         .eq('situacao', 'ativo'),
       cliente
         .from('evento')
