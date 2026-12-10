@@ -45,6 +45,12 @@ function conflitosParaRevisao(quantidade: number): string {
   return `${String(quantidade)} ${quantidade === 1 ? 'conflito enviado' : 'conflitos enviados'} para revisão`;
 }
 
+function textoDoEnvioFalho(pendentes: number): { readonly titulo: string; readonly detalhe: string } {
+  return pendentes === 0
+    ? { titulo: 'Roteiro não atualizado', detalhe: 'O último roteiro continua no aparelho' }
+    : { titulo: `Envio falhou · ${noAparelho(pendentes)}`, detalhe: 'Tenta de novo sozinho' };
+}
+
 function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa): Visual {
   switch (estado.tipo) {
     case 'conflito':
@@ -76,12 +82,7 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
         cor: 'bg-status-offline-soft text-status-offline border-status-offline',
       };
     case 'envio_falhou':
-      return {
-        icone: icone(CircleX),
-        titulo: `Envio falhou · ${noAparelho(estado.pendentes)}`,
-        detalhe: 'Tenta de novo sozinho',
-        cor: COR_DE_PERIGO,
-      };
+      return { icone: icone(CircleX), ...textoDoEnvioFalho(estado.pendentes), cor: COR_DE_PERIGO };
     case 'com_problema':
       return {
         icone: icone(CircleX),
