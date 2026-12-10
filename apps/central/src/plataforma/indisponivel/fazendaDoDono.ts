@@ -34,7 +34,10 @@ export const exemplosDaFazendaIndisponiveis: ExemplosDaFazenda = {
   lerAvisos: leitura(),
   lerAjustes: leitura(),
   lerPreferencias: leitura(),
+  lerEventosParaAvaliar: leitura(),
   marcarEntregaLida: comando,
   decidirRevisao: comando,
   salvarAjustes: comando,
+  responderNotaRapida: comando,
+  gerarLinkDaEntrega: () => Promise.resolve(falha({ codigo: 'indisponivel', motivo: MOTIVO })),
 };

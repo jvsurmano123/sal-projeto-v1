@@ -1,6 +1,8 @@
-import type { DocumentoVersionado, Resultado } from '@central/dominio';
+import type { DocumentoVersionado, Instante, Resultado } from '@central/dominio';
 import type {
   DocumentoEntregavel,
+  EntregaDoRelatorio,
+  EntregaDoRelatorioNova,
   EntregaFeita,
   EntregaNova,
   EntregaRegistrada,
@@ -9,8 +11,10 @@ import type {
   PedidoDeEntrega,
   PedidoDeEntregaComChave,
   RelatorioDaEntrega,
+  RelatorioDaVisitaNaEntrega,
   ResumoParaEntrega,
   VersaoLidaParaEntrega,
+  VisitaLidaParaEntrega,
 } from './entrega.ts';
 
 export const REVISAO_DE_DOCUMENTO_NOVO = 0;
@@ -59,6 +63,46 @@ export type GeradorDoPdfDaEntrega = {
 export type ArquivoDeEntregas = {
   readonly buscar: (chave: Pick<EntregaNova, 'fazendaId' | 'id'>) => Promise<EntregaRegistrada | undefined>;
   readonly registrar: (entrega: EntregaNova, pdf: Uint8Array) => Promise<EntregaRegistrada>;
+};
+
+export type ChaveDaVisitaParaEntrega = {
+  readonly fazendaId: string;
+  readonly visitaId: string;
+};
+
+export type LeitorDaVisitaParaEntrega = {
+  readonly lerVisita: (chave: ChaveDaVisitaParaEntrega) => Promise<VisitaLidaParaEntrega | undefined>;
+};
+
+export type GeradorDoPdfDoRelatorioDaVisita = {
+  readonly gerar: (relatorio: RelatorioDaVisitaNaEntrega) => Promise<Uint8Array>;
+};
+
+export type ArquivoDosRelatorios = {
+  readonly ultima: (visitaId: string) => Promise<EntregaDoRelatorio | undefined>;
+  readonly resumir: (pdf: Uint8Array) => Promise<string>;
+  readonly registrar: (entrega: EntregaDoRelatorioNova, pdf: Uint8Array) => Promise<EntregaDoRelatorio>;
+};
+
+export type LinkDaEntregaLido = {
+  readonly linkId: string;
+  readonly entregaId: string;
+  readonly caminho: string;
+  readonly venceEm: Instante;
+  readonly revogadoEm: Instante | null;
+};
+
+export type LinksDaEntrega = {
+  readonly lerPeloHash: (tokenHash: string) => Promise<LinkDaEntregaLido | undefined>;
+  readonly registrarAbertura: (linkId: string) => Promise<void>;
+};
+
+export type ArquivoAssinadoDaEntrega = {
+  readonly assinar: (caminho: string) => Promise<string>;
+};
+
+export type CofreDoLinkDaEntrega = {
+  readonly resumir: (token: string) => Promise<string>;
 };
 
 type Pedido<T> = Promise<Resultado<T, FalhaDaEntrega>>;
