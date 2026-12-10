@@ -97,6 +97,7 @@ async function lerPaginaDoCampo(cliente: ClienteDoServidor, fazendaId: string, d
     .in('situacao', [...SITUACOES_QUE_CONTAM_COMO_LANCAMENTO_DO_CAMPO])
     .not('tipo', 'in', tiposQueNaoContamFormatados())
     .order('registrado_em', { ascending: false })
+    .order('id', { ascending: false })
     .range(deslocamento, deslocamento + PAGINA_CURTA_DO_ULTIMO_LANCAMENTO - 1);
   if (error !== null) return falha(falhaDoSupabase(status));
   return sucesso(data);
