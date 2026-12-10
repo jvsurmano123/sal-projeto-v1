@@ -44,8 +44,8 @@ INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso) VALUES
   (:'faz2', :'cli', 'Fazenda sem admin', 'MT', 'America/Cuiaba');
 
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
-  (gen_random_uuid(), :'dono', :'faz', 'dono_cliente', 'dono_cliente'),
-  (gen_random_uuid(), :'dono_in', :'faz2', 'dono_cliente', 'dono_cliente');
+  (gen_random_uuid(), :'dono', :'faz', 'dono_cliente', 'atribuicao_cliente'),
+  (gen_random_uuid(), :'dono_in', :'faz2', 'dono_cliente', 'atribuicao_cliente');
 
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, ativo) VALUES
   (gen_random_uuid(), :'adm1', :'faz', 'admin', '{}', true),
