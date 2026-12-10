@@ -74,12 +74,38 @@ export function TelaAcoes() {
 export function TelaAcoesDaFazenda() {
   const { fazendaId, nome, papel } = useFazendaDaSessao();
   const leitura = useAcoes(fazendaId);
+  const [formulario, setFormulario] = useState<'aberto' | 'fechado'>('fechado');
+  const fechar = () => {
+    setFormulario('fechado');
+  };
+  const cria = papel === 'dono_cliente' || papel === 'admin' || papel === 'gerente';
   return (
     <MolduraDaPagina>
-      <CabecalhoDaPagina sobretitulo={nome} titulo="Ações">
-        O que foi combinado com o consultor. Marque feita; ele confere e valida.
-      </CabecalhoDaPagina>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <CabecalhoDaPagina sobretitulo={nome} titulo="Ações">
+          O que foi combinado com o consultor. Marque feita; ele confere e valida.
+        </CabecalhoDaPagina>
+        {cria ? (
+          <Botao
+            onClick={() => {
+              setFormulario('aberto');
+            }}
+          >
+            + Nova ação
+          </Botao>
+        ) : null}
+      </div>
       <AcoesFiltradas leitura={leitura} papel={papel === 'leitura' ? 'so_ver' : 'fazenda'} nomeDaFazenda={() => nome} />
+      {formulario === 'aberto' ? (
+        <FormularioDaAcao
+          origem={{ fazendaId, origem: 'avulsa', origemId: null, titulo: '' }}
+          aoFechar={fechar}
+          aoGravar={() => {
+            fechar();
+            leitura.atualizar();
+          }}
+        />
+      ) : null}
     </MolduraDaPagina>
   );
 }

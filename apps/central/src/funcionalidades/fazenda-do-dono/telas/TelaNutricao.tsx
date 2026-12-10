@@ -7,8 +7,17 @@ import type { LoteDaNutricao, NutricaoDaFazenda } from '../tipos.ts';
 export const prancheta = 'T-220' as const;
 
 function variacao(lote: LoteDaNutricao) {
+  if (lote.consumoGramas === null || lote.alvoGramas === null || lote.alvoGramas === 0) return null;
   const percentual = Math.round(((lote.consumoGramas - lote.alvoGramas) / lote.alvoGramas) * 100);
   return `${percentual > 0 ? '+' : '−'}${String(Math.abs(percentual))}%`;
+}
+
+function SeloDoDesvio({ lote }: { readonly lote: LoteDaNutricao }) {
+  if (lote.situacao === 'sem_base') return <SeloDeStatus estado="info" palavra="Sem base" />;
+  const desvio = variacao(lote);
+  if (desvio === null) return <>—</>;
+  const rotulo = lote.situacao === 'ok' ? 'Na meta' : lote.situacao === 'warning' ? 'Atenção' : 'Crítico';
+  return <SeloDeStatus estado={lote.situacao} palavra={`${desvio} · ${rotulo}`} />;
 }
 
 function colunasDaNutricao(preco: 'com_preco' | 'sem_preco'): ReadonlyArray<ColunaDaTabela<LoteDaNutricao>> {
@@ -19,25 +28,30 @@ function colunasDaNutricao(preco: 'com_preco' | 'sem_preco'): ReadonlyArray<Colu
       id: 'consumo',
       titulo: 'Consumo (g/cab/dia)',
       tipo: 'numero',
-      celula: (linha) => textoDoNumero(linha.consumoGramas),
+      celula: (linha) => (linha.consumoGramas === null ? 'sem lançamento' : textoDoNumero(linha.consumoGramas)),
     },
-    { id: 'alvo', titulo: 'Alvo do PAN', tipo: 'numero', celula: (linha) => textoDoNumero(linha.alvoGramas) },
+    {
+      id: 'alvo',
+      titulo: 'Alvo do PAN',
+      tipo: 'numero',
+      celula: (linha) => (linha.alvoGramas === null ? 'sem alvo' : textoDoNumero(linha.alvoGramas)),
+    },
     {
       id: 'desvio',
       titulo: 'Desvio',
       tipo: 'texto',
-      celula: (linha) => (
-        <SeloDeStatus
-          estado={linha.situacao}
-          palavra={`${variacao(linha)} · ${linha.situacao === 'ok' ? 'Na meta' : linha.situacao === 'warning' ? 'Atenção' : 'Crítico'}`}
-        />
-      ),
+      celula: (linha) => <SeloDoDesvio lote={linha} />,
     },
   ];
   if (preco === 'sem_preco') return base;
   return [
     ...base,
-    { id: 'custo', titulo: 'Custo/cab/dia', tipo: 'numero', celula: (linha) => textoEmReais(linha.custoPorCabeca) },
+    {
+      id: 'custo',
+      titulo: 'Custo/cab/dia',
+      tipo: 'numero',
+      celula: (linha) => (linha.custoPorCabeca === null ? '—' : textoEmReais(linha.custoPorCabeca)),
+    },
   ];
 }
 
@@ -47,10 +61,15 @@ function CorpoDaNutricao({ nutricao }: { readonly nutricao: NutricaoDaFazenda })
   return (
     <>
       <GradeDeNumeros>
-        <Numero rotulo="Demanda da semana" valor={`${textoDoNumero(nutricao.demandaDaSemanaKg)} kg`} />
+        <Numero
+          rotulo="Demanda da semana"
+          valor={nutricao.demandaDaSemanaKg === null ? 'sem base' : `${textoDoNumero(nutricao.demandaDaSemanaKg)} kg`}
+        />
         <Numero
           rotulo="Lotes fora da meta"
-          valor={String(nutricao.lotes.filter((lote) => lote.situacao !== 'ok').length)}
+          valor={String(
+            nutricao.lotes.filter((lote) => lote.situacao === 'warning' || lote.situacao === 'danger').length,
+          )}
           tom="warning"
         />
       </GradeDeNumeros>
