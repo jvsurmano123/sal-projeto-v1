@@ -71,8 +71,9 @@ SELECT pg_temp.confere('D-738 · pedido com data informada recebe a data + 15 di
   pg_temp.tenta(format(
     'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, pedido_em) VALUES (%L, %L, %L, %L, %L, %L)',
     'ba000000-0000-0000-0000-0000000000d7', :'faz', :'admin', :'admin', 'copia', '2026-01-01T00:00:00Z')));
-SELECT pg_temp.confere('D-738 · o prazo do pedido com data informada é a data + 15 dias', '2026-01-16T00:00:00+00',
-  (SELECT prazo_em::text FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000d7'));
+SELECT pg_temp.confere('D-738 · o prazo do pedido com data informada é a data + 15 dias', 'true',
+  (SELECT (prazo_em = '2026-01-16T00:00:00Z'::timestamptz)::text
+   FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000d7'));
 
 SELECT pg_temp.confere('D-738 · tipo desconhecido é recusado pelo banco', '23514',
   pg_temp.tenta(format(
