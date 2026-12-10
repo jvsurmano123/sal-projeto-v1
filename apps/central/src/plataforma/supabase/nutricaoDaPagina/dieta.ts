@@ -78,14 +78,17 @@ function sistemas(valor: unknown): DadosDaDietaDaTelaDeNutricao['sistemas'] {
   });
 }
 
+export function sistemasDaDietaPlanejada(conteudo: unknown): DadosDaDietaDaTelaDeNutricao['sistemas'] {
+  return sistemas(lerRegistro(conteudo)?.['sistemas']);
+}
+
 export async function lerDietaDaPagina(
   cliente: ClienteSupabase,
   fazendaId: string,
 ): Promise<Resultado<DadosDaDietaDaTelaDeNutricao, FalhaDeConexao>> {
   const resposta = await cliente.from('dieta_planejada').select('conteudo').eq('fazenda_id', fazendaId).maybeSingle();
   if (resposta.error !== null) return { ok: false, erro: falhaDaConsulta(resposta.status) };
-  const conteudo = lerRegistro(resposta.data?.conteudo);
-  return sucesso({ sistemas: sistemas(conteudo?.['sistemas']) });
+  return sucesso({ sistemas: sistemasDaDietaPlanejada(resposta.data?.conteudo) });
 }
 
 export type LeitorDaDieta = (fazendaId: string) => Leitura<DadosDaDietaDaTelaDeNutricao>;

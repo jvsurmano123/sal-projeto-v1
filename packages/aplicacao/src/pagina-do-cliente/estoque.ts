@@ -48,6 +48,11 @@ export type CompraDaProjecaoDaTelaDeEstoque = {
   readonly situacao: SituacaoDaCompraDaTelaDeEstoque;
 };
 
+export type CompraSemDataDaProjecaoDaTelaDeEstoque = {
+  readonly situacao: 'saldo_desconhecido' | 'sem_furo';
+  readonly detalhe: string;
+};
+
 export type CategoriaDoCalculoDaTelaDeEstoque = {
   readonly categoria: string;
   readonly cabecas: number;
@@ -58,10 +63,12 @@ export type CategoriaDoCalculoDaTelaDeEstoque = {
 export type InsumoDaProjecaoDaTelaDeEstoque = {
   readonly id: string;
   readonly nome: string;
-  readonly precoPorT: number;
-  readonly saldoHojeKg: number;
+  readonly precoPorT: number | null;
+  readonly precoPorKg: number | null;
+  readonly saldoHojeKg: number | null;
   readonly necessidadeKg: readonly (number | null)[];
-  readonly compra: CompraDaProjecaoDaTelaDeEstoque;
+  readonly desembolso: readonly (number | null)[];
+  readonly compra: CompraDaProjecaoDaTelaDeEstoque | CompraSemDataDaProjecaoDaTelaDeEstoque;
   readonly calculo: {
     readonly mes: string;
     readonly categorias: readonly CategoriaDoCalculoDaTelaDeEstoque[];
@@ -74,6 +81,8 @@ export type DadosDaProjecaoDaTelaDeEstoque = {
   readonly prazoDoFornecedorDias: number;
   readonly meses: readonly string[];
   readonly insumos: readonly InsumoDaProjecaoDaTelaDeEstoque[];
+  readonly fontesForaDaConta: readonly string[];
+  readonly semConversao: readonly string[];
 };
 
 export type VersaoDoPrecoDaTelaDeEstoque = {

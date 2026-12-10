@@ -7,7 +7,6 @@ import type {
   LeitorDeVinculosNaFazenda,
   PaginaDoCliente,
   ResumoDaCarteira,
-  ServidorDoCampo,
 } from '@central/aplicacao';
 import {
   paraInstante,
@@ -47,9 +46,15 @@ import {
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
-import { ligarCasosDeUso, type AdaptadoresDaCentral, type LeitoresDaRegiao } from './composicao';
-import { ligarPadroesEmMemoria, paginaDoClienteDeExemplo, type PadroesEmMemoria } from './composicaoDeExemplo';
-import { composicaoDeExemploDoCenario } from './composicaoDoCenario.ts';
+import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
+import {
+  consultorDeExemplo,
+  exemplosDaCentral,
+  ligarPadroesEmMemoria,
+  paginaDoClienteDeExemplo,
+  padroesDeTabelaDeExemplo,
+  type PadroesEmMemoria,
+} from './composicaoDeExemplo';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
@@ -58,6 +63,8 @@ import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoC
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
 import { padroesDocumentaisDoCenario } from './padroesDocumentaisDoCenario.ts';
+import { portasDaEntregaDoCenario, type PortasDaEntrega } from './portasDaEntregaDoCenario.ts';
+import { portasDoEstoqueDoCenario, type PortasDoEstoque } from './portasDoEstoqueDoCenario.ts';
 
 export { criarPadroesEmMemoria } from './composicaoDeExemplo';
 
@@ -82,36 +89,35 @@ export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
   confirmadoEm: paraInstante(AGORA_DE_TESTE - 3_600_000),
 } as const;
 
-export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
-  readonly caminho?: string;
-  readonly flags?: Flags;
-  readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
-  readonly segundoFator?: Omit<OpcoesDoSegundoFatorEmMemoria, 'relogio'>;
-  readonly confiancas?: Readonly<Record<string, Instante>>;
-  readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
-  readonly falhaAoLerCarteira?: FalhaDeConexao;
-  readonly leitorDaCarteira?: LeitorDaCarteira;
-  readonly resumoDaCarteira?: Partial<ResumoDaCarteira>;
-  readonly fazendasDaPessoa?: ReadonlyArray<FazendaDaPessoa>;
-  readonly vinculos?: LeitorDeVinculosNaFazenda;
-  readonly lotacao?: LotacaoEmMemoria;
-  readonly pastagem?: AdaptadoresDaPastagem;
-  readonly pan?: PanDaFazendaExemploEmMemoria;
-  readonly padroes?: PadroesEmMemoria;
-  readonly importacao?: RevisaoDaImportacaoEmMemoria;
-  readonly planejamento?: PlanejamentoEmMemoria;
-  readonly canalDaEntrega?: CanalDaEntrega;
-  readonly gestao?: Partial<GestaoEmMemoria>;
-  readonly canalDaGestao?: Partial<CanalDaGestao>;
-  readonly paginaDoCliente?: PaginaDoCliente;
-  readonly regiao?: LeitoresDaRegiao;
-  readonly acesso?: OpcoesDoAcessoEmMemoria;
-  readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
-  readonly consultor?: ConsultorReal;
-  readonly servidorDoCampo?: ServidorDoCampo;
-  readonly comandosDoCliente?: AdaptadoresDaCentral['comandosDoCliente'];
-  readonly fazendaDoDono?: NonNullable<AdaptadoresDaCentral['fazendaDoDono']>;
-};
+export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
+  PortasDaEntrega &
+  PortasDoEstoque & {
+    readonly caminho?: string;
+    readonly flags?: Flags;
+    readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
+    readonly segundoFator?: Omit<OpcoesDoSegundoFatorEmMemoria, 'relogio'>;
+    readonly confiancas?: Readonly<Record<string, Instante>>;
+    readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
+    readonly falhaAoLerCarteira?: FalhaDeConexao;
+    readonly leitorDaCarteira?: LeitorDaCarteira;
+    readonly resumoDaCarteira?: Partial<ResumoDaCarteira>;
+    readonly fazendasDaPessoa?: ReadonlyArray<FazendaDaPessoa>;
+    readonly vinculos?: LeitorDeVinculosNaFazenda;
+    readonly lotacao?: LotacaoEmMemoria;
+    readonly pastagem?: AdaptadoresDaPastagem;
+    readonly pan?: PanDaFazendaExemploEmMemoria;
+    readonly padroes?: PadroesEmMemoria;
+    readonly importacao?: RevisaoDaImportacaoEmMemoria;
+    readonly planejamento?: PlanejamentoEmMemoria;
+    readonly canalDaEntrega?: CanalDaEntrega;
+    readonly gestao?: Partial<GestaoEmMemoria>;
+    readonly canalDaGestao?: Partial<CanalDaGestao>;
+    readonly paginaDoCliente?: PaginaDoCliente;
+    readonly regiao?: LeitoresDaRegiao;
+    readonly acesso?: OpcoesDoAcessoEmMemoria;
+    readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
+    readonly consultor?: ConsultorReal;
+  };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
 
@@ -179,6 +185,17 @@ function gestaoDo(cenario: CenarioDaCentral) {
   return cenario.canalDaGestao === undefined
     ? gestao
     : { ...gestao, canal: { ...gestao.canal, ...cenario.canalDaGestao } };
+}
+
+function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
+  return {
+    exemplos: exemplosDaCentral,
+    consultor: cenario.consultor ?? consultorDeExemplo,
+    padroesDeTabela: padroesDeTabelaDeExemplo,
+    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
+    ...portasDaEntregaDoCenario(cenario),
+    ...portasDoEstoqueDoCenario(cenario),
+  };
 }
 
 function montarRoteiro(cenario: CenarioDaCentral, casosDeUso: ReturnType<typeof ligarCasosDeUso>) {

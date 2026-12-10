@@ -29,6 +29,34 @@ export function notaDoNpsValida(nota: number): boolean {
   return Number.isInteger(nota) && nota >= 0 && nota <= NOTA_MAXIMA_DO_NPS;
 }
 
+export const NOTA_MINIMA_DA_NOTA_RAPIDA = 1;
+export const NOTA_MAXIMA_DA_NOTA_RAPIDA = 5;
+
+export type EventoAvaliado = 'visita' | 'entrega';
+
+export type NotaRapida = {
+  readonly id: string;
+  readonly fazendaId: string;
+  readonly evento: EventoAvaliado;
+  readonly eventoId: string;
+  readonly nota: number | null;
+};
+
+export function notaRapidaValida(nota: number | null): boolean {
+  if (nota === null) return true;
+  return Number.isInteger(nota) && nota >= NOTA_MINIMA_DA_NOTA_RAPIDA && nota <= NOTA_MAXIMA_DA_NOTA_RAPIDA;
+}
+
+export function decidirNotaRapida(
+  nota: NotaRapida,
+  { autor }: Pick<ContextoDoComando, 'autor'>,
+): Resultado<NotaRapida, RecusaDaSatisfacao> {
+  const permitido = exigirPapel(autor, nota.fazendaId, QUEM_RESPONDE);
+  if (!permitido.ok) return permitido;
+  if (!notaRapidaValida(nota.nota)) return falha({ codigo: 'nota_fora_da_escala' });
+  return sucesso(nota);
+}
+
 export function decidirSatisfacao(
   atual: RespostaDeSatisfacao | null,
   { resposta }: ComandoDaSatisfacao,

@@ -62,7 +62,7 @@ function agruparPrecos(linhas: ReadonlyArray<LinhaDoPreco>): PrecoDoClienteDaTel
   });
 }
 
-async function precosPublicados(cliente: ClienteSupabase, fazendaId: string) {
+export async function precosPublicados(cliente: ClienteSupabase, fazendaId: string) {
   const documento = await cliente
     .from('documento')
     .select('versao_publicada_id')
