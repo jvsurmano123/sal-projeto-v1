@@ -13,6 +13,12 @@ import { criarRepositorioDosFatosDeAvisoSupabase } from './repositorioDosFatosDe
 import {
   AGORA_DO_MOTOR_CONTRATO,
   NPS_NO_FUSO,
+  PAGINA_CURTA,
+  PAGINA_CURTA_INVALIDOS,
+  PAGINA_CURTA_NADA_CONTA,
+  criarFazendaDaPaginaCurta,
+  criarFazendaDaPaginaCurtaInvalida,
+  criarFazendaDaPaginaCurtaSemContar,
   criarFazendaDoMotor,
   criarFazendasDosCasosDoUltimoLancamento,
   criarFixturesDoMotor,
@@ -99,6 +105,27 @@ async function conferirNpsNoFuso(cliente: ReturnType<typeof criarClienteDoServid
   assert.equal(podeLembrarDoNps(noTrimestre.valor, dia('2026-10-01')), null);
 }
 
+async function conferirPaginaCurtaInvalida(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  contrato: ReturnType<typeof portas>,
+): Promise<void> {
+  await criarFazendaDaPaginaCurtaInvalida(cliente);
+  const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA_INVALIDOS.fazenda);
+  if (!lido.ok || lido.valor.em === null) throw new Error('Contrato do motor: o lançamento da 2ª página não voltou');
+  assert.equal(lido.valor.em, Date.parse('2026-11-01T12:00:00.000Z'));
+}
+
+async function conferirPaginaCurtaSemContar(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  contrato: ReturnType<typeof portas>,
+): Promise<void> {
+  await criarFazendaDaPaginaCurtaSemContar(cliente);
+  const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA_NADA_CONTA.fazenda);
+  if (!lido.ok) throw new Error('Contrato do motor: a varredura sem lançamento falhou');
+  assert.equal(lido.valor.em, null);
+  assert.equal(lido.valor.temEventos, true);
+}
+
 Deno.test({
   name: 'ENG-223 · adaptadores do motor de derivados no Supabase',
   ignore: URL === '' || CHAVE === '',
@@ -113,6 +140,19 @@ Deno.test({
     for (const caso of casosDoUltimoLancamentoDoCampo(contrato)) {
       await t.step(caso.nome, caso.verificar);
     }
+    await criarFazendaDaPaginaCurta(cliente);
+    await t.step('D-1016 · acha o lançamento com mais de 1000 visitas na frente', async () => {
+      const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA.fazenda);
+      if (!lido.ok || lido.valor.em === null)
+        throw new Error('Contrato do motor: o lançamento da página curta não voltou');
+      assert.equal(lido.valor.em, Date.parse('2026-11-01T12:00:00.000Z'));
+    });
+    await t.step('D-1016 · pagina quando a 1ª página não tem autor válido', () =>
+      conferirPaginaCurtaInvalida(cliente, contrato),
+    );
+    await t.step('D-1016 · a varredura termina quando nada conta', () =>
+      conferirPaginaCurtaSemContar(cliente, contrato),
+    );
     await t.step('duas execuções não criam alerta, fato nem auditoria nova', () => conferirMotor(cliente));
     await criarNpsNoFuso(cliente);
     await t.step('D-1012 · o NPS conta a criação da fazenda pelo fuso dela', () => conferirNpsNoFuso(cliente));

@@ -211,4 +211,13 @@ export async function criarFazendasDosCasosDoUltimoLancamento(cliente: ClienteDo
   }
 }
 
+export {
+  PAGINA_CURTA,
+  PAGINA_CURTA_INVALIDOS,
+  PAGINA_CURTA_NADA_CONTA,
+  criarFazendaDaPaginaCurta,
+  criarFazendaDaPaginaCurtaInvalida,
+  criarFazendaDaPaginaCurtaSemContar,
+} from './paginaCurtaDoContrato.ts';
+
 export const AGORA_DO_MOTOR_CONTRATO = instante(AGORA_DO_MOTOR);
