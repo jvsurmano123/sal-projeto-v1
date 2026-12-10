@@ -7,7 +7,7 @@ import type {
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 
-const TIPOS = ['plano_tatico', 'metas', 'tabela_precos', 'projecao_rebanho'] as const;
+const TIPOS = ['metas', 'tabela_precos', 'projecao_rebanho'] as const;
 
 const esquema = z
   .strictObject({
@@ -27,7 +27,6 @@ const esquema = z
 type Pedido = z.infer<typeof esquema>;
 
 const ACAO: Readonly<Record<Pedido['tipo'], { rascunho: AcaoNaFazenda; publicar: AcaoNaFazenda }>> = {
-  plano_tatico: { rascunho: { tipo: 'editar_pan' }, publicar: { tipo: 'publicar_pan' } },
   metas: { rascunho: { tipo: 'editar_pan' }, publicar: { tipo: 'publicar_pan' } },
   tabela_precos: {
     rascunho: { tipo: 'completar_preco_da_entrada' },

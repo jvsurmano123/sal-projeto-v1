@@ -9,6 +9,16 @@ export {
 } from './custoDoSuplemento.ts';
 export { diasDoMes } from './diasDoMes.ts';
 export {
+  necessidadePorIngrediente,
+  validarDietaPlanejada,
+  type ComposicaoDaFase,
+  type DietaPlanejadaInformada,
+  type ErroDaDietaPlanejada,
+  type FaseDaDieta,
+  type NecessidadeDoIngrediente,
+  type SistemaDaDieta,
+} from './dietaPlanejada.ts';
+export {
   validarDistribuicao,
   type ErroDaDistribuicao,
   type EventoDeDistribuicao,

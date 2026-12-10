@@ -62,6 +62,9 @@ port = 54327
 [functions.editar-padrao]
 import_map = "./functions/deno.json"
 
+[functions.guardar-area-integrada]
+import_map = "./functions/deno.json"
+
 [functions.publicar-padrao]
 import_map = "./functions/deno.json"
 
@@ -138,10 +141,16 @@ import_map = "./functions/deno.json"
 [functions.gerir-padrao-de-tabela]
 import_map = "./functions/deno.json"
 
+[functions.registrar-chuva]
+import_map = "./functions/deno.json"
+
 [functions.registrar-despesa]
 import_map = "./functions/deno.json"
 
 [functions.cadastrar-cliente]
+import_map = "./functions/deno.json"
+
+[functions.guardar-vedacao-planejada]
 import_map = "./functions/deno.json"
 
 [functions.implantar-fazenda]
@@ -185,6 +194,9 @@ import_map = "./functions/deno.json"
 import_map = "./functions/deno.json"
 
 [functions.guardar-dieta-planejada]
+import_map = "./functions/deno.json"
+
+[functions.guardar-plano-tatico]
 import_map = "./functions/deno.json"
 
 [functions.guardar-geometria-pasto]

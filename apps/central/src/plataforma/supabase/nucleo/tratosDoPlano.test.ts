@@ -109,3 +109,14 @@ describe('plano de tratos lido do banco (T-233)', () => {
     expect(plano.plano).toMatchObject({ versao: 0, vigencia: 'ainda sem versão publicada' });
   });
 });
+
+describe('D-117 · o leitor entrega os tratos planejados como fonte de consumo da projeção (E5.3)', () => {
+  it('cada operação traz insumo, dose e o quilo planejado por área', () => {
+    const consumo = planoDeTratosDoLido(BASE).operacoes.map((operacao) => ({
+      insumoId: operacao.insumoId,
+      kg: operacao.doseKgHa * operacao.areaPlanejadaHa,
+    }));
+
+    expect(consumo).toEqual([{ insumoId: 'insumo-calcario', kg: 82200 }]);
+  });
+});

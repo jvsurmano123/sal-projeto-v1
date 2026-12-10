@@ -23,6 +23,15 @@ export {
   type ErroDoEventoDeAplicacaoSanitaria,
   type EventoDeAplicacaoSanitaria,
 } from './eventoDaAplicacaoSanitaria.ts';
+export { quantidadeDaDose, quantidadeEmEmbalagens, type DoseComEmbalagem, type DosePorCabeca } from './embalagem.ts';
+export {
+  aplicarModeloSanitario,
+  type AplicacaoDoModeloSanitario,
+  type ItemDoCalendarioAplicado,
+  type ItemDoModeloSanitarioPublicado,
+  type ModeloSanitarioPublicado,
+  type PedidoDeAplicacaoDoModelo,
+} from './modeloSanitario.ts';
 export {
   UNIDADES_DA_DOSE_SANITARIA,
   validarCalendarioSanitario,

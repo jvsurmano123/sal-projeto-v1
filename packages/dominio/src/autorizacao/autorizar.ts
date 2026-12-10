@@ -50,6 +50,8 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'publicar_pan' }
   | { readonly tipo: 'editar_formula' }
   | { readonly tipo: 'publicar_fechamento' }
+  | { readonly tipo: 'editar_plano_tatico' }
+  | { readonly tipo: 'publicar_plano_tatico' }
   | { readonly tipo: 'editar_calendario_sanitario' }
   | { readonly tipo: 'publicar_calendario_sanitario' }
   | { readonly tipo: 'editar_tratos' }

@@ -32,7 +32,17 @@ describe('ENG-037 · linha do pasto vira PastoDaFazenda', () => {
       ]),
     ).toEqual({
       ok: true,
-      valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 12.5 }],
+      valor: [
+        {
+          pastoId: 'pasto-1',
+          nome: 'Jatobá',
+          retiroId: 'retiro-1',
+          areaFormada: 12.5,
+          areaOficial: 12.5,
+          areaCalculada: null,
+          valeACalculada: false,
+        },
+      ],
     });
   });
 
@@ -66,7 +76,20 @@ describe('ENG-037 · linha do pasto vira PastoDaFazenda', () => {
           vale_a_calculada: true,
         },
       ]),
-    ).toEqual({ ok: true, valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 118.5 }] });
+    ).toEqual({
+      ok: true,
+      valor: [
+        {
+          pastoId: 'pasto-1',
+          nome: 'Jatobá',
+          retiroId: 'retiro-1',
+          areaFormada: 118.5,
+          areaOficial: 120,
+          areaCalculada: 118.5,
+          valeACalculada: true,
+        },
+      ],
+    });
     expect(
       pastosDasLinhas([
         {
@@ -78,7 +101,20 @@ describe('ENG-037 · linha do pasto vira PastoDaFazenda', () => {
           vale_a_calculada: false,
         },
       ]),
-    ).toEqual({ ok: true, valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 120 }] });
+    ).toEqual({
+      ok: true,
+      valor: [
+        {
+          pastoId: 'pasto-1',
+          nome: 'Jatobá',
+          retiroId: 'retiro-1',
+          areaFormada: 120,
+          areaOficial: 120,
+          areaCalculada: 118.5,
+          valeACalculada: false,
+        },
+      ],
+    });
   });
 
   it('área zero ou negativa é linha inválida', () => {

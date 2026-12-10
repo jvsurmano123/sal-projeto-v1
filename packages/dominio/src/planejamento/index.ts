@@ -10,6 +10,18 @@ export {
   type SilagemDoDeficit,
 } from './balancoForrageiro.ts';
 export {
+  balancoForrageiroMensal,
+  pesoVivoDosLotesPorMes,
+  VERSAO_REGRA_DO_BALANCO_MENSAL,
+  type AreaIntegradaNoBalanco,
+  type BalancoForrageiroMensal,
+  type EntradaDoBalancoMensal,
+  type EntradaDoPlanoTatico,
+  type MesDoBalancoMensal,
+  type PlanoTaticoNoMes,
+  type UsoDoMesDaArea,
+} from './balancoForrageiroMensal.ts';
+export {
   calendarioDasEpocas,
   type CalendarioDasEpocas,
   type EpocaDoCalendario,
@@ -49,3 +61,14 @@ export {
   type ErroDaRecomendacaoDoPlanejamentoForrageiro,
 } from './recomendacaoDoPlanejamentoForrageiro.ts';
 export { lotesNoBalancoDoAno, MES_INICIAL_DO_BALANCO, type LotesNoBalancoDoAno } from './loteNoBalanco.ts';
+export {
+  entradasComRealizado,
+  totalPlanejadoPorSistema,
+  validarPlanoTatico,
+  type EntradaDoPlanoTatico,
+  type ErroDoPlanoTatico,
+  type LoteQueEntrouNaTerminacao,
+  type PlanoTaticoInformado,
+  type SistemaDoPlanoTatico,
+  type SituacaoDaEntradaDoPlano,
+} from './planoTatico.ts';

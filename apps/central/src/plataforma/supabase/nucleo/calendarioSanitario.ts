@@ -36,6 +36,7 @@ export type LidoDoCalendario = {
   readonly categorias: ReadonlyArray<CategoriaLida>;
   readonly categoriasPublicadas: ReadonlyArray<CategoriaLida>;
   readonly produtos: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly modelos: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly origem: string }>;
   readonly publicada: {
     readonly numero: number;
     readonly vigenteDesde: string | null;
@@ -160,6 +161,6 @@ export function calendarioSanitarioDoLido(lido: LidoDoCalendario): DadosDoCalend
     vigenteDesde: dataBrasileira(lido.publicada?.vigenteDesde ?? null),
     epocas: EPOCAS_DO_ANO,
     ...montarCategorias(lido, nomes),
-    modelos: [],
+    modelos: lido.modelos,
   };
 }

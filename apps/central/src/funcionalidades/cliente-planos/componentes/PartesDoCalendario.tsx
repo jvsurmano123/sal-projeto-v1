@@ -1,9 +1,10 @@
 import type { CelulaDoCalendarioDaTelaDePlanos, DadosDoCalendarioSanitarioDaTelaDePlanos } from '@central/aplicacao';
+import type { ModeloSanitarioPublicado } from '@central/dominio';
 import { BarraDoDocumento, Botao, type AcaoEmAndamento } from '@central/ui';
 import { celulaDosItens } from './calculosDoCalendario.ts';
 import { DialogoDaCelula } from './DialogoDaCelula.tsx';
 import { DialogoDeCopiarMes, DialogoDeModelo, DialogoDePublicar } from './DialogosDoCalendario.tsx';
-import type { Alvo, Categorias, Dialogo } from './edicaoDoCalendario.ts';
+import type { Alvo, Categorias, Dialogo, ResultadoDaAplicacaoDoModelo } from './edicaoDoCalendario.ts';
 import { MESES } from './GradeSanitaria.tsx';
 
 export function LegendaDaGrade({ aoCopiar }: { readonly aoCopiar: () => void }) {
@@ -28,12 +29,19 @@ export function Dialogos(props: {
   readonly dialogo: Dialogo;
   readonly aoFechar: () => void;
   readonly aoSimular: () => void;
+  readonly aoAplicarModelo: (modelo: ModeloSanitarioPublicado) => ResultadoDaAplicacaoDoModelo;
   readonly aoPublicar: () => void;
   readonly aoCopiar: (de: number, para: number) => void;
 }) {
   const { conteudo } = props;
   if (props.dialogo === 'modelo') {
-    return <DialogoDeModelo modelos={conteudo.modelos} aoFechar={props.aoFechar} aoConfirmar={props.aoSimular} />;
+    return (
+      <DialogoDeModelo
+        modelos={conteudo.modelos}
+        aoFechar={props.aoFechar}
+        aoAplicar={(escolhido) => props.aoAplicarModelo({ ...escolhido, itens: [] })}
+      />
+    );
   }
   if (props.dialogo === 'copiar') {
     return (

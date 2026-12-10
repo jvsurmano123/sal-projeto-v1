@@ -33,3 +33,27 @@ describe('D-122 · necessidade de insumos do próximo giro da dieta planejada', 
     expect(kgMedioPorDia(SISTEMA)).toBeCloseTo(40 / 3);
   });
 });
+
+const DIETA_LIDA: SistemaDaDietaDaTelaDeNutricao = {
+  id: 'conf',
+  nome: 'Confinamento',
+  descricao: 'Garrotes no cocho',
+  ingredientes: ['Milho', 'Núcleo'],
+  entradas: 100,
+  origemDasEntradas: 'compra',
+  periodo: 'junho a setembro',
+  comprarAte: { Milho: '2026-06-01', Núcleo: '2026-06-10' },
+  fases: [
+    { nome: 'Adaptação', dias: 14, kgPorCabecaDia: 6.5, composicaoPct: { Milho: 70, Núcleo: 30 } },
+    { nome: 'Terminação', dias: 86, kgPorCabecaDia: 8, composicaoPct: { Milho: 70, Núcleo: 30 } },
+  ],
+};
+
+describe('T-223 · D-122 · a dieta lida da página alimenta a projeção', () => {
+  it('a necessidade do giro sai das fases e dos ingredientes no formato que o leitor entrega', () => {
+    expect(necessidadeDoGiro(DIETA_LIDA)).toEqual([
+      { ingrediente: 'Milho', toneladas: 54.53 },
+      { ingrediente: 'Núcleo', toneladas: 23.37 },
+    ]);
+  });
+});
