@@ -87,7 +87,7 @@ export type CompraPrevista = {
   readonly dataLimite: string;
   readonly urgencia: UrgenciaDoEstoque;
   readonly quantidade: string;
-  readonly custoEstimado: number;
+  readonly custoEstimado: number | null;
   readonly diasQueDura: number;
 };
 

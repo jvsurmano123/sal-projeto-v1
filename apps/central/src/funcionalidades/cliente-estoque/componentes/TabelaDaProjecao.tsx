@@ -5,7 +5,7 @@ import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { inteiroPtBr } from '../../cliente/index.ts';
 import { milReais } from './formatacao.ts';
 import { TextoDeStatus } from './TextoDeStatus.tsx';
-import { desembolsoDoMes } from './totaisDaProjecao.ts';
+import { compraComData, desembolsoDoMes } from './totaisDaProjecao.ts';
 
 type Linha = InsumoDaProjecaoDaTelaDeEstoque;
 
@@ -47,6 +47,14 @@ function SemPlano() {
   );
 }
 
+function CompraDaLinha({ compra }: { readonly compra: Linha['compra'] }) {
+  if (compraComData(compra)) {
+    return <TextoDeStatus situacao={compra.situacao}>{`${compra.rotuloDaData} · ${compra.detalhe}`}</TextoDeStatus>;
+  }
+  if (compra.situacao === 'sem_furo') return <TextoDeStatus situacao="ok">{compra.detalhe}</TextoDeStatus>;
+  return <span className="text-[13px] leading-4 font-semibold text-muted-foreground">{compra.detalhe}</span>;
+}
+
 function LinhaDaProjecao(props: {
   readonly conteudo: DadosDaProjecaoDaTelaDeEstoque;
   readonly linha: Linha;
@@ -63,11 +71,11 @@ function LinhaDaProjecao(props: {
           <CelulaDoMes linha={linha} mes={mes} indice={indice} aoVerCalculo={props.aoVerCalculo} />
         </td>
       ))}
-      <td className={`${CELULA} text-right text-muted-foreground`}>{inteiroPtBr(linha.saldoHojeKg)}</td>
+      <td className={`${CELULA} text-right text-muted-foreground`}>
+        {linha.saldoHojeKg === null ? 'não contado' : inteiroPtBr(linha.saldoHojeKg)}
+      </td>
       <td className={`${CELULA} pl-6`}>
-        <TextoDeStatus situacao={linha.compra.situacao}>
-          {`${linha.compra.rotuloDaData} · ${linha.compra.detalhe}`}
-        </TextoDeStatus>
+        <CompraDaLinha compra={linha.compra} />
       </td>
     </tr>
   );
@@ -80,11 +88,14 @@ function RodapeDaProjecao({ conteudo }: { readonly conteudo: DadosDaProjecaoDaTe
         <th scope="row" className={`${CELULA} font-semibold whitespace-nowrap`}>
           Desembolso (R$)
         </th>
-        {conteudo.meses.map((mes, indice) => (
-          <td key={mes} className={`${CELULA} text-right font-semibold`}>
-            {milReais(desembolsoDoMes(conteudo.insumos, indice))}
-          </td>
-        ))}
+        {conteudo.meses.map((mes, indice) => {
+          const valor = desembolsoDoMes(conteudo.insumos, indice);
+          return (
+            <td key={mes} className={`${CELULA} text-right font-semibold`}>
+              {valor === null ? '—' : milReais(valor)}
+            </td>
+          );
+        })}
         <td />
         <td className={`${CELULA} pl-6 text-[13px] text-muted-foreground`}>pelos preços da tabela do cliente</td>
       </tr>
