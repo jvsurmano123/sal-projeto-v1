@@ -33,6 +33,7 @@ central_padroes_documentais
 central_padroes_edicao_e_auditoria
 central_padroes_maxima
 central_parametros_do_pasto
+central_pastagem
 central_pbc_e_entregas
 central_pedido_lgpd
 central_pessoa_sem_email

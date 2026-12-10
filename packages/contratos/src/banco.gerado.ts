@@ -5167,6 +5167,55 @@ export type Database = {
           },
         ];
       };
+      vedacao_planejada: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          motivo: string;
+          pasto_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          motivo?: string;
+          pasto_id: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          motivo?: string;
+          pasto_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'vedacao_planejada_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'vedacao_planejada_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       vinculo_fazenda: {
         Row: {
           criado_em: string;
@@ -5871,6 +5920,20 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      guardar_area_integrada: {
+        Args: {
+          p_area_ha: number;
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_kg_ms_por_ha: number;
+          p_meses: Json;
+          p_nome: string;
+          p_origem: string;
+          p_tipo: string;
+        };
+        Returns: undefined;
+      };
       guardar_carteira_do_cliente: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -6003,6 +6066,18 @@ export type Database = {
       guardar_usuario_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
+      };
+      guardar_vedacao_planejada: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_fim: string;
+          p_inicio: string;
+          p_motivo: string;
+          p_pasto_id: string;
+        };
+        Returns: string;
       };
       guardar_visita: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -6194,6 +6269,10 @@ export type Database = {
         Returns: number;
       };
       registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
+      registrar_chuva: {
+        Args: { p_autor_id: string; p_chave: string; p_dia: string; p_fazenda_id: string; p_leituras: Json };
+        Returns: string;
+      };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
