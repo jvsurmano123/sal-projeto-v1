@@ -19,7 +19,7 @@ import { lerFontesDosAlertas } from './fontesDosAlertasDoMotorSupabase.ts';
 type PrioridadeDaAcao = 'baixa' | 'media' | 'alta';
 type SituacaoDaAcao = 'aberta' | 'feita' | 'validada' | 'cancelada';
 
-function diaDaLinha(prazo: string) {
+export function diaDoPrazo(prazo: string) {
   const dia = criarDiaDaFazenda(prazo);
   if (!dia.ok) throw new ErroInterno(`ação com prazo fora do calendário: ${prazo}`);
   return dia.valor;
@@ -84,7 +84,7 @@ type LinhaDoCampo = {
   readonly origem: string;
 };
 
-function tiposQueNaoContamFormatados(): string {
+export function tiposQueNaoContamFormatados(): string {
   return `(${TIPOS_DE_VISITA_DA_MAXIMA.map((tipo) => `"${tipo}"`).join(',')})`;
 }
 
@@ -103,7 +103,7 @@ async function lerPaginaDoCampo(cliente: ClienteDoServidor, fazendaId: string, d
   return sucesso(data);
 }
 
-async function primeiroLancamentoQueConta(
+export async function primeiroLancamentoQueConta(
   cliente: ClienteDoServidor,
   fazendaId: string,
   linhas: ReadonlyArray<LinhaDoCampo>,
@@ -154,7 +154,7 @@ async function lerAcoesAbertas(cliente: ClienteDoServidor, fazendaId: string) {
     data.map((acao) => ({
       id: acao.id,
       titulo: acao.titulo,
-      prazo: diaDaLinha(acao.prazo),
+      prazo: diaDoPrazo(acao.prazo),
       prioridade: prioridadeDaLinha(acao.prioridade),
       situacao: situacaoDaLinha(acao.situacao),
     })),

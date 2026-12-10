@@ -3,9 +3,23 @@ export {
   type ErroDeAbrirFazenda,
   type FazendaAberta,
 } from './carteira/casos-de-uso/abrirFazendaDaCarteira.ts';
-export { criarConsultarCarteira, type Carteira } from './carteira/casos-de-uso/consultarCarteira.ts';
+export {
+  criarConsultarCarteira,
+  type Carteira,
+  type ComandoDeConsultarCarteira,
+} from './carteira/casos-de-uso/consultarCarteira.ts';
+export { clientesDaCarteira, type ClienteDaCarteira } from './carteira/clientesDaCarteira.ts';
 export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from './carteira/fazendasDaSessao.ts';
-export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
+export type {
+  AlertaDaCarteira,
+  ContratoDaCarteira,
+  FazendaComVinculo,
+  LeitorDaCarteira,
+  ResumoDaCarteira,
+  SaudeDaFazenda,
+  SituacaoDaSaudeDaFazenda,
+  VisitaDaCarteira,
+} from './carteira/portas.ts';
 export type { ContextoDoErro, GeradorDeId, RastreadorDeErros, Relogio } from './compartilhado/portas.ts';
 export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
 export type * from './documento-versionado/entrega.ts';

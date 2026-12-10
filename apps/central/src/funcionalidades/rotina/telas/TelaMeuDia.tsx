@@ -12,6 +12,7 @@ import {
   textoDoDia,
   useFazendasDaCarteira,
 } from '../../comum';
+import { ClientesEmRisco } from '../componentes/ClientesEmRisco.tsx';
 import { LinhaDaVisita } from '../componentes/LinhaDaVisita.tsx';
 import { useMeuDia } from '../dados/leituras.ts';
 import { estaVencida, SELO_DA_GRAVIDADE, seloDaAcao } from '../textos.ts';
@@ -142,11 +143,7 @@ function PainelDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string }
         <div className="flex flex-col gap-6">
           <AlertasNovos alertas={abertos} nomeDaFazenda={nomeDaFazenda} />
           <AcoesDoDia acoes={pendentes} hoje={hoje} nomeDaFazenda={nomeDaFazenda} />
-          <Cartao titulo="Entregas e clientes em risco">
-            <p className="text-sm text-muted-foreground">
-              Ainda sem dados: o calendário de entregas e a nota de saúde do cliente não estão no sistema.
-            </p>
-          </Cartao>
+          <ClientesEmRisco />
         </div>
       </div>
     </>
