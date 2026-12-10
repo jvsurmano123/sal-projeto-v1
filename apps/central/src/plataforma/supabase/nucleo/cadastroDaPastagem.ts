@@ -38,9 +38,12 @@ export function criarLeitorDoFuso(cliente: ClienteSupabase): (fazendaId: string)
 
 async function lerForrageirasPublicadas(cliente: ClienteSupabase) {
   const versao = await cliente
-    .from('padrao_versao_vigente')
+    .from('padrao_versao')
     .select('id')
     .eq('tipo', 'forrageiras')
+    .eq('estado', 'publicada')
+    .order('numero', { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (versao.error !== null) throw new ErroInterno('falha ao ler a versão das forrageiras');
   if (versao.data === null) return [];
