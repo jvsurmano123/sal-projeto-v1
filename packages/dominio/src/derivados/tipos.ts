@@ -94,6 +94,7 @@ export type LimitesDosAlertas = {
 export type EntradaDosAlertasDaFazenda = {
   readonly ativa: boolean;
   readonly ultimoLancamentoEm: Instante | null;
+  readonly temEventos?: boolean;
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly hoje: DiaDaFazenda;
   readonly agora: Instante;

@@ -9,6 +9,9 @@ import {
   type ClienteDoNps,
   FUSO_UTC,
   paraInstante,
+  ultimoLancamentoDoCampo,
+  type EventoDoCampoParaUltimoLancamento,
+  type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
@@ -28,6 +31,7 @@ export type DadosDoMotorEmMemoria = {
   readonly npsRespostas?: ReadonlyArray<string>;
   readonly npsCliente?: ClienteDoNps | null;
   readonly fontes?: FontesDosAlertas;
+  readonly eventosDoCampo?: Readonly<Record<string, ReadonlyArray<EventoDoCampoParaUltimoLancamento>>>;
 };
 
 const FONTES_VAZIAS: FontesDosAlertas = {
@@ -69,7 +73,7 @@ class MotorDeDerivadosEmMemoria {
       fazenda: {
         ler: (fazendaId) =>
           Promise.resolve(sucesso(this.conteudo.fazenda?.id === fazendaId ? this.conteudo.fazenda : null)),
-        lerUltimoLancamentoEm: () => Promise.resolve(sucesso(this.conteudo.ultimoLancamentoEm)),
+        lerUltimoLancamentoEm: (fazendaId) => Promise.resolve(sucesso(this.ultimoLancamentoEm(fazendaId))),
         lerAcoesAbertas: () =>
           Promise.resolve(sucesso(this.conteudo.acoes.filter((acao) => acao.situacao === 'aberta'))),
         lerTransferenciasPendentes: () => Promise.resolve(sucesso(this.conteudo.transferencias)),
@@ -80,6 +84,15 @@ class MotorDeDerivadosEmMemoria {
       nps: this.portasDoNps(),
       relogio: { agora: () => this.conteudo.agora },
     };
+  }
+
+  private ultimoLancamentoEm(fazendaId: string): UltimoLancamentoDoCampo {
+    const eventos = this.conteudo.eventosDoCampo;
+    if (eventos === undefined) {
+      return { em: this.conteudo.ultimoLancamentoEm, temEventos: this.conteudo.ultimoLancamentoEm !== null };
+    }
+    const doCampo = eventos[fazendaId] ?? [];
+    return { em: ultimoLancamentoDoCampo(doCampo), temEventos: doCampo.length > 0 };
   }
 
   private portasDosAlertas(): DependenciasDoMotorDeDerivados['alertas'] {
