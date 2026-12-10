@@ -1,6 +1,6 @@
 # Regras essenciais · modo entrega
 
-**Única leitura obrigatória, junto com o ticket do seu módulo (D-1024, 10/12/2026).** O [`manual.md`](manual.md), o [`checklist-revisao.md`](checklist-revisao.md) e o [`backlog-e-tarefas.md`](backlog-e-tarefas.md) servem só de consulta. Até a primeira entrega, vale este texto quando eles disserem o contrário. O manual está congelado (D-1021).
+**Única leitura obrigatória, junto com o ticket do seu módulo (D-1024 e D-1025, 10/12/2026).** O [`manual.md`](manual.md), o [`checklist-revisao.md`](checklist-revisao.md) e o [`backlog-e-tarefas.md`](backlog-e-tarefas.md) servem só de consulta. Até a primeira entrega, este texto vale quando eles disserem o contrário.
 
 ## 1. Um agente por módulo, de ponta a ponta
 
