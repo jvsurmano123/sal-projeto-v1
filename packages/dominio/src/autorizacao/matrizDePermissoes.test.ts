@@ -52,6 +52,7 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     'editar_lotacao',
     'editar_planejamento_forrageiro',
     'editar_pan',
+    'editar_plano_tatico',
     'editar_calendario_sanitario',
     'editar_tratos',
     'ajustar_parametros_do_pasto',
@@ -71,6 +72,7 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     'publicar_lotacao',
     'publicar_planejamento_forrageiro',
     'publicar_pan',
+    'publicar_plano_tatico',
     'publicar_calendario_sanitario',
     'publicar_tratos',
   ] as const)('a linha %s é só do consultor responsável (D-339)', (acao) => {

@@ -15,7 +15,7 @@ function metaOpcional(escolhida: { readonly id: string; readonly nome: string })
     id: escolhida.id,
     nome: escolhida.nome,
     tipo: 'opcional',
-    realizado: 'sem pesagem',
+    realizado: 'sem base',
     realizadoEstimado: 'nao',
     sugestao: '—',
     acordado: null,

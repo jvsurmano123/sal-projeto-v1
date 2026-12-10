@@ -37,6 +37,7 @@ export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
+export * from './pastagem/exportsDoMapaEDaAnalise.ts';
 export {
   areaVigenteDoPasto,
   areaVigenteEmHa,

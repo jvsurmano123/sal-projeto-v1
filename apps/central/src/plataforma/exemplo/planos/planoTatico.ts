@@ -30,6 +30,8 @@ const ZERO: Trinca = [0, 0, 0];
 
 export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
   titulo: 'Plano Tático 2026/27',
+  ano: 2027,
+  revisao: 3,
   versaoPublicada: 2,
   alteracoes: 3,
   detalheDaBase: 'v2 vigente desde 12/09/2026 · entregue 14/09 · visto 3× pelo dono',
@@ -41,6 +43,11 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     { versao: 2, nota: 'Vigente desde 12/09/2026 · entregue 14/09' },
     { versao: 1, nota: 'Publicada em 02/06/2026 · substituída pela v2' },
   ],
+  categorias: [
+    { id: 'garrote', codigo: 'garrote', nome: 'Garrote' },
+    { id: 'novilha', codigo: 'novilha', nome: 'Novilha' },
+    { id: 'boi_terminacao', codigo: 'boi_terminacao', nome: 'Boi de terminação' },
+  ],
   sistemas: [
     { id: 'confinamento', nome: 'Confinamento', diasPadrao: 100, capacidade: 1000, ativo: 'sim' },
     { id: 'semiconfinamento', nome: 'Semiconfinamento', diasPadrao: 120, capacidade: 600, ativo: 'sim' },
@@ -50,6 +57,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
   entradas: [
     {
       id: 'e1',
+      categoriaId: 'garrote',
       data: '05/11/26',
       sistemaId: 'confinamento',
       cabecas: 300,
@@ -60,6 +68,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     },
     {
       id: 'e2',
+      categoriaId: 'garrote',
       data: '08/12/26',
       sistemaId: 'confinamento',
       cabecas: 260,
@@ -70,6 +79,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     },
     {
       id: 'e3',
+      categoriaId: 'boi_terminacao',
       data: '15/01/27',
       sistemaId: 'tip',
       cabecas: 200,
@@ -80,6 +90,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     },
     {
       id: 'e4',
+      categoriaId: 'novilha',
       data: '02/02/27',
       sistemaId: 'semiconfinamento',
       cabecas: 180,
@@ -90,6 +101,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     },
     {
       id: 'e5',
+      categoriaId: 'garrote',
       data: '20/03/27',
       sistemaId: 'confinamento',
       cabecas: 240,
@@ -100,6 +112,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     },
     {
       id: 'e6',
+      categoriaId: 'garrote',
       data: '10/10/26',
       sistemaId: 'confinamento',
       cabecas: 220,
@@ -110,6 +123,7 @@ export const PLANO_TATICO_DE_EXEMPLO: DadosDoPlanoTaticoDaTelaDePlanos = {
     },
     {
       id: 'e7',
+      categoriaId: 'novilha',
       data: '12/09/26',
       sistemaId: 'semiconfinamento',
       cabecas: 180,
