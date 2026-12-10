@@ -27,23 +27,20 @@ function autorDeclarado(revisao: LinhaDaRevisao, evento: LinhaDoEvento, nomes: r
   return declarado === null ? nomeDe(nomes, evento.autor_id) : nomeDe(nomes, declarado);
 }
 
+type CasoDaRevisao = 'visita_repetida' | 'vinculo' | 'conflito' | 'generico';
+
 function avisoDaRevisao(entrada: {
-  readonly revisao: LinhaDaRevisao;
-  readonly evento: LinhaDoEvento;
-  readonly nomes: readonly Nome[];
-  readonly visitaRepetida: boolean;
-  readonly vinculoDesativado: boolean;
-  readonly conflito: boolean;
+  readonly caso: CasoDaRevisao;
   readonly horaDoCheckout: string | null;
   readonly autor: string;
 }): string | null {
-  if (entrada.visitaRepetida) {
+  if (entrada.caso === 'visita_repetida') {
     return `A visita já foi encerrada${entrada.horaDoCheckout === null ? '' : ` às ${entrada.horaDoCheckout}`}; este segundo encerramento não foi aplicado.`;
   }
-  if (entrada.vinculoDesativado) {
+  if (entrada.caso === 'vinculo') {
     return `O vínculo de ${entrada.autor} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`;
   }
-  return entrada.conflito
+  return entrada.caso === 'conflito'
     ? null
     : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.';
 }
@@ -62,6 +59,13 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
   const autor = vinculoDesativado
     ? autorDeclarado(revisao, evento, linhas.nomes)
     : nomeDe(linhas.nomes, evento.autor_id);
+  const caso: CasoDaRevisao = visitaRepetida
+    ? 'visita_repetida'
+    : vinculoDesativado
+      ? 'vinculo'
+      : conflito
+        ? 'conflito'
+        : 'generico';
   const quando = `${diaCurto(diaNoFuso(evento.registrado_em, linhas.fuso))} ${horaNoFuso(evento.registrado_em, linhas.fuso)}`;
   return {
     id: evento.id,
@@ -70,16 +74,7 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     titulo: `${resumoDoLancamento(evento.tipo, evento.payload)} · ${diaCurto(evento.dia_fato)}`,
     apoio: `${autor} · ${quando}`,
     comparacao: null,
-    aviso: avisoDaRevisao({
-      revisao,
-      evento,
-      nomes: linhas.nomes,
-      visitaRepetida,
-      vinculoDesativado,
-      conflito,
-      horaDoCheckout,
-      autor,
-    }),
+    aviso: avisoDaRevisao({ caso, horaDoCheckout, autor }),
     acoesDoAviso: [],
   };
 }
