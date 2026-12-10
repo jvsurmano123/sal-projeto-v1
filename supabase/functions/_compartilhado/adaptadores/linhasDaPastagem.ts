@@ -1,4 +1,5 @@
 import {
+  areaVigenteDoPasto,
   criarDiaDaFazenda,
   criarFracao,
   criarHectares,
@@ -6,18 +7,21 @@ import {
   falha,
   sucesso,
   type AjusteLocalDoPasto,
+  type Hectares,
   type Resultado,
 } from '@central/dominio';
 import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoNaLotacao } from '@central/aplicacao';
 import { converterTodas, LINHA_INVALIDA, type LinhaInvalida } from './respostaDaLeitura.ts';
 
-export const COLUNAS_DO_PASTO = 'id, nome, retiro_id, area_oficial_ha';
+export const COLUNAS_DO_PASTO = 'id, nome, retiro_id, area_oficial_ha, area_calculada_ha, vale_a_calculada';
 
 export type LinhaDoPasto = {
   readonly id: string;
   readonly nome: string;
   readonly retiro_id: string;
   readonly area_oficial_ha: number | null;
+  readonly area_calculada_ha: number | null;
+  readonly vale_a_calculada: boolean;
 };
 
 export const COLUNAS_DO_PARAMETRO_DO_PASTO = `pasto_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
@@ -42,15 +46,34 @@ const PRODUCAO_EFETIVA_SEM_DESCONTO = 1;
 
 type ValoresDoAjusteDoPasto = AjusteLocalDoPasto['valores'];
 
+type AreaDaLinha = { readonly ok: true; readonly valor: Hectares | null } | { readonly ok: false };
+
+function hectaresOuInvalido(valor: number | null): Hectares | null | 'invalido' {
+  if (valor === null) return null;
+  const area = criarHectares(valor);
+  return area.ok ? area.valor : 'invalido';
+}
+
+function areaDaLinha(linha: LinhaDoPasto): AreaDaLinha {
+  const oficial = hectaresOuInvalido(linha.area_oficial_ha);
+  if (oficial === 'invalido') return { ok: false };
+  const calculada = hectaresOuInvalido(linha.area_calculada_ha);
+  if (calculada === 'invalido') return { ok: false };
+  return {
+    ok: true,
+    valor: areaVigenteDoPasto({
+      areaOficial: oficial,
+      areaCalculada: calculada,
+      valeACalculada: linha.vale_a_calculada,
+    }),
+  };
+}
+
 function pastoDaLinha(linha: LinhaDoPasto): Resultado<ReadonlyArray<PastoDaFazenda>, LinhaInvalida> {
-  if (linha.area_oficial_ha === null) {
-    return sucesso([]);
-  }
-  const areaFormada = criarHectares(linha.area_oficial_ha);
-  if (!areaFormada.ok) {
-    return falha(LINHA_INVALIDA);
-  }
-  return sucesso([{ pastoId: linha.id, nome: linha.nome, retiroId: linha.retiro_id, areaFormada: areaFormada.valor }]);
+  const area = areaDaLinha(linha);
+  if (!area.ok) return falha(LINHA_INVALIDA);
+  if (area.valor === null) return sucesso([]);
+  return sucesso([{ pastoId: linha.id, nome: linha.nome, retiroId: linha.retiro_id, areaFormada: area.valor }]);
 }
 
 export function pastosDasLinhas(

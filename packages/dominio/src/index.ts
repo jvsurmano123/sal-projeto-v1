@@ -38,6 +38,12 @@ export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
 export {
+  areaVigenteDoPasto,
+  areaVigenteEmHa,
+  type AreasDoPasto,
+  type AreasDoPastoEmHa,
+} from './pastagem/areaVigenteDoPasto.ts';
+export {
   calcularAreaDoPoligono,
   VERSAO_REGRA_DA_AREA_DO_POLIGONO,
   type AnelDoPoligono,

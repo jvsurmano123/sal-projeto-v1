@@ -1,3 +1,4 @@
+import { areaVigenteEmHa } from '@central/dominio';
 import type {
   CapatazDaTelaDeCadastro,
   CochoDaTelaDeCadastro,
@@ -16,6 +17,8 @@ export type PastoLido = {
   readonly retiro_id: string;
   readonly nome: string;
   readonly area_oficial_ha: number | null;
+  readonly area_calculada_ha: number | null;
+  readonly vale_a_calculada: boolean;
 };
 
 export type CurralLido = {
@@ -70,6 +73,20 @@ function nomeDoCapataz(lido: LidoDaEstrutura, retiroId: string): string | null {
   return primeiro === undefined ? null : (lido.nomes.get(primeiro) ?? null);
 }
 
+function areaDoPastoDaTela(pasto: PastoLido) {
+  const vigente = areaVigenteEmHa({
+    areaOficialHa: pasto.area_oficial_ha,
+    areaCalculadaHa: pasto.area_calculada_ha,
+    valeACalculada: pasto.vale_a_calculada,
+  });
+  return {
+    areaHa: vigente ?? 0,
+    areaEstimada: vigente === null ? ('sim' as const) : ('nao' as const),
+    areaCalculada: pasto.area_calculada_ha,
+    valeACalculada: pasto.vale_a_calculada,
+  };
+}
+
 function pastoDaTela(
   lido: LidoDaEstrutura,
   pasto: PastoLido,
@@ -79,8 +96,7 @@ function pastoDaTela(
     id: pasto.id,
     retiroId: pasto.retiro_id,
     nome: pasto.nome,
-    areaHa: pasto.area_oficial_ha ?? 0,
-    areaEstimada: pasto.area_oficial_ha === null ? 'sim' : 'nao',
+    ...areaDoPastoDaTela(pasto),
     capacidadeUa: null,
     capim: lido.forrageiras.find((forrageira) => forrageira.pasto_id === pasto.id)?.nome ?? '—',
     cochos: cochos.get(pasto.id) ?? 0,

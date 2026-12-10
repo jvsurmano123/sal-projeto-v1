@@ -9,9 +9,30 @@ const BASE: LidoDaEstrutura = {
     { id: 'r2', nome: 'Retiro Novo' },
   ],
   pastos: [
-    { id: 'p1', retiro_id: 'r1', nome: 'Pasto 12', area_oficial_ha: 120 },
-    { id: 'p2', retiro_id: 'r1', nome: 'Aroeira', area_oficial_ha: null },
-    { id: 'p3', retiro_id: 'r2', nome: 'Brejinho', area_oficial_ha: 80 },
+    {
+      id: 'p1',
+      retiro_id: 'r1',
+      nome: 'Pasto 12',
+      area_oficial_ha: 120,
+      area_calculada_ha: null,
+      vale_a_calculada: false,
+    },
+    {
+      id: 'p2',
+      retiro_id: 'r1',
+      nome: 'Aroeira',
+      area_oficial_ha: null,
+      area_calculada_ha: null,
+      vale_a_calculada: false,
+    },
+    {
+      id: 'p3',
+      retiro_id: 'r2',
+      nome: 'Brejinho',
+      area_oficial_ha: 80,
+      area_calculada_ha: null,
+      vale_a_calculada: false,
+    },
   ],
   currais: [
     { id: 'c1', retiro_id: 'r1', nome: 'Curral 1', sistema_de_terminacao_id: 's1' },
@@ -62,6 +83,36 @@ describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
     ]);
   });
 
+  it('D-204 · mostra a calculada quando ela vale, mesmo com oficial diferente', () => {
+    const comCalculada: LidoDaEstrutura = {
+      ...BASE,
+      pastos: [
+        {
+          id: 'p1',
+          retiro_id: 'r1',
+          nome: 'Pasto 12',
+          area_oficial_ha: 120,
+          area_calculada_ha: 118.5,
+          vale_a_calculada: true,
+        },
+      ],
+    };
+    expect(estruturaDaFazenda(comCalculada).pastos).toEqual([
+      {
+        id: 'p1',
+        retiroId: 'r1',
+        nome: 'Pasto 12',
+        areaHa: 118.5,
+        areaEstimada: 'nao',
+        areaCalculada: 118.5,
+        valeACalculada: true,
+        capacidadeUa: null,
+        capim: 'Mombaça',
+        cochos: 2,
+      },
+    ]);
+  });
+
   it('marca área sem cadastro oficial como estimada e usa a forrageira do parâmetro', () => {
     expect(estruturaDaFazenda(BASE).pastos).toEqual([
       {
@@ -70,6 +121,8 @@ describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
         nome: 'Pasto 12',
         areaHa: 120,
         areaEstimada: 'nao',
+        areaCalculada: null,
+        valeACalculada: false,
         capacidadeUa: null,
         capim: 'Mombaça',
         cochos: 2,
@@ -80,6 +133,8 @@ describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
         nome: 'Aroeira',
         areaHa: 0,
         areaEstimada: 'sim',
+        areaCalculada: null,
+        valeACalculada: false,
         capacidadeUa: null,
         capim: '—',
         cochos: 1,
@@ -90,6 +145,8 @@ describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
         nome: 'Brejinho',
         areaHa: 80,
         areaEstimada: 'nao',
+        areaCalculada: null,
+        valeACalculada: false,
         capacidadeUa: null,
         capim: '—',
         cochos: 0,

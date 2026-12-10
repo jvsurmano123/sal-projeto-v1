@@ -3918,6 +3918,7 @@ export type Database = {
       };
       pasto: {
         Row: {
+          area_calculada_ha: number | null;
           area_oficial_ha: number | null;
           ativo: boolean;
           criado_em: string;
@@ -3926,9 +3927,11 @@ export type Database = {
           id: string;
           nome: string;
           retiro_id: string;
+          vale_a_calculada: boolean;
         };
         ComputedFields: never;
         Insert: {
+          area_calculada_ha?: number | null;
           area_oficial_ha?: number | null;
           ativo?: boolean;
           criado_em?: string;
@@ -3937,8 +3940,10 @@ export type Database = {
           id: string;
           nome: string;
           retiro_id: string;
+          vale_a_calculada?: boolean;
         };
         Update: {
+          area_calculada_ha?: number | null;
           area_oficial_ha?: number | null;
           ativo?: boolean;
           criado_em?: string;
@@ -3947,6 +3952,7 @@ export type Database = {
           id?: string;
           nome?: string;
           retiro_id?: string;
+          vale_a_calculada?: boolean;
         };
         Relationships: [
           {
@@ -5617,6 +5623,16 @@ export type Database = {
           categoria_id: string;
         }[];
       };
+      categorias_da_versao_do_documento: {
+        Args: { p_documento_versao_id: string };
+        Returns: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          tecnica: boolean;
+        }[];
+      };
       categorias_do_rebanho_ativo: {
         Args: { p_fazenda_id: string };
         Returns: {
@@ -5927,6 +5943,20 @@ export type Database = {
         };
         Returns: string;
       };
+      guardar_pasto_com_area: {
+        Args: {
+          p_area_calculada_ha: number;
+          p_area_ha: number;
+          p_autor_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_pasto_id: string;
+          p_retiro_id: string;
+          p_vale_a_calculada: boolean;
+        };
+        Returns: string;
+      };
       guardar_pedido_de_aprovacao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -6022,10 +6052,12 @@ export type Database = {
         }[];
       };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
+      pacote_do_consultor: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
       pan_do_pacote: { Args: { p_fazenda_id: string }; Returns: Json };
       pbc_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
+      pendencia_da_visita: { Args: { p_autor_id: string; p_evento_id: string; p_fazenda_id: string }; Returns: string };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
