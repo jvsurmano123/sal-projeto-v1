@@ -122,6 +122,7 @@ const esquemaBase = z.object({
   ...cadastro,
   ...estoque,
   ...esquemasDaRotinaNoPacote,
+  consultor: z.unknown().optional(),
 });
 
 export const esquemaDoPacoteDoCampo: z.ZodType<PacoteDoCampo, z.input<typeof esquemaBase>> = esquemaBase;

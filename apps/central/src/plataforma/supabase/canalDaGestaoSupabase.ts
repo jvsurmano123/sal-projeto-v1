@@ -71,6 +71,8 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
         retiroId: comando.retiroId,
         nome: comando.nome,
         areaFormada: comando.areaHa,
+        areaCalculadaHa: comando.areaCalculadaHa ?? null,
+        valeACalculada: comando.valeACalculada ?? false,
       }),
     inativarPastos: ({ comando, chave }) => invocar(cliente, 'inativar-pastos', { chave, ...comando }),
     guardarGeometria: ({ comando, chave }) => invocar(cliente, 'guardar-geometria-pasto', { chave, ...comando }),

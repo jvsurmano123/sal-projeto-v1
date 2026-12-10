@@ -25,6 +25,8 @@ const CADASTRO = {
   retiroId: RETIRO,
   nome: ' Ipê ',
   areaFormada: 32.5,
+  areaCalculadaHa: null,
+  valeACalculada: false,
 };
 
 function montar(perfil: PerfilDeTeste = CONSULTOR_DA_FAZENDA) {
@@ -44,6 +46,23 @@ Deno.test('D-820 · ENG-103 · guardar-pasto cadastra e altera pasto da fazenda'
     assert.equal(dados.dados.pastoId, PASTO_NOVO);
     assert.equal(dados.dados.nome, 'Ipê');
     assert.deepEqual(await nomes(), ['Aroeira', 'Angico', 'Ipê']);
+  });
+
+  await t.step('D-204 · o pasto do polígono grava a calculada e a marca como vigente', async () => {
+    const { funcao } = montar();
+
+    const { status, corpo } = await chamarFuncao(funcao, {
+      ...CADASTRO,
+      areaFormada: 118.5,
+      areaCalculadaHa: 118.5,
+      valeACalculada: true,
+    });
+
+    assert.equal(status, 200);
+    const dados = esquemaDaResposta.parse(corpo);
+    assert.ok(dados.ok);
+    assert.equal(dados.dados.areaCalculada, 118.5);
+    assert.equal(dados.dados.valeACalculada, true);
   });
 
   await t.step('ENG-090 · repetir o cadastro com o mesmo id não duplica', async () => {

@@ -15,7 +15,16 @@ describe('T-230 · criarCadastroDoPasto: nome, retiro e área formada do pasto',
   it('aceita o pasto novo com nome sem espaços nas pontas, retiro da fazenda e área positiva', () => {
     expect(
       criarCadastroDoPasto({ nome: '  Capão Alto ', retiroId: 'retiro-sede', areaFormada: 195.7 }, CONTEXTO),
-    ).toEqual({ ok: true, valor: { nome: 'Capão Alto', retiroId: 'retiro-sede', areaFormada: 195.7 } });
+    ).toEqual({
+      ok: true,
+      valor: {
+        nome: 'Capão Alto',
+        retiroId: 'retiro-sede',
+        areaFormada: 195.7,
+        areaCalculada: null,
+        valeACalculada: false,
+      },
+    });
   });
 
   it('recusa o nome vazio', () => {

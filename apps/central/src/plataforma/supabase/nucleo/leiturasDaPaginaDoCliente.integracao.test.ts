@@ -84,6 +84,15 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
     expect(pacote.data.eventos.every((evento) => evento.sincronizadoEm !== undefined)).toBe(true);
   });
 
+  it('T-280 · D-204 · o leitor real traz a área calculada e qual vale em cada pasto', async () => {
+    const estrutura = await criarLeitorDaEstrutura(cliente)(fazendaId);
+    expect(estrutura.ok).toBe(true);
+    if (!estrutura.ok) return;
+    const pasto = estrutura.valor.conteudo.pastos[0];
+    expect(typeof pasto?.valeACalculada).toBe('boolean');
+    expect(pasto?.areaCalculada === null || typeof pasto?.areaCalculada === 'number').toBe(true);
+  });
+
   it('T-270 · entregas respondem com origem real mesmo sem entrega no seed', async () => {
     const entregas = await criarLeitorDasEntregas({ cliente, relogio: relogioDoAparelho })(fazendaId);
     expect(entregas.ok).toBe(true);

@@ -84,7 +84,16 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
     const implantacao = implantacaoDaFazenda({
       fazenda: { id: 'f1', nome: 'Santa Rita' },
       retiros: [{ id: 'r1', nome: 'Sede' }],
-      pastos: [{ id: 'p1', nome: 'Pasto 1', retiro_id: 'r1', area_oficial_ha: null }],
+      pastos: [
+        {
+          id: 'p1',
+          nome: 'Pasto 1',
+          retiro_id: 'r1',
+          area_oficial_ha: null,
+          area_calculada_ha: null,
+          vale_a_calculada: false,
+        },
+      ],
       lotes: [{ id: 'l1', nome: 'Garrotes', local_id: 'p1' }],
       composicoes: [
         { lote_id: 'l1', categoria_id: 'c1', cabecas: 30 },
