@@ -1,6 +1,6 @@
 # CI · como o pipeline roda e o que bloqueia
 
-Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). A medição da fazenda grande tem workflow próprio, [`.github/workflows/campo-grande.yml`](../../.github/workflows/campo-grande.yml), fora do `ci.yml`. O passo comum de preparo (`pnpm`, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas`, `migrations-permitidas` nem `edge-functions` (que não instalam pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
+Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). A medição da fazenda grande tem workflow próprio, [`.github/workflows/campo-grande.yml`](../../.github/workflows/campo-grande.yml), fora do `ci.yml`. O passo comum de preparo (`pnpm`, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas` nem `edge-functions` (que não instalam pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
 
 ## Onde cada job roda
 
@@ -19,21 +19,18 @@ comandos permitidos e a volta atrás estão em [`docs/deploy-ambientes.md`](../d
 | Job | Runner | Quando | O que roda | Bloqueante |
 | --- | --- | --- | --- | --- |
 | `mudancas` | `ubuntu-24.04` | sempre | `dorny/paths-filter` | calcula o que mudou |
-| `qualidade` | `ubuntu-24.04` | sempre, depois de `mudancas` | comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735) |
-| `testes` | `ubuntu-24.04` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`) | sim |
-| `testes-pacotes` | `ubuntu-24.04` | sempre, depois de `mudancas` | `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
-| `build` | `ubuntu-24.04` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central com as variáveis fictícias da produção e da homologação (D-1024) | sim |
-| `tamanho` | `ubuntu-24.04` | depois de `build`, mesmo se ele falhar | JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185) | sim |
-| `arquitetura` | `ubuntu-24.04` | push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI | `pnpm arquitetura` (ADR 0010) | sim |
+| `verificacoes-rapidas` | `ubuntu-24.04` | sempre, depois de `mudancas`; cada passo de área tem a condição do antigo job | `gitleaks` (ENG-170, sempre); classificador das migrations novas (todo PR, não falha por achado); `pnpm arquitetura` (push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI); E2E do PWA da Central (PR com `packages/`, `apps/central/` ou o CI); Storybook com axe e build (PR com `packages/ui/` ou o CI) | sim |
+| `qualidade` | `ubuntu-24.04` | sempre, depois de `mudancas` | actions fixadas, auditoria, comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735) |
+| `testes` | `ubuntu-24.04` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`), `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
+| `build` | `ubuntu-24.04` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central com as variáveis fictícias da produção e da homologação (D-1024) e o JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185) | sim |
 | `edge-functions` | `ubuntu-24.04` | PR com mudança em `packages/`, `supabase/functions/` ou no CI | `deno task verificar`, `deno task testar` | sim |
-| `central-pwa` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA (Chromium com `--with-deps`) | sim |
-| `storybook` | `ubuntu-24.04` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
-| `migrations-permitidas` | `ubuntu-24.04` | todo PR | classifica as migrations novas contra a lista de permitidos e lista as que ficam fora no resumo (não falha por achado) | não |
 | `central-acesso` | `ubuntu-24.04` | PR ou push na `main` com mudança no filtro `e2e_acesso` (`apps/central/`, pacotes, `supabase/config.toml`, `supabase/migrations/`, `supabase/seed/`, scripts do banco, o CI), e **não** em `supabase/tests/` nem em `.md` | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
-| `central-campo` | `ubuntu-24.04` | PR ou push na `main` com mudança no filtro `e2e_campo` (o mesmo do acesso mais `supabase/functions/`) | Supabase local com as funções, seed e a prova offline do campo | não |
+| `central-campo` | `ubuntu-24.04` | PR ou push na `main` com mudança no filtro `e2e_campo` (o mesmo do acesso mais `supabase/functions/`) | Supabase local com as funções, seed e a prova offline do campo | sim |
 | `banco` | `ubuntu-24.04` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, **todas** as migrations do zero, tipos, seed, importação | sim |
 
-A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da **#462**, que traz o `--coverage` e o piso. O #451 está fechado e entregou só `packages/dominio` (PR #453).
+**Por que 9 jobs (10/12/2026, decisão do dono):** a conta gratuita do GitHub roda 20 jobs ao mesmo tempo e cada PR disparava 16 (15 do `ci.yml` mais o `campo-grande.yml`), então os PRs faziam fila. Os jobs curtos (`segredos`, `migrations-permitidas`, `arquitetura`, `central-pwa` e `storybook`) viraram passos do `verificacoes-rapidas`, com um checkout e uma instalação só; o `testes-pacotes` entrou no `testes` e o `tamanho` entrou no `build`. Nenhum comando saiu: os passos de área guardam a condição do antigo job e usam `!cancelled()`, para uma falha não esconder as outras. Um PR que toca tudo roda no máximo 9 jobs do `ci.yml`, ou 10 com o `campo-grande`. Os jobs longos (`banco`, `central-acesso`, `central-campo`, `build`, `qualidade` e `edge-functions`) seguem separados.
+
+A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes`: ela é da **#462**, que traz o `--coverage` e o piso. O #451 está fechado e entregou só `packages/dominio` (PR #453).
 
 O orçamento de tamanho usa a mesma meta do **#450**, já alinhada lá: **≤ 250 KB gzip** no JS inicial da Central.
 
@@ -108,12 +105,12 @@ O run inteiro fechou em **3m48**, sem fila: os 12 jobs começaram em até 22 seg
 
 ## Proteção da `main`
 
-A proteção da `main` está ativa desde 07/12/2026. Os 12 checks abaixo são obrigatórios (o `Publicar` não entra na
+A proteção da `main` está ativa desde 07/12/2026. Desde 10/12/2026, os 9 checks abaixo são obrigatórios (o `Publicar` não entra na
 lista: ele roda depois do merge, não no PR), com `strict` e `enforce_admins`, e nenhuma aprovação é exigida no GitHub (a revisão é do agente revisor, ENG-135). Os jobs pulados pelo filtro de caminhos contam como aprovados. O comando que a configura envia o JSON por `--input`, porque a forma com `-F required_status_checks.strict=...` é recusada pela API (422):
 
 ```bash
 gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection --input - <<'JSON'
-{"required_status_checks":{"strict":true,"contexts":["mudancas","qualidade","testes","testes-pacotes","build","tamanho","arquitetura","edge-functions","central-pwa","storybook","banco","central-acesso"]},"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null}
+{"required_status_checks":{"strict":true,"contexts":["mudancas","verificacoes-rapidas","qualidade","testes","build","edge-functions","banco","central-acesso","central-campo"]},"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null}
 JSON
 ```
 

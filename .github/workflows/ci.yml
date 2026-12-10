@@ -24,9 +24,10 @@ env:
 # O repositório é público: todos os jobs rodam em ubuntu-24.04 (o `ubuntu-latest` já é 26.04 e o Playwright
 # 1.59 não instala o Chromium lá), em paralelo. PR de fork exige aprovação para todo colaborador externo.
 # Voltar para o runner [self-hosted, vps-central] (offline) só para jobs que não rodam PR de fork: a VPS
-# guarda os worktrees, os agentes e os .env. Os jobs de área só rodam quando a área muda.
+# guarda os worktrees, os agentes e os .env. Os jobs e passos de área só rodam quando a área muda.
+# A conta gratuita roda 20 jobs ao mesmo tempo: as verificações curtas dividem o `verificacoes-rapidas`.
 # O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
-# E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o `central-pwa` cobre o app da Central).
+# E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o E2E da Central no `verificacoes-rapidas` cobre o app).
 jobs:
   mudancas:
     runs-on: ubuntu-24.04
@@ -114,9 +115,10 @@ jobs:
               - 'eslint.config.js'
               - '.dependency-cruiser.json'
 
-  segredos:
+  verificacoes-rapidas:
+    needs: mudancas
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -128,6 +130,29 @@ jobs:
           tar xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
       - name: Segredos no histórico do PR e da main (ENG-170)
         run: "$RUNNER_TEMP/gitleaks git --config .gitleaks.toml --redact --no-banner ."
+      - uses: ./.github/actions/preparo
+        if: ${{ !cancelled() }}
+      - name: Classificar as migrations novas do PR contra a lista de permitidos (D-1024)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: node scripts/classificar-migrations-do-pr.mjs
+      - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
+        if: ${{ !cancelled() && (github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true')) }}
+        run: pnpm arquitetura
+      - name: Instalar o Chromium do Playwright para o E2E da Central
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      - name: E2E da Central (endereço separado e abrir sem rede)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
+        run: pnpm --filter @central/app test:e2e
+      - name: Instalar o Chromium do Playwright para o Storybook
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
+        run: pnpm --filter @central/ui exec playwright install --with-deps chromium
+      - name: Histórias do @central/ui com axe nos temas claro e escuro (ENG-053, ENG-058)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
+        run: pnpm ui:storybook:testar
+      - name: Build do Storybook
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
+        run: pnpm --filter @central/ui storybook:construir
 
   qualidade:
     needs: mudancas
@@ -155,25 +180,20 @@ jobs:
   testes:
     needs: mudancas
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Testes do legado com cobertura (limites em vitest.config.ts)
         run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
-
-  testes-pacotes:
-    needs: mudancas
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: ./.github/actions/preparo
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
+        if: ${{ !cancelled() }}
         run: pnpm test:dominio
       - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
+        if: ${{ !cancelled() }}
         run: pnpm test:aplicacao
       - name: Testes do app da Central
+        if: ${{ !cancelled() }}
         run: pnpm --filter @central/app test
 
   build:
@@ -188,51 +208,24 @@ jobs:
       - name: Bundle inicial do app atual sem biblioteca pesada (ENG-186)
         run: pnpm verificar:bundle
       - name: Build do PWA da Central com as variáveis fictícias da produção (D-1024)
+        if: ${{ !cancelled() }}
         env:
           VITE_AMBIENTE: producao
         run: pnpm --filter @central/app build
+      - name: JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185)
+        if: ${{ !cancelled() }}
+        run: node scripts/verificar-tamanho.mjs
       - name: O build de produção não tem a faixa da homologação (D-997, A3)
+        if: ${{ !cancelled() }}
         run: node scripts/verificar-faixa-de-ambiente.mjs
       - name: Build do PWA da Central com as variáveis fictícias da homologação (D-1024)
+        if: ${{ !cancelled() }}
         env:
           VITE_AMBIENTE: homologacao
         run: pnpm --filter @central/app exec vite build --outDir dist-homologacao
       - name: O build da homologação tem a faixa da homologação (D-997, D-1024)
-        run: node scripts/verificar-faixa-de-ambiente.mjs apps/central/dist-homologacao --exigir
-      - name: Guardar o build da Central para o orçamento de tamanho
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: central-dist
-          path: apps/central/dist
-          if-no-files-found: error
-
-  tamanho:
-    needs: build
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with: { node-version: 22 }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: central-dist
-          path: apps/central/dist
-      - name: JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185)
-        run: node scripts/verificar-tamanho.mjs
-
-  arquitetura:
-    needs: mudancas
-    if: ${{ github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: ./.github/actions/preparo
-      - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
-        run: pnpm arquitetura
+        run: node scripts/verificar-faixa-de-ambiente.mjs apps/central/dist-homologacao --exigir
 
   edge-functions:
     needs: mudancas
@@ -251,34 +244,6 @@ jobs:
         run: deno task verificar
       - name: Testes de contrato das Edge Functions (ENG-103, ENG-156)
         run: deno task testar
-
-  central-pwa:
-    needs: mudancas
-    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: ./.github/actions/preparo
-      - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/app exec playwright install --with-deps chromium
-      - name: E2E da Central (endereço separado e abrir sem rede)
-        run: pnpm --filter @central/app test:e2e
-
-  storybook:
-    needs: mudancas
-    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: ./.github/actions/preparo
-      - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/ui exec playwright install --with-deps chromium
-      - name: Histórias do @central/ui com axe nos temas claro e escuro (ENG-053, ENG-058)
-        run: pnpm ui:storybook:testar
-      - name: Build do Storybook
-        run: pnpm --filter @central/ui storybook:construir
 
   banco:
     needs: mudancas
@@ -418,19 +383,6 @@ jobs:
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
-
-  migrations-permitidas:
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with: { node-version: 22 }
-      - name: Classificar as migrations novas do PR contra a lista de permitidos (D-1024)
-        run: node scripts/classificar-migrations-do-pr.mjs
 
   central-acesso:
     needs: mudancas
