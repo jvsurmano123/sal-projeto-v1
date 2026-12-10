@@ -34,6 +34,7 @@ function detalhesDaDistribuicaoAntiga(payload: DistribuicaoAntiga) {
   if (!('detalhes' in payload)) {
     return { cochoRuim: false, reservatorio: null, observacao: null, local: null };
   }
+  if (!('problemas' in payload.detalhes)) return payload.detalhes;
   const reservatorio = payload.detalhes.problemas.find((problema) => problema.tipo === 'reservatorio');
   return {
     cochoRuim: payload.detalhes.problemas.some((problema) => problema.tipo === 'cocho_ruim'),
@@ -47,6 +48,7 @@ function detalhesDaDistribuicaoAntiga(payload: DistribuicaoAntiga) {
 }
 
 function distribuicaoDaVersaoAntiga(payload: DistribuicaoAntiga): LancamentoRecebidoDoCampo['payload'] {
+  if (!('suplemento' in payload)) return payload;
   return {
     cochoId: payload.cochoId,
     loteId: payload.loteId,

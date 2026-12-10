@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { esquemasDoEstoque } from './payloadsDoEstoque.ts';
 import { id, inteiro, textoOuNulo } from './valores.ts';
 
 const local = z.strictObject({
@@ -12,7 +13,7 @@ const problemaNoCocho = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('reservatorio'), sacosAntes: inteiro, sacosColocados: inteiro }),
 ]);
 
-export const distribuicaoDaVersao1 = z.strictObject({
+const antigaDaVersao1 = z.strictObject({
   cochoId: id,
   loteId: id,
   suplemento: id,
@@ -20,7 +21,7 @@ export const distribuicaoDaVersao1 = z.strictObject({
   sacosDaInstrucao: inteiro.nullable(),
 });
 
-export const distribuicaoDaVersao2 = z.strictObject({
+const antigaDaVersao2 = z.strictObject({
   cochoId: id,
   loteId: id,
   suplemento: id,
@@ -33,3 +34,6 @@ export const distribuicaoDaVersao2 = z.strictObject({
     local: local.nullable(),
   }),
 });
+
+export const distribuicaoDaVersao1 = z.union([esquemasDoEstoque.distribuicao, antigaDaVersao1]);
+export const distribuicaoDaVersao2 = z.union([esquemasDoEstoque.distribuicao, antigaDaVersao2]);
