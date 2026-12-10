@@ -3,7 +3,7 @@ import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { AMBIENTE_DO_POSTGREST_FALSO, comPostgrestFalso, type RespostasDoPostgrest } from '../testes/postgrestFalso.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
-import { ligarDespesasDoServidor } from '../despesasDoServidor.ts';
+import { ligarDespesasDoServidor } from './servidorDasDespesas.ts';
 
 const CHAVE = '0190f3a2-7c4e-7a10-9b1d-00000000e0a1';
 const PESSOA = '0190f3a2-7c4e-7a10-9b1d-0000000000c1';

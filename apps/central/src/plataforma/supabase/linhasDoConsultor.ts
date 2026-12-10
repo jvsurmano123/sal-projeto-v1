@@ -149,6 +149,20 @@ function lancamentosDaDespesa(
     .toSorted((a, b) => b.diaIso.localeCompare(a.diaIso));
 }
 
+function despesasComPartes(linhas: LinhasDasDespesas): ReadonlyArray<DespesaDoConsultor> {
+  return linhas.despesas.map((despesa) => ({
+    ...despesa,
+    partes: linhas.partes
+      .filter((parte) => parte.despesa_id === despesa.id)
+      .map((parte) => ({
+        id: parte.id,
+        clienteId: parte.cliente_id ?? '',
+        valor: parte.valor,
+        repassar: parte.repassar,
+      })),
+  }));
+}
+
 export function despesasDoMes(linhas: LinhasDasDespesas): DespesasDoMes {
   const visitas = visitasDaDespesa(linhas);
   const clientes: ReadonlyArray<ClienteDaDespesa> = linhas.clientes.map(({ id, nome }) => ({ id, nome }));
@@ -165,7 +179,7 @@ export function despesasDoMes(linhas: LinhasDasDespesas): DespesasDoMes {
     visitas,
     clientes,
     lancamentos: lancamentosDaDespesa(linhas, visitas),
-    totais: totaisDasDespesas(linhas.despesas),
+    totais: totaisDasDespesas(despesasComPartes(linhas)),
   };
 }
 

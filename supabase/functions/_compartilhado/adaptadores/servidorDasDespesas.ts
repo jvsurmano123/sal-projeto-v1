@@ -9,7 +9,7 @@ import {
   subirDocumentoDeDespesas,
   type PedidoDeDocumento,
 } from './documentosDaDespesaSupabase.ts';
-import { lerExtratoDoCliente, type EntradaDoExtrato, type ExtratoDaParte } from './extratoDoClienteSupabase.ts';
+import { lerExtratoDoCliente, type ExtratoDaParte } from './extratoDoClienteSupabase.ts';
 import {
   lerDespesasAprovadas,
   lerNomeDoCliente,
@@ -63,7 +63,7 @@ async function decidir(
     p_decisor_id: entrada.usuarioId,
     p_despesa_id: entrada.despesaId,
     p_decisao: entrada.decisao,
-    p_motivo: entrada.motivo,
+    p_motivo: entrada.motivo ?? '',
   });
   if (error === null) return sucesso({ id: entrada.despesaId });
   if (error.code === CODIGO_SEM_PERMISSAO) return falha({ codigo: 'acao_fora_do_perfil' });

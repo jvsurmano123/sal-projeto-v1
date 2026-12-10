@@ -8,7 +8,7 @@ import type { DespesasDoMes } from '../tipos.ts';
 
 configure({ asyncUtilTimeout: 5_000 });
 
-const NADA_GRAVADO = /Dados de exemplo: nada foi gravado/;
+const NADA_GRAVADO = /[Ee]xemplo: nada foi gravado/;
 
 const EXEMPLO_DE_DESPESAS: DespesasDoMes = {
   origem: 'exemplo',

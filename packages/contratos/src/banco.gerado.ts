@@ -5576,6 +5576,25 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      despesa_custo_da_maxima: {
+        Row: {
+          absorvido: number | null;
+          competencia: string | null;
+          consultor_id: string;
+          repassado: number | null;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'despesa_do_consultor_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       estado_dos_servicos: {
         Row: {
           ligado: boolean | null;

@@ -1,12 +1,12 @@
 import type { AnexoGuardadoNaResposta } from '@central/contratos';
 import { falha } from '@central/dominio';
-import type { PedidoDeAnexo } from '../adaptadores/anexosDoServidor.ts';
-import type { EntradaDoExtrato } from '../adaptadores/extratoDoClienteSupabase.ts';
 import type {
   DespesasDoServidor,
   EntradaDaDecisao,
   EntradaDoEnvio,
+  EntradaDoExtrato,
   EntradaDoReembolso,
+  PedidoDeAnexo,
 } from '../despesasDoServidor.ts';
 
 export type ComportamentoDasDespesas = Partial<DespesasDoServidor>;
