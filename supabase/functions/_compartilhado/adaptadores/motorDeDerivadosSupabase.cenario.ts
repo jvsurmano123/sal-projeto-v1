@@ -214,7 +214,7 @@ async function criarFazendaDoNps(cliente: ClienteDoServidor, fazenda: FazendaDoN
     nome: `Fazenda ${fazenda.email}`,
     criadoEm: fazenda.criadoEm,
   });
-  const dono = await criarUsuario(cliente, { email: fazenda.email, nome: `Dono ${fazenda.email}` });
+  const dono = await criarUsuario(cliente, fazenda.email, `Dono ${fazenda.email}`);
   await criarDono(cliente, {
     id: fazenda.vinculoId,
     usuarioId: dono,
