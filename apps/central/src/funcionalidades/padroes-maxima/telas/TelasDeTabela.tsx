@@ -3,7 +3,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Indisponivel, useLeitura } from '../../comum';
 import { EditorDosInsumos } from '../componentes/EditorDosInsumos.tsx';
-import { motivoDoPadraoSemEfeito } from '../dados/consumidoresDosPadroes.ts';
+import { motivoDoPadraoSemEfeito } from '../dados/catalogoDosPadroes.ts';
 
 export const prancheta = 'T-604 · T-605 · T-607 · T-610' as const;
 
