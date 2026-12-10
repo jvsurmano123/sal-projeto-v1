@@ -46,7 +46,9 @@ export function arquivosDaReferencia(raiz, referencia) {
     .split('\n')
     .filter((caminho) => caminho !== '')
     .map((caminho) => caminho.slice(PASTA_DAS_MIGRATIONS.length + 1));
-}function principal() {
+}
+
+function principal() {
   const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const referencia = process.env.MIGRATIONS_BASE_REF ?? RAMO_DE_REFERENCIA;
   let daMain;
