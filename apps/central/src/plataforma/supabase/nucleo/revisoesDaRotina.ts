@@ -22,32 +22,58 @@ function detalheDaRevisao(revisao: LinhaDaRevisao, campo: string): string | null
   return typeof valor === 'string' ? valor : null;
 }
 
+function kmFinalDaRevisao(revisao: LinhaDaRevisao): string | null {
+  if (typeof revisao.detalhe !== 'object' || revisao.detalhe === null) return null;
+  const valor: unknown = Reflect.get(revisao.detalhe, 'kmFinal');
+  return typeof valor === 'number' ? valor.toLocaleString('pt-BR') : null;
+}
+
 function autorDeclarado(revisao: LinhaDaRevisao, evento: LinhaDoEvento, nomes: readonly Nome[]): string {
   const declarado = detalheDaRevisao(revisao, 'autor_declarado');
   return declarado === null ? nomeDe(nomes, evento.autor_id) : nomeDe(nomes, declarado);
 }
 
-type CasoDaRevisao = 'visita_repetida' | 'vinculo' | 'conflito' | 'generico';
+type CasoDaRevisao = 'visita_repetida' | 'km_apos_encerrar' | 'vinculo' | 'conflito' | 'generico';
+
+const CASOS_DA_VISITA_ENCERRADA: ReadonlyMap<string, CasoDaRevisao> = new Map([
+  ['visita_encerrada_repetida', 'visita_repetida'],
+  ['odometro_final_apos_encerrar', 'km_apos_encerrar'],
+]);
 
 function casoDaRevisao(revisao: LinhaDaRevisao): CasoDaRevisao {
+  const encerrada = CASOS_DA_VISITA_ENCERRADA.get(detalheDaRevisao(revisao, 'caso') ?? '');
   if (
     revisao.motivo === 'invalido_no_servidor' &&
     detalheDaRevisao(revisao, 'motivo') === 'visita_incompleta' &&
-    detalheDaRevisao(revisao, 'caso') === 'visita_encerrada_repetida'
+    encerrada !== undefined
   ) {
-    return 'visita_repetida';
+    return encerrada;
   }
   if (revisao.motivo === 'vinculo_desativado') return 'vinculo';
   return revisao.motivo === 'conflito_versao' ? 'conflito' : 'generico';
 }
 
-function avisoDaRevisao(entrada: {
+const O_QUE_FAZER_NA_VISITA_ENCERRADA = 'Rejeite este lançamento: o encerramento registrado continua valendo.';
+
+function avisoDaVisitaEncerrada(entrada: AvisoDaRevisao): string {
+  const hora = entrada.horaDoCheckout === null ? '' : ` às ${entrada.horaDoCheckout}`;
+  if (entrada.caso === 'km_apos_encerrar') {
+    const km = entrada.kmFinal === null ? '' : ` com ${entrada.kmFinal} km`;
+    return `A visita já foi encerrada${hora}${km}; este km final chegou depois e não foi aplicado. ${O_QUE_FAZER_NA_VISITA_ENCERRADA}`;
+  }
+  return `A visita já foi encerrada${hora}; este segundo encerramento não foi aplicado. ${O_QUE_FAZER_NA_VISITA_ENCERRADA}`;
+}
+
+type AvisoDaRevisao = {
   readonly caso: CasoDaRevisao;
   readonly horaDoCheckout: string | null;
+  readonly kmFinal: string | null;
   readonly autor: string;
-}): string | null {
-  if (entrada.caso === 'visita_repetida') {
-    return `A visita já foi encerrada${entrada.horaDoCheckout === null ? '' : ` às ${entrada.horaDoCheckout}`}; este segundo encerramento não foi aplicado.`;
+};
+
+function avisoDaRevisao(entrada: AvisoDaRevisao): string | null {
+  if (entrada.caso === 'visita_repetida' || entrada.caso === 'km_apos_encerrar') {
+    return avisoDaVisitaEncerrada(entrada);
   }
   if (entrada.caso === 'vinculo') {
     return `O vínculo de ${entrada.autor} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`;
@@ -62,7 +88,8 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
   if (evento === undefined) return undefined;
   const caso = casoDaRevisao(revisao);
   const conflito = caso === 'conflito';
-  const checkoutEm = caso === 'visita_repetida' ? detalheDaRevisao(revisao, 'checkoutEm') : null;
+  const encerrada = caso === 'visita_repetida' || caso === 'km_apos_encerrar';
+  const checkoutEm = encerrada ? detalheDaRevisao(revisao, 'checkoutEm') : null;
   const horaDoCheckout = checkoutEm === null ? null : horaNoFuso(checkoutEm, linhas.fuso);
   const autor =
     caso === 'vinculo' ? autorDeclarado(revisao, evento, linhas.nomes) : nomeDe(linhas.nomes, evento.autor_id);
@@ -74,7 +101,7 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     titulo: `${resumoDoLancamento(evento.tipo, evento.payload)} · ${diaCurto(evento.dia_fato)}`,
     apoio: `${autor} · ${quando}`,
     comparacao: null,
-    aviso: avisoDaRevisao({ caso, horaDoCheckout, autor }),
+    aviso: avisoDaRevisao({ caso, horaDoCheckout, kmFinal: kmFinalDaRevisao(revisao), autor }),
     acoesDoAviso: [],
   };
 }
