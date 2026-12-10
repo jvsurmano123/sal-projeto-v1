@@ -59,6 +59,8 @@ export type CanalDaGestao = {
   readonly enviarCarteira: (pedido: ComAlvo<ComandoDaCarteira>) => EnvioDaGestao;
   readonly decidirLancamento?: (pedido: ComAlvo<ComandoDeDecidirLancamentoDaGestao>) => EnvioDaGestao;
   readonly decidirSugestao?: (pedido: ComAlvo<ComandoDeDecidirSugestao>) => EnvioDaGestao;
+  readonly agirNaSugestao?: (pedido: ComAlvo<ComandoDaSugestaoDoConsultor>) => EnvioDaGestao;
+
   readonly gerirRetiro?: (pedido: ComAlvo<ComandoDeGerirRetiro>) => EnvioDaGestao;
   readonly enviarPasto?: (pedido: ComAlvo<ComandoDePasto>) => EnvioDaGestao;
   readonly inativarPastos?: (pedido: ComAlvo<ComandoDeInativarPastoDaGestao>) => EnvioDaGestao;
@@ -135,14 +137,33 @@ export type ComandoDeInativarPastoDaGestao = {
 };
 
 export type ComandoDeDecidirSugestao = {
+  readonly fazendaId: string;
   readonly decisao: 'aceita' | 'recusada';
+  readonly motivo: string | null;
+};
+
+export type ComandoDaSugestaoDoConsultor =
+  | { readonly tipo: 'sugerir'; readonly fazendaId: string; readonly sacos: number | null }
+  | { readonly tipo: 'descartar'; readonly fazendaId: string; readonly motivo: string }
+  | { readonly tipo: 'marcar'; readonly fazendaId: string; readonly sacos: number; readonly motivo: string };
+
+export type SugestaoParaAFazenda = {
+  readonly id: string;
+  readonly titulo: string;
+  readonly descricao: string;
+  readonly sugestao: string;
+  readonly situacao: 'sugerida' | 'aceita' | 'recusada';
+  readonly sugeridoPor: string | null;
+  readonly decididoPor: string | null;
+  readonly decididoEm: string | null;
   readonly motivo: string | null;
 };
 
 export type ComandoDeDecidirLancamentoDaGestao = {
   readonly fazendaId: string;
-  readonly decisao: 'aprovado' | 'rejeitado';
+  readonly decisao: 'aprovado' | 'rejeitado' | 'ajustado';
   readonly motivo: string | null;
+  readonly payloadAjustado?: Readonly<Record<string, unknown>> | undefined;
 };
 
 export type NomeNaFazenda = { readonly usuarioId: string; readonly nome: string; readonly papel: string };
@@ -156,6 +177,8 @@ export type LeitorDaGestao = {
   readonly lerVisita: (id: string) => Leitura<Visita | null>;
   readonly lerPedidos: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
   readonly lerLancamentosAguardando?: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
+  readonly lerSugestoesDaFazenda?: (fazendaId: string) => Leitura<ReadonlyArray<SugestaoParaAFazenda>>;
+
   readonly lerEquipe: (fazendaId: string) => Leitura<ReadonlyArray<PessoaDaFazenda>>;
   readonly lerNomes: (fazendaId: string) => Leitura<ReadonlyArray<NomeNaFazenda>>;
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;

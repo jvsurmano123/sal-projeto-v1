@@ -226,3 +226,85 @@ Deno.test('D-991 · negativa e lote a caminho', async (t) => {
     assert.equal(resultado.erro.codigo, 'lote_a_caminho');
   });
 });
+
+Deno.test('D-206 · ajustar na revisão', async (t) => {
+  const AJUSTE_DA_VENDA = {
+    payload: {
+      loteId: I.loteGarrotes,
+      linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 8 }],
+      pesoVivoKg: null,
+      gta: null,
+    },
+  };
+
+  await t.step('ajustar grava o valor ajustado com autor e motivo, e aplica o valor ajustado', async () => {
+    const { funcao, pedido, lancamentos } = await comPendente(VENDA);
+    const { status, corpo } = await chamarFuncao(funcao, {
+      ...pedido,
+      decisao: 'ajustado',
+      motivo: 'o comprador levou 8, não 10',
+      ajuste: AJUSTE_DA_VENDA,
+    });
+    assert.equal(status, 200);
+    assert.deepEqual(corpo, { ok: true, dados: { eventoId: pedido.eventoId, situacao: 'aceito' } });
+    assert.deepEqual(lancamentos.ajustes(), [
+      {
+        eventoId: pedido.eventoId,
+        decisorId: ADMIN.id,
+        motivo: 'o comprador levou 8, não 10',
+        payloadAjustado: AJUSTE_DA_VENDA.payload,
+      },
+    ]);
+    const lote = lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes);
+    assert.equal(lote?.composicao[0]?.cabecas, 92);
+  });
+
+  await t.step('ajustar sem motivo é recusado e nada muda', async () => {
+    const { funcao, pedido, lancamentos } = await comPendente(VENDA);
+    const { status, corpo } = await chamarFuncao(funcao, {
+      ...pedido,
+      decisao: 'ajustado',
+      motivo: null,
+      ajuste: AJUSTE_DA_VENDA,
+    });
+    assert.equal(status, 422);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'motivo_do_ajuste_obrigatorio' }] });
+    assert.deepEqual(lancamentos.ajustes(), []);
+    const lote = lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes);
+    assert.equal(lote?.composicao[0]?.cabecas, 100);
+  });
+
+  await t.step('ajuste sem valor, fora do formato ou em transferência é recusado com código tipado', async () => {
+    const semValor = await comPendente(VENDA);
+    const semAjuste = await chamarFuncao(semValor.funcao, { ...semValor.pedido, decisao: 'ajustado', motivo: 'x' });
+    assert.deepEqual(semAjuste.corpo, { ok: false, erros: [{ codigo: 'ajuste_invalido' }] });
+    const foraDoFormato = await comPendente(VENDA);
+    const invalido = await chamarFuncao(foraDoFormato.funcao, {
+      ...foraDoFormato.pedido,
+      decisao: 'ajustado',
+      motivo: 'x',
+      ajuste: { payload: { loteId: I.loteGarrotes } },
+    });
+    assert.deepEqual(invalido.corpo, { ok: false, erros: [{ codigo: 'ajuste_invalido' }] });
+    const transferencia = await comPendente(TRANSFERENCIA, { usuario: CAPATAZ_DESTINO });
+    const naTransferencia = await chamarFuncao(transferencia.funcao, {
+      ...transferencia.pedido,
+      decisao: 'ajustado',
+      motivo: 'x',
+      ajuste: { payload: TRANSFERENCIA.payload },
+    });
+    assert.deepEqual(naTransferencia.corpo, { ok: false, erros: [{ codigo: 'ajuste_fora_do_tipo' }] });
+  });
+
+  await t.step('quem não pode aprovar também não ajusta', async () => {
+    const { funcao, pedido, lancamentos } = await comPendente(VENDA, { usuario: GERENTE });
+    const { status } = await chamarFuncao(funcao, {
+      ...pedido,
+      decisao: 'ajustado',
+      motivo: 'x',
+      ajuste: AJUSTE_DA_VENDA,
+    });
+    assert.equal(status, 403);
+    assert.deepEqual(lancamentos.ajustes(), []);
+  });
+});

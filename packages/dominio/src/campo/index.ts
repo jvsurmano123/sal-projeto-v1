@@ -23,7 +23,8 @@ export {
   sanitarioDoMes,
   type SanitarioDoLote,
 } from './consultasDaRotina.ts';
-export { efeitosDoLancamento, type EfeitosDoLancamento } from './efeitosDoLancamento.ts';
+export { efeitosDoLancamento, efeitosEntrePacotes, type EfeitosDoLancamento } from './efeitosDoLancamento.ts';
+
 export {
   VERSAO_DA_REGRA_DO_CAMPO,
   VERSAO_DO_PAYLOAD_DO_CAMPO,

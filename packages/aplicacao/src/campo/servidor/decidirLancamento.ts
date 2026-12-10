@@ -92,6 +92,32 @@ async function auditarNegativa(
   });
 }
 
+const TIPOS_SEM_AJUSTE: ReadonlySet<string> = new Set([
+  'transferencia',
+  'visita_aberta',
+  'roteiro_item',
+  'observacao',
+  'odometro_inicial',
+  'odometro_final',
+  'visita_encerrada',
+]);
+
+function mesmoEnvelope(ajustado: LancamentoDoCampo, original: LancamentoDoCampo): boolean {
+  return ajustado.id === original.id && ajustado.tipo === original.tipo && ajustado.diaFato === original.diaFato;
+}
+
+function lancamentoDaDecisao(
+  comando: ComandoDeDecidirLancamento,
+  lancamento: LancamentoDoCampo,
+): Resultado<LancamentoDoCampo, ErroDeDecidirLancamento> {
+  if (comando.decisao !== 'ajustado') return sucesso(lancamento);
+  if (TIPOS_SEM_AJUSTE.has(lancamento.tipo)) return falha({ codigo: 'ajuste_fora_do_tipo' });
+  const ajustado = comando.ajustar?.(lancamento) ?? null;
+  return ajustado !== null && mesmoEnvelope(ajustado, lancamento)
+    ? sucesso(ajustado)
+    : falha({ codigo: 'ajuste_invalido' });
+}
+
 type Consequencia = Pick<DecisaoDoLancamento, 'agregados' | 'efeitos' | 'sequencia'>;
 
 function consequenciaDaDecisao(
@@ -150,7 +176,9 @@ async function tentar(
   if (comando.decisao === 'aprovado' && alocacao !== undefined && alocacao.length > 0) {
     return aprovarComAlocacao({ dependencias, comando, pacote, lancamento, hoje, agora });
   }
-  const consequencia = consequenciaDaDecisao(pacote, comando, { lancamento, hoje });
+  const decidido = lancamentoDaDecisao(comando, lancamento);
+  if (!decidido.ok) return decidido;
+  const consequencia = consequenciaDaDecisao(pacote, comando, { lancamento: decidido.valor, hoje });
   if (!consequencia.ok) return consequencia;
   return dependencias.lancamentos.decidir({
     fazendaId: comando.fazendaId,
@@ -159,6 +187,7 @@ async function tentar(
     decisao: comando.decisao,
     motivo: comando.motivo,
     decididoEm: new Date(agora).toISOString(),
+    ...(comando.decisao === 'ajustado' ? { payloadAjustado: decidido.valor.payload } : {}),
     ...consequencia.valor,
   });
 }
@@ -167,6 +196,10 @@ export function criarDecidirLancamento(dependencias: DependenciasDosLancamentos)
   return async (comando: ComandoDeDecidirLancamento): Promise<Resultado<SituacaoDoEvento, ErroDeDecidirLancamento>> => {
     const ve = autorizar(comando.usuario, { tipo: 'ver_a_fazenda' }, { id: comando.fazendaId });
     if (!ve.ok) return falha(ve.erro);
+    if (comando.decisao === 'ajustado' && (comando.motivo ?? '').trim() === '') {
+      return falha({ codigo: 'motivo_do_ajuste_obrigatorio' });
+    }
+
     return tentarDeNovo(() => tentar(dependencias, comando));
   };
 }

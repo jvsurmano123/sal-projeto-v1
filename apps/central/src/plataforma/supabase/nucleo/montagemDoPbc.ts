@@ -1,4 +1,5 @@
-import type { DadosDoPbcDaTelaDeVisao } from '@central/aplicacao';
+import type { NotaDoIndicadorDaTelaDeVisao } from '@central/aplicacao';
+import { linhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
 import { linhaDaComposicaoDaLinha } from '../linhasDoRebanho.ts';
 import {
   abatesEARROBAS,
@@ -12,7 +13,7 @@ import {
   textoDoPayload,
 } from './agregadosDoPbc.ts';
 import { PESO_PADRAO_DO_SACO, custoDoPeriodo, percentual, rotuloDaEntrega, type BaseDoPbc } from './auxiliaresDoPbc.ts';
-import { pbcDaFazenda } from './pbcDaFazenda.ts';
+import type { LeituraDoPbc } from './pbcDaFazenda.ts';
 import type { ComplementosDoPbc } from './consultasDoPbc.ts';
 import { pastosDaTela, type LeituraDosPastos } from './pastosDaTela.ts';
 
@@ -121,11 +122,16 @@ function metasDoPbc(complementos: ComplementosDoPbc): ReadonlyArray<MetaDoPbc> {
   }));
 }
 
-export function montarPbc(
+export type RegistrosDoPbc = {
+  readonly notas: ReadonlyArray<NotaDoIndicadorDaTelaDeVisao>;
+  readonly implantadaEm: string | null;
+};
+
+function leituraSemRegistros(
   base: BaseDoPbc,
   pastagem: PastagemLida,
   complementos: ComplementosDoPbc,
-): DadosDoPbcDaTelaDeVisao {
+): Omit<LeituraDoPbc, 'notas' | 'linhaDeBase'> {
   const rebanho = agregarRebanho(composicoes(pastagem), new Map(base.categorias.map((c) => [c.codigo, c.nome])));
   const consumo = consumoDasDistribuicoes({
     eventos: base.distribuicoes,
@@ -141,7 +147,7 @@ export function montarPbc(
     eventos.filter((evento) => evento.tipo === 'abate' && evento.dia_fato >= base.inicio90),
   );
   const tratos = areasDosTratos(complementos, base.mes);
-  return pbcDaFazenda({
+  return {
     hojeIso: base.hojeIso,
     fazenda: base.fazenda.nome,
     cliente: base.fazenda.cliente?.nome ?? 'Cliente',
@@ -178,5 +184,21 @@ export function montarPbc(
     metas: metasDoPbc(complementos),
     abates: producao.abates,
     arrobas: producao.arrobas,
-  });
+  };
+}
+
+export function montarLeituraDoPbc(
+  base: BaseDoPbc,
+  pastagem: PastagemLida,
+  extras: { readonly complementos: ComplementosDoPbc; readonly registros: RegistrosDoPbc },
+): LeituraDoPbc {
+  return {
+    ...leituraSemRegistros(base, pastagem, extras.complementos),
+    notas: extras.registros.notas,
+    linhaDeBase: linhaDeBaseDoPbc({
+      implantadaEm: extras.registros.implantadaEm,
+      hojeIso: base.hojeIso,
+      eventos: base.rebanhoEventos,
+    }),
+  };
 }

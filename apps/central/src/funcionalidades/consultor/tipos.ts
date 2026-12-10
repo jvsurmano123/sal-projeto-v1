@@ -1,3 +1,5 @@
+import type { TipoDaBuscaNaCentral } from '@central/dominio';
+
 export type OrigemDosDados = 'banco' | 'exemplo';
 
 export type OpcaoComId = { readonly id: string; readonly nome: string };
@@ -74,18 +76,26 @@ export type ConversaDoAssistente = {
   readonly perguntasProntas: ReadonlyArray<string>;
 };
 
-export type TipoDeResultado = 'cliente' | 'fazenda' | 'lote' | 'pasto' | 'entrega' | 'documento';
+export type TipoDeResultado = TipoDaBuscaNaCentral;
 
 export type ResultadoDeBusca = {
   readonly id: string;
   readonly tipo: TipoDeResultado;
   readonly titulo: string;
   readonly contexto: string;
+  readonly fazendaId: string | null;
+};
+
+export type PedidoDaBusca = {
+  readonly termo: string;
+  readonly tipos: ReadonlyArray<TipoDeResultado>;
+  readonly deslocamento: number;
 };
 
 export type BuscaDoConsultor = {
   readonly origem: OrigemDosDados;
   readonly resultados: ReadonlyArray<ResultadoDeBusca>;
+  readonly total: number;
 };
 
 export type GravidadeDoAviso = 'danger' | 'conflict' | 'warning' | 'info';

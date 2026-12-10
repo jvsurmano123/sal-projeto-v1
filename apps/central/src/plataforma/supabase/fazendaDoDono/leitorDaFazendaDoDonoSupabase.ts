@@ -161,7 +161,7 @@ export function criarLeitorDaFazendaDoDonoSupabase(
     lerPastagem: comOrigem(criarLeitorDaPastagemDaFazenda(cliente, relogio)),
     lerNutricao: comOrigem(criarLeitorDaNutricaoDaFazenda(cliente, relogio)),
     lerPlanoTatico: comOrigem(criarLeitorDoPlanoTaticoDaFazenda(cliente, relogio)),
-    lerBusca: comOrigem(criarLeitorDaBuscaDaFazenda(cliente)),
+    lerBusca: criarLeitorDaBuscaDaFazenda(cliente),
     lerInicio: comOrigem(async (fazendaId) => {
       const permitido = await confereOPbc(cliente, fazendaId);
       if (!permitido.ok) return permitido;

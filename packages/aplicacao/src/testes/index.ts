@@ -129,6 +129,8 @@ export {
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
 export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
+export { criarSugestoesEmMemoria, type RegistroDoLivroEmMemoria } from './sugestoesEmMemoria.ts';
+
 export { criarAutoresDoCampoEmMemoria, type AutorEmMemoria, type ParEmMemoria } from './autoresEmMemoria.ts';
 export {
   casosDoContratoDeAutoresDoCampo,

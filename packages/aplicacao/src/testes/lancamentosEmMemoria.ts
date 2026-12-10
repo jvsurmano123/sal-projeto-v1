@@ -53,9 +53,18 @@ type Lancamento = GravacaoDoLancamento['lancamento'];
 
 type Gravado = GravacaoDoLancamento & { readonly situacao: SituacaoDoEvento; readonly gravadoEm: string };
 
+export type AjusteEmMemoria = {
+  readonly eventoId: string;
+  readonly decisorId: string;
+  readonly motivo: string | null;
+  readonly payloadAjustado: unknown;
+};
+
 type EstadoEmMemoria = {
   pacote: PacoteDoCampo;
   gravados: Map<string, Gravado>;
+  ajustes: AjusteEmMemoria[];
+
   versoes: Map<string, Versao>;
   recusasPorCorrida: number;
   agora: Instante;
@@ -76,7 +85,9 @@ function criarServidorEmMemoria(inicial: PacoteDoCampo, agora: Instante) {
   const estado: EstadoEmMemoria = {
     pacote: inicial,
     gravados: new Map<string, Gravado>(),
+    ajustes: [],
     versoes: new Map<string, Versao>(),
+
     recusasPorCorrida: 0,
     agora,
   };
@@ -129,10 +140,12 @@ function gravarEmMemoria({
 }
 
 function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDosLancamentos['decidir'] {
-  return ({ eventoId, decisao, efeitos, agregados }) => {
+  return ({ eventoId, decisao, efeitos, agregados, decisorId, motivo, payloadAjustado }) => {
     const gravado = estado.gravados.get(eventoId);
     if (gravado === undefined) return Promise.resolve(falha({ codigo: 'falha_no_servidor' as const }));
-    const situacao: SituacaoDoEvento = decisao === 'aprovado' ? 'aceito' : 'rejeitado';
+    const situacao: SituacaoDoEvento = decisao === 'rejeitado' ? 'rejeitado' : 'aceito';
+    if (decisao === 'ajustado') estado.ajustes.push({ eventoId, decisorId, motivo, payloadAjustado });
+
     estado.gravados.set(eventoId, { ...gravado, situacao });
     if (situacao === 'aceito') aplicar({ ...gravado, efeitos, agregados }, gravado.autorId);
     return Promise.resolve(sucesso(situacao));
@@ -180,6 +193,8 @@ export function criarLancamentosEmMemoria(inicial: PacoteDoCampo, opcoes: { read
     ...repositorio,
     pacoteAtual: () => estado.pacote,
     gravados: () => [...estado.gravados.values()],
+    ajustes: () => [...estado.ajustes],
+
     leiturasDoPacote: leituras,
     negativas: () => [...negativas],
     recusarPorCorrida: (vezes: number) => {

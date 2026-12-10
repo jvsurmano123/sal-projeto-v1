@@ -56,16 +56,54 @@ function TabelaDaLotacao({ detalhe }: { readonly detalhe: DadosDoPbcDaTelaDeVisa
   );
 }
 
-function FormularioDeNota(props: { readonly aoSalvar: (texto: string, visibilidade: 'publica' | 'privada') => void }) {
+type VisibilidadeDaNota = 'publica' | 'privada';
+
+function EscolhaDaVisibilidade(props: {
+  readonly visibilidade: VisibilidadeDaNota;
+  readonly aoEscolher: (visibilidade: VisibilidadeDaNota) => void;
+}) {
+  return (
+    <fieldset className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <legend className="sr-only">Quem vê a nota</legend>
+      {(['publica', 'privada'] as const).map((opcao) => (
+        <label key={opcao} className="flex min-h-11 items-center gap-2 lg:min-h-8">
+          <input
+            type="radio"
+            name="visibilidade-da-nota"
+            checked={props.visibilidade === opcao}
+            onChange={() => {
+              props.aoEscolher(opcao);
+            }}
+            className="size-4 accent-primary"
+          />
+          {opcao === 'publica' ? 'Pública · o cliente vê' : 'Privada · só Máxima'}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export type SalvarNotaDoPbc = (texto: string, visibilidade: 'publica' | 'privada') => Promise<string | null>;
+
+function FormularioDeNota(props: { readonly aoSalvar: SalvarNotaDoPbc }) {
   const idDoTexto = useId();
+  const idDoErro = useId();
   const [texto, setTexto] = useState('');
   const [visibilidade, setVisibilidade] = useState<'publica' | 'privada'>('publica');
+  const [salvando, setSalvando] = useState<'sim' | 'nao'>('nao');
+  const [erro, setErro] = useState<string | null>(null);
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={(evento) => {
         evento.preventDefault();
-        if (texto.trim() !== '') props.aoSalvar(texto.trim(), visibilidade);
+        if (texto.trim() === '' || salvando === 'sim') return;
+        setSalvando('sim');
+        setErro(null);
+        void props.aoSalvar(texto.trim(), visibilidade).then((falhou) => {
+          setSalvando('nao');
+          setErro(falhou);
+        });
       }}
     >
       <label htmlFor={idDoTexto} className="text-sm font-medium text-foreground">
@@ -78,27 +116,19 @@ function FormularioDeNota(props: { readonly aoSalvar: (texto: string, visibilida
         onChange={(evento) => {
           setTexto(evento.target.value);
         }}
+        aria-describedby={erro === null ? undefined : idDoErro}
         className="border border-input bg-card px-3 py-2 text-sm text-foreground"
       />
-      <fieldset className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <legend className="sr-only">Quem vê a nota</legend>
-        {(['publica', 'privada'] as const).map((opcao) => (
-          <label key={opcao} className="flex min-h-11 items-center gap-2 lg:min-h-8">
-            <input
-              type="radio"
-              name="visibilidade-da-nota"
-              checked={visibilidade === opcao}
-              onChange={() => {
-                setVisibilidade(opcao);
-              }}
-              className="size-4 accent-primary"
-            />
-            {opcao === 'publica' ? 'Pública · o cliente vê' : 'Privada · só Máxima'}
-          </label>
-        ))}
-      </fieldset>
+      <EscolhaDaVisibilidade visibilidade={visibilidade} aoEscolher={setVisibilidade} />
+      {erro === null ? null : (
+        <p id={idDoErro} role="alert" className="text-sm leading-5 text-destructive">
+          {erro}
+        </p>
+      )}
       <div className="flex justify-end">
-        <Botao type="submit">Salvar nota</Botao>
+        <Botao type="submit" disabled={salvando === 'sim'}>
+          {salvando === 'sim' ? 'Salvando…' : 'Salvar nota'}
+        </Botao>
       </div>
     </form>
   );
@@ -108,7 +138,7 @@ export function GavetaDoPbc(props: {
   readonly modo: ModoDaGaveta;
   readonly detalhe: DadosDoPbcDaTelaDeVisao['detalheDaLotacao'];
   readonly aoFechar: () => void;
-  readonly aoSalvarNota: (texto: string, visibilidade: 'publica' | 'privada') => void;
+  readonly aoSalvarNota?: SalvarNotaDoPbc;
   readonly aoAbrirHistorico: () => void;
 }) {
   const { detalhe } = props;
@@ -129,7 +159,7 @@ export function GavetaDoPbc(props: {
           </Botao>
         </>
       ) : null}
-      <FormularioDeNota aoSalvar={props.aoSalvarNota} />
+      {props.aoSalvarNota === undefined ? null : <FormularioDeNota aoSalvar={props.aoSalvarNota} />}
     </Dialogo>
   );
 }

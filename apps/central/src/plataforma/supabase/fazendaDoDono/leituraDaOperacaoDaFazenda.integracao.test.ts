@@ -115,12 +115,24 @@ describe('E10 · a casca do dono lê a fazenda semeada, sem exemplo', () => {
     expect(typeof lido.conteudo.vigencia).toBe('string');
   });
 
-  it('T-111 · a busca do dono só encontra itens da Serra Dourada', async () => {
-    const lido = valorOk(await leitor(dono, 'lerBusca')(SERRA_DOURADA));
-    const titulos = lido.conteudo.map((resultado) => resultado.titulo);
+  it('T-111 · D-863 · a busca no servidor só encontra itens da Serra Dourada', async () => {
+    const buscar = (termo: string, deslocamento = 0) =>
+      leitor(
+        dono,
+        'lerBusca',
+      )({
+        fazendaId: SERRA_DOURADA,
+        termo,
+        tipos: ['lote', 'pasto', 'entrega', 'documento'],
+        deslocamento,
+      });
+    const lido = valorOk(await buscar('brejao'));
+    const titulos = lido.conteudo.resultados.map((resultado) => resultado.titulo);
     expect(titulos).toContain('Lote Vacas paridas do Brejão');
     expect(titulos).toContain('Pasto do Brejão');
-    expect(titulos).not.toContain('Pasto do Babaçu');
-    expect(lido.conteudo.every((resultado) => resultado.id.includes(':'))).toBe(true);
+    expect(lido.conteudo.total).toBe(lido.conteudo.resultados.length);
+    const babacu = valorOk(await buscar('babaçu'));
+    expect(babacu.conteudo.resultados.map((resultado) => resultado.titulo)).not.toContain('Pasto do Babaçu');
+    expect(lido.conteudo.resultados.every((resultado) => resultado.id.includes(':'))).toBe(true);
   });
 });

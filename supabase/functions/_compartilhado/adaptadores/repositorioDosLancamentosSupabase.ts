@@ -53,7 +53,7 @@ const linhaDoEvento = z.object({
   regra_versao: z.string(),
 });
 
-const COLUNAS_DO_EVENTO =
+export const COLUNAS_DO_EVENTO =
   'id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, versoes_conhecidas, payload, payload_versao, situacao, regra_versao';
 
 function emJson(valor: unknown): Json {
@@ -61,7 +61,7 @@ function emJson(valor: unknown): Json {
   return z.json().parse(JSON.parse(texto));
 }
 
-function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
+export function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
   const linha = linhaDoEvento.parse(valor);
   const lido = esquemaDoLancamentoDoCampo.safeParse({
     id: linha.id,
@@ -172,8 +172,27 @@ function registrarNegativa(cliente: ClienteDoServidor): RepositorioDosLancamento
   };
 }
 
-function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
+function ajustar(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
   return async (decisao) => {
+    const { data, error, status } = await cliente.rpc('ajustar_lancamento_do_campo', {
+      p_evento_id: decisao.eventoId,
+      p_fazenda_id: decisao.fazendaId,
+      p_decisor_id: decisao.decisorId,
+      p_motivo: decisao.motivo ?? '',
+      p_payload_ajustado: emJson(decisao.payloadAjustado ?? {}),
+      p_agregados: [...decisao.agregados],
+      p_efeitos: emJson(decisao.efeitos ?? {}),
+      p_sequencia: decisao.sequencia,
+      p_decidido_em: decisao.decididoEm,
+    });
+    return error === null ? sucesso(respostaDaGravacao.parse(data).situacao) : falha(falhaDoSupabase(status));
+  };
+}
+
+function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
+  const ajustarNoBanco = ajustar(cliente);
+  return async (decisao) => {
+    if (decisao.decisao === 'ajustado') return ajustarNoBanco(decisao);
     const { data, error, status } = await cliente.rpc('decidir_lancamento_do_campo', {
       p_evento_id: decisao.eventoId,
       p_fazenda_id: decisao.fazendaId,

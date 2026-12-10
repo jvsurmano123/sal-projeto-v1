@@ -1,0 +1,86 @@
+ALTER TABLE central.evento_aprovacao
+  DROP CONSTRAINT evento_aprovacao_decisao_ck,
+  ADD CONSTRAINT evento_aprovacao_decisao_ck CHECK (decisao IN ('aprovado', 'rejeitado', 'ajustado'));
+ALTER TABLE central.evento_aprovacao ADD COLUMN payload_ajustado jsonb;
+ALTER TABLE central.evento_aprovacao ADD CONSTRAINT evento_aprovacao_ajuste_ck CHECK (
+  (decisao = 'ajustado') = (payload_ajustado IS NOT NULL)
+  AND (payload_ajustado IS NULL OR jsonb_typeof(payload_ajustado) = 'object')
+);
+
+ALTER TABLE central.evento_revisao
+  DROP CONSTRAINT evento_revisao_resolucao_ck,
+  ADD CONSTRAINT evento_revisao_resolucao_ck CHECK (resolucao IN ('aceito', 'rejeitado', 'ajustado'));
+ALTER TABLE central.evento_revisao ADD COLUMN payload_ajustado jsonb;
+ALTER TABLE central.evento_revisao ADD COLUMN motivo_do_ajuste text;
+ALTER TABLE central.evento_revisao ADD CONSTRAINT evento_revisao_ajuste_ck CHECK (
+  (resolucao IS NOT DISTINCT FROM 'ajustado') = (payload_ajustado IS NOT NULL)
+  AND (payload_ajustado IS NULL OR jsonb_typeof(payload_ajustado) = 'object')
+  AND (resolucao IS DISTINCT FROM 'ajustado' OR btrim(coalesce(motivo_do_ajuste, '')) <> '')
+);
+
+CREATE FUNCTION central.ajustar_lancamento_do_campo(
+  p_evento_id uuid, p_fazenda_id uuid, p_decisor_id uuid, p_motivo text, p_payload_ajustado jsonb, p_agregados text[],
+  p_efeitos jsonb, p_sequencia bigint, p_decidido_em timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_evento central.evento;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.campo:' || p_fazenda_id::text, 0));
+  SELECT * INTO v_evento FROM central.evento WHERE id = p_evento_id AND fazenda_id = p_fazenda_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('situacao', 'nao_encontrado');
+  END IF;
+  IF v_evento.situacao NOT IN ('em_revisao', 'aguardando_aprovacao') THEN
+    RETURN jsonb_build_object('situacao', v_evento.situacao, 'repetido', true);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM central.vinculo_fazenda vf
+    JOIN central.usuario u ON u.id = vf.usuario_id AND u.ativo
+    WHERE vf.fazenda_id = p_fazenda_id AND vf.usuario_id = p_decisor_id
+  ) THEN
+    RAISE EXCEPTION 'central.ajustar_lancamento_do_campo: sem vínculo com a fazenda'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF btrim(coalesce(p_motivo, '')) = '' THEN
+    RAISE EXCEPTION 'motivo_do_ajuste_obrigatorio: o ajuste precisa de motivo'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF p_payload_ajustado IS NULL OR jsonb_typeof(p_payload_ajustado) <> 'object' THEN
+    RAISE EXCEPTION 'ajuste_invalido: o valor ajustado não veio'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF v_evento.tipo IN ('visita_aberta', 'roteiro_item', 'observacao', 'odometro_inicial', 'odometro_final',
+    'visita_encerrada', 'transferencia') THEN
+    RAISE EXCEPTION 'ajuste_fora_do_tipo: este tipo de lançamento não se ajusta na revisão'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF coalesce((SELECT max(a.sequencia) FROM central.evento_agregado a WHERE a.fazenda_id = p_fazenda_id), 0) <> p_sequencia THEN
+    RETURN jsonb_build_object('situacao', 'refazer');
+  END IF;
+
+  PERFORM set_config('central.autor_id', p_decisor_id::text, true);
+  PERFORM set_config('central.via', 'api', true);
+  IF v_evento.situacao = 'em_revisao' THEN
+    UPDATE central.evento_revisao SET resolvido_por = p_decisor_id, resolvido_em = p_decidido_em, resolucao = 'ajustado',
+      payload_ajustado = p_payload_ajustado, motivo_do_ajuste = btrim(p_motivo)
+    WHERE evento_id = p_evento_id AND fazenda_id = p_fazenda_id;
+  ELSE
+    INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em, payload_ajustado)
+    VALUES (p_fazenda_id, p_evento_id, p_decisor_id, 'ajustado', btrim(p_motivo), p_decidido_em, p_payload_ajustado);
+  END IF;
+  UPDATE central.evento SET situacao = 'aceito' WHERE id = p_evento_id;
+  PERFORM central.aplicar_efeitos_do_campo(p_evento_id, p_fazenda_id, v_evento.autor_id, v_evento.dia_fato, p_efeitos);
+  PERFORM central.registrar_agregados_do_campo(p_evento_id, p_fazenda_id, v_evento.aparelho_id,
+    CASE WHEN cardinality(p_agregados) = 0 THEN ARRAY['fazenda:' || p_fazenda_id::text] ELSE p_agregados END);
+  RETURN jsonb_build_object('situacao', 'aceito', 'repetido', false);
+END
+$$;
+
+REVOKE ALL ON FUNCTION central.ajustar_lancamento_do_campo(uuid, uuid, uuid, text, jsonb, text[], jsonb, bigint, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.ajustar_lancamento_do_campo(uuid, uuid, uuid, text, jsonb, text[], jsonb, bigint, timestamptz)
+  TO service_role;

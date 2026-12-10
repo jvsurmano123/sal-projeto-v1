@@ -5,6 +5,7 @@ c4_1_pacote_com_sincronizado
 central_acesso
 central_autor_desativado
 central_aviso_do_codigo
+central_busca_no_servidor
 central_cadastro_do_nucleo
 central_cadastro_dos_pastos
 central_campo
@@ -26,6 +27,7 @@ central_km_padrao_versionado
 central_medidor_de_servicos
 central_motor_de_derivados
 central_negativa_de_decisao
+central_notas_e_linha_de_base_do_pbc
 central_nutricao_e_pan
 central_pacote_do_campo_com_padroes_vigentes
 central_pacote_do_consultor
@@ -46,6 +48,7 @@ central_registro_da_entrega
 central_relatorios_do_historico
 central_rls_por_perfil
 central_sanitario_e_tratos
+central_sugestao_e_ajuste_e12
 central_trilha_do_consultor
 central_vinculo_desativado
 central_visita_do_campo

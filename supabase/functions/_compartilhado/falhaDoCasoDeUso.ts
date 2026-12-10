@@ -28,6 +28,12 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   compra_venda_abate_so_admin_ou_dono: 'sem_permissao',
   ajuste_de_estoque_so_gerente_ou_dono: 'sem_permissao',
   revisao_so_por_admin_ou_consultor: 'sem_permissao',
+  sugestao_so_admin_ou_gerente: 'sem_permissao',
+  sugestao_so_pela_equipe_maxima: 'sem_permissao',
+  sem_permissao: 'sem_permissao',
+  sugestao_ja_decidida: 'conflito_de_versao',
+  sugestao_ja_aberta: 'conflito_de_versao',
+
   foto_de_outra_pessoa: 'sem_permissao',
   nao_muda_o_proprio_acesso: 'sem_permissao',
   rascunho_desatualizado: 'conflito_de_versao',

@@ -1,4 +1,10 @@
-import type { EntregaRecebidaDaTelaDeVisao, PastoDaTelaDePastagem, TomDaTelaDeVisao } from '@central/aplicacao';
+import type {
+  EntregaRecebidaDaTelaDeVisao,
+  NotaDoIndicadorDaTelaDeVisao,
+  PastoDaTelaDePastagem,
+  TomDaTelaDeVisao,
+} from '@central/aplicacao';
+import type { LinhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
 
 export type CategoriaDoPbc = { readonly nome: string; readonly cabecas: number };
 
@@ -34,4 +40,6 @@ export type LeituraDoPbc = {
   readonly metas: ReadonlyArray<{ readonly rotulo: string; readonly valor: string; readonly tom: TomDaTelaDeVisao }>;
   readonly abates: number;
   readonly arrobas: number;
+  readonly notas: ReadonlyArray<NotaDoIndicadorDaTelaDeVisao>;
+  readonly linhaDeBase: LinhaDeBaseDoPbc;
 };

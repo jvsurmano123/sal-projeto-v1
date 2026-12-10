@@ -115,9 +115,11 @@ export type DecisaoDoLancamento = {
   readonly fazendaId: string;
   readonly eventoId: string;
   readonly decisorId: string;
-  readonly decisao: 'aprovado' | 'rejeitado';
+  readonly decisao: 'aprovado' | 'rejeitado' | 'ajustado';
   readonly motivo: string | null;
+  readonly payloadAjustado?: unknown;
   readonly agregados: ReadonlyArray<string>;
+
   readonly efeitos: EfeitosDoLancamento | null;
   readonly sequencia: number;
   readonly decididoEm: string;

@@ -1,4 +1,4 @@
-import type { ContratoLido, FalhaDeConexao, LeitorDaGestao } from '@central/aplicacao';
+import type { ContratoLido, FalhaDeConexao, LeitorDaGestao, SugestaoParaAFazenda } from '@central/aplicacao';
 import {
   esquemaDaLinhaDaAcao,
   esquemaDaLinhaDaEquipe,
@@ -108,6 +108,36 @@ function leiturasDaAgenda(cliente: ClienteSupabase): Pick<LeitorDaGestao, DaAgen
   };
 }
 
+type LinhaDaSugestaoParaAFazenda = {
+  readonly id: string;
+  readonly titulo: string;
+  readonly descricao: string;
+  readonly sugestao: string;
+  readonly situacao: string;
+  readonly sugerido_por: string | null;
+  readonly decidido_por: string | null;
+  readonly decidido_em: string | null;
+  readonly motivo: string | null;
+};
+
+export function sugestaoParaAFazenda(linha: LinhaDaSugestaoParaAFazenda): SugestaoParaAFazenda[] {
+  const situacao = linha.situacao;
+  if (situacao !== 'sugerida' && situacao !== 'aceita' && situacao !== 'recusada') return [];
+  return [
+    {
+      id: linha.id,
+      titulo: linha.titulo,
+      descricao: linha.descricao,
+      sugestao: linha.sugestao,
+      situacao,
+      sugeridoPor: linha.sugerido_por,
+      decididoPor: linha.decidido_por,
+      decididoEm: linha.decidido_em,
+      motivo: linha.motivo,
+    },
+  ];
+}
+
 function leiturasDaFazenda(cliente: ClienteSupabase): Omit<LeitorDaGestao, DaAgenda | 'lerContratos'> {
   return {
     lerPedidos: async (fazendaId) =>
@@ -133,6 +163,16 @@ function leiturasDaFazenda(cliente: ClienteSupabase): Omit<LeitorDaGestao, DaAge
           return pedido === undefined ? [] : [pedido];
         }),
       );
+    },
+    lerSugestoesDaFazenda: async (fazendaId) => {
+      const resposta = await cliente
+        .from('sugestao_de_correcao')
+        .select('id, titulo, descricao, sugestao, situacao, sugerido_por, decidido_por, decidido_em, motivo')
+        .eq('fazenda_id', fazendaId)
+        .in('situacao', ['sugerida', 'aceita', 'recusada'])
+        .order('criado_em', { ascending: false });
+      if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+      return sucesso(resposta.data.flatMap(sugestaoParaAFazenda));
     },
     lerEquipe: async (fazendaId) =>
       lerLinhas(await cliente.from('usuario_fazenda').select().eq('fazenda_id', fazendaId), esquemaDaLinhaDaEquipe),

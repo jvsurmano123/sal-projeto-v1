@@ -12,6 +12,15 @@ export {
 } from './componentes/Superficies.tsx';
 export { useIndisponivel } from './dados/useIndisponivel.tsx';
 export { useLeitura, type ErroDaLeitura, type SituacaoDaLeitura } from './dados/useLeitura.ts';
+export {
+  ESPERA_DA_DIGITACAO_MS,
+  useBuscaNoServidor,
+  type BuscaNoServidor,
+  type BuscarPagina,
+  type PaginaDaBusca,
+} from './dados/useBuscaNoServidor.ts';
+export { useEstaOnline } from './dados/useEstaOnline.ts';
+export { ResultadosDaBusca } from './componentes/ResultadosDaBusca.tsx';
 export { textoDoDia, textoDoMes, textoDoNumero, textoEmReais } from './formatos.ts';
 export { AvisoDoEnvio } from './componentes/AvisoDoEnvio.tsx';
 export { useEnvio, textoDaFalha, type SituacaoDoEnvio } from './dados/useEnvio.ts';
