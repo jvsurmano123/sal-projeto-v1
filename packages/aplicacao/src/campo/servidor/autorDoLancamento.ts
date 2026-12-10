@@ -10,6 +10,8 @@ import type { AutoresDoCampo, ErroDeRegistrarLancamento } from './portas.ts';
 export type Autor = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
+  readonly vinculoInativo: boolean;
+  readonly desativadoEm?: string;
   readonly autorId: string;
   readonly autorDeclarado?: string;
 };
@@ -45,7 +47,7 @@ export function autorParaGravacao(
   autor: Resultado<Autor, ErroDeRegistrarLancamento>,
 ): Autor {
   if (autor.ok) return autor.valor;
-  return { usuario, ativo: true, autorId: autorIdDoLancamento(lancamento, usuario) };
+  return { usuario, ativo: true, vinculoInativo: false, autorId: autorIdDoLancamento(lancamento, usuario) };
 }
 
 async function paresDoAparelho({
@@ -67,7 +69,12 @@ async function paresDoAparelho({
   return { ok: true, valor: { registradoEm: autor.registradoEm } };
 }
 
-type AutorDaFazenda = { readonly usuario: UsuarioParaAutorizar; readonly ativo: boolean };
+type AutorDaFazenda = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly ativo: boolean;
+  readonly vinculoInativo: boolean;
+  readonly desativadoEm?: string;
+};
 
 async function autorDaFazenda(
   autores: AutoresDoCampo,
@@ -78,8 +85,19 @@ async function autorDaFazenda(
   if (!lido.ok) return lido;
   if (lido.valor === null) return falha({ codigo: 'autor_de_outra_fazenda' });
   const daFazenda = lido.valor.usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
-  if (!daFazenda) return falha({ codigo: 'autor_de_outra_fazenda' });
-  return { ok: true, valor: { usuario: lido.valor.usuario, ativo: lido.valor.ativo } };
+  if (!daFazenda && !lido.valor.vinculosInativos.includes(fazendaId)) {
+    return falha({ codigo: 'autor_de_outra_fazenda' });
+  }
+  const desativadoEm = lido.valor.usuario.vinculosInativosEm?.[fazendaId];
+  return {
+    ok: true,
+    valor: {
+      usuario: lido.valor.usuario,
+      ativo: lido.valor.ativo,
+      vinculoInativo: !daFazenda,
+      ...(desativadoEm === undefined ? {} : { desativadoEm }),
+    },
+  };
 }
 
 async function parValido(pedido: PedidoDePares): Promise<Resultado<boolean, ErroDeRegistrarLancamento>> {
@@ -90,6 +108,38 @@ async function parValido(pedido: PedidoDePares): Promise<Resultado<boolean, Erro
   return { ok: true, valor: Date.parse(pares.valor.registradoEm) < Date.parse(pedido.registradoEm) };
 }
 
+function autorDaSessao(usuario: UsuarioParaAutorizar, fazendaId: string, autorId: string): Autor {
+  const temVinculoAtivo = usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
+  const vinculoInativo = !temVinculoAtivo && (usuario.vinculosInativos ?? []).includes(fazendaId);
+  const desativadoEm = vinculoInativo ? usuario.vinculosInativosEm?.[fazendaId] : undefined;
+  return { usuario, ativo: true, vinculoInativo, ...(desativadoEm === undefined ? {} : { desativadoEm }), autorId };
+}
+
+function autorSemPar(
+  usuario: UsuarioParaAutorizar,
+  autor: AutorDaFazenda,
+  autorId: string,
+): Resultado<Autor, ErroDeRegistrarLancamento> {
+  if (autor.vinculoInativo) {
+    return {
+      ok: true,
+      valor: {
+        usuario,
+        ativo: true,
+        vinculoInativo: true,
+        ...(autor.desativadoEm === undefined ? {} : { desativadoEm: autor.desativadoEm }),
+        autorId: usuario.id,
+        autorDeclarado: autorId,
+      },
+    };
+  }
+  if (autor.ativo) return falha({ codigo: 'autor_fora_do_aparelho' });
+  return {
+    ok: true,
+    valor: { usuario, ativo: false, vinculoInativo: false, autorId: usuario.id, autorDeclarado: autorId },
+  };
+}
+
 export async function resolverAutor({
   autores,
   usuario,
@@ -98,7 +148,7 @@ export async function resolverAutor({
   lancamento,
 }: PedidoDeAutor): Promise<Resultado<Autor, ErroDeRegistrarLancamento>> {
   const autorId = autorIdDoLancamento(lancamento, usuario);
-  if (autorId === usuario.id) return { ok: true, valor: { usuario, ativo: true, autorId } };
+  if (autorId === usuario.id) return { ok: true, valor: autorDaSessao(usuario, lancamento.fazendaId, autorId) };
   const autor = await autorDaFazenda(autores, autorId, lancamento.fazendaId);
   if (!autor.ok) return autor;
   const par = await parValido({
@@ -111,9 +161,6 @@ export async function resolverAutor({
     registradoEm: lancamento.registradoEm,
   });
   if (!par.ok) return par;
-  if (!par.valor) {
-    if (autor.valor.ativo) return falha({ codigo: 'autor_fora_do_aparelho' });
-    return { ok: true, valor: { usuario, ativo: false, autorId: usuario.id, autorDeclarado: autorId } };
-  }
+  if (!par.valor) return autorSemPar(usuario, autor.valor, autorId);
   return { ok: true, valor: { ...autor.valor, autorId } };
 }

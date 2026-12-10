@@ -3,7 +3,7 @@ import type {
   RepositorioDeCadastroDoNucleo,
   RepositorioDePastos,
 } from '@central/aplicacao';
-import { criarFracao, criarFuso, criarHectares, ErroInterno, falha, sucesso, type Fuso } from '@central/dominio';
+import { areaVigenteEmHa, criarFracao, criarFuso, ErroInterno, falha, sucesso, type Fuso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { recusarEscrita } from './recusarEscrita.ts';
@@ -80,17 +80,21 @@ export function criarCadastroSomenteLeitura(
     lerPasto: async (fazendaId, pastoId) => {
       const lido = await cliente
         .from('pasto')
-        .select('id, area_oficial_ha')
+        .select('id, area_oficial_ha, area_calculada_ha, vale_a_calculada')
         .eq('fazenda_id', fazendaId)
         .eq('id', pastoId)
         .eq('ativo', true)
         .maybeSingle();
       if (lido.error !== null) return falha(falhaDaConsulta(lido.status));
-      if (lido.data === null || lido.data.area_oficial_ha === null) return sucesso(null);
-      const area = criarHectares(lido.data.area_oficial_ha);
+      if (lido.data === null) return sucesso(null);
+      const area = areaVigenteEmHa({
+        areaOficialHa: lido.data.area_oficial_ha,
+        areaCalculadaHa: lido.data.area_calculada_ha,
+        valeACalculada: lido.data.vale_a_calculada,
+      });
       const producao = criarFracao(PRODUCAO_EFETIVA_SEM_DESCONTO);
-      if (!area.ok || !producao.ok) throw new ErroInterno('pasto gravado com área inválida');
-      return sucesso({ id: pastoId, areaFormada: area.valor, fracaoDeProducaoEfetiva: producao.valor });
+      if (area === null || !producao.ok) throw new ErroInterno('pasto gravado com área inválida');
+      return sucesso({ id: pastoId, areaFormada: area, fracaoDeProducaoEfetiva: producao.valor });
     },
     lerLoteParaRevisar: recusarEscrita,
     guardarParametrosDoPasto: recusarEscrita,

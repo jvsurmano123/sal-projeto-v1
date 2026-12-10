@@ -20,7 +20,16 @@ const PARAMETRO_SEM_AJUSTE: LinhaDoParametroDoPasto = {
 Deno.test('ENG-037 · linha do pasto vira PastoDaFazenda', async (t) => {
   await t.step('converte área oficial em hectares e mantém retiro e nome', () => {
     assert.deepEqual(
-      pastosDasLinhas([{ id: 'pasto-1', nome: 'Jatobá', retiro_id: 'retiro-1', area_oficial_ha: 12.5 }]),
+      pastosDasLinhas([
+        {
+          id: 'pasto-1',
+          nome: 'Jatobá',
+          retiro_id: 'retiro-1',
+          area_oficial_ha: 12.5,
+          area_calculada_ha: null,
+          vale_a_calculada: false,
+        },
+      ]),
       {
         ok: true,
         valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 12.5 }],
@@ -30,7 +39,16 @@ Deno.test('ENG-037 · linha do pasto vira PastoDaFazenda', async (t) => {
 
   await t.step('D-043 · pasto sem área oficial fica fora da conta da lotação, sem área inventada', () => {
     assert.deepEqual(
-      pastosDasLinhas([{ id: 'pasto-1', nome: 'Sem área', retiro_id: 'retiro-1', area_oficial_ha: null }]),
+      pastosDasLinhas([
+        {
+          id: 'pasto-1',
+          nome: 'Sem área',
+          retiro_id: 'retiro-1',
+          area_oficial_ha: null,
+          area_calculada_ha: null,
+          vale_a_calculada: false,
+        },
+      ]),
       {
         ok: true,
         valor: [],
@@ -38,11 +56,52 @@ Deno.test('ENG-037 · linha do pasto vira PastoDaFazenda', async (t) => {
     );
   });
 
+  await t.step('D-204 · usa a calculada quando ela vale e a oficial quando o consultor informou', () => {
+    assert.deepEqual(
+      pastosDasLinhas([
+        {
+          id: 'pasto-1',
+          nome: 'Jatobá',
+          retiro_id: 'retiro-1',
+          area_oficial_ha: 120,
+          area_calculada_ha: 118.5,
+          vale_a_calculada: true,
+        },
+      ]),
+      { ok: true, valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 118.5 }] },
+    );
+    assert.deepEqual(
+      pastosDasLinhas([
+        {
+          id: 'pasto-1',
+          nome: 'Jatobá',
+          retiro_id: 'retiro-1',
+          area_oficial_ha: 120,
+          area_calculada_ha: 118.5,
+          vale_a_calculada: false,
+        },
+      ]),
+      { ok: true, valor: [{ pastoId: 'pasto-1', nome: 'Jatobá', retiroId: 'retiro-1', areaFormada: 120 }] },
+    );
+  });
+
   await t.step('área zero ou negativa é linha inválida', () => {
-    assert.deepEqual(pastosDasLinhas([{ id: 'pasto-1', nome: 'Zerado', retiro_id: 'retiro-1', area_oficial_ha: 0 }]), {
-      ok: false,
-      erro: { codigo: 'linha_invalida' },
-    });
+    assert.deepEqual(
+      pastosDasLinhas([
+        {
+          id: 'pasto-1',
+          nome: 'Zerado',
+          retiro_id: 'retiro-1',
+          area_oficial_ha: 0,
+          area_calculada_ha: null,
+          vale_a_calculada: false,
+        },
+      ]),
+      {
+        ok: false,
+        erro: { codigo: 'linha_invalida' },
+      },
+    );
   });
 });
 

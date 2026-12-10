@@ -9,6 +9,7 @@ export type LancamentoNormalizado = {
   readonly retiro: string;
   readonly pasto: string;
   readonly lote: string | null;
+  readonly loteId?: string | null;
   readonly cabecas: number | null;
   readonly metaEmGramas: number | null;
   readonly sacosNoCocho: number;
@@ -43,6 +44,7 @@ export type HistoricoParaPlanilha = {
   readonly resumo: ResumoDoHistorico;
   readonly lancamentos: ReadonlyArray<LancamentoNormalizado>;
   readonly metasPorLote?: Readonly<Record<string, MetaDoLoteNaPlanilha>>;
+  readonly animaisDiaPorLote?: Readonly<Record<string, number>>;
 };
 
 export const ABAS_FIXAS = ['Resumo executivo', 'Logística', 'Desvios', 'Consumo bomba'];
