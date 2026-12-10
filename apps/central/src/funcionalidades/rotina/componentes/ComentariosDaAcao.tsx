@@ -2,15 +2,7 @@ import { sucesso, type AcaoDoPlano, type ComentarioDaAcao } from '@central/domin
 import { Botao } from '@central/ui';
 import { useCallback, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import {
-  AvisoDoEnvio,
-  ConteudoDaLeitura,
-  diaEHora,
-  Gaveta,
-  TextoLongo,
-  useEnvio,
-  useLeitura,
-} from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, diaEHora, Gaveta, TextoLongo, useEnvio, useLeitura } from '../../comum';
 
 type Props = {
   readonly acao: AcaoDoPlano;
@@ -65,10 +57,7 @@ export function ComentariosDaAcao({ acao, aoFechar }: Props) {
       <div className="flex flex-col gap-3">
         <TextoLongo rotulo="Comentário" valor={texto} aoMudar={setTexto} />
         <div className="flex justify-end">
-          <Botao
-            disabled={texto.trim() === '' || situacao.tipo === 'enviando'}
-            onClick={comentar}
-          >
+          <Botao disabled={texto.trim() === '' || situacao.tipo === 'enviando'} onClick={comentar}>
             Comentar
           </Botao>
         </div>

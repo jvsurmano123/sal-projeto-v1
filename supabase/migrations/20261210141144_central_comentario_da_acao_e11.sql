@@ -17,11 +17,7 @@ CREATE INDEX acao_comentario_autor_id_ix ON central.acao_comentario (autor_id);
 ALTER TABLE central.acao_comentario ENABLE ROW LEVEL SECURITY;
 CREATE POLICY acao_comentario_le_quem_pode ON central.acao_comentario
   FOR SELECT TO authenticated
-  USING (acao_id IN (
-    SELECT a.id FROM central.acao_do_plano a
-    JOIN central.vinculo_fazenda vf ON vf.fazenda_id = a.fazenda_id
-    WHERE vf.usuario_id = (SELECT auth.uid())
-  ));
+  USING (acao_id IN (SELECT a.id FROM central.acao_do_plano a));
 CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.acao_comentario AS RESTRICTIVE FOR SELECT TO authenticated
   USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
 CREATE TRIGGER acao_comentario_recusa_delete BEFORE DELETE ON central.acao_comentario
@@ -54,8 +50,11 @@ BEGIN
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM central.acao_do_plano a
-    JOIN central.vinculo_fazenda vf ON vf.fazenda_id = a.fazenda_id
-    WHERE a.id = v_acao_id AND vf.usuario_id = p_autor_id
+    WHERE a.id = v_acao_id AND (
+      a.responsavel_id = p_autor_id
+      OR EXISTS (SELECT 1 FROM central.vinculo_fazenda vf WHERE vf.usuario_id = p_autor_id AND vf.fazenda_id = a.fazenda_id)
+      OR EXISTS (SELECT 1 FROM central.equipe_maxima em WHERE em.usuario_id = p_autor_id AND em.ativo)
+    )
   ) THEN
     RAISE EXCEPTION 'central.acao_comentario: o autor não tem vínculo com a fazenda da ação'
       USING ERRCODE = 'foreign_key_violation';

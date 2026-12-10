@@ -1,4 +1,10 @@
-import { sucesso, situacaoDaFrequencia, visitasContratadasNoMes, type SituacaoDaFrequencia, type Visita } from '@central/dominio';
+import {
+  sucesso,
+  situacaoDaFrequencia,
+  visitasContratadasNoMes,
+  type SituacaoDaFrequencia,
+  type Visita,
+} from '@central/dominio';
 import type { ContratoLido, FazendaDaCarteira } from '@central/aplicacao';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -69,7 +75,9 @@ export function frequenciaDoMes(
   }
   const concluidas = visitas.filter(({ situacao }) => situacao === 'concluida');
   return [...clientes].map(([clienteId, cliente]) => {
-    const contrato = contratos.find(({ clienteId: doContrato, situacao }) => doContrato === clienteId && situacao === 'vigente');
+    const contrato = contratos.find(
+      ({ clienteId: doContrato, situacao }) => doContrato === clienteId && situacao === 'vigente',
+    );
     const contratado =
       contrato === undefined
         ? null
