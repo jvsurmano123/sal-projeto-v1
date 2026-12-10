@@ -65,7 +65,13 @@ export async function criarUsuario(cliente: ClienteDoServidor, email: string, no
 
 export async function criarCadastro(
   cliente: ClienteDoServidor,
-  cadastro: { readonly cliente: string; readonly fazenda: string; readonly cpf: string; readonly nome: string },
+  cadastro: {
+    readonly cliente: string;
+    readonly fazenda: string;
+    readonly cpf: string;
+    readonly nome: string;
+    readonly criadoEm?: string;
+  },
 ): Promise<void> {
   const { error: erroDoCliente } = await cliente
     .from('cliente')
@@ -77,7 +83,7 @@ export async function criarCadastro(
     nome: cadastro.nome,
     uf: 'MT',
     fuso: 'America/Cuiaba',
-    criado_em: '2020-01-01T12:00:00.000Z',
+    criado_em: cadastro.criadoEm ?? '2020-01-01T12:00:00.000Z',
   });
   exigir(erroDaFazenda);
 }

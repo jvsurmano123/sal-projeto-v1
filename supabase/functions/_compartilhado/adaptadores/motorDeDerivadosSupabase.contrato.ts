@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { casosDoContratoDoMotorDeDerivados } from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
 import { criarRecalcularDerivados } from '@central/aplicacao';
+import { podeLembrarDoNps } from '@central/dominio';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDaFazendaDoMotorSupabase } from './leitorDaFazendaDoMotorSupabase.ts';
 import { criarLeitorDoNpsSupabase } from './leitorDoNpsSupabase.ts';
@@ -8,10 +9,12 @@ import { criarRepositorioDosAlertasDoMotorSupabase } from './repositorioDosAlert
 import { criarRepositorioDosFatosDeAvisoSupabase } from './repositorioDosFatosDeAvisoSupabase.ts';
 import {
   AGORA_DO_MOTOR_CONTRATO,
+  NPS_NO_FUSO,
   criarFazendaDoMotor,
   criarFixturesDoMotor,
+  criarNpsNoFuso,
 } from './motorDeDerivadosSupabase.cenario.ts';
-import { MOTOR } from './motorDeDerivadosSupabase.fixtures.ts';
+import { MOTOR, dia } from './motorDeDerivadosSupabase.fixtures.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -26,6 +29,26 @@ function portas(cliente: ReturnType<typeof criarClienteDoServidor>, agora: typeo
   };
 }
 
+async function contarAuditoria(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  ids: ReadonlyArray<string>,
+): Promise<number> {
+  const { data, error } = await cliente.from('auditoria').select('id').in('registro_id', ids);
+  assert.equal(error, null);
+  return data.length;
+}
+
+async function alertasEFatos(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  fazendaId: string,
+): Promise<{ readonly alertas: ReadonlyArray<{ id: string }>; readonly fatos: ReadonlyArray<{ id: string }> }> {
+  const alertas = await cliente.from('alerta_da_fazenda').select('id').eq('fazenda_id', fazendaId);
+  const fatos = await cliente.from('fato_de_aviso').select('id').eq('fazenda_id', fazendaId);
+  assert.equal(alertas.error, null);
+  assert.equal(fatos.error, null);
+  return { alertas: alertas.data, fatos: fatos.data };
+}
+
 async function conferirMotor(cliente: ReturnType<typeof criarClienteDoServidor>): Promise<void> {
   await criarFazendaDoMotor(cliente);
   const recalcular = criarRecalcularDerivados(portas(cliente, AGORA_DO_MOTOR_CONTRATO));
@@ -35,17 +58,15 @@ async function conferirMotor(cliente: ReturnType<typeof criarClienteDoServidor>)
     valor: { fazendaId: MOTOR.fazenda, alertasAbertos: 2, alertasFechados: 0, fatosRegistrados: 2 },
   });
 
-  const alertas = await cliente.from('alerta_da_fazenda').select('id').eq('fazenda_id', MOTOR.fazenda);
-  const fatos = await cliente.from('fato_de_aviso').select('id').eq('fazenda_id', MOTOR.fazenda);
-  assert.equal(alertas.error, null);
-  assert.equal(fatos.error, null);
-  assert.equal(alertas.data.length, 2);
-  assert.equal(fatos.data.length, 2);
+  const { alertas, fatos } = await alertasEFatos(cliente, MOTOR.fazenda);
+  assert.equal(alertas.length, 2);
+  assert.equal(fatos.length, 2);
 
-  const ids = alertas.data.map((alerta) => alerta.id);
-  const auditoriaAntes = await cliente.from('auditoria').select('id').in('registro_id', ids);
-  assert.equal(auditoriaAntes.error, null);
-  assert.equal(auditoriaAntes.data.length, 2);
+  const ids = alertas.map((alerta) => alerta.id);
+  const fatosIds = fatos.map((fato) => fato.id);
+  const auditoriaAntes = await contarAuditoria(cliente, ids);
+  const auditoriaDosFatosAntes = await contarAuditoria(cliente, fatosIds);
+  assert.equal(auditoriaAntes, 2);
 
   const segunda = await recalcular({ fazendaId: MOTOR.fazenda });
   assert.deepEqual(segunda, {
@@ -53,12 +74,25 @@ async function conferirMotor(cliente: ReturnType<typeof criarClienteDoServidor>)
     valor: { fazendaId: MOTOR.fazenda, alertasAbertos: 0, alertasFechados: 0, fatosRegistrados: 0 },
   });
 
-  const auditoriaDepois = await cliente.from('auditoria').select('id').in('registro_id', ids);
+  const auditoriaDepois = await contarAuditoria(cliente, ids);
+  const auditoriaDosFatosDepois = await contarAuditoria(cliente, fatosIds);
   const alertasDepois = await cliente.from('alerta_da_fazenda').select('id').eq('fazenda_id', MOTOR.fazenda);
-  assert.equal(auditoriaDepois.error, null);
   assert.equal(alertasDepois.error, null);
-  assert.equal(auditoriaDepois.data.length, 2);
+  assert.equal(auditoriaDepois, 2);
+  assert.equal(auditoriaDosFatosDepois, auditoriaDosFatosAntes);
   assert.equal(alertasDepois.data.length, 2);
+}
+
+async function conferirNpsNoFuso(cliente: ReturnType<typeof criarClienteDoServidor>): Promise<void> {
+  const contrato = portas(cliente, AGORA_DO_MOTOR_CONTRATO);
+  const antes = await contrato.nps.lerCliente(NPS_NO_FUSO.clienteAntes);
+  if (!antes.ok || antes.valor === null) throw new Error('Contrato do motor: cliente de antes do trimestre não voltou');
+  assert.notEqual(podeLembrarDoNps(antes.valor, dia('2026-10-01')), null);
+
+  const noTrimestre = await contrato.nps.lerCliente(NPS_NO_FUSO.clienteNoTrimestre);
+  if (!noTrimestre.ok || noTrimestre.valor === null)
+    throw new Error('Contrato do motor: cliente do trimestre não voltou');
+  assert.equal(podeLembrarDoNps(noTrimestre.valor, dia('2026-10-01')), null);
 }
 
 Deno.test({
@@ -72,5 +106,7 @@ Deno.test({
       await t.step(caso.nome, caso.verificar);
     }
     await t.step('duas execuções não criam alerta, fato nem auditoria nova', () => conferirMotor(cliente));
+    await criarNpsNoFuso(cliente);
+    await t.step('D-1012 · o NPS conta a criação da fazenda pelo fuso dela', () => conferirNpsNoFuso(cliente));
   },
 });
