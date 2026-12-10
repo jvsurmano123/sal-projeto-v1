@@ -1,5 +1,12 @@
 export type SituacaoDoIndicador = 'ok' | 'warning' | 'danger' | 'estimado' | 'sem_base';
 
+export type MapaBase = {
+  readonly urlDosTiles: string;
+  readonly atribuicao: string;
+  readonly zoomMinimo: number;
+  readonly zoomMaximo: number;
+};
+
 export type IndicadorDoInicio = {
   readonly id: string;
   readonly rotulo: string;
@@ -46,28 +53,34 @@ export type PastoDaFazenda = {
   readonly id: string;
   readonly nome: string;
   readonly retiro: string;
-  readonly areaHa: number;
+  readonly areaHa: number | null;
   readonly cabecas: number;
-  readonly lotacao: 'ok' | 'warning' | 'danger' | 'vedado';
+  readonly lotacao: 'ok' | 'warning' | 'danger' | 'vedado' | 'sem_base';
   readonly invasoras: number | null;
+  readonly poligono: ReadonlyArray<readonly [number, number]>;
 };
 
 export type PastagemDaFazenda = {
   readonly eficienciaPercentual: number;
   readonly pastos: ReadonlyArray<PastoDaFazenda>;
+  readonly mapaBase: MapaBase;
 };
 
 export type LoteDaNutricao = {
   readonly id: string;
   readonly lote: string;
   readonly suplemento: string;
-  readonly consumoGramas: number;
-  readonly alvoGramas: number;
-  readonly custoPorCabeca: number;
-  readonly situacao: 'ok' | 'warning' | 'danger';
+  readonly consumoGramas: number | null;
+  readonly alvoGramas: number | null;
+  readonly custoPorCabeca: number | null;
+  readonly situacao: 'ok' | 'warning' | 'danger' | 'sem_base';
 };
 
-export type NutricaoDaFazenda = { readonly demandaDaSemanaKg: number; readonly lotes: ReadonlyArray<LoteDaNutricao> };
+export type NutricaoDaFazenda = {
+  readonly demandaDaSemanaKg: number | null;
+  readonly diasDeConsumo: number;
+  readonly lotes: ReadonlyArray<LoteDaNutricao>;
+};
 
 export type SistemaDoPlano = {
   readonly id: string;

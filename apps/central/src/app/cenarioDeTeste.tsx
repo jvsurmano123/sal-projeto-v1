@@ -55,6 +55,7 @@ import {
 } from './composicao';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
+import type { LeitoresDaFazendaDoDono } from '../plataforma/supabase/fazendaDoDono/index.ts';
 import type { Flags } from './flags';
 import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
 import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
@@ -108,6 +109,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly acesso?: OpcoesDoAcessoEmMemoria;
   readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
   readonly consultor?: ConsultorReal;
+  readonly fazendaDoDono?: LeitoresDaFazendaDoDono;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -189,6 +191,7 @@ function leitoresOpcionaisDo(cenario: CenarioDaCentral) {
   return {
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
     ...(cenario.consultor === undefined ? {} : { consultor: cenario.consultor }),
+    ...(cenario.fazendaDoDono === undefined ? {} : { fazendaDoDono: cenario.fazendaDoDono }),
   };
 }
 
