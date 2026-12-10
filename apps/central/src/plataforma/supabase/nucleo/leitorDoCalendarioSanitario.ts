@@ -16,7 +16,6 @@ import { itensDaEntradaDoCalendario } from './entradaDoCalendario.ts';
 
 const COLUNAS_DO_DOCUMENTO =
   'id, revisao, documento_versao!documento_versao_documento_id_fk (id, numero, estado, vigente_desde, entrada)';
-const COLUNAS_DO_PADRAO = 'numero, padrao_documento (conteudo)';
 const FALHA_NO_SERVIDOR = { codigo: 'falha_no_servidor' } as const;
 
 type Dependencias = {
@@ -45,6 +44,23 @@ function itemDaLinha(linha: {
       },
     ],
   })?.[0];
+}
+
+async function lerModelosVigentes(cliente: ClienteSupabase) {
+  const versao = await cliente
+    .from('padrao_versao_vigente')
+    .select('id, numero')
+    .eq('tipo', 'modelos_sanitarios')
+    .maybeSingle();
+  if (versao.error !== null || versao.data === null) {
+    return { error: versao.error, status: versao.status, data: null };
+  }
+  const documento = await cliente.from('padrao_documento').select('conteudo').eq('padrao_versao_id', versao.data.id);
+  return {
+    error: documento.error,
+    status: documento.status,
+    data: documento.error === null ? [{ numero: versao.data.numero, padrao_documento: documento.data }] : null,
+  };
 }
 
 async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: number) {
@@ -77,13 +93,7 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
       .eq('tipo', 'sanidade')
       .eq('ativo', true)
       .order('nome'),
-    cliente
-      .from('padrao_versao')
-      .select(COLUNAS_DO_PADRAO)
-      .eq('tipo', 'modelos_sanitarios')
-      .eq('estado', 'publicada')
-      .order('numero', { ascending: false })
-      .limit(1),
+    lerModelosVigentes(cliente),
   ]);
   return { documento, vigentes, categoriasVigentes, categoriasPublicadas, produtos, modelos };
 }

@@ -93,7 +93,7 @@ export function definirGuardarPlanoTatico(
         servidor.lerUsuarioParaAutorizar(usuario.id),
         servidor.lerFazenda(pedido.fazendaId),
       ]);
-      if (fazenda === undefined) return recusa('sem_vinculo_com_a_fazenda');
+      if (fazenda === undefined) return falha(falhaNaFuncao('sem_permissao', { codigo: 'sem_vinculo_com_a_fazenda' }));
       const semPermissao = conferirAutorizacao(pedido, autor, fazenda);
       if (semPermissao !== undefined) return semPermissao;
       const planoInvalido = await conferirPlano(servidor, pedido);
