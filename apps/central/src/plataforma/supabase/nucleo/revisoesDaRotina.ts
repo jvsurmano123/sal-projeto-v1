@@ -16,10 +16,22 @@ function nomeDe(nomes: readonly Nome[], usuarioId: string): string {
   return nomes.find((nome) => nome.usuarioId === usuarioId)?.nome ?? 'Equipe Máxima';
 }
 
+function detalheDaRevisao(revisao: LinhaDaRevisao, campo: string): string | null {
+  if (typeof revisao.detalhe !== 'object' || revisao.detalhe === null) return null;
+  const valor: unknown = Reflect.get(revisao.detalhe, campo);
+  return typeof valor === 'string' ? valor : null;
+}
+
 function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRevisaoDaTelaDeRotina | undefined {
   const evento = linhas.eventos.find((linha) => linha.id === revisao.evento_id);
   if (evento === undefined) return undefined;
   const conflito = revisao.motivo === 'conflito_versao';
+  const visitaRepetida =
+    revisao.motivo === 'invalido_no_servidor' &&
+    detalheDaRevisao(revisao, 'motivo') === 'visita_incompleta' &&
+    detalheDaRevisao(revisao, 'caso') === 'visita_encerrada_repetida';
+  const checkoutEm = detalheDaRevisao(revisao, 'checkoutEm');
+  const horaDoCheckout = checkoutEm === null ? null : horaNoFuso(checkoutEm, linhas.fuso);
   const autor = nomeDe(linhas.nomes, evento.autor_id);
   const quando = `${diaCurto(diaNoFuso(evento.registrado_em, linhas.fuso))} ${horaNoFuso(evento.registrado_em, linhas.fuso)}`;
   return {
@@ -29,9 +41,11 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     titulo: `${resumoDoLancamento(evento.tipo, evento.payload)} · ${diaCurto(evento.dia_fato)}`,
     apoio: `${autor} · ${quando}`,
     comparacao: null,
-    aviso: conflito
-      ? null
-      : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.',
+    aviso: visitaRepetida
+      ? `A visita já foi encerrada${horaDoCheckout === null ? '' : ` às ${horaDoCheckout}`}; este segundo encerramento não foi aplicado.`
+      : conflito
+        ? null
+        : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.',
     acoesDoAviso: [],
   };
 }
