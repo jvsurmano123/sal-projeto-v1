@@ -72,7 +72,7 @@ const BASE_HEXADECIMAL = 16;
 const INICIO_DO_FNV = 0x811c9dc5;
 const PRIMO_DO_FNV = 0x01000193;
 
-export function resumoEmMemoria(pdf: Uint8Array): string {
+export function resumoDoPdfEmMemoria(pdf: Uint8Array): string {
   return Array.from({ length: PARTES_DO_RESUMO }, (_, semente) => {
     let resumo = (INICIO_DO_FNV ^ semente) >>> 0;
     for (const byte of pdf) resumo = Math.imul(resumo ^ byte, PRIMO_DO_FNV) >>> 0;
@@ -94,7 +94,7 @@ function registrada(entrega: EntregaDoRelatorioNova, pdf: Uint8Array): EntregaDo
     entreguePor: entrega.entreguePor,
     entregueEm: entrega.entregueEm,
     comentario: entrega.comentario,
-    arquivo: { caminho: `${entrega.fazendaId}/${entrega.id}.pdf`, sha256: resumoEmMemoria(pdf), bytes: pdf.length },
+    arquivo: { caminho: `${entrega.fazendaId}/${entrega.id}.pdf`, sha256: resumoDoPdfEmMemoria(pdf), bytes: pdf.length },
   };
 }
 
@@ -104,7 +104,7 @@ export function criarArquivoDosRelatoriosEmMemoria(): ArquivoDosRelatoriosEmMemo
     registradas,
     ultima: (visitaId) =>
       Promise.resolve(registradas.filter((guardada) => guardada.visitaId === visitaId).at(-1)?.entrega),
-    resumir: (pdf) => Promise.resolve(resumoEmMemoria(pdf)),
+    resumir: (pdf) => Promise.resolve(resumoDoPdfEmMemoria(pdf)),
     registrar: (entrega, pdf) => {
       const nova = registrada(entrega, pdf);
       registradas.push({ entrega: nova, pdf, visitaId: entrega.visitaId });

@@ -132,7 +132,7 @@ export {
   criarArquivoDosRelatoriosEmMemoria,
   criarGeradorDoPdfDoRelatorioEmMemoria,
   criarLeitorDaVisitaParaEntregaEmMemoria,
-  resumoEmMemoria,
+  resumoDoPdfEmMemoria,
   VISITA_CONCLUIDA,
   type ArquivoDosRelatoriosEmMemoria,
   type GeradorDoPdfDoRelatorioEmMemoria,
