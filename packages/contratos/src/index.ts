@@ -216,5 +216,19 @@ export {
   esquemaDoPedidoDaConfiguracaoDaFazenda,
   esquemaDosCanaisDeAviso,
 } from './configuracoes.ts';
+export {
+  esquemaDaAreaIntegradaGravada,
+  esquemaDaChuvaRegistrada,
+  esquemaDaVedacaoPlanejadaGravada,
+  esquemaDeGuardarAreaIntegrada,
+  esquemaDeGuardarVedacaoPlanejada,
+  esquemaDeRegistrarChuva,
+  type AreaIntegradaGravada,
+  type ChuvaRegistrada,
+  type GuardarAreaIntegrada,
+  type GuardarVedacaoPlanejada,
+  type RegistrarChuva,
+  type VedacaoPlanejadaGravada,
+} from './pastagemExtra.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';

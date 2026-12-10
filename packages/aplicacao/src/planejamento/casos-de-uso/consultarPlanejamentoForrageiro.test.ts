@@ -205,6 +205,8 @@ describe('D-350 · D-722 · consultarPlanejamentoForrageiro: fazenda inteira e v
       'ano',
       'avisos',
       'balanco',
+      'balancoMensal',
+      'cargaSuporteMensal',
       'curvasDeGanho',
       'epocas',
       'lotes',
@@ -216,6 +218,7 @@ describe('D-350 · D-722 · consultarPlanejamentoForrageiro: fazenda inteira e v
     ]);
     expect(Object.keys(planejamento.pastos).sort()).toEqual(['comVedacao', 'naConta', 'total']);
     expect(Object.keys(planejamento.balanco).sort()).toEqual(['aguas', 'seca']);
+    expect(planejamento.balancoMensal).toHaveLength(12);
   });
 
   it('D-722 · guarda as versões dos padrões (forrageiras, parâmetros de manejo, categorias) e da regra do balanço', async () => {

@@ -36,6 +36,18 @@ export type MapaBase = {
   readonly zoomMaximo: number;
 };
 
+export type PedidoDeVedacaoPlanejadaDaTela = {
+  readonly fazendaId: string;
+  readonly pastoId: string;
+  readonly inicio: string;
+  readonly fim: string;
+  readonly motivo: 'vedacao' | 'reforma';
+};
+
+export type GravadorDaFichaDoPasto = {
+  readonly guardarVedacaoPlanejada: (pedido: PedidoDeVedacaoPlanejadaDaTela) => GravacaoDaTela;
+};
+
 export type DadosDoMapaDaTelaDePastagem = {
   readonly mapaBase: MapaBase;
   readonly dadosDe: string;
@@ -145,6 +157,29 @@ export type PluviometroDaTelaDePastagem = {
   readonly anoAnterior: readonly number[];
 };
 
+export type UsoDoMesDaAreaDaTela = 'pastejo' | 'lavoura' | 'livre';
+
+export type AreaIntegradaDaTelaParaGravar = {
+  readonly fazendaId: string;
+  readonly nome: string;
+  readonly origem: string;
+  readonly tipo: string;
+  readonly areaHa: number;
+  readonly kgMsPorHa: number;
+  readonly meses: readonly UsoDoMesDaAreaDaTela[];
+};
+
+export type ChuvaDaTelaParaRegistrar = {
+  readonly fazendaId: string;
+  readonly dia: string;
+  readonly leituras: readonly { readonly pluviometroId: string; readonly milimetros: number }[];
+};
+
+export type GravadorDeAreasEChuva = {
+  readonly guardarAreaIntegrada: (pedido: AreaIntegradaDaTelaParaGravar) => GravacaoDaTela;
+  readonly registrarChuva: (pedido: ChuvaDaTelaParaRegistrar) => GravacaoDaTela;
+};
+
 export type DadosDeAreasEChuvaDaTelaDePastagem = {
   readonly ano: number;
   readonly mesEmAndamento: number;
@@ -157,6 +192,8 @@ export type DadosDeAreasEChuvaDaTelaDePastagem = {
 export type DadosDaAnaliseDaTelaDePastagem = {
   readonly pastos: readonly PastoDaTelaDePastagem[];
   readonly faixasDaEficiencia: { readonly boa: number; readonly media: number };
+  readonly eficienciaDeArea: number | null;
+  readonly semAvaliacao: boolean;
 };
 
 export type LeitorPastagem = {
@@ -165,4 +202,6 @@ export type LeitorPastagem = {
   readonly areasEChuva: LeitorDaTela<DadosDeAreasEChuvaDaTelaDePastagem>;
   readonly analise: LeitorDaTela<DadosDaAnaliseDaTelaDePastagem>;
   readonly gravacaoDosTratos?: GravadorDosTratos;
+  readonly gravacaoDeAreasEChuva?: GravadorDeAreasEChuva;
+  readonly gravacaoDaFichaDoPasto?: GravadorDaFichaDoPasto;
 };

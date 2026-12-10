@@ -2,7 +2,7 @@ import type { Resultado } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao, type FalhaDoComando } from './chamarFuncao.ts';
 
-export type TipoDoDocumentoDoCliente = 'plano_tatico' | 'metas' | 'tabela_precos';
+export type TipoDoDocumentoDoCliente = 'metas' | 'tabela_precos';
 
 export type PedidoDoDocumentoDoCliente = {
   readonly fazendaId: string;
