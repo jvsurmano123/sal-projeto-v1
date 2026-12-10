@@ -4,6 +4,12 @@ import { lerEventosDoRebanhoPaginados } from './eventosDoRebanhoSupabase.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const DIA_DO_EVENTO = diasAtras(30);
+const INICIO_DO_PERIODO = diasAtras(39);
+
+function diasAtras(dias: number): string {
+  return new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
+}
 
 Deno.test({
   name: 'E16.2.1 · o servidor lê do banco o evento de rebanho do período',
@@ -21,8 +27,8 @@ Deno.test({
       id,
       fazenda_id: lote.data.fazenda_id,
       tipo: 'morte',
-      dia_fato: '2026-11-10',
-      registrado_em: '2026-11-10T10:00:00Z',
+      dia_fato: DIA_DO_EVENTO,
+      registrado_em: `${DIA_DO_EVENTO}T10:00:00Z`,
       autor_id: usuario.data.id,
       origem: 'app_campo',
       payload: { loteId: lote.data.id, cabecas: 1 },
@@ -31,7 +37,7 @@ Deno.test({
       regra_versao: '2',
     });
     assert.equal(error, null);
-    const eventos = await lerEventosDoRebanhoPaginados(cliente, lote.data.fazenda_id, '2026-11-01');
+    const eventos = await lerEventosDoRebanhoPaginados(cliente, lote.data.fazenda_id, INICIO_DO_PERIODO);
     assert.ok(eventos?.some((evento) => evento.id === id));
     await cliente.from('evento').delete().eq('id', id);
   },
