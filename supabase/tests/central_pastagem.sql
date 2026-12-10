@@ -91,7 +91,7 @@ SELECT pg_temp.area('e7000000-0000-0000-0000-0000000000a1', :'faz_a', 'Área do 
 
 SELECT pg_temp.confere(
   'D-104 · área integrada grava com hectares, tipo, meses e produção',
-  'ok|30.0000|3200.00|["pastejo","lavoura","livre","livre","livre","livre","livre","livre","livre","livre","livre","livre"]',
+  'ok|30.00|3200.00|["pastejo", "lavoura", "livre", "livre", "livre", "livre", "livre", "livre", "livre", "livre", "livre", "livre"]',
   :'r_area'
   || '|' ||
   (SELECT area_ha || '|' || kg_ms_por_ha || '|' || meses::text FROM central.area_integrada
