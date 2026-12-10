@@ -1,15 +1,13 @@
 import { Botao, SeloDeStatus } from '@central/ui';
-import { useState } from 'react';
-import { ImportadorDePastos } from '../../cliente-cadastro/index.ts';
+import { lazy, Suspense, useState } from 'react';
 import { Entrada, Escolha, lerDecimal } from '../../comum';
-import type {
-  ImplantacaoDaFazenda,
-  LoteDaImplantacao,
-  OpcaoComId,
-  PastoDaImplantacao,
-} from '../tipos.ts';
+import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
 import { LinhasDosPastos } from './LinhasDaImplantacao.tsx';
 import { LinhasDosLotes, type MudarLinhaDaComposicao } from './LinhasDosLotes.tsx';
+
+const ImportadorDePastos = lazy(() =>
+  import('../../cliente-cadastro/importadorDePastos.ts').then((modulo) => ({ default: modulo.ImportadorDePastos })),
+);
 
 export const NOMES_DAS_ETAPAS = [
   'Fazenda',
@@ -113,14 +111,16 @@ function ImportacaoDosPastos(props: {
     return <p className="text-sm text-muted-foreground">Cadastre um retiro antes de importar os pastos.</p>;
   }
   return (
-    <ImportadorDePastos
-      fazendaId={props.implantacao.fazendaId}
-      estrutura={{
-        retiros: props.retiros,
-        pastos: props.pastos.map(({ id, nome, retiro }) => ({ id, nome, retiroId: retiro })),
-      }}
-      aoGravar={props.aoImportar}
-    />
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Abrindo a importação…</p>}>
+      <ImportadorDePastos
+        fazendaId={props.implantacao.fazendaId}
+        estrutura={{
+          retiros: props.retiros,
+          pastos: props.pastos.map(({ id, nome, retiro }) => ({ id, nome, retiroId: retiro })),
+        }}
+        aoGravar={props.aoImportar}
+      />
+    </Suspense>
   );
 }
 
@@ -136,8 +136,8 @@ export function EtapaDosPastos(props: {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[13px] text-muted-foreground">
-        Importe o mapa da fazenda: cada polígono vira um pasto com a área calculada. Pastos que já existem no retiro
-        são pulados. O assistente precisa de internet para salvar.
+        Importe o mapa da fazenda: cada polígono vira um pasto com a área calculada. Pastos que já existem no retiro são
+        pulados. O assistente precisa de internet para salvar.
       </p>
       <ImportacaoDosPastos
         implantacao={props.implantacao}

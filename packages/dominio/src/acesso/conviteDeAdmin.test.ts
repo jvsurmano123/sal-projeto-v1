@@ -7,7 +7,11 @@ import { conferirPerfilERetiros, podeCriarPessoaSemEmail } from './pessoaSemEmai
 const FAZENDA = 'fazenda-1';
 const AGORA = '2026-12-10T12:00:00.000Z';
 
-function pessoa(id: string, vinculos: UsuarioParaAutorizar['vinculos'], equipeMaxima: UsuarioParaAutorizar['equipeMaxima'] = []) {
+function pessoa(
+  id: string,
+  vinculos: UsuarioParaAutorizar['vinculos'],
+  equipeMaxima: UsuarioParaAutorizar['equipeMaxima'] = [],
+) {
   return { id, vinculos, equipeMaxima };
 }
 

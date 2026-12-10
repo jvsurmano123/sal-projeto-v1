@@ -49,15 +49,21 @@ Deno.test('gerir-convite cria e revoga convites', async (t) => {
     assert.equal((await chamarFuncao(definirGerirConvite(servidor), gestor)).status, 403);
   });
 
-  await t.step('D-1003 · B4 · o admin convida outro admin; o consultor responsável convida o dono; o gerente não', async () => {
-    const admin = { ...CRIAR, alvo: { ...CRIAR.alvo, perfil: 'admin' } };
-    assert.equal((await chamarFuncao(definirGerirConvite(montarConvitesEmMemoria(DONO).servidor), admin)).status, 200);
-    const consultor = montarConvitesEmMemoria(CONSULTOR_DA_FAZENDA).servidor;
-    assert.equal((await chamarFuncao(definirGerirConvite(consultor), admin)).status, 200);
-    assert.equal((await chamarFuncao(definirGerirConvite(consultor), CRIAR)).status, 403);
-    const gerente = montarConvitesEmMemoria(GERENTE_DA_FAZENDA).servidor;
-    assert.equal((await chamarFuncao(definirGerirConvite(gerente), admin)).status, 403);
-  });
+  await t.step(
+    'D-1003 · B4 · o admin convida outro admin; o consultor responsável convida o dono; o gerente não',
+    async () => {
+      const admin = { ...CRIAR, alvo: { ...CRIAR.alvo, perfil: 'admin' } };
+      assert.equal(
+        (await chamarFuncao(definirGerirConvite(montarConvitesEmMemoria(DONO).servidor), admin)).status,
+        200,
+      );
+      const consultor = montarConvitesEmMemoria(CONSULTOR_DA_FAZENDA).servidor;
+      assert.equal((await chamarFuncao(definirGerirConvite(consultor), admin)).status, 200);
+      assert.equal((await chamarFuncao(definirGerirConvite(consultor), CRIAR)).status, 403);
+      const gerente = montarConvitesEmMemoria(GERENTE_DA_FAZENDA).servidor;
+      assert.equal((await chamarFuncao(definirGerirConvite(gerente), admin)).status, 403);
+    },
+  );
 
   await t.step('e-mail inválido é 422', async () => {
     const { servidor } = montarConvitesEmMemoria(DONO);

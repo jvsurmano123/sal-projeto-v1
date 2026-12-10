@@ -95,8 +95,24 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
     ],
     lotes: [{ id: 'l1', nome: 'Garrotes', local_id: 'p1' }],
     composicoes: [
-      { id: 'c1', lote_id: 'l1', categoria_id: 'k1', cabecas: 30, era: '2025-03-01', era_estimada: false, raca_id: 'n1' },
-      { id: 'c2', lote_id: 'l1', categoria_id: 'k2', cabecas: 12, era: '2024-10-01', era_estimada: true, raca_id: null },
+      {
+        id: 'c1',
+        lote_id: 'l1',
+        categoria_id: 'k1',
+        cabecas: 30,
+        era: '2025-03-01',
+        era_estimada: false,
+        raca_id: 'n1',
+      },
+      {
+        id: 'c2',
+        lote_id: 'l1',
+        categoria_id: 'k2',
+        cabecas: 12,
+        era: '2024-10-01',
+        era_estimada: true,
+        raca_id: null,
+      },
     ],
     categorias: [{ id: 'k1', nome: 'Garrote' }],
     racas: [{ id: 'n1', nome: 'Nelore' }],
@@ -135,7 +151,11 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
   });
 
   it('lote sem cabeças impede abrir', () => {
-    const implantacao = implantacaoDaFazenda({ ...LINHAS, composicoes: [], pessoas: [{ nome: 'Dono', papel: 'admin' }] });
+    const implantacao = implantacaoDaFazenda({
+      ...LINHAS,
+      composicoes: [],
+      pessoas: [{ nome: 'Dono', papel: 'admin' }],
+    });
     expect(implantacao.faltas).toEqual(['lote', 'lote_sem_cabecas']);
   });
 });

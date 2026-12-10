@@ -73,7 +73,8 @@ function abrir(cliente: ClienteDoServidor): RepositorioDaAberturaDaFazenda['abri
     if (error.code === SEM_PERMISSAO && error.message.includes(SEM_VINCULO)) {
       return falha({ codigo: 'sem_vinculo_com_a_fazenda' });
     }
-    const recusa = error.code === FALTA_O_MINIMO ? recusaDoMinimoParaAbrirFazenda(faltasDaMensagemDoBanco(error.message)) : null;
+    const recusa =
+      error.code === FALTA_O_MINIMO ? recusaDoMinimoParaAbrirFazenda(faltasDaMensagemDoBanco(error.message)) : null;
     if (recusa !== null) return falha(recusa);
     const gravado = resultadoDaGravacao({ error, status });
     return gravado.ok ? falha({ codigo: 'registro_recusado' }) : gravado;

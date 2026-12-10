@@ -4,7 +4,11 @@ import { FileUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Cartao } from '../../cliente/index.ts';
-import { gravarPoligonos, type EstruturaParaImportarPastos, type Importacao } from '../telas/gravarPoligonosDaImportacao.ts';
+import {
+  gravarPoligonos,
+  type EstruturaParaImportarPastos,
+  type Importacao,
+} from '../telas/gravarPoligonosDaImportacao.ts';
 import { lerImportacao, pontosDoMapa, separarPorRetiro, type PastoImportado } from './importacaoDePastos.ts';
 import { PreviaDaImportacao } from './PreviaDaImportacao.tsx';
 

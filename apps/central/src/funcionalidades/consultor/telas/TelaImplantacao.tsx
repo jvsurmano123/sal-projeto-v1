@@ -144,7 +144,11 @@ function EtapaAtual(props: {
   const [retiros, setRetiros] = useState<ReadonlyArray<OpcaoComId>>(implantacao.retiros);
   const [pastos, setPastos] = useState<ReadonlyArray<PastoDaImplantacao>>(implantacao.pastos);
   if (etapa === 0) {
-    return <EtapaDeResumo linhas={[`Fazenda: ${implantacao.fazenda}`, `Fuso: ${implantacao.fuso}`, `${String(retiros.length)} retiros`]} />;
+    return (
+      <EtapaDeResumo
+        linhas={[`Fazenda: ${implantacao.fazenda}`, `Fuso: ${implantacao.fuso}`, `${String(retiros.length)} retiros`]}
+      />
+    );
   }
   if (etapa === 1)
     return (

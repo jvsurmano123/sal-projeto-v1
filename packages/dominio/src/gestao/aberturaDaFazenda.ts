@@ -27,8 +27,7 @@ export type RecusaDaAberturaDaFazenda =
     };
 
 export type DecisaoDaAberturaDaFazenda =
-  | { readonly tipo: 'abrir' }
-  | { readonly tipo: 'ja_aberta'; readonly abertura: AberturaDaFazendaGravada };
+  { readonly tipo: 'abrir' } | { readonly tipo: 'ja_aberta'; readonly abertura: AberturaDaFazendaGravada };
 
 export function faltasParaAbrirFazenda(
   resumo: Omit<ResumoParaAbrirFazenda, 'fazendaId' | 'abertura'>,

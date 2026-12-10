@@ -126,9 +126,7 @@ function dataNoFuso(instante: string, fuso: string): string {
 function FazendaAberta(props: { readonly implantacao: ImplantacaoDaFazenda; readonly abertaEm: string }) {
   return (
     <div role="status" className="flex flex-col gap-3 border-l-3 border-status-ok bg-status-ok-soft p-4 text-sm">
-      <p className="font-semibold">
-        Fazenda aberta em {dataNoFuso(props.abertaEm, props.implantacao.fuso)}.
-      </p>
+      <p className="font-semibold">Fazenda aberta em {dataNoFuso(props.abertaEm, props.implantacao.fuso)}.</p>
       <p>{MENSAGEM_DA_FAZENDA_ABERTA}</p>
       <div>
         <LinkComoBotao para={caminhoNaFazenda(props.implantacao.fazendaId, 'inicio')}>Ir para a fazenda</LinkComoBotao>
@@ -161,7 +159,11 @@ export function EtapaDeAbrir(props: {
           <p className="text-[13px] text-muted-foreground">Abrir a fazenda precisa de internet.</p>
           <div>
             <Botao disabled={primeiraFalta !== undefined || props.abrindo === 'sim'} onClick={props.aoAbrir}>
-              {props.abrindo === 'sim' ? 'Abrindo…' : primeiraFalta === undefined ? 'Abrir fazenda' : ROTULO_DA_FALTA[primeiraFalta]}
+              {props.abrindo === 'sim'
+                ? 'Abrindo…'
+                : primeiraFalta === undefined
+                  ? 'Abrir fazenda'
+                  : ROTULO_DA_FALTA[primeiraFalta]}
             </Botao>
           </div>
         </>

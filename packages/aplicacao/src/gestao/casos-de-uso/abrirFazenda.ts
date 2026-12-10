@@ -11,7 +11,11 @@ import {
 import type { Leitura } from '../../compartilhado/portas.ts';
 import type { FalhaDaGravacaoDaGestao } from '../portas.ts';
 
-export type PedidoDeAberturaDaFazenda = { readonly chave: string; readonly fazendaId: string; readonly autorId: string };
+export type PedidoDeAberturaDaFazenda = {
+  readonly chave: string;
+  readonly fazendaId: string;
+  readonly autorId: string;
+};
 
 export type RepositorioDaAberturaDaFazenda = {
   readonly lerResumo: (fazendaId: string) => Leitura<ResumoParaAbrirFazenda | null>;

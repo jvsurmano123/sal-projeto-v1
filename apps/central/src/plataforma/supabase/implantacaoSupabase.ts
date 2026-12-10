@@ -76,7 +76,12 @@ function lerComplementos(cliente: ClienteSupabase, fazendaId: string) {
   return Promise.all([
     cliente.rpc('pessoas_da_fazenda', { p_fazenda_id: fazendaId }),
     racasVigentes(cliente),
-    cliente.from('cocho').select('id, nome, pasto_id, principal').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+    cliente
+      .from('cocho')
+      .select('id, nome, pasto_id, principal')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
     cliente
       .from('convite')
       .select('nome, situacao, expira_em')
@@ -97,7 +102,9 @@ export async function lerImplantacaoSupabase(
   if (falhou !== undefined) return falha(falhaDaConsulta(falhou.status));
   const fazenda = base[0].data?.[0];
   if (fazenda === undefined) return falha({ codigo: 'sem_permissao' });
-  return sucesso(implantacaoDaFazenda({ fazenda, ...linhasDaBase(base), ...linhasDosComplementos(complementos), agora }));
+  return sucesso(
+    implantacaoDaFazenda({ fazenda, ...linhasDaBase(base), ...linhasDosComplementos(complementos), agora }),
+  );
 }
 
 function linhasDaBase([, retiros, pastos, lotes, composicoes, categorias]: Awaited<ReturnType<typeof lerBase>>) {

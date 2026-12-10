@@ -448,7 +448,8 @@ const API_PUBLICA = [
   'versaoDaFormulaNoDia',
   'versaoVigente',
   'versaoVigenteNoDia',
-  'versoesConhecidas',] as const;
+  'versoesConhecidas',
+] as const;
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
   it('expõe a API pública do domínio: objetos de valor, rebanho, pastagem, planejamento, PAN, autorização, documento versionado, estoque, livro de eventos, distribuição, sanitário, tratos e gestão do consultor', () => {

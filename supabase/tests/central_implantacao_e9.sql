@@ -143,7 +143,7 @@ SELECT pg_temp.confere('B4 · o gerente não convida o admin', '42501', pg_temp.
   'SELECT central.criar_convite(%L, %L, %L)', :'ger', pg_temp.convite_de_admin(:'conv_o', :'faz'), repeat('g', 64))));
 SELECT pg_temp.confere('B4 · o consultor de outra carteira não convida o admin', '42501', pg_temp.tenta(format(
   'SELECT central.criar_convite(%L, %L, %L)', :'cons_o', pg_temp.convite_de_admin(:'conv_o', :'faz'), repeat('h', 64))));
-SELECT pg_temp.confere('B4 · a diretoria pode convidar o admin', 't',
+SELECT pg_temp.confere('B4 · a diretoria pode convidar o admin', 'true',
   (SELECT central.pode_criar_admin_da_fazenda(:'dire', :'faz')::text));
 SELECT pg_temp.confere('D-1003 · o consultor responsável convida o dono como admin', 'ok', pg_temp.tenta(format(
   'SELECT central.criar_convite(%L, %L, %L)', :'cons', pg_temp.convite_de_admin(:'conv', :'faz'), repeat('e', 64))));
@@ -183,12 +183,12 @@ SELECT pg_temp.confere('B4 · o gerente não cria o admin sem e-mail', '42501', 
   'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
   :'semail', :'faz', :'ger', 'Sócio sem e-mail', 'socio.e9', 'socio.e9@sem-email.central.invalid', 'admin', '{}',
   'hash-e9', now() + interval '7 days')));
-SELECT pg_temp.confere('D-1003 · o consultor responsável cria o admin sem e-mail, já como dono do cliente', 'ok|admin|1',
+SELECT pg_temp.confere('D-1003 · o consultor responsável cria o admin sem e-mail', 'ok', pg_temp.tenta(format(
+  'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
+  :'semail', :'faz', :'cons', 'Sócio sem e-mail', 'socio.e9', 'socio.e9@sem-email.central.invalid', 'admin', '{}',
+  'hash-e9', now() + interval '7 days')));
+SELECT pg_temp.confere('D-1003 · o admin sem e-mail já entra como dono do cliente', 'admin|1',
   concat_ws('|',
-    pg_temp.tenta(format(
-      'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
-      :'semail', :'faz', :'cons', 'Sócio sem e-mail', 'socio.e9', 'socio.e9@sem-email.central.invalid', 'admin', '{}',
-      'hash-e9', now() + interval '7 days')),
     (SELECT perfil FROM central.usuario_fazenda WHERE usuario_id = :'semail'),
     (SELECT count(*) FROM central.vinculo_fazenda WHERE usuario_id = :'semail' AND papel_vinculo = 'dono_cliente')));
 

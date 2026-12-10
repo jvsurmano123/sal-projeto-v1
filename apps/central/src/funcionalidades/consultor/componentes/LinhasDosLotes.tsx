@@ -100,7 +100,10 @@ function LinhaDaComposicao(
       <EscolhaDeLinha
         rotulo={`Raça de ${rotulo}`}
         valor={linha.raca}
-        opcoes={[{ valor: '', rotulo: 'Raça não informada' }, ...props.racas.map(({ id, nome }) => ({ valor: id, rotulo: nome }))]}
+        opcoes={[
+          { valor: '', rotulo: 'Raça não informada' },
+          ...props.racas.map(({ id, nome }) => ({ valor: id, rotulo: nome })),
+        ]}
         aoMudar={(raca) => {
           mudar({ raca });
         }}

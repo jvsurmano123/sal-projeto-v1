@@ -97,7 +97,11 @@ function useCriarCliente(cadastro: CadastroDeClientes, aoAvisar: (aviso: string)
           nome: rascunho.nome,
           tipoPessoa: rascunho.tipo === 'pf' ? 'fisica' : 'juridica',
           documento: rascunho.documento,
-          fazendas: fazendas.current.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome, fuso: fazenda.fuso })),
+          fazendas: fazendas.current.map((fazenda) => ({
+            fazendaId: fazenda.id,
+            nome: fazenda.nome,
+            fuso: fazenda.fuso,
+          })),
           socios: rascunho.tipo === 'pf' ? [] : rascunho.socios,
         },
       },

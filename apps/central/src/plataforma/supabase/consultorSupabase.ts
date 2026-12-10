@@ -49,7 +49,11 @@ async function chamarFuncaoDoConsultor<T>(
 }
 
 async function abrirFazenda(cliente: ClienteSupabase, pedido: { readonly chave: string; readonly fazendaId: string }) {
-  const feito = await chamarFuncaoDoConsultor(cliente, { funcao: 'abrir-fazenda', corpo: pedido }, esquemaDaFazendaAberta);
+  const feito = await chamarFuncaoDoConsultor(
+    cliente,
+    { funcao: 'abrir-fazenda', corpo: pedido },
+    esquemaDaFazendaAberta,
+  );
   return feito.ok ? sucesso(null) : feito;
 }
 

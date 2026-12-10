@@ -129,7 +129,12 @@ describe('T-120 · novo cliente: a equipe da Máxima cadastra com documento vál
       CONSULTOR,
       {
         ...CLIENTE.cliente,
-        fazendas: [Object.assign({ fazendaId: 'f1', nome: 'Aurora', fuso: 'America/Cuiaba' as const }, { fuso: 'Europe/Lisbon' })],
+        fazendas: [
+          Object.assign(
+            { fazendaId: 'f1', nome: 'Aurora', fuso: 'America/Cuiaba' as const },
+            { fuso: 'Europe/Lisbon' },
+          ),
+        ],
       },
       'fuso_invalido',
     ],

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
-import {
-  decidirAberturaDaFazenda,
-  faltasParaAbrirFazenda,
-  type ResumoParaAbrirFazenda,
-} from './aberturaDaFazenda.ts';
+import { decidirAberturaDaFazenda, faltasParaAbrirFazenda, type ResumoParaAbrirFazenda } from './aberturaDaFazenda.ts';
 
 const FAZENDA = 'fazenda-1';
 const CONSULTOR: UsuarioParaAutorizar = {
@@ -46,12 +42,9 @@ describe('D-965 · D-311 · abrir a fazenda só com o mínimo completo', () => {
   });
 
   it('lista todos os itens que faltam, na ordem do assistente', () => {
-    expect(faltasParaAbrirFazenda({ retiros: 0, pastos: 0, lotes: 0, lotesIncompletos: 0, donoConvidado: false })).toEqual([
-      'retiro',
-      'pasto',
-      'lote',
-      'dono',
-    ]);
+    expect(
+      faltasParaAbrirFazenda({ retiros: 0, pastos: 0, lotes: 0, lotesIncompletos: 0, donoConvidado: false }),
+    ).toEqual(['retiro', 'pasto', 'lote', 'dono']);
   });
 
   it('fazenda já aberta devolve a abertura gravada, sem abrir de novo', () => {

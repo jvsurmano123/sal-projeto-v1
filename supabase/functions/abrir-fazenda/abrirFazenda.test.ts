@@ -28,7 +28,11 @@ Deno.test('D-965 · D-311 · abrir-fazenda grava a fazenda aberta só com o mín
     assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
     assert.deepEqual(corpo, {
       ok: true,
-      dados: { fazendaId: FAZENDA_DA_CARTEIRA, abertaEm: new Date(AGORA).toISOString(), abertaPor: abertas[0]?.autorId },
+      dados: {
+        fazendaId: FAZENDA_DA_CARTEIRA,
+        abertaEm: new Date(AGORA).toISOString(),
+        abertaPor: abertas[0]?.autorId,
+      },
     });
     assert.equal(abertas.length, 1);
   });
@@ -64,7 +68,10 @@ Deno.test('D-965 · D-311 · abrir-fazenda grava a fazenda aberta só com o mín
   });
 
   await t.step('D-066 · fazenda de outra carteira: 403', async () => {
-    const { funcao } = montar(CONSULTOR_DA_FAZENDA, { ...RESUMO_COMPLETO_PARA_ABRIR, fazendaId: FAZENDA_DE_OUTRA_CARTEIRA });
+    const { funcao } = montar(CONSULTOR_DA_FAZENDA, {
+      ...RESUMO_COMPLETO_PARA_ABRIR,
+      fazendaId: FAZENDA_DE_OUTRA_CARTEIRA,
+    });
     const { status } = await chamarFuncao(funcao, { chave: CHAVE, fazendaId: FAZENDA_DE_OUTRA_CARTEIRA });
     assert.equal(status, 403);
   });

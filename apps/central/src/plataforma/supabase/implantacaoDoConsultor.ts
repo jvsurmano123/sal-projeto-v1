@@ -39,7 +39,11 @@ export type LinhasDaImplantacao = {
   readonly racas: ReadonlyArray<Nomeado>;
   readonly cochos: ReadonlyArray<Nomeado & { readonly pasto_id: string; readonly principal: boolean }>;
   readonly pessoas: ReadonlyArray<{ readonly nome: string; readonly papel: string }>;
-  readonly convitesDeAdmin: ReadonlyArray<{ readonly nome: string; readonly situacao: string; readonly expira_em: string }>;
+  readonly convitesDeAdmin: ReadonlyArray<{
+    readonly nome: string;
+    readonly situacao: string;
+    readonly expira_em: string;
+  }>;
   readonly abertura: { readonly aberta_em: string; readonly aberta_por: string } | null;
   readonly agora: string;
 };
@@ -104,13 +108,11 @@ function minimoDaFazenda(
   faltas: ReadonlyArray<ItemDoMinimoParaAbrirFazenda>,
   cochos: number,
 ): ReadonlyArray<ItemDoMinimo> {
-  const obrigatorios = (['retiro', 'pasto', 'lote', 'dono'] as const).map(
-    (item): ItemDoMinimo => ({
-      id: item,
-      rotulo: ROTULO_DO_MINIMO[item],
-      feito: faltas.includes(item) || (item === 'lote' && faltas.includes('lote_sem_cabecas')) ? 'nao' : 'sim',
-    }),
-  );
+  const obrigatorios = (['retiro', 'pasto', 'lote', 'dono'] as const).map((item): ItemDoMinimo => ({
+    id: item,
+    rotulo: ROTULO_DO_MINIMO[item],
+    feito: faltas.includes(item) || (item === 'lote' && faltas.includes('lote_sem_cabecas')) ? 'nao' : 'sim',
+  }));
   return [
     ...obrigatorios,
     { id: 'cochos', rotulo: cochos > 0 ? 'Cochos' : 'Cochos · podem vir depois', feito: cochos > 0 ? 'sim' : 'pulado' },
@@ -146,9 +148,7 @@ export function implantacaoDaFazenda(linhas: LinhasDaImplantacao): ImplantacaoDa
     convidados: linhas.pessoas.map((pessoa) => `${pessoa.nome} (${pessoa.papel})`),
     donos,
     abertura:
-      linhas.abertura === null
-        ? null
-        : { abertaEm: linhas.abertura.aberta_em, abertaPor: linhas.abertura.aberta_por },
+      linhas.abertura === null ? null : { abertaEm: linhas.abertura.aberta_em, abertaPor: linhas.abertura.aberta_por },
     faltas,
     minimo: minimoDaFazenda(faltas, linhas.cochos.length),
   };
