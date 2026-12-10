@@ -76,7 +76,7 @@ describe('ENG-011 · #208 · mapa de importações do Deno para os pacotes @cent
 });
 
 describe('ENG-103 · ENG-120 · #208 · job de contrato das Edge Functions no CI', () => {
-  const job = ci.slice(ci.indexOf('\n  edge-functions:'), ci.indexOf('\n  central-pwa:'));
+  const job = ci.split(/^ {2}edge-functions:$/m)[1]?.split(/^ {2}[a-z-]+:$/m)[0] ?? '';
 
   it('o job existe, é bloqueante e roda deno check e os testes de contrato', () => {
     expect(job).toContain('working-directory: supabase/functions');
