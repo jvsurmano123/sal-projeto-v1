@@ -122,10 +122,14 @@ async function criarEstoque(cliente: ClienteDoServidor, autor: string): Promise<
   });
 }
 
-async function publicarDocumento(
-  cliente: ClienteDoServidor,
-  documento: { readonly id: string; readonly versao: string; readonly tipo: string; readonly autor: string },
-): Promise<void> {
+type DocumentoDoContrato = {
+  readonly id: string;
+  readonly versao: string;
+  readonly tipo: string;
+  readonly autor: string;
+};
+
+async function criarRascunhoPublicavel(cliente: ClienteDoServidor, documento: DocumentoDoContrato): Promise<void> {
   const criado = await cliente.from('documento').insert({
     id: documento.id,
     fazenda_id: D2.fazenda,
@@ -139,12 +143,22 @@ async function publicarDocumento(
     fazenda_id: D2.fazenda,
     documento_id: documento.id,
     numero: 1,
-    estado: 'publicada',
-    vigente_desde: '2026-01-01',
-    publicado_por: documento.autor,
-    publicado_em: '2026-12-10T12:00:00.000Z',
+    estado: 'rascunho',
     regra_versao: 'contrato',
   });
+  if (versao.error !== null) throw new Error(`D2.1: ${versao.error.message}`);
+}
+
+async function publicarVersao(cliente: ClienteDoServidor, documento: DocumentoDoContrato): Promise<void> {
+  const versao = await cliente
+    .from('documento_versao')
+    .update({
+      estado: 'publicada',
+      vigente_desde: '2026-01-01',
+      publicado_por: documento.autor,
+      publicado_em: '2026-12-10T12:00:00.000Z',
+    })
+    .eq('id', documento.versao);
   if (versao.error !== null) throw new Error(`D2.1: ${versao.error.message}`);
   const publicado = await cliente
     .from('documento')
@@ -161,12 +175,13 @@ async function criarCalendario(cliente: ClienteDoServidor, autor: string, catego
     tipo: 'sanidade',
   });
   if (insumo.error !== null) throw new Error(`D2.1: ${insumo.error.message}`);
-  await publicarDocumento(cliente, {
+  const calendario = {
     id: D2.calendario,
     versao: D2.calendarioVersao,
     tipo: 'calendario_sanitario',
     autor,
-  });
+  };
+  await criarRascunhoPublicavel(cliente, calendario);
   const item = await cliente.from('calendario_sanitario_item').insert({
     id: D2.itemSanitario,
     fazenda_id: D2.fazenda,
@@ -179,6 +194,7 @@ async function criarCalendario(cliente: ClienteDoServidor, autor: string, catego
     obrigatorio: true,
   });
   if (item.error !== null) throw new Error(`D2.1: ${item.error.message}`);
+  await publicarVersao(cliente, calendario);
 }
 
 export async function montarCenarioD2(
@@ -207,7 +223,8 @@ export async function montarCenarioD2(
 }
 
 export async function publicarPan(cliente: ClienteDoServidor, autor: string, categoriaId: string): Promise<void> {
-  await publicarDocumento(cliente, { id: D2.pan, versao: D2.panVersao, tipo: 'pan', autor });
+  const pan = { id: D2.pan, versao: D2.panVersao, tipo: 'pan', autor };
+  await criarRascunhoPublicavel(cliente, pan);
   const item = await cliente.from('pan_item').insert({
     id: D2.panItem,
     fazenda_id: D2.fazenda,
@@ -217,6 +234,7 @@ export async function publicarPan(cliente: ClienteDoServidor, autor: string, cat
     sem_suplementacao: true,
   });
   if (item.error !== null) throw new Error(`D2.1: ${item.error.message}`);
+  await publicarVersao(cliente, pan);
 }
 
 export async function registrarAjusteDeMortalidade(cliente: ClienteDoServidor, autor: string): Promise<void> {
