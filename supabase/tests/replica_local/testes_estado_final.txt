@@ -47,6 +47,7 @@ central_visita_do_campo
 central_visita_incompleta
 d2_agregacoes_do_motor
 d2_ajuste_dos_limites
+e8_1_area_calculada_do_pasto
 estoque_batidas
 estoque_so_por_rpc
 farms_admin_configuracoes
