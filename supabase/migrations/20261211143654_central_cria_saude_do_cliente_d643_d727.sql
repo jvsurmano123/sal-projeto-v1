@@ -8,7 +8,6 @@ CREATE TABLE central.saude_do_cliente (
   areas jsonb NOT NULL,
   componentes jsonb NOT NULL,
   regra_versao text NOT NULL,
-  assinatura text NOT NULL,
   calculado_em timestamptz NOT NULL,
   criado_em timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT saude_do_cliente_pk PRIMARY KEY (id),
@@ -21,8 +20,7 @@ CREATE TABLE central.saude_do_cliente (
     faixa_sem_satisfacao IN ('verde', 'amarelo', 'vermelho', 'sem_base', 'em_implantacao')
   ),
   CONSTRAINT saude_do_cliente_areas_ck CHECK (jsonb_typeof(areas) = 'object'),
-  CONSTRAINT saude_do_cliente_componentes_ck CHECK (jsonb_typeof(componentes) = 'object'),
-  CONSTRAINT saude_do_cliente_assinatura_ck CHECK (btrim(assinatura) <> '')
+  CONSTRAINT saude_do_cliente_componentes_ck CHECK (jsonb_typeof(componentes) = 'object')
 );
 CREATE INDEX saude_do_cliente_cliente_id_ix ON central.saude_do_cliente (cliente_id);
 
@@ -36,6 +34,7 @@ CREATE TABLE central.saude_do_cliente_completa (
   areas jsonb NOT NULL,
   componentes jsonb NOT NULL,
   regra_versao text NOT NULL,
+  assinatura text NOT NULL,
   calculado_em timestamptz NOT NULL,
   criado_em timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT saude_do_cliente_completa_pk PRIMARY KEY (id),
@@ -48,7 +47,8 @@ CREATE TABLE central.saude_do_cliente_completa (
     faixa IN ('verde', 'amarelo', 'vermelho', 'sem_base', 'em_implantacao')
   ),
   CONSTRAINT saude_do_cliente_completa_areas_ck CHECK (jsonb_typeof(areas) = 'object'),
-  CONSTRAINT saude_do_cliente_completa_componentes_ck CHECK (jsonb_typeof(componentes) = 'object')
+  CONSTRAINT saude_do_cliente_completa_componentes_ck CHECK (jsonb_typeof(componentes) = 'object'),
+  CONSTRAINT saude_do_cliente_completa_assinatura_ck CHECK (btrim(assinatura) <> '')
 );
 CREATE INDEX saude_do_cliente_completa_cliente_id_ix ON central.saude_do_cliente_completa (cliente_id);
 

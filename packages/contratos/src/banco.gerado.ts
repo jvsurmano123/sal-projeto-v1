@@ -4704,7 +4704,6 @@ export type Database = {
       saude_do_cliente: {
         Row: {
           areas: Json;
-          assinatura: string;
           calculado_em: string;
           cliente_id: string;
           componentes: Json;
@@ -4719,7 +4718,6 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           areas: NonNullable<Json>;
-          assinatura: string;
           calculado_em: string;
           cliente_id: string;
           componentes: NonNullable<Json>;
@@ -4733,7 +4731,6 @@ export type Database = {
         };
         Update: {
           areas?: NonNullable<Json>;
-          assinatura?: string;
           calculado_em?: string;
           cliente_id?: string;
           componentes?: NonNullable<Json>;
@@ -4765,6 +4762,7 @@ export type Database = {
       saude_do_cliente_completa: {
         Row: {
           areas: Json;
+          assinatura: string;
           calculado_em: string;
           cliente_id: string;
           componentes: Json;
@@ -4779,6 +4777,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           areas: NonNullable<Json>;
+          assinatura: string;
           calculado_em: string;
           cliente_id: string;
           componentes: NonNullable<Json>;
@@ -4792,6 +4791,7 @@ export type Database = {
         };
         Update: {
           areas?: NonNullable<Json>;
+          assinatura?: string;
           calculado_em?: string;
           cliente_id?: string;
           componentes?: NonNullable<Json>;

@@ -37,6 +37,7 @@ async function gravarCompleta(cliente: ClienteDoServidor, saude: SaudeGravada) {
       areas: areasEmJson(saude),
       componentes: componentesEmJson(saude.componentes, 'completa'),
       regra_versao: saude.regraVersao,
+      assinatura: saude.assinatura,
       calculado_em: instanteEmTexto(saude.calculadoEm),
     },
     { onConflict: 'fazenda_id' },
@@ -55,7 +56,6 @@ async function gravarConsultor(cliente: ClienteDoServidor, saude: SaudeGravada) 
       areas: areasEmJson(saude),
       componentes: componentesEmJson(saude.componentes, 'consultor'),
       regra_versao: saude.regraVersao,
-      assinatura: saude.assinatura,
       calculado_em: instanteEmTexto(saude.calculadoEm),
     },
     { onConflict: 'fazenda_id' },
@@ -67,7 +67,7 @@ export function criarRepositorioDaSaudeSupabase(cliente: ClienteDoServidor): Rep
   return {
     lerAssinatura: async (fazendaId) => {
       const { data, error, status } = await cliente
-        .from('saude_do_cliente')
+        .from('saude_do_cliente_completa')
         .select('assinatura')
         .eq('fazenda_id', fazendaId)
         .maybeSingle();
@@ -75,10 +75,10 @@ export function criarRepositorioDaSaudeSupabase(cliente: ClienteDoServidor): Rep
       return sucesso(data === null ? null : data.assinatura);
     },
     gravar: async (saude) => {
-      const completa = await gravarCompleta(cliente, saude);
-      if (completa !== null) return completa;
       const consultor = await gravarConsultor(cliente, saude);
       if (consultor !== null) return consultor;
+      const completa = await gravarCompleta(cliente, saude);
+      if (completa !== null) return completa;
       return sucesso(1);
     },
   };

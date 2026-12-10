@@ -47,7 +47,7 @@ BEGIN
     RETURNING * INTO v_rascunho_depois;
     INSERT INTO central.auditoria (tabela, registro_id, operacao, antes, depois, autor_id, via)
     VALUES ('padrao_rascunho', v_rascunho_depois.id, 'update', to_jsonb(v_rascunho_antes), to_jsonb(v_rascunho_depois),
-      p_autor_id, 'api');
+      p_autor_id, CASE WHEN p_autor_id IS NULL THEN 'sistema' ELSE 'api' END);
   END IF;
   RETURN v_versao.id;
 END
