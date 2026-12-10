@@ -103,14 +103,17 @@ SELECT pg_temp.confere('D-047 · publicar esvazia o rascunho das forrageiras', '
 SELECT pg_temp.confere('D-216 · publicar audita a versão nova, com o conteúdo, e o rascunho esvaziado',
   'padrao_rascunho:insert:1,padrao_rascunho:update:1,padrao_versao:insert:1|2:4',
   (SELECT string_agg(tabela || ':' || operacao || ':' || count, ',' ORDER BY tabela, operacao)
-   FROM (SELECT tabela, operacao, count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%' GROUP BY tabela, operacao) t)
+   FROM (SELECT tabela, operacao, count(*) FROM central.auditoria
+     WHERE tabela LIKE 'padrao%' AND depois ->> 'tipo' = 'forrageiras' GROUP BY tabela, operacao) t)
   || '|' || (SELECT (depois ->> 'numero') || ':' || jsonb_array_length(depois -> 'conteudo' -> 'forrageiras')
-             FROM central.auditoria WHERE tabela = 'padrao_versao'));
+             FROM central.auditoria WHERE tabela = 'padrao_versao'
+              AND depois ->> 'tipo' = 'forrageiras'));
 SELECT pg_temp.confere('ENG-090 · repetir a publicação da versão 2 não cria outra versão nem outra auditoria', 'true|2|3',
   ((SELECT central.publicar_tabela_de_forrageiras(2, (SELECT conteudo FROM tabela_editada), '2027-01-10', :'diretor'))
      = (SELECT id FROM central.padrao_versao WHERE tipo = 'forrageiras' AND numero = 2))::text
   || '|' || (SELECT count(*) FROM central.padrao_versao WHERE tipo = 'forrageiras')
-  || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%'));
+  || '|' || (SELECT count(*) FROM central.auditoria
+    WHERE tabela LIKE 'padrao%' AND depois ->> 'tipo' = 'forrageiras'));
 SELECT pg_temp.confere('D-047 · a versão 2 publicada não muda', '23001',
   pg_temp.tenta('UPDATE central.forrageira f SET nome = ''Outro'' FROM central.padrao_versao v
     WHERE v.id = f.padrao_versao_id AND v.tipo = ''forrageiras'' AND v.numero = 2'));

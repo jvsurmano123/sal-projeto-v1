@@ -62,8 +62,34 @@ function linhas(parte: Partial<LinhasDaRegiao> = {}): LinhasDaRegiao {
       { fazenda_id: 'f2', cabecas: 120 },
       { fazenda_id: 'f3', cabecas: 80 },
     ],
+    saudes: [],
     ...parte,
   };
+}
+
+const AREAS_VERDES = {
+  nutricao: 'verde',
+  pastagem: 'verde',
+  sanidade: 'verde',
+  rebanho: 'verde',
+  rotina: 'verde',
+};
+
+function saude({
+  fazendaId,
+  clienteId,
+  nota,
+  faixa,
+  areas = {},
+}: {
+  readonly fazendaId: string;
+  readonly clienteId: string;
+  readonly nota: number | null;
+  readonly faixa: string;
+  readonly areas?: unknown;
+}): LinhasDaRegiao['saudes'][number] {
+  const situacao = faixa === 'em_implantacao' ? 'em_implantacao' : nota === null ? 'sem_nota' : 'calculada';
+  return { fazenda_id: fazendaId, cliente_id: clienteId, situacao, nota, faixa, areas };
 }
 
 describe('T-301 · carteira da região lida do banco (D-050)', () => {
@@ -81,7 +107,7 @@ describe('T-301 · carteira da região lida do banco (D-050)', () => {
 
   it('sem cálculo de saúde e NPS no banco, mostra "sem base" e nunca inventa número (D-043)', () => {
     const [boaVista] = carteiraDaRegiao(linhas()).clientes;
-    expect(boaVista).toMatchObject({ saude: null, faixa: 'sem_base', nps: null, implantacao: 'sem base' });
+    expect(boaVista).toMatchObject({ saude: null, faixa: 'sem_base', nps: null, implantacao: '' });
     expect(carteiraDaRegiao(linhas()).notaMedia).toBeNull();
   });
 
@@ -97,6 +123,86 @@ describe('T-301 · carteira da região lida do banco (D-050)', () => {
 
   it('a diretoria, sem região própria, vê "todas as regiões"', () => {
     expect(carteiraDaRegiao(linhas({ eu: 'diretoria' })).regiao).toBe('todas as regiões');
+  });
+});
+
+describe('D-1020 · a carteira usa a pior saúde entre as fazendas do cliente', () => {
+  it('cliente com duas fazendas fica com a menor nota e o pior semáforo (60 e 90 → 60, amarelo)', () => {
+    const carteira = carteiraDaRegiao(
+      linhas({
+        saudes: [
+          saude({ fazendaId: 'f1', clienteId: 'c1', nota: 60, faixa: 'amarelo' }),
+          saude({ fazendaId: 'f2', clienteId: 'c1', nota: 90, faixa: 'verde' }),
+        ],
+      }),
+    );
+    expect(carteira.clientes[0]).toMatchObject({ saude: 60, faixa: 'warning' });
+    expect(carteira).toMatchObject({ naMeta: 0, atencao: 1, critico: 0, emImplantacao: 0 });
+  });
+
+  it('cliente em implantação fica sem nota e avisa que ainda não tem base', () => {
+    const carteira = carteiraDaRegiao(
+      linhas({ saudes: [saude({ fazendaId: 'f3', clienteId: 'c2', nota: null, faixa: 'em_implantacao' })] }),
+    );
+    expect(carteira.clientes[1]).toMatchObject({
+      saude: null,
+      faixa: 'sem_base',
+      implantacao: 'em implantação · sem base ainda',
+    });
+    expect(carteira.emImplantacao).toBe(1);
+  });
+
+  it('cliente sem linha de saúde fica sem base e sem aviso de implantação', () => {
+    const [boaVista, aurora] = carteiraDaRegiao(linhas()).clientes;
+    expect(boaVista).toMatchObject({ saude: null, faixa: 'sem_base', implantacao: '' });
+    expect(aurora).toMatchObject({ saude: null, faixa: 'sem_base', implantacao: '' });
+    expect(carteiraDaRegiao(linhas())).toMatchObject({
+      notaMedia: null,
+      naMeta: 0,
+      atencao: 0,
+      critico: 0,
+      emImplantacao: 0,
+    });
+  });
+
+  it('a nota média é a média das notas não nulas dos clientes, arredondada', () => {
+    const carteira = carteiraDaRegiao(
+      linhas({
+        saudes: [
+          saude({ fazendaId: 'f1', clienteId: 'c1', nota: 60, faixa: 'amarelo' }),
+          saude({ fazendaId: 'f3', clienteId: 'c2', nota: 45, faixa: 'amarelo' }),
+        ],
+      }),
+    );
+    expect(carteira.notaMedia).toBe(53);
+    expect(carteira.atencao).toBe(2);
+  });
+
+  it('as áreas fora da meta juntam o pior estado de cada área entre as fazendas', () => {
+    const carteira = carteiraDaRegiao(
+      linhas({
+        saudes: [
+          saude({
+            fazendaId: 'f1',
+            clienteId: 'c1',
+            nota: 60,
+            faixa: 'amarelo',
+            areas: { ...AREAS_VERDES, nutricao: 'vermelho' },
+          }),
+          saude({
+            fazendaId: 'f2',
+            clienteId: 'c1',
+            nota: 90,
+            faixa: 'verde',
+            areas: { ...AREAS_VERDES, pastagem: 'amarelo' },
+          }),
+        ],
+      }),
+    );
+    expect(carteira.clientes[0]?.foraDaMeta).toEqual([
+      { area: 'Nutrição', faixa: 'danger' },
+      { area: 'Pastagem', faixa: 'warning' },
+    ]);
   });
 });
 
