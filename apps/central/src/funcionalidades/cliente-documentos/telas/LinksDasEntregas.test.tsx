@@ -22,18 +22,18 @@ const CONTEUDO: DadosDasEntregasDaTelaDeDocumentos = {
       textoDaSituacao: 'Entregue 01/12',
       aberturas: {
         quantidade: 0,
-        ultima: null
+        ultima: null,
       },
       link: {
-        situacao: 'sem_link'
-      }
+        situacao: 'sem_link',
+      },
     },
     {
       id: 'e-pan',
       pdf: {
         tipo: 'pan',
         ano: 2026,
-        versao: 3
+        versao: 3,
       },
       nome: 'PAN 2026',
       versao: 'v3',
@@ -42,13 +42,13 @@ const CONTEUDO: DadosDasEntregasDaTelaDeDocumentos = {
       textoDaSituacao: 'Entregue 10/11',
       aberturas: {
         quantidade: 2,
-        ultima: '20/11 18:30'
+        ultima: '20/11 18:30',
       },
       link: {
         situacao: 'ativo',
         linkId: 'link-pan',
-        venceEm: '10/12'
-      }
+        venceEm: '10/12',
+      },
     },
     {
       id: 'e-fechamento',
@@ -59,14 +59,14 @@ const CONTEUDO: DadosDasEntregasDaTelaDeDocumentos = {
       textoDaSituacao: 'Entregue 05/10',
       aberturas: {
         quantidade: 0,
-        ultima: null
+        ultima: null,
       },
       link: {
         situacao: 'vencido',
         linkId: 'link-fechamento',
-        venceuEm: '04/11'
-      }
-    }
+        venceuEm: '04/11',
+      },
+    },
   ],
   rascunho: {
     titulo: 'Relatório de visita 2026',
@@ -78,10 +78,10 @@ const CONTEUDO: DadosDasEntregasDaTelaDeDocumentos = {
       {
         versao: 'v1',
         texto: 'publicada 01/12',
-        detalhes: []
-      }
-    ]
-  }
+        detalhes: [],
+      },
+    ],
+  },
 };
 
 const PAGINA: PaginaDoCliente = {
