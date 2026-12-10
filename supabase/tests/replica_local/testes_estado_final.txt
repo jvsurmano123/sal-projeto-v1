@@ -48,6 +48,7 @@ central_registro_da_entrega
 central_relatorios_do_historico
 central_rls_por_perfil
 central_sanitario_e_tratos
+central_saude_do_cliente
 central_trilha_do_consultor
 central_vinculo_desativado
 central_visita_do_campo
