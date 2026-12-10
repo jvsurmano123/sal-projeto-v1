@@ -183,8 +183,11 @@ BEGIN
 
   IF v_decisao = 'aceito' THEN
     PERFORM central.aplicar_efeitos_do_campo(v_id, v_fazenda, p_autor_id, v_dia, p_efeitos);
-    PERFORM central.registrar_agregados_do_campo(v_id, v_fazenda, p_aparelho_id,
-      CASE WHEN cardinality(p_agregados) = 0 THEN ARRAY['fazenda:' || v_fazenda::text] ELSE p_agregados END);
+    SELECT e.situacao INTO v_decisao FROM central.evento e WHERE e.id = v_id;
+    IF v_decisao = 'aceito' THEN
+      PERFORM central.registrar_agregados_do_campo(v_id, v_fazenda, p_aparelho_id,
+        CASE WHEN cardinality(p_agregados) = 0 THEN ARRAY['fazenda:' || v_fazenda::text] ELSE p_agregados END);
+    END IF;
   ELSIF v_decisao = 'em_revisao' THEN
     INSERT INTO central.evento_revisao (fazenda_id, evento_id, motivo, detalhe) VALUES (v_fazenda, v_id, v_motivo, v_detalhe);
   END IF;
