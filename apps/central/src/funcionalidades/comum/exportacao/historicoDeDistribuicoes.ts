@@ -92,7 +92,12 @@ export function abasDoHistoricoDeDistribuicoes(historico: HistoricoParaPlanilha)
   return [
     abasDoResumo(resumo),
     abasDaLogistica(lancamentos),
-    abasDosDesvios(lancamentos, resumo.diasDoPeriodo, historico.metasPorLote ?? {}),
+    abasDosDesvios({
+      lancamentos,
+      diasDoPeriodo: resumo.diasDoPeriodo,
+      metas: historico.metasPorLote ?? {},
+      animaisDiaPorLote: historico.animaisDiaPorLote ?? {},
+    }),
     abasDoConsumo(lancamentos),
     ...abasPorRetiro(resumo, lancamentos),
   ];

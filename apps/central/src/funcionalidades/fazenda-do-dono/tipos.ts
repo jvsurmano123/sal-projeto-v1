@@ -234,6 +234,7 @@ export type HistoricoDeDistribuicoes = {
   readonly periodo: string;
   readonly diasDoPeriodo?: number;
   readonly metasPorLote?: Readonly<Record<string, MetaDoLote>>;
+  readonly animaisDiaPorLote?: Readonly<Record<string, number>>;
   readonly inicio?: string;
   readonly fim?: string;
   readonly retiros: ReadonlyArray<string>;
