@@ -2,6 +2,15 @@ import type { LeitorDaTela } from './portas.ts';
 
 export type SituacaoDaCategoriaDaTelaDeNutricao = 'ok' | 'warning' | 'danger';
 
+export type OrigemDoCustoDaTelaDeNutricao = 'real' | 'estimado' | 'sem_base';
+
+export type MesDoFechamentoDaTelaDeNutricao = {
+  readonly ano: number;
+  readonly mes: number;
+  readonly rotulo: string;
+  readonly situacao: 'entregue' | 'rascunho' | 'em_curso';
+};
+
 export type LoteDoFechamentoDaTelaDeNutricao = {
   readonly id: string;
   readonly nome: string;
@@ -15,12 +24,14 @@ export type CategoriaDoFechamentoDaTelaDeNutricao = {
   readonly id: string;
   readonly nome: string;
   readonly suplemento: string;
+  readonly suplementoId: string | null;
   readonly cabecas: number;
   readonly alvoGramas: number;
   readonly realGramas: number;
   readonly toleranciaPct: number;
   readonly custoRealCabDia: number;
   readonly custoPlanejadoCabDia: number;
+  readonly origemDoCusto: OrigemDoCustoDaTelaDeNutricao;
   readonly situacao: SituacaoDaCategoriaDaTelaDeNutricao;
   readonly lotes: readonly LoteDoFechamentoDaTelaDeNutricao[];
 };
@@ -79,19 +90,24 @@ export type DadosDoFechamentoDaTelaDeNutricao = {
   readonly podeVerReais: 'sim' | 'nao';
   readonly avisoDoPan?: string | null;
   readonly mes: string;
+  readonly mesDoFechamento: { readonly ano: number; readonly mes: number };
   readonly dadosAte: string;
   readonly prazoDeEntrega: string;
   readonly diasDoMes: number;
   readonly distribuidoKg: number;
   readonly sacos: number;
   readonly lancamentosAtrasados: number;
+  readonly completo: 'sim' | 'nao';
   readonly situacaoDoTotal: SituacaoDaCategoriaDaTelaDeNutricao;
+  readonly origemDoCustoDoTotal: OrigemDoCustoDaTelaDeNutricao;
+  readonly meses: readonly MesDoFechamentoDaTelaDeNutricao[];
   readonly categorias: readonly CategoriaDoFechamentoDaTelaDeNutricao[];
   readonly sugestao: SugestaoDeAjusteDaTelaDeNutricao | null;
   readonly documento: DocumentoDoFechamentoDaTelaDeNutricao;
 };
 
 export type IngredienteDaFormulaDaTelaDeNutricao = {
+  readonly insumoFazendaId: string | null;
   readonly nome: string;
   readonly origem: 'catalogo' | 'estoque';
   readonly kgPorT: number;
@@ -116,9 +132,12 @@ export type SuplementoDaTelaDeNutricao = {
   readonly versoes: readonly VersaoDaFormulaDaTelaDeNutricao[];
 };
 
+export type LoteDaFazendaDaTelaDeNutricao = { readonly id: string; readonly nome: string };
+
 export type DadosDasFormulasDaTelaDeNutricao = {
   readonly consumoPadraoGramas: number;
   readonly suplementos: readonly SuplementoDaTelaDeNutricao[];
+  readonly lotesDaFazenda: readonly LoteDaFazendaDaTelaDeNutricao[];
 };
 
 export type FaseDaDietaDaTelaDeNutricao = {
@@ -179,8 +198,13 @@ export type DadosDoConfinamentoDaTelaDeNutricao = {
   readonly giros: readonly GiroDoConfinamentoDaTelaDeNutricao[];
 };
 
+export type LeitorDoFechamentoDaTelaDeNutricao = (
+  fazendaId: string,
+  mes?: { readonly ano: number; readonly mes: number },
+) => ReturnType<LeitorDaTela<DadosDoFechamentoDaTelaDeNutricao>>;
+
 export type LeitorNutricao = {
-  readonly fechamento: LeitorDaTela<DadosDoFechamentoDaTelaDeNutricao>;
+  readonly fechamento: LeitorDoFechamentoDaTelaDeNutricao;
   readonly formulas: LeitorDaTela<DadosDasFormulasDaTelaDeNutricao>;
   readonly dietaPlanejada: LeitorDaTela<DadosDaDietaDaTelaDeNutricao>;
   readonly confinamento: LeitorDaTela<DadosDoConfinamentoDaTelaDeNutricao>;

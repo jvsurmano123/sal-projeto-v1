@@ -42,6 +42,43 @@ export {
   type PedidoDaPreviaDoUsoAtual,
   type SuplementoNosLotes,
 } from './casos-de-uso/previaDoUsoAtual.ts';
+export {
+  criarCriarSuplementoDaFormula,
+  type ComandoDeCriarSuplemento,
+  type DependenciasDeCriarSuplemento,
+} from './casos-de-uso/criarSuplementoDaFormula.ts';
+export {
+  criarSalvarVersaoDaFormula,
+  type ComandoDeSalvarVersao,
+  type DependenciasDeSalvarVersao,
+} from './casos-de-uso/salvarVersaoDaFormula.ts';
+export {
+  criarEscolherLotesDaFormula,
+  type ComandoDeEscolherLotes,
+  type DependenciasDeEscolherLotes,
+} from './casos-de-uso/escolherLotesDaFormula.ts';
+export {
+  criarExcluirFormula,
+  type ComandoDeExcluirFormula,
+  type DependenciasDeExcluirFormula,
+} from './casos-de-uso/excluirFormula.ts';
+export {
+  criarDecidirSugestaoDoFechamento,
+  type ComandoDeDecidirSugestaoDoFechamento,
+  type DependenciasDeDecidirSugestao,
+  type ResultadoDaSugestao,
+} from './casos-de-uso/decidirSugestaoDoFechamento.ts';
+export type { ConteudoDoFechamentoPublicado } from './fechamento.ts';
+export type {
+  ErroDaGravacaoDaFormula,
+  ErroDoComandoDaFormula,
+  FormulaGravada,
+  FormulaLida,
+  RepositorioDasFormulas,
+  RequisicaoDeFormula,
+  RequisicaoDeVersao,
+  VersaoDaFormulaLida,
+} from './formulas.ts';
 export { criarAnoDoProximoPan } from './anoDoProximoPan.ts';
 export type { ErroAoAbrirOPan, PanNaoEncontrado, PedidoDoPan, RevisaoLidaPeloNavegador } from './documentoDoPan.ts';
 export type {

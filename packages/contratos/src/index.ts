@@ -102,6 +102,18 @@ export {
 } from './documentosDoNucleo.ts';
 export * from './campo/index.ts';
 export {
+  esquemaDaFormulaGravada,
+  esquemaDePublicarFechamento,
+  esquemaDeSalvarFormula,
+  esquemaDoConteudoDoFechamento,
+  esquemaDoFechamentoPublicado,
+  type ConteudoDoFechamento,
+  type FechamentoPublicado,
+  type FormulaGravada,
+  type PublicarFechamento,
+  type SalvarFormula,
+} from './nutricaoDaFazenda.ts';
+export {
   esquemaDeGuardarPasto,
   esquemaDeInativarPastos,
   esquemaDoPastoGuardado,
@@ -112,12 +124,7 @@ export {
   type PastosInativados,
 } from './cadastroDosPastos.ts';
 export { esquemaDoRelatorioDaImportacao, type RelatorioLidoDaImportacao } from './migracao.ts';
-export {
-  esquemaDeDecidirSugestao,
-  esquemaDaSugestaoDecidida,
-  type DecidirSugestao,
-  type SugestaoDecidida,
-} from './sugestoes.ts';
+export { esquemaDeDecidirSugestao, type DecidirSugestao } from './sugestoes.ts';
 export { esquemaDoPedidoDoRetiro, esquemaDoRetiroGravado, type PedidoDoRetiro, type RetiroGravado } from './retiro.ts';
 export {
   esquemaDoCapatazesGravados,

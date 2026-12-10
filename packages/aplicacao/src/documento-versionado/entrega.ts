@@ -98,7 +98,32 @@ export type PanNaEntrega = {
   readonly custoPorCabecaNoAno: number | null;
 };
 
-export type ConteudoDaEntrega = LotacaoNaEntrega | PlanejamentoNaEntrega | PanNaEntrega;
+export type CategoriaNoFechamento = {
+  readonly nome: string;
+  readonly suplemento: string;
+  readonly cabecas: number;
+  readonly alvoGramas: number;
+  readonly realGramas: number;
+  readonly toleranciaPct: number;
+  readonly situacao: 'ok' | 'warning' | 'danger';
+  readonly custoRealCabDia: number;
+  readonly custoPlanejadoCabDia: number;
+  readonly origemDoCusto: 'real' | 'estimado' | 'sem_base';
+};
+
+export type FechamentoNaEntrega = {
+  readonly tipo: 'fechamento_consumo';
+  readonly ano: number;
+  readonly mes: number;
+  readonly completo: 'sim' | 'nao';
+  readonly origemDoCustoDoTotal: 'real' | 'estimado' | 'sem_base';
+  readonly distribuidoKg: number;
+  readonly situacaoDoTotal: 'ok' | 'warning' | 'danger';
+  readonly categorias: ReadonlyArray<CategoriaNoFechamento>;
+  readonly comentario: string | null;
+};
+
+export type ConteudoDaEntrega = LotacaoNaEntrega | PlanejamentoNaEntrega | PanNaEntrega | FechamentoNaEntrega;
 
 export type PublicacaoDaVersao = {
   readonly vigenteDesde: DiaDaFazenda;
