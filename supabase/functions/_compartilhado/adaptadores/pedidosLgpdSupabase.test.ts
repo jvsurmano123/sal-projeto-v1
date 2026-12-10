@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { comPostgrestFalso } from '../testes/postgrestFalso.ts';
-import { relogioDoServidor } from './relogio.ts';
 import type { ContaDoAuthAdmin } from '../pedidosLgpd.ts';
 import { corpoDaAnonimizacao, criarPedidosLgpd } from './pedidosLgpdSupabase.ts';
 
@@ -9,6 +8,7 @@ const PEDIDO = '0b000000-0000-4000-8000-0000000000e1';
 const FAZENDA = '0b000000-0000-4000-8000-0000000000f1';
 const TITULAR = '0b000000-0000-4000-8000-0000000000a1';
 const ATENDENTE = '0b000000-0000-4000-8000-0000000000a2';
+const PEDIDO_EM = '2026-12-09T12:00:00.000Z';
 const PRAZO = '2026-12-24T12:00:00.000Z';
 
 function ambiente(url: string) {
@@ -159,13 +159,14 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
     );
   });
 
-  await t.step('o Sistema calcula o prazo de 15 dias a partir do pedido', async () => {
-    const corpoDoPedido = z.object({ prazo_em: z.string() });
+  await t.step('o prazo de 15 dias vem do banco e a Edge devolve o que ele gravou', async () => {
+    const corpoDoPedido = z.object({ prazo_em: z.string().optional() });
+    assert.equal((Date.parse(PRAZO) - Date.parse(PEDIDO_EM)) / 86_400_000, 15);
     await comPostgrestFalso(
       {
         usuario: () => Response.json([{ tipo: 'fazenda' }]),
         vinculo_fazenda: () => Response.json([{ id: 'v1' }]),
-        pedido_lgpd: () => Response.json({ id: PEDIDO }),
+        pedido_lgpd: () => Response.json({ id: PEDIDO, prazo_em: PRAZO }),
       },
       async (url, pedidosRecebidos) => {
         const pedidos = criarPedidosLgpd(
@@ -173,12 +174,12 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
           conta(() => true),
         );
         const registrado = await pedidos.registrar({ acao: 'registrar', fazendaId: FAZENDA, tipo: 'copia' }, TITULAR);
-        assert.equal(registrado.ok, true);
+        assert.ok(registrado.ok);
         const enviado = pedidosRecebidos.find(({ caminho }) => caminho === 'pedido_lgpd');
         assert.equal(enviado?.caminho, 'pedido_lgpd');
         const lido = corpoDoPedido.parse(enviado.corpo);
-        const dias = (Date.parse(lido.prazo_em) - Number(relogioDoServidor.agora())) / 86_400_000;
-        assert.ok(dias > 14.9 && dias < 15.1);
+        assert.equal(lido.prazo_em, undefined);
+        assert.equal(registrado.valor.prazoEm, PRAZO);
       },
     );
   });

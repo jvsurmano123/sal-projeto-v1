@@ -332,6 +332,15 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           cd supabase/functions
           deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/publicarPanContrato.contrato.ts
+      - name: Contrato dos leitores do D2 contra o banco local (D2.1)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          cd supabase/functions
+          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/motorD2Contrato.contrato.ts
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

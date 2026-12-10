@@ -3,6 +3,7 @@ BEGIN;
 \set dt 'ba000000-0000-0000-0000-000000000001'
 \set admin 'ba000000-0000-0000-0000-000000000002'
 \set vaq 'ba000000-0000-0000-0000-000000000003'
+\set pessoa 'ba000000-0000-0000-0000-000000000004'
 \set faz 'ba000000-0000-0000-0000-0000000000f1'
 \set cli 'ba000000-0000-0000-0000-0000000000c1'
 
@@ -24,11 +25,13 @@ END $$;
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'dt', 'diretoria@pedido-lgpd.teste', now()),
   (:'admin', 'admin@pedido-lgpd.teste', now()),
-  (:'vaq', 'vaqueiro@pedido-lgpd.teste', now());
+  (:'vaq', 'vaqueiro@pedido-lgpd.teste', now()),
+  (:'pessoa', 'pessoa@pedido-lgpd.teste', now());
 INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio) VALUES
   (:'dt', 'Diretoria técnica', 'diretoria@pedido-lgpd.teste', 'maxima', true),
   (:'admin', 'Dona da fazenda', 'admin@pedido-lgpd.teste', 'fazenda', false),
-  (:'vaq', 'Vaqueiro da fazenda', 'vaqueiro@pedido-lgpd.teste', 'fazenda', false);
+  (:'vaq', 'Vaqueiro da fazenda', 'vaqueiro@pedido-lgpd.teste', 'fazenda', false),
+  (:'pessoa', 'Pessoa da fazenda', 'pessoa@pedido-lgpd.teste', 'fazenda', false);
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
   VALUES (:'cli', 'Cliente de teste', '11122233000199', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES (:'faz', :'cli', 'Fazenda de teste', 'America/Cuiaba');
@@ -49,6 +52,28 @@ SELECT pg_temp.confere('D-738 · o pedido da própria pessoa é aceito com prazo
 SELECT pg_temp.confere('D-738 · o pedido entrou com o prazo de 15 dias', '1|15',
   (SELECT count(*)::text FROM central.pedido_lgpd)
   || '|' || (SELECT round(extract(epoch FROM prazo_em - pedido_em) / 86400)::text FROM central.pedido_lgpd));
+
+SELECT pg_temp.confere('D-738 · pedido gravado sem prazo recebe do banco o prazo de 15 dias', 'ok',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo) VALUES (%L, %L, %L, %L, %L)',
+    'ba000000-0000-0000-0000-0000000000d5', :'faz', :'pessoa', :'pessoa', 'copia')));
+SELECT pg_temp.confere('D-738 · o banco gravou exatamente pedido + 15 dias', 'true|15',
+  (SELECT (prazo_em = pedido_em + interval '15 days')::text || '|' ||
+          round(extract(epoch FROM prazo_em - pedido_em) / 86400)::text
+   FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000d5'));
+
+SELECT pg_temp.confere('D-738 · prazo diferente de 15 dias é recusado pela constraint', '23514',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, prazo_em) VALUES (%L, %L, %L, %L, %L, now() + interval ''10 days'')',
+    'ba000000-0000-0000-0000-0000000000d6', :'faz', :'admin', :'admin', 'copia')));
+
+SELECT pg_temp.confere('D-738 · pedido com data informada recebe a data + 15 dias', 'ok',
+  pg_temp.tenta(format(
+    'INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, pedido_em) VALUES (%L, %L, %L, %L, %L, %L)',
+    'ba000000-0000-0000-0000-0000000000d7', :'faz', :'admin', :'admin', 'copia', '2026-01-01T00:00:00Z')));
+SELECT pg_temp.confere('D-738 · o prazo do pedido com data informada é a data + 15 dias', 'true',
+  (SELECT (prazo_em = '2026-01-16T00:00:00Z'::timestamptz)::text
+   FROM central.pedido_lgpd WHERE id = 'ba000000-0000-0000-0000-0000000000d7'));
 
 SELECT pg_temp.confere('D-738 · tipo desconhecido é recusado pelo banco', '23514',
   pg_temp.tenta(format(
