@@ -54,12 +54,17 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
     .eq('ano', ano)
     .maybeSingle();
   const publicada = documento.data === null ? undefined : versoesDoDocumento(documento.data).publicada;
-  const [vigentes, categorias, produtos] = await Promise.all([
+  const [vigentes, categoriasVigentes, categoriasPublicadas, produtos] = await Promise.all([
     cliente
       .from('calendario_sanitario_item_vigente')
       .select('categoria_id, mes, produto_id, dose, unidade_dose, obrigatorio')
       .eq('fazenda_id', fazendaId)
       .eq('ano', ano),
+    cliente
+      .from('categoria_animal_vigente')
+      .select('id, codigo, nome, tecnica, ordem')
+      .eq('tecnica', false)
+      .order('ordem'),
     publicada === undefined
       ? Promise.resolve({ ok: true as const, valor: [] })
       : lerCategoriasDaVersao(cliente, publicada.id),
@@ -71,7 +76,7 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
       .eq('ativo', true)
       .order('nome'),
   ]);
-  return { documento, vigentes, categorias, produtos };
+  return { documento, vigentes, categoriasVigentes, categoriasPublicadas, produtos };
 }
 
 type Lido = Awaited<ReturnType<typeof lerDoBanco>>;
@@ -106,11 +111,12 @@ function versoesDoDocumento(
 function calendarioDoBanco(ano: number, lido: Lido) {
   const { publicada, itensDoRascunho } = versoesDoDocumento(lido.documento.data);
   const itensPublicados = itensPublicadosDas(lido.vigentes.data);
-  if (itensDoRascunho === undefined || itensPublicados === undefined || !lido.categorias.ok) return undefined;
+  if (itensDoRascunho === undefined || itensPublicados === undefined || !lido.categoriasPublicadas.ok) return undefined;
   return calendarioSanitarioDoLido({
     ano,
     revisao: lido.documento.data?.revisao ?? null,
-    categorias: lido.categorias.valor.filter((categoria) => !categoria.tecnica),
+    categorias: lido.categoriasVigentes.data ?? [],
+    categoriasPublicadas: lido.categoriasPublicadas.valor,
     produtos: lido.produtos.data ?? [],
     publicada:
       publicada === undefined
@@ -125,9 +131,11 @@ export function criarLeitorDoCalendarioSanitario(dependencias: Dependencias) {
     const ano = await anoDoProximoPlano(dependencias, fazendaId);
     if (ano === undefined) return falha(FALHA_NO_SERVIDOR);
     const lido = await lerDoBanco(dependencias.cliente, fazendaId, ano);
-    const comErro = [lido.documento, lido.vigentes, lido.produtos].find((resposta) => resposta.error !== null);
+    const comErro = [lido.documento, lido.vigentes, lido.categoriasVigentes, lido.produtos].find(
+      (resposta) => resposta.error !== null,
+    );
     if (comErro !== undefined) return falha(falhaDaConsulta(comErro.status));
-    if (!lido.categorias.ok) return falha(falhaDaConsulta(lido.categorias.status));
+    if (!lido.categoriasPublicadas.ok) return falha(falhaDaConsulta(lido.categoriasPublicadas.status));
     const conteudo = calendarioDoBanco(ano, lido);
     return conteudo === undefined ? falha(FALHA_NO_SERVIDOR) : sucesso({ origem: 'real', conteudo });
   };
