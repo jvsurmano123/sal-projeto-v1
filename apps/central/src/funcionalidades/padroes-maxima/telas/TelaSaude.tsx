@@ -1,6 +1,6 @@
 import { MolduraDaPagina } from '../../casca';
 import { Indisponivel } from '../../comum';
-import { motivoDoPadraoSemEfeito } from '../dados/consumidoresDosPadroes.ts';
+import { motivoDoPadraoSemEfeito } from '../dados/catalogoDosPadroes.ts';
 
 export const prancheta = 'T-608' as const;
 
