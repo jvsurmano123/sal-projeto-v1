@@ -14,6 +14,7 @@ central_consultor
 central_documento_mantem_a_versao_do_padrao
 central_documentos_e_entrega
 central_equipe_b1
+central_equipe_b2
 central_estoque
 central_estrutura_da_fazenda
 central_exige_segundo_fator

@@ -228,3 +228,9 @@ export {
 } from './pastagemExtra.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';
+export {
+  esquemaDaCarteiraLiberadaDaEquipeMaxima,
+  esquemaDoPedidoDaEquipeMaxima,
+  type CarteiraLiberadaDaEquipeMaxima,
+  type PedidoDaEquipeMaxima,
+} from './equipeMaxima.ts';

@@ -127,6 +127,35 @@ Deno.test('ENG-103 · ENG-156 · contrato do manipulador das Edge Functions', as
     },
   );
 
+  await t.step(
+    'D-942 · D-986 · pessoa desativada com token ainda válido: 403 pessoa_desativada, sem executar nada',
+    async () => {
+      const consultadas: string[] = [];
+      for (const token of [TOKEN_VALIDO, TOKEN_SO_COM_A_SENHA]) {
+        const { resposta, corpo } = await chamar(
+          { token },
+          {
+            pessoaAtiva: (usuarioId) => {
+              consultadas.push(usuarioId);
+              return Promise.resolve(false);
+            },
+          },
+        );
+        assert.equal(resposta.status, 403);
+        assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'pessoa_desativada' }] });
+      }
+      assert.deepEqual(consultadas, [USUARIO_DE_TESTE.id, USUARIO_DE_TESTE.id]);
+    },
+  );
+
+  await t.step('D-942 · banco com defeito ao conferir se a pessoa está ativa: 500, nunca grava sem conferir', async () => {
+    const { resposta, corpo } = await chamar(undefined, {
+      pessoaAtiva: () => Promise.reject(new TypeError('banco fora')),
+    });
+    assert.equal(resposta.status, 500);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'defeito_interno' }] });
+  });
+
   await t.step('D-740 · usuário da fazenda só com a senha (aal1) segue normalmente', async () => {
     const { resposta, corpo } = await chamar(
       { token: TOKEN_SO_COM_A_SENHA },

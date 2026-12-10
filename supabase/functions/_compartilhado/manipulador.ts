@@ -4,6 +4,7 @@ import type { RastreadorDeErros } from '@central/aplicacao';
 import {
   faltaOSegundoFator,
   tokenDaRequisicao,
+  type ConsultaDaPessoaAtiva,
   type ConsultaDoSegundoFator,
   type UsuarioAutenticado,
   type VerificadorDeSessao,
@@ -31,6 +32,7 @@ export type DefinicaoDaFuncao<Entrada, Saida> = {
 export type DependenciasDaFuncao = {
   readonly verificarSessao: VerificadorDeSessao;
   readonly exigeSegundoFator: ConsultaDoSegundoFator;
+  readonly pessoaAtiva: ConsultaDaPessoaAtiva;
   readonly escreverLog: EscritorDeLog;
   readonly rastrearErro: RastreadorDeErros;
   readonly agoraEmMs: () => number;
@@ -96,6 +98,9 @@ async function atender<Entrada, Saida>(
   if (!usuario)
     return { resposta: responderFalha(falhaNaFuncao('nao_autenticado', { codigo: 'nao_autenticado' })), log };
   const logDoUsuario = log.com({ usuarioId: usuario.id });
+  if (!(await dependencias.pessoaAtiva(usuario.id))) {
+    return { resposta: responderFalha(falhaNaFuncao('sem_permissao', { codigo: 'pessoa_desativada' })), log: logDoUsuario };
+  }
   if (await faltaOSegundoFator(usuario, dependencias.exigeSegundoFator)) {
     const falhaDoSegundoFator = falhaNaFuncao('sem_permissao', { codigo: 'segundo_fator_pendente' });
     return { resposta: responderFalha(falhaDoSegundoFator), log: logDoUsuario };

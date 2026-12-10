@@ -162,6 +162,9 @@ import_map = "./functions/deno.json"
 [functions.gerir-convite]
 import_map = "./functions/deno.json"
 
+[functions.gerir-equipe-maxima]
+import_map = "./functions/deno.json"
+
 [functions.aceitar-convite]
 import_map = "./functions/deno.json"
 verify_jwt = false

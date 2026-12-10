@@ -5628,6 +5628,10 @@ export type Database = {
       aceitar_convite: { Args: { p_convite_id: string; p_nome: string; p_usuario_id: string }; Returns: undefined };
       aceitar_termo_de_uso: { Args: { p_versao: number }; Returns: string };
       acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
+      alcanca_na_equipe_maxima: {
+        Args: { p_autor_id: string; p_comando: Json; p_usuario_id: string };
+        Returns: boolean;
+      };
       anonimizar_titular: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
@@ -5824,6 +5828,10 @@ export type Database = {
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
+      gerir_membro_da_equipe_maxima: {
+        Args: { p_autor_id: string; p_chave: string; p_comando: Json; p_usuario_id: string };
+        Returns: Json;
+      };
       giros_do_plano_tatico: {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {
@@ -6120,6 +6128,7 @@ export type Database = {
           suplemento_id: string;
         }[];
       };
+      liberar_carteira_do_membro: { Args: { p_usuario_id: string }; Returns: Json };
       marcar_acao_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_fazenda_id: string; p_id: string };
         Returns: undefined;
@@ -6149,6 +6158,7 @@ export type Database = {
       pan_do_pacote: { Args: { p_fazenda_id: string }; Returns: Json };
       pbc_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       pendencia_da_visita: { Args: { p_autor_id: string; p_evento_id: string; p_fazenda_id: string }; Returns: string };
+      pessoa_ativa: { Args: { p_usuario_id: string }; Returns: boolean };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
@@ -6251,6 +6261,7 @@ export type Database = {
         }[];
       };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
+      regioes_geridas_por: { Args: { p_usuario_id: string }; Returns: string[] };
       regioes_que_gerencio: { Args: Record<PropertyKey, never>; Returns: string[] };
       registrar_agregados_do_campo: {
         Args: { p_agregados: string[]; p_aparelho_id: string; p_evento_id: string; p_fazenda_id: string };
@@ -6354,6 +6365,7 @@ export type Database = {
         Returns: number;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sessao_de_pessoa_ativa: { Args: Record<PropertyKey, never>; Returns: boolean };
       situacao_dos_servicos: {
         Args: Record<PropertyKey, never>;
         Returns: {
