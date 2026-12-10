@@ -71,7 +71,7 @@ export const esquemaDaLinhaDoComentario = z
   .object({
     id: z.string(),
     acao_id: z.string(),
-    versao,
+    versao: z.literal(1),
     autor_id: z.string(),
     texto: z.string(),
     criado_em: z.string(),

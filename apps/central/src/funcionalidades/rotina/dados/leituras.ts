@@ -1,4 +1,5 @@
-import { sucesso } from '@central/dominio';
+import { sucesso, situacaoDaFrequencia, visitasContratadasNoMes, type SituacaoDaFrequencia, type Visita } from '@central/dominio';
+import type { ContratoLido, FazendaDaCarteira } from '@central/aplicacao';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { diasDaSemanaDe, useLeitura } from '../../comum';
@@ -38,5 +39,67 @@ export function useMeuDia(hoje: string) {
       if (!acoes.ok) return acoes;
       return sucesso({ visitas: visitas.valor, alertas: alertas.valor, acoes: acoes.valor });
     }, [gestao, hoje]),
+  );
+}
+
+export type FrequenciaDoCliente = {
+  readonly clienteId: string;
+  readonly clienteNome: string;
+  readonly contratado: number | null;
+  readonly realizado: number;
+  readonly situacao: SituacaoDaFrequencia | null;
+};
+
+function intervaloDoMes(dia: string): { inicio: string; fim: string } {
+  const [ano, mes] = dia.split('-');
+  const ultimoDia = new Date(Date.UTC(Number(ano), Number(mes), 0)).toISOString().slice(0, 10);
+  return { inicio: `${dia.slice(0, 7)}-01`, fim: ultimoDia };
+}
+
+export function frequenciaDoMes(
+  visitas: ReadonlyArray<Visita>,
+  contratos: ReadonlyArray<ContratoLido>,
+  fazendas: ReadonlyArray<FazendaDaCarteira>,
+): ReadonlyArray<FrequenciaDoCliente> {
+  const clientes = new Map<string, { nome: string; fazendas: string[] }>();
+  for (const fazenda of fazendas) {
+    const atual = clientes.get(fazenda.clienteId) ?? { nome: fazenda.clienteNome, fazendas: [] };
+    atual.fazendas.push(fazenda.fazendaId);
+    clientes.set(fazenda.clienteId, atual);
+  }
+  const concluidas = visitas.filter(({ situacao }) => situacao === 'concluida');
+  return [...clientes].map(([clienteId, cliente]) => {
+    const contrato = contratos.find(({ clienteId: doContrato, situacao }) => doContrato === clienteId && situacao === 'vigente');
+    const contratado =
+      contrato === undefined
+        ? null
+        : contrato.fazendas.reduce((soma, { frequencia }) => soma + visitasContratadasNoMes(frequencia), 0);
+    const doContrato = new Set(contrato?.fazendas.map(({ fazendaId }) => fazendaId) ?? []);
+    const realizado = concluidas.filter(({ fazendaId }) => doContrato.has(fazendaId)).length;
+    return {
+      clienteId,
+      clienteNome: cliente.nome,
+      contratado,
+      realizado,
+      situacao: contratado === null ? null : situacaoDaFrequencia(contratado, realizado),
+    };
+  });
+}
+
+export function useFrequenciaDoMes(hoje: string) {
+  const { gestao, consultarCarteira } = useCasosDeUso();
+  return useLeitura(
+    useCallback(async () => {
+      const { inicio, fim } = intervaloDoMes(hoje);
+      const [visitas, contratos, carteira] = await Promise.all([
+        gestao.lerVisitas({ inicio, fim }),
+        gestao.lerContratos(),
+        consultarCarteira(),
+      ]);
+      if (!visitas.ok) return visitas;
+      if (!contratos.ok) return contratos;
+      if (!carteira.ok) return carteira;
+      return sucesso(frequenciaDoMes(visitas.valor, contratos.valor, carteira.valor.fazendas));
+    }, [gestao, consultarCarteira, hoje]),
   );
 }
