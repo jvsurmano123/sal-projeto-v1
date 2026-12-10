@@ -8,8 +8,8 @@ import {
   inserirNovaMorte,
   montarCenarioD2,
   publicarPan,
-  registrarAjusteDeMortalidade,
 } from './cenarioDoD2Contrato.ts';
+import { criarVersaoDeAlertasNaoVigente, registrarAjusteDeMortalidade } from './ajustesDoD2Contrato.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -77,6 +77,14 @@ type ContextoDoTeste = {
   readonly t: Deno.TestContext;
 };
 
+async function conferirVersaoNaoVigente({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
+  await t.step('a versão publicada não vigente não muda o limite', async () => {
+    await criarVersaoDeAlertasNaoVigente(cliente, cenario.autor);
+    await executar(motor);
+    assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
+  });
+}
+
 async function conferirMortalidade({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
   await t.step('a mortalidade fecha quando a morte é rejeitada', async () => {
     const { error } = await cliente.from('evento').update({ situacao: 'rejeitado' }).eq('id', D2.morte);
@@ -89,6 +97,17 @@ async function conferirMortalidade({ cliente, motor, cenario, t }: ContextoDoTes
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
     await registrarAjusteDeMortalidade(cliente, cenario.autor);
+    const vigente = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
+    const ajuste = await cliente
+      .from('padrao_ajuste_fazenda')
+      .select('padrao_versao_id')
+      .eq('fazenda_id', D2.fazenda)
+      .eq('chave', 'mortalidade.percentual')
+      .eq('ativo', true)
+      .maybeSingle();
+    if (vigente.error !== null || vigente.data === null) throw new Error('D2.1: sem versão vigente de alertas');
+    if (ajuste.error !== null || ajuste.data === null) throw new Error('D2.1: sem ajuste ativo');
+    assert.equal(ajuste.data.padrao_versao_id, vigente.data.id);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 0);
   });
@@ -129,6 +148,7 @@ Deno.test({
 
     const contexto = { cliente, motor, cenario, t };
     await conferirIdempotencia(contexto);
+    await conferirVersaoNaoVigente(contexto);
     await conferirMortalidade(contexto);
     await conferirEstoque(contexto);
     await conferirSanitario(contexto);
