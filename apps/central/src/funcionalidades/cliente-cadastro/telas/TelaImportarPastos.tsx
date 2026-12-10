@@ -1,9 +1,4 @@
-import type {
-  DadosDaImportacaoDaTelaDeCadastro,
-  DadosDaEstruturaDaTelaDeCadastro,
-  PoligonoDaTelaDeCadastro,
-} from '@central/aplicacao';
-import type { GeometriaDoPasto } from '@central/contratos';
+import type { DadosDaEstruturaDaTelaDeCadastro, PoligonoDaTelaDeCadastro } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { FileUp } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -13,19 +8,14 @@ import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { Cartao, PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import {
   lerImportacao,
-  pastoExistente,
   pontosDoMapa,
   separarPorRetiro,
   type PastoImportado,
 } from '../componentes/importacaoDePastos.ts';
 import { PreviaDaImportacao } from '../componentes/PreviaDaImportacao.tsx';
+import { gravarPoligonos, type Importacao } from './gravarPoligonosDaImportacao.ts';
 
 export const prancheta = 'T-283' as const;
-
-type Importacao = {
-  readonly conteudo: DadosDaImportacaoDaTelaDeCadastro;
-  readonly geometrias: ReadonlyMap<string, GeometriaDoPasto>;
-};
 
 function montarImportacao(
   arquivo: File,
@@ -51,55 +41,6 @@ function montarImportacao(
     },
     geometrias: new Map(importados.map((importado) => [importado.id, importado.geometria])),
   };
-}
-
-type ResultadoDaGravacao = { readonly criados: number; readonly pulados: number; readonly parou: boolean };
-
-type PedidoDeGravacao = {
-  readonly gestao: ReturnType<typeof useCasosDeUso>['gestao'];
-  readonly fazendaId: string;
-  readonly estrutura: DadosDaEstruturaDaTelaDeCadastro;
-  readonly importacao: Importacao;
-  readonly escolhidos: ReadonlyArray<PoligonoDaTelaDeCadastro>;
-};
-
-async function gravarPoligonos(pedido: PedidoDeGravacao): Promise<ResultadoDaGravacao> {
-  const { gestao, fazendaId, estrutura, importacao, escolhidos } = pedido;
-  const enviarPasto = gestao.enviarPasto;
-  const guardarGeometria = gestao.guardarGeometria;
-  if (enviarPasto === undefined || guardarGeometria === undefined) {
-    return { criados: 0, pulados: 0, parou: true };
-  }
-  let criados = 0;
-  let pulados = 0;
-  for (const poligono of escolhidos) {
-    if (poligono.retiroId === null) continue;
-    if (pastoExistente(estrutura.pastos, poligono.nome, poligono.retiroId) !== null) {
-      pulados += 1;
-      continue;
-    }
-    const pastoId = gestao.novoId();
-    const criado = await enviarPasto({
-      chave: gestao.novoId(),
-      id: pastoId,
-      comando: {
-        fazendaId,
-        retiroId: poligono.retiroId,
-        nome: poligono.nome,
-        areaHa: poligono.areaHa,
-        pastoId: null,
-        modo: 'cadastrar',
-      },
-    });
-    const geometria = importacao.geometrias.get(poligono.id);
-    const gravado =
-      criado.ok && geometria !== undefined
-        ? await guardarGeometria({ chave: gestao.novoId(), id: pastoId, comando: { fazendaId, pastoId, geometria } })
-        : criado;
-    if (!gravado.ok) return { criados, pulados, parou: true };
-    criados += 1;
-  }
-  return { criados, pulados, parou: false };
 }
 
 function useImportacao(fazendaId: string, estrutura: DadosDaEstruturaDaTelaDeCadastro, aoGravar: () => void) {
@@ -143,7 +84,15 @@ function useImportacao(fazendaId: string, estrutura: DadosDaEstruturaDaTelaDeCad
     if (importacao === null) return;
     setSalvando(true);
     setErro(null);
-    const resultado = await gravarPoligonos({ gestao, fazendaId, estrutura, importacao, escolhidos });
+    const resultado = await gravarPoligonos({
+      enviarPasto: gestao.enviarPasto,
+      guardarGeometria: gestao.guardarGeometria,
+      novoId: gestao.novoId,
+      fazendaId,
+      estrutura,
+      importacao,
+      escolhidos,
+    });
     setSalvando(false);
     if (resultado.parou) {
       setErro('A importação parou antes do fim. Nada do que já entrou foi perdido.');

@@ -81,6 +81,8 @@ export type PastoGuardado = {
   readonly nome: string;
   readonly retiroId: string;
   readonly areaFormada: Hectares;
+  readonly areaCalculada: Hectares | null;
+  readonly valeACalculada: boolean;
   readonly autorId: string;
   readonly registradoEm: Instante;
 };

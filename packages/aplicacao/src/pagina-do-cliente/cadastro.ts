@@ -18,6 +18,8 @@ export type PastoDaTelaDeCadastro = {
   readonly nome: string;
   readonly areaHa: number;
   readonly areaEstimada: 'sim' | 'nao';
+  readonly areaCalculada?: number | null;
+  readonly valeACalculada?: boolean;
   readonly capacidadeUa: number | null;
   readonly capim: string;
   readonly cochos: number;
