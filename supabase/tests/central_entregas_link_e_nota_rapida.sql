@@ -7,6 +7,8 @@ BEGIN;
 \set gest    'e2000000-0000-0000-0000-0000000000c2'
 \set dire    'e2000000-0000-0000-0000-0000000000c3'
 \set sem     'e2000000-0000-0000-0000-0000000000f1'
+\set lei     'e2000000-0000-0000-0000-0000000000a4'
+\set sec     'e2000000-0000-0000-0000-0000000000c4'
 \set reg     'e2100000-0000-0000-0000-000000000001'
 \set cli     'e2200000-0000-0000-0000-000000000001'
 \set faz     'e2300000-0000-0000-0000-000000000001'
@@ -73,9 +75,18 @@ $$;
 GRANT EXECUTE ON FUNCTION pg_temp.confere(text, text, text), pg_temp.tenta(text), pg_temp.como(text, text),
   pg_temp.entregar(text, text, text, int, text, text), pg_temp.o_que_le() TO authenticated, service_role;
 
+CREATE FUNCTION pg_temp.tenta_o_link(p_link text) RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws('|',
+    pg_temp.tenta(format('SELECT central.gerar_link_da_entrega(%L)', 'e2700000-0000-0000-0000-000000000001')),
+    pg_temp.tenta(format('SELECT central.renovar_link_da_entrega(%L)', p_link)),
+    pg_temp.tenta(format('SELECT central.revogar_link_da_entrega(%L)', p_link)))
+$$;
+
+GRANT EXECUTE ON FUNCTION pg_temp.tenta_o_link(text) TO authenticated;
+
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'e2' || right(u, 4) || '@entregas.teste', now()
-FROM unnest(ARRAY[:'cons', :'dono', :'ger', :'vaq', :'gest', :'dire', :'sem']) AS u;
+FROM unnest(ARRAY[:'cons', :'dono', :'ger', :'vaq', :'gest', :'dire', :'sem', :'lei', :'sec']) AS u;
 
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'cons', 'Consultora Responsável', 'maxima', true),
@@ -84,7 +95,9 @@ INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'vaq', 'Valdir Vaqueiro', 'fazenda', false),
   (:'gest', 'Gestor da Região', 'maxima', true),
   (:'dire', 'Diretoria', 'maxima', true),
-  (:'sem', 'Pessoa sem vínculo', 'fazenda', false);
+  (:'sem', 'Pessoa sem vínculo', 'fazenda', false),
+  (:'lei', 'Contador Só Leitura', 'fazenda', false),
+  (:'sec', 'Consultor Secundário', 'maxima', true);
 
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região das entregas');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
@@ -94,13 +107,15 @@ INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso, regiao_i
 
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
   (gen_random_uuid(), :'ger', :'faz', 'gerente'),
-  (gen_random_uuid(), :'vaq', :'faz', 'vaqueiro');
+  (gen_random_uuid(), :'vaq', :'faz', 'vaqueiro'),
+  (gen_random_uuid(), :'lei', :'faz', 'leitura');
 
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
 SELECT gen_random_uuid(), u.id::uuid, :'faz'::uuid, u.papel, u.origem
 FROM (VALUES (:'ger', 'usuario_fazenda', 'usuario_fazenda'), (:'vaq', 'usuario_fazenda', 'usuario_fazenda'),
              (:'dono', 'dono_cliente', 'cliente_socio'), (:'cons', 'consultor_responsavel', 'equipe_maxima'),
-             (:'gest', 'gestor_regiao', 'equipe_maxima'), (:'dire', 'diretoria', 'equipe_maxima')) AS u(id, papel, origem);
+             (:'gest', 'gestor_regiao', 'equipe_maxima'), (:'dire', 'diretoria', 'equipe_maxima'),
+             (:'lei', 'usuario_fazenda', 'usuario_fazenda'), (:'sec', 'consultor_secundario', 'equipe_maxima')) AS u(id, papel, origem);
 
 INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio,
   km_inicial, km_final, checkin_em, checkout_em)
@@ -225,6 +240,18 @@ SELECT pg_temp.confere('D-058 · quem não vê entregas não gera, não renova e
     (SELECT dados ->> 'linkId' FROM link_gerado WHERE quem = 'dono'))) || '|' ||
   (SELECT count(id)::text FROM central.link_da_entrega) || '|' ||
   (SELECT count(*)::text FROM central.abertura_da_entrega));
+
+SELECT pg_temp.como(:'lei');
+SELECT pg_temp.confere('D-949 · D-1009 · o perfil leitura vê a entrega mas não gera, não renova e não revoga o link',
+  '42501|42501|42501', pg_temp.tenta_o_link((SELECT dados ->> 'linkId' FROM link_gerado WHERE quem = 'consultor')));
+
+SELECT pg_temp.como(:'gest');
+SELECT pg_temp.confere('D-949 · o gestor da região não gera, não renova e não revoga o link',
+  '42501|42501|42501', pg_temp.tenta_o_link((SELECT dados ->> 'linkId' FROM link_gerado WHERE quem = 'consultor')));
+
+SELECT pg_temp.como(:'sec');
+SELECT pg_temp.confere('D-949 · o consultor secundário não gera, não renova e não revoga o link',
+  '42501|42501|42501', pg_temp.tenta_o_link((SELECT dados ->> 'linkId' FROM link_gerado WHERE quem = 'consultor')));
 
 SELECT pg_temp.como(:'sem');
 SELECT pg_temp.confere('D-058 · sem vínculo com a fazenda não gera link', '42501',

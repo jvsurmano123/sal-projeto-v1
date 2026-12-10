@@ -227,7 +227,36 @@ REVOKE ALL ON central.abertura_da_entrega FROM PUBLIC, anon, authenticated, serv
 GRANT SELECT ON central.abertura_da_entrega TO authenticated;
 GRANT SELECT, INSERT ON central.abertura_da_entrega TO service_role;
 
-CREATE FUNCTION central.exigir_entrega_que_vejo(p_entrega_id uuid) RETURNS uuid
+CREATE FUNCTION central.gera_link_da_entrega(p_fazenda_id uuid) RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM central.vinculo_fazenda vf
+    WHERE vf.usuario_id = (SELECT auth.uid())
+      AND vf.fazenda_id = p_fazenda_id
+      AND (
+        vf.papel_vinculo IN ('consultor_responsavel', 'dono_cliente')
+        OR (
+          vf.papel_vinculo = 'usuario_fazenda'
+          AND EXISTS (
+            SELECT 1
+            FROM central.usuario_fazenda uf
+            WHERE uf.usuario_id = vf.usuario_id
+              AND uf.fazenda_id = p_fazenda_id
+              AND uf.ativo
+              AND uf.perfil IN ('admin', 'gerente')
+          )
+        )
+      )
+  )
+$$;
+
+REVOKE ALL ON FUNCTION central.gera_link_da_entrega(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION central.exigir_entrega_que_compartilho(p_entrega_id uuid) RETURNS uuid
 LANGUAGE plpgsql
 STABLE
 SET search_path = ''
@@ -239,15 +268,15 @@ BEGIN
     RAISE EXCEPTION 'central.link_da_entrega: sessão sem permissão' USING ERRCODE = 'insufficient_privilege';
   END IF;
   SELECT e.fazenda_id INTO v_fazenda FROM central.entrega e WHERE e.id = p_entrega_id;
-  IF v_fazenda IS NULL OR NOT central.ve_pbc_e_entregas(v_fazenda) THEN
-    RAISE EXCEPTION 'central.link_da_entrega: entrega fora das suas fazendas (D-058)'
+  IF v_fazenda IS NULL OR NOT central.gera_link_da_entrega(v_fazenda) THEN
+    RAISE EXCEPTION 'central.link_da_entrega: só o consultor responsável, o dono, o admin e o gerente geram o link (D-949)'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN v_fazenda;
 END
 $$;
 
-REVOKE ALL ON FUNCTION central.exigir_entrega_que_vejo(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION central.exigir_entrega_que_compartilho(uuid) FROM PUBLIC, anon, authenticated;
 
 CREATE FUNCTION central.gerar_link_da_entrega(p_entrega_id uuid) RETURNS jsonb
 LANGUAGE plpgsql
@@ -260,7 +289,7 @@ DECLARE
   v_token text;
   v_link central.link_da_entrega;
 BEGIN
-  v_fazenda := central.exigir_entrega_que_vejo(p_entrega_id);
+  v_fazenda := central.exigir_entrega_que_compartilho(p_entrega_id);
   PERFORM set_config('central.autor_id', v_eu::text, true);
   PERFORM set_config('central.via', 'app', true);
   PERFORM pg_advisory_xact_lock(hashtextextended('central.link_da_entrega:' || p_entrega_id::text, 0));
@@ -289,7 +318,7 @@ BEGIN
     RAISE EXCEPTION 'central.link_da_entrega: link fora das suas fazendas (D-058)'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  PERFORM central.exigir_entrega_que_vejo(v_link.entrega_id);
+  PERFORM central.exigir_entrega_que_compartilho(v_link.entrega_id);
   PERFORM set_config('central.autor_id', (SELECT auth.uid())::text, true);
   PERFORM set_config('central.via', 'app', true);
   RETURN v_link.revogado_em IS NOT NULL;

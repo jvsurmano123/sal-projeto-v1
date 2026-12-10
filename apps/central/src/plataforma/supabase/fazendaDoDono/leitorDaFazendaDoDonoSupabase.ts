@@ -187,10 +187,10 @@ export function criarLeitorDaFazendaDoDonoSupabase(
 
 export function fazendaDoDonoReal(
   nucleo: 'ligada' | 'desligada',
-  cliente: ClienteSupabase,
-  relogio: Relogio,
-  urlDoSupabase: string,
+  ligacao: { readonly cliente: ClienteSupabase; readonly relogio: Relogio; readonly urlDoSupabase: string },
 ): { readonly fazendaDoDono?: LeitoresDaFazendaDoDono } {
   if (nucleo === 'desligada') return {};
-  return { fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogio, urlDoSupabase) };
+  return {
+    fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(ligacao.cliente, ligacao.relogio, ligacao.urlDoSupabase),
+  };
 }

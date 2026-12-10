@@ -1,59 +1,94 @@
-import type { PaginaDoCliente } from '@central/aplicacao';
+import type { DadosDasEntregasDaTelaDeDocumentos, PaginaDoCliente } from '@central/aplicacao';
 import { falha, sucesso } from '@central/dominio';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { abrirComoPapel, AGORA_DE_TESTE } from '../../../app/cenarioDeTeste';
+import { abrirComoPapel } from '../../../app/cenarioDeTeste';
 import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
-import { entregasDaTela, type LinhasDasEntregasDaTela } from '../../../plataforma/supabase/nucleo/entregasDaTela.ts';
 import type { LinksDaEntrega } from '../../entrega/portas.ts';
 
 const BASE = '/fazendas/fazenda-exemplo/entregas';
 const ENDERECO = 'https://projeto.supabase.co/functions/v1/abrir-entrega?token=abc123';
 
-const LINHAS: LinhasDasEntregasDaTela = {
-  anoAtual: 2026,
-  agora: AGORA_DE_TESTE,
-  fuso: 'America/Cuiaba',
+const CONTEUDO: DadosDasEntregasDaTelaDeDocumentos = {
+  ano: 2026,
+  totalNoAno: 3,
   entregas: [
-    { id: 'e-pan', documento_versao_id: 'v-pan', entregue_em: '2026-11-10T13:00:00Z' },
-    { id: 'e-relatorio', documento_versao_id: 'v-relatorio', entregue_em: '2026-12-01T19:00:00Z' },
-    { id: 'e-fechamento', documento_versao_id: 'v-fechamento', entregue_em: '2026-10-05T13:00:00Z' },
-  ],
-  versoes: [
-    { id: 'v-pan', documento_id: 'd-pan', numero: 3, publicado_em: '2026-11-09T13:00:00Z' },
-    { id: 'v-relatorio', documento_id: 'd-relatorio', numero: 1, publicado_em: '2026-12-01T19:00:00Z' },
-    { id: 'v-fechamento', documento_id: 'd-fechamento', numero: 2, publicado_em: '2026-10-05T13:00:00Z' },
-  ],
-  documentos: [
-    { id: 'd-pan', tipo: 'pan', ano: 2026, versao_publicada_id: 'v-pan' },
-    { id: 'd-relatorio', tipo: 'relatorio_visita', ano: 2026, versao_publicada_id: 'v-relatorio' },
-    { id: 'd-fechamento', tipo: 'fechamento_consumo', ano: 2026, versao_publicada_id: 'v-fechamento' },
-  ],
-  leituras: [{ entrega_id: 'e-pan', usuario_id: 'dono', lida_em: '2026-11-11T12:00:00Z' }],
-  aberturas: [{ entrega_id: 'e-pan', aberta_em: '2026-11-20T22:30:00Z' }],
-  links: [
     {
-      id: 'link-pan',
-      entrega_id: 'e-pan',
-      criado_em: '2026-11-10T13:05:00Z',
-      vence_em: '2026-12-10T13:05:00Z',
-      revogado_em: null,
+      id: 'e-relatorio',
+      nome: 'Relatório de visita 2026',
+      versao: 'v1',
+      entregueEm: '01/12',
+      situacao: 'entregue',
+      textoDaSituacao: 'Entregue 01/12',
+      aberturas: {
+        quantidade: 0,
+        ultima: null
+      },
+      link: {
+        situacao: 'sem_link'
+      }
     },
     {
-      id: 'link-fechamento',
-      entrega_id: 'e-fechamento',
-      criado_em: '2026-10-05T13:05:00Z',
-      vence_em: '2026-11-04T13:05:00Z',
-      revogado_em: null,
+      id: 'e-pan',
+      pdf: {
+        tipo: 'pan',
+        ano: 2026,
+        versao: 3
+      },
+      nome: 'PAN 2026',
+      versao: 'v3',
+      entregueEm: '10/11',
+      situacao: 'entregue',
+      textoDaSituacao: 'Entregue 10/11',
+      aberturas: {
+        quantidade: 2,
+        ultima: '20/11 18:30'
+      },
+      link: {
+        situacao: 'ativo',
+        linkId: 'link-pan',
+        venceEm: '10/12'
+      }
     },
+    {
+      id: 'e-fechamento',
+      nome: 'Fechamento de consumo 2026',
+      versao: 'v2',
+      entregueEm: '05/10',
+      situacao: 'entregue',
+      textoDaSituacao: 'Entregue 05/10',
+      aberturas: {
+        quantidade: 0,
+        ultima: null
+      },
+      link: {
+        situacao: 'vencido',
+        linkId: 'link-fechamento',
+        venceuEm: '04/11'
+      }
+    }
   ],
+  rascunho: {
+    titulo: 'Relatório de visita 2026',
+    paginas: 0,
+    comentario: '',
+    validadeEmDias: 30,
+    canais: [],
+    versoes: [
+      {
+        versao: 'v1',
+        texto: 'publicada 01/12',
+        detalhes: []
+      }
+    ]
+  }
 };
 
 const PAGINA: PaginaDoCliente = {
   ...paginaDoClienteDeExemplo,
   documentos: {
     ...paginaDoClienteDeExemplo.documentos,
-    entregas: () => Promise.resolve(sucesso({ origem: 'real', conteudo: entregasDaTela(LINHAS) })),
+    entregas: () => Promise.resolve(sucesso({ origem: 'real', conteudo: CONTEUDO })),
   },
 };
 

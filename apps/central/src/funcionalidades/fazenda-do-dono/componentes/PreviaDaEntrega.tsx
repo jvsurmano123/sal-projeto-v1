@@ -42,7 +42,7 @@ export function PreviaDaEntrega(props: {
           PDF
         </Botao>
       </div>
-      <LinkDaEntregaRecebida key={`link-${entrega.id}`} entrega={entrega} />
+      {avalia ? <LinkDaEntregaRecebida key={`link-${entrega.id}`} entrega={entrega} /> : null}
       {avalia ? <NotaDaEntregaRecebida key={`nota-${entrega.id}`} entrega={entrega} /> : null}
     </aside>
   );

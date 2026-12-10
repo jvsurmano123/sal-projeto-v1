@@ -3,6 +3,7 @@ import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasS
 import { criarArquivoDosRelatoriosSupabase } from './adaptadores/arquivoDosRelatoriosSupabase.ts';
 import { lerAmbienteDoRastreio, lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
+export { cofreDoLinkDaEntrega, comporAbrirEntrega } from './adaptadores/linksDaEntregaSupabase.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
 import { criarLeitorDePedidoLgpd, criarPedidosLgpd } from './adaptadores/pedidosLgpdSupabase.ts';
 import { ligarPedidosLgpd, type ServidorDosPedidosLgpd } from './pedidosLgpd.ts';

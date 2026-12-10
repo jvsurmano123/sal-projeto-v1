@@ -3,7 +3,7 @@ import { criarAbrirLinkDaEntrega, type LinkDaEntregaLido, type LinksDaEntrega } 
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import type { Instante } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
-import { cofreDoLinkDaEntrega } from '../_compartilhado/adaptadores/linksDaEntregaSupabase.ts';
+import { cofreDoLinkDaEntrega } from '../_compartilhado/composicao.ts';
 import { criarDependenciasEmMemoria } from '../_compartilhado/testes/dependenciasEmMemoria.ts';
 import { CORPO_DO_LINK_INDISPONIVEL, criarManipuladorDoLink } from './abrirEntrega.ts';
 

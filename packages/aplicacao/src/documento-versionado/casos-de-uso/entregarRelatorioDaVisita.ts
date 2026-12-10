@@ -71,6 +71,17 @@ async function mesmoRelatorio(
   return (await dependencias.relatorios.resumir(repetido)) === ultima.arquivo.sha256;
 }
 
+async function entregaRepetida(
+  dependencias: DependenciasDeEntregarRelatorioDaVisita,
+  ultima: EntregaDoRelatorio | undefined,
+  pedido: Omit<PedidoDoPdf, 'numero'> & { readonly entregaId: string },
+): Promise<EntregaDoRelatorio | undefined> {
+  if (ultima === undefined) return undefined;
+  if (ultima.id === pedido.entregaId) return ultima;
+  const mesmo = await mesmoRelatorio(dependencias, ultima, { visita: pedido.visita, comentario: pedido.comentario });
+  return mesmo ? ultima : undefined;
+}
+
 function proximaVersao(ultima: EntregaDoRelatorio | undefined, ids: GeradorDeId) {
   if (ultima === undefined) return { numero: 1, documentoId: ids.gerar() };
   return { numero: ultima.numero + 1, documentoId: ultima.documentoId };
@@ -83,12 +94,8 @@ async function registrarEntrega(
 ): Decisao {
   const { comentario } = comando;
   const ultima = await dependencias.relatorios.ultima(visita.id);
-  if (
-    ultima !== undefined &&
-    (ultima.id === comando.entregaId || (await mesmoRelatorio(dependencias, ultima, { visita, comentario })))
-  ) {
-    return sucesso({ modo: 'entrega', entrega: ultima });
-  }
+  const repetida = await entregaRepetida(dependencias, ultima, { entregaId: comando.entregaId, visita, comentario });
+  if (repetida !== undefined) return sucesso({ modo: 'entrega', entrega: repetida });
   const { numero, documentoId } = proximaVersao(ultima, dependencias.ids);
   const pdf = await gerarPdf(dependencias, { visita, numero, comentario });
   const entrega = await dependencias.relatorios.registrar(

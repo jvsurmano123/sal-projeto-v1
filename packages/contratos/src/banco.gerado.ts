@@ -5948,8 +5948,9 @@ export type Database = {
       };
       eventos_para_avaliar: { Args: { p_fazenda_id: string }; Returns: Json };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
-      exigir_entrega_que_vejo: { Args: { p_entrega_id: string }; Returns: string };
+      exigir_entrega_que_compartilho: { Args: { p_entrega_id: string }; Returns: string };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
+      gera_link_da_entrega: { Args: { p_fazenda_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       gerar_link_da_entrega: { Args: { p_entrega_id: string }; Returns: Json };
       gravar_conteudo_da_carga_suporte: {

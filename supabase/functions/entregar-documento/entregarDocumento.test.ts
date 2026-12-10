@@ -184,9 +184,11 @@ Deno.test('T-105 · D-317 · entregar-documento entrega o relatório da visita c
 
   assert.equal(status, 200);
   assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
-  assert.equal(relatorios.registradas.length, 1);
-  assert.equal(relatorios.registradas[0]?.entrega.numero, 1);
-  assert.equal(relatorios.registradas[0]?.entrega.comentario, 'Conferir o cocho da Mata 2.');
+  const [registrada, ...outras] = relatorios.registradas;
+  assert.ok(registrada);
+  assert.equal(outras.length, 0);
+  assert.equal(registrada.entrega.numero, 1);
+  assert.equal(registrada.entrega.comentario, 'Conferir o cocho da Mata 2.');
 });
 
 Deno.test('T-105 · entregar-documento recusa o relatório de visita sem check-out com 422', async () => {
