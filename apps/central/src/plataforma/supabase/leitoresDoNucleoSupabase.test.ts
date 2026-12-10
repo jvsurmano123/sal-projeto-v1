@@ -86,7 +86,9 @@ describe('ENG-083 · as consultas pedem colunas explícitas e filtram pela fazen
     expect(await leitores.pastagem.lerPastos(FAZENDA)).toEqual({ ok: true, valor: [] });
     const [pedida] = pedidas;
     expect(pedida?.pathname).toBe('/rest/v1/pasto');
-    expect(pedida?.searchParams.get('select')).toBe('id,nome,retiro_id,area_oficial_ha');
+    expect(pedida?.searchParams.get('select')).toBe(
+      'id,nome,retiro_id,area_oficial_ha,area_calculada_ha,vale_a_calculada',
+    );
     expect(pedida?.searchParams.get('fazenda_id')).toBe(`eq.${FAZENDA}`);
     expect(pedida?.searchParams.get('ativo')).toBe('eq.true');
   });

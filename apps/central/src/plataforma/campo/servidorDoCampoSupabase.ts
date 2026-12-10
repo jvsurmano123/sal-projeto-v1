@@ -107,7 +107,11 @@ export function criarServidorDoCampoSupabase(
       const { data, error, status } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
       if (error !== null) return falha(falhaDaConsulta(status));
       const lido = esquemaDoPacoteDoCampo.safeParse(data);
-      return lido.success ? sucesso(lido.data) : falha({ codigo: 'falha_no_servidor' });
+      if (!lido.success) return falha({ codigo: 'falha_no_servidor' });
+      const consultor = await cliente.rpc('pacote_do_consultor', { p_fazenda_id: fazendaId });
+      return consultor.error === null && consultor.data !== null
+        ? sucesso({ ...lido.data, consultor: consultor.data })
+        : sucesso(lido.data);
     },
     registrar: (fazendaId, lancamentos) => registrar(cliente, { aparelhoId, segredo }, { fazendaId, lancamentos }),
     decidir: (comando) => decidir(cliente, comando),

@@ -25,6 +25,7 @@ function versaoPublicada(entrada: unknown = null) {
     vigente_desde: '2026-12-01',
     publicado_em: '2026-12-01T17:10:00+00:00',
     publicado_por: AUTOR,
+    padrao_versoes: { categorias: 1 },
     entrada,
   };
 }
@@ -186,27 +187,41 @@ Deno.test(
   },
 );
 
-Deno.test('D-922 · D-921 · o PDF do PAN usa o R$/kg e o peso do saco guardados na versão publicada', async () => {
-  const { textos } = await lerEGerar(
-    {
-      ...rotasDaVersao(versaoPublicada()),
-      pan_rebanho_planejado: json([{ mes: 1, cabecas: 250, categoria_animal: { codigo: 'garrote' } }]),
-      pan_item: json([
-        {
-          mes: 1,
-          suplemento_id: MINERAL,
-          sem_suplementacao: false,
-          g_cab_dia: 100,
-          categoria_animal: { codigo: 'garrote' },
+Deno.test(
+  'D-047 · D-922 · D-921 · o PDF do PAN usa o R$/kg, o peso do saco e as categorias guardados na versão publicada',
+  async () => {
+    const { textos } = await lerEGerar(
+      {
+        ...rotasDaVersao(versaoPublicada()),
+        pan_rebanho_planejado: json([{ mes: 1, cabecas: 250, categoria_animal: { codigo: 'garrote' } }]),
+        pan_item: json([
+          {
+            mes: 1,
+            suplemento_id: MINERAL,
+            sem_suplementacao: false,
+            g_cab_dia: 100,
+            categoria_animal: { codigo: 'garrote' },
+          },
+        ]),
+        pan_suplemento: json([{ suplemento_id: MINERAL, custo_kg: 2.8, peso_saco_kg: 25 }]),
+        suplemento: json([{ id: MINERAL, nome: 'Mineral M' }]),
+        'rpc/categorias_da_versao_do_documento': (pedido) => {
+          const corpo = pedido.corpo;
+          const id =
+            typeof corpo === 'object' && corpo !== null && 'p_documento_versao_id' in corpo
+              ? corpo.p_documento_versao_id
+              : undefined;
+          return Response.json(
+            id === VERSAO
+              ? [{ id: 'categoria-v1', codigo: 'garrote', nome: 'Garrote da v1', tecnica: false, ordem: 5 }]
+              : [{ id: 'categoria-v2', codigo: 'garrote', nome: 'Garrote da v2', tecnica: false, ordem: 5 }],
+          );
         },
-      ]),
-      pan_suplemento: json([{ suplemento_id: MINERAL, custo_kg: 2.8, peso_saco_kg: 25 }]),
-      suplemento: json([{ id: MINERAL, nome: 'Mineral M' }]),
-      categoria_animal_vigente: json([{ codigo: 'garrote', nome: 'Garrote', ordem: 5 }]),
-    },
-    { fazendaId: FAZENDA, tipo: 'pan', ano: 2027, numero: 2 },
-  );
+      },
+      { fazendaId: FAZENDA, tipo: 'pan', ano: 2027, numero: 2 },
+    );
 
-  exigirTextos(textos, ['Mineral M · saco 25 kg', '775,0', '31', '2,80', 'R$ 2.170,00', 'Garrote', '250']);
-  exigirTextos(textos, ['jan · Mineral M · 100 g', 'Total do ano']);
-});
+    exigirTextos(textos, ['Mineral M · saco 25 kg', '775,0', '31', '2,80', 'R$ 2.170,00', 'Garrote da v1', '250']);
+    exigirTextos(textos, ['jan · Mineral M · 100 g', 'Total do ano']);
+  },
+);

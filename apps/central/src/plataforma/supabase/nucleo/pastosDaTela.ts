@@ -1,8 +1,8 @@
 import type { PadroesVigentes, PastoDaTelaDePastagem } from '@central/aplicacao';
 import {
+  areaVigenteEmHa,
   capacidadeDeSuporteDoPasto,
   criarFracao,
-  criarHectares,
   paraUaPorHectare,
   parametrosEfetivosDoPasto,
   uaDoLote,
@@ -38,6 +38,8 @@ export type LinhaDoPastoDaTela = {
   readonly nome: string;
   readonly retiro: { readonly nome: string } | null;
   readonly area_oficial_ha: number | null;
+  readonly area_calculada_ha: number | null;
+  readonly vale_a_calculada: boolean;
   readonly pasto_parametro: ReadonlyArray<LinhaDoParametroDaTela>;
   readonly cocho: ReadonlyArray<{ readonly count: number }>;
   readonly geometria: unknown;
@@ -154,14 +156,17 @@ type GeometriaDoPasto = {
 };
 
 function geometriaDoPasto(linha: LinhaDoPastoDaTela, padroes: PadroesVigentes): GeometriaDoPasto | undefined {
-  if (linha.area_oficial_ha === null) return undefined;
-  const area = criarHectares(linha.area_oficial_ha);
+  const area = areaVigenteEmHa({
+    areaOficialHa: linha.area_oficial_ha,
+    areaCalculadaHa: linha.area_calculada_ha,
+    valeACalculada: linha.vale_a_calculada,
+  });
   const parametro = linha.pasto_parametro[0];
   const fracao = criarFracao(parametro === undefined ? 1 : parametro.aee_fracao);
-  if (!area.ok || !fracao.ok) return undefined;
+  if (area === null || !fracao.ok) return undefined;
   return {
-    areaHa: area.valor,
-    areaEfetivaHa: area.valor * fracao.valor,
+    areaHa: area,
+    areaEfetivaHa: area * fracao.valor,
     suporteUaHa: suporteUaHa(parametro, padroes),
     capim: parametro?.forrageira?.nome ?? 'sem base',
   };
