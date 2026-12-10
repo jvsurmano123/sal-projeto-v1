@@ -178,3 +178,5 @@ export function dosePorHectareDeTeste(quilosPorHectare: number): DosePorHectare 
 }
 export { IDS_DO_CAMPO } from './idsDoCampoDeTeste.ts';
 export { HOJE_NO_CAMPO, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from './pacoteDoCampoDeTeste.ts';
+
+export { CENARIO_DO_REBANHO_DA_EPOCA } from './cenarioDoRebanhoDaEpoca.ts';

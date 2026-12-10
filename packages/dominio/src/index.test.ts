@@ -106,6 +106,7 @@ const API_PUBLICA = [
   'acoesVisiveis',
   'agregadosDoLancamento',
   'alocarTransferencia',
+  'animaisDiaDoLoteNaEpoca',
   'anotarNoHistorico',
   'anularEvento',
   'apenasDigitos',
