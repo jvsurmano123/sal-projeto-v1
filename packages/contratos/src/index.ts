@@ -138,6 +138,7 @@ export {
 export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';
 export {
   esquemaDoPedidoDaAcao,
+  esquemaDoPedidoDoComentario,
   esquemaDoPedidoDaEquipe,
   esquemaDoPedidoDaVisita,
   esquemaDoPedidoDeAprovacao,
@@ -148,6 +149,7 @@ export {
 } from './gestao.ts';
 export {
   esquemaDaLinhaDaAcao,
+  esquemaDaLinhaDoComentario,
   esquemaDaLinhaDaEquipe,
   esquemaDaLinhaDaVisita,
   esquemaDaLinhaDoAlerta,

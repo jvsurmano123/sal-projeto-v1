@@ -120,6 +120,9 @@ import_map = "./functions/deno.json"
 [functions.registrar-acao]
 import_map = "./functions/deno.json"
 
+[functions.comentar-acao]
+import_map = "./functions/deno.json"
+
 [functions.tratar-alerta]
 import_map = "./functions/deno.json"
 
