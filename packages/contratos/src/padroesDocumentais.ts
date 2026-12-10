@@ -93,9 +93,11 @@ const itemDoRoteiro = z.strictObject({
 
 const roteiro = z.strictObject({
   tipo: z.literal('roteiro_visita'),
-  tiposDeResposta: lista(texto),
+  tiposDeResposta: lista(texto).default([]),
   secoes: lista(z.strictObject({ id, titulo: texto, itens: lista(itemDoRoteiro) })),
 });
+
+export const esquemaDoRoteiroDeVisita = roteiro;
 
 const recomendacoes = z.strictObject({
   tipo: z.literal('recomendacoes'),

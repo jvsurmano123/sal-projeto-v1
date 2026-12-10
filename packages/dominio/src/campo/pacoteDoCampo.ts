@@ -1,3 +1,5 @@
+import type { ConteudoDoRoteiroDeVisita } from '../padroes/padroesDocumentais.ts';
+
 export type SexoDoAnimal = 'macho' | 'femea';
 
 export type LinhaDoLote = {
@@ -182,6 +184,20 @@ export type EventoDoPacote = {
   readonly payload: Readonly<Record<string, unknown>>;
 };
 
+export type VisitaDaAgendaDoConsultor = {
+  readonly id: string;
+  readonly dia: string;
+  readonly hora: string;
+  readonly objetivo: string;
+  readonly situacao: 'agendada' | 'em_andamento' | 'concluida' | 'cancelada';
+};
+
+export type PacoteDoConsultor = {
+  readonly roteiro: ConteudoDoRoteiroDeVisita;
+  readonly agenda: ReadonlyArray<VisitaDaAgendaDoConsultor>;
+  readonly acoes: ReadonlyArray<AcaoDoCampo>;
+};
+
 export type PacoteDoCampo = {
   readonly fazendaId: string;
   readonly nome: string;
@@ -212,5 +228,5 @@ export type PacoteDoCampo = {
   readonly pluviometros: ReadonlyArray<PluviometroDoCampo>;
   readonly acoes: ReadonlyArray<AcaoDoCampo>;
   readonly eventos: ReadonlyArray<EventoDoPacote>;
-  readonly consultor?: unknown;
+  readonly consultor?: PacoteDoConsultor | undefined;
 };

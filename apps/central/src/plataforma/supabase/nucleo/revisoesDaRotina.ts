@@ -16,20 +16,56 @@ function nomeDe(nomes: readonly Nome[], usuarioId: string): string {
   return nomes.find((nome) => nome.usuarioId === usuarioId)?.nome ?? 'Equipe Máxima';
 }
 
+function detalheDaRevisao(revisao: LinhaDaRevisao, campo: string): string | null {
+  if (typeof revisao.detalhe !== 'object' || revisao.detalhe === null) return null;
+  const valor: unknown = Reflect.get(revisao.detalhe, campo);
+  return typeof valor === 'string' ? valor : null;
+}
+
 function autorDeclarado(revisao: LinhaDaRevisao, evento: LinhaDoEvento, nomes: readonly Nome[]): string {
-  if (typeof revisao.detalhe !== 'object' || revisao.detalhe === null || !('autor_declarado' in revisao.detalhe)) {
-    return nomeDe(nomes, evento.autor_id);
+  const declarado = detalheDaRevisao(revisao, 'autor_declarado');
+  return declarado === null ? nomeDe(nomes, evento.autor_id) : nomeDe(nomes, declarado);
+}
+
+type CasoDaRevisao = 'visita_repetida' | 'vinculo' | 'conflito' | 'generico';
+
+function casoDaRevisao(revisao: LinhaDaRevisao): CasoDaRevisao {
+  if (
+    revisao.motivo === 'invalido_no_servidor' &&
+    detalheDaRevisao(revisao, 'motivo') === 'visita_incompleta' &&
+    detalheDaRevisao(revisao, 'caso') === 'visita_encerrada_repetida'
+  ) {
+    return 'visita_repetida';
   }
-  const declarado = Reflect.get(revisao.detalhe, 'autor_declarado');
-  return typeof declarado === 'string' ? nomeDe(nomes, declarado) : nomeDe(nomes, evento.autor_id);
+  if (revisao.motivo === 'vinculo_desativado') return 'vinculo';
+  return revisao.motivo === 'conflito_versao' ? 'conflito' : 'generico';
+}
+
+function avisoDaRevisao(entrada: {
+  readonly caso: CasoDaRevisao;
+  readonly horaDoCheckout: string | null;
+  readonly autor: string;
+}): string | null {
+  if (entrada.caso === 'visita_repetida') {
+    return `A visita já foi encerrada${entrada.horaDoCheckout === null ? '' : ` às ${entrada.horaDoCheckout}`}; este segundo encerramento não foi aplicado.`;
+  }
+  if (entrada.caso === 'vinculo') {
+    return `O vínculo de ${entrada.autor} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`;
+  }
+  return entrada.caso === 'conflito'
+    ? null
+    : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.';
 }
 
 function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRevisaoDaTelaDeRotina | undefined {
   const evento = linhas.eventos.find((linha) => linha.id === revisao.evento_id);
   if (evento === undefined) return undefined;
-  const conflito = revisao.motivo === 'conflito_versao';
-  const vinculoDesativado = revisao.motivo === 'vinculo_desativado';
-  const autor = nomeDe(linhas.nomes, evento.autor_id);
+  const caso = casoDaRevisao(revisao);
+  const conflito = caso === 'conflito';
+  const checkoutEm = caso === 'visita_repetida' ? detalheDaRevisao(revisao, 'checkoutEm') : null;
+  const horaDoCheckout = checkoutEm === null ? null : horaNoFuso(checkoutEm, linhas.fuso);
+  const autor =
+    caso === 'vinculo' ? autorDeclarado(revisao, evento, linhas.nomes) : nomeDe(linhas.nomes, evento.autor_id);
   const quando = `${diaCurto(diaNoFuso(evento.registrado_em, linhas.fuso))} ${horaNoFuso(evento.registrado_em, linhas.fuso)}`;
   return {
     id: evento.id,
@@ -38,11 +74,7 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     titulo: `${resumoDoLancamento(evento.tipo, evento.payload)} · ${diaCurto(evento.dia_fato)}`,
     apoio: `${autor} · ${quando}`,
     comparacao: null,
-    aviso: vinculoDesativado
-      ? `O vínculo de ${autorDeclarado(revisao, evento, linhas.nomes)} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`
-      : conflito
-        ? null
-        : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.',
+    aviso: avisoDaRevisao({ caso, horaDoCheckout, autor }),
     acoesDoAviso: [],
   };
 }

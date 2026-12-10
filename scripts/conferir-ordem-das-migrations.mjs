@@ -38,7 +38,7 @@ export function conferirOrdemDasMigrations(daMain, doPullRequest) {
   };
 }
 
-function arquivosDaReferencia(raiz, referencia) {
+export function arquivosDaReferencia(raiz, referencia) {
   const saida = execFileSync('git', ['-C', raiz, 'ls-tree', '--name-only', '-r', referencia, '--', PASTA_DAS_MIGRATIONS], {
     encoding: 'utf8',
   });
