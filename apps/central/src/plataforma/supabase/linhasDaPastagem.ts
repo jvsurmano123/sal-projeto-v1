@@ -73,7 +73,19 @@ function pastoDaLinha(linha: LinhaDoPasto): Resultado<ReadonlyArray<PastoDaFazen
   const area = areaDaLinha(linha);
   if (!area.ok) return falha(LINHA_INVALIDA);
   if (area.valor === null) return sucesso([]);
-  return sucesso([{ pastoId: linha.id, nome: linha.nome, retiroId: linha.retiro_id, areaFormada: area.valor }]);
+  const oficial = hectaresOuInvalido(linha.area_oficial_ha);
+  const calculada = hectaresOuInvalido(linha.area_calculada_ha);
+  return sucesso([
+    {
+      pastoId: linha.id,
+      nome: linha.nome,
+      retiroId: linha.retiro_id,
+      areaFormada: area.valor,
+      areaOficial: oficial === 'invalido' ? null : oficial,
+      areaCalculada: calculada === 'invalido' ? null : calculada,
+      valeACalculada: linha.vale_a_calculada,
+    },
+  ]);
 }
 
 export function pastosDasLinhas(

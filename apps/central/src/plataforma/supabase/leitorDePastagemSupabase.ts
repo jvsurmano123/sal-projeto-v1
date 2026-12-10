@@ -9,6 +9,7 @@ import {
   vedacaoDaLinha,
 } from './linhasDaPastagem';
 import { converterTodas, lerResposta } from './respostaDaLeitura';
+import { lerFichaDoPasto } from './fichaDoPastoSupabase';
 
 export function criarLeitorDePastagemSupabase(cliente: ClienteSupabase) {
   return {
@@ -36,5 +37,6 @@ export function criarLeitorDePastagemSupabase(cliente: ClienteSupabase) {
         await cliente.from('periodo_vedacao').select(COLUNAS_DA_VEDACAO).eq('fazenda_id', fazendaId).eq('ativo', true),
         (linhas) => converterTodas(linhas, vedacaoDaLinha),
       ),
+    lerFichaDoPasto: (fazendaId, pastoId) => lerFichaDoPasto(cliente, fazendaId, pastoId),
   } satisfies LeitorDePastagem;
 }
