@@ -5623,6 +5623,16 @@ export type Database = {
           categoria_id: string;
         }[];
       };
+      categorias_da_versao_do_documento: {
+        Args: { p_documento_versao_id: string };
+        Returns: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          tecnica: boolean;
+        }[];
+      };
       categorias_do_rebanho_ativo: {
         Args: { p_fazenda_id: string };
         Returns: {
