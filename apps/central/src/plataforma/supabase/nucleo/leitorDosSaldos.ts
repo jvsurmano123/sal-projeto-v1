@@ -24,7 +24,10 @@ export function criarLeitorDosSaldos(cliente: ClienteSupabase, relogio: Relogio)
     if (ativos.error !== null) return falha(falhaDaConsulta(ativos.status));
     return sucesso({
       origem: 'real',
-      conteudo: saldosDasLinhas(saldos.data, reais.data ? 'sim' : 'nao', relogio.agora(), ativos.data),
+      conteudo: saldosDasLinhas(saldos.data, reais.data ? 'sim' : 'nao', {
+        agora: relogio.agora(),
+        ativos: ativos.data,
+      }),
     });
   };
 }

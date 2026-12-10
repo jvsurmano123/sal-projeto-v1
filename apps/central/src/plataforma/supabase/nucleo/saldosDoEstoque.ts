@@ -95,9 +95,9 @@ function semSaldoNoBanco(
 export function saldosDasLinhas(
   linhas: ReadonlyArray<LinhaDoSaldo>,
   podeVerReais: 'sim' | 'nao',
-  agora: number,
-  ativos: ReadonlyArray<InsumoAtivoDaFazenda> = [],
+  momento: { readonly agora: number; readonly ativos?: ReadonlyArray<InsumoAtivoDaFazenda> },
 ): DadosDosSaldosDaTelaDeEstoque {
+  const { agora, ativos = [] } = momento;
   const insumos = [
     ...linhas.map(insumoDaLinha).filter((insumo) => insumo !== undefined),
     ...semSaldoNoBanco(linhas, ativos),
