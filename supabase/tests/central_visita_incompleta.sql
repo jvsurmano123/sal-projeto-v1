@@ -126,7 +126,7 @@ SELECT central.gravar_lancamento_do_campo(
       'em', '2026-12-09T20:00:00-04:00', 'tempoNaFazendaMinutos', 720),
     'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
   :'max', 'celular-a', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0) AS retorno_f \gset
-SELECT pg_temp.confere('E1.3 · reenviar o mesmo id é idempotente e não duplica a revisão', 'em_revisao|t|1',
+SELECT pg_temp.confere('E1.3 · reenviar o mesmo id é idempotente e não duplica a revisão', 'em_revisao|true|1',
   (:'retorno_f'::jsonb ->> 'situacao') || '|' || (:'retorno_f'::jsonb ->> 'repetido') || '|' ||
   (SELECT count(*)::text FROM central.evento_revisao WHERE evento_id = :'evtF'));
 
