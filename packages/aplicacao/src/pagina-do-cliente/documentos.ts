@@ -1,5 +1,16 @@
 import type { LeitorDaTela } from './portas.ts';
 
+export type AberturasDaEntregaDaTelaDeDocumentos = {
+  readonly quantidade: number;
+  readonly ultima: string | null;
+};
+
+export type LinkDaEntregaDaTelaDeDocumentos =
+  | { readonly situacao: 'sem_link' }
+  | { readonly situacao: 'ativo'; readonly linkId: string; readonly venceEm: string }
+  | { readonly situacao: 'vencido'; readonly linkId: string; readonly venceuEm: string }
+  | { readonly situacao: 'revogado'; readonly linkId: string };
+
 export type EntregaDaTelaDeDocumentos = {
   readonly id: string;
   readonly pdf?: {
@@ -10,9 +21,8 @@ export type EntregaDaTelaDeDocumentos = {
   readonly nome: string;
   readonly versao: string;
   readonly entregueEm: string;
-  readonly visualizacoes: string | null;
-  readonly linkValeAte: string;
-  readonly linkVencido: 'sim' | 'nao';
+  readonly aberturas: AberturasDaEntregaDaTelaDeDocumentos;
+  readonly link: LinkDaEntregaDaTelaDeDocumentos;
   readonly situacao: 'entregue' | 'mudou' | 'substituida';
   readonly textoDaSituacao: string;
 };

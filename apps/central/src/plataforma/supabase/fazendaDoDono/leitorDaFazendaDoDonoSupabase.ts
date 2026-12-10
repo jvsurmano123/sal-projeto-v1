@@ -9,6 +9,7 @@ import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao } from '../nucleo/chamarFuncao.ts';
 import { criarLeitorDosSaldos } from '../nucleo/leitorDosSaldos.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
+import { avaliacaoELinkDaFazenda } from './avaliacaoDaFazenda.ts';
 import { avisosDaFazenda } from './avisosDaFazenda.ts';
 import { lerAjustes, lerPreferencias, salvarAjustes } from './configuracaoDaFazenda.ts';
 import { lerLinhasDasEntregas, linhasDa, lerFuso } from './consultasDaFazenda.ts';
@@ -38,6 +39,9 @@ export type LeitoresDaFazendaDoDono = Pick<
   | 'marcarEntregaLida'
   | 'decidirRevisao'
   | 'salvarAjustes'
+  | 'lerEventosParaAvaliar'
+  | 'responderNotaRapida'
+  | 'gerarLinkDaEntrega'
 >;
 
 function doBanco<T>(conteudo: T): Resultado<LidoDaFazenda<T>, ErroDeExemplo> {
@@ -143,6 +147,7 @@ function comandos(
 export function criarLeitorDaFazendaDoDonoSupabase(
   cliente: ClienteSupabase,
   relogio: Relogio,
+  urlDoSupabase: string,
 ): LeitoresDaFazendaDoDono {
   const saldos = criarLeitorDosSaldos(cliente, relogio);
   const pbc = criarLeitorDoPbc({ cliente, relogio });
@@ -176,6 +181,7 @@ export function criarLeitorDaFazendaDoDonoSupabase(
     lerAjustes: comOrigem((fazendaId) => lerAjustes(cliente, fazendaId)),
     lerPreferencias: comOrigem(() => lerPreferencias(cliente)),
     ...comandos(cliente),
+    ...avaliacaoELinkDaFazenda(cliente, urlDoSupabase),
   };
 }
 
@@ -183,6 +189,8 @@ export function fazendaDoDonoReal(
   nucleo: 'ligada' | 'desligada',
   cliente: ClienteSupabase,
   relogio: Relogio,
+  urlDoSupabase: string,
 ): { readonly fazendaDoDono?: LeitoresDaFazendaDoDono } {
-  return nucleo === 'desligada' ? {} : { fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogio) };
+  if (nucleo === 'desligada') return {};
+  return { fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogio, urlDoSupabase) };
 }

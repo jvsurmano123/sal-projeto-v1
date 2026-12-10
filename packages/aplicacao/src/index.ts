@@ -8,6 +8,8 @@ export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from '
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
 export type { ContextoDoErro, GeradorDeId, RastreadorDeErros, Relogio } from './compartilhado/portas.ts';
 export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
+export * from './documento-versionado/casos-de-uso/entregarRelatorioDaVisita.ts';
+export * from './documento-versionado/casos-de-uso/abrirLinkDaEntrega.ts';
 export type * from './documento-versionado/entrega.ts';
 export type * from './documento-versionado/portas.ts';
 export * from './avisos/index.ts';

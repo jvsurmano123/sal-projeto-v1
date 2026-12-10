@@ -1,31 +1,9 @@
 import { Botao } from '@central/ui';
 import { Download } from 'lucide-react';
-import { useIndisponivel } from '../../comum';
+import { LinkDaEntregaRecebida, NotaDaEntregaRecebida } from './AcoesDaEntregaRecebida.tsx';
 import { SobretituloDeSecao } from './CartaoDeSecao.tsx';
 import { usePermissoes } from './TelaDaFazenda.tsx';
 import type { EntregaRecebida } from '../tipos.ts';
-
-function NotaRapida(props: { readonly titulo: string; readonly aoNotar: () => void }) {
-  return (
-    <div className="flex flex-col gap-2 border-t border-border pt-3.5">
-      <p className="text-sm leading-[18px] font-medium">Esta entrega ajudou?</p>
-      <div role="group" aria-label={`Nota rápida de ${props.titulo}`} className="flex gap-1.5">
-        {[1, 2, 3, 4, 5].map((nota) => (
-          <button
-            key={nota}
-            type="button"
-            aria-label={`Nota ${String(nota)} de 5 para ${props.titulo}`}
-            onClick={props.aoNotar}
-            className="size-11 shrink-0 border border-input bg-card text-[15px] hover:bg-secondary"
-          >
-            {nota}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs leading-4 text-muted-foreground">Só a gestão da Máxima vê a sua nota.</p>
-    </div>
-  );
-}
 
 export function PreviaDaEntrega(props: {
   readonly entrega: EntregaRecebida;
@@ -33,8 +11,7 @@ export function PreviaDaEntrega(props: {
   readonly aoBaixar: () => void;
 }) {
   const { entrega } = props;
-  const { age, vePreco } = usePermissoes();
-  const nota = useIndisponivel('A nota rápida da entrega ainda não está disponível. Nada é simulado.');
+  const { avalia, vePreco } = usePermissoes();
   const numeros = entrega.numeros.filter((numero) => vePreco || numero.dinheiro === 'nao');
   return (
     <aside
@@ -65,8 +42,8 @@ export function PreviaDaEntrega(props: {
           PDF
         </Botao>
       </div>
-      {age ? <NotaRapida titulo={entrega.titulo} aoNotar={nota.tentar} /> : null}
-      {nota.aviso}
+      <LinkDaEntregaRecebida key={`link-${entrega.id}`} entrega={entrega} />
+      {avalia ? <NotaDaEntregaRecebida key={`nota-${entrega.id}`} entrega={entrega} /> : null}
     </aside>
   );
 }

@@ -1,5 +1,6 @@
 import type { MedidorDeUso } from '@central/aplicacao';
 import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasSupabase.ts';
+import { criarArquivoDosRelatoriosSupabase } from './adaptadores/arquivoDosRelatoriosSupabase.ts';
 import { lerAmbienteDoRastreio, lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
@@ -10,8 +11,10 @@ import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts'
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
+import { criarLeitorDaVisitaParaEntregaSupabase } from './adaptadores/leitorDaVisitaParaEntregaSupabase.ts';
 import { criarLeitorDePastagemSupabase, criarLeitorDeRebanhoSupabase } from './adaptadores/leitoresDoNucleoSupabase.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
+import { geradorDoPdfDoRelatorioDaVisita } from './adaptadores/pdf-da-entrega/relatorioDaVisita.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
@@ -165,12 +168,22 @@ export function comporCadastroDosPastos(
 
 export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasEntregas {
   const cliente = criarClienteDoServidor(ambiente);
-  return ligarEntregasDeDocumentos(criarLeitorDoUsuarioSupabase(cliente), {
-    versoes: criarLeitorDaVersaoParaEntregaSupabase(cliente),
-    pdf: geradorDoPdfDaEntrega,
-    arquivo: criarArquivoDeEntregasSupabase(cliente),
-    relogio: relogioDoServidor,
-  });
+  return ligarEntregasDeDocumentos(
+    criarLeitorDoUsuarioSupabase(cliente),
+    {
+      versoes: criarLeitorDaVersaoParaEntregaSupabase(cliente),
+      pdf: geradorDoPdfDaEntrega,
+      arquivo: criarArquivoDeEntregasSupabase(cliente),
+      relogio: relogioDoServidor,
+    },
+    {
+      visitas: criarLeitorDaVisitaParaEntregaSupabase(cliente),
+      pdf: geradorDoPdfDoRelatorioDaVisita,
+      relatorios: criarArquivoDosRelatoriosSupabase(cliente),
+      ids: geradorDeIdDoServidor,
+      relogio: relogioDoServidor,
+    },
+  );
 }
 
 export function comporLancamentosDoCampo(

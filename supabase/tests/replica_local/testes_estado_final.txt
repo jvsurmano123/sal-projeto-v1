@@ -13,6 +13,7 @@ central_configuracao_e_preferencias
 central_consultor
 central_documento_mantem_a_versao_do_padrao
 central_documentos_e_entrega
+central_entregas_link_e_nota_rapida
 central_equipe_b1
 central_estoque
 central_estrutura_da_fazenda

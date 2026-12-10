@@ -12,21 +12,24 @@ async function abrirIndisponivel(caminho: string, titulo: string) {
 }
 
 describe('T-270 · entregas', () => {
-  it('lista as entregas, mostra versões e simula a entrega ao cliente', async () => {
+  it('mostra aberturas e link de cada entrega e nunca mostra Indisponível', async () => {
     abrirComoPapel('consultor', `${BASE}/entregas`);
     expect(await screen.findByRole('heading', { level: 2, name: 'Entregas' })).toBeTruthy();
     expect(await screen.findByText('Dados de exemplo')).toBeTruthy();
     expect(screen.getByText('11 entregas em 2026')).toBeTruthy();
-    expect(screen.getAllByText('vencido').length).toBe(2);
-    expect(screen.getByText('não vista')).toBeTruthy();
+    expect(screen.getByText('Aberta 5 vezes · última 03/12 08:40')).toBeTruthy();
+    expect(screen.getByText('Ainda não aberta')).toBeTruthy();
+    expect(screen.getByText('Vence 02/01')).toBeTruthy();
+    expect(screen.getAllByText(/^Vencido em/).length).toBe(2);
+    expect(screen.getByText('Revogado')).toBeTruthy();
+    expect(screen.queryByText(/Indisponível/)).toBeNull();
     expect(screen.getByRole('list', { name: 'Versões' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Não vista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Não aberta' }));
     expect(within(screen.getByRole('table', { name: 'Entregas ao cliente' })).getAllByRole('row')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: /^Todas/ }));
-
     expect(screen.getAllByRole('button', { name: 'Gerar PDF' }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /Mudou após a entrega · emitir v3/ }));
-    expect(screen.getByText(/Não há mecanismo de link seguro/)).toBeTruthy();
+    expect(screen.getByText(/publique o documento e entregue de novo/)).toBeTruthy();
   });
 });
 
