@@ -16,3 +16,4 @@ export function conferirOrdemDasMigrations(
   daMain: ReadonlyArray<string>,
   doPullRequest: ReadonlyArray<string>,
 ): ResultadoDaOrdem;
+export function arquivosDaReferencia(raiz: string, referencia: string): string[];

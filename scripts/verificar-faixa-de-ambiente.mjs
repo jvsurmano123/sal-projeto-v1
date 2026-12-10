@@ -23,7 +23,9 @@ export function encontrarFaixa(diretorio) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  const diretorio = resolve(process.argv[2] ?? 'apps/central/dist');
+  const argumentos = process.argv.slice(2);
+  const exigir = argumentos.includes('--exigir');
+  const diretorio = resolve(argumentos.find((argumento) => !argumento.startsWith('--')) ?? 'apps/central/dist');
   let achados;
   try {
     achados = encontrarFaixa(diretorio);
@@ -31,9 +33,17 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     console.error(`ERRO: não encontrei o build em ${diretorio}. Rode o build da Central antes.`);
     process.exit(1);
   }
-  if (achados.length > 0) {
-    console.error(`ERRO: o build de produção tem a faixa da homologação em ${achados.join(', ')} (D-997).`);
-    process.exit(1);
+  if (exigir) {
+    if (achados.length === 0) {
+      console.error(`ERRO: o build da homologação não tem o texto da faixa da homologação em ${diretorio} (D-997).`);
+      process.exit(1);
+    }
+    console.log(`ok: o build de ${diretorio} tem o texto da faixa da homologação (D-997)`);
+  } else {
+    if (achados.length > 0) {
+      console.error(`ERRO: o build de produção tem a faixa da homologação em ${achados.join(', ')} (D-997).`);
+      process.exit(1);
+    }
+    console.log(`ok: o build de ${diretorio} não tem o texto da faixa da homologação (D-997)`);
   }
-  console.log(`ok: o build de ${diretorio} não tem o texto da faixa da homologação (D-997)`);
 }
