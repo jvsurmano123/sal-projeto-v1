@@ -10,6 +10,13 @@ const CONFLITO: LinhaDaRevisao = {
   criado_em: '2026-11-29T18:00:00Z',
 };
 
+const VINCULO: LinhaDaRevisao = {
+  evento_id: 'e3',
+  motivo: 'vinculo_desativado',
+  detalhe: { motivo: 'vinculo_desativado', autor_declarado: 'u2' },
+  criado_em: '2026-12-09T12:00:00Z',
+};
+
 const INVALIDO: LinhaDaRevisao = {
   evento_id: 'e2',
   motivo: 'invalido_no_servidor',
@@ -49,6 +56,21 @@ describe('T-263 · D-206 · revisões de sincronização lidas do banco', () => 
     expect(resultado.itens[0]?.aviso).toBeNull();
     expect(resultado.itens[1]?.comparacao).toBeNull();
     expect(resultado.itens[1]?.aviso).toContain('O servidor não aceitou');
+  });
+
+  it('mostra o vínculo desativado com o nome de quem lançou', () => {
+    const resultado = revisoesDaRotina({
+      ...BASE,
+      revisoes: [VINCULO],
+      eventos: [evento({ id: 'e3' })],
+      nomes: [
+        { usuarioId: 'u1', nome: 'Zé Luiz' },
+        { usuarioId: 'u2', nome: 'Maria' },
+      ],
+    });
+    expect(resultado.itens[0]?.aviso).toBe(
+      'O vínculo de Maria com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.',
+    );
   });
 
   it('mostra o autor e o instante no fuso da fazenda', () => {
