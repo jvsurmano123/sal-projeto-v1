@@ -78,8 +78,21 @@ describe('T-212 · o gráfico da projeção não escreve NaN no SVG', () => {
     expect(container.querySelectorAll('polyline')).toHaveLength(2);
     const texto = container.textContent;
     expect(texto.split(SEM_BASE_PARA_COMPARAR)).toHaveLength(3);
+    expect(texto).toContain('10 real · sem base para comparar');
     expect(texto).not.toContain('−0%');
     expect(texto).not.toContain('0%');
+    expect(texto).not.toContain('⚠');
+  });
+
+  it('com atual igual ao original, mostra 0% sem sinal de alerta', () => {
+    const { container } = render(
+      <GraficoOriginalAtual projecao={{ ...BASE, serie: [{ mes: 'Jan', atual: 110, original: 110 }] }} />,
+    );
+    const texto = container.textContent;
+    expect(texto).toContain('110 real × 110 no original');
+    expect(texto).toContain('0%');
+    expect(texto).not.toContain('−0%');
+    expect(texto).not.toContain('+0%');
     expect(texto).not.toContain('⚠');
   });
 

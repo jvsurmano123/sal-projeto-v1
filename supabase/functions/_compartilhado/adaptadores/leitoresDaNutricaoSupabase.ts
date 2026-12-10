@@ -64,12 +64,9 @@ export function criarLeitorDePadroesVigentesSupabase(cliente: ClienteDoServidor)
   return {
     lerVersaoVigente: async (tipo) => {
       const lido = await cliente
-        .from('padrao_versao')
+        .from('padrao_versao_vigente')
         .select('numero')
         .eq('tipo', tipo)
-        .eq('estado', 'publicada')
-        .order('numero', { ascending: false })
-        .limit(1)
         .maybeSingle();
       if (lido.error !== null) return falha(falhaDoSupabase(lido.status));
       return lido.data === null ? falha({ codigo: 'falha_no_servidor' }) : sucesso(lido.data.numero);
