@@ -78,22 +78,33 @@ function diaDeHoje(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cuiaba' }).format(new Date(relogioDoServidor.agora()));
 }
 
+function daquiAUmAno(): string {
+  const hoje = new Date(`${diaDeHoje()}T12:00:00.000Z`);
+  const futuro = new Date(hoje.getTime());
+  futuro.setUTCFullYear(hoje.getUTCFullYear() + 1);
+  return futuro.toISOString().slice(0, 10);
+}
+
 export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor, autor: string): Promise<void> {
   await criarVersaoDeAlertas(cliente, autor, {
     versaoId: D2.versaoNaoVigente,
     documentoId: D2.documentoNaoVigente,
     mortalidade: '> 100 % ao ano (12 meses)',
     estoque: 'dura < 1000 dias',
-    vigenteDesde: '2027-01-01',
+    vigenteDesde: daquiAUmAno(),
   });
 }
 
-export async function criarVersaoDeAlertasDeHoje(cliente: ClienteDoServidor, autor: string): Promise<void> {
+export async function criarVersaoDeAlertasDeHoje(
+  cliente: ClienteDoServidor,
+  autor: string,
+  vigenteDesde: string,
+): Promise<void> {
   await criarVersaoDeAlertas(cliente, autor, {
     versaoId: D2.versaoDeHoje,
     documentoId: D2.documentoDeHoje,
     mortalidade: '> 100 % ao ano (12 meses)',
     estoque: 'dura < 10 dias',
-    vigenteDesde: diaDeHoje(),
+    vigenteDesde,
   });
 }
