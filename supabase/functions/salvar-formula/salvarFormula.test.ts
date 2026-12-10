@@ -8,6 +8,7 @@ import { definirSalvarFormula } from './salvarFormula.ts';
 
 const FAZENDA = 'f1111111-1111-4111-8111-111111111111';
 const INSUMO = 'f2222222-2222-4222-8222-222222222222';
+const SUPLEMENTO = '00000000-0000-4000-8000-000000000001';
 
 const CONSULTOR: UsuarioParaAutorizar = {
   id: USUARIO_DE_TESTE.id,
@@ -46,7 +47,7 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     const { status, corpo } = await chamarFuncao(salvarFormula, CRIAR);
 
     assert.equal(status, 200);
-    assert.deepEqual(corpo, { ok: true, dados: { suplementoId: 'suplemento-1', versao: 1 } });
+    assert.deepEqual(corpo, { ok: true, dados: { suplementoId: SUPLEMENTO, versao: 1 } });
     assert.equal(repositorio.atuais().length, 1);
   });
 
@@ -57,15 +58,15 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     const { status, corpo } = await chamarFuncao(salvarFormula, {
       acao: 'versao',
       fazendaId: FAZENDA,
-      suplementoId: 'suplemento-1',
+      suplementoId: SUPLEMENTO,
       ingredientes: [{ insumoFazendaId: INSUMO, inclusao: 1 }],
       motivo: 'manual',
       versaoEsperada: 2,
     });
 
     assert.equal(status, 200);
-    assert.deepEqual(corpo, { ok: true, dados: { suplementoId: 'suplemento-1', versao: 2 } });
-    assert.equal(repositorio.versoesDe('suplemento-1').length, 2);
+    assert.deepEqual(corpo, { ok: true, dados: { suplementoId: SUPLEMENTO, versao: 2 } });
+    assert.equal(repositorio.versoesDe(SUPLEMENTO).length, 2);
   });
 
   await t.step('D-308 · a versão fora de ordem vira 409', async () => {
@@ -75,7 +76,7 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     const { status, corpo } = await chamarFuncao(salvarFormula, {
       acao: 'versao',
       fazendaId: FAZENDA,
-      suplementoId: 'suplemento-1',
+      suplementoId: SUPLEMENTO,
       ingredientes: [{ insumoFazendaId: INSUMO, inclusao: 1 }],
       motivo: 'manual',
       versaoEsperada: 9,
@@ -92,7 +93,7 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     const { status } = await chamarFuncao(salvarFormula, {
       acao: 'lotes',
       fazendaId: FAZENDA,
-      suplementoId: 'suplemento-1',
+      suplementoId: SUPLEMENTO,
       lotes: ['f4444444-4444-4444-8444-444444444444'],
     });
 
@@ -107,7 +108,7 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     const { status, corpo } = await chamarFuncao(salvarFormula, {
       acao: 'excluir',
       fazendaId: FAZENDA,
-      suplementoId: 'suplemento-1',
+      suplementoId: SUPLEMENTO,
     });
 
     assert.equal(status, 200);
@@ -122,7 +123,7 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     const { status, corpo } = await chamarFuncao(salvarFormula, {
       acao: 'sugestao',
       fazendaId: FAZENDA,
-      suplementoId: 'suplemento-1',
+      suplementoId: SUPLEMENTO,
       decisao: 'aceita',
       versaoEsperada: 2,
       sugestao: {
@@ -137,8 +138,8 @@ Deno.test('D-084 · D-085 · salvar-formula grava a fórmula pela função próp
     });
 
     assert.equal(status, 200);
-    assert.deepEqual(corpo, { ok: true, dados: { suplementoId: 'suplemento-1', versao: 2 } });
-    assert.equal(repositorio.versoesDe('suplemento-1').at(-1)?.motivo, 'ajuste_fechamento');
+    assert.deepEqual(corpo, { ok: true, dados: { suplementoId: SUPLEMENTO, versao: 2 } });
+    assert.equal(repositorio.versoesDe(SUPLEMENTO).at(-1)?.motivo, 'ajuste_fechamento');
   });
 
   await t.step('D-085 · o admin da fazenda não grava fórmula: 403', async () => {

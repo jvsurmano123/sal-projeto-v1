@@ -38,7 +38,7 @@ function versao(
 
 function criarNoMapa(mapa: Mapa, requisicao: RequisicaoDeFormula): FormulaGravada {
   const formula: FormulaLida = {
-    suplementoId: `suplemento-${String(mapa.size + 1)}`,
+    suplementoId: `00000000-0000-4000-8000-${String(mapa.size + 1).padStart(12, '0')}`,
     nome: requisicao.suplemento.nome,
     tipo: requisicao.suplemento.tipo,
     consumoReferenciaGramas: requisicao.suplemento.consumoReferenciaGramas,

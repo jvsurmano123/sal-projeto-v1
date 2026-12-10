@@ -13,7 +13,6 @@ function digitosAleatorios(quantidade: number): string {
 }
 
 const SUFIXO = hexAleatorio(4);
-const BASE_DOS_IDS = `${hexAleatorio(8)}-0000-4000-8000`;
 
 export const CNPJ_DO_CONTRATO = digitosAleatorios(14);
 
@@ -23,11 +22,8 @@ export function emailDoContrato(prefixo: string): string {
   return `${prefixo}-${SUFIXO}@contrato.teste`;
 }
 
-let contador = 0;
-
 export function novoIdDoContrato(): string {
-  contador += 1;
-  return `${BASE_DOS_IDS}-${String(contador).padStart(12, '0')}`;
+  return crypto.randomUUID();
 }
 
 export function exigir(erro: { readonly message: string } | null): void {
