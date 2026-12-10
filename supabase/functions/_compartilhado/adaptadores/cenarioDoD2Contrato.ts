@@ -1,3 +1,4 @@
+import type { Json } from '@central/contratos';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { criarCadastro, criarEvento, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 
@@ -37,7 +38,7 @@ async function inserirEvento(
     readonly tipo: string;
     readonly diaFato: string;
     readonly autorId: string;
-    readonly payload: Record<string, unknown>;
+    readonly payload: Json;
   },
 ): Promise<void> {
   const { error } = await cliente.from('evento').insert({
