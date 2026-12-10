@@ -18,6 +18,9 @@ BEGIN;
 \set ver_pan    'f5000000-0000-0000-0000-000000000003'
 \set item_pan   'f7000000-0000-0000-0000-000000000001'
 \set ent        'f6000000-0000-0000-0000-000000000001'
+\set sup_pan    'f8000000-0000-0000-0000-000000000001'
+\set reb_pan    'f9000000-0000-0000-0000-000000000001'
+\set psup_pan   'fa000000-0000-0000-0000-000000000001'
 \set sha        'b7d1c2e3f4a596870123456789abcdef0123456789abcdef0123456789abcdef'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
@@ -91,8 +94,15 @@ INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALU
 INSERT INTO central.documento (id, fazenda_id, tipo, ano)
 SELECT :'doc_pan', :'faz', 'pan', extract(year FROM now() AT TIME ZONE 'America/Cuiaba')::int;
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_pan', :'faz', :'doc_pan', 1);
-INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, sem_suplementacao)
-SELECT :'item_pan', :'faz', :'ver_pan', c.id, 1, true
+INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g)
+VALUES (:'sup_pan', :'faz', 'Sal mineral do PAN', 'mineral', 120);
+INSERT INTO central.pan_rebanho_planejado (id, fazenda_id, documento_versao_id, categoria_id, mes, cabecas)
+SELECT :'reb_pan', :'faz', :'ver_pan', c.id, 1, 120
+FROM central.categoria_animal c ORDER BY c.ordem, c.id LIMIT 1;
+INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, suplemento_id, custo_kg, peso_saco_kg)
+VALUES (:'psup_pan', :'faz', :'ver_pan', :'sup_pan', 2.5, 30);
+INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, sem_suplementacao, g_cab_dia)
+SELECT :'item_pan', :'faz', :'ver_pan', c.id, 1, :'sup_pan'::uuid, false, 1.5
 FROM central.categoria_animal c ORDER BY c.ordem, c.id LIMIT 1;
 UPDATE central.documento_versao
   SET estado = 'publicada', vigente_desde = '2027-01-10', publicado_por = :'cons'::uuid, publicado_em = now()
@@ -103,6 +113,19 @@ INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminh
 VALUES (:'ent', :'faz', :'ver_pan', :'faz' || '/' || :'ent' || '.pdf', :'sha', 184320, :'cons');
 
 INSERT INTO central.entrega_leitura (entrega_id, fazenda_id, usuario_id) VALUES (:'ent', :'faz', :'lei');
+
+CREATE TEMP TABLE pan_do_capataz (pan jsonb) ON COMMIT DROP;
+GRANT SELECT, INSERT ON pan_do_capataz TO authenticated;
+
+CREATE FUNCTION pg_temp.o_que_le_do_pan(p_fazenda uuid) RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws('|',
+    (SELECT count(*) FROM central.documento WHERE fazenda_id = p_fazenda),
+    (SELECT count(*) FROM central.documento_versao WHERE fazenda_id = p_fazenda),
+    (SELECT count(*) FROM central.pan_item WHERE fazenda_id = p_fazenda),
+    (SELECT count(*) FROM central.pan_rebanho_planejado WHERE fazenda_id = p_fazenda),
+    (SELECT count(*) FROM central.pan_suplemento WHERE fazenda_id = p_fazenda))
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.o_que_le_do_pan(uuid) TO authenticated;
 
 SET LOCAL ROLE authenticated;
 
@@ -132,6 +155,15 @@ SELECT pg_temp.confere('D-1009 · o capataz não lê o documento do PAN pela API
 
 SELECT pg_temp.confere('D-058 · o capataz recebe a instrução de PAN no pacote do campo',
   'true', (jsonb_array_length(central.pacote_do_campo(:'faz') -> 'pan') > 0)::text);
+INSERT INTO pan_do_capataz SELECT central.pacote_do_campo(:'faz') -> 'pan';
+SELECT pg_temp.confere('D-958 · o PAN do pacote leva o mês, a categoria e o suplemento', '1|true|true|1.5',
+  (pan -> 0 ->> 'mes') || '|' ||
+  ((pan -> 0 ->> 'categoriaId') = (SELECT id::text FROM central.categoria_animal ORDER BY ordem, id LIMIT 1))::text || '|' ||
+  ((pan -> 0 ->> 'suplementoId') = :'sup_pan')::text || '|' ||
+  (pan -> 0 ->> 'gCabDia')
+  FROM pan_do_capataz);
+SELECT pg_temp.confere('D-1009 · o capataz não lê documento nem pan_* pela API', '0|0|0|0|0',
+  pg_temp.o_que_le_do_pan(:'faz'));
 
 SELECT pg_temp.confere('D-058 · o capataz sem a permissão não registra a leitura da entrega', '42501',
   pg_temp.tenta(format('SELECT central.marcar_entrega_lida(%L)', :'ent')));
@@ -139,10 +171,20 @@ SELECT pg_temp.confere('D-058 · o capataz sem a permissão não registra a leit
 SELECT pg_temp.como(:'vaq');
 SELECT pg_temp.confere('D-058 · o vaqueiro não vê a função, as entregas nem os documentos da fazenda',
   'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-1009 · o vaqueiro recebe o mesmo PAN no pacote que o capataz', 'true|true',
+  ((central.pacote_do_campo(:'faz') -> 'pan') = (SELECT pan FROM pan_do_capataz))::text || '|' ||
+  (jsonb_array_length(central.pacote_do_campo(:'faz') -> 'pan') > 0)::text);
+SELECT pg_temp.confere('D-1009 · o vaqueiro não lê documento nem pan_* pela API', '0|0|0|0|0',
+  pg_temp.o_que_le_do_pan(:'faz'));
 
 SELECT pg_temp.como(:'sup');
 SELECT pg_temp.confere('D-058 · o suplementador não vê a função, as entregas nem os documentos da fazenda',
   'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-1009 · o suplementador recebe o mesmo PAN no pacote que o capataz', 'true|true',
+  ((central.pacote_do_campo(:'faz') -> 'pan') = (SELECT pan FROM pan_do_capataz))::text || '|' ||
+  (jsonb_array_length(central.pacote_do_campo(:'faz') -> 'pan') > 0)::text);
+SELECT pg_temp.confere('D-1009 · o suplementador não lê documento nem pan_* pela API', '0|0|0|0|0',
+  pg_temp.o_que_le_do_pan(:'faz'));
 
 SELECT pg_temp.como(:'dono');
 SELECT pg_temp.confere('D-058 · o dono do cliente vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
