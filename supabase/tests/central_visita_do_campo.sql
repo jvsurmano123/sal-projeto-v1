@@ -38,8 +38,8 @@ DECLARE v_id uuid := gen_random_uuid();
 BEGIN
   INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload,
     payload_versao, situacao, regra_versao)
-  VALUES (v_id, p_faz, p_tipo, '2026-12-09', now(), p_autor, 'app_campo', p_payload, 3, 'aceito', '2');
-  PERFORM central.projetar_visita_do_campo(v_id, p_faz, p_autor, '2026-12-09');
+  VALUES (v_id, p_faz, p_tipo, (now() AT TIME ZONE 'America/Cuiaba')::date, now(), p_autor, 'app_campo', p_payload, 3, 'aceito', '2');
+  PERFORM central.projetar_visita_do_campo(v_id, p_faz, p_autor, (now() AT TIME ZONE 'America/Cuiaba')::date);
   RETURN v_id;
 END $$;
 
@@ -126,13 +126,14 @@ SELECT pg_temp.confere('D-948 · odômetro inicial sem a abertura vai para revis
   (SELECT e.situacao || '|' || (r.detalhe ->> 'motivo') FROM central.evento e
    JOIN central.evento_revisao r ON r.evento_id = e.id WHERE e.id = :'evt_inicial_sem_abertura'));
 
+SELECT to_char(now() AT TIME ZONE 'America/Cuiaba', 'YYYY-MM-DD') AS dia_do_campo \gset
 SELECT central.gravar_lancamento_do_campo(
-  jsonb_build_object('id', :'evtR', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', '2026-12-09',
+  jsonb_build_object('id', :'evtR', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', :'dia_do_campo',
     'registradoEm', now(), 'payload', jsonb_build_object('visitaId', :'vis2', 'km', 10, 'fotoRef', null,
       'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
   :'max', 'celular-r', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0);
 SELECT central.gravar_lancamento_do_campo(
-  jsonb_build_object('id', :'evtR', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', '2026-12-09',
+  jsonb_build_object('id', :'evtR', 'fazendaId', :'faz', 'tipo', 'odometro_final', 'diaFato', :'dia_do_campo',
     'registradoEm', now(), 'payload', jsonb_build_object('visitaId', :'vis2', 'km', 10, 'fotoRef', null,
       'em', '2026-12-09T11:00:00-04:00'), 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
   :'max', 'celular-r', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0);
@@ -147,7 +148,7 @@ SELECT pg_temp.confere('D-948 · a fazenda não decide a revisão de evento de v
 
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload,
   payload_versao, situacao, regra_versao)
-  VALUES (gen_random_uuid(), :'faz', 'distribuicao', '2026-12-09', now(), :'max', 'app_campo', '{}'::jsonb, 3, 'aceito', '2');
+  VALUES (gen_random_uuid(), :'faz', 'distribuicao', (now() AT TIME ZONE 'America/Cuiaba')::date - 3, now(), :'max', 'app_campo', '{}'::jsonb, 3, 'aceito', '2');
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'farm');
