@@ -30,14 +30,7 @@ export async function lerLimites(
   cliente: ClienteDoServidor,
   fazendaId: string,
 ): Promise<Resultado<LimitesDosAlertas | null, FalhaDeConexao>> {
-  const versao = await cliente
-    .from('padrao_versao')
-    .select('id')
-    .eq('tipo', 'alertas')
-    .eq('estado', 'publicada')
-    .order('numero', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const versao = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
   if (versao.error !== null) return falha(falhaDoSupabase(versao.status));
   if (versao.data === null) return sucesso(null);
   const [documento, ajustes] = await Promise.all([

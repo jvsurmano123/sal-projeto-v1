@@ -3,7 +3,9 @@ import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '@central/dominio/teste
 import type { AcaoParaAlerta, AlertaVigente } from '@central/dominio';
 import { criarMotorDeDerivadosEmMemoria, type DadosDoMotorEmMemoria } from '../testes/index.ts';
 import {
+  CASOS_DO_ULTIMO_LANCAMENTO_DO_CAMPO,
   casosDoContratoDoMotorDeDerivados,
+  casosDoUltimoLancamentoDoCampo,
   type CenarioDoContratoDoMotor,
 } from '../testes/contratoDoMotorDeDerivados.ts';
 
@@ -41,7 +43,7 @@ const CENARIO: CenarioDoContratoDoMotor = {
   npsTrimestreSemResposta: '2027-T1',
   npsCliente: {
     primeiraFazendaId: FAZENDA,
-    fazendas: [{ id: FAZENDA, criadoEm: diaDeTeste('2020-01-01') }],
+    fazendas: [{ id: FAZENDA, criadoEm: instanteDeTeste('2020-01-01T12:00:00Z'), fuso: FUSO }],
     donosAtivos: 1,
   },
   clienteInexistente: 'cliente-inexistente',
@@ -71,6 +73,27 @@ describe('ENG-223 · contrato das portas do motor de derivados contra o dublê',
   it('cumpre os casos de leitura, alertas, fatos e NPS', async () => {
     const motor = cenario();
     for (const caso of casosDoContratoDoMotorDeDerivados(motor.portas, CENARIO)) {
+      try {
+        await caso.verificar();
+      } catch (erro) {
+        throw new Error(`${caso.nome}: ${erro instanceof Error ? erro.message : String(erro)}`);
+      }
+    }
+  });
+
+  it('conta só o lançamento do campo nos seis casos (D-1016)', async () => {
+    const motor = criarMotorDeDerivadosEmMemoria({
+      agora: ULTIMO,
+      fazenda: { id: FAZENDA, clienteId: CLIENTE, fuso: FUSO, ativa: true },
+      ultimoLancamentoEm: null,
+      acoes: [],
+      transferencias: [],
+      npsDoTrimestre: 'sem_resposta',
+      eventosDoCampo: Object.fromEntries(
+        CASOS_DO_ULTIMO_LANCAMENTO_DO_CAMPO.map((caso) => [caso.fazendaId, [caso.evento]]),
+      ),
+    });
+    for (const caso of casosDoUltimoLancamentoDoCampo(motor.portas)) {
       try {
         await caso.verificar();
       } catch (erro) {

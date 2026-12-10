@@ -245,6 +245,40 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     assert.equal(gravado.lancamento.tipo, 'distribuicao');
   });
 
+  await t.step('ENG-093 · v2 com suplemento e suplementoId juntos é recusada sem gravar', async () => {
+    const base = lancamentoDeTeste(DISTRIBUICAO);
+    const misturado = {
+      ...base,
+      payloadVersao: 2,
+      payload: {
+        ...EXEMPLO_DA_DISTRIBUICAO_VERSAO_2.payload,
+        cochoId: IDS_DO_CAMPO.cochoBuriti,
+        loteId: IDS_DO_CAMPO.loteGarrotes,
+        suplemento: IDS_DO_CAMPO.mineral,
+        suplementoId: IDS_DO_CAMPO.mineral,
+      },
+    };
+    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz');
+    assert.deepEqual(await enviar(definirRegistrarEventos(servidor), remessa(misturado)), [
+      ['recusado', 'primeira_vez', 'lancamento_invalido'],
+    ]);
+    assert.equal(lancamentos.gravados().length, 0);
+  });
+
+  await t.step('ENG-093 · v1 com chave a mais é recusada sem gravar', async () => {
+    const base = lancamentoDeTeste(DISTRIBUICAO);
+    const comChaveAMais = {
+      ...base,
+      payloadVersao: 1,
+      payload: { ...EXEMPLOS_POR_VERSAO[1].payload, modo: 'hoje' },
+    };
+    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz');
+    assert.deepEqual(await enviar(definirRegistrarEventos(servidor), remessa(comChaveAMais)), [
+      ['recusado', 'primeira_vez', 'lancamento_invalido'],
+    ]);
+    assert.equal(lancamentos.gravados().length, 0);
+  });
+
   await t.step('ENG-093 · cada versão suportada tem esquema e exemplo salvo', () => {
     for (const versao of [1, 2, 3] as const) {
       const esquema = esquemaDoLancamentoNaVersao(versao);

@@ -47,7 +47,8 @@ async function verificarFazenda(portas: DependenciasDoMotorDeDerivados, cenario:
 
 async function verificarUltimoLancamento(portas: DependenciasDoMotorDeDerivados, cenario: CenarioDoContratoDoMotor) {
   const lido = await portas.fazenda.lerUltimoLancamentoEm(cenario.fazendaId);
-  if (!(lido.ok && lido.valor === cenario.ultimoLancamentoEm)) naoConforme('o último lançamento não voltou');
+  if (!(lido.ok && lido.valor.em === cenario.ultimoLancamentoEm && lido.valor.temEventos))
+    naoConforme('o último lançamento não voltou');
 }
 
 async function verificarAcoes(portas: DependenciasDoMotorDeDerivados, cenario: CenarioDoContratoDoMotor) {
@@ -199,3 +200,9 @@ export function casosDoContratoDoMotorDeDerivados(
     ...casosDosFatosENps(portas, cenario),
   ];
 }
+
+export {
+  CASOS_DO_ULTIMO_LANCAMENTO_DO_CAMPO,
+  casosDoUltimoLancamentoDoCampo,
+  type CasoDoUltimoLancamentoDoCampo,
+} from './casosDoUltimoLancamentoDoCampo.ts';

@@ -2,7 +2,12 @@ import { criarDiaDaFazenda, criarFuso, paraInstante, type DiaDaFazenda, type Ins
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
 export const PREFIXO = 'motor-contrato';
-export const SENHA = 'contrato-local-223';
+function senhaAleatoria(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export const SENHA = senhaAleatoria();
 
 export const CONTRATO = {
   cliente: 'b9960000-0000-4000-8000-000000000001',
@@ -52,20 +57,53 @@ export function fuso() {
   return lido.valor;
 }
 
-export async function criarUsuario(cliente: ClienteDoServidor, email: string, nome: string): Promise<string> {
-  const { data, error } = await cliente.auth.admin.createUser({ email, password: SENHA, email_confirm: true });
+let contadorDePerfis = 0;
+
+function idDoPerfilNaFazenda(): string {
+  contadorDePerfis += 1;
+  return `b9f30000-0000-4000-8000-${String(contadorDePerfis).padStart(12, '0')}`;
+}
+
+export async function criarUsuario(
+  cliente: ClienteDoServidor,
+  conta: { readonly email: string; readonly nome: string; readonly tipo?: 'fazenda' | 'maxima' },
+): Promise<string> {
+  const { data, error } = await cliente.auth.admin.createUser({
+    email: conta.email,
+    password: SENHA,
+    email_confirm: true,
+  });
   exigir(error);
   if (data.user === null) throw new Error('Contrato do motor: a conta não voltou');
   const { error: erroDoUsuario } = await cliente
     .from('usuario')
-    .insert({ id: data.user.id, nome, email, tipo: 'fazenda', ativo: true });
+    .insert({ id: data.user.id, nome: conta.nome, email: conta.email, tipo: conta.tipo ?? 'fazenda', ativo: true });
   exigir(erroDoUsuario);
   return data.user.id;
 }
 
+export async function criarPerfilNaFazenda(
+  cliente: ClienteDoServidor,
+  vinculo: { readonly usuarioId: string; readonly fazendaId: string; readonly id?: string },
+): Promise<void> {
+  const { error } = await cliente.from('usuario_fazenda').insert({
+    id: vinculo.id ?? idDoPerfilNaFazenda(),
+    usuario_id: vinculo.usuarioId,
+    fazenda_id: vinculo.fazendaId,
+    perfil: 'gerente',
+  });
+  exigir(error);
+}
+
 export async function criarCadastro(
   cliente: ClienteDoServidor,
-  cadastro: { readonly cliente: string; readonly fazenda: string; readonly cpf: string; readonly nome: string },
+  cadastro: {
+    readonly cliente: string;
+    readonly fazenda: string;
+    readonly cpf: string;
+    readonly nome: string;
+    readonly criadoEm?: string;
+  },
 ): Promise<void> {
   const { error: erroDoCliente } = await cliente
     .from('cliente')
@@ -77,7 +115,7 @@ export async function criarCadastro(
     nome: cadastro.nome,
     uf: 'MT',
     fuso: 'America/Cuiaba',
-    criado_em: '2020-01-01T12:00:00.000Z',
+    criado_em: cadastro.criadoEm ?? '2020-01-01T12:00:00.000Z',
   });
   exigir(erroDaFazenda);
 }
@@ -107,6 +145,7 @@ export async function criarEvento(
     readonly diaFato: string;
     readonly registradoEm: string;
     readonly sincronizadoEm: string;
+    readonly origem?: string;
   },
 ): Promise<void> {
   const { error } = await cliente.from('evento').insert({
@@ -117,7 +156,7 @@ export async function criarEvento(
     registrado_em: evento.registradoEm,
     sincronizado_em: evento.sincronizadoEm,
     autor_id: evento.autorId,
-    origem: 'central',
+    origem: evento.origem ?? 'app_campo',
     payload: {},
     payload_versao: 1,
     situacao: evento.situacao,
