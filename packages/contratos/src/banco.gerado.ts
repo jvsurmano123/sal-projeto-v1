@@ -4703,10 +4703,10 @@ export type Database = {
       };
       saude_do_cliente: {
         Row: {
-          areas: Json;
+          areas: NonNullable<Json>;
           calculado_em: string;
           cliente_id: string;
-          componentes: Json;
+          componentes: NonNullable<Json>;
           criado_em: string;
           faixa_sem_satisfacao: string;
           fazenda_id: string;
@@ -4753,7 +4753,7 @@ export type Database = {
           {
             foreignKeyName: 'saude_do_cliente_fazenda_id_fk';
             columns: ['fazenda_id'];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: 'fazenda';
             referencedColumns: ['id'];
           },
@@ -4761,11 +4761,11 @@ export type Database = {
       };
       saude_do_cliente_completa: {
         Row: {
-          areas: Json;
+          areas: NonNullable<Json>;
           assinatura: string;
           calculado_em: string;
           cliente_id: string;
-          componentes: Json;
+          componentes: NonNullable<Json>;
           criado_em: string;
           faixa: string;
           fazenda_id: string;
@@ -4814,7 +4814,7 @@ export type Database = {
           {
             foreignKeyName: 'saude_do_cliente_completa_fazenda_id_fk';
             columns: ['fazenda_id'];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: 'fazenda';
             referencedColumns: ['id'];
           },
