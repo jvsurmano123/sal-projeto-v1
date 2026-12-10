@@ -6,6 +6,7 @@ import type {
   LeitorDaCarteira,
   LeitorDeVinculosNaFazenda,
   PaginaDoCliente,
+  ResumoDaCarteira,
 } from '@central/aplicacao';
 import {
   paraInstante,
@@ -98,6 +99,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
     readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
     readonly falhaAoLerCarteira?: FalhaDeConexao;
     readonly leitorDaCarteira?: LeitorDaCarteira;
+    readonly resumoDaCarteira?: Partial<ResumoDaCarteira>;
     readonly fazendasDaPessoa?: ReadonlyArray<FazendaDaPessoa>;
     readonly vinculos?: LeitorDeVinculosNaFazenda;
     readonly lotacao?: LotacaoEmMemoria;
@@ -228,7 +230,8 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const nucleo = fazendaExemplo(cenario);
   const papeis = criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] });
   const carteira =
-    cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira);
+    cenario.leitorDaCarteira ??
+    criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira, cenario.resumoDaCarteira);
   const padroes = ligarPadroesEmMemoria(papeis, carteira, cenario.padroes);
   const casosDeUso = ligarCasosDeUso({
     autenticador,

@@ -4859,6 +4859,125 @@ export type Database = {
           },
         ];
       };
+      saude_do_cliente: {
+        Row: {
+          areas: NonNullable<Json>;
+          calculado_em: string;
+          cliente_id: string;
+          componentes: NonNullable<Json>;
+          criado_em: string;
+          faixa_sem_satisfacao: string;
+          fazenda_id: string;
+          id: string;
+          nota_sem_satisfacao: number | null;
+          regra_versao: string;
+          situacao: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          areas: NonNullable<Json>;
+          calculado_em: string;
+          cliente_id: string;
+          componentes: NonNullable<Json>;
+          criado_em?: string;
+          faixa_sem_satisfacao: string;
+          fazenda_id: string;
+          id?: string;
+          nota_sem_satisfacao?: number | null;
+          regra_versao: string;
+          situacao: string;
+        };
+        Update: {
+          areas?: NonNullable<Json>;
+          calculado_em?: string;
+          cliente_id?: string;
+          componentes?: NonNullable<Json>;
+          criado_em?: string;
+          faixa_sem_satisfacao?: string;
+          fazenda_id?: string;
+          id?: string;
+          nota_sem_satisfacao?: number | null;
+          regra_versao?: string;
+          situacao?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'saude_do_cliente_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'saude_do_cliente_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: true;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      saude_do_cliente_completa: {
+        Row: {
+          areas: NonNullable<Json>;
+          assinatura: string;
+          calculado_em: string;
+          cliente_id: string;
+          componentes: NonNullable<Json>;
+          criado_em: string;
+          faixa: string;
+          fazenda_id: string;
+          id: string;
+          nota: number | null;
+          regra_versao: string;
+          situacao: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          areas: NonNullable<Json>;
+          assinatura: string;
+          calculado_em: string;
+          cliente_id: string;
+          componentes: NonNullable<Json>;
+          criado_em?: string;
+          faixa: string;
+          fazenda_id: string;
+          id?: string;
+          nota?: number | null;
+          regra_versao: string;
+          situacao: string;
+        };
+        Update: {
+          areas?: NonNullable<Json>;
+          assinatura?: string;
+          calculado_em?: string;
+          cliente_id?: string;
+          componentes?: NonNullable<Json>;
+          criado_em?: string;
+          faixa?: string;
+          fazenda_id?: string;
+          id?: string;
+          nota?: number | null;
+          regra_versao?: string;
+          situacao?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'saude_do_cliente_completa_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'saude_do_cliente_completa_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: true;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       servico_externo: {
         Row: {
           atualizado_em: string;
