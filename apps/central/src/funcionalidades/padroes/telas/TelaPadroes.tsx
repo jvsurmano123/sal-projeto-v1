@@ -48,6 +48,7 @@ function linhaDoItem(item: ItemDoCatalogo, visao: VisaoGeralDosPadroes): LinhaDo
   const resumo = resumoDoItem(item, visao);
   const disponivel = item.leitor !== null;
   return {
+    chave: item.tipo,
     codigo: item.tela,
     nome: item.nome,
     endereco: item.endereco,

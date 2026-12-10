@@ -268,6 +268,12 @@ describe('D-967 · recebimento pelo capataz do retiro de destino', () => {
     }
   });
 
+  it('hora do servidor malformada falha fechada em vez de derrubar a tela', () => {
+    expect(
+      decidirPendente(usuarioDoCampo('admin'), { pendente: pendente('nao-e-data'), agora: DOIS_DIAS_DEPOIS }),
+    ).toEqual({ ok: false, erro: { codigo: 'transferencia_antes_dos_dois_dias' } });
+  });
+
   it('sem a hora do servidor, gerente e dono não recebem, mesmo depois de dois dias', () => {
     for (const quem of [usuarioDoCampo('admin'), DONO, usuarioDoCampo('gerente')]) {
       expect(decidirPendente(quem, { pendente: pendente(null), agora: DOIS_DIAS_DEPOIS })).toEqual({
