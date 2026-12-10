@@ -1,4 +1,4 @@
-import type { EntradaDaTelaDePlanos, SistemaDaTelaDePlanos } from '@central/aplicacao';
+import type { CategoriaDoPlanoDaTelaDePlanos, EntradaDaTelaDePlanos, SistemaDaTelaDePlanos } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { FiltroPorChips } from '../../cliente/index.ts';
@@ -37,6 +37,7 @@ function Dialogos(props: {
   readonly aberto: Aberto | undefined;
   readonly entradas: readonly EntradaDaTelaDePlanos[];
   readonly sistemas: readonly SistemaDaTelaDePlanos[];
+  readonly categorias: readonly CategoriaDoPlanoDaTelaDePlanos[];
   readonly mudancas: Mudancas;
   readonly aoFechar: () => void;
 }) {
@@ -46,6 +47,7 @@ function Dialogos(props: {
     return (
       <DialogoDeEntrada
         sistemas={props.sistemas}
+        categorias={props.categorias}
         inicial={undefined}
         aoFechar={props.aoFechar}
         aoConfirmar={(entrada) => {
@@ -61,6 +63,7 @@ function Dialogos(props: {
     return (
       <DialogoDeEntrada
         sistemas={props.sistemas}
+        categorias={props.categorias}
         inicial={alvo}
         aoFechar={props.aoFechar}
         aoConfirmar={(entrada) => {
@@ -150,6 +153,7 @@ export function EntradasDoPlano(
   props: Mudancas & {
     readonly entradas: readonly EntradaDaTelaDePlanos[];
     readonly sistemas: readonly SistemaDaTelaDePlanos[];
+    readonly categorias: readonly CategoriaDoPlanoDaTelaDePlanos[];
   },
 ) {
   const [filtro, setFiltro] = useState<Filtro>('todas');
@@ -177,6 +181,7 @@ export function EntradasDoPlano(
         aberto={aberto}
         entradas={props.entradas}
         sistemas={props.sistemas}
+        categorias={props.categorias}
         mudancas={props}
         aoFechar={() => {
           setAberto(undefined);

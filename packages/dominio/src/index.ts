@@ -37,6 +37,7 @@ export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
+export * from './pastagem/exportsDoMapaEDaAnalise.ts';
 export {
   areaVigenteDoPasto,
   areaVigenteEmHa,
@@ -181,10 +182,20 @@ export {
 } from './rebanho/composicaoDoLote.ts';
 export {
   animaisDiaDoLoteNaEpoca,
+  cabecasMediasDaFazendaNaEpoca,
   type ErroDaEpoca,
   type EventoDaEpoca,
   type LoteDaEpoca,
 } from './rebanho/efetivoDaEpoca.ts';
+export {
+  indicesDoHistorico,
+  projetarRebanho,
+  type EventoDoHistoricoDaProjecao,
+  type IndicesDaProjecao,
+  type MovimentoDaProjecao,
+  type ProjecaoCalculada,
+  type RebanhoPorCategoria,
+} from './rebanho/projecaoDeRebanho.ts';
 export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote.ts';
 export {
   criarPesoMedio,

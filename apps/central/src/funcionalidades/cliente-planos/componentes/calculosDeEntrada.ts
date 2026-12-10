@@ -1,3 +1,5 @@
+import type { SistemaDaTelaDePlanos } from '@central/aplicacao';
+
 export function lerData(texto: string) {
   const partes = texto.trim().split('/');
   const [dia, mes, ano] = partes.map(Number);
@@ -27,4 +29,14 @@ export function pesoDeSaida(pesoDeEntrada: number, gmd: number, dias: number) {
 
 export function decimal(texto: string) {
   return Number(texto.replace(',', '.'));
+}
+
+export function pesoInformado(texto: string): number | null | undefined {
+  if (texto.trim() === '') return null;
+  const peso = decimal(texto);
+  return Number.isFinite(peso) && peso > 0 ? peso : undefined;
+}
+
+export function diasPadraoDoSistema(sistemas: readonly SistemaDaTelaDePlanos[], id: string) {
+  return sistemas.find((sistema) => sistema.id === id)?.diasPadrao ?? null;
 }

@@ -110,7 +110,14 @@ export type MovimentoPlanejadoDaTelaDeRebanho = {
   readonly travado: 'sim' | 'nao';
 };
 
-export type PontoDaSerieDaTelaDeRebanho = { readonly mes: string; readonly atual: number; readonly original: number };
+export type OrigemDoPontoDaSerieDaTelaDeRebanho = 'real' | 'reprojetado' | 'sem-base';
+
+export type PontoDaSerieDaTelaDeRebanho = {
+  readonly mes: string;
+  readonly atual: number | null;
+  readonly original: number;
+  readonly origem: OrigemDoPontoDaSerieDaTelaDeRebanho;
+};
 
 export type DadosDaProjecaoDaTelaDeRebanho = {
   readonly documento: string;
