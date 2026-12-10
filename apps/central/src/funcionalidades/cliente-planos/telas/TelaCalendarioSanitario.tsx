@@ -46,7 +46,7 @@ function Corpo(props: {
         conteudo={conteudo}
         alteracoes={contarAlteradas(categorias)}
         acao={gravar.acao}
-        modelo={gravacao === undefined ? 'sim' : 'nao'}
+        modelo="sim"
         aoModelo={abrir('modelo')}
         aoSalvar={gravar.salvar}
         aoPublicar={abrir('publicar')}
@@ -75,6 +75,7 @@ function Corpo(props: {
         dialogo={dialogo}
         aoFechar={abrir('nenhum')}
         aoSimular={simular}
+        aoAplicarModelo={(modelo) => edicao.aplicarModelo(modelo, conteudo.produtos)}
         aoPublicar={gravar.publicar}
         aoCopiar={edicao.copiar}
       />

@@ -24,6 +24,7 @@ const BASE: LidoDoCalendario = {
     { id: 'b19', nome: 'Brucelose B19' },
     { id: 'clostridiose', nome: 'Clostridiose' },
   ],
+  modelos: [],
   publicada: { numero: 2, vigenteDesde: '2026-11-30', itens: [B19] },
   rascunho: null,
 };
