@@ -57,6 +57,7 @@ migracao_de_para_e_revisoes
 mortes_valida_fazenda
 nao_autenticado
 pacote_de_campo
+paridade_da_fila_do_pedido
 plano_tatico
 remove_schemas_backup
 seed_app_atual

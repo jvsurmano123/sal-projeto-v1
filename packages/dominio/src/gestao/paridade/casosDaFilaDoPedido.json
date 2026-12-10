@@ -1,0 +1,1306 @@
+{
+  "sobre": "Pedido de outra pessoa, na mesma fazenda, pendente. A coluna le e o que a RLS deixa ver; decide e o que o dominio deixa decidir. Linhas com proposito verdadeiro tem o motivo e a decisao que justifica ler mais que decidir.",
+  "excecao": "A excecao aprovar so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente e equipe Maxima aparecem so com nenhuma.",
+  "casos": [
+    {
+      "perfil": "admin",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "transferencia",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "compra_venda",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "abate",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "ajuste_estoque",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "entrega",
+      "excecao": "liga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "admin",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "O gerente acompanha o pedido que o dono decide; decidir compra, venda ou abate e do dono ou de quem recebeu a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "O gerente acompanha o pedido que o dono decide; decidir compra, venda ou abate e do dono ou de quem recebeu a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "transferencia",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "compra_venda",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "abate",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "ajuste_estoque",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "entrega",
+      "excecao": "liga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gerente",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "transferencia",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "compra_venda",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "abate",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "ajuste_estoque",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "entrega",
+      "excecao": "liga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "capataz",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "transferencia",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "compra_venda",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "abate",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "ajuste_estoque",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "entrega",
+      "excecao": "liga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "vaqueiro",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "transferencia",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "compra_venda",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "abate",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "ajuste_estoque",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "entrega",
+      "excecao": "liga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suplementador",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "transferencia",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "compra_venda",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "abate",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "ajuste_estoque",
+      "excecao": "liga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "entrega",
+      "excecao": "liga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "leitura",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "dono_cliente",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "dono_cliente",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "dono_cliente",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "dono_cliente",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "dono_cliente",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "consultor_responsavel",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "consultor_responsavel",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "consultor_responsavel",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "consultor_responsavel",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "consultor_responsavel",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha a entrega; decidir a entrega e do gestor da regiao ou da diretoria.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "consultor_secundario",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "consultor_secundario",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "consultor_secundario",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "consultor_secundario",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "consultor_secundario",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha a entrega; decidir a entrega e do gestor da regiao ou da diretoria.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gestor_regiao",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gestor_regiao",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gestor_regiao",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "gestor_regiao",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "gestor_regiao",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "diretoria",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "diretoria",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "diretoria",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "diretoria",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "diretoria",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "diretoria_tecnica",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "diretoria_tecnica",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "diretoria_tecnica",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "diretoria_tecnica",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "diretoria_tecnica",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha a entrega; decidir a entrega e do gestor da regiao ou da diretoria.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suporte",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suporte",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suporte",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "suporte",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "suporte",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": true,
+      "decide": false,
+      "proposito": true,
+      "motivo": "A equipe Maxima acompanha a entrega; decidir a entrega e do gestor da regiao ou da diretoria.",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "sem_vinculo",
+      "tipo": "transferencia",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "sem_vinculo",
+      "tipo": "compra_venda",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "sem_vinculo",
+      "tipo": "abate",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716 · D-1014"
+    },
+    {
+      "perfil": "sem_vinculo",
+      "tipo": "ajuste_estoque",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    },
+    {
+      "perfil": "sem_vinculo",
+      "tipo": "entrega",
+      "excecao": "nenhuma",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-716"
+    }
+  ]
+}
