@@ -1,14 +1,18 @@
 import type { LeitorDaFazendaDoMotor } from '@central/aplicacao';
 import {
   ORIGEM_DO_LANCAMENTO_DO_CAMPO,
+  SITUACOES_QUE_CONTAM_COMO_LANCAMENTO_DO_CAMPO,
+  TIPOS_DE_VISITA_DA_MAXIMA,
+  contaComoLancamentoDoCampo,
   criarDiaDaFazenda,
   criarFuso,
   ErroInterno,
   falha,
   paraInstante,
   sucesso,
-  ultimoLancamentoDoCampo,
+  type Resultado,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import { lerFontesDosAlertas } from './fontesDosAlertasDoMotorSupabase.ts';
@@ -71,34 +75,71 @@ async function lerAutoria(cliente: ClienteDoServidor, fazendaId: string, autores
   });
 }
 
-async function lerUltimoLancamentoEm(cliente: ClienteDoServidor, fazendaId: string) {
-  const temEventos = await lerTemEventos(cliente, fazendaId);
-  if (!temEventos.ok) return temEventos;
+const PAGINA_CURTA_DO_ULTIMO_LANCAMENTO = 25;
+
+type LinhaDoCampo = {
+  readonly registrado_em: string;
+  readonly autor_id: string;
+  readonly tipo: string;
+  readonly situacao: string;
+  readonly origem: string;
+};
+
+function tiposQueNaoContamFormatados(): string {
+  return `(${TIPOS_DE_VISITA_DA_MAXIMA.map((tipo) => `"${tipo}"`).join(',')})`;
+}
+
+async function lerPaginaDoCampo(cliente: ClienteDoServidor, fazendaId: string, deslocamento: number) {
   const { data, error, status } = await cliente
     .from('evento')
     .select('registrado_em, autor_id, tipo, situacao, origem')
     .eq('fazenda_id', fazendaId)
     .eq('origem', ORIGEM_DO_LANCAMENTO_DO_CAMPO)
-    .order('registrado_em', { ascending: false });
+    .in('situacao', [...SITUACOES_QUE_CONTAM_COMO_LANCAMENTO_DO_CAMPO])
+    .not('tipo', 'in', tiposQueNaoContamFormatados())
+    .order('registrado_em', { ascending: false })
+    .range(deslocamento, deslocamento + PAGINA_CURTA_DO_ULTIMO_LANCAMENTO - 1);
   if (error !== null) return falha(falhaDoSupabase(status));
-  if (data.length === 0) return sucesso({ em: null, temEventos: temEventos.valor });
+  return sucesso(data);
+}
 
-  const autores = [...new Set(data.map((evento) => evento.autor_id))];
+async function primeiroLancamentoQueConta(
+  cliente: ClienteDoServidor,
+  fazendaId: string,
+  linhas: ReadonlyArray<LinhaDoCampo>,
+): Promise<Resultado<number | null, FalhaDeConexao>> {
+  if (linhas.length === 0) return sucesso(null);
+  const autores = [...new Set(linhas.map((linha) => linha.autor_id))];
   const autoria = await lerAutoria(cliente, fazendaId, autores);
   if (!autoria.ok) return autoria;
-  return sucesso({
-    em: ultimoLancamentoDoCampo(
-      data.map((evento) => ({
-        origem: evento.origem,
-        tipo: evento.tipo,
-        situacao: evento.situacao,
-        autorTemVinculoComAFazenda: autoria.valor.comVinculo.has(evento.autor_id),
-        autorEhDaEquipeMaxima: autoria.valor.tipoPorAutor.get(evento.autor_id) === 'maxima',
-        registradoEm: paraInstante(Date.parse(evento.registrado_em)),
-      })),
-    ),
-    temEventos: temEventos.valor,
-  });
+  const linha = linhas.find((evento) =>
+    contaComoLancamentoDoCampo({
+      origem: evento.origem,
+      tipo: evento.tipo,
+      situacao: evento.situacao,
+      autorTemVinculoComAFazenda: autoria.valor.comVinculo.has(evento.autor_id),
+      autorEhDaEquipeMaxima: autoria.valor.tipoPorAutor.get(evento.autor_id) === 'maxima',
+      registradoEm: paraInstante(Date.parse(evento.registrado_em)),
+    }),
+  );
+  if (linha === undefined) return sucesso(null);
+  return sucesso(Date.parse(linha.registrado_em));
+}
+
+async function lerUltimoLancamentoEm(cliente: ClienteDoServidor, fazendaId: string) {
+  const temEventos = await lerTemEventos(cliente, fazendaId);
+  if (!temEventos.ok) return temEventos;
+  let deslocamento = 0;
+  for (;;) {
+    const pagina = await lerPaginaDoCampo(cliente, fazendaId, deslocamento);
+    if (!pagina.ok) return pagina;
+    const achado = await primeiroLancamentoQueConta(cliente, fazendaId, pagina.valor);
+    if (!achado.ok) return achado;
+    if (achado.valor !== null) return sucesso({ em: paraInstante(achado.valor), temEventos: temEventos.valor });
+    if (pagina.valor.length < PAGINA_CURTA_DO_ULTIMO_LANCAMENTO) break;
+    deslocamento += PAGINA_CURTA_DO_ULTIMO_LANCAMENTO;
+  }
+  return sucesso({ em: null, temEventos: temEventos.valor });
 }
 
 async function lerAcoesAbertas(cliente: ClienteDoServidor, fazendaId: string) {

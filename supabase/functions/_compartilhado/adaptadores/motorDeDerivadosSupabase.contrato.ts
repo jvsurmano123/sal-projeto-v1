@@ -13,6 +13,8 @@ import { criarRepositorioDosFatosDeAvisoSupabase } from './repositorioDosFatosDe
 import {
   AGORA_DO_MOTOR_CONTRATO,
   NPS_NO_FUSO,
+  PAGINA_CURTA,
+  criarFazendaDaPaginaCurta,
   criarFazendaDoMotor,
   criarFazendasDosCasosDoUltimoLancamento,
   criarFixturesDoMotor,
@@ -113,6 +115,13 @@ Deno.test({
     for (const caso of casosDoUltimoLancamentoDoCampo(contrato)) {
       await t.step(caso.nome, caso.verificar);
     }
+    await criarFazendaDaPaginaCurta(cliente);
+    await t.step('D-1016 · acha o lançamento com mais de 1000 visitas na frente', async () => {
+      const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA.fazenda);
+      if (!lido.ok || lido.valor.em === null)
+        throw new Error('Contrato do motor: o lançamento da página curta não voltou');
+      assert.equal(lido.valor.em, Date.parse('2026-11-01T12:00:00.000Z'));
+    });
     await t.step('duas execuções não criam alerta, fato nem auditoria nova', () => conferirMotor(cliente));
     await criarNpsNoFuso(cliente);
     await t.step('D-1012 · o NPS conta a criação da fazenda pelo fuso dela', () => conferirNpsNoFuso(cliente));
