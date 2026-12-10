@@ -2,7 +2,12 @@ import { criarDiaDaFazenda, criarFuso, paraInstante, type DiaDaFazenda, type Ins
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
 export const PREFIXO = 'motor-contrato';
-export const SENHA = 'contrato-local-223';
+function senhaAleatoria(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export const SENHA = senhaAleatoria();
 
 export const CONTRATO = {
   cliente: 'b9960000-0000-4000-8000-000000000001',
@@ -92,7 +97,13 @@ export async function criarPerfilNaFazenda(
 
 export async function criarCadastro(
   cliente: ClienteDoServidor,
-  cadastro: { readonly cliente: string; readonly fazenda: string; readonly cpf: string; readonly nome: string },
+  cadastro: {
+    readonly cliente: string;
+    readonly fazenda: string;
+    readonly cpf: string;
+    readonly nome: string;
+    readonly criadoEm?: string;
+  },
 ): Promise<void> {
   const { error: erroDoCliente } = await cliente
     .from('cliente')
@@ -104,7 +115,7 @@ export async function criarCadastro(
     nome: cadastro.nome,
     uf: 'MT',
     fuso: 'America/Cuiaba',
-    criado_em: '2020-01-01T12:00:00.000Z',
+    criado_em: cadastro.criadoEm ?? '2020-01-01T12:00:00.000Z',
   });
   exigir(erroDaFazenda);
 }

@@ -106,7 +106,13 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
     const com = cenario({
       npsCliente: {
         primeiraFazendaId: 'fazenda-0',
-        fazendas: [{ id: 'fazenda-0', criadoEm: diaDeTeste('2020-01-01') }],
+        fazendas: [
+          {
+            id: 'fazenda-0',
+            criadoEm: instanteDeTeste('2020-01-01T12:00:00Z'),
+            fuso: fusoDeTeste('America/Cuiaba'),
+          },
+        ],
         donosAtivos: 1,
       },
     });

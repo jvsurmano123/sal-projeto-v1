@@ -7,7 +7,8 @@ import {
   type Resultado,
   type TransferenciaPendenteNoMotor,
   type ClienteDoNps,
-  criarDiaDaFazenda,
+  FUSO_UTC,
+  paraInstante,
   ultimoLancamentoDoCampo,
   type EventoDoCampoParaUltimoLancamento,
   type UltimoLancamentoDoCampo,
@@ -120,9 +121,17 @@ class MotorDeDerivadosEmMemoria {
   private clienteDoNps(): ClienteDoNps | null {
     if (this.conteudo.npsCliente !== undefined) return this.conteudo.npsCliente;
     const id = this.conteudo.fazenda?.id ?? 'fazenda-1';
-    const fundacao = criarDiaDaFazenda('2000-01-01');
-    if (!fundacao.ok) throw new Error('data de fundação do dublê inválida');
-    return { primeiraFazendaId: id, fazendas: [{ id, criadoEm: fundacao.valor }], donosAtivos: 1 };
+    return {
+      primeiraFazendaId: id,
+      fazendas: [
+        {
+          id,
+          criadoEm: paraInstante(Date.parse('2000-01-01T12:00:00.000Z')),
+          fuso: this.conteudo.fazenda?.fuso ?? FUSO_UTC,
+        },
+      ],
+      donosAtivos: 1,
+    };
   }
 
   private lerAbertos(): ReadonlyArray<AlertaVigente> {

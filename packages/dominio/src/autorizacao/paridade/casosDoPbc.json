@@ -1,0 +1,406 @@
+{
+  "sobre": "Fazenda com um documento publicado. A pessoa do caso nao e autora do documento. A coluna ve e o que a RLS deixa ler em central.documento (a mesma funcao ve_pbc_e_entregas usada nas entregas, no PBC, no PAN e no aparelho). Para a equipe Maxima a leitura ainda passa pela politica restritiva de segundo fator (D-740).",
+  "excecao": "A excecao ver_pbc so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente e equipe Maxima aparecem so com nenhuma. Suporte nao tem vinculo_fazenda (a constraint nao o aceita). O vinculo inativo de usuario_fazenda e usuario_fazenda.ativo = false (D-053).",
+  "casos": [
+    {
+      "papel": "admin",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "admin",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "admin",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "admin",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "admin",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "admin",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "gerente",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "gerente",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "gerente",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "gerente",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "gerente",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "gerente",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "capataz",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "capataz",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "capataz",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "capataz",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "capataz",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "capataz",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "vaqueiro",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "vaqueiro",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "vaqueiro",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "vaqueiro",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "vaqueiro",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "vaqueiro",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "suplementador",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "suplementador",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "suplementador",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "suplementador",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "suplementador",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "suplementador",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "leitura",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "leitura",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "leitura",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "leitura",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "leitura",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-716"
+    },
+    {
+      "papel": "leitura",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "dono_cliente",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058"
+    },
+    {
+      "papel": "consultor_responsavel",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-1009 · D-716"
+    },
+    {
+      "papel": "consultor_responsavel",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal1",
+      "ve": false,
+      "origem": "D-740"
+    },
+    {
+      "papel": "consultor_secundario",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-1009 · D-716"
+    },
+    {
+      "papel": "consultor_secundario",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal1",
+      "ve": false,
+      "origem": "D-740"
+    },
+    {
+      "papel": "gestor_regiao",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-1009 · D-716"
+    },
+    {
+      "papel": "gestor_regiao",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal1",
+      "ve": false,
+      "origem": "D-740"
+    },
+    {
+      "papel": "diretoria",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-1009 · D-716"
+    },
+    {
+      "papel": "diretoria",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal1",
+      "ve": false,
+      "origem": "D-740"
+    },
+    {
+      "papel": "diretoria_tecnica",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-1009 · D-716"
+    },
+    {
+      "papel": "diretoria_tecnica",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal1",
+      "ve": false,
+      "origem": "D-740"
+    },
+    {
+      "papel": "suporte",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058 · D-1009"
+    },
+    {
+      "papel": "suporte",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal1",
+      "ve": false,
+      "origem": "D-058 · D-1009"
+    },
+    {
+      "papel": "sem_vinculo",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-058"
+    }
+  ]
+}
