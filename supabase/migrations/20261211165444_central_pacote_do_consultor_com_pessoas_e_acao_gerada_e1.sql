@@ -29,6 +29,35 @@ $$;
 REVOKE ALL ON FUNCTION central.pessoa_ativa_na_fazenda(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.pessoa_ativa_na_fazenda(uuid, uuid) TO service_role;
 
+CREATE FUNCTION central.pessoas_ativas_para_o_consultor(p_fazenda_id uuid) RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = (SELECT auth.uid()) AND u.tipo = 'maxima' AND u.ativo)
+    OR NOT EXISTS (SELECT 1 FROM central.vinculo_fazenda vf
+      WHERE vf.usuario_id = (SELECT auth.uid()) AND vf.fazenda_id = p_fazenda_id) THEN
+    RAISE EXCEPTION 'central.pessoas_ativas_para_o_consultor: só a Máxima com vínculo na fazenda'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object('usuarioId', p.id, 'nome', p.nome, 'papel', p.papel) ORDER BY p.nome)
+    FROM (
+      SELECT DISTINCT ON (u.id) u.id, u.nome, coalesce(uf.perfil, vf.papel_vinculo) AS papel
+      FROM central.vinculo_fazenda vf
+      JOIN central.usuario u ON u.id = vf.usuario_id AND u.ativo
+      LEFT JOIN central.usuario_fazenda uf ON uf.usuario_id = vf.usuario_id AND uf.fazenda_id = vf.fazenda_id
+      WHERE vf.fazenda_id = p_fazenda_id AND central.pessoa_ativa_na_fazenda(u.id, p_fazenda_id)
+      ORDER BY u.id, (vf.papel_vinculo = 'usuario_fazenda') DESC
+    ) p), '[]'::jsonb);
+END
+$$;
+
+REVOKE ALL ON FUNCTION central.pessoas_ativas_para_o_consultor(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION central.pessoas_ativas_para_o_consultor(uuid) TO authenticated;
+
 CREATE OR REPLACE FUNCTION central.pacote_do_consultor(p_fazenda_id uuid) RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
@@ -67,16 +96,7 @@ BEGIN
       SELECT jsonb_agg(x ORDER BY x ->> 'prazo')
       FROM jsonb_array_elements(central.acoes_do_campo(p_fazenda_id, v_fuso)) x
       WHERE x ->> 'responsavelId' = (SELECT auth.uid())::text), '[]'::jsonb),
-    'pessoas', coalesce((
-      SELECT jsonb_agg(jsonb_build_object('usuarioId', p.id, 'nome', p.nome, 'papel', p.papel) ORDER BY p.nome)
-      FROM (
-        SELECT DISTINCT ON (u.id) u.id, u.nome, coalesce(uf.perfil, vf.papel_vinculo) AS papel
-        FROM central.vinculo_fazenda vf
-        JOIN central.usuario u ON u.id = vf.usuario_id AND u.ativo
-        LEFT JOIN central.usuario_fazenda uf ON uf.usuario_id = vf.usuario_id AND uf.fazenda_id = vf.fazenda_id
-        WHERE vf.fazenda_id = p_fazenda_id AND (vf.papel_vinculo <> 'usuario_fazenda' OR uf.ativo)
-        ORDER BY u.id, (vf.papel_vinculo = 'usuario_fazenda') DESC
-      ) p), '[]'::jsonb)
+    'pessoas', central.pessoas_ativas_para_o_consultor(p_fazenda_id)
   );
 END
 $$;
