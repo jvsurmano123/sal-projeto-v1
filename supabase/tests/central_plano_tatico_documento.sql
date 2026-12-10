@@ -115,9 +115,4 @@ SELECT pg_temp.confere('D-358 · o leitor da fazenda não escreve o Plano Tátic
     :'faz_a', :'plano', :'leitor')));
 RESET ROLE;
 
-SELECT plan(12);
-SELECT * FROM resultado ORDER BY n;
-SELECT ok(esperado = obtido, teste) FROM resultado ORDER BY n;
-SELECT finish();
-
-ROLLBACK;
+\ir replica_local/fim.sql
