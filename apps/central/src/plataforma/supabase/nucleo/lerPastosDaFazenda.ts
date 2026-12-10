@@ -8,7 +8,7 @@ import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import type { LeituraDosPastos, LinhaDaAvaliacaoDePasto, LinhaDoPastoDaTela } from './pastosDaTela.ts';
 
-const COLUNAS_DO_PASTO = `id, nome, retiro (nome), area_oficial_ha, geometria,
+const COLUNAS_DO_PASTO = `id, nome, retiro (nome), area_oficial_ha, area_calculada_ha, vale_a_calculada, geometria,
   pasto_parametro (pasto_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
     oferta_forragem_aguas, oferta_forragem_seca, justificativa, forrageira (codigo, nome)),
   cocho (count)`;

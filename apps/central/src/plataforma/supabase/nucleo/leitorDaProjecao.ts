@@ -1,8 +1,10 @@
 import type { DadosDaProjecaoDaTelaDeEstoque, DadosDaTela, FalhaDeConexao, Leitura, Relogio } from '@central/aplicacao';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
+import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { falhaDaPrimeiraResposta } from './auxiliaresDoPbc.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
+import { lerCategoriasDaVersao } from './categoriasDaVersao.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import {
   calcularInsumos,
@@ -32,7 +34,7 @@ async function carregarContexto(
   fazendaId: string,
   ano: number,
 ): Promise<Resultado<Contexto, FalhaDeConexao>> {
-  const [documento, reais, insumos, categorias] = await Promise.all([
+  const [documento, reais, insumos] = await Promise.all([
     cliente
       .from('documento')
       .select('versao_publicada_id')
@@ -44,16 +46,18 @@ async function carregarContexto(
       .maybeSingle(),
     cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
     cliente.from('insumo_fazenda').select('prazo_entrega_dias').eq('fazenda_id', fazendaId).eq('ativo', true),
-    cliente.from('categoria_animal_vigente').select('id, nome'),
   ]);
-  const falhaDasRespostas = falhaDaPrimeiraResposta([documento, reais, insumos, categorias]);
+  const falhaDasRespostas = falhaDaPrimeiraResposta([documento, reais, insumos]);
   if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);
+  const versao = documento.data?.versao_publicada_id ?? null;
+  const categorias = versao === null ? { ok: true as const, valor: [] } : await lerCategoriasDaVersao(cliente, versao);
+  if (!categorias.ok) return falha(falhaDaConsulta(categorias.status));
   const prazo = (insumos.data ?? []).reduce((maior, linha) => Math.max(maior, linha.prazo_entrega_dias ?? 0), 0);
   return sucesso({
-    versao: documento.data?.versao_publicada_id ?? null,
+    versao,
     reais: reais.data === true,
     prazoDias: prazo === 0 ? PRAZO_PADRAO_DIAS : prazo,
-    categorias: new Map((categorias.data ?? []).map((categoria) => [categoria.id, categoria.nome])),
+    categorias: new Map(categorias.valor.map((categoria) => [categoria.id, categoria.nome])),
   });
 }
 

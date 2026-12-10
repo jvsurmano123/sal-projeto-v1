@@ -17,7 +17,8 @@ export function definirGuardarPasto(
           ? await servidor.cadastrarPasto(comando.pastoId)(pedido)
           : await servidor.alterarCadastroDoPasto(pedido);
       if (!guardado.ok) return falha(falhaDoCasoDeUso(guardado.erro));
-      const { fazendaId, pastoId, retiroId, nome, areaFormada, registradoEm } = guardado.valor;
+      const { fazendaId, pastoId, retiroId, nome, areaFormada, areaCalculada, valeACalculada, registradoEm } =
+        guardado.valor;
       log.com({ fazendaId }).informar(`cadastro de pasto: ${modo}`);
       return sucesso({
         fazendaId,
@@ -25,6 +26,8 @@ export function definirGuardarPasto(
         retiroId,
         nome,
         areaFormada,
+        areaCalculada,
+        valeACalculada,
         registradoEm: new Date(registradoEm).toISOString(),
       });
     },

@@ -25,7 +25,7 @@ function consultarEstrutura(cliente: ClienteSupabase, fazendaId: string) {
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
     cliente
       .from('pasto')
-      .select('id, retiro_id, nome, area_oficial_ha')
+      .select('id, retiro_id, nome, area_oficial_ha, area_calculada_ha, vale_a_calculada')
       .eq('fazenda_id', fazendaId)
       .eq('ativo', true)
       .order('nome'),
