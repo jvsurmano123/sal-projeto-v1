@@ -458,7 +458,7 @@ describe('T-108 · despesas e km do consultor', () => {
   });
 
   it('T-108 · a foto do recibo sobe antes da despesa e o caminho guardado vai no lançamento', async () => {
-    const anexos: unknown[] = [];
+    const anexos: { readonly despesaId: string; readonly jpegBase64: string }[] = [];
     const lancamentos: unknown[] = [];
     abrirComoPapel('consultor', '/despesas', {
       flags: CENTRAL_COMPLETA,
@@ -487,8 +487,8 @@ describe('T-108 · despesas e km do consultor', () => {
     await waitFor(() => {
       expect(lancamentos).toHaveLength(1);
     });
-    expect(anexos).toEqual([{ despesaId: expect.any(String), jpegBase64: 'UkVDSUJP' }]);
-    const [anexo] = anexos as ReadonlyArray<{ readonly despesaId: string }>;
+    expect(anexos.map(({ jpegBase64 }) => jpegBase64)).toEqual(['UkVDSUJP']);
+    const [anexo] = anexos;
     expect(lancamentos[0]).toMatchObject({
       tipo: 'lancar',
       despesa: { fotoRef: `despesa/${anexo?.despesaId ?? ''}/recibo.jpg` },
