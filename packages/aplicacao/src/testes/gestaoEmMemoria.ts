@@ -104,7 +104,8 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
     lerNomes: () => pronto(gestao.nomes ?? []),
     lerRetiros: () => pronto(gestao.retiros ?? []),
     lerContratos: () => pronto(colecoes.contratos.todos()),
-    lerComentarios: (acaoId) => pronto(colecoes.comentarios.todos().filter((comentario) => comentario.acaoId === acaoId)),
+    lerComentarios: (acaoId) =>
+      pronto(colecoes.comentarios.todos().filter((comentario) => comentario.acaoId === acaoId)),
   };
 }
 

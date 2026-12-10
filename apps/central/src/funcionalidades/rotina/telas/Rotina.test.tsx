@@ -180,7 +180,7 @@ describe('T-107 · D-184 · ações', () => {
     expect(comentar.hasAttribute('disabled')).toBe(true);
     escrever('Comentário', 'Combinado com o capataz.');
     fireEvent.click(comentar);
-    expect(await screen.findByText('Combinado com o capataz.')).toBeTruthy();
+    expect(await screen.findByText('Combinado com o capataz.', { selector: 'li p' })).toBeTruthy();
     expect(screen.queryByText('Nenhum comentário ainda.')).toBeNull();
   });
 });
