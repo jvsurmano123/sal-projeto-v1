@@ -6,6 +6,20 @@ import { EditorDaDieta } from '../componentes/EditorDaDieta.tsx';
 
 export const prancheta = 'T-223' as const;
 
+const MENSAGENS: Readonly<Record<string, string>> = {
+  dieta_sem_sistema: 'Cadastre pelo menos um sistema de terminação.',
+  sistema_sem_fase: 'Cada sistema precisa de pelo menos uma fase.',
+  fase_com_dias_invalidos: 'Os dias de cada fase precisam ser um número inteiro maior que zero.',
+  fase_com_consumo_invalido: 'O consumo de cada fase precisa ser maior que zero.',
+  composicao_nao_soma_100: 'A composição de cada fase precisa somar 100%.',
+  ingrediente_sem_composicao: 'Cada ingrediente do sistema precisa aparecer na composição de todas as fases.',
+  composicao_com_ingrediente_desconhecido: 'A composição tem ingrediente fora da lista do sistema.',
+};
+
+function mensagemDoErro(codigo: string) {
+  return MENSAGENS[codigo] ?? 'Não foi possível gravar a dieta. Confira os campos e tente de novo.';
+}
+
 function Dieta(props: {
   readonly conteudo: DadosDaDietaDaTelaDeNutricao;
   readonly fazendaId: string;
@@ -20,7 +34,7 @@ function Dieta(props: {
     const resultado = await salvarDietaPlanejada({ fazendaId: props.fazendaId, conteudo: { sistemas } });
     setSalvando('nao');
     if (!resultado.ok) {
-      setErro('Não foi possível gravar a dieta. Confira os campos e tente de novo.');
+      setErro(mensagemDoErro(resultado.erro.codigo));
       return;
     }
     props.aoAtualizar();

@@ -92,7 +92,30 @@ describe('T-263 · D-206 · revisões de sincronização lidas do banco', () => 
       eventos: [evento({ id: 'e3', tipo: 'visita_encerrada' })],
     });
     expect(resultado.itens[0]?.aviso).toBe(
-      'A visita já foi encerrada às 15:40; este segundo encerramento não foi aplicado.',
+      'A visita já foi encerrada às 15:40; este segundo encerramento não foi aplicado. Rejeite este lançamento: o encerramento registrado continua valendo.',
+    );
+  });
+
+  it('E1.4 · mostra o km do encerramento e o que fazer quando o km final chega depois', () => {
+    const resultado = revisoesDaRotina({
+      ...BASE,
+      revisoes: [
+        {
+          evento_id: 'e4',
+          motivo: 'invalido_no_servidor',
+          detalhe: {
+            motivo: 'visita_incompleta',
+            caso: 'odometro_final_apos_encerrar',
+            checkoutEm: '2026-12-09T19:40:00Z',
+            kmFinal: 1200,
+          },
+          criado_em: '2026-12-09T20:30:00Z',
+        },
+      ],
+      eventos: [evento({ id: 'e4', tipo: 'odometro_final', payload: { km: 1250 } })],
+    });
+    expect(resultado.itens[0]?.aviso).toBe(
+      'A visita já foi encerrada às 15:40 com 1.200 km; este km final chegou depois e não foi aplicado. Rejeite este lançamento: o encerramento registrado continua valendo.',
     );
   });
 

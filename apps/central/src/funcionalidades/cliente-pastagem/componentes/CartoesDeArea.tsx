@@ -12,13 +12,21 @@ function ha(valor: number) {
 export function EficienciaDeArea({
   pastos,
   faixas,
+  percentual,
 }: {
   readonly pastos: Pastos;
   readonly faixas: { boa: number; media: number };
+  readonly percentual: number | null;
 }) {
   const total = somaDeArea(pastos);
   const efetiva = pastos.reduce((soma, pasto) => soma + pasto.areaEfetivaHa, 0);
-  const percentual = total === 0 ? 0 : Math.round((efetiva / total) * 100);
+  if (percentual === null) {
+    return (
+      <CartaoDeGrafico titulo="Eficiência de área" subtitulo="Área total × efetiva (sem invasoras)">
+        <p className="text-sm text-muted-foreground">Sem base: ainda não há área total para calcular a eficiência.</p>
+      </CartaoDeGrafico>
+    );
+  }
   const selo =
     percentual >= faixas.boa
       ? ({ estado: 'ok', palavra: `Boa · acima de ${String(faixas.boa)}%` } as const)
@@ -29,7 +37,7 @@ export function EficienciaDeArea({
   return (
     <CartaoDeGrafico titulo="Eficiência de área" subtitulo="Área total × efetiva (sem invasoras)">
       <div className="flex items-center gap-4">
-        <Rosca percentual={percentual} cor={cor} />
+        <Rosca percentual={Math.round(percentual)} cor={cor} />
         <div className="flex flex-col gap-2 text-sm">
           <SeloDeStatus estado={selo.estado} palavra={selo.palavra} />
           <span>■ Efetiva: {ha(efetiva)} ha</span>

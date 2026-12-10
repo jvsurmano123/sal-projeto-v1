@@ -16,7 +16,7 @@ import { definirSalvarDocumentoDoCliente } from './salvarDocumentoDoCliente.ts';
 
 const ANO = 2027;
 const ENTRADA = { categorias: [], meses: [] };
-const TIPOS: ReadonlyArray<TipoDoDocumentoDoCliente> = ['plano_tatico', 'metas', 'tabela_precos', 'projecao_rebanho'];
+const TIPOS: ReadonlyArray<TipoDoDocumentoDoCliente> = ['metas', 'tabela_precos', 'projecao_rebanho'];
 const ACOES: ReadonlyArray<AcaoNoDocumentoDoCliente> = ['rascunho', 'publicar'];
 
 type Caso = readonly [TipoDoDocumentoDoCliente, AcaoNoDocumentoDoCliente];
@@ -25,7 +25,6 @@ const TODOS_OS_CASOS: ReadonlyArray<Caso> = TIPOS.flatMap((tipo) => ACOES.map((a
 
 const CASOS_DO_CONSULTOR_RESPONSAVEL: ReadonlyArray<Caso> = TODOS_OS_CASOS.filter(([tipo]) => tipo !== 'tabela_precos');
 const CASOS_DO_CONSULTOR_SECUNDARIO: ReadonlyArray<Caso> = [
-  ['plano_tatico', 'rascunho'],
   ['metas', 'rascunho'],
   ['projecao_rebanho', 'rascunho'],
 ];
@@ -90,7 +89,7 @@ function ehPermitido(caso: Caso, permitidos: ReadonlyArray<Caso>): boolean {
   return permitidos.some(([tipo, acao]) => tipo === caso[0] && acao === caso[1]);
 }
 
-Deno.test('D-724 · salvar-documento-do-cliente guarda os quatro tipos pela porta única', async (t) => {
+Deno.test('D-724 · salvar-documento-do-cliente guarda os tipos do cliente pela porta única', async (t) => {
   await t.step('o consultor responsável grava rascunho e publica os tipos dele', async () => {
     for (const [tipo, acao] of CASOS_DO_CONSULTOR_RESPONSAVEL) {
       const { servidor, gravacoes } = montarServidorDoDocumentoEmMemoria(CONSULTOR_RESPONSAVEL);
@@ -142,7 +141,7 @@ Deno.test('D-724 · salvar-documento-do-cliente guarda os quatro tipos pela port
     const { servidor, gravacoes } = montarServidorDoDocumentoEmMemoria(CONSULTOR_RESPONSAVEL);
 
     const { status, corpo: resposta } = await chamarFuncao(definirSalvarDocumentoDoCliente(servidor), {
-      ...corpo('plano_tatico', 'rascunho'),
+      ...corpo('metas', 'rascunho'),
       fazendaId: FAZENDA_QUE_NAO_EXISTE,
     });
 

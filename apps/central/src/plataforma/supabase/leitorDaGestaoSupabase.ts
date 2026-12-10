@@ -9,6 +9,7 @@ import {
   esquemaDaLinhaDoPedido,
 } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
+import { acoesDaHierarquia } from './acoesDaHierarquia.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { pedidoDoEvento } from './lancamentosAguardando.ts';
 import { falhaDaConsulta, type RespostaDaConsulta } from './respostaDaLeitura.ts';
@@ -50,14 +51,46 @@ export function contratosComValor(
 
 type DaAgenda = 'lerAcoes' | 'lerAlertas' | 'lerVisitas' | 'lerVisita' | 'lerComentarios';
 
+async function recorteDaHierarquia<Acao extends { readonly responsavelId: string }>(
+  cliente: ClienteSupabase,
+  fazendaId: string,
+  acoes: ReadonlyArray<Acao>,
+): Promise<Resultado<ReadonlyArray<Acao>, FalhaDeConexao>> {
+  const sessao = await cliente.auth.getUser();
+  if (sessao.error !== null) return falha({ codigo: 'falha_no_servidor' });
+  const usuarioId = sessao.data.user.id;
+  const [vinculo, equipe] = await Promise.all([
+    cliente
+      .from('vinculo_fazenda')
+      .select('papel_vinculo')
+      .eq('usuario_id', usuarioId)
+      .eq('fazenda_id', fazendaId)
+      .maybeSingle(),
+    cliente.from('usuario_fazenda').select().eq('fazenda_id', fazendaId),
+  ]);
+  if (vinculo.error !== null) return falha(falhaDaConsulta(vinculo.status));
+  if (equipe.error !== null) return falha(falhaDaConsulta(equipe.status));
+  const membros = lerLinhas(equipe, esquemaDaLinhaDaEquipe);
+  if (!membros.ok) return membros;
+  return sucesso(
+    acoesDaHierarquia(acoes, {
+      usuarioId,
+      papelDoVinculo: vinculo.data === null ? null : vinculo.data.papel_vinculo,
+      equipe: membros.valor,
+    }),
+  );
+}
+
 function leiturasDaAgenda(cliente: ClienteSupabase): Pick<LeitorDaGestao, DaAgenda> {
   return {
     lerAcoes: async ({ fazendaId }) => {
       const consulta = cliente.from('acao_do_plano').select().order('prazo');
-      return lerLinhas(
+      const lidas = lerLinhas(
         await (fazendaId === null ? consulta : consulta.eq('fazenda_id', fazendaId)),
         esquemaDaLinhaDaAcao,
       );
+      if (!lidas.ok || fazendaId === null) return lidas;
+      return recorteDaHierarquia(cliente, fazendaId, lidas.valor);
     },
     lerAlertas: async () =>
       lerLinhas(

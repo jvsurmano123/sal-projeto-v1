@@ -3,7 +3,7 @@ import { Abas, BarraDoDocumento, Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Dialogo, PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { useGravacaoDoPlano } from '../dados/useGravacaoDoPlano.ts';
+import { useGravacaoDoPlano, type GravacaoDoPlano } from '../dados/useGravacaoDoPlano.ts';
 import { numero, percentualComSinal, totaisDoCronograma, TODOS_OS_SISTEMAS } from '../componentes/calculosDoPlano.ts';
 import { CronogramaDeAbates } from '../componentes/CronogramaDeAbates.tsx';
 import { DialogoDeSistema } from '../componentes/DialogoDeSistema.tsx';
@@ -97,7 +97,12 @@ function PainelDoPlano(props: {
         />
       ) : null}
       {aba === 'entradas' ? (
-        <EntradasDoPlano entradas={rascunho.entradas} sistemas={rascunho.sistemas} {...rascunho.mudancasDeEntradas} />
+        <EntradasDoPlano
+          entradas={rascunho.entradas}
+          sistemas={rascunho.sistemas}
+          categorias={conteudo.categorias}
+          {...rascunho.mudancasDeEntradas}
+        />
       ) : null}
       {aba === 'sistemas' ? (
         <SistemasDeTerminacao
@@ -139,12 +144,11 @@ function BarraDoPlano(props: {
 
 function Corpo(props: {
   readonly conteudo: DadosDoPlanoTaticoDaTelaDePlanos;
-  readonly fazendaId: string;
-  readonly aoRecarregar: () => void;
+  readonly gravacaoDoPlano: GravacaoDoPlano | undefined;
 }) {
   const { conteudo } = props;
   const rascunho = useRascunhoDoPlano(conteudo);
-  const gravacao = useGravacaoDoPlano({ ...props, rascunho });
+  const gravacao = useGravacaoDoPlano({ conteudo, rascunho }, props.gravacaoDoPlano);
   const [aberto, setAberto] = useState<Aberto>('nenhum');
   const fechar = () => {
     setAberto('nenhum');
@@ -196,9 +200,19 @@ function Corpo(props: {
 export function TelaPlanoTatico() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.planos.planoTatico);
+  const gravador = paginaDoCliente.planos.gravacaoDoPlanoTatico;
   return (
     <PaginaDaAba titulo="Plano Tático" leitura={leitura}>
-      {(conteudo) => <Corpo conteudo={conteudo} fazendaId={leitura.fazendaId} aoRecarregar={leitura.tentarDeNovo} />}
+      {(conteudo) => (
+        <Corpo
+          conteudo={conteudo}
+          gravacaoDoPlano={
+            leitura.estado.tipo === 'pronta' && leitura.estado.origem === 'real' && gravador !== undefined
+              ? { gravador, fazendaId: leitura.fazendaId, recarregar: leitura.tentarDeNovo }
+              : undefined
+          }
+        />
+      )}
     </PaginaDaAba>
   );
 }

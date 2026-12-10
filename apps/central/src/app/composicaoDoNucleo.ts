@@ -6,6 +6,7 @@ import {
   criarInativarPastos,
   criarConferirAjusteDoPasto,
   criarConsultarLotacao,
+  criarConsultarFichaDoPasto,
   criarConsultarPastos,
   criarConcluirRevisaoDaImportacao,
   criarConsultarRevisaoDaImportacao,
@@ -153,6 +154,7 @@ export function ligarCasosDeUsoDosPastos({
     cadastrarPasto: criarCadastrarPasto({ ...doCadastro, ids }),
     alterarCadastroDoPasto: criarAlterarCadastroDoPasto(doCadastro),
     inativarPastos: criarInativarPastos({ ...doCadastro, rebanho }),
+    consultarFichaDoPasto: criarConsultarFichaDoPasto({ pastagem: cadastro }),
     consultarPastos: criarConsultarPastos({
       pastagem: cadastro,
       padroes,
