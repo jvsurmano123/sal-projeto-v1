@@ -9,12 +9,17 @@ import {
   montarCenarioD2,
   publicarPan,
 } from './cenarioDoD2Contrato.ts';
-import { criarVersaoDeAlertasNaoVigente, registrarAjusteDeMortalidade } from './ajustesDoD2Contrato.ts';
+import {
+  criarVersaoDeAlertasDeHoje,
+  criarVersaoDeAlertasNaoVigente,
+  registrarAjusteDeMortalidade,
+} from './ajustesDoD2Contrato.ts';
 import { instante } from './motorDeDerivadosSupabase.fixtures.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const AGORA_DO_D2_CONTRATO = instante('2026-12-11T12:00:00.000Z');
+const DIA_DO_D2_CONTRATO = '2026-12-10';
+const AGORA_DO_D2_CONTRATO = instante(`${DIA_DO_D2_CONTRATO}T12:00:00.000Z`);
 const RELOGIO = { agora: () => AGORA_DO_D2_CONTRATO };
 
 function ambienteDoContrato(): AmbienteDoServidor {
@@ -80,9 +85,42 @@ type ContextoDoTeste = {
   readonly t: Deno.TestContext;
 };
 
+async function baseDoAjuste(
+  cliente: ClienteDoServidor,
+): Promise<{ readonly vigente: string; readonly ajuste: string }> {
+  const vigente = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
+  const ajuste = await cliente
+    .from('padrao_ajuste_fazenda')
+    .select('padrao_versao_id')
+    .eq('fazenda_id', D2.fazenda)
+    .eq('chave', 'mortalidade.percentual')
+    .eq('ativo', true)
+    .maybeSingle();
+  if (vigente.error !== null || vigente.data === null) throw new Error('D2.1: sem versão vigente de alertas');
+  if (ajuste.error !== null || ajuste.data === null) throw new Error('D2.1: sem ajuste ativo');
+  return { vigente: vigente.data.id, ajuste: ajuste.data.padrao_versao_id };
+}
+
 async function conferirVersaoNaoVigente({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
   await t.step('a versão publicada não vigente não muda o limite', async () => {
     await criarVersaoDeAlertasNaoVigente(cliente, cenario.autor);
+    await executar(motor);
+    assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
+  });
+}
+
+async function conferirVigenciaDeHoje({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
+  await t.step('a versão que começa hoje passa a valer e muda o limite', async () => {
+    await criarVersaoDeAlertasDeHoje(cliente, cenario.autor, DIA_DO_D2_CONTRATO);
+    await executar(motor);
+    assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 0);
+    assert.equal(await alertasAbertos(cliente, 'estoque_acabando'), 1);
+  });
+  await t.step('o ajuste novo aponta para a versão de hoje e reabre a mortalidade', async () => {
+    await registrarAjusteDeMortalidade(cliente, cenario.autor, 0.1);
+    const base = await baseDoAjuste(cliente);
+    assert.equal(base.vigente, D2.versaoDeHoje);
+    assert.equal(base.ajuste, base.vigente);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
   });
@@ -100,17 +138,8 @@ async function conferirMortalidade({ cliente, motor, cenario, t }: ContextoDoTes
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
     await registrarAjusteDeMortalidade(cliente, cenario.autor);
-    const vigente = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
-    const ajuste = await cliente
-      .from('padrao_ajuste_fazenda')
-      .select('padrao_versao_id')
-      .eq('fazenda_id', D2.fazenda)
-      .eq('chave', 'mortalidade.percentual')
-      .eq('ativo', true)
-      .maybeSingle();
-    if (vigente.error !== null || vigente.data === null) throw new Error('D2.1: sem versão vigente de alertas');
-    if (ajuste.error !== null || ajuste.data === null) throw new Error('D2.1: sem ajuste ativo');
-    assert.equal(ajuste.data.padrao_versao_id, vigente.data.id);
+    const base = await baseDoAjuste(cliente);
+    assert.equal(base.ajuste, base.vigente);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 0);
   });
@@ -152,6 +181,7 @@ Deno.test({
     const contexto = { cliente, motor, cenario, t };
     await conferirIdempotencia(contexto);
     await conferirVersaoNaoVigente(contexto);
+    await conferirVigenciaDeHoje(contexto);
     await conferirMortalidade(contexto);
     await conferirEstoque(contexto);
     await conferirSanitario(contexto);
