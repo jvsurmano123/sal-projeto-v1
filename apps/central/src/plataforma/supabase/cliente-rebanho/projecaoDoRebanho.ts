@@ -201,13 +201,13 @@ export function categoriasDaProjecao(
   meses: ReadonlyArray<RebanhoPorCategoria>,
   nomes: ReadonlyMap<string, string>,
 ): ReadonlyArray<CategoriaDaProjecaoDaTelaDeRebanho> {
-  return CATEGORIAS_ANIMAIS.filter(
-    (codigo) => nomes.has(codigo) && meses.some((mes) => (mes[codigo] ?? 0) > 0),
-  ).map((codigo) => ({
-    nome: nomes.get(codigo) ?? codigo,
-    meses: meses.map((mes) => mes[codigo] ?? 0),
-    movimento: '—',
-  }));
+  return CATEGORIAS_ANIMAIS.filter((codigo) => nomes.has(codigo) && meses.some((mes) => (mes[codigo] ?? 0) > 0)).map(
+    (codigo) => ({
+      nome: nomes.get(codigo) ?? codigo,
+      meses: meses.map((mes) => mes[codigo] ?? 0),
+      movimento: '—',
+    }),
+  );
 }
 
 export function originaisDosMeses(
@@ -216,10 +216,6 @@ export function originaisDosMeses(
   return MESES.map((_mes, indice) =>
     categorias.reduce((total, categoria) => total + (categoria.meses.at(indice) ?? 0), 0),
   );
-}
-
-export function reaisDoAno(): ReadonlyArray<number | null> {
-  return MESES.map(() => null);
 }
 
 export function serieDaProjecao(entrada: {

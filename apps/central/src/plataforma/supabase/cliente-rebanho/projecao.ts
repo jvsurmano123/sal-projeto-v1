@@ -12,13 +12,13 @@ import {
   movimentosDaProjecao,
   originaisDosMeses,
   projetar,
-  reaisDoAno,
   serieDaProjecao,
   somaDoConteudo,
   temRebanho,
   totaisDosMeses,
   type RebanhoAtual,
 } from './projecaoDoRebanho.ts';
+import { lerRebanhoRealDosMeses, reaisDosMeses, type RebanhoRealDosMeses } from './rebanhoRealDosMeses.ts';
 import { EPOCAS, MESES, conteudoDoJson, conteudoPadrao, type ConteudoDaProjecao } from './projecaoDoDocumento.ts';
 
 type DocumentoLido = Awaited<ReturnType<typeof versaoDoDocumento>>;
@@ -96,6 +96,7 @@ type EntradaDaMontagem = {
   readonly conteudos: Conteudos;
   readonly rebanho: RebanhoAtual;
   readonly eventos: ReadonlyArray<EventoDoHistoricoDaProjecao>;
+  readonly real: RebanhoRealDosMeses;
   readonly hoje: string;
 };
 
@@ -115,7 +116,12 @@ function montarDados(entrada: EntradaDaMontagem): DadosDaProjecaoDaTelaDeRebanho
   const serie = serieDaProjecao({
     atuais,
     originais: originaisDosMeses(entrada.conteudos.original.categorias),
-    reais: reaisDoAno(),
+    reais: reaisDosMeses({
+      ...entrada.real,
+      ano,
+      mesAtual,
+      cabecasAtuais: Object.values(entrada.rebanho.porCodigo).reduce((total, cabecas) => total + (cabecas ?? 0), 0),
+    }),
     mesAtual,
     temRebanho: temRebanho(entrada.rebanho.porCodigo) ? 'sim' : 'nao',
   });
@@ -150,13 +156,17 @@ export async function lerProjecaoDaPagina(
   if ('falha' in lida) return { ok: false, erro: lida.falha };
   const hoje = diaDeHoje(relogio);
   const conteudos = await conteudoDoDocumento(cliente, fazendaId, lida);
-  const [rebanho, eventos] = await Promise.all([
+  const [rebanho, eventos, real] = await Promise.all([
     lerRebanhoAtual(cliente, fazendaId),
     lerEventosDoHistorico(cliente, fazendaId, hoje),
+    lerRebanhoRealDosMeses(cliente, fazendaId, hoje),
   ]);
   if (!rebanho.ok) return rebanho;
   if (!eventos.ok) return eventos;
-  return sucesso(montarDados({ lida, conteudos, rebanho: rebanho.valor, eventos: eventos.valor, hoje }));
+  if (!real.ok) return real;
+  return sucesso(
+    montarDados({ lida, conteudos, rebanho: rebanho.valor, eventos: eventos.valor, real: real.valor, hoje }),
+  );
 }
 
 export function conteudoParaSalvar(projecao: DadosDaProjecaoDaTelaDeRebanho): ConteudoDaProjecao {

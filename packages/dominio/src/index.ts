@@ -181,6 +181,7 @@ export {
 } from './rebanho/composicaoDoLote.ts';
 export {
   animaisDiaDoLoteNaEpoca,
+  cabecasMediasDaFazendaNaEpoca,
   type ErroDaEpoca,
   type EventoDaEpoca,
   type LoteDaEpoca,

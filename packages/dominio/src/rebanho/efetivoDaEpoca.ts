@@ -214,3 +214,29 @@ export function animaisDiaDoLoteNaEpoca(entrada: {
     }),
   );
 }
+
+function diasDoPeriodo(inicio: string, fim: string): number {
+  return Math.round((Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+export function cabecasMediasDaFazendaNaEpoca(entrada: {
+  readonly lotes: ReadonlyArray<LoteDaEpoca>;
+  readonly eventos: ReadonlyArray<EventoDaEpoca>;
+  readonly inicio: string;
+  readonly fim: string;
+}): Resultado<number | null, ErroDaEpoca> {
+  const lotesExistentes = entrada.lotes.map((lote) => lote.id);
+  let animaisDia = 0;
+  for (const lote of entrada.lotes) {
+    const calculado = animaisDiaDoLoteNaEpoca({
+      lote,
+      eventos: entrada.eventos,
+      lotesExistentes,
+      inicio: entrada.inicio,
+      fim: entrada.fim,
+    });
+    if (!calculado.ok) return calculado;
+    animaisDia += calculado.valor;
+  }
+  return sucesso(animaisDia > 0 ? Math.round(animaisDia / diasDoPeriodo(entrada.inicio, entrada.fim)) : null);
+}

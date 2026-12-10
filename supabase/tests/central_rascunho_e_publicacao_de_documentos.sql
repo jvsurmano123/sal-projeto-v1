@@ -209,6 +209,11 @@ SELECT pg_temp.confere('R-08 · o PAN publicado tem as cabeças, só a célula p
   (SELECT count(*)::text FROM central.pan_item i WHERE i.fazenda_id = :'faz_a') || '|' ||
   (SELECT count(*)::text FROM central.pan_suplemento s WHERE s.fazenda_id = :'faz_a') || '|' ||
   (SELECT custo_kg::text FROM central.pan_suplemento s WHERE s.fazenda_id = :'faz_a'));
+SELECT pg_temp.confere('D-960 · E5.1 · o PAN publica sem projeção de rebanho publicada', '0|1',
+  (SELECT count(*)::text FROM central.documento d
+    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'projecao_rebanho' AND d.versao_publicada_id IS NOT NULL) || '|' ||
+  (SELECT count(*)::text FROM central.documento d
+    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'pan' AND d.ano = 2027 AND d.versao_publicada_id IS NOT NULL));
 
 SELECT pg_temp.confere('D-722 · categoria fora do padrão de categorias usado é recusada no PAN', 'ok|23503',
   pg_temp.tenta(format($s$SELECT central.salvar_rascunho_de_documento(%L, 'pan',

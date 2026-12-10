@@ -132,6 +132,7 @@ const API_PUBLICA = [
   'balancoForrageiroPorEpoca',
   'cabecasDaTransferencia',
   'cabecasDoLote',
+  'cabecasMediasDaFazendaNaEpoca',
   'calcularAreaDoPoligono',
   'calcularDesvioDeConsumo',
   'calcularDesvioDoLote',
