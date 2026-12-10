@@ -14,3 +14,4 @@ export {
   type VersaoPublicada,
   type VersoesUsadas,
 } from './documentoVersionado.ts';
+export { DIAS_DO_LINK_DA_ENTREGA, linkAbre, vencimentoDoLink, type SituacaoDoLinkDaEntrega } from './linkDaEntrega.ts';

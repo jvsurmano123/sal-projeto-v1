@@ -5,6 +5,15 @@ import type {
 } from '@central/aplicacao';
 import { diaCurto, diaNoFuso } from '../fazendaDoDono/formatos.ts';
 import { nomeDoDocumento } from '../fazendaDoDono/entregasDaFazenda.ts';
+import {
+  aberturasDa,
+  linkDa,
+  type AberturaDoLink,
+  type LeituraDaEntrega,
+  type LinkLido,
+} from './aberturasELinksDaEntrega.ts';
+
+export type { AberturaDoLink, LeituraDaEntrega, LinkLido } from './aberturasELinksDaEntrega.ts';
 
 export type EntregaLida = {
   readonly id: string;
@@ -26,15 +35,16 @@ export type DocumentoLido = {
   readonly versao_publicada_id: string | null;
 };
 
-export type LeituraDaEntrega = { readonly entrega_id: string; readonly usuario_id: string };
-
 export type LinhasDasEntregasDaTela = {
   readonly anoAtual: number;
+  readonly agora: number;
   readonly fuso: string;
   readonly entregas: readonly EntregaLida[];
   readonly versoes: readonly VersaoLida[];
   readonly documentos: readonly DocumentoLido[];
   readonly leituras: readonly LeituraDaEntrega[];
+  readonly aberturas: readonly AberturaDoLink[];
+  readonly links: readonly LinkLido[];
 };
 
 const SEM_DOCUMENTO: RascunhoDeEntregaDaTelaDeDocumentos = {
@@ -92,7 +102,6 @@ function entregaDa(linhas: LinhasDasEntregasDaTela, entrega: EntregaLida): Entre
   const versao = linhas.versoes.find((linha) => linha.id === entrega.documento_versao_id);
   const documento = linhas.documentos.find((linha) => linha.id === versao?.documento_id);
   if (versao === undefined || documento === undefined) return undefined;
-  const leituras = linhas.leituras.filter((linha) => linha.entrega_id === entrega.id).length;
   const pdf = pdfDa(documento, versao);
   return {
     id: entrega.id,
@@ -100,9 +109,8 @@ function entregaDa(linhas: LinhasDasEntregasDaTela, entrega: EntregaLida): Entre
     nome: nomeDoDocumento(documento),
     versao: `v${String(versao.numero)}`,
     ...situacaoDa({ linhas, entrega, documento, versao }),
-    visualizacoes: leituras === 0 ? null : `${String(leituras)}×`,
-    linkValeAte: 'sem link',
-    linkVencido: 'nao',
+    aberturas: aberturasDa(entrega.id, linhas, linhas.fuso),
+    link: linkDa(entrega.id, linhas.links, linhas),
   };
 }
 

@@ -4,6 +4,7 @@ import { avisosDaFazenda } from './avisosDaFazenda.ts';
 import { distribuicoesDaFazenda, type LinhasDasDistribuicoes } from './distribuicoesDaFazenda.ts';
 import { documentosDaFazenda } from './documentosDaFazenda.ts';
 import { entregasDaFazenda, type LinhasDasEntregas } from './entregasDaFazenda.ts';
+import type { ProjecaoDeInsumos } from '../nucleo/calculoDaProjecaoDeInsumos.ts';
 import { estoqueDaFazenda } from './estoqueDaFazenda.ts';
 import { diaComSemana, horaNoFuso, somarDias } from './formatos.ts';
 import { linhaDoTempoDaFazenda } from './linhaDoTempoDaFazenda.ts';
@@ -217,6 +218,17 @@ describe('T-408 · linha do tempo junta campo, entregas e ações', () => {
 });
 
 describe('T-405 · estoque real respeita quem vê R$ (D-054)', () => {
+  const semProjecao: ProjecaoDeInsumos = {
+    hoje: '2026-12-03',
+    ano: 2026,
+    mesAtual: 11,
+    reais: 'nao',
+    pan: 'nao',
+    rebanho: 'sem_rebanho',
+    insumos: [],
+    fontesForaDaConta: [],
+    semConversao: [],
+  };
   const saldos: DadosDosSaldosDaTelaDeEstoque = {
     podeVerReais: 'nao',
     atualizadoHaMin: 0,
@@ -239,14 +251,14 @@ describe('T-405 · estoque real respeita quem vê R$ (D-054)', () => {
   };
 
   it('sem permissão o custo some e sem consumo não há previsão inventada', () => {
-    const estoque = estoqueDaFazenda(saldos);
+    const estoque = estoqueDaFazenda(saldos, semProjecao);
     expect(estoque.compras).toEqual([]);
     expect(estoque.desembolsoEstimado).toBeNull();
     expect(estoque.saldos[0]).toMatchObject({ saldo: '12 sacos', custoMedio: null, urgencia: 'danger' });
   });
 
   it('quem vê R$ recebe o custo médio', () => {
-    expect(estoqueDaFazenda({ ...saldos, podeVerReais: 'sim' }).saldos[0]?.custoMedio).toBe(90);
+    expect(estoqueDaFazenda({ ...saldos, podeVerReais: 'sim' }, semProjecao).saldos[0]?.custoMedio).toBe(90);
   });
 });
 
