@@ -108,6 +108,12 @@ Deno.test('D-976 · guardar-anexo no bucket privado com dono tipado', async (t) 
     assert.deepEqual(outro, []);
   });
 
+  await t.step('T-108 · a foto do recibo sobe antes de a despesa existir no banco', async () => {
+    const { resultado, caminhos } = await guardar({ despesa: semLinha, anexo: semLinha, objeto: objetoGuardado });
+    assert.deepEqual(resultado, { ok: true, valor: { caminho: CAMINHO, repeticao: 'primeira_vez' } });
+    assert.deepEqual(caminhos, ['despesa_do_consultor', 'anexo', OBJETO, 'anexo']);
+  });
+
   await t.step('dono tipado: despesa de outra pessoa, já enviada ou de chamado é recusada', async () => {
     const deOutra = await guardar({
       despesa: linhaDaDespesa(OUTRA_PESSOA, 'lancada'),
@@ -122,8 +128,6 @@ Deno.test('D-976 · guardar-anexo no bucket privado com dono tipado', async (t) 
       objeto: objetoGuardado,
     });
     assert.deepEqual(enviada.resultado, { ok: false, erro: { codigo: 'despesa_ja_enviada' } });
-    const semDespesa = await guardar({ despesa: semLinha, anexo: semLinha });
-    assert.deepEqual(semDespesa.resultado, { ok: false, erro: { codigo: 'despesa_nao_encontrada' } });
     const chamado = await guardar(
       { despesa: semLinha, anexo: semLinha },
       { ...PEDIDO, donoTipo: 'chamado', donoId: '0190f3a2-7c4e-7a10-9b1d-0000000000e9' },
