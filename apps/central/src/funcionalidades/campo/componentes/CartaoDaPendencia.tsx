@@ -21,6 +21,8 @@ export const ERROS: Readonly<Record<string, string>> = {
   autor_de_outra_fazenda: 'Este lançamento é de outra fazenda. Descarte e lance na fazenda certa.',
   vinculo_desativado:
     'O vínculo com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: ele foi para a revisão.',
+  lancamento_apos_desativacao:
+    'Este lançamento é depois da desativação do vínculo. Descarte e lance com o vínculo ativo.',
 };
 
 const TEXTO_DO_CONFLITO =

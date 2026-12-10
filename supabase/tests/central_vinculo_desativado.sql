@@ -41,10 +41,10 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros
   (gen_random_uuid(), :'sem', :'faz_b', 'capataz', '{}', true);
 UPDATE central.usuario_fazenda SET ativo = false WHERE usuario_id = :'vinc' AND fazenda_id = :'faz_a';
 
-CREATE FUNCTION pg_temp.evento(p_id uuid) RETURNS jsonb LANGUAGE sql AS $$
+CREATE FUNCTION pg_temp.evento(p_id uuid, p_dia date DEFAULT '2026-12-09', p_registrado timestamptz DEFAULT '2026-12-09T10:00:00-04:00') RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object(
     'id', p_id, 'fazendaId', 'cf300000-0000-4000-8000-000000000001', 'tipo', 'distribuicao',
-    'diaFato', '2026-12-09', 'registradoEm', '2026-12-09T10:00:00-04:00',
+    'diaFato', p_dia, 'registradoEm', p_registrado,
     'payload', jsonb_build_object('cochoId', gen_random_uuid(), 'loteId', gen_random_uuid(),
       'suplementoId', gen_random_uuid(), 'sacos', 1, 'instrucaoSacos', 1, 'modo', 'hoje',
       'detalhes', jsonb_build_object('cochoRuim', false, 'reservatorio', null, 'observacao', null, 'local', null)),
@@ -53,8 +53,13 @@ $$;
 
 CREATE FUNCTION pg_temp.gravar(p_evento uuid, p_autor uuid, p_sessao uuid)
 RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.gravar_em(p_evento, '2026-12-09', '2026-12-09T10:00:00-04:00', p_autor, p_sessao)
+$$;
+
+CREATE FUNCTION pg_temp.gravar_em(p_evento uuid, p_dia date, p_registrado timestamptz, p_autor uuid, p_sessao uuid)
+RETURNS text LANGUAGE sql AS $$
   SELECT central.gravar_lancamento_do_campo_em_nome(
-    pg_temp.evento(p_evento), p_autor, p_sessao, 'celular-vinculo', 'aceito', '{}'::jsonb,
+    pg_temp.evento(p_evento, p_dia, p_registrado), p_autor, p_sessao, 'celular-vinculo', 'aceito', '{}'::jsonb,
     '{}'::text[], '{}'::jsonb, NULL, 0)::text
 $$;
 
@@ -67,8 +72,8 @@ SELECT pg_temp.confere('D-1015 · a própria pessoa com vínculo desativado vai 
 
 SELECT pg_temp.gravar('cf400000-0000-4000-8000-000000000002', :'vinc', :'sessao');
 SELECT pg_temp.confere('D-1015 · outra pessoa com vínculo desativado vai para revisão',
-  'em_revisao|vinculo_desativado|' || :'vinc',
-  (SELECT e.situacao || '|' || (er.detalhe ->> 'motivo') || '|' || (er.detalhe ->> 'autor_declarado')
+  'em_revisao|vinculo_desativado|' || :'vinc' || '|' || :'sessao',
+  (SELECT e.situacao || '|' || (er.detalhe ->> 'motivo') || '|' || (er.detalhe ->> 'autor_declarado') || '|' || e.autor_id
    FROM central.evento e JOIN central.evento_revisao er ON er.evento_id = e.id
    WHERE e.id = 'cf400000-0000-4000-8000-000000000002'));
 
@@ -88,5 +93,20 @@ SELECT pg_temp.confere('D-1015 · o vínculo desativado não lê o perfil da faz
 SELECT pg_temp.confere('D-1015 · o perfil ativo da fazenda B continua valendo', '2',
   (SELECT count(*)::text FROM central.usuario_fazenda WHERE fazenda_id = :'faz_b'));
 RESET ROLE;
+
+SELECT pg_temp.confere('D-1015 · sessão desligada declarando membro ativo é recusada',
+  'recusado|sem_vinculo_com_a_fazenda',
+  (WITH r AS (SELECT pg_temp.gravar('cf400000-0000-4000-8000-000000000004', :'sessao', :'vinc')::jsonb AS j)
+   SELECT (SELECT j ->> 'situacao' FROM r) || '|' || (SELECT j ->> 'erro' FROM r)));
+
+SELECT pg_temp.confere('D-1015 · registro fora da janela do campo é recusado',
+  'recusado|fora_da_janela_do_campo',
+  (WITH r AS (SELECT pg_temp.gravar_em('cf400000-0000-4000-8000-000000000005', '2026-01-01', '2026-12-09T10:00:00-04:00', :'vinc', :'vinc')::jsonb AS j)
+   SELECT (SELECT j ->> 'situacao' FROM r) || '|' || (SELECT j ->> 'erro' FROM r)));
+
+SELECT pg_temp.confere('D-1015 · registro depois da desativação é recusado',
+  'recusado|lancamento_apos_desativacao',
+  (WITH r AS (SELECT pg_temp.gravar_em('cf400000-0000-4000-8000-000000000006', '2026-12-09', now() + interval '1 hour', :'vinc', :'vinc')::jsonb AS j)
+   SELECT (SELECT j ->> 'situacao' FROM r) || '|' || (SELECT j ->> 'erro' FROM r)));
 
 \ir replica_local/fim.sql

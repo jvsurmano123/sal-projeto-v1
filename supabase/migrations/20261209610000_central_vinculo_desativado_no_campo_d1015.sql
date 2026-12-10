@@ -25,6 +25,8 @@ DECLARE
   v_autor_ativo boolean;
   v_autor_desativado boolean := false;
   v_vinculo_desativado boolean := false;
+  v_sessao_desativada boolean := false;
+  v_desativado_em timestamptz;
   v_autor_declarado uuid;
   v_declarado_gravado uuid;
 BEGIN
@@ -41,6 +43,7 @@ BEGIN
       WHERE uf.usuario_id = p_sessao_id AND uf.fazenda_id = v_fazenda AND NOT uf.ativo
     ) THEN
       v_vinculo_desativado := true;
+      v_sessao_desativada := true;
       v_decisao := 'em_revisao';
       v_motivo := 'vinculo_desativado';
       v_detalhe := v_detalhe || jsonb_build_object('motivo', 'vinculo_desativado', 'autor_declarado', v_autor_declarado);
@@ -87,7 +90,11 @@ BEGIN
     END IF;
   END IF;
 
-  IF NOT v_vinculo_desativado AND p_autor_id IS DISTINCT FROM p_sessao_id THEN
+  IF v_sessao_desativada AND p_autor_id IS DISTINCT FROM p_sessao_id THEN
+    RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'sem_vinculo_com_a_fazenda');
+  END IF;
+
+  IF p_autor_id IS DISTINCT FROM p_sessao_id THEN
     IF NOT (
       coalesce(p_segredo_hash, '') <> ''
       AND EXISTS (
@@ -101,26 +108,49 @@ BEGIN
           AND s.segredo_hash = p_segredo_hash
       )
     ) THEN
-      SELECT u.ativo INTO v_autor_ativo FROM central.usuario u WHERE u.id = p_autor_id;
-      IF v_autor_ativo IS FALSE THEN
+      IF v_vinculo_desativado THEN
         v_autor_declarado := p_autor_id;
         p_autor_id := p_sessao_id;
         v_decisao := 'em_revisao';
-        v_detalhe := v_detalhe || jsonb_build_object('motivo', 'autor_desativado', 'autor_declarado', v_autor_declarado);
-        v_autor_desativado := true;
+        v_motivo := 'vinculo_desativado';
+        v_detalhe := v_detalhe || jsonb_build_object('motivo', 'vinculo_desativado', 'autor_declarado', v_autor_declarado);
       ELSE
-        RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'autor_fora_do_aparelho');
+        SELECT u.ativo INTO v_autor_ativo FROM central.usuario u WHERE u.id = p_autor_id;
+        IF v_autor_ativo IS FALSE THEN
+          v_autor_declarado := p_autor_id;
+          p_autor_id := p_sessao_id;
+          v_decisao := 'em_revisao';
+          v_detalhe := v_detalhe || jsonb_build_object('motivo', 'autor_desativado', 'autor_declarado', v_autor_declarado);
+          v_autor_desativado := true;
+        ELSE
+          RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'autor_fora_do_aparelho');
+        END IF;
       END IF;
     END IF;
   END IF;
 
   SELECT u.ativo INTO v_autor_ativo FROM central.usuario u WHERE u.id = p_autor_id;
-  IF v_autor_ativo IS DISTINCT FROM true THEN
+  IF v_vinculo_desativado THEN
+    SELECT max(a.em) INTO v_desativado_em
+    FROM central.auditoria a
+    JOIN central.usuario_fazenda uf ON uf.id = a.registro_id
+    WHERE a.tabela = 'usuario_fazenda'
+      AND uf.usuario_id = v_autor_declarado
+      AND uf.fazenda_id = v_fazenda
+      AND a.depois ->> 'ativo' = 'false';
+    IF v_desativado_em IS NULL OR v_registrado_em >= v_desativado_em THEN
+      RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'lancamento_apos_desativacao');
+    END IF;
+    SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = v_fazenda;
+    IF v_fuso IS NULL OR NOT central.lancamento_na_janela_do_campo(v_fuso, v_dia, v_registrado_em) THEN
+      RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'fora_da_janela_do_campo');
+    END IF;
+  ELSIF v_autor_ativo IS DISTINCT FROM true THEN
     v_decisao := 'em_revisao';
     v_motivo := 'invalido_no_servidor';
     v_detalhe := v_detalhe || jsonb_build_object('motivo', 'autor_desativado', 'autor_declarado', p_autor_id);
     v_autor_desativado := true;
-  ELSIF NOT v_vinculo_desativado THEN
+  ELSIF NOT v_autor_desativado THEN
     SELECT f.fuso INTO v_fuso FROM central.fazenda f WHERE f.id = v_fazenda;
     IF v_fuso IS NULL OR NOT central.lancamento_na_janela_do_campo(v_fuso, v_dia, v_registrado_em) THEN
       RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'fora_da_janela_do_campo');

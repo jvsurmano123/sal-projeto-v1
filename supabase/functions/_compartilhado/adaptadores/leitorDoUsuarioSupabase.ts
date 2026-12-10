@@ -14,6 +14,7 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 type LinhaDoVinculo = { readonly fazenda_id: string; readonly papel_vinculo: string };
 
 type LinhaDoPerfil = {
+  readonly id: string;
   readonly fazenda_id: string;
   readonly perfil: string;
   readonly retiros: ReadonlyArray<string>;
@@ -25,6 +26,7 @@ export type AutorLidoDoBanco = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
   readonly vinculosInativos: ReadonlyArray<string>;
+  readonly vinculosInativosEm: Readonly<Record<string, string>>;
 };
 
 const PAPEIS_DO_VINCULO = [
@@ -78,35 +80,93 @@ function linhasOuDefeito<Linhas>(resposta: RespostaDoBanco<Linhas>): Linhas | nu
   return resposta.data;
 }
 
+async function desativacoesDosPerfis(
+  cliente: ClienteDoServidor,
+  perfis: ReadonlyArray<LinhaDoPerfil>,
+): Promise<Readonly<Record<string, string>>> {
+  if (perfis.length === 0) return {};
+  const resposta = await cliente
+    .from('auditoria')
+    .select('registro_id, em, depois')
+    .eq('tabela', 'usuario_fazenda')
+    .in(
+      'registro_id',
+      perfis.map((perfil) => perfil.id),
+    )
+    .order('em', { ascending: true });
+  const linhas = linhasOuDefeito(resposta) ?? [];
+  const porPerfil = new Map(perfis.map((perfil) => [perfil.id, perfil.fazenda_id]));
+  const desativacoes: Record<string, string> = {};
+  for (const linha of linhas) {
+    const depois = linha.depois;
+    if (typeof depois !== 'object' || depois === null || Reflect.get(depois, 'ativo') !== false) continue;
+    const fazendaId = porPerfil.get(linha.registro_id);
+    if (fazendaId !== undefined) desativacoes[fazendaId] = linha.em;
+  }
+  return desativacoes;
+}
+
+function montarUsuarioLido(fonte: {
+  readonly usuarioId: string;
+  readonly situacao: 'ativo' | 'inativo';
+  readonly linhasDosVinculos: ReadonlyArray<LinhaDoVinculo>;
+  readonly linhasDosPerfis: ReadonlyArray<LinhaDoPerfil>;
+  readonly equipe: ReadonlyArray<{ readonly papel: string }>;
+  readonly vinculosInativos: ReadonlyArray<string>;
+  readonly vinculosInativosEm: Readonly<Record<string, string>>;
+}): UsuarioParaAutorizar {
+  const visiveis =
+    fonte.situacao === 'ativo' ? fonte.linhasDosPerfis.filter((linha) => linha.ativo) : fonte.linhasDosPerfis;
+  return {
+    id: fonte.usuarioId,
+    vinculos: fonte.linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, visiveis)),
+    equipeMaxima:
+      fonte.situacao === 'ativo' ? fonte.equipe.map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima) : [],
+    vinculosInativos: fonte.vinculosInativos,
+    vinculosInativosEm: fonte.vinculosInativosEm,
+  };
+}
+
+async function consultasDoAutor(cliente: ClienteDoServidor, usuarioId: string) {
+  const [usuario, vinculos, perfis, equipe] = await Promise.all([
+    cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
+    cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
+    cliente
+      .from('usuario_fazenda')
+      .select('id, fazenda_id, perfil, retiros, excecoes, ativo')
+      .eq('usuario_id', usuarioId),
+    cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
+  ]);
+  return { usuario, vinculos, perfis, equipe };
+}
+
 export async function lerAutorComAtivo(
   cliente: ClienteDoServidor,
   usuarioId: string,
 ): Promise<AutorLidoDoBanco | null> {
-  const [usuario, vinculos, perfis, equipe] = await Promise.all([
-    cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
-    cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
-    cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros, excecoes, ativo').eq('usuario_id', usuarioId),
-    cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
-  ]);
-  const lido = linhasOuDefeito(usuario);
+  const respostas = await consultasDoAutor(cliente, usuarioId);
+  const lido = linhasOuDefeito(respostas.usuario);
   if (lido === null) return null;
-  const ativo = lido.ativo;
-  const linhasDosVinculos = linhasOuDefeito(vinculos) ?? [];
-  const linhasDosPerfis = linhasOuDefeito(perfis) ?? [];
-  const visiveis = ativo ? linhasDosPerfis.filter((linha) => linha.ativo) : linhasDosPerfis;
+  const linhasDosVinculos = linhasOuDefeito(respostas.vinculos) ?? [];
+  const linhasDosPerfis = linhasOuDefeito(respostas.perfis) ?? [];
   const vinculosInativos = linhasDosPerfis.filter((linha) => !linha.ativo).map((linha) => linha.fazenda_id);
-
+  const vinculosInativosEm = await desativacoesDosPerfis(
+    cliente,
+    linhasDosPerfis.filter((linha) => !linha.ativo),
+  );
   return {
-    ativo,
+    ativo: lido.ativo,
     vinculosInativos,
-    usuario: {
-      id: usuarioId,
-      vinculos: linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, visiveis)),
-      equipeMaxima: ativo
-        ? (linhasOuDefeito(equipe) ?? []).map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima)
-        : [],
+    vinculosInativosEm,
+    usuario: montarUsuarioLido({
+      usuarioId,
+      situacao: lido.ativo ? 'ativo' : 'inativo',
+      linhasDosVinculos,
+      linhasDosPerfis,
+      equipe: linhasOuDefeito(respostas.equipe) ?? [],
       vinculosInativos,
-    },
+      vinculosInativosEm,
+    }),
   };
 }
 

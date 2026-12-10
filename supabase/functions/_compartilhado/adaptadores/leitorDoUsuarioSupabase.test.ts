@@ -57,6 +57,7 @@ Deno.test('D-714 · ADR 0009 · #344 · o servidor lê do banco o usuário que v
         ],
         equipeMaxima: ['consultor'],
         vinculosInativos: [],
+        vinculosInativosEm: {},
       });
     },
   );
@@ -84,6 +85,7 @@ Deno.test('D-714 · ADR 0009 · #344 · o servidor lê do banco o usuário que v
       ],
       equipeMaxima: ['consultor'],
       vinculosInativos: [],
+      vinculosInativosEm: {},
     });
   });
 
@@ -95,6 +97,7 @@ Deno.test('D-714 · ADR 0009 · #344 · o servidor lê do banco o usuário que v
       vinculos: [{ papel: 'consultor_responsavel', fazendaId: FAZENDA_B }],
       equipeMaxima: ['consultor'],
       vinculosInativos: [],
+      vinculosInativosEm: {},
     });
   });
 

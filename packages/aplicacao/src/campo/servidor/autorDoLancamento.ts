@@ -11,6 +11,7 @@ export type Autor = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
   readonly vinculoInativo: boolean;
+  readonly desativadoEm?: string;
   readonly autorId: string;
   readonly autorDeclarado?: string;
 };
@@ -72,6 +73,7 @@ type AutorDaFazenda = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
   readonly vinculoInativo: boolean;
+  readonly desativadoEm?: string;
 };
 
 async function autorDaFazenda(
@@ -86,9 +88,15 @@ async function autorDaFazenda(
   if (!daFazenda && !lido.valor.vinculosInativos.includes(fazendaId)) {
     return falha({ codigo: 'autor_de_outra_fazenda' });
   }
+  const desativadoEm = lido.valor.usuario.vinculosInativosEm?.[fazendaId];
   return {
     ok: true,
-    valor: { usuario: lido.valor.usuario, ativo: lido.valor.ativo, vinculoInativo: !daFazenda },
+    valor: {
+      usuario: lido.valor.usuario,
+      ativo: lido.valor.ativo,
+      vinculoInativo: !daFazenda,
+      ...(desativadoEm === undefined ? {} : { desativadoEm }),
+    },
   };
 }
 
@@ -103,7 +111,8 @@ async function parValido(pedido: PedidoDePares): Promise<Resultado<boolean, Erro
 function autorDaSessao(usuario: UsuarioParaAutorizar, fazendaId: string, autorId: string): Autor {
   const temVinculoAtivo = usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
   const vinculoInativo = !temVinculoAtivo && (usuario.vinculosInativos ?? []).includes(fazendaId);
-  return { usuario, ativo: true, vinculoInativo, autorId };
+  const desativadoEm = vinculoInativo ? usuario.vinculosInativosEm?.[fazendaId] : undefined;
+  return { usuario, ativo: true, vinculoInativo, ...(desativadoEm === undefined ? {} : { desativadoEm }), autorId };
 }
 
 function autorSemPar(
@@ -112,7 +121,17 @@ function autorSemPar(
   autorId: string,
 ): Resultado<Autor, ErroDeRegistrarLancamento> {
   if (autor.vinculoInativo) {
-    return { ok: true, valor: { usuario, ativo: true, vinculoInativo: true, autorId, autorDeclarado: autorId } };
+    return {
+      ok: true,
+      valor: {
+        usuario,
+        ativo: true,
+        vinculoInativo: true,
+        ...(autor.desativadoEm === undefined ? {} : { desativadoEm: autor.desativadoEm }),
+        autorId: usuario.id,
+        autorDeclarado: autorId,
+      },
+    };
   }
   if (autor.ativo) return falha({ codigo: 'autor_fora_do_aparelho' });
   return {

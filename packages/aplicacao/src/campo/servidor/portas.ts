@@ -42,7 +42,8 @@ export type FalhaDaGravacaoDoLancamento =
   | { readonly codigo: 'chave_reutilizada' }
   | { readonly codigo: 'autor_fora_do_aparelho' }
   | { readonly codigo: 'autor_de_outra_fazenda' }
-  | { readonly codigo: 'fora_da_janela_do_campo' };
+  | { readonly codigo: 'fora_da_janela_do_campo' }
+  | { readonly codigo: 'lancamento_apos_desativacao' };
 
 export type ErroDeRegistrarLancamento =
   | RecusaNaFazenda
@@ -54,6 +55,7 @@ export type AutorDoCampo = {
   readonly usuario: UsuarioParaAutorizar;
   readonly ativo: boolean;
   readonly vinculosInativos: ReadonlyArray<string>;
+  readonly vinculosInativosEm?: Readonly<Record<string, string>>;
 };
 
 export type ParDoAparelho = {

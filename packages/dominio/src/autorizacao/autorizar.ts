@@ -34,6 +34,7 @@ export type UsuarioParaAutorizar = {
   readonly vinculos: ReadonlyArray<VinculoComAFazenda>;
   readonly equipeMaxima: ReadonlyArray<PapelNaEquipeMaxima>;
   readonly vinculosInativos?: ReadonlyArray<string>;
+  readonly vinculosInativosEm?: Readonly<Record<string, string>>;
 };
 
 export type FazendaParaAutorizar = { readonly id: string };

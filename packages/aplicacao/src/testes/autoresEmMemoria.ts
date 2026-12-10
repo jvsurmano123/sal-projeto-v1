@@ -9,6 +9,7 @@ export type AutorEmMemoria = {
   readonly excecoes?: ExcecoesDoUsuario;
   readonly fazendaId?: string;
   readonly vinculosInativos?: ReadonlyArray<string>;
+  readonly desativadoEm?: string;
 };
 
 export type ParEmMemoria = ParDoAparelho & {
@@ -29,7 +30,18 @@ function usuarioDoAutorEmMemoria(usuarioId: string, autor: AutorEmMemoria): Usua
             fazendaId: autor.fazendaId ?? vinculo.fazendaId,
           })),
         };
-  return autor.vinculosInativos === undefined ? base : { ...base, vinculosInativos: autor.vinculosInativos };
+  if (autor.vinculosInativos === undefined) return base;
+  return {
+    ...base,
+    vinculosInativos: autor.vinculosInativos,
+    ...(autor.desativadoEm === undefined
+      ? {}
+      : {
+          vinculosInativosEm: Object.fromEntries(
+            autor.vinculosInativos.map((fazendaId) => [fazendaId, autor.desativadoEm ?? '']),
+          ),
+        }),
+  };
 }
 
 function parDoRegistro(registro: ReadonlyArray<ParEmMemoria>, par: ParDoAparelho): ParEmMemoria | undefined {
@@ -68,7 +80,12 @@ export function criarAutoresDoCampoEmMemoria(
       if (autor === undefined) return Promise.resolve(sucesso(null));
       const usuario = usuarioDoAutorEmMemoria(usuarioId, autor);
       return Promise.resolve(
-        sucesso({ usuario, ativo: autor.ativo ?? true, vinculosInativos: autor.vinculosInativos ?? [] }),
+        sucesso({
+          usuario,
+          ativo: autor.ativo ?? true,
+          vinculosInativos: autor.vinculosInativos ?? [],
+          ...(usuario.vinculosInativosEm === undefined ? {} : { vinculosInativosEm: usuario.vinculosInativosEm }),
+        }),
       );
     },
     lerParDoAparelho: (par) => {
