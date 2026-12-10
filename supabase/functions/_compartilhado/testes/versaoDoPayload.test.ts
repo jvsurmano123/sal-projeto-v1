@@ -17,6 +17,30 @@ Deno.test('ENG-093 · D-896 · D-897 · evento de formato antigo é validado na 
     }
   });
 
+  await t.step('v2 com suplemento e suplementoId juntos é recusada', () => {
+    const base = EXEMPLOS_POR_VERSAO[2];
+    const misturada = { ...base, payload: { ...base.payload, suplementoId: base.payload.suplemento } };
+    assert.equal(esquemaDoLancamentoNaVersao(2)?.safeParse(misturada).success, false);
+  });
+
+  await t.step('v1 antiga com chave a mais (modo) ou inventada é recusada', () => {
+    const base = EXEMPLOS_POR_VERSAO[1];
+    assert.equal(
+      esquemaDoLancamentoNaVersao(1)?.safeParse({ ...base, payload: { ...base.payload, modo: 'hoje' } }).success,
+      false,
+    );
+    assert.equal(
+      esquemaDoLancamentoNaVersao(1)?.safeParse({ ...base, payload: { ...base.payload, chaveInventada: 1 } }).success,
+      false,
+    );
+  });
+
+  await t.step('v1 antiga misturada com suplementoId é recusada', () => {
+    const base = EXEMPLOS_POR_VERSAO[1];
+    const misturada = { ...base, payload: { ...base.payload, suplementoId: base.payload.suplemento } };
+    assert.equal(esquemaDoLancamentoNaVersao(1)?.safeParse(misturada).success, false);
+  });
+
   await t.step('o esquema atual recusa o formato antigo — é o defeito que a conversão evita', () => {
     assert.equal(esquemaDoLancamentoDoCampo.safeParse(EXEMPLOS_POR_VERSAO[1]).success, false);
     assert.equal(esquemaDoLancamentoDoCampo.safeParse(EXEMPLOS_POR_VERSAO[2]).success, false);
