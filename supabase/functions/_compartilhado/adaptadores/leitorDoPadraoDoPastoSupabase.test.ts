@@ -80,7 +80,7 @@ Deno.test('D-913 · D-048 · issue 342 · leitor do padrão do pasto no Supabase
         const [versao, forrageira] = pedidos;
         assert.equal(versao?.caminho, 'padrao_versao_vigente');
         assert.deepEqual(
-          ['tipo', 'estado', 'order'].map((filtro) => versao?.busca.get(filtro)),
+          ['tipo', 'estado', 'order'].map((filtro) => versao.busca.get(filtro)),
           ['eq.forrageiras', null, null],
         );
         assert.deepEqual(
