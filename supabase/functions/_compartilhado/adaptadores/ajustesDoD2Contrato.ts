@@ -1,5 +1,17 @@
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { D2 } from './idsDoD2Contrato.ts';
+import { relogioDoServidor } from './relogio.ts';
+
+function diaDeHoje(): Date {
+  return new Date(relogioDoServidor.agora());
+}
+
+function daquiAUmAno(): string {
+  const hoje = diaDeHoje();
+  const futuro = new Date(hoje.getTime());
+  futuro.setUTCFullYear(hoje.getUTCFullYear() + 1);
+  return futuro.toISOString().slice(0, 10);
+}
 
 export async function registrarAjusteDeMortalidade(cliente: ClienteDoServidor, autor: string): Promise<void> {
   const { error } = await cliente.rpc('registrar_ajuste_dos_alertas_da_fazenda', {
@@ -29,7 +41,7 @@ async function publicarVersaoDeAlertas(cliente: ClienteDoServidor, autor: string
     .from('padrao_versao')
     .update({
       estado: 'publicada',
-      vigente_desde: '2027-01-01',
+      vigente_desde: daquiAUmAno(),
       publicado_por: autor,
       publicado_em: '2026-12-10T12:00:00.000Z',
     })
