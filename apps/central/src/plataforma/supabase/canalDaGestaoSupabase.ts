@@ -3,6 +3,7 @@ import { esquemaDeRespostaDaFuncao, esquemaDoRegistroGravado } from '@central/co
 import { falha, sucesso } from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { criarPdfDoContratoSupabase } from './pdfDoContratoSupabase.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
 const SEM_PERMISSAO = new Set(['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil', 'nao_autenticado']);
@@ -77,7 +78,9 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     inativarPastos: ({ comando, chave }) => invocar(cliente, 'inativar-pastos', { chave, ...comando }),
     guardarGeometria: ({ comando, chave }) => invocar(cliente, 'guardar-geometria-pasto', { chave, ...comando }),
     gerirEstrutura: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-estrutura', { chave, id, comando }),
+    definirCapacidadeECustoHora: (pedido) => invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
+    ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
   };
 }

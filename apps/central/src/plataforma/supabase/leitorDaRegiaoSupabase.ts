@@ -1,8 +1,9 @@
 import type { Relogio } from '@central/aplicacao';
 import { criarFuso, falha, paraDiaDaFazenda, sucesso, type Resultado } from '@central/dominio';
-import type { ExemplosDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
+import type { ExemplosDaGestao, RecorteDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { carteiraDaRegiao, equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
+import { recortarLinhasDaRegiao } from './recorteDaRegiao.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
 type Falha = { readonly codigo: string };
@@ -18,11 +19,11 @@ function consultas(cliente: ClienteSupabase) {
     cliente.from('equipe_maxima').select('usuario_id, papel, regiao_id, ativo'),
     cliente.from('usuario').select('id, nome'),
     cliente.from('regiao').select('id, nome'),
-    cliente.from('fazenda').select('id, cliente_id'),
+    cliente.from('fazenda').select('id, cliente_id, regiao_id'),
     cliente.from('cliente').select('id, nome'),
     cliente.from('atribuicao_cliente').select('cliente_id, consultor_id, tipo, inicio, fim, temporaria'),
     cliente.from('contrato').select('cliente_id, versao, fim, situacao'),
-    cliente.from('visita').select('consultor_id, dia, situacao'),
+    cliente.from('visita').select('consultor_id, dia, situacao, fazenda_id'),
     cliente.from('lote_composicao').select('fazenda_id, cabecas'),
     cliente.from('saude_do_cliente_completa').select('fazenda_id, cliente_id, situacao, nota, faixa, areas'),
   ]);
@@ -31,6 +32,7 @@ function consultas(cliente: ClienteSupabase) {
 export async function lerLinhasDaRegiao(
   cliente: ClienteSupabase,
   hoje: () => string,
+  recorte?: RecorteDaGestao,
 ): Promise<Resultado<LinhasDaRegiao, Falha>> {
   const sessao = await cliente.auth.getSession();
   const eu = sessao.data.session?.user.id;
@@ -40,20 +42,25 @@ export async function lerLinhasDaRegiao(
   if (falhou !== undefined) return falha(falhaDaConsulta(falhou.status));
   const [equipe, usuarios, regioes, fazendas, clientes, atribuicoes, contratos, visitas, composicoes, saudes] =
     respostas;
-  return sucesso({
-    eu,
-    hoje: hoje(),
-    equipe: linhas(equipe),
-    usuarios: linhas(usuarios),
-    regioes: linhas(regioes),
-    fazendas: linhas(fazendas),
-    clientes: linhas(clientes),
-    atribuicoes: linhas(atribuicoes),
-    contratos: linhas(contratos),
-    visitas: linhas(visitas),
-    composicoes: linhas(composicoes),
-    saudes: linhas(saudes),
-  });
+  return sucesso(
+    recortarLinhasDaRegiao(
+      {
+        eu,
+        hoje: hoje(),
+        equipe: linhas(equipe),
+        usuarios: linhas(usuarios),
+        regioes: linhas(regioes),
+        fazendas: linhas(fazendas),
+        clientes: linhas(clientes),
+        atribuicoes: linhas(atribuicoes),
+        contratos: linhas(contratos),
+        visitas: linhas(visitas),
+        composicoes: linhas(composicoes),
+        saudes: linhas(saudes),
+      },
+      recorte?.regiaoId,
+    ),
+  );
 }
 
 export function diaDeHoje(relogio: Relogio): string {
@@ -66,12 +73,12 @@ export function criarLeitorDaRegiaoSupabase(
   relogio: Relogio,
 ): Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao'> {
   return {
-    lerEquipe: async () => {
-      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
+    lerEquipe: async (recorte) => {
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio), recorte);
       return linhas.ok ? sucesso(equipeDaRegiao(linhas.valor)) : linhas;
     },
-    lerCarteiraDaRegiao: async () => {
-      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
+    lerCarteiraDaRegiao: async (recorte) => {
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio), recorte);
       return linhas.ok ? sucesso(carteiraDaRegiao(linhas.valor)) : linhas;
     },
   };

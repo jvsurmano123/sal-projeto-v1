@@ -22,6 +22,7 @@ import {
   type Visita,
 } from '@central/dominio';
 import type { CanalDaGestao, EnvioDaGestao, LeitorDaGestao, NomeNaFazenda } from '../gestao/portas.ts';
+import { criarContratosEmMemoria } from './contratosEmMemoria.ts';
 
 export type GestaoEmMemoria = {
   readonly autor: UsuarioParaAutorizar;
@@ -108,15 +109,26 @@ export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
   readonly canal: CanalDaGestao;
 } {
   const colecoes = criarColecoes(gestao);
+  const contratos = criarContratosEmMemoria({
+    autor: gestao.autor,
+    agora: gestao.agora,
+    contratos: colecoes.contratos,
+  });
   return {
-    leitor: criarLeitor(colecoes, gestao),
+    leitor: {
+      ...criarLeitor(colecoes, gestao),
+      lerContratos: contratos.lerContratos,
+      lerHistoricoDoContrato: contratos.lerHistoricoDoContrato,
+    },
     canal: {
       enviarAcao: colecoes.acoes.enviar,
       enviarAlerta: colecoes.alertas.enviar,
       enviarVisita: colecoes.visitas.enviar,
       enviarAprovacao: colecoes.pedidos.enviar,
       enviarEquipe: colecoes.equipe.enviar,
-      enviarContrato: colecoes.contratos.enviar,
+      enviarContrato: contratos.enviarContrato,
+      enviarPdfDoContrato: contratos.enviarPdfDoContrato,
+      baixarPdfDoContrato: contratos.baixarPdfDoContrato,
       enviarSatisfacao: colecoes.satisfacao.enviar,
       enviarCarteira: colecoes.carteiras.enviar,
     },

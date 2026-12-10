@@ -110,7 +110,7 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
   });
 
   it('T-403 · a leitura dos lançamentos aguardando aprovação não falha e vem vazia no seed', async () => {
-    const leitor = criarLeitorDaGestaoSupabase(cliente);
+    const leitor = criarLeitorDaGestaoSupabase(cliente, relogioDoAparelho);
     const lancamentos = await leitor.lerLancamentosAguardando?.(fazendaId);
     expect(lancamentos?.ok).toBe(true);
     expect(lancamentos?.ok === true && lancamentos.valor).toEqual([]);

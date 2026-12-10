@@ -196,7 +196,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     ids: geradorDeIdDoAparelho,
     paginaDoCliente: paginaComLeitoresReais(paginaDoClienteIndisponivel, real.paginaDoCliente),
     comandosDoCliente: criarComandosDaPaginaDoCliente(cliente),
-    gestao: criarAdaptadoresDaGestaoSupabase(cliente),
+    gestao: criarAdaptadoresDaGestaoSupabase(cliente, relogioDoAparelho),
     acesso: criarAcessoSupabase(cliente),
     padroesDocumentais: criarPadroesDocumentaisSupabase(cliente),
     regiao: {

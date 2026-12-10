@@ -5,6 +5,7 @@ import type {
   RelatorioGerencialDeExemplo,
   SecaoDoRelatorio,
 } from '../../funcionalidades/gestao-regional/portas.ts';
+import type { BaseDaEntregaDaRegiao } from './baseDasEntregasDaRegiao.ts';
 import { cargaDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
 import {
   cabecasDosClientes,
@@ -37,7 +38,11 @@ function quandoFoi(hoje: string, instante: string) {
   return `há ${String(dias)} dias`;
 }
 
-function entregaDoPedido(linhas: LinhasDaRegiao, pedido: LinhaDoPedido): EntregaParaAprovar {
+function entregaDoPedido(
+  linhas: LinhasDaRegiao,
+  pedido: LinhaDoPedido,
+  base: BaseDaEntregaDaRegiao | undefined,
+): EntregaParaAprovar {
   const quem = nomeDoUsuario(linhas, pedido.solicitante_id);
   const enviado = `${quem} · enviado ${diaCurto(pedido.solicitado_em)}`;
   return {
@@ -46,7 +51,7 @@ function entregaDoPedido(linhas: LinhasDaRegiao, pedido: LinhaDoPedido): Entrega
     detalhe: pedido.detalhe === '' ? enviado : `${enviado} · ${pedido.detalhe}`,
     quando: quandoFoi(linhas.hoje, pedido.solicitado_em),
     estado: 'Aguardando aprovação',
-    baseadoEm: 'versão anterior',
+    baseadoEm: base?.baseadoEm ?? 'versão anterior',
     celulasAlteradas: null,
     nucleoPrevistoEmToneladas: null,
     foraDaTolerancia: null,
@@ -54,13 +59,17 @@ function entregaDoPedido(linhas: LinhasDaRegiao, pedido: LinhaDoPedido): Entrega
   };
 }
 
-export function aprovacoesDaRegiao(linhas: LinhasDaRegiao, pedidos: ReadonlyArray<LinhaDoPedido>): AprovacoesDeExemplo {
+export function aprovacoesDaRegiao(
+  linhas: LinhasDaRegiao,
+  pedidos: ReadonlyArray<LinhaDoPedido>,
+  bases: ReadonlyMap<string, BaseDaEntregaDaRegiao> = new Map(),
+): AprovacoesDeExemplo {
   return {
     origem: 'banco',
     regiao: nomeDaRegiao(linhas),
     entregas: pedidos
       .toSorted((a, b) => a.solicitado_em.localeCompare(b.solicitado_em))
-      .map((pedido) => entregaDoPedido(linhas, pedido)),
+      .map((pedido) => entregaDoPedido(linhas, pedido, bases.get(pedido.id))),
     despesas: [],
   };
 }

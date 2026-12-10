@@ -31,12 +31,20 @@ export type ComandoDoContrato =
   | { readonly tipo: 'criar'; readonly contrato: DadosDoContrato }
   | { readonly tipo: 'editar'; readonly contrato: DadosDoContrato }
   | { readonly tipo: 'renovar'; readonly fim: string; readonly mensalidade: number }
+  | { readonly tipo: 'reajustar'; readonly mensalidade: number; readonly vigenteDesde: string }
   | { readonly tipo: 'encerrar' };
 
 export type RecusaDoContrato =
   | RecusaDoComando
   | { readonly codigo: 'contrato_sem_fazenda' }
-  | { readonly codigo: 'contrato_com_fim_antes_do_inicio' };
+  | { readonly codigo: 'contrato_com_fim_antes_do_inicio' }
+  | { readonly codigo: 'contrato_com_reajuste_fora_da_vigencia' };
+
+export type ContratoValorVersionado = {
+  readonly versao: number;
+  readonly mensalidade: number;
+  readonly vigenteDesde: string | null;
+};
 
 type Decisao = Resultado<Contrato, RecusaDoContrato>;
 
@@ -44,7 +52,7 @@ const QUEM_CUIDA_DO_CONTRATO = ['gestor_regiao', 'diretoria'] as const;
 const DIAS_DO_AVISO_DE_RENOVACAO = 90;
 const MS_POR_DIA = 86_400_000;
 
-function recusaDeQuem(
+export function contratoRecusaDeQuemCuida(
   autor: UsuarioParaAutorizar,
   fazendas: ReadonlyArray<FazendaDoContrato>,
 ): RecusaDoContrato | null {
@@ -67,6 +75,8 @@ function mudar(atual: Contrato, comando: Exclude<ComandoDoContrato, { tipo: 'cri
       return { ...comando.contrato, id: atual.id, clienteId: atual.clienteId, versao, situacao: atual.situacao };
     case 'renovar':
       return { ...atual, versao, inicio: atual.fim, fim: comando.fim, mensalidade: comando.mensalidade };
+    case 'reajustar':
+      return { ...atual, versao, mensalidade: comando.mensalidade };
     case 'encerrar':
       return { ...atual, versao, situacao: 'encerrado' };
   }
@@ -78,14 +88,58 @@ export function decidirContrato(
   { autor }: ContextoDoComando,
 ): Decisao {
   if (comando.tipo === 'criar') {
-    const recusa = recusaDeQuem(autor, comando.contrato.fazendas);
+    const recusa = contratoRecusaDeQuemCuida(autor, comando.contrato.fazendas);
     return recusa === null ? comVigenciaValida({ ...comando.contrato, versao: 1, situacao: 'vigente' }) : falha(recusa);
   }
   if (atual === null) return falha({ codigo: 'registro_nao_encontrado' });
   const mudado = mudar(atual, comando);
-  const recusa = recusaDeQuem(autor, atual.fazendas) ?? recusaDeQuem(autor, mudado.fazendas);
+  const recusa = contratoRecusaDeQuemCuida(autor, atual.fazendas) ?? contratoRecusaDeQuemCuida(autor, mudado.fazendas);
   if (recusa !== null) return falha(recusa);
-  return atual.situacao === 'vigente' ? comVigenciaValida(mudado) : falha({ codigo: 'situacao_nao_permite' });
+  if (atual.situacao !== 'vigente') return falha({ codigo: 'situacao_nao_permite' });
+  const recusaDoReajuste = recusaDoReajusteForaDaVigencia(atual, comando);
+  return recusaDoReajuste === null ? comVigenciaValida(mudado) : falha(recusaDoReajuste);
+}
+
+function recusaDoReajusteForaDaVigencia(atual: Contrato, comando: ComandoDoContrato): RecusaDoContrato | null {
+  if (comando.tipo !== 'reajustar') return null;
+  const { vigenteDesde } = comando;
+  return vigenteDesde >= atual.inicio && vigenteDesde < atual.fim
+    ? null
+    : { codigo: 'contrato_com_reajuste_fora_da_vigencia' };
+}
+
+function emOrdemDeVersao(valores: ReadonlyArray<ContratoValorVersionado>): ReadonlyArray<ContratoValorVersionado> {
+  return valores.toSorted((a, b) => a.versao - b.versao);
+}
+
+function valeNoDia(valor: ContratoValorVersionado, dia: string): boolean {
+  return valor.vigenteDesde === null || valor.vigenteDesde <= dia;
+}
+
+export function contratoHistoricoDosValores(
+  valores: ReadonlyArray<ContratoValorVersionado>,
+): ReadonlyArray<ContratoValorVersionado> {
+  return emOrdemDeVersao(valores).filter((valor, posicao, ordenados) => {
+    const anterior = ordenados[posicao - 1];
+    return (
+      anterior === undefined ||
+      anterior.mensalidade !== valor.mensalidade ||
+      anterior.vigenteDesde !== valor.vigenteDesde
+    );
+  });
+}
+
+export function contratoMensalidadeNoDia(valores: ReadonlyArray<ContratoValorVersionado>, dia: string): number | null {
+  const validos = emOrdemDeVersao(valores).filter((valor) => valeNoDia(valor, dia));
+  return validos.at(-1)?.mensalidade ?? null;
+}
+
+export function contratoReajusteAgendado(
+  valores: ReadonlyArray<ContratoValorVersionado>,
+  dia: string,
+): ContratoValorVersionado | null {
+  const ultimo = emOrdemDeVersao(valores).at(-1);
+  return ultimo === undefined || valeNoDia(ultimo, dia) ? null : ultimo;
 }
 
 export function diasAteRenovar(fim: string, hoje: string): number {

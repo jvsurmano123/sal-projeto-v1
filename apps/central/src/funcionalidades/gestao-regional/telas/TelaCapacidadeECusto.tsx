@@ -2,12 +2,15 @@ import { Botao, TabelaDensa } from '@central/ui';
 import { Download } from 'lucide-react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, useLeitura } from '../../comum';
-import { useIndisponivel } from '../../comum';
+import { Cartao, ConteudoDaLeitura } from '../../comum';
+import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
+import { abasDaPlanilhaDoCusto, baseDoNomeDoCusto } from '../componentes/planilhaDoCusto.ts';
+import { useExportacaoDaGestao } from '../componentes/useExportacaoDaGestao.tsx';
 import { BarraDeCarga, percentualSeHouverBase, textoDoPercentual } from '../componentes/BarraDeCarga.tsx';
 import { colunasDoCusto, SeloSoDiretoria, totalDoCusto, type VisaoDoCusto } from '../componentes/TabelaDeCusto.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { CapacidadeEMargemDeExemplo } from '../tiposDosCustos.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-305' as const;
 
@@ -69,8 +72,8 @@ function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; 
 
 export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerCapacidadeEMargem);
-  const indisponivel = useIndisponivel('A planilha de custo ainda não está disponível. Nada é simulado.');
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerCapacidadeEMargem);
+  const exportacao = useExportacaoDaGestao();
   const titulo = visao === 'margem' ? 'Margem por cliente' : 'Capacidade e custo por cliente';
   const area = visao === 'margem' ? 'Diretoria' : 'Gestão';
   const pronta = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor : null;
@@ -82,8 +85,14 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
         titulo={titulo}
         acao={
           <Botao
+            disabled={exportacao.gerando}
+            aria-busy={exportacao.gerando}
             onClick={() => {
-              indisponivel.tentar();
+              exportacao.exportar({
+                origem: pronta?.origem ?? null,
+                nome: nomeDaPlanilhaDaGestao(baseDoNomeDoCusto(visao), pronta?.periodo ?? ''),
+                abas: () => (pronta === null ? [] : abasDaPlanilhaDoCusto(pronta, visao)),
+              });
             }}
           >
             <Download aria-hidden="true" className="size-4" />
@@ -91,7 +100,7 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
           </Botao>
         }
       />
-      {indisponivel.aviso}
+      {exportacao.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo os custos…">
         {(exemplo) => <ConteudoDoCusto exemplo={exemplo} visao={visao} />}
       </ConteudoDaLeitura>

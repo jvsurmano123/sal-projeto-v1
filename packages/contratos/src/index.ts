@@ -226,5 +226,20 @@ export {
   type RegistrarChuva,
   type VedacaoPlanejadaGravada,
 } from './pastagemExtra.ts';
+export {
+  esquemaDaCapacidadeECustoHoraGravados,
+  esquemaDoPedidoDeCapacidadeECustoHora,
+  type CapacidadeECustoHoraGravados,
+  type PedidoDeCapacidadeECustoHora,
+} from './capacidadeECustoHora.ts';
+export {
+  CONTRATO_PDF_MAXIMO_EM_BASE64,
+  esquemaDaLinhaDoContratoArquivo,
+  esquemaDaLinhaDoContratoValor,
+  esquemaDeGuardarPdfDoContrato,
+  esquemaDoPdfDoContratoGuardado,
+  type GuardarPdfDoContrato,
+  type PdfDoContratoGuardadoNaResposta,
+} from './contratoArquivo.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';

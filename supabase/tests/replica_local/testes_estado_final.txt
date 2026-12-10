@@ -3,6 +3,7 @@ ajustes_revisao_2
 batida_autor
 c4_1_pacote_com_sincronizado
 central_acesso
+central_aprovacao_de_entrega_e13
 central_autor_desativado
 central_aviso_do_codigo
 central_cadastro_do_nucleo
@@ -11,6 +12,8 @@ central_campo
 central_codigo_de_reserva
 central_configuracao_e_preferencias
 central_consultor
+central_contrato_e13
+central_custo_hora_e_capacidade_e13
 central_documento_mantem_a_versao_do_padrao
 central_documentos_e_entrega
 central_equipe_b1

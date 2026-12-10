@@ -176,7 +176,7 @@ describe('T-300 e T-301 · equipe e carteira lidas do banco', () => {
     expect(await screen.findByText('Renata Alves')).toBeTruthy();
     expect(screen.getByText('Gestão · Centro-Oeste · dezembro 2026')).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Exportar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Exportar' })).toBeTruthy();
     expect(screen.getAllByText('sem base').length).toBeGreaterThan(0);
   });
 
@@ -204,6 +204,7 @@ describe('T-305 e T-306 · telas lidas do banco', () => {
             horasDeVisita: 0,
             horasDeEscritorio: null,
             despesas: null,
+            repassado: null,
             custoDoMes: null,
             mensalidade: null,
           },

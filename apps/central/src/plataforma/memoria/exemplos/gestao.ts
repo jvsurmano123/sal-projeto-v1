@@ -16,4 +16,5 @@ export const exemplosDaGestao: ExemplosDaGestao = {
   lerDistribuicao: leituraDeExemplo(distribuicaoDeExemplo),
   lerRelatorioGerencial: leituraDeExemplo(relatorioGerencialDeExemplo),
   lerCustoDeIa: leituraDeExemplo(custoDeIaDeExemplo),
+  lerRegioes: leituraDeExemplo([{ id: 'centro-oeste', nome: 'Centro-Oeste' }]),
 };
