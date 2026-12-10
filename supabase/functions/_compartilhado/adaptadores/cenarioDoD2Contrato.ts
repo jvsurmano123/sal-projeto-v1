@@ -1,9 +1,7 @@
 import type { Json } from '@central/contratos';
 import { D2 } from './idsDoD2Contrato.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
-import { criarCadastro, criarEvento, criarUsuario, instante } from './motorDeDerivadosSupabase.fixtures.ts';
-
-export const AGORA_DO_D2_CONTRATO = instante('2026-12-11T12:00:00.000Z');
+import { criarCadastro, criarEvento, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 
 export { D2 } from './idsDoD2Contrato.ts';
 

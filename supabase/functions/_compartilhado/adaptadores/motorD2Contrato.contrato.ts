@@ -3,7 +3,6 @@ import type { AmbienteDoServidor } from './ambiente.ts';
 import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import {
-  AGORA_DO_D2_CONTRATO,
   D2,
   inserirAplicacaoSanitaria,
   inserirNovaMorte,
@@ -11,9 +10,11 @@ import {
   publicarPan,
 } from './cenarioDoD2Contrato.ts';
 import { criarVersaoDeAlertasNaoVigente, registrarAjusteDeMortalidade } from './ajustesDoD2Contrato.ts';
+import { instante } from './motorDeDerivadosSupabase.fixtures.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const AGORA_DO_D2_CONTRATO = instante('2026-12-11T12:00:00.000Z');
 const RELOGIO = { agora: () => AGORA_DO_D2_CONTRATO };
 
 function ambienteDoContrato(): AmbienteDoServidor {
