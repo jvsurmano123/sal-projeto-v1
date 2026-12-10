@@ -94,7 +94,11 @@ function registrada(entrega: EntregaDoRelatorioNova, pdf: Uint8Array): EntregaDo
     entreguePor: entrega.entreguePor,
     entregueEm: entrega.entregueEm,
     comentario: entrega.comentario,
-    arquivo: { caminho: `${entrega.fazendaId}/${entrega.id}.pdf`, sha256: resumoDoPdfEmMemoria(pdf), bytes: pdf.length },
+    arquivo: {
+      caminho: `${entrega.fazendaId}/${entrega.id}.pdf`,
+      sha256: resumoDoPdfEmMemoria(pdf),
+      bytes: pdf.length,
+    },
   };
 }
 
