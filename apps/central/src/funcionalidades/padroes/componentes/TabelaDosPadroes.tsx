@@ -47,7 +47,7 @@ export function TabelaDosPadroes({ linhas }: { readonly linhas: ReadonlyArray<Li
       </thead>
       <tbody>
         {linhas.map((linha) => (
-          <tr key={linha.codigo} className="border-t border-border hover:bg-secondary">
+          <tr key={`${linha.codigo}-${linha.nome}`} className="border-t border-border hover:bg-secondary">
             <td className={`${CELULA} text-[13px] text-muted-foreground`}>{linha.codigo}</td>
             <th scope="row" className={`${CELULA} text-left font-semibold`}>
               <Link to={linha.endereco} className="hover:underline">
