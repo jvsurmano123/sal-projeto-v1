@@ -9,6 +9,7 @@ import type { ContratoLido, FazendaDaCarteira } from '@central/aplicacao';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { diasDaSemanaDe, useLeitura } from '../../comum';
+import { diaDaGestao } from '../../comum/dados/hojeDaGestao.ts';
 
 export function useAcoes(fazendaId: string | null) {
   const { gestao } = useCasosDeUso();
@@ -102,7 +103,7 @@ export function useFrequenciaDoMes(hoje: string) {
       const [visitas, contratos, carteira] = await Promise.all([
         gestao.lerVisitas({ inicio, fim }),
         gestao.lerContratos(),
-        consultarCarteira(),
+        consultarCarteira({ hoje: diaDaGestao(hoje) }),
       ]);
       if (!visitas.ok) return visitas;
       if (!contratos.ok) return contratos;

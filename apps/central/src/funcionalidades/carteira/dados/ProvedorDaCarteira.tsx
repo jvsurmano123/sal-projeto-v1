@@ -1,6 +1,7 @@
 import type { Carteira, ErroDaCarteira } from '@central/aplicacao';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { diaDaGestao } from '../../comum/dados/hojeDaGestao.ts';
 
 export type LeituraDaCarteira =
   | { readonly tipo: 'carregando' }
@@ -15,13 +16,13 @@ type CarteiraDaSessao = {
 const ContextoDaCarteira = createContext<CarteiraDaSessao | null>(null);
 
 export function ProvedorDaCarteira({ children }: { readonly children: ReactNode }) {
-  const { consultarCarteira } = useCasosDeUso();
+  const { consultarCarteira, gestao } = useCasosDeUso();
   const [leitura, setLeitura] = useState<LeituraDaCarteira>({ tipo: 'carregando' });
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let ativo = true;
-    void consultarCarteira().then((resultado) => {
+    void consultarCarteira({ hoje: diaDaGestao(gestao.hoje()) }).then((resultado) => {
       if (!ativo) return;
       setLeitura(
         resultado.ok ? { tipo: 'pronta', carteira: resultado.valor } : { tipo: 'falhou', erro: resultado.erro },
@@ -30,7 +31,7 @@ export function ProvedorDaCarteira({ children }: { readonly children: ReactNode 
     return () => {
       ativo = false;
     };
-  }, [consultarCarteira, tentativa]);
+  }, [consultarCarteira, gestao, tentativa]);
 
   const tentarDeNovo = () => {
     setLeitura({ tipo: 'carregando' });
