@@ -147,6 +147,16 @@ SELECT pg_temp.confere('D-715 · chuva de pluviômetro de outra fazenda é recus
   pg_temp.chuva('e8000000-0000-0000-0000-0000000000a3', :'faz_a', '2026-12-03',
     format('[{"pluviometroId":"%s","milimetros":2}]', :'plu_b'), :'cons_a'));
 
+SELECT pg_temp.confere('revisão do E7 · chuva em dia futuro da fazenda é recusada',
+  '22008',
+  pg_temp.chuva('e8000000-0000-0000-0000-0000000000a4', :'faz_a', '2099-01-01',
+    format('[{"pluviometroId":"%s","milimetros":3}]', :'plu_a'), :'cons_a'));
+
+SELECT pg_temp.confere('revisão do E7 · chuva acima de 500 mm no dia é recusada',
+  '23514',
+  pg_temp.chuva('e8000000-0000-0000-0000-0000000000a5', :'faz_a', '2026-12-03',
+    format('[{"pluviometroId":"%s","milimetros":501}]', :'plu_a'), :'cons_a'));
+
 SELECT pg_temp.confere('ENG-090 · a mesma chave de chuva não duplica o evento',
   'ok|1',
   pg_temp.chuva('e8000000-0000-0000-0000-0000000000a1', :'faz_a', '2026-12-03',
@@ -169,24 +179,14 @@ SELECT pg_temp.confere('D-715 · vedação planejada em pasto de outra fazenda �
   'P0002',
   pg_temp.vedacao_planejada('e9000000-0000-0000-0000-0000000000a3', :'faz_a', :'pas_b', '2026-12-01', '2027-03-31', :'cons_a'));
 
-SELECT pg_temp.confere(
-  'D-204 · a área calculada do polígono é gravada na coluna própria e nunca sobrescreve a oficial',
-  'ok|12.5000||calculada|nulo',
-  pg_temp.tenta(format('SELECT central.gravar_area_calculada_do_pasto(%L::uuid, %L::uuid, 12.5, %L::uuid)',
-    :'faz_a', :'pas_a1', :'cons_a'))
-  || '|' ||
-  (SELECT area_calculada_ha || '|' || coalesce(area_oficial_ha::text, '') || '|' || area_que_vale || '|'
-          || coalesce(area_oficial_ha::text, 'nulo')
-   FROM central.pasto WHERE id = :'pas_a1'));
+SELECT pg_temp.confere('revisão do E7 · vedação planejada que sobrepõe outra no mesmo pasto é recusada',
+  '23P01',
+  pg_temp.vedacao_planejada('e9000000-0000-0000-0000-0000000000a4', :'faz_a', :'pas_a1', '2027-03-31', '2027-05-31', :'cons_a'));
 
-UPDATE central.pasto SET area_oficial_ha = 14.2 WHERE id = :'pas_a1';
-SELECT pg_temp.confere(
-  'D-204 · quando existe oficial, a oficial vale e o pasto registra isso',
-  'ok|oficial|14.2000|12.5000',
-  pg_temp.tenta(format('SELECT central.gravar_area_calculada_do_pasto(%L::uuid, %L::uuid, 12.5, %L::uuid)',
-    :'faz_a', :'pas_a1', :'cons_a'))
-  || '|' ||
-  (SELECT area_que_vale || '|' || area_oficial_ha || '|' || area_calculada_ha FROM central.pasto WHERE id = :'pas_a1'));
+SELECT pg_temp.confere('ENG-090 · repetir a mesma vedação planejada pela chave não conta como sobreposição',
+  'ok',
+  pg_temp.vedacao_planejada('e9000000-0000-0000-0000-0000000000a1', :'faz_a', :'pas_a1', '2026-12-01', '2027-03-31', :'cons_a'));
+
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;

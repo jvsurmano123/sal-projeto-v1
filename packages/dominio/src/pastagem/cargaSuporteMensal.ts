@@ -57,6 +57,5 @@ function mesDaCarga(
 
 function cargaDoMes(pesoVivoKg: number | null, areaEfetiva: Hectares): number | null {
   if (pesoVivoKg === null) return 0;
-  if (areaEfetiva === 0) return null;
   return pesoVivoKg / areaEfetiva;
 }

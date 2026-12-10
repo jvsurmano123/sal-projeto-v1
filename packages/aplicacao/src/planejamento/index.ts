@@ -21,8 +21,12 @@ export {
   type ErroDeSalvarRascunhoDoPlanejamentoForrageiro,
 } from './casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
 export {
-  mensalDoPlanejamento,
+  balancosDoPlanejamento,
+  lerExtrasDoPlanejamento,
+  type BalancosDoPlanejamento,
+  type ExtrasDoPlanejamento,
   type LeitorDasAreasDoBalanco,
+  type LeitoresDosExtrasDoPlanejamento,
   type MensalDoPlanejamento,
 } from './balancoMensalDoPlanejamento.ts';
 export {

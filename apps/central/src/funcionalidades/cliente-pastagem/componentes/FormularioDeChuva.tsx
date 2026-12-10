@@ -89,7 +89,11 @@ export function FormularioDeChuva(props: {
     });
     setGravando(false);
     if (!resposta.ok) {
-      props.aoAvisar({ tom: 'erro', texto: 'A leitura de chuva não foi aceita. Confira a data e os milímetros.' });
+      props.aoAvisar({
+        tom: 'erro',
+        texto:
+          'A leitura de chuva não foi aceita. Confira a data, que não pode ser futura, e os milímetros, até 500 mm por dia.',
+      });
       return;
     }
     props.aoAvisar({ tom: 'ok', texto: 'Leitura de chuva gravada.' });

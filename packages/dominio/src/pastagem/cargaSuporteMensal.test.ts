@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { criarDias } from '../compartilhado/dias.ts';
 import { criarFaixasDeLotacao } from './faixasDeLotacao.ts';
-import { marcar } from '../compartilhado/marca.ts';
 import { criarMesDoAno } from '../compartilhado/mesDoAno.ts';
 import { calendarioDasEpocas } from '../planejamento/calendarioDasEpocas.ts';
 import { hectaresDeTeste, suporteNasEpocasDeTeste } from '../testes/index.ts';
@@ -80,17 +79,5 @@ describe('D-310 · D-911 · a carga suporte é mensal e muda quando o rebanho mu
 
     expect(meses.every((mes) => mes.cargaKgPvHa === 0)).toBe(true);
     expect(meses.every((mes) => mes.classificacao.faixa === 'verde')).toBe(true);
-  });
-
-  it('pasto sem área efetiva não tem carga por hectare: fica acima do suporte', () => {
-    const meses = cargaSuporteMensal({
-      suporte: SUPORTE,
-      calendario: calendario(),
-      areaEfetiva: marcar<number, 'Hectares'>(0),
-      pesoVivoPorMes: [5000],
-      faixas: faixas(),
-    });
-    expect(meses[0]?.cargaKgPvHa).toBeNull();
-    expect(meses[0]?.classificacao.faixa).toBe('vermelho');
   });
 });

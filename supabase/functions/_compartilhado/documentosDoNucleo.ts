@@ -108,21 +108,13 @@ function ligarCasosDeUsoDosPlanos(dependencias: DependenciasDosDocumentosDoNucle
 export function ligarCasosDeUsoDosDocumentosDoNucleo(
   dependencias: DependenciasDosDocumentosDoNucleo,
 ): CasosDeUsoDosDocumentosDoNucleo {
-  const { lotacoes: documentos, planejamentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
+  const { lotacoes: documentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
   const calculo = { pastagem: dependencias.pastagem, padroes: dependencias.padroes, rebanho: dependencias.rebanho };
-  const doPlanejamento = {
-    ...calculo,
-    areasIntegradas: dependencias.areasIntegradas,
-    planoTatico: dependencias.planoTatico,
-  };
   return {
     salvarRecomendacaoDaLotacao: criarSalvarRecomendacaoDaLotacao({ ...calculo, relogio, documentos }),
     publicarLotacao: criarPublicarLotacao({ ...calculo, documentos, relogio }),
-    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro({
-      ...doPlanejamento,
-      planejamentos,
-    }),
-    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({ ...doPlanejamento, planejamentos, relogio }),
+    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro(dependencias),
+    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro(dependencias),
     criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho: dependencias.rebanhoAtual }),
     preencherComUsoAtual: criarPreencherComUsoAtual({
       pans,

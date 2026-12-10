@@ -10,6 +10,8 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 
 const CHAVE_JA_USADA_COM_OUTRO_CONTEUDO = '23505';
+const DIA_NO_FUTURO = '22008';
+const PERIODO_SOBREPOSTO = '23P01';
 
 function falhaDaGravacao(codigoDoBanco: string, status: number): FalhaDeConexao | ChaveReutilizada {
   return codigoDoBanco === CHAVE_JA_USADA_COM_OUTRO_CONTEUDO
@@ -60,6 +62,7 @@ function registrarChuva(cliente: ClienteDoServidor): RepositorioDaPastagemExtra[
       p_leituras: chuva.leituras.map(({ pluviometroId, milimetros }) => ({ pluviometroId, milimetros })),
       p_autor_id: chuva.autorId,
     });
+    if (error?.code === DIA_NO_FUTURO) return falha({ codigo: 'chuva_invalida', campo: 'dia' });
     if (error !== null) return falha(falhaDaGravacao(error.code, status));
     return sucesso({ fazendaId: chuva.fazendaId, dia: chuva.dia, registradaEm: new Date(data).toISOString() });
   };
@@ -76,6 +79,7 @@ function guardarVedacaoPlanejada(cliente: ClienteDoServidor): RepositorioDaPasta
       p_motivo: vedacao.motivo,
       p_autor_id: vedacao.autorId,
     });
+    if (error?.code === PERIODO_SOBREPOSTO) return falha({ codigo: 'vedacao_planejada_invalida', campo: 'periodo' });
     if (error !== null) return falha(falhaDaGravacao(error.code, status));
     return sucesso({
       fazendaId: vedacao.fazendaId,

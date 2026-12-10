@@ -124,12 +124,18 @@ BEGIN
   IF p_leituras IS NULL OR jsonb_typeof(p_leituras) <> 'array' OR jsonb_array_length(p_leituras) = 0 THEN
     RAISE EXCEPTION 'central.evento: a chuva precisa de pelo menos uma leitura' USING ERRCODE = 'check_violation';
   END IF;
+  IF p_dia IS NULL OR p_dia > (
+    SELECT (now() AT TIME ZONE f.fuso)::date FROM central.fazenda f WHERE f.id = p_fazenda_id
+  ) THEN
+    RAISE EXCEPTION 'central.evento: a chuva não pode ser registrada em dia futuro' USING ERRCODE = 'datetime_field_overflow';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM jsonb_array_elements(p_leituras) AS leitura
     WHERE jsonb_typeof(leitura) <> 'object'
       OR NOT (leitura ? 'pluviometroId') OR NOT (leitura ? 'milimetros')
       OR jsonb_typeof(leitura -> 'milimetros') <> 'number'
       OR (leitura ->> 'milimetros')::numeric < 0
+      OR (leitura ->> 'milimetros')::numeric > 500
       OR NOT EXISTS (
         SELECT 1 FROM central.pluviometro pl
         WHERE pl.id = (leitura ->> 'pluviometroId')::uuid AND pl.fazenda_id = p_fazenda_id AND pl.ativo
@@ -206,6 +212,16 @@ BEGIN
         USING ERRCODE = 'unique_violation';
     END IF;
     RETURN v_existente.criado_em;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.vedacao_planejada.pasto:' || p_pasto_id::text, 0));
+  IF EXISTS (
+    SELECT 1 FROM central.vedacao_planejada vp
+    WHERE vp.pasto_id = p_pasto_id AND vp.fazenda_id = p_fazenda_id AND vp.ativo
+      AND vp.inicio <= p_fim AND vp.fim >= p_inicio
+  ) THEN
+    RAISE EXCEPTION 'central.vedacao_planejada: já existe vedação planejada no período para este pasto'
+      USING ERRCODE = 'exclusion_violation';
   END IF;
 
   PERFORM set_config('central.autor_id', p_autor_id::text, true);

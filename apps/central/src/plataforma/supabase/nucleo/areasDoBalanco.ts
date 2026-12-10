@@ -15,8 +15,8 @@ export function areaDoBalanco(linha: LinhaDaArea): AreaIntegradaNoBalanco {
   const meses: ReadonlyArray<unknown> =
     Array.isArray(linha.meses) && linha.meses.length === MESES_DO_ANO ? linha.meses.map((mes: unknown) => mes) : [];
   return {
-    areaHa: Number(linha.area_ha),
-    kgMsPorHa: Number(linha.kg_ms_por_ha),
+    areaHa: linha.area_ha,
+    kgMsPorHa: linha.kg_ms_por_ha,
     meses: Array.from({ length: MESES_DO_ANO }, (_, indice) => usoDoMes(meses[indice])),
   };
 }

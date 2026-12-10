@@ -138,7 +138,9 @@ export function SecaoDaVedacaoPlanejada(props: {
       motivo,
     });
     if (!feito.ok) {
-      setAviso('A vedação planejada não foi aceita. Confira as datas.');
+      setAviso(
+        'A vedação planejada não foi aceita. Confira as datas: o período não pode se sobrepor a outra vedação planejada deste pasto.',
+      );
       return;
     }
     setAviso('Vedação planejada gravada.');

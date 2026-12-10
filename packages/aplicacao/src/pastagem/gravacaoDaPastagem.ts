@@ -11,6 +11,8 @@ import type { ChaveReutilizada, Gravacao } from './portasDoCadastro.ts';
 
 const MESES_DA_AREA = 12;
 
+export const MILIMETROS_MAXIMOS_POR_DIA = 500;
+
 const USOS_DO_MES: ReadonlyArray<UsoDoMesDaArea> = ['pastejo', 'lavoura', 'livre'];
 
 const MOTIVOS_DA_VEDACAO_PLANEJADA: ReadonlyArray<MotivoDaVedacaoPlanejada> = ['vedacao', 'reforma'];
@@ -93,7 +95,7 @@ export type ChuvaInvalida = {
   readonly campo: CampoDaChuva;
 };
 
-export type CampoDaVedacaoPlanejada = 'inicio' | 'fim' | 'motivo';
+export type CampoDaVedacaoPlanejada = 'inicio' | 'fim' | 'motivo' | 'periodo';
 
 export type VedacaoPlanejadaInvalida = {
   readonly codigo: 'vedacao_planejada_invalida';
@@ -102,8 +104,10 @@ export type VedacaoPlanejadaInvalida = {
 
 export type RepositorioDaPastagemExtra = {
   readonly guardarAreaIntegrada: (area: AreaIntegradaParaGravar) => Gravacao<AreaIntegradaGravada>;
-  readonly registrarChuva: (chuva: ChuvaParaRegistrar) => Gravacao<ChuvaRegistrada>;
-  readonly guardarVedacaoPlanejada: (vedacao: VedacaoPlanejadaParaGravar) => Gravacao<VedacaoPlanejadaGravada>;
+  readonly registrarChuva: (chuva: ChuvaParaRegistrar) => Gravacao<ChuvaRegistrada, ChuvaInvalida>;
+  readonly guardarVedacaoPlanejada: (
+    vedacao: VedacaoPlanejadaParaGravar,
+  ) => Gravacao<VedacaoPlanejadaGravada, VedacaoPlanejadaInvalida>;
 };
 
 export type ComandoDeGuardarAreaIntegrada = AreaIntegradaParaGravar & {
@@ -159,7 +163,10 @@ function campoInvalidoDaChuva({ dia, leituras }: ChuvaParaRegistrar): CampoDaChu
   if (dia.trim() === '') return 'dia';
   const leiturasValidas =
     leituras.length > 0 &&
-    leituras.every(({ pluviometroId, milimetros }) => pluviometroId.trim() !== '' && milimetros >= 0);
+    leituras.every(
+      ({ pluviometroId, milimetros }) =>
+        pluviometroId.trim() !== '' && milimetros >= 0 && milimetros <= MILIMETROS_MAXIMOS_POR_DIA,
+    );
   if (!leiturasValidas) return 'leituras';
   return null;
 }

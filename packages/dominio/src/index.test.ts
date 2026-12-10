@@ -309,6 +309,7 @@ const API_PUBLICA = [
   'permissoesEfetivas',
   'pesoMedioPonderado',
   'pesoMedioProjetadoNoMes',
+  'pesoVivoDosLotesPorMes',
   'planejadoExecutadoDaOperacao',
   'podeAbrirArea',
   'podeAbrirAreaDaFazenda',

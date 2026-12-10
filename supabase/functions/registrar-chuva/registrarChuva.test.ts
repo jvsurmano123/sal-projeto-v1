@@ -83,6 +83,19 @@ Deno.test('D-096 · ENG-103 · ENG-090 · registrar-chuva grava a leitura dos pl
     assert.deepEqual(chuvasRegistradas(), []);
   });
 
+  await t.step('revisão do E7 · acima de 500 mm no dia: 422 chuva_invalida nas leituras e nada gravado', async () => {
+    const { funcao, chuvasRegistradas } = montar(CONSULTOR_DA_FAZENDA);
+
+    const { status, corpo } = await chamarFuncao(funcao, {
+      ...CHUVA,
+      leituras: [{ pluviometroId: PLUVIOMETRO_DA_FAZENDA, milimetros: 501 }],
+    });
+
+    assert.equal(status, 422);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'chuva_invalida', campo: 'leituras' }] });
+    assert.deepEqual(chuvasRegistradas(), []);
+  });
+
   await t.step('D-096 · chuva sem leitura: 400 com o campo e nada gravado', async () => {
     const { funcao, chuvasRegistradas } = montar(CONSULTOR_DA_FAZENDA);
 

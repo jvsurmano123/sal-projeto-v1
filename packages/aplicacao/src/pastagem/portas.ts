@@ -11,7 +11,7 @@ import type {
   TamanhoMaximoDeLote,
 } from '@central/dominio';
 import type { Leitura } from '../compartilhado/portas.ts';
-import type { FichaDoPasto } from './fichaDoPasto.ts';
+import type { FichaDoPasto } from './tiposDaFichaDoPasto.ts';
 import type { VedacaoDoPasto } from './portasDoCadastro.ts';
 
 export type PastoDaFazenda = {
