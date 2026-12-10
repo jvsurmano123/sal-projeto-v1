@@ -6,6 +6,7 @@
 
 - O ticket da frente (E2, E3, … G8) é o contrato inteiro: banco, functions, domínio, leitores, telas e testes.
 - Faça um PR por módulo, ou poucos PRs grandes. Não há tickets filhos.
+- Use subagentes para entender o código em paralelo e para codar partes independentes do módulo, cada um em arquivos diferentes. Máximo de 3 ao mesmo tempo, e só um rodando `tsc` ou testes por vez. Você revisa e junta tudo.
 - Decida os detalhes sozinho. Só pergunte ao coordenador o que muda uma regra de negócio, pelo `traycer_send_message` com `expectReply: true`. Nunca pergunte ao dono.
 
 ## 2. Telas
@@ -40,6 +41,7 @@
 
 ## 6. Pronto = CI verde
 
+- **A publicação está parada até o dono mandar:** o Publicar só roda manualmente. O CI é a prova de que o código publica.
 - **Para entrar:** faça merge da `origin/main` no seu ramo, sem rebase, e deixe o CI verde. O PR entra com o CI verde.
 - **Quando o revisor segura:** só se o PR mexe em migration, RLS, auth ou Edge Function, e só por segurança ou perda de dado, numa rodada.
 - **Os outros PRs:** o revisor lê depois do merge e abre uma correção se achar algo grave.
