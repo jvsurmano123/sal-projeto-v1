@@ -65,7 +65,7 @@ SELECT pg_temp.confere('cada dono ou admin ativo da fazenda recebe um aviso, o i
     (SELECT count(*) FROM central.aviso_do_usuario WHERE usuario_id = :'adm3'))));
 
 SELECT pg_temp.confere('o aviso é do código provisório, da fazenda e da pessoa, com a ocorrência de cinco erros',
-  'codigo_provisorio|' || :'faz' || '|' || :'pessoa' || '|oc-1:erro5|warning|t',
+  'codigo_provisorio|' || :'faz' || '|' || :'pessoa' || '|oc-1:erro5|warning|true',
   (SELECT origem || '|' || fazenda_id || '|' || origem_id || '|' || ocorrencia || '|' || gravidade || '|' ||
      (texto LIKE '%Maria Sem Email%')::text
    FROM central.aviso_do_usuario WHERE usuario_id = :'dono'));
