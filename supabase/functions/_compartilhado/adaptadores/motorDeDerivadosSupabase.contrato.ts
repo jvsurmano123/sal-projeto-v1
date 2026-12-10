@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { casosDoContratoDoMotorDeDerivados } from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
+import {
+  casosDoContratoDoMotorDeDerivados,
+  casosDoUltimoLancamentoDoCampo,
+} from '@central/aplicacao/testes/contratoDoMotorDeDerivados.ts';
 import { criarRecalcularDerivados } from '@central/aplicacao';
+import { podeLembrarDoNps } from '@central/dominio';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDaFazendaDoMotorSupabase } from './leitorDaFazendaDoMotorSupabase.ts';
 import { criarLeitorDoNpsSupabase } from './leitorDoNpsSupabase.ts';
@@ -8,10 +12,19 @@ import { criarRepositorioDosAlertasDoMotorSupabase } from './repositorioDosAlert
 import { criarRepositorioDosFatosDeAvisoSupabase } from './repositorioDosFatosDeAvisoSupabase.ts';
 import {
   AGORA_DO_MOTOR_CONTRATO,
+  NPS_NO_FUSO,
+  PAGINA_CURTA,
+  PAGINA_CURTA_INVALIDOS,
+  PAGINA_CURTA_NADA_CONTA,
+  criarFazendaDaPaginaCurta,
+  criarFazendaDaPaginaCurtaInvalida,
+  criarFazendaDaPaginaCurtaSemContar,
   criarFazendaDoMotor,
+  criarFazendasDosCasosDoUltimoLancamento,
   criarFixturesDoMotor,
+  criarNpsNoFuso,
 } from './motorDeDerivadosSupabase.cenario.ts';
-import { MOTOR } from './motorDeDerivadosSupabase.fixtures.ts';
+import { MOTOR, dia } from './motorDeDerivadosSupabase.fixtures.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -26,6 +39,26 @@ function portas(cliente: ReturnType<typeof criarClienteDoServidor>, agora: typeo
   };
 }
 
+async function contarAuditoria(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  ids: ReadonlyArray<string>,
+): Promise<number> {
+  const { data, error } = await cliente.from('auditoria').select('id').in('registro_id', ids);
+  assert.equal(error, null);
+  return data.length;
+}
+
+async function alertasEFatos(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  fazendaId: string,
+): Promise<{ readonly alertas: ReadonlyArray<{ id: string }>; readonly fatos: ReadonlyArray<{ id: string }> }> {
+  const alertas = await cliente.from('alerta_da_fazenda').select('id').eq('fazenda_id', fazendaId);
+  const fatos = await cliente.from('fato_de_aviso').select('id').eq('fazenda_id', fazendaId);
+  assert.equal(alertas.error, null);
+  assert.equal(fatos.error, null);
+  return { alertas: alertas.data, fatos: fatos.data };
+}
+
 async function conferirMotor(cliente: ReturnType<typeof criarClienteDoServidor>): Promise<void> {
   await criarFazendaDoMotor(cliente);
   const recalcular = criarRecalcularDerivados(portas(cliente, AGORA_DO_MOTOR_CONTRATO));
@@ -35,17 +68,15 @@ async function conferirMotor(cliente: ReturnType<typeof criarClienteDoServidor>)
     valor: { fazendaId: MOTOR.fazenda, alertasAbertos: 2, alertasFechados: 0, fatosRegistrados: 2 },
   });
 
-  const alertas = await cliente.from('alerta_da_fazenda').select('id').eq('fazenda_id', MOTOR.fazenda);
-  const fatos = await cliente.from('fato_de_aviso').select('id').eq('fazenda_id', MOTOR.fazenda);
-  assert.equal(alertas.error, null);
-  assert.equal(fatos.error, null);
-  assert.equal(alertas.data.length, 2);
-  assert.equal(fatos.data.length, 2);
+  const { alertas, fatos } = await alertasEFatos(cliente, MOTOR.fazenda);
+  assert.equal(alertas.length, 2);
+  assert.equal(fatos.length, 2);
 
-  const ids = alertas.data.map((alerta) => alerta.id);
-  const auditoriaAntes = await cliente.from('auditoria').select('id').in('registro_id', ids);
-  assert.equal(auditoriaAntes.error, null);
-  assert.equal(auditoriaAntes.data.length, 2);
+  const ids = alertas.map((alerta) => alerta.id);
+  const fatosIds = fatos.map((fato) => fato.id);
+  const auditoriaAntes = await contarAuditoria(cliente, ids);
+  const auditoriaDosFatosAntes = await contarAuditoria(cliente, fatosIds);
+  assert.equal(auditoriaAntes, 2);
 
   const segunda = await recalcular({ fazendaId: MOTOR.fazenda });
   assert.deepEqual(segunda, {
@@ -53,12 +84,46 @@ async function conferirMotor(cliente: ReturnType<typeof criarClienteDoServidor>)
     valor: { fazendaId: MOTOR.fazenda, alertasAbertos: 0, alertasFechados: 0, fatosRegistrados: 0 },
   });
 
-  const auditoriaDepois = await cliente.from('auditoria').select('id').in('registro_id', ids);
+  const auditoriaDepois = await contarAuditoria(cliente, ids);
+  const auditoriaDosFatosDepois = await contarAuditoria(cliente, fatosIds);
   const alertasDepois = await cliente.from('alerta_da_fazenda').select('id').eq('fazenda_id', MOTOR.fazenda);
-  assert.equal(auditoriaDepois.error, null);
   assert.equal(alertasDepois.error, null);
-  assert.equal(auditoriaDepois.data.length, 2);
+  assert.equal(auditoriaDepois, 2);
+  assert.equal(auditoriaDosFatosDepois, auditoriaDosFatosAntes);
   assert.equal(alertasDepois.data.length, 2);
+}
+
+async function conferirNpsNoFuso(cliente: ReturnType<typeof criarClienteDoServidor>): Promise<void> {
+  const contrato = portas(cliente, AGORA_DO_MOTOR_CONTRATO);
+  const antes = await contrato.nps.lerCliente(NPS_NO_FUSO.clienteAntes);
+  if (!antes.ok || antes.valor === null) throw new Error('Contrato do motor: cliente de antes do trimestre não voltou');
+  assert.notEqual(podeLembrarDoNps(antes.valor, dia('2026-10-01')), null);
+
+  const noTrimestre = await contrato.nps.lerCliente(NPS_NO_FUSO.clienteNoTrimestre);
+  if (!noTrimestre.ok || noTrimestre.valor === null)
+    throw new Error('Contrato do motor: cliente do trimestre não voltou');
+  assert.equal(podeLembrarDoNps(noTrimestre.valor, dia('2026-10-01')), null);
+}
+
+async function conferirPaginaCurtaInvalida(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  contrato: ReturnType<typeof portas>,
+): Promise<void> {
+  await criarFazendaDaPaginaCurtaInvalida(cliente);
+  const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA_INVALIDOS.fazenda);
+  if (!lido.ok || lido.valor.em === null) throw new Error('Contrato do motor: o lançamento da 2ª página não voltou');
+  assert.equal(lido.valor.em, Date.parse('2026-11-01T12:00:00.000Z'));
+}
+
+async function conferirPaginaCurtaSemContar(
+  cliente: ReturnType<typeof criarClienteDoServidor>,
+  contrato: ReturnType<typeof portas>,
+): Promise<void> {
+  await criarFazendaDaPaginaCurtaSemContar(cliente);
+  const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA_NADA_CONTA.fazenda);
+  if (!lido.ok) throw new Error('Contrato do motor: a varredura sem lançamento falhou');
+  assert.equal(lido.valor.em, null);
+  assert.equal(lido.valor.temEventos, true);
 }
 
 Deno.test({
@@ -71,6 +136,25 @@ Deno.test({
     for (const caso of casosDoContratoDoMotorDeDerivados(contrato, cenario)) {
       await t.step(caso.nome, caso.verificar);
     }
+    await criarFazendasDosCasosDoUltimoLancamento(cliente);
+    for (const caso of casosDoUltimoLancamentoDoCampo(contrato)) {
+      await t.step(caso.nome, caso.verificar);
+    }
+    await criarFazendaDaPaginaCurta(cliente);
+    await t.step('D-1016 · acha o lançamento com mais de 1000 visitas na frente', async () => {
+      const lido = await contrato.fazenda.lerUltimoLancamentoEm(PAGINA_CURTA.fazenda);
+      if (!lido.ok || lido.valor.em === null)
+        throw new Error('Contrato do motor: o lançamento da página curta não voltou');
+      assert.equal(lido.valor.em, Date.parse('2026-11-01T12:00:00.000Z'));
+    });
+    await t.step('D-1016 · pagina quando a 1ª página não tem autor válido', () =>
+      conferirPaginaCurtaInvalida(cliente, contrato),
+    );
+    await t.step('D-1016 · a varredura termina quando nada conta', () =>
+      conferirPaginaCurtaSemContar(cliente, contrato),
+    );
     await t.step('duas execuções não criam alerta, fato nem auditoria nova', () => conferirMotor(cliente));
+    await criarNpsNoFuso(cliente);
+    await t.step('D-1012 · o NPS conta a criação da fazenda pelo fuso dela', () => conferirNpsNoFuso(cliente));
   },
 });

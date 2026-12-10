@@ -1,16 +1,13 @@
 import type { PedidoLgpd } from '@central/contratos';
-import { DIAS_DO_PRAZO_LGPD } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ErroDoCasoDeUso } from '../falhaDoCasoDeUso.ts';
 import type { ContaDoAuthAdmin, PedidoAtendido, PedidoLido, ServidorDosPedidosLgpd } from '../pedidosLgpd.ts';
 import type { AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { geradorDeIdDoServidor } from './ids.ts';
-import { relogioDoServidor } from './relogio.ts';
 
 const RESUMO_DA_EXCLUSAO =
   'Dados pessoais anonimizados: nome, e-mail e telefone substituídos pelo marcador, convites anonimizados e conta do Auth desativada. Os lançamentos ficam com o autor pseudonimizado.';
-const UM_DIA_EM_MS = 86_400_000;
 
 type Cliente = ReturnType<typeof criarClienteDoServidor>;
 type Falha = Resultado<never, ErroDoCasoDeUso>;
@@ -50,7 +47,6 @@ async function registrar(
 ): Promise<Resultado<{ pedidoId: string; prazoEm: string }, ErroDoCasoDeUso>> {
   if (!(await ehPessoaDaFazenda(cliente, usuarioId, pedido.fazendaId))) return falha({ codigo: 'titular_invalido' });
   const pedidoId = geradorDeIdDoServidor.gerar();
-  const prazoEm = new Date(relogioDoServidor.agora() + DIAS_DO_PRAZO_LGPD * UM_DIA_EM_MS).toISOString();
   const inserido = await cliente
     .from('pedido_lgpd')
     .insert({
@@ -59,14 +55,13 @@ async function registrar(
       titular_id: usuarioId,
       pedido_por_id: usuarioId,
       tipo: pedido.tipo,
-      prazo_em: prazoEm,
     })
-    .select('id')
+    .select('id, prazo_em')
     .single();
   if (inserido.error !== null) {
     return falha({ codigo: inserido.error.code === '23505' ? 'pedido_ja_aberto' : 'falha_no_servidor' });
   }
-  return sucesso({ pedidoId, prazoEm });
+  return sucesso({ pedidoId, prazoEm: inserido.data.prazo_em });
 }
 
 function linhaDoPedido(cliente: Cliente, pedidoId: string) {

@@ -146,4 +146,42 @@ SELECT pg_temp.confere('D-993 · sem pg_cron, o agendamento é recusado', '3F000
   pg_temp.tenta($sql$SELECT cron.schedule('prova', '0 * * * *', 'SELECT 1')$sql$));
 ALTER SCHEMA cron_guardado_do_motor RENAME TO cron;
 
+CREATE TEMP TABLE alertas_antes_do_desligamento ON COMMIT DROP AS
+  SELECT id, situacao FROM central.alerta_da_fazenda;
+CREATE FUNCTION pg_temp.erro(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLERRM;
+END $$;
+SELECT pg_temp.confere('D1.1.2.1 · a função antiga recusa e aponta o motor',
+  'central.atualizar_alertas_da_fazenda foi substituída pelo motor de derivados (D-993)',
+  pg_temp.erro('SELECT central.atualizar_alertas_da_fazenda(''2026-12-09T12:00:00Z'')'));
+SELECT pg_temp.confere('D1.1.2.1 · a chamada recusada não muda alerta nenhum', '0',
+  (SELECT count(*)::text FROM (
+    (SELECT id, situacao FROM central.alerta_da_fazenda
+     EXCEPT SELECT id, situacao FROM alertas_antes_do_desligamento)
+    UNION ALL
+    (SELECT id, situacao FROM alertas_antes_do_desligamento
+     EXCEPT SELECT id, situacao FROM central.alerta_da_fazenda)
+  ) AS mudancas));
+
+INSERT INTO central.padrao_versao (id, tipo, numero)
+VALUES ('cf400000-0000-0000-0000-000000000001', 'alertas',
+  (SELECT coalesce(max(numero), 0) + 1 FROM central.padrao_versao WHERE tipo = 'alertas'));
+INSERT INTO central.padrao_documento (id, padrao_versao_id, padrao_tipo, conteudo)
+VALUES ('cf400000-0000-0000-0000-000000000002', 'cf400000-0000-0000-0000-000000000001', 'alertas',
+  '{"tipo": "alertas", "itens": [{"id": "mortalidade", "limite": "> 100 % ao ano (12 meses)"},
+    {"id": "estoque", "limite": "dura < 1000 dias"}]}'::jsonb);
+UPDATE central.padrao_versao
+SET estado = 'publicada', vigente_desde = '2027-01-01', publicado_por = :'cons', publicado_em = now()
+WHERE id = 'cf400000-0000-0000-0000-000000000001';
+SELECT central.registrar_ajuste_dos_alertas_da_fazenda(:'faz_a', '{"mortalidade.percentual": 1000}',
+  'Contrato D2.3', :'cons');
+SELECT pg_temp.confere('D2.3 · o ajuste usa a versão vigente, não a publicada futura',
+  (SELECT id::text FROM central.padrao_versao_vigente WHERE tipo = 'alertas'),
+  (SELECT padrao_versao_id::text FROM central.padrao_ajuste_fazenda
+   WHERE fazenda_id = :'faz_a' AND chave = 'mortalidade.percentual' AND ativo));
+
 \ir replica_local/fim.sql

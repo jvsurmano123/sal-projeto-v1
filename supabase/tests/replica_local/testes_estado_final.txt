@@ -4,6 +4,7 @@ batida_autor
 c4_1_pacote_com_sincronizado
 central_acesso
 central_autor_desativado
+central_aviso_do_codigo
 central_cadastro_do_nucleo
 central_cadastro_dos_pastos
 central_campo
@@ -58,6 +59,8 @@ migracao_de_para_e_revisoes
 mortes_valida_fazenda
 nao_autenticado
 pacote_de_campo
+paridade_da_fila_do_pedido
+paridade_do_pbc
 plano_tatico
 remove_schemas_backup
 seed_app_atual

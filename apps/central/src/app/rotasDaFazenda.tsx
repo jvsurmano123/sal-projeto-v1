@@ -14,6 +14,9 @@ function rotasDoPbc(): RouteObject[] {
     { path: 'inicio', ...telaSobDemanda(FAZENDA, 'TelaInicio') },
     { path: 'entregas', ...telaSobDemanda(FAZENDA, 'TelaEntregas') },
     { path: 'documentos', ...telaSobDemanda(FAZENDA, 'TelaDocumentos') },
+    { path: 'nutricao', ...telaSobDemanda(FAZENDA, 'TelaNutricao') },
+    { path: 'plano-tatico', ...telaSobDemanda(FAZENDA, 'TelaPlanoTatico') },
+    { path: 'distribuicoes', ...telaSobDemanda(FAZENDA, 'TelaDistribuicoes') },
   ];
 }
 
@@ -21,13 +24,10 @@ function rotasDoPainel(): RouteObject[] {
   return [
     { path: 'rebanho', ...telaSobDemanda(FAZENDA, 'TelaRebanho') },
     { path: 'pastagem', ...telaSobDemanda(FAZENDA, 'TelaPastagem') },
-    { path: 'nutricao', ...telaSobDemanda(FAZENDA, 'TelaNutricao') },
-    { path: 'plano-tatico', ...telaSobDemanda(FAZENDA, 'TelaPlanoTatico') },
     { path: 'estoque', ...telaSobDemanda(FAZENDA, 'TelaEstoque') },
     { path: 'acoes', ...telaSobDemanda(ROTINA, 'TelaAcoesDaFazenda') },
     { path: 'revisoes', ...telaSobDemanda(FAZENDA, 'TelaRevisoes') },
     { path: 'linha-do-tempo', ...telaSobDemanda(FAZENDA, 'TelaLinhaDoTempo') },
-    { path: 'distribuicoes', ...telaSobDemanda(FAZENDA, 'TelaDistribuicoes') },
     { path: 'ajuda', ...telaSobDemanda(FAZENDA, 'TelaAjuda') },
     { path: 'avaliacao', ...telaSobDemanda(FAZENDA, 'TelaAvaliacao') },
     { path: 'busca', ...telaSobDemanda(FAZENDA, 'TelaBusca') },
