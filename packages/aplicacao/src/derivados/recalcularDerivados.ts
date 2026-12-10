@@ -3,6 +3,7 @@ import {
   falha,
   npsSemResposta,
   paraDiaDaFazenda,
+  podeLembrarDoNps,
   reconciliarAlertasDaFazenda,
   sucesso,
   transferenciaSemResposta,
@@ -14,9 +15,10 @@ import {
   type Instante,
   type Resultado,
   type TransferenciaPendenteNoMotor,
+  type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
-import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor } from './portas.ts';
+import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor, FontesDosAlertas } from './portas.ts';
 
 export type ComandoDeRecalcularDerivados = { readonly fazendaId: string };
 
@@ -70,27 +72,32 @@ type PedidoDoRecalculo = {
 };
 
 type EntradasDaReconciliacao = {
-  readonly ultimoLancamentoEm: Instante | null;
+  readonly ultimoLancamento: UltimoLancamentoDoCampo;
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly existentes: ReadonlyArray<AlertaVigente>;
+  readonly fontes: FontesDosAlertas;
 };
 
 async function lerParaReconciliar(
   dependencias: DependenciasDoMotorDeDerivados,
   fazendaId: string,
+  hoje: DiaDaFazenda,
 ): Promise<Resultado<EntradasDaReconciliacao, FalhaDeConexao>> {
-  const [ultimo, acoes, existentes] = await Promise.all([
+  const [ultimo, acoes, existentes, fontes] = await Promise.all([
     dependencias.fazenda.lerUltimoLancamentoEm(fazendaId),
     dependencias.fazenda.lerAcoesAbertas(fazendaId),
     dependencias.alertas.lerAbertos(fazendaId),
+    dependencias.fazenda.lerFontesDosAlertas(fazendaId, hoje),
   ]);
   if (!ultimo.ok) return ultimo;
   if (!acoes.ok) return acoes;
   if (!existentes.ok) return existentes;
+  if (!fontes.ok) return fontes;
   return sucesso({
-    ultimoLancamentoEm: ultimo.valor,
+    ultimoLancamento: ultimo.valor,
     acoes: acoes.valor,
     existentes: existentes.valor,
+    fontes: fontes.valor,
   });
 }
 
@@ -120,14 +127,21 @@ async function reconciliar({
   agora,
   hoje,
 }: PedidoDoRecalculo): Promise<Resultado<ReconciliacaoGravada, FalhaDeConexao>> {
-  const lidas = await lerParaReconciliar(dependencias, fazenda.id);
+  const lidas = await lerParaReconciliar(dependencias, fazenda.id, hoje);
   if (!lidas.ok) return lidas;
   const esperados = condicoesDeAlertaComOPadrao({
     ativa: fazenda.ativa,
-    ultimoLancamentoEm: lidas.valor.ultimoLancamentoEm,
+    ultimoLancamentoEm: lidas.valor.ultimoLancamento.em,
+    temEventos: lidas.valor.ultimoLancamento.temEventos,
     acoes: lidas.valor.acoes,
     hoje,
     agora,
+    mortes: lidas.valor.fontes.mortes,
+    rebanho: lidas.valor.fontes.rebanho,
+    estoques: lidas.valor.fontes.estoques,
+    sanidades: lidas.valor.fontes.sanidades,
+    categoriasSemPlanoNoPan: lidas.valor.fontes.categoriasSemPlanoNoPan,
+    limites: lidas.valor.fontes.limites,
   });
   const { abrir, fechar } = reconciliarAlertasDaFazenda({ existentes: lidas.valor.existentes, esperados });
   return gravarReconciliacao({ dependencias, fazendaId: fazenda.id, agora, abrir, fechar });
@@ -152,9 +166,10 @@ async function fatoDoNps({
   Resultado<FatoDeAvisoGravado | null, FalhaDeConexao>
 > {
   const { trimestre, inicio } = trimestreDaFazenda(hoje);
-  const elegivel = await dependencias.nps.podeLembrar(fazenda.clienteId, inicio);
-  if (!elegivel.ok) return elegivel;
-  if (elegivel.valor === null) return sucesso(null);
+  const cliente = await dependencias.nps.lerCliente(fazenda.clienteId);
+  if (!cliente.ok) return cliente;
+  const elegivel = podeLembrarDoNps(cliente.valor, inicio);
+  if (elegivel === null) return sucesso(null);
   const resposta = await dependencias.nps.temRespostaDoTrimestre(fazenda.clienteId, trimestre);
   if (!resposta.ok) return resposta;
   const fato = npsSemResposta({
@@ -164,7 +179,7 @@ async function fatoDoNps({
     hoje,
     resposta: resposta.valor ? 'respondida' : 'sem_resposta',
   });
-  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.valor.primeiraFazendaId });
+  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.primeiraFazendaId });
 }
 
 async function registrarFatosDoMotor({

@@ -12,7 +12,7 @@ import type { AbaDaPlanilha } from '../../comum/exportacao/planilha.ts';
 
 export const DIAS_DO_HISTORICO_DA_PLANILHA = 30;
 
-function desvioDoLancamento(lancamento: LancamentoDeDistribuicaoDaTelaDeRotina): string {
+function problemasDoLancamento(lancamento: LancamentoDeDistribuicaoDaTelaDeRotina): string {
   const motivos: string[] = [];
   if (lancamento.qualidade === 'ruim') motivos.push('Qualidade do cocho ruim');
   if (lancamento.sacosAntes !== null && lancamento.sacosAntes > 0)
@@ -46,7 +46,7 @@ function normalizado(lancamento: LancamentoDeDistribuicaoDaTelaDeRotina): Lancam
     pesoKg: pesoDoLancamento(lancamento),
     cocho: lancamento.qualidade ?? 'sem_dado',
     lancadoPor: lancamento.autor ?? '',
-    desvio: desvioDoLancamento(lancamento),
+    problemas: problemasDoLancamento(lancamento),
   };
 }
 

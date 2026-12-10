@@ -1,15 +1,13 @@
-import { contarDiasEntre, type Instante } from '../compartilhado/datas.ts';
-import { DIAS_PARA_O_GERENTE_RECEBER } from '../campo/aprovacaoDoLancamento.ts';
+import { contarDiasEntre, type DiaDaFazenda, type Instante } from '../compartilhado/datas.ts';
+import { DIAS_PARA_O_GERENTE_RECEBER, passaramOsDiasDeEspera } from '../campo/aprovacaoDoLancamento.ts';
 import { DIAS_DO_LEMBRETE_DO_NPS } from './datas.ts';
 import type { EntradaDoNpsSemResposta, FatoDeAvisoDoMotor, TransferenciaPendenteNoMotor } from './tipos.ts';
-
-const MILISSEGUNDOS_POR_DIA = 86_400_000;
 
 export function transferenciaSemResposta(
   pendente: TransferenciaPendenteNoMotor,
   agora: Instante,
 ): FatoDeAvisoDoMotor | null {
-  if (agora - pendente.sincronizadoEm < DIAS_PARA_O_GERENTE_RECEBER * MILISSEGUNDOS_POR_DIA) return null;
+  if (!passaramOsDiasDeEspera(pendente.sincronizadoEm, agora)) return null;
   return {
     tipo: 'transferencia_sem_resposta',
     ocorrencia: `transferencia:${pendente.eventoId}`,
@@ -35,4 +33,20 @@ export function npsSemResposta(entrada: EntradaDoNpsSemResposta): FatoDeAvisoDoM
     titulo: 'NPS do trimestre sem resposta',
     texto: `O NPS de ${entrada.trimestre} ainda não foi respondido.`,
   };
+}
+
+export type ClienteDoNps = {
+  readonly primeiraFazendaId: string;
+  readonly fazendas: ReadonlyArray<{ readonly id: string; readonly criadoEm: DiaDaFazenda }>;
+  readonly donosAtivos: number;
+};
+
+export function podeLembrarDoNps(
+  cliente: ClienteDoNps | null,
+  inicioDoTrimestre: DiaDaFazenda,
+): { readonly primeiraFazendaId: string } | null {
+  if (cliente === null) return null;
+  if (!cliente.fazendas.some((fazenda) => fazenda.criadoEm < inicioDoTrimestre)) return null;
+  if (cliente.donosAtivos === 0) return null;
+  return { primeiraFazendaId: cliente.primeiraFazendaId };
 }

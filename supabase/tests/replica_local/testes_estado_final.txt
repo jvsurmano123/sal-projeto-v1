@@ -3,6 +3,7 @@ ajustes_revisao_2
 batida_autor
 central_acesso
 central_autor_desativado
+central_aviso_do_codigo
 central_cadastro_do_nucleo
 central_cadastro_dos_pastos
 central_campo
@@ -38,10 +39,13 @@ central_rascunho_e_publicacao_de_documentos
 central_rascunho_e_publicacao_do_sanitario_e_tratos
 central_rebanho_padroes_e_fila
 central_registro_da_entrega
+central_relatorios_do_historico
 central_rls_por_perfil
 central_sanitario_e_tratos
 central_trilha_do_consultor
 central_visita_do_campo
+d2_agregacoes_do_motor
+d2_ajuste_dos_limites
 estoque_batidas
 estoque_so_por_rpc
 farms_admin_configuracoes

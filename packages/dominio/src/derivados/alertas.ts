@@ -1,5 +1,9 @@
 import { TIPOS_DO_ALERTA } from '../gestao/alerta.ts';
 import { DIAS_SEM_LANCAMENTO_PADRAO, formatarDiaBrasileiro } from './datas.ts';
+import { categoriasSemPlanoNoPan as alertasDeCategoriasSemPlanoNoPan } from './regras/categoriaSemPlanoNoPan.ts';
+import { estoqueAcabando as alertasDeEstoqueAcabando } from './regras/estoque.ts';
+import { mortalidadeAnormal as alertaDeMortalidadeAnormal } from './regras/mortalidade.ts';
+import { sanitarioAtrasado as alertasDeSanitarioAtrasado } from './regras/sanitario.ts';
 import type {
   AcaoParaAlerta,
   AlertaEsperado,
@@ -13,11 +17,14 @@ const UM_DIA_EM_MILISSEGUNDOS = 86_400_000;
 function alertaDaFazendaSemLancamentos({
   ativa,
   ultimoLancamentoEm,
+  temEventos = false,
   agora,
   diasSemLancamento,
 }: EntradaDosAlertasDaFazenda): ReadonlyArray<AlertaEsperado> {
-  if (!ativa || ultimoLancamentoEm === null) return [];
-  if (agora - ultimoLancamentoEm < diasSemLancamento * UM_DIA_EM_MILISSEGUNDOS) return [];
+  if (!ativa) return [];
+  if (ultimoLancamentoEm === null && !temEventos) return [];
+  if (ultimoLancamentoEm !== null && agora - ultimoLancamentoEm < diasSemLancamento * UM_DIA_EM_MILISSEGUNDOS)
+    return [];
   return [
     {
       tipo: 'fazenda_sem_lancamentos',
@@ -49,7 +56,20 @@ function alertasDasAcoesVencidas({
 }
 
 export function condicoesDeAlertaDaFazenda(entrada: EntradaDosAlertasDaFazenda): ReadonlyArray<AlertaEsperado> {
-  return [...alertaDaFazendaSemLancamentos(entrada), ...alertasDasAcoesVencidas(entrada)];
+  const mortes = entrada.mortes ?? [];
+  const rebanho = entrada.rebanho ?? 0;
+  const estoques = entrada.estoques ?? [];
+  const sanidades = entrada.sanidades ?? [];
+  const categorias = entrada.categoriasSemPlanoNoPan ?? [];
+  const limites = entrada.limites ?? null;
+  return [
+    ...alertaDaFazendaSemLancamentos(entrada),
+    ...alertasDasAcoesVencidas(entrada),
+    ...alertaDeMortalidadeAnormal({ mortes, rebanho, hoje: entrada.hoje, limites }),
+    ...alertasDeEstoqueAcabando({ estoques, limites }),
+    ...alertasDeSanitarioAtrasado({ sanidades, hoje: entrada.hoje }),
+    ...alertasDeCategoriasSemPlanoNoPan({ categorias }),
+  ];
 }
 
 export function condicoesDeAlertaComOPadrao(entrada: Omit<EntradaDosAlertasDaFazenda, 'diasSemLancamento'>) {

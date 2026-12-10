@@ -59,13 +59,52 @@ export type AlertaVigente = {
   readonly origemId: string | null;
 };
 
+export type MorteParaAlerta = {
+  readonly id: string;
+  readonly diaFato: DiaDaFazenda;
+  readonly cabecas: number;
+};
+
+export type EstoqueParaAlerta = {
+  readonly suplementoId: string;
+  readonly nome: string;
+  readonly saldoSacos: number;
+  readonly consumoDiarioSacos: number;
+};
+
+export type SanidadeParaAlerta = {
+  readonly itemId: string;
+  readonly nome: string;
+  readonly ano: number;
+  readonly mes: number;
+  readonly aplicada: boolean;
+};
+
+export type CategoriaSemPlanoNoPan = {
+  readonly categoriaId: string;
+  readonly nome: string;
+  readonly comPlano: boolean;
+};
+
+export type LimitesDosAlertas = {
+  readonly mortalidade: { readonly percentual: number; readonly janelaDias: number };
+  readonly estoque: { readonly dias: number };
+};
+
 export type EntradaDosAlertasDaFazenda = {
   readonly ativa: boolean;
   readonly ultimoLancamentoEm: Instante | null;
+  readonly temEventos?: boolean;
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly hoje: DiaDaFazenda;
   readonly agora: Instante;
   readonly diasSemLancamento: number;
+  readonly mortes?: ReadonlyArray<MorteParaAlerta>;
+  readonly rebanho?: number;
+  readonly estoques?: ReadonlyArray<EstoqueParaAlerta>;
+  readonly sanidades?: ReadonlyArray<SanidadeParaAlerta>;
+  readonly categoriasSemPlanoNoPan?: ReadonlyArray<CategoriaSemPlanoNoPan>;
+  readonly limites?: LimitesDosAlertas | null;
 };
 
 export type ReconciliacaoDeAlertas = {

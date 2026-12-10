@@ -1,7 +1,17 @@
 import type { LeitorDaFazendaDoMotor } from '@central/aplicacao';
-import { criarDiaDaFazenda, criarFuso, ErroInterno, falha, paraInstante, sucesso } from '@central/dominio';
+import {
+  ORIGEM_DO_LANCAMENTO_DO_CAMPO,
+  criarDiaDaFazenda,
+  criarFuso,
+  ErroInterno,
+  falha,
+  paraInstante,
+  sucesso,
+  ultimoLancamentoDoCampo,
+} from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
+import { lerFontesDosAlertas } from './fontesDosAlertasDoMotorSupabase.ts';
 
 type PrioridadeDaAcao = 'baixa' | 'media' | 'alta';
 type SituacaoDaAcao = 'aberta' | 'feita' | 'validada' | 'cancelada';
@@ -37,16 +47,58 @@ async function lerFazenda(cliente: ClienteDoServidor, fazendaId: string) {
   return sucesso({ id: data.id, clienteId: data.cliente_id, fuso: fuso.valor, ativa: data.ativa });
 }
 
+async function lerTemEventos(cliente: ClienteDoServidor, fazendaId: string) {
+  const { count, error, status } = await cliente
+    .from('evento')
+    .select('id', { count: 'exact', head: true })
+    .eq('fazenda_id', fazendaId);
+  if (error !== null) return falha(falhaDoSupabase(status));
+  return sucesso((count ?? 0) > 0);
+}
+
+async function lerAutoria(cliente: ClienteDoServidor, fazendaId: string, autores: ReadonlyArray<string>) {
+  const vinculos = await cliente
+    .from('usuario_fazenda')
+    .select('usuario_id')
+    .eq('fazenda_id', fazendaId)
+    .in('usuario_id', autores);
+  if (vinculos.error !== null) return falha(falhaDoSupabase(vinculos.status));
+  const usuarios = await cliente.from('usuario').select('id, tipo').in('id', autores);
+  if (usuarios.error !== null) return falha(falhaDoSupabase(usuarios.status));
+  return sucesso({
+    comVinculo: new Set(vinculos.data.map((vinculo) => vinculo.usuario_id)),
+    tipoPorAutor: new Map(usuarios.data.map((usuario) => [usuario.id, usuario.tipo])),
+  });
+}
+
 async function lerUltimoLancamentoEm(cliente: ClienteDoServidor, fazendaId: string) {
+  const temEventos = await lerTemEventos(cliente, fazendaId);
+  if (!temEventos.ok) return temEventos;
   const { data, error, status } = await cliente
     .from('evento')
-    .select('registrado_em')
+    .select('registrado_em, autor_id, tipo, situacao, origem')
     .eq('fazenda_id', fazendaId)
-    .order('registrado_em', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .eq('origem', ORIGEM_DO_LANCAMENTO_DO_CAMPO)
+    .order('registrado_em', { ascending: false });
   if (error !== null) return falha(falhaDoSupabase(status));
-  return sucesso(data === null ? null : paraInstante(Date.parse(data.registrado_em)));
+  if (data.length === 0) return sucesso({ em: null, temEventos: temEventos.valor });
+
+  const autores = [...new Set(data.map((evento) => evento.autor_id))];
+  const autoria = await lerAutoria(cliente, fazendaId, autores);
+  if (!autoria.ok) return autoria;
+  return sucesso({
+    em: ultimoLancamentoDoCampo(
+      data.map((evento) => ({
+        origem: evento.origem,
+        tipo: evento.tipo,
+        situacao: evento.situacao,
+        autorTemVinculoComAFazenda: autoria.valor.comVinculo.has(evento.autor_id),
+        autorEhDaEquipeMaxima: autoria.valor.tipoPorAutor.get(evento.autor_id) === 'maxima',
+        registradoEm: paraInstante(Date.parse(evento.registrado_em)),
+      })),
+    ),
+    temEventos: temEventos.valor,
+  });
 }
 
 async function lerAcoesAbertas(cliente: ClienteDoServidor, fazendaId: string) {
@@ -91,5 +143,6 @@ export function criarLeitorDaFazendaDoMotorSupabase(cliente: ClienteDoServidor):
     lerUltimoLancamentoEm: (fazendaId) => lerUltimoLancamentoEm(cliente, fazendaId),
     lerAcoesAbertas: (fazendaId) => lerAcoesAbertas(cliente, fazendaId),
     lerTransferenciasPendentes: (fazendaId) => lerTransferenciasPendentes(cliente, fazendaId),
+    lerFontesDosAlertas: (fazendaId, hoje) => lerFontesDosAlertas(cliente, fazendaId, hoje),
   };
 }
