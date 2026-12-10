@@ -113,7 +113,7 @@ const CENARIO: CenarioDoContratoDoMotor = {
   npsTrimestreSemResposta: '2026-T4',
   npsCliente: {
     primeiraFazendaId: CONTRATO.fazenda,
-    fazendas: [{ id: CONTRATO.fazenda, criadoEm: dia('2020-01-01') }],
+    fazendas: [{ id: CONTRATO.fazenda, criadoEm: instante('2020-01-01T12:00:00.000Z'), fuso: fuso() }],
     donosAtivos: 1,
   },
   clienteInexistente: 'b99c0000-0000-4000-8000-000000000002',
@@ -178,6 +178,8 @@ export async function criarFazendaDoMotor(cliente: ClienteDoServidor): Promise<v
     situacao: 'aberta',
   });
 }
+
+export { NPS_NO_FUSO, criarNpsNoFuso } from './npsNoFusoDoContrato.ts';
 
 export async function criarFazendasDosCasosDoUltimoLancamento(cliente: ClienteDoServidor): Promise<void> {
   for (const [indice, caso] of CASOS_DO_ULTIMO_LANCAMENTO_DO_CAMPO.entries()) {
