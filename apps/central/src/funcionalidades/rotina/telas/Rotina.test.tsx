@@ -1,7 +1,15 @@
+import type { SaudeDaFazenda } from '@central/aplicacao';
 import type { AcaoDoPlano, AlertaDaFazenda, Visita } from '@central/dominio';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { abrirComoPapel, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
+import {
+  abrirComoPapel,
+  CENTRAL_COMPLETA,
+  CONSULTOR_DE_TESTE,
+  FAZENDA_EXEMPLO,
+  SITIO_BOA_VISTA,
+  type CenarioDaCentral,
+} from '../../../app/cenarioDeTeste';
 
 const VISITA: Visita = {
   id: 'visita-1',
@@ -58,11 +66,48 @@ const ACAO: AcaoDoPlano = {
   criadaPor: CONSULTOR_DE_TESTE.usuarioId,
 };
 
-function abrir(caminho: string) {
+const AREAS_SEM_BASE = {
+  nutricao: 'sem_base',
+  pastagem: 'sem_base',
+  sanidade: 'sem_base',
+  rebanho: 'sem_base',
+  rotina: 'sem_base',
+} as const;
+
+const FAZENDA_PASTO_ALTO = {
+  fazendaId: 'fazenda-pasto-alto',
+  nome: 'Fazenda Pasto Alto',
+  clienteId: 'cliente-pasto-alto',
+  clienteNome: 'Pecuária Pasto Alto',
+};
+
+function saude({
+  fazendaId,
+  clienteId,
+  nota,
+  faixa,
+}: {
+  readonly fazendaId: string;
+  readonly clienteId: string;
+  readonly nota: number;
+  readonly faixa: SaudeDaFazenda['faixa'];
+}): SaudeDaFazenda {
+  return { fazendaId, clienteId, situacao: 'calculada', nota, faixa, areas: AREAS_SEM_BASE };
+}
+
+function abrir(caminho: string, cenario: CenarioDaCentral = {}) {
   return abrirComoPapel('consultor', caminho, {
     flags: CENTRAL_COMPLETA,
     gestao: { visitas: [VISITA], alertas: [ALERTA], acoes: [ACAO] },
+    ...cenario,
   });
+}
+
+async function cartaoDosRiscos(): Promise<HTMLElement> {
+  const titulo = await screen.findByRole('heading', { name: 'Cliente em risco' });
+  const cartao = titulo.closest('section');
+  if (cartao === null) throw new Error('O cartão de clientes em risco sumiu.');
+  return cartao;
 }
 
 function escrever(rotulo: string, valor: string) {
@@ -75,6 +120,40 @@ describe('T-100 · meu dia', () => {
     expect(await screen.findByText('Visita mensal')).toBeTruthy();
     expect(screen.getByText('Fazenda sem lançamentos')).toBeTruthy();
     expect(screen.getByText('Reformar cocho')).toBeTruthy();
+  });
+
+  it('mostra o cliente em atenção e o crítico com a nota e o selo, e esconde o que está na meta', async () => {
+    abrir('/meu-dia', {
+      carteiras: {
+        [CONSULTOR_DE_TESTE.usuarioId]: [FAZENDA_EXEMPLO, SITIO_BOA_VISTA, FAZENDA_PASTO_ALTO],
+      },
+      resumoDaCarteira: {
+        saudes: [
+          saude({ fazendaId: 'fazenda-exemplo', clienteId: 'cliente-exemplo', nota: 55, faixa: 'amarelo' }),
+          saude({ fazendaId: 'sitio-boa-vista', clienteId: 'cliente-boa-vista', nota: 20, faixa: 'vermelho' }),
+          saude({ fazendaId: 'fazenda-pasto-alto', clienteId: 'cliente-pasto-alto', nota: 90, faixa: 'verde' }),
+        ],
+        contratos: [
+          { clienteId: 'cliente-exemplo', fim: '2027-01-15' },
+          { clienteId: 'cliente-boa-vista', fim: '2027-01-20' },
+        ],
+      },
+    });
+    const cartao = await cartaoDosRiscos();
+    expect(await within(cartao).findByText('Agropecuária Exemplo')).toBeTruthy();
+    expect(within(cartao).getByText('55')).toBeTruthy();
+    expect(within(cartao).getByText('Atenção')).toBeTruthy();
+    expect(within(cartao).getByText('Pecuária Boa Vista')).toBeTruthy();
+    expect(within(cartao).getByText('20')).toBeTruthy();
+    expect(within(cartao).getByText('Crítico')).toBeTruthy();
+    expect(within(cartao).queryByText('Pecuária Pasto Alto')).toBeNull();
+  });
+
+  it('sem clientes em risco explica o vazio e não fala mais em "Ainda sem dados"', async () => {
+    abrir('/meu-dia');
+    const cartao = await cartaoDosRiscos();
+    expect(await within(cartao).findByText('Nenhum cliente em risco.')).toBeTruthy();
+    expect(screen.queryByText(/Ainda sem dados/)).toBeNull();
   });
 });
 

@@ -1,5 +1,7 @@
 import type {
+  AcaoAbertaParaSaude,
   AcaoParaAlerta,
+  AlertaAbertoParaSaude,
   AlertaEsperado,
   CategoriaSemPlanoNoPan,
   DiaDaFazenda,
@@ -8,11 +10,14 @@ import type {
   FatoDeAvisoDoMotor,
   ClienteDoNps,
   Fuso,
+  IndicadorRealizado,
   Instante,
   LimitesDosAlertas,
   MorteParaAlerta,
+  PadraoDaSaude,
   Resultado,
   SanidadeParaAlerta,
+  SaudeDoCliente,
   TransferenciaPendenteNoMotor,
   UltimoLancamentoDoCampo,
 } from '@central/dominio';
@@ -69,5 +74,34 @@ export type DependenciasDoMotorDeDerivados = {
   readonly alertas: RepositorioDosAlertasDoMotor;
   readonly fatos: RepositorioDosFatosDeAviso;
   readonly nps: LeitorDoNps;
+  readonly saude: {
+    readonly fonte: LeitorDaSaudeDoMotor;
+    readonly registro: RepositorioDaSaude;
+  };
   readonly relogio: Relogio;
+};
+
+export type FontesDaSaude = {
+  readonly primeiroLancamentoEm: DiaDaFazenda | null;
+  readonly alertasAbertos: ReadonlyArray<AlertaAbertoParaSaude>;
+  readonly acoesAbertas: ReadonlyArray<AcaoAbertaParaSaude>;
+  readonly indicadores: ReadonlyArray<IndicadorRealizado>;
+  readonly notaDoNps: number | null;
+};
+
+export type LeitorDaSaudeDoMotor = {
+  readonly lerPadrao: () => Leitura<PadraoDaSaude>;
+  readonly lerFontes: (fazenda: FazendaDoMotor, hoje: DiaDaFazenda) => Leitura<FontesDaSaude>;
+};
+
+export type SaudeGravada = SaudeDoCliente & {
+  readonly fazendaId: string;
+  readonly clienteId: string;
+  readonly calculadoEm: Instante;
+  readonly assinatura: string;
+};
+
+export type RepositorioDaSaude = {
+  readonly lerAssinatura: (fazendaId: string) => Leitura<string | null>;
+  readonly gravar: (saude: SaudeGravada) => Promise<Resultado<number, FalhaDeConexao>>;
 };
