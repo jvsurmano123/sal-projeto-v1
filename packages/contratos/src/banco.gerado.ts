@@ -5978,8 +5978,8 @@ export type Database = {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {
           categoria_id: string;
-          produto_id: string;
           mes: number;
+          produto_id: string;
         }[];
       };
       lancamento_na_janela_do_campo: {
