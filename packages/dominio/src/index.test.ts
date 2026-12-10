@@ -290,6 +290,8 @@ const API_PUBLICA = [
   'notaDoNpsValida',
   'npsSemResposta',
   'origemDaConta',
+  'pacoteBaixado',
+  'pacoteSemDados',
   'padraoDeManejoVigente',
   'papeisNaFazenda',
   'paraDiaDaFazenda',

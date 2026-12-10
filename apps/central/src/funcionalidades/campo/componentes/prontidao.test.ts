@@ -27,6 +27,12 @@ describe('T-502 · o que falta para sair sem sinal', () => {
     expect(prontidao.pacoteDeHoje).toBe(false);
   });
 
+  it('E1 · fazenda aberta só para a visita, sem pacote baixado, pede para baixar sem quebrar', () => {
+    const prontidao = prontidaoDoCampo(campo('', '2026-12-03'), QUEM);
+    expect(prontidao.faltas).toEqual(['Baixar os dados da fazenda (ainda não baixados)']);
+    expect(prontidao.horaDoPacote).toBe('—');
+  });
+
   it('dados sem proteção e sem retiro entram no que falta', () => {
     const prontidao = prontidaoDoCampo(campo('2026-11-27T21:12:00.000Z', '2026-12-03'), {
       ...QUEM,

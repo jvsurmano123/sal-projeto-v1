@@ -94,6 +94,7 @@ export {
   type TransferenciaPendente,
 } from './transferenciaPendente.ts';
 export { fotoDoAparelho, type LancamentoNaFila, type SituacaoNaFila } from './fotoDoAparelho.ts';
+export { pacoteBaixado, pacoteSemDados } from './pacoteSemDados.ts';
 export { MODULOS_DO_CAMPO, modulosDoCampo, retirosDoUsuario, type ModuloDoCampo } from './modulosDoCampo.ts';
 export {
   BYTES_POR_FOTO,

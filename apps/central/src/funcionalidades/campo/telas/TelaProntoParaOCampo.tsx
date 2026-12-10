@@ -141,7 +141,11 @@ function DadosNoAparelho() {
         </h2>
         <Selo tom={deHoje ? 'ok' : 'atencao'}>{deHoje ? 'De hoje' : 'Antigo'}</Selo>
       </div>
-      <p className="text-base leading-5">{`Último pacote: ${diaCurto(diaDoPacote(campo))} às ${horaCurta(campo.baixadoEm)}`}</p>
+      <p className="text-base leading-5">
+        {campo.baixadoEm === ''
+          ? 'Fazenda ainda não baixada: sincronize com sinal.'
+          : `Último pacote: ${diaCurto(diaDoPacote(campo))} às ${horaCurta(campo.baixadoEm)}`}
+      </p>
       <dl className="flex flex-col gap-0.5">
         <Linha rotulo="Pastos" valor={foto.pastos.length} />
         <Linha rotulo="Lotes" valor={foto.lotes.filter(({ ativo }) => ativo).length} />
