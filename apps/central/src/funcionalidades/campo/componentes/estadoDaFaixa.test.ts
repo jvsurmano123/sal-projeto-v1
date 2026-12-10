@@ -37,6 +37,13 @@ describe('T-501 · faixa de sincronização', () => {
     expect(estadoDaFaixa(entrada([item('aceito')])).tipo).toBe('tudo_enviado');
   });
 
+  it('E1.2 · falha do pacote sem pendências não vira tudo enviado', () => {
+    expect(estadoDaFaixa(entrada([item('aceito')], { envioFalhou: true }))).toEqual({
+      tipo: 'envio_falhou',
+      pendentes: 0,
+    });
+  });
+
   it('D-733 · offline não é erro: mostra quantos estão no aparelho', () => {
     expect(estadoDaFaixa(entrada([item('aguardando_envio')], { online: false }))).toEqual({
       tipo: 'sem_sinal',

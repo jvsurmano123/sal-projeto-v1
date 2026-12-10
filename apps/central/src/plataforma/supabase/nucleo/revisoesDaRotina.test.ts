@@ -10,6 +10,13 @@ const CONFLITO: LinhaDaRevisao = {
   criado_em: '2026-11-29T18:00:00Z',
 };
 
+const VISITA_REPETIDA: LinhaDaRevisao = {
+  evento_id: 'e3',
+  motivo: 'invalido_no_servidor',
+  detalhe: { motivo: 'visita_incompleta', caso: 'visita_encerrada_repetida', checkoutEm: '2026-12-09T19:40:00Z' },
+  criado_em: '2026-12-09T20:00:00Z',
+};
+
 const VINCULO: LinhaDaRevisao = {
   evento_id: 'e3',
   motivo: 'vinculo_desativado',
@@ -76,6 +83,40 @@ describe('T-263 · D-206 · revisões de sincronização lidas do banco', () => 
   it('mostra o autor e o instante no fuso da fazenda', () => {
     const resultado = revisoesDaRotina(BASE);
     expect(resultado.itens[0]?.apoio).toBe('Zé Luiz · 28/11 07:52');
+  });
+
+  it('mostra a hora do primeiro encerramento quando o segundo vai para a revisão', () => {
+    const resultado = revisoesDaRotina({
+      ...BASE,
+      revisoes: [VISITA_REPETIDA],
+      eventos: [evento({ id: 'e3', tipo: 'visita_encerrada' })],
+    });
+    expect(resultado.itens[0]?.aviso).toBe(
+      'A visita já foi encerrada às 15:40; este segundo encerramento não foi aplicado. Rejeite este lançamento: o encerramento registrado continua valendo.',
+    );
+  });
+
+  it('E1.4 · mostra o km do encerramento e o que fazer quando o km final chega depois', () => {
+    const resultado = revisoesDaRotina({
+      ...BASE,
+      revisoes: [
+        {
+          evento_id: 'e4',
+          motivo: 'invalido_no_servidor',
+          detalhe: {
+            motivo: 'visita_incompleta',
+            caso: 'odometro_final_apos_encerrar',
+            checkoutEm: '2026-12-09T19:40:00Z',
+            kmFinal: 1200,
+          },
+          criado_em: '2026-12-09T20:30:00Z',
+        },
+      ],
+      eventos: [evento({ id: 'e4', tipo: 'odometro_final', payload: { km: 1250 } })],
+    });
+    expect(resultado.itens[0]?.aviso).toBe(
+      'A visita já foi encerrada às 15:40 com 1.200 km; este km final chegou depois e não foi aplicado. Rejeite este lançamento: o encerramento registrado continua valendo.',
+    );
   });
 
   it('revisão sem evento legível sai da fila', () => {

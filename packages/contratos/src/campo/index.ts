@@ -14,6 +14,7 @@ export {
   type RegistrarEventos,
 } from './lancamento.ts';
 export { esquemaDoPacoteDoCampo } from './pacote.ts';
+export { esquemaDoPacoteDoConsultor } from './pacoteDoConsultor.ts';
 export {
   esquemaDeRegistrarAparelho,
   esquemaDoAparelhoRegistrado,

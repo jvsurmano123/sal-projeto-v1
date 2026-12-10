@@ -14,10 +14,14 @@ import {
   criarVersaoDeAlertasNaoVigente,
   registrarAjusteDeMortalidade,
 } from './ajustesDoD2Contrato.ts';
+import { instante } from './motorDeDerivadosSupabase.fixtures.ts';
 import { republicarCalendario } from './republicacaoDoCalendarioContrato.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const DIA_DO_D2_CONTRATO = '2026-12-10';
+const AGORA_DO_D2_CONTRATO = instante(`${DIA_DO_D2_CONTRATO}T12:00:00.000Z`);
+const RELOGIO = { agora: () => AGORA_DO_D2_CONTRATO };
 
 function ambienteDoContrato(): AmbienteDoServidor {
   return { urlDoSupabase: URL, chaveDeServico: CHAVE, chaveAnonima: CHAVE };
@@ -108,7 +112,7 @@ async function conferirVersaoNaoVigente({ cliente, motor, cenario, t }: Contexto
 
 async function conferirVigenciaDeHoje({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
   await t.step('a versão que começa hoje passa a valer e muda o limite', async () => {
-    await criarVersaoDeAlertasDeHoje(cliente, cenario.autor);
+    await criarVersaoDeAlertasDeHoje(cliente, cenario.autor, DIA_DO_D2_CONTRATO);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 0);
     assert.equal(await alertasAbertos(cliente, 'estoque_acabando'), 1);
@@ -190,7 +194,7 @@ Deno.test({
   async fn(t) {
     const cliente = criarClienteDoServidor({ urlDoSupabase: URL, chaveDeServico: CHAVE });
     const cenario = await montarCenarioD2(cliente);
-    const motor = comporMotorDeDerivados(ambienteDoContrato());
+    const motor = comporMotorDeDerivados(ambienteDoContrato(), RELOGIO);
 
     const contexto = { cliente, motor, cenario, t };
     await conferirIdempotencia(contexto);
