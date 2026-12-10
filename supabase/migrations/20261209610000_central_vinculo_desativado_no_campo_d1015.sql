@@ -1,3 +1,8 @@
+ALTER TABLE central.evento_revisao DROP CONSTRAINT evento_revisao_motivo_ck;
+ALTER TABLE central.evento_revisao
+  ADD CONSTRAINT evento_revisao_motivo_ck
+  CHECK (motivo IN ('conflito_versao', 'invalido_no_servidor', 'vinculo_desativado'));
+
 CREATE OR REPLACE FUNCTION central.gravar_lancamento_do_campo_em_nome(
   p_evento jsonb, p_autor_id uuid, p_sessao_id uuid, p_aparelho_id text, p_decisao text, p_detalhe jsonb, p_agregados text[],
   p_efeitos jsonb, p_segredo_hash text, p_sequencia bigint
