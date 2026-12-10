@@ -47,8 +47,9 @@ SELECT pg_temp.confere('E16.2 · o relatório vê o lançamento dentro do perío
      AND situacao IN ('aceito', 'em_revisao', 'aguardando_aprovacao')));
 SELECT pg_temp.confere('E16.2 · o relatório não vê o lançamento fora do período', '0',
   (SELECT count(*)::text FROM central.evento
-   WHERE fazenda_id = :'faz_a' AND tipo = 'distribuicao'
-     AND dia_fato >= '2026-10-01' AND dia_fato <= '2026-10-31'));
+   WHERE id = :'e_fora' AND fazenda_id = :'faz_a' AND tipo = 'distribuicao'
+     AND dia_fato >= '2026-11-01' AND dia_fato <= '2026-11-30'
+     AND situacao IN ('aceito', 'em_revisao', 'aguardando_aprovacao')));
 SELECT pg_temp.confere('E16.2 · o relatório não vê o lançamento de outra fazenda', '0',
   (SELECT count(*)::text FROM central.evento
    WHERE fazenda_id = :'faz_b' AND tipo = 'distribuicao'

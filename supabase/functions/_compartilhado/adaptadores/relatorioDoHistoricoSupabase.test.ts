@@ -32,7 +32,8 @@ Deno.test('E16 · relatório sem evento nenhum', async (t) => {
   });
 });
 
-import { desviosDosLotes, linhaDo, type Cadastro, type Evento } from './relatorioDoHistoricoSupabase.ts';
+import type { Cadastro } from './cadastroDoRelatorio.ts';
+import { desviosDosLotes, linhaDo, type Evento } from './relatorioDoHistoricoSupabase.ts';
 
 const EVENTO: Evento = {
   id: 'e1',
@@ -71,14 +72,21 @@ Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app at
 
   await t.step('o lote converte os sacos em g/cab/dia e aplica o mesmo desvio', () => {
     const linhas = [linhaDo(EVENTO, CADASTRO)];
-    const desvios = desviosDosLotes([EVENTO], linhas, CADASTRO, '2026-11-01', '2026-11-30');
+    const desvios = desviosDosLotes({
+      eventos: [EVENTO],
+      linhas,
+      cadastro: CADASTRO,
+      inicio: '2026-11-01',
+      fim: '2026-11-30',
+    });
     assert.equal(desvios.length, 1);
-    const [desvio] = desvios;
-    assert.equal(desvio?.lote, 'Lote 01');
-    assert.equal(desvio?.cabecas, 10);
-    assert.equal(desvio?.dias, 30);
-    assert.equal(desvio?.esperadoG, 30000);
-    assert.equal(desvio?.realizadoG, 27000);
-    assert.equal(desvio?.desvio.texto, '-10.0%');
+    const desvio = desvios[0];
+    if (desvio === undefined) throw new Error('sem desvio do lote');
+    assert.equal(desvio.lote, 'Lote 01');
+    assert.equal(desvio.cabecas, 10);
+    assert.equal(desvio.dias, 30);
+    assert.equal(desvio.esperadoG, 30000);
+    assert.equal(desvio.realizadoG, 27000);
+    assert.equal(desvio.desvio.texto, '-10.0%');
   });
 });

@@ -1,6 +1,7 @@
 import type { PedidoDeRelatorio } from '@central/contratos';
 import { calcularDesvioDeConsumo, calcularDesvioDoLote, falha, sucesso } from '@central/dominio';
 import type { AmbienteDoServidor } from './ambiente.ts';
+import { lerCadastro, type Cadastro } from './cadastroDoRelatorio.ts';
 import { criarClienteDoUsuario, type ClienteDoServidor } from './clienteDoServidor.ts';
 import {
   gerarPdfDoHistorico,
@@ -8,6 +9,8 @@ import {
   type LinhaDoRelatorio,
 } from './pdf-da-entrega/relatorioDoHistorico.ts';
 import type { ServidorDosRelatorios } from '../relatoriosDoHistorico.ts';
+
+export { consultaDeAutores, nomesDaConsulta } from './cadastroDoRelatorio.ts';
 import { relogioDoServidor } from './relogio.ts';
 
 export type Evento = {
@@ -51,67 +54,6 @@ function diasDoPeriodo(inicio: string, fim: string): number {
 function diaCurto(dia: string): string {
   const [, mes, diaDoMes] = dia.split('-');
   return diaDoMes === undefined || mes === undefined ? dia : `${diaDoMes}/${mes}`;
-}
-
-export type Cadastro = {
-  readonly fazenda: string;
-  readonly nomes: ReadonlyMap<string, string>;
-  readonly cochos: ReadonlyMap<string, string>;
-  readonly pastos: ReadonlyMap<string, { nome: string; retiroId: string | null }>;
-  readonly retiros: ReadonlyMap<string, string>;
-  readonly lotes: ReadonlyMap<string, { nome: string; cabecas: number }>;
-  readonly pesoDoSacoKg: number | null;
-};
-
-export function consultaDeAutores(autores: ReadonlyArray<string>): ReadonlyArray<string> | null {
-  return autores.length === 0 ? null : autores;
-}
-
-export function nomesDaConsulta(
-  consulta: ReadonlyArray<string> | null,
-  resposta: {
-    readonly data: ReadonlyArray<{ readonly id: string; readonly nome: string }> | null;
-    readonly error: unknown;
-  },
-): ReadonlyMap<string, string> | null {
-  if (consulta === null) return new Map();
-  if (resposta.error !== null) return null;
-  return new Map((resposta.data ?? []).map((linha) => [linha.id, linha.nome]));
-}
-
-async function lerCadastro(cliente: ClienteDoServidor, fazendaId: string, autores: ReadonlyArray<string>) {
-  const consulta = consultaDeAutores(autores);
-  const [cochos, pastos, retiros, fazenda, lotes, composicoes, configuracao] = await Promise.all([
-    cliente.from('cocho').select('id, pasto_id').eq('fazenda_id', fazendaId),
-    cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
-    cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
-    cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-    cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
-    cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
-    cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
-  ]);
-  if (cochos.error !== null || pastos.error !== null || retiros.error !== null) return null;
-  if (fazenda.error !== null || fazenda.data === null) return null;
-  if (lotes.error !== null || composicoes.error !== null || configuracao.error !== null) return null;
-  const resposta =
-    consulta === null ? { data: [], error: null } : await cliente.from('usuario').select('id, nome').in('id', consulta);
-  const nomes = nomesDaConsulta(consulta, resposta);
-  if (nomes === null) return null;
-  const cabecasPorLote = new Map<string, number>();
-  composicoes.data.forEach((linha) => {
-    cabecasPorLote.set(linha.lote_id, (cabecasPorLote.get(linha.lote_id) ?? 0) + linha.cabecas);
-  });
-  return {
-    fazenda: fazenda.data.nome,
-    nomes,
-    cochos: new Map(cochos.data.map((linha) => [linha.id, linha.pasto_id])),
-    pastos: new Map(pastos.data.map((linha) => [linha.id, { nome: linha.nome, retiroId: linha.retiro_id }])),
-    retiros: new Map(retiros.data.map((linha) => [linha.id, linha.nome])),
-    lotes: new Map(
-      lotes.data.map((linha) => [linha.id, { nome: linha.nome, cabecas: cabecasPorLote.get(linha.id) ?? 0 }]),
-    ),
-    pesoDoSacoKg: configuracao.data?.peso_do_saco_kg ?? null,
-  } satisfies Cadastro;
 }
 
 function temSobra(payload: unknown): boolean {
@@ -169,51 +111,73 @@ export function linhaDo(evento: Evento, cadastro: Cadastro): LinhaDoRelatorio {
   };
 }
 
-export function desviosDosLotes(
+type GrupoDeLote = {
+  linhas: LinhaDoRelatorio[];
+  esperadoSacos: number;
+  realizadoSacos: number;
+};
+
+function gruposPorLote(
   eventos: ReadonlyArray<Evento>,
   linhas: ReadonlyArray<LinhaDoRelatorio>,
-  cadastro: Cadastro,
-  inicio: string,
-  fim: string,
-): ReadonlyArray<LinhaDeDesvioDoLote> {
-  const porLote = new Map<string, { linhas: LinhaDoRelatorio[]; esperadoSacos: number; realizadoSacos: number }>();
+): ReadonlyMap<string, GrupoDeLote> {
+  const porLote = new Map<string, GrupoDeLote>();
   eventos.forEach((evento, indice) => {
     const loteId = texto(evento.payload, 'loteId');
     const linha = linhas[indice];
     if (loteId === null || linha === undefined) return;
-    const atual = porLote.get(loteId) ?? { linhas: [], esperadoSacos: 0, realizadoSacos: 0 };
+    const atual: GrupoDeLote = porLote.get(loteId) ?? { linhas: [], esperadoSacos: 0, realizadoSacos: 0 };
     atual.linhas.push(linha);
-    atual.esperadoSacos += linha.esperadoSacos ?? 0;
-    atual.realizadoSacos += linha.realizadoSacos ?? 0;
+    const esperado = typeof linha.esperadoSacos === 'number' ? linha.esperadoSacos : 0;
+    const realizado = typeof linha.realizadoSacos === 'number' ? linha.realizadoSacos : 0;
+    atual.esperadoSacos = atual.esperadoSacos + esperado;
+    atual.realizadoSacos = atual.realizadoSacos + realizado;
     porLote.set(loteId, atual);
   });
-  const dias = diasDoPeriodo(inicio, fim);
-  return [...porLote.entries()].flatMap(([loteId, grupo]) => {
-    const lote = cadastro.lotes.get(loteId);
-    const primeira = grupo.linhas[0];
-    const peso = cadastro.pesoDoSacoKg;
-    if (lote === undefined || primeira === undefined || lote.cabecas <= 0 || peso === null || peso <= 0) return [];
-    if (grupo.esperadoSacos <= 0) return [];
-    const calculado = calcularDesvioDoLote({
-      esperadoSacos: grupo.esperadoSacos,
-      realizadoSacos: grupo.realizadoSacos,
-      cabecas: lote.cabecas,
-      dias,
-      pesoDoSacoKg: peso,
-    });
-    if (calculado === null) return [];
-    return [
-      {
-        retiro: primeira.retiro,
-        pasto: primeira.pasto,
-        lote: lote.nome,
-        cabecas: lote.cabecas,
-        dias,
-        esperadoG: calculado.esperadoG,
-        realizadoG: calculado.realizadoG,
-        desvio: calculado.desvio,
-      },
-    ];
+  return porLote;
+}
+
+function desvioDoGrupo(entrada: {
+  readonly loteId: string;
+  readonly grupo: GrupoDeLote;
+  readonly cadastro: Cadastro;
+  readonly dias: number;
+}): LinhaDeDesvioDoLote | null {
+  const lote = entrada.cadastro.lotes.get(entrada.loteId);
+  const primeira = entrada.grupo.linhas[0];
+  const peso = entrada.cadastro.pesoDoSacoKg;
+  if (lote === undefined || primeira === undefined || lote.cabecas <= 0 || peso === null || peso <= 0) return null;
+  const calculado = calcularDesvioDoLote({
+    esperadoSacos: entrada.grupo.esperadoSacos,
+    realizadoSacos: entrada.grupo.realizadoSacos,
+    cabecas: lote.cabecas,
+    dias: entrada.dias,
+    pesoDoSacoKg: peso,
+  });
+  if (calculado === null) return null;
+  return {
+    retiro: primeira.retiro,
+    pasto: primeira.pasto,
+    lote: lote.nome,
+    cabecas: lote.cabecas,
+    dias: entrada.dias,
+    esperadoG: calculado.esperadoG,
+    realizadoG: calculado.realizadoG,
+    desvio: calculado.desvio,
+  };
+}
+
+export function desviosDosLotes(entrada: {
+  readonly eventos: ReadonlyArray<Evento>;
+  readonly linhas: ReadonlyArray<LinhaDoRelatorio>;
+  readonly cadastro: Cadastro;
+  readonly inicio: string;
+  readonly fim: string;
+}): ReadonlyArray<LinhaDeDesvioDoLote> {
+  const dias = diasDoPeriodo(entrada.inicio, entrada.fim);
+  return [...gruposPorLote(entrada.eventos, entrada.linhas).entries()].flatMap(([loteId, grupo]) => {
+    const desvio = desvioDoGrupo({ loteId, grupo, cadastro: entrada.cadastro, dias });
+    return desvio === null ? [] : [desvio];
   });
 }
 
@@ -248,7 +212,7 @@ export function criarGeradorDoRelatorio(ambiente: AmbienteDoServidor): ServidorD
     const cadastro = await lerCadastro(cliente, pedido.fazendaId, autores);
     if (cadastro === null) return falha({ codigo: 'falha_no_servidor' });
     const linhas = eventos.map((evento) => linhaDo(evento, cadastro));
-    const desvios = desviosDosLotes(eventos, linhas, cadastro, pedido.inicio, pedido.fim);
+    const desvios = desviosDosLotes({ eventos, linhas, cadastro, inicio: pedido.inicio, fim: pedido.fim });
     const pdf = await gerarPdfDoHistorico({
       fazenda: cadastro.fazenda,
       saida: pedido.saida,

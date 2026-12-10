@@ -117,37 +117,38 @@ function totalDaAuditoria(linhas: ReadonlyArray<LinhaDoRelatorio>): LinhaDaTabel
   };
 }
 
+function gpsDa(linha: LinhaDoRelatorio): string | null {
+  if (linha.latitude === undefined || linha.latitude === null) return null;
+  if (linha.longitude === undefined || linha.longitude === null) return null;
+  return `GPS: ${formatarNumero(linha.latitude, 5)}, ${formatarNumero(linha.longitude, 5)}`;
+}
+
+function metaDa(linha: LinhaDoRelatorio): string | null {
+  if (linha.esperadoSacos === undefined || linha.esperadoSacos === null) return null;
+  const desvio = linha.desvioSacos ?? calcularDesvioDeConsumo(linha.esperadoSacos, linha.realizadoSacos ?? 0);
+  const texto = `meta ${formatarNumero(linha.esperadoSacos)} sc × real ${formatarNumero(linha.realizadoSacos ?? 0)} sc`;
+  return desvio === null ? texto : `${texto} (${desvio.texto})`;
+}
+
+function detalheDa(linha: LinhaDoRelatorio): string {
+  const partes = [`${linha.dia} · ${linha.pasto}`];
+  const gps = gpsDa(linha);
+  const meta = metaDa(linha);
+  if (gps !== null) partes.push(gps);
+  if (meta !== null) partes.push(meta);
+  if ((linha.problemas ?? '') !== '') partes.push(linha.problemas ?? '');
+  return partes.join(' · ');
+}
+
 function detalhesDaAuditoria(folha: Folha, linhas: ReadonlyArray<LinhaDoRelatorio>): void {
   const comDetalhe = linhas.filter(
-    (linha) =>
-      (linha.latitude !== undefined &&
-        linha.latitude !== null &&
-        linha.longitude !== undefined &&
-        linha.longitude !== null) ||
-      (linha.esperadoSacos !== undefined && linha.esperadoSacos !== null) ||
-      (linha.problemas ?? '') !== '',
+    (linha) => gpsDa(linha) !== null || metaDa(linha) !== null || (linha.problemas ?? '') !== '',
   );
   if (comDetalhe.length === 0) return;
   pular(folha, 8);
   escreverSobretitulo(folha, 'Detalhamento dos abastecimentos');
   comDetalhe.forEach((linha) => {
-    const partes = [`${linha.dia} · ${linha.pasto}`];
-    if (
-      linha.latitude !== undefined &&
-      linha.latitude !== null &&
-      linha.longitude !== undefined &&
-      linha.longitude !== null
-    ) {
-      partes.push(`GPS: ${formatarNumero(linha.latitude, 5)}, ${formatarNumero(linha.longitude, 5)}`);
-    }
-    if (linha.esperadoSacos !== undefined && linha.esperadoSacos !== null) {
-      const desvio = linha.desvioSacos ?? calcularDesvioDeConsumo(linha.esperadoSacos, linha.realizadoSacos ?? 0);
-      partes.push(
-        `meta ${formatarNumero(linha.esperadoSacos)} sc × real ${formatarNumero(linha.realizadoSacos ?? 0)} sc${desvio === null ? '' : ` (${desvio.texto})`}`,
-      );
-    }
-    if ((linha.problemas ?? '') !== '') partes.push(linha.problemas ?? '');
-    escreverParagrafo(folha, partes.join(' · '));
+    escreverParagrafo(folha, detalheDa(linha));
   });
 }
 
