@@ -51,6 +51,7 @@ const LINHAS: LinhasDaRegiao = {
     { consultor_id: PAULA, dia: '2026-11-10', situacao: 'concluida' },
   ],
   composicoes: [{ fazenda_id: 'f1', cabecas: 1200 }],
+  saudes: [],
 };
 
 const CARGA: LinhasDaCarga = {

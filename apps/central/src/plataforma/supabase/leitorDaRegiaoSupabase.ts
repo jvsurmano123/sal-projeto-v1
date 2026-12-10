@@ -24,6 +24,7 @@ function consultas(cliente: ClienteSupabase) {
     cliente.from('contrato').select('cliente_id, versao, fim, situacao'),
     cliente.from('visita').select('consultor_id, dia, situacao'),
     cliente.from('lote_composicao').select('fazenda_id, cabecas'),
+    cliente.from('saude_do_cliente_completa').select('fazenda_id, cliente_id, situacao, nota, faixa, areas'),
   ]);
 }
 
@@ -37,7 +38,8 @@ export async function lerLinhasDaRegiao(
   const respostas = await consultas(cliente);
   const falhou = respostas.find(({ error }) => error !== null);
   if (falhou !== undefined) return falha(falhaDaConsulta(falhou.status));
-  const [equipe, usuarios, regioes, fazendas, clientes, atribuicoes, contratos, visitas, composicoes] = respostas;
+  const [equipe, usuarios, regioes, fazendas, clientes, atribuicoes, contratos, visitas, composicoes, saudes] =
+    respostas;
   return sucesso({
     eu,
     hoje: hoje(),
@@ -50,6 +52,7 @@ export async function lerLinhasDaRegiao(
     contratos: linhas(contratos),
     visitas: linhas(visitas),
     composicoes: linhas(composicoes),
+    saudes: linhas(saudes),
   });
 }
 

@@ -112,7 +112,10 @@ describe('D-841 · página da fazenda com seletor e abas do núcleo', () => {
 
   it('DESIGN.md §13 · enquanto abre, avisa que está abrindo a fazenda', async () => {
     abrirFazenda('/fazendas/fazenda-exemplo', {
-      leitorDaCarteira: { lerFazendasComVinculo: () => new Promise(() => undefined) },
+      leitorDaCarteira: {
+        lerFazendasComVinculo: () => new Promise(() => undefined),
+        lerResumoDaCarteira: () => new Promise(() => undefined),
+      },
     });
 
     expect((await screen.findByText('Abrindo a fazenda…')).closest('[role="status"]')).toBeTruthy();
