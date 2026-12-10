@@ -39,7 +39,7 @@ describe('D-963 · todo padrão publicável tem leitor declarado ou fica Indispo
 
   it('todo padrão com leitor declara quem lê', () => {
     for (const item of CATALOGO_DOS_PADROES.filter((candidato) => candidato.leitor !== null)) {
-      expect(item.leitor?.trim()).not.toBe('');
+      expect(item.leitor.trim()).not.toBe('');
     }
   });
 
