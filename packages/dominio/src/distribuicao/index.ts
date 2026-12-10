@@ -1,4 +1,11 @@
 export {
+  calcularDesvioDeConsumo,
+  calcularDesvioDoLote,
+  type DesvioDeConsumo,
+  type DesvioDoLote,
+  type EntradaDoDesvioDoLote,
+} from './desvioDeConsumo.ts';
+export {
   criarDetalhesDoCocho,
   diferencaDaInstrucao,
   type DetalhesDoCocho,

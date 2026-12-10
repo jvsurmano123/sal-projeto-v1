@@ -20,7 +20,21 @@ export {
   type AparelhoRegistrado,
   type RegistrarAparelho,
 } from './aparelho.ts';
-export { converterParaAVersaoAtual, type ErroDaVersaoDoPayload } from './versaoDoPayload.ts';
+export {
+  EXEMPLO_DA_DISTRIBUICAO_VERSAO_1,
+  EXEMPLO_DA_DISTRIBUICAO_VERSAO_2,
+  EXEMPLO_DA_DISTRIBUICAO_VERSAO_3,
+  EXEMPLOS_POR_VERSAO,
+} from './exemplosDeLancamento.ts';
+export {
+  converterParaAVersaoAtual,
+  esquemaDoLancamentoNaVersao,
+  versaoDoPayload,
+  type ErroDaVersaoDoPayload,
+  type LancamentoDaVersao1,
+  type LancamentoDaVersao2,
+  type LancamentoEmQualquerVersao,
+} from './versaoDoPayload.ts';
 export {
   esquemaDaFichaDaBatida,
   esquemaDeFichaDaBatida,

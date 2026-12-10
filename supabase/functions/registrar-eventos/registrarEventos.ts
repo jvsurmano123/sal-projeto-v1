@@ -4,6 +4,8 @@ import {
   errosDaEntradaInvalida,
   esquemaDeRegistrarEventos,
   esquemaDoLancamentoDoCampo,
+  esquemaDoLancamentoNaVersao,
+  versaoDoPayload,
   type EventoRegistradoNaResposta,
   type EventosRegistrados,
   type RegistrarEventos,
@@ -44,11 +46,26 @@ function naoGravou(evento: EventoDaRemessa, erro: ErroDeRegistrarLancamento): Ev
   return semGravar(evento, ehPassageiro ? 'nao_processado' : 'recusado', { codigo: erro.codigo, campo: null });
 }
 
+function campoInvalido(informado: unknown): string | null {
+  const invalido = esquemaDoLancamentoDoCampo.safeParse(informado);
+  if (invalido.success) return 'payloadVersao';
+  const [{ campo = null }] = errosDaEntradaInvalida(invalido.error);
+  return campo;
+}
+
 function lancamentoDoEvento(
   evento: EventoDaRemessa,
   fazendaId: string,
 ): EventoRegistradoNaResposta | LancamentoDoCampo {
-  const lido = esquemaDoLancamentoDoCampo.safeParse(evento.informado);
+  const versao = versaoDoPayload(evento.informado);
+  const esquema = versao === null ? undefined : esquemaDoLancamentoNaVersao(versao);
+  if (versao === null) {
+    return semGravar(evento, 'recusado', { codigo: 'lancamento_invalido', campo: campoInvalido(evento.informado) });
+  }
+  if (esquema === undefined) {
+    return semGravar(evento, 'recusado', { codigo: 'payload_versao_desconhecida', campo: 'payloadVersao' });
+  }
+  const lido = esquema.safeParse(evento.informado);
   if (!lido.success) {
     const [{ campo = null }] = errosDaEntradaInvalida(lido.error);
     return semGravar(evento, 'recusado', { codigo: 'lancamento_invalido', campo });

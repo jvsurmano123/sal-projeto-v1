@@ -4,6 +4,7 @@ import { esquemasDaRotina } from './payloadsDaRotina.ts';
 import { esquemasDoEstoque } from './payloadsDoEstoque.ts';
 import { esquemasDoRebanho } from './payloadsDoRebanho.ts';
 import { esquemasDaVisita } from './payloadsDaVisita.ts';
+import { distribuicaoDaVersao1, distribuicaoDaVersao2 } from './distribuicaoPorVersao.ts';
 
 export type LancamentoRecebidoDoCampo = LancamentoDoCampo extends infer Lancamento
   ? Lancamento extends LancamentoDoCampo
@@ -26,8 +27,7 @@ function lancamento<Tipo extends string, Payload extends z.ZodType>(tipo: Tipo, 
   return z.strictObject({ ...envelope, tipo: z.literal(tipo), payload });
 }
 
-export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoRecebidoDoCampo> = z.discriminatedUnion('tipo', [
-  lancamento('distribuicao', esquemasDoEstoque.distribuicao),
+const OUTROS_TIPOS = [
   lancamento('batida', esquemasDoEstoque.batida),
   lancamento('estoque_entrada', esquemasDoEstoque.estoque_entrada),
   lancamento('estoque_baixa', esquemasDoEstoque.estoque_baixa),
@@ -54,7 +54,17 @@ export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoRecebidoDoCampo> = 
   lancamento('odometro_inicial', esquemasDaVisita.odometro_inicial),
   lancamento('odometro_final', esquemasDaVisita.odometro_final),
   lancamento('visita_encerrada', esquemasDaVisita.visita_encerrada),
-]);
+];
+
+function lancamentos<Payload extends z.ZodType>(distribuicao: Payload) {
+  return z.discriminatedUnion('tipo', [lancamento('distribuicao', distribuicao), ...OUTROS_TIPOS]);
+}
+
+export const esquemaDoLancamentoDoCampo: z.ZodType<LancamentoRecebidoDoCampo> = lancamentos(
+  esquemasDoEstoque.distribuicao,
+);
+export const esquemaDoLancamentoDaVersao1 = lancamentos(distribuicaoDaVersao1);
+export const esquemaDoLancamentoDaVersao2 = lancamentos(distribuicaoDaVersao2);
 
 export const TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS = 50;
 
