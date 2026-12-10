@@ -78,8 +78,8 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
     case 'envio_falhou':
       return {
         icone: icone(CircleX),
-        titulo: `Envio falhou · ${noAparelho(estado.pendentes)}`,
-        detalhe: 'Tenta de novo sozinho',
+        titulo: estado.pendentes === 0 ? 'Roteiro não atualizado' : `Envio falhou · ${noAparelho(estado.pendentes)}`,
+        detalhe: estado.pendentes === 0 ? 'O último roteiro continua no aparelho' : 'Tenta de novo sozinho',
         cor: COR_DE_PERIGO,
       };
     case 'com_problema':

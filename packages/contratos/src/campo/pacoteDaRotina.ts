@@ -16,6 +16,8 @@ const acao = z.object({
   feitaEm: textoOuNulo,
 });
 
+export const esquemaDaAcaoDoPacote = acao;
+
 const evento = z.object({
   id: z.string(),
   tipo: z.string(),

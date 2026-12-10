@@ -13,6 +13,7 @@ import {
   esquemaDeRespostaDaFuncao,
   esquemaDoLancamentoDecidido,
   esquemaDoPacoteDoCampo,
+  esquemaDoPacoteDoConsultor,
   esquemaDosEventosRegistrados,
   type EventoRegistradoNaResposta,
 } from '@central/contratos';
@@ -103,15 +104,21 @@ export function criarServidorDoCampoSupabase(
   segredo: () => string,
 ): ServidorDoCampo {
   return {
-    lerPacote: async (fazendaId) => {
+    lerPacote: async (fazendaId, usuario) => {
       const { data, error, status } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
       if (error !== null) return falha(falhaDaConsulta(status));
       const lido = esquemaDoPacoteDoCampo.safeParse(data);
       if (!lido.success) return falha({ codigo: 'falha_no_servidor' });
+      const daMaxima =
+        usuario !== undefined &&
+        usuario.equipeMaxima.length > 0 &&
+        usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
+      if (!daMaxima) return sucesso(lido.data);
       const consultor = await cliente.rpc('pacote_do_consultor', { p_fazenda_id: fazendaId });
-      return consultor.error === null && consultor.data !== null
-        ? sucesso({ ...lido.data, consultor: consultor.data })
-        : sucesso(lido.data);
+      if (consultor.error !== null || consultor.data === null) return falha(falhaDaConsulta(status));
+      const consultorLido = esquemaDoPacoteDoConsultor.safeParse(consultor.data);
+      if (!consultorLido.success) return falha({ codigo: 'falha_no_servidor' });
+      return sucesso({ ...lido.data, consultor: consultorLido.data });
     },
     registrar: (fazendaId, lancamentos) => registrar(cliente, { aparelhoId, segredo }, { fazendaId, lancamentos }),
     decidir: (comando) => decidir(cliente, comando),

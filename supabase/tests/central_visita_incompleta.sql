@@ -13,6 +13,8 @@ BEGIN;
 \set evtD 'db000000-0000-0000-0000-0000000000ac'
 \set visE 'db000000-0000-0000-0000-0000000000ad'
 \set evtE 'db000000-0000-0000-0000-0000000000ae'
+\set visF 'db000000-0000-0000-0000-0000000000af'
+\set evtF 'db000000-0000-0000-0000-0000000000b0'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -102,5 +104,30 @@ SELECT pg_temp.lanca(:'evtE', :'faz', :'max', 'odometro_inicial', jsonb_build_ob
 SELECT pg_temp.confere('D-948 · o odômetro inicial repetido vai para a revisão em vez de ser ignorado', 'em_revisao|visita_incompleta|odometro_inicial_repetido',
   (SELECT e.situacao || '|' || (r.detalhe ->> 'motivo') || '|' || (r.detalhe ->> 'caso') FROM central.evento e
     JOIN central.evento_revisao r ON r.evento_id = e.id WHERE e.id = :'evtE'));
+
+INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio,
+  km_inicial, km_final, checkin_em, checkout_em)
+  VALUES (:'visF', :'faz', 1, :'max', '2026-12-09', '08:00', 'Visita já encerrada', 'concluida', '[]', '',
+    100, 200, '2026-12-09T08:00:00-04:00', '2026-12-09T19:40:00Z');
+SELECT pg_temp.lanca(:'evtF', :'faz', :'max', 'visita_encerrada', jsonb_build_object(
+  'visitaId', :'visF', 'local', jsonb_build_object('latitude', -15.5, 'longitude', -56.1, 'precisaoEmMetros', 5),
+  'em', '2026-12-09T20:00:00-04:00', 'tempoNaFazendaMinutos', 720));
+SELECT pg_temp.confere('E1.3 · o segundo encerramento vai para a revisão', 'em_revisao|visita_incompleta|visita_encerrada_repetida',
+  (SELECT e.situacao || '|' || (r.detalhe ->> 'motivo') || '|' || (r.detalhe ->> 'caso') FROM central.evento e
+    JOIN central.evento_revisao r ON r.evento_id = e.id WHERE e.id = :'evtF'));
+SELECT pg_temp.confere('E1.3 · o checkout, o km e a versão continuam os do primeiro encerramento', 'concluida|2026-12-09 19:40|200|1',
+  (SELECT situacao || '|' || to_char(checkout_em AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || '|' || km_final::text || '|' || versao::text
+   FROM central.visita WHERE id = :'visF'));
+
+SELECT central.gravar_lancamento_do_campo(
+  jsonb_build_object('id', :'evtF', 'fazendaId', :'faz', 'tipo', 'visita_encerrada', 'diaFato', '2026-12-09',
+    'registradoEm', '2026-12-09T20:00:00-04:00',
+    'payload', jsonb_build_object('visitaId', :'visF', 'local', jsonb_build_object('latitude', -15.5, 'longitude', -56.1, 'precisaoEmMetros', 5),
+      'em', '2026-12-09T20:00:00-04:00', 'tempoNaFazendaMinutos', 720),
+    'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
+  :'max', 'celular-a', 'aceito', '{}', ARRAY[]::text[], '{}'::jsonb, 0) AS retorno_f \gset
+SELECT pg_temp.confere('E1.3 · reenviar o mesmo id é idempotente e não duplica a revisão', 'em_revisao|t|1',
+  (:'retorno_f'::jsonb ->> 'situacao') || '|' || (:'retorno_f'::jsonb ->> 'repetido') || '|' ||
+  (SELECT count(*)::text FROM central.evento_revisao WHERE evento_id = :'evtF'));
 
 \ir replica_local/fim.sql
