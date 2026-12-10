@@ -18,6 +18,27 @@ describe('T-500 · grade de módulos por perfil (D-058)', () => {
     expect(grade.textContent).not.toContain('Estoque');
   });
 
+  it('D-716 · com a exceção desligada, o módulo some da grade mesmo com o perfil lido do cache', async () => {
+    await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}`,
+      perfil: 'vaqueiro',
+      excecoes: { lancar_rebanho: 'desliga' },
+    });
+    const grade = await screen.findByRole('navigation', { name: 'Módulos do campo' });
+    expect(grade.textContent).not.toContain('Rebanho');
+    expect(grade.textContent).toContain('Pasto');
+  });
+
+  it('D-716 · ligar a exceção mostra o módulo que o perfil não veria', async () => {
+    await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}`,
+      perfil: 'vaqueiro',
+      excecoes: { lancar_batida: 'liga' },
+    });
+    const grade = await screen.findByRole('navigation', { name: 'Módulos do campo' });
+    expect(grade.textContent).toContain('Batida');
+  });
+
   it('T-501 · com sinal e sem nada na fila a faixa diz tudo enviado', async () => {
     await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, online: true });
     expect(await screen.findByText('Tudo enviado')).toBeTruthy();

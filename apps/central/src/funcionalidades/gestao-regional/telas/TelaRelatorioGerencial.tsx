@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, Entrada, Escolha, Marcador, useLeitura } from '../../comum';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { useIndisponivel } from '../../comum';
 import { PreviaDoRelatorio } from '../componentes/PreviaDoRelatorio.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { RelatorioGerencialDeExemplo } from '../tiposDosCustos.ts';
@@ -58,7 +58,7 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
   const [secoes, setSecoes] = useState(() =>
     relatorio.secoes.filter(({ marcadaDeInicio }) => marcadaDeInicio === 'sim').map(({ id }) => id),
   );
-  const aviso = useNadaGravado();
+  const indisponivel = useIndisponivel('O PDF e a planilha do relatório ainda não estão disponíveis. Nada é simulado.');
   return (
     <>
       <TopoDaTela
@@ -68,14 +68,14 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
         acao={
           <Botao
             onClick={() => {
-              aviso.registrar('PDF do relatório pedido');
+              indisponivel.tentar();
             }}
           >
             Gerar PDF
           </Botao>
         }
       />
-      <AvisoNadaGravado acao={aviso.acao} />
+      {indisponivel.aviso}
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <Configuracao
           relatorio={relatorio}
@@ -84,7 +84,7 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
             setSecoes((atuais) => (atuais.includes(id) ? atuais.filter((outro) => outro !== id) : [...atuais, id]));
           }}
           aoExportar={() => {
-            aviso.registrar('Planilha do relatório pedida');
+            indisponivel.tentar();
           }}
         />
         <PreviaDoRelatorio relatorio={relatorio} secoes={secoes} />

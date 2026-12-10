@@ -136,16 +136,11 @@ async function lerPlanejamento(cliente: ClienteDoServidor, versao: LinhaDaVersao
   return planejamentoDasLinhas({ ano, resultados, lotes, nomes, recomendacao: entrada.data.recomendacao });
 }
 
-async function lerCategorias(cliente: ClienteDoServidor, codigos: ReadonlyArray<string>) {
-  const linhas = await exigirLeitura(
-    cliente
-      .from('categoria_animal')
-      .select('codigo, nome, ordem')
-      .in('codigo', [...codigos])
-      .order('ordem'),
+async function lerCategorias(cliente: ClienteDoServidor, versaoId: string) {
+  return exigirLeitura(
+    cliente.rpc('categorias_da_versao_do_documento', { p_documento_versao_id: versaoId }),
     'as categorias',
   );
-  return linhas.filter(({ codigo }, indice) => linhas.findIndex((linha) => linha.codigo === codigo) === indice);
 }
 
 async function lerPan(cliente: ClienteDoServidor, versaoId: string, ano: number) {
@@ -155,7 +150,7 @@ async function lerPan(cliente: ClienteDoServidor, versaoId: string, ano: number)
   const suplementos = versao.suplementos.map(({ suplemento }) => suplemento);
   return panDaVersao(versao, calculo.valor, {
     suplementos: await lerNomes(cliente, 'suplemento', suplementos),
-    categorias: await lerCategorias(cliente, [...new Set(versao.celulas.map(({ categoria }) => categoria))]),
+    categorias: await lerCategorias(cliente, versaoId),
   });
 }
 

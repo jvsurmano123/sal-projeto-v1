@@ -1,36 +1,27 @@
 import type { RouteObject } from 'react-router';
 import { CAMINHO_DOS_PADROES } from '../funcionalidades/casca';
-import {
-  TelaAlertas,
-  TelaCategorias,
-  TelaCausasERacas,
-  TelaFatores,
-  TelaInsumos,
-  TelaMetas,
-  TelaModelosSanitarios,
-  TelaPops,
-  TelaRecomendacoes,
-  TelaRoteiroDeVisita,
-  TelaSaude,
-  TelaTrilha,
-} from '../funcionalidades/padroes-maxima';
 import { daArea } from './rotasPorPapel.tsx';
+import { telaSobDemanda } from './telasSobDemanda.ts';
+
+const PADROES = '/src/funcionalidades/padroes-maxima/index.ts';
+
+function rotasDosPadroesMaxima(): RouteObject[] {
+  return [
+    { path: `${CAMINHO_DOS_PADROES}/categorias`, ...telaSobDemanda(PADROES, 'TelaCategorias') },
+    { path: `${CAMINHO_DOS_PADROES}/fatores`, ...telaSobDemanda(PADROES, 'TelaFatores') },
+    { path: `${CAMINHO_DOS_PADROES}/insumos`, ...telaSobDemanda(PADROES, 'TelaInsumos') },
+    { path: `${CAMINHO_DOS_PADROES}/modelos-sanitarios`, ...telaSobDemanda(PADROES, 'TelaModelosSanitarios') },
+    { path: `${CAMINHO_DOS_PADROES}/metas`, ...telaSobDemanda(PADROES, 'TelaMetas') },
+    { path: `${CAMINHO_DOS_PADROES}/alertas`, ...telaSobDemanda(PADROES, 'TelaAlertas') },
+    { path: `${CAMINHO_DOS_PADROES}/saude`, ...telaSobDemanda(PADROES, 'TelaSaude') },
+    { path: `${CAMINHO_DOS_PADROES}/roteiro-de-visita`, ...telaSobDemanda(PADROES, 'TelaRoteiroDeVisita') },
+    { path: `${CAMINHO_DOS_PADROES}/recomendacoes`, ...telaSobDemanda(PADROES, 'TelaRecomendacoes') },
+    { path: `${CAMINHO_DOS_PADROES}/pops`, ...telaSobDemanda(PADROES, 'TelaPops') },
+    { path: `${CAMINHO_DOS_PADROES}/causas-e-racas`, ...telaSobDemanda(PADROES, 'TelaCausasERacas') },
+    { path: `${CAMINHO_DOS_PADROES}/trilha`, ...telaSobDemanda(PADROES, 'TelaTrilha') },
+  ];
+}
 
 export function rotasDosPadroes(): RouteObject[] {
-  return [
-    ...daArea('padroes', {
-      [`${CAMINHO_DOS_PADROES}/categorias`]: <TelaCategorias />,
-      [`${CAMINHO_DOS_PADROES}/fatores`]: <TelaFatores />,
-      [`${CAMINHO_DOS_PADROES}/insumos`]: <TelaInsumos />,
-      [`${CAMINHO_DOS_PADROES}/modelos-sanitarios`]: <TelaModelosSanitarios />,
-      [`${CAMINHO_DOS_PADROES}/metas`]: <TelaMetas />,
-      [`${CAMINHO_DOS_PADROES}/alertas`]: <TelaAlertas />,
-      [`${CAMINHO_DOS_PADROES}/saude`]: <TelaSaude />,
-      [`${CAMINHO_DOS_PADROES}/roteiro-de-visita`]: <TelaRoteiroDeVisita />,
-      [`${CAMINHO_DOS_PADROES}/recomendacoes`]: <TelaRecomendacoes />,
-      [`${CAMINHO_DOS_PADROES}/pops`]: <TelaPops />,
-      [`${CAMINHO_DOS_PADROES}/causas-e-racas`]: <TelaCausasERacas />,
-      [`${CAMINHO_DOS_PADROES}/trilha`]: <TelaTrilha />,
-    }),
-  ];
+  return [daArea('padroes', rotasDosPadroesMaxima())];
 }

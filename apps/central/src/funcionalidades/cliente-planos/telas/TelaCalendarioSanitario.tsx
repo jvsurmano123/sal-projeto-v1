@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { AvisoDaGravacao } from '../componentes/AvisoDaGravacao.tsx';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
+import { Indisponivel } from '../../comum';
 import {
   contarAlteradas,
   useDialogoDoCalendario,
@@ -17,6 +17,8 @@ import {
   type AvisoDaGravacao as Aviso,
   type GravacaoDoCalendario,
 } from '../componentes/useGravacaoDoCalendario.ts';
+
+const AVISO_INDISPONIVEL = 'Salvar e publicar o calendário sanitário ainda não grava no banco. Nada é simulado.';
 
 export const prancheta = 'T-241' as const;
 
@@ -57,7 +59,7 @@ function Corpo(props: {
         aoEditar={edicao.editarTexto}
         {...abrirCelula}
       />
-      <AvisoSimulado ativo={simulado} />
+      {simulado === 'sim' ? <Indisponivel motivo={AVISO_INDISPONIVEL} /> : null}
       <CelulaAberta
         conteudo={conteudo}
         categorias={categorias}

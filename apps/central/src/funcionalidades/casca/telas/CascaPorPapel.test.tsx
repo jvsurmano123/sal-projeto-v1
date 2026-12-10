@@ -2,17 +2,30 @@ import type { PapelDaPessoaNaFazenda } from '@central/dominio';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
 
 function abrirMaxima(papel: 'consultor' | 'gestor' | 'diretoria' | 'diretoria_tecnica', caminho: string) {
   return abrirComoPapel(papel, caminho, { flags: CENTRAL_COMPLETA });
 }
 
-function abrirFazenda(papel: PapelDaPessoaNaFazenda, caminho: string) {
+function abrirFazenda(
+  papel: PapelDaPessoaNaFazenda,
+  caminho: string,
+  excecoes: ReadonlyArray<{ readonly permissao: 'ver_pbc'; readonly estado: 'liga' | 'desliga' }> = [],
+) {
   return abrirCentral({
     flags: CENTRAL_COMPLETA,
     caminho,
     estadoInicial: { tipo: 'ativa', sessao: { usuarioId: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId } },
-    fazendasDaPessoa: [{ fazendaId: 'f1', nome: 'Serra Dourada', clienteNome: 'Agropecuária', papel }],
+    fazendasDaPessoa: [
+      {
+        fazendaId: 'f1',
+        nome: 'Serra Dourada',
+        clienteNome: 'Agropecuária',
+        papel,
+        permissoes: permissoesDaPessoaNaFazenda(papel, excecoes),
+      },
+    ],
   });
 }
 
@@ -78,8 +91,31 @@ describe('S-03 · D-052 · casca da fazenda', () => {
   });
 
   it('o capataz que chega por link no painel é negado', async () => {
-    abrirFazenda('capataz', '/fazenda/f1/inicio');
+    abrirFazenda('capataz', '/fazenda/f1/rebanho');
     expect(await screen.findByRole('heading', { name: 'O painel é do dono e do gerente' })).toBeTruthy();
+  });
+
+  it('D-058 · sem "ver PBC e entregas" o Início · PBC, as Entregas e os Documentos somem da casca', async () => {
+    abrirFazenda('gerente', '/fazenda/f1/mais', [{ permissao: 'ver_pbc', estado: 'desliga' }]);
+    const menu = await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(within(menu).getByRole('link', { name: 'Rebanho' })).toBeTruthy();
+    expect(within(menu).queryByRole('link', { name: 'Início · PBC' })).toBeNull();
+    expect(within(menu).queryByRole('link', { name: 'Entregas' })).toBeNull();
+    expect(within(menu).queryByRole('link', { name: 'Documentos' })).toBeNull();
+    const atalhos = within(screen.getByRole('navigation', { name: 'Atalhos' })).getAllByRole('link');
+    expect(atalhos.map((atalho) => atalho.textContent)).toEqual(['Aprovações', 'Ações', 'Campo', 'Mais']);
+  });
+
+  it('D-058 · quem chega por link no PBC sem a permissão vê a recusa, não a tela vazia', async () => {
+    abrirFazenda('gerente', '/fazenda/f1/inicio', [{ permissao: 'ver_pbc', estado: 'desliga' }]);
+    expect(await screen.findByRole('heading', { name: 'O PBC e as entregas não estão liberados' })).toBeTruthy();
+  });
+
+  it('D-716 · a exceção "liga" abre o PBC para o capataz que não o vê pelo perfil', async () => {
+    abrirFazenda('capataz', '/fazenda/f1/inicio', [{ permissao: 'ver_pbc', estado: 'liga' }]);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Serra Dourada' })).toBeTruthy();
+    const menu = await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(within(menu).queryByRole('link', { name: 'Início · PBC' })).toBeTruthy();
   });
 
   it('fazenda de outra pessoa é negada e telas da Máxima levam de volta para a fazenda', async () => {
@@ -91,5 +127,17 @@ describe('S-03 · D-052 · casca da fazenda', () => {
     const { roteador } = abrirFazenda('admin', '/gestao/contratos');
     await screen.findByRole('navigation', { name: 'Navegação principal' });
     expect(roteador.state.location.pathname).toBe('/fazenda/f1/inicio');
+  });
+
+  it('D-963 · quem não tem fazenda vê o convite sem a promessa do celular', async () => {
+    abrirCentral({
+      flags: CENTRAL_COMPLETA,
+      caminho: '/fazenda',
+      estadoInicial: { tipo: 'ativa', sessao: { usuarioId: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId } },
+      fazendasDaPessoa: [],
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Você ainda não está em nenhuma fazenda' })).toBeTruthy();
+    expect(screen.queryByText(/número do seu celular/)).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ export {
   criarFuso,
   contarDiasEntre,
   ehDepoisDe,
+  FUSO_UTC,
   paraDiaDaFazenda,
   paraInstante,
   type DiaDaFazenda,
@@ -18,6 +19,7 @@ export { type BaixaDeEstoque, type DestinoDaBaixa } from './compartilhado/baixaD
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas.ts';
 export { criarDias, DIAS_DO_ANO, type Dias, type ErroDeDias } from './compartilhado/dias.ts';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro.ts';
+export * from './servicos-externos/index.ts';
 export { ErroInterno } from './compartilhado/erroInterno.ts';
 export { criarFracao, type ErroDeFracao, type Fracao } from './compartilhado/fracao.ts';
 export { criarHectares, type ErroDeHectares, type Hectares } from './compartilhado/hectares.ts';
@@ -26,12 +28,30 @@ export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilha
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids.ts';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
 export * from './distribuicao/index.ts';
+export * from './derivados/index.ts';
 export * from './documento-versionado/index.ts';
+export * from './email/index.ts';
 export * from './estoque/index.ts';
+export * from './estrutura/index.ts';
 export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
+export {
+  areaVigenteDoPasto,
+  areaVigenteEmHa,
+  type AreasDoPasto,
+  type AreasDoPastoEmHa,
+} from './pastagem/areaVigenteDoPasto.ts';
+export {
+  calcularAreaDoPoligono,
+  VERSAO_REGRA_DA_AREA_DO_POLIGONO,
+  type AnelDoPoligono,
+  type CoordenadaDoPoligono,
+  type ErroDaAreaDoPoligono,
+  type GeometriaDeArea,
+  type PoligonoDeCoordenadas,
+} from './pastagem/areaDoPoligono.ts';
 export {
   balancoDeForragemDoAno,
   type BalancoDeForragemDoAno,
@@ -159,6 +179,12 @@ export {
   type ComposicaoDoLote,
   type LinhaDaComposicao,
 } from './rebanho/composicaoDoLote.ts';
+export {
+  animaisDiaDoLoteNaEpoca,
+  type ErroDaEpoca,
+  type EventoDaEpoca,
+  type LoteDaEpoca,
+} from './rebanho/efetivoDaEpoca.ts';
 export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote.ts';
 export {
   criarPesoMedio,

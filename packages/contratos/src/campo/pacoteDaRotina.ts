@@ -4,6 +4,7 @@ const textoOuNulo = z.string().nullable();
 
 const acao = z.object({
   id: z.string(),
+  retiroId: z.string().nullable().optional(),
   titulo: z.string(),
   detalhe: textoOuNulo,
   area: z.string(),
@@ -20,6 +21,7 @@ const evento = z.object({
   tipo: z.string(),
   diaFato: z.string(),
   registradoEm: z.string(),
+  sincronizadoEm: z.iso.datetime({ offset: true }).optional(),
   autorId: z.string(),
   situacao: z.enum(['aceito', 'em_revisao', 'aguardando_aprovacao', 'rejeitado', 'anulado']),
   payload: z.record(z.string(), z.unknown()),

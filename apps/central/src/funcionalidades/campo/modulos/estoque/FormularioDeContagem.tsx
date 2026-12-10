@@ -63,7 +63,7 @@ export function FormularioDeContagem() {
         {comAprovacao ? (
           <>
             {' '}
-            e a diferença vai para a <strong>aprovação do dono</strong>.
+            e a diferença vai para a <strong>aprovação do gerente ou do dono</strong>.
           </>
         ) : (
           '.'

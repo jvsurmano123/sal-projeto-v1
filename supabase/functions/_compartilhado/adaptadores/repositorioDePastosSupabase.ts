@@ -27,12 +27,14 @@ export function criarLeitorDosRetirosSupabase(
 
 function guardarPasto(cliente: ClienteDoServidor, modo: 'cadastrar' | 'alterar'): RepositorioDePastos['guardarPasto'] {
   return async (pasto) => {
-    const { data, error, status } = await cliente.rpc('guardar_pasto', {
+    const { data, error, status } = await cliente.rpc('guardar_pasto_com_area', {
       p_pasto_id: pasto.pastoId,
       p_fazenda_id: pasto.fazendaId,
       p_retiro_id: pasto.retiroId,
       p_nome: pasto.nome,
       p_area_ha: pasto.areaFormada,
+      p_area_calculada_ha: pasto.areaCalculada ?? 0,
+      p_vale_a_calculada: pasto.valeACalculada,
       p_novo: modo === 'cadastrar',
       p_autor_id: pasto.autorId,
     });

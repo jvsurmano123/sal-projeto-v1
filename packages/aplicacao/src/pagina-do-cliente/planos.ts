@@ -86,6 +86,7 @@ export type DadosDoCalendarioSanitarioDaTelaDePlanos = {
   readonly vigenteDesde: string;
   readonly epocas: readonly ('aguas' | 'seca')[];
   readonly categorias: readonly CategoriaDoCalendarioDaTelaDePlanos[];
+  readonly categoriasPublicadas?: readonly CategoriaDoCalendarioDaTelaDePlanos[];
   readonly modelos: readonly { readonly id: string; readonly nome: string; readonly origem: string }[];
 };
 

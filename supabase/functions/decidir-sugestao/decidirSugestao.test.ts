@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { sucesso } from '@central/dominio';
-import type { ServidorDasSugestoes } from '../_compartilhado/adaptadores/sugestoesDoServidor.ts';
+import type { ServidorDasSugestoes } from '../_compartilhado/sugestoes.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirDecidirSugestao } from './decidirSugestao.ts';
 
 const SUGESTAO = '0190f3a2-7c4e-7a10-9b1d-00000000e101';
 
 function servidorQue(resposta: Awaited<ReturnType<ServidorDasSugestoes['decidir']>>): ServidorDasSugestoes {
-  return { decidir: async () => resposta };
+  return { decidir: () => Promise.resolve(resposta) };
 }
 
 Deno.test('T-264 · decidir-sugestao', async (t) => {

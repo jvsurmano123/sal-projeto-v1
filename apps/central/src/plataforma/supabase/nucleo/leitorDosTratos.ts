@@ -1,6 +1,6 @@
 import type { DadosDaTela, DadosDosTratosDaTelaDePastagem, Leitura, Relogio } from '@central/aplicacao';
 import { esquemaDaEntradaDosTratos } from '@central/contratos';
-import { falha, paraDiaDaFazenda, sucesso, type Fuso } from '@central/dominio';
+import { areaVigenteEmHa, falha, paraDiaDaFazenda, sucesso, type Fuso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { anoDoProximoPlano } from './anoDoPlano.ts';
@@ -60,7 +60,7 @@ function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: number) {
     cliente.from('insumo_fazenda').select('id, nome, unidade_uso').eq('fazenda_id', fazendaId).eq('ativo', true),
     cliente
       .from('pasto')
-      .select('id, nome, area_oficial_ha')
+      .select('id, nome, area_oficial_ha, area_calculada_ha, vale_a_calculada')
       .eq('fazenda_id', fazendaId)
       .eq('ativo', true)
       .order('nome'),
@@ -149,7 +149,16 @@ function insumosDoLido(linhas: Lido[2]['data']): LidoDosTratos['insumos'] {
 }
 
 function pastosDoLido(linhas: Lido[3]['data']): LidoDosTratos['pastos'] {
-  return (linhas ?? []).map((pasto) => ({ id: pasto.id, nome: pasto.nome, areaHa: pasto.area_oficial_ha ?? 0 }));
+  return (linhas ?? []).map((pasto) => ({
+    id: pasto.id,
+    nome: pasto.nome,
+    areaHa:
+      areaVigenteEmHa({
+        areaOficialHa: pasto.area_oficial_ha,
+        areaCalculadaHa: pasto.area_calculada_ha,
+        valeACalculada: pasto.vale_a_calculada,
+      }) ?? 0,
+  }));
 }
 
 function eventosDoLido(linhas: Lido[4]['data']): LidoDosTratos['eventos'] {

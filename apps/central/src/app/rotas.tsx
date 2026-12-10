@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router';
+import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
 import { rotasDoCampo } from '../funcionalidades/campo';
 import {
@@ -18,17 +18,16 @@ import {
   CascaDoPc,
   PortaoDaArea,
 } from '../funcionalidades/casca';
-import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
-import { TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
-import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
-import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/index.ts';
-import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
-import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
-import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
+import { DOCUMENTOS_ENTREGAVEIS, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
+import { CAMINHO_DA_REVISAO } from '../funcionalidades/revisao-da-importacao';
+import { telaComProps, telaSobDemanda } from './telasSobDemanda.ts';
 import { rotasPublicasDoAcesso } from './rotasDoAcesso.tsx';
 import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
-import { ROTAS_DO_CLIENTE } from './rotasDoCliente.tsx';
+import { rotasDoCliente } from './rotasDoCliente.tsx';
+import { Carregando } from './carregando.tsx';
+import { ErroDaRota } from './erroDaRota.tsx';
+import { LimiteDeErro } from './limiteDeErro.tsx';
 import { Inicio, PaginaNaoEncontrada } from './paginas';
 
 export type ConfiguracaoDasRotas = {
@@ -36,47 +35,92 @@ export type ConfiguracaoDasRotas = {
   readonly enderecoDoAppAtual: string;
 };
 
+const PASTOS = '/src/funcionalidades/pastos/index.ts';
+const PADROES = '/src/funcionalidades/padroes/index.ts';
+const REVISAO = '/src/funcionalidades/revisao-da-importacao/telas/TelaRevisaoDaImportacao.tsx';
+const ENTREGA = '/src/funcionalidades/entrega/telas/TelaEntregarDocumento.tsx';
+
+function rotasDaPaginaDaFazenda(): RouteObject[] {
+  return [
+    { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
+    { path: 'pastos', ...telaSobDemanda(PASTOS, 'TelaPastos') },
+    { path: 'lotacao', ...telaSobDemanda('/src/funcionalidades/lotacao/index.ts', 'TelaLotacao') },
+    {
+      path: 'planejamento-forrageiro',
+      ...telaSobDemanda('/src/funcionalidades/planejamento/index.ts', 'TelaPlanejamentoForrageiro'),
+    },
+    { path: 'pan', ...telaSobDemanda('/src/funcionalidades/nutricao-pan/index.ts', 'TelaPan') },
+    { path: 'ajustes-locais', ...telaSobDemanda(PADROES, 'TelaAjustesLocais') },
+    ...rotasDoCliente(),
+    { path: 'pastos/:pastoId', ...telaSobDemanda(PASTOS, 'TelaPasto') },
+    { path: CAMINHO_DA_REVISAO, ...telaSobDemanda(REVISAO, 'TelaRevisaoDaImportacao') },
+    ...DOCUMENTOS_ENTREGAVEIS.map(({ aba }) => ({
+      path: `${aba}/${TRECHO_DA_ENTREGA}/:versao`,
+      ...telaComProps(ENTREGA, 'TelaEntregarDocumento', { aba }),
+    })),
+  ];
+}
+
+function paginaDaFazenda(): RouteObject {
+  return {
+    path: `${CAMINHO_DAS_FAZENDAS}/:fazendaId`,
+    element: <PaginaDaFazenda />,
+    children: rotasDaPaginaDaFazenda(),
+  };
+}
+
+function rotasDosPadroesDaCentral(): RouteObject[] {
+  return [
+    { path: CAMINHO_DOS_PADROES, ...telaSobDemanda(PADROES, 'TelaPadroes') },
+    { path: CAMINHO_DAS_FORRAGEIRAS, ...telaSobDemanda(PADROES, 'TelaForrageiras') },
+    { path: CAMINHO_DOS_PARAMETROS_DE_MANEJO, ...telaSobDemanda(PADROES, 'TelaParametrosDeManejo') },
+  ];
+}
+
+function rotasDaMaxima(): RouteObject[] {
+  return [
+    ...rotasDaMaximaCompleta(),
+    { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
+    paginaDaFazenda(),
+    ...rotasDosPadroesDaCentral(),
+    { path: '*', element: <PaginaNaoEncontrada /> },
+  ];
+}
+
+function cascaDoPc(variante: 'completo' | 'nucleo', rotas: RouteObject[]): RouteObject {
+  return {
+    handle: { prancheta: 'S-01' },
+    element: (
+      <PortaoDaArea area="rotina">
+        <ProvedorDaCarteira>
+          <CascaDoPc contadorDaCarteira={<ContadorDaCarteira />} variante={variante} />
+        </ProvedorDaCarteira>
+      </PortaoDaArea>
+    ),
+    children: rotas,
+  };
+}
+
+function rotasDaCascaCompleta(): RouteObject[] {
+  return [cascaDoPc('completo', rotasDaMaxima())];
+}
+
+function rotasDaCascaDoNucleo(): RouteObject[] {
+  const rotas = [
+    { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
+    paginaDaFazenda(),
+    ...rotasDosPadroesDaCentral(),
+    { path: '*', element: <PaginaNaoEncontrada /> },
+  ];
+  return [cascaDoPc('nucleo', rotas)];
+}
+
 function rotasDoNucleo(flags: Flags): RouteObject[] {
   const completa = flags.centralCompleta === 'ligada';
   return [
     { path: '/', element: <Navigate replace to={completa ? CAMINHOS_DA_MAXIMA.meuDia : CAMINHO_DA_CARTEIRA} /> },
-    ...(completa ? rotasDaFazenda() : []),
-    {
-      element: (
-        <PortaoDaArea area="rotina">
-          <ProvedorDaCarteira>
-            <CascaDoPc contadorDaCarteira={<ContadorDaCarteira />} variante={completa ? 'completo' : 'nucleo'} />
-          </ProvedorDaCarteira>
-        </PortaoDaArea>
-      ),
-      children: [
-        ...(completa ? rotasDaMaximaCompleta() : []),
-        { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
-        {
-          path: `${CAMINHO_DAS_FAZENDAS}/:fazendaId`,
-          element: <PaginaDaFazenda />,
-          children: [
-            { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
-            { path: 'pastos', element: <TelaPastos /> },
-            { path: 'lotacao', element: <TelaLotacao /> },
-            { path: 'planejamento-forrageiro', element: <TelaPlanejamentoForrageiro /> },
-            { path: 'pan', element: <TelaPan /> },
-            { path: 'ajustes-locais', element: <TelaAjustesLocais /> },
-            ...ROTAS_DO_CLIENTE,
-            { path: 'pastos/:pastoId', element: <TelaPasto /> },
-            { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },
-            ...DOCUMENTOS_ENTREGAVEIS.map(({ aba }) => ({
-              path: `${aba}/${TRECHO_DA_ENTREGA}/:versao`,
-              element: <TelaEntregarDocumento aba={aba} />,
-            })),
-          ],
-        },
-        { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },
-        { path: CAMINHO_DAS_FORRAGEIRAS, element: <TelaForrageiras /> },
-        { path: CAMINHO_DOS_PARAMETROS_DE_MANEJO, element: <TelaParametrosDeManejo /> },
-        { path: '*', element: <PaginaNaoEncontrada /> },
-      ],
-    },
+    ...(completa ? rotasDaFazenda(flags.blocoCampo) : []),
+    ...(completa ? rotasDaCascaCompleta() : rotasDaCascaDoNucleo()),
   ];
 }
 
@@ -90,16 +134,43 @@ function rotasDoInicio(flags: Flags): RouteObject[] {
 
 export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas): RouteObject[] {
   const fazendaNaCentral = flags.centralCompleta ?? 'desligada';
-  return [
-    ...rotasPublicasDoAcesso(fazendaNaCentral),
+  return comTelaDeErro([
     {
-      path: CAMINHO_DE_ENTRAR,
-      element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+      element: (
+        <LimiteDeErro>
+          <Outlet />
+        </LimiteDeErro>
+      ),
+      errorElement: <ErroDaRota />,
+      children: [
+        ...rotasPublicasDoAcesso(fazendaNaCentral),
+        {
+          path: CAMINHO_DE_ENTRAR,
+          handle: { prancheta: 'T-002' },
+          element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+        },
+        ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
+        {
+          handle: { prancheta: 'T-009' },
+          element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+          HydrateFallback: Carregando,
+          children: rotasDoInicio(flags),
+        },
+      ],
     },
-    ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
-    {
-      element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
-      children: rotasDoInicio(flags),
-    },
-  ];
+  ]);
+}
+
+const ELEMENTO_DE_ERRO = <ErroDaRota />;
+
+function comTelaDeErro(rotas: ReadonlyArray<RouteObject>): RouteObject[] {
+  return rotas.map((rota): RouteObject => {
+    const errorElement = rota.errorElement ?? ELEMENTO_DE_ERRO;
+    if (rota.index === true) return { ...rota, errorElement };
+    return {
+      ...rota,
+      errorElement,
+      ...(rota.children === undefined ? {} : { children: comTelaDeErro(rota.children) }),
+    };
+  });
 }

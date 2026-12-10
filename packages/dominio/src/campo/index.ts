@@ -1,7 +1,20 @@
+export { acoesVisiveis } from './acoesVisiveis.ts';
 export { agregadosDoLancamento, versoesConhecidas } from './agregadosDoLancamento.ts';
+export {
+  conferirDecisaoDaTransferencia,
+  conferirDecisaoDoLancamento,
+  conferirRevisaoDoLancamento,
+  DIAS_PARA_O_GERENTE_RECEBER,
+  type ErroDaAprovacao,
+} from './aprovacaoDoLancamento.ts';
 export { cabecasDoLote, idDerivado, retiroDoPasto } from './apoio.ts';
 export { controlaProdutoPronto, formulaVigente, quilosDaBatida, quilosDaEntrada } from './aplicarEstoque.ts';
-export { anotarNoHistorico, aplicarEAnotar, aplicarLancamento } from './aplicarLancamento.ts';
+export {
+  anotarNoHistorico,
+  aplicarEAnotar,
+  aplicarLancamento,
+  aplicarLancamentoEmDecisao,
+} from './aplicarLancamento.ts';
 export {
   areaJaFeitaDoTrato,
   chuvaDoMes,
@@ -32,7 +45,9 @@ export type {
   CamadaDoCampo,
   CategoriaDoCampo,
   CausaDeMorte,
+  CapatazDoCampo,
   CochoDoCampo,
+  CurralDoCampo,
   EventoDoPacote,
   FormulaDoCampo,
   InsumoDoCampo,
@@ -45,11 +60,12 @@ export type {
   RacaDoCampo,
   RetiroDoCampo,
   SexoDoAnimal,
+  SistemaDeTerminacaoDoCampo,
   SituacaoDoEvento,
   SuplementoDoCampo,
   TratoDoCampo,
 } from './pacoteDoCampo.ts';
-export { acoesDoLancamento, autorizarLancamento } from './permissaoDoLancamento.ts';
+export { acoesDoLancamento, autorizarLancamento, decisaoDaTransferencia } from './permissaoDoLancamento.ts';
 export {
   idadeEmMeses,
   INTERVALO_PADRAO_DA_ROTA,
@@ -61,8 +77,15 @@ export {
 } from './rotaDoCampo.ts';
 export { diaNaFazenda, hojeDoLancamento } from './hojeDoLancamento.ts';
 export {
+  DIAS_DE_HISTORICO_NO_APARELHO,
+  foraDaJanelaDoCampo,
+  lancamentoForaDaJanelaDoCampo,
+  type ErroDaJanelaDoCampo,
+} from './janelaDoCampo.ts';
+export {
   alocarTransferencia,
   cabecasDaTransferencia,
+  lotesACaminho,
   pastosBloqueadosPorTransferencia,
   repartirLinhas,
   transferenciaPendenteDoPasto,

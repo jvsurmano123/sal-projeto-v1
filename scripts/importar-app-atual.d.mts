@@ -2,7 +2,7 @@ export type ExecutorDoImportador = (
   programa: string,
   argumentos: string[],
   opcoes: { input?: string; env?: Record<string, string | undefined>; stdio?: unknown; encoding?: string },
-) => { status: number | null; stdout?: string | null };
+) => { status: number | null; stdout?: string | null; stderr?: string | null };
 
 export function idDeterministico(chave: string): string;
 

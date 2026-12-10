@@ -1,16 +1,15 @@
 import type { RouteObject } from 'react-router';
-import { TelaAcoes } from './telas/TelaAcoes.tsx';
-import { TelaAlertas } from './telas/TelaAlertas.tsx';
-import { TelaDistribuicoes } from './telas/TelaDistribuicoes.tsx';
-import { TelaRevisoes } from './telas/TelaRevisoes.tsx';
-import { TelaSugestoes } from './telas/TelaSugestoes.tsx';
-import { TelaVisitas } from './telas/TelaVisitas.tsx';
+import { telaSobDemanda } from '../../app/telasSobDemanda.ts';
 
-export const ROTAS_DE_ROTINA: RouteObject[] = [
-  { path: 'visitas', element: <TelaVisitas /> },
-  { path: 'acoes', element: <TelaAcoes /> },
-  { path: 'alertas', element: <TelaAlertas /> },
-  { path: 'revisoes', element: <TelaRevisoes /> },
-  { path: 'sugestoes', element: <TelaSugestoes /> },
-  { path: 'distribuicoes', element: <TelaDistribuicoes /> },
-];
+const BASE = '/src/funcionalidades/cliente-rotina/telas';
+
+export function rotasDeRotina(): RouteObject[] {
+  return [
+    { path: 'visitas', ...telaSobDemanda(`${BASE}/TelaVisitas.tsx`, 'TelaVisitas') },
+    { path: 'acoes', ...telaSobDemanda(`${BASE}/TelaAcoes.tsx`, 'TelaAcoes') },
+    { path: 'alertas', ...telaSobDemanda(`${BASE}/TelaAlertas.tsx`, 'TelaAlertas') },
+    { path: 'revisoes', ...telaSobDemanda(`${BASE}/TelaRevisoes.tsx`, 'TelaRevisoes') },
+    { path: 'sugestoes', ...telaSobDemanda(`${BASE}/TelaSugestoes.tsx`, 'TelaSugestoes') },
+    { path: 'distribuicoes', ...telaSobDemanda(`${BASE}/TelaDistribuicoes.tsx`, 'TelaDistribuicoes') },
+  ];
+}

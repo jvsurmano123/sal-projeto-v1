@@ -58,6 +58,14 @@ describe('ENG-082 · pnpm banco:semear só roda no banco local (#207)', () => {
     expect(validarUrlLocal(url).ok).toBe(false);
   });
 
+  it('recusa o nome de banco que o libpq leria como URI', () => {
+    const resultado = validarUrlLocal(
+      'postgresql://postgres:postgres@127.0.0.1:54322/postgresql%3A%2F%2Foutro-host%2Fpostgres',
+    );
+    expect(resultado.ok).toBe(false);
+    expect(resultado.erro).toMatch(/letras, números e _/);
+  });
+
   it('semear recusa a URL remota sem executar nada', () => {
     const chamadas: string[] = [];
     const executar = (programa: string) => {
@@ -114,6 +122,7 @@ describe('ENG-108 · usuários do seed para os testes e o e2e (D-058, D-715)', (
   it('um usuário de cada perfil da fazenda, os consultores A e B, o gestor e a diretoria técnica (D-050)', () => {
     expect(USUARIOS_DO_SEED.map((u) => u.perfil)).toEqual([
       'admin',
+      'gerente',
       'gerente',
       'capataz',
       'vaqueiro',

@@ -4,12 +4,19 @@ import { TabelaDeLeitura, decimalPtBr } from '../../cliente/index.ts';
 
 function AcoesDoPasto(props: {
   readonly pasto: PastoDaTelaDeCadastro;
-  readonly aoAgir: () => void;
+  readonly aoEditar: (pasto: PastoDaTelaDeCadastro) => void;
   readonly aoInativar: (pasto: PastoDaTelaDeCadastro) => void;
 }) {
   return (
     <span className="inline-flex items-center justify-end gap-1.5">
-      <Botao variante="texto" className="h-6" aria-label={`Editar ${props.pasto.nome}`} onClick={props.aoAgir}>
+      <Botao
+        variante="texto"
+        className="h-6"
+        aria-label={`Editar ${props.pasto.nome}`}
+        onClick={() => {
+          props.aoEditar(props.pasto);
+        }}
+      >
         Editar
       </Botao>
       <span aria-hidden="true" className="text-muted-foreground">
@@ -31,7 +38,7 @@ function AcoesDoPasto(props: {
 
 export function TabelaDePastos(props: {
   readonly pastos: readonly PastoDaTelaDeCadastro[];
-  readonly aoAgir: () => void;
+  readonly aoEditar: (pasto: PastoDaTelaDeCadastro) => void;
   readonly aoInativar: (pasto: PastoDaTelaDeCadastro) => void;
 }) {
   return (
@@ -47,9 +54,16 @@ export function TabelaDePastos(props: {
           titulo: 'Área (ha)',
           tipo: 'numero',
           celula: (pasto) => (
-            <span title={pasto.areaEstimada === 'sim' ? 'Área estimada' : undefined}>
-              {pasto.areaEstimada === 'sim' ? '≈ ' : ''}
-              {decimalPtBr(pasto.areaHa, 1)}
+            <span className="flex flex-col">
+              <span title={pasto.areaEstimada === 'sim' ? 'Área estimada' : undefined}>
+                {pasto.areaEstimada === 'sim' ? '≈ ' : ''}
+                {decimalPtBr(pasto.areaHa, 1)}
+              </span>
+              {pasto.areaCalculada === null || pasto.areaCalculada === undefined ? null : (
+                <span className="text-xs text-muted-foreground">
+                  {`calculada ${decimalPtBr(pasto.areaCalculada, 1)} · vale a ${pasto.valeACalculada === true ? 'calculada' : 'oficial'}`}
+                </span>
+              )}
             </span>
           ),
         },
@@ -70,7 +84,7 @@ export function TabelaDePastos(props: {
           id: 'acoes',
           titulo: 'Ações',
           tipo: 'numero',
-          celula: (pasto) => <AcoesDoPasto pasto={pasto} aoAgir={props.aoAgir} aoInativar={props.aoInativar} />,
+          celula: (pasto) => <AcoesDoPasto pasto={pasto} aoEditar={props.aoEditar} aoInativar={props.aoInativar} />,
         },
       ]}
     />

@@ -1,22 +1,18 @@
 import type { RouteObject } from 'react-router';
-import { TelaAcoes } from './acoes/TelaAcoes.tsx';
-import { TelaComoFazer } from './comoFazer/TelaComoFazer.tsx';
-import { TelaAvaliacaoDePasto } from './pasto/TelaAvaliacaoDePasto.tsx';
-import { TelaChuva } from './pasto/TelaChuva.tsx';
-import { TelaMenuDoPasto } from './pasto/TelaMenuDoPasto.tsx';
-import { TelaVedacao } from './pasto/TelaVedacao.tsx';
-import { TelaSanitario } from './sanitario/TelaSanitario.tsx';
-import { TelaTratos } from './tratos/TelaTratos.tsx';
-import { TelaDaVoz } from './voz/TelaDaVoz.tsx';
+import { telaSobDemanda } from '../../../../app/telasSobDemanda.ts';
 
-export const rotasDoRotina: RouteObject[] = [
-  { path: 'pasto', element: <TelaMenuDoPasto /> },
-  { path: 'pasto/avaliacao', element: <TelaAvaliacaoDePasto /> },
-  { path: 'pasto/chuva', element: <TelaChuva /> },
-  { path: 'pasto/vedacao', element: <TelaVedacao /> },
-  { path: 'sanitario', element: <TelaSanitario /> },
-  { path: 'tratos', element: <TelaTratos /> },
-  { path: 'acoes', element: <TelaAcoes /> },
-  { path: 'voz', element: <TelaDaVoz /> },
-  { path: 'como-fazer', element: <TelaComoFazer /> },
-];
+const BASE = '/src/funcionalidades/campo/modulos/rotina';
+
+export function rotasDoRotina(): RouteObject[] {
+  return [
+    { path: 'pasto', ...telaSobDemanda(`${BASE}/pasto/TelaMenuDoPasto.tsx`, 'TelaMenuDoPasto') },
+    { path: 'pasto/avaliacao', ...telaSobDemanda(`${BASE}/pasto/TelaAvaliacaoDePasto.tsx`, 'TelaAvaliacaoDePasto') },
+    { path: 'pasto/chuva', ...telaSobDemanda(`${BASE}/pasto/TelaChuva.tsx`, 'TelaChuva') },
+    { path: 'pasto/vedacao', ...telaSobDemanda(`${BASE}/pasto/TelaVedacao.tsx`, 'TelaVedacao') },
+    { path: 'sanitario', ...telaSobDemanda(`${BASE}/sanitario/TelaSanitario.tsx`, 'TelaSanitario') },
+    { path: 'tratos', ...telaSobDemanda(`${BASE}/tratos/TelaTratos.tsx`, 'TelaTratos') },
+    { path: 'acoes', ...telaSobDemanda(`${BASE}/acoes/TelaAcoes.tsx`, 'TelaAcoes') },
+    { path: 'voz', ...telaSobDemanda(`${BASE}/voz/TelaDaVoz.tsx`, 'TelaDaVoz') },
+    { path: 'como-fazer', ...telaSobDemanda(`${BASE}/comoFazer/TelaComoFazer.tsx`, 'TelaComoFazer') },
+  ];
+}

@@ -2,7 +2,7 @@
 
 Vocabulário do sistema de gestão das fazendas de gado: rebanho, pastos, suplementação e planejamento da terminação para abate.
 
-Os termos da Central Máxima vêm do [registro de decisões de produto](docs/produto/central-maxima/decisoes-de-produto.md); o código `D-xxx` entre parênteses aponta a decisão de origem.
+Os termos da Central Máxima vêm do registro de decisões de produto, mantido no Traycer (épico da Central Máxima); o código `D-xxx` entre parênteses aponta a decisão de origem.
 
 ## Planejamento da terminação
 
@@ -84,6 +84,12 @@ _Evite_: App legado (na conversa com o cliente), sistema antigo
 **Dono do cliente / Admin da fazenda**:
 Quem responde pela fazenda no app: aprova lançamentos sensíveis, vê valores em R$ e ajusta permissões dos funcionários (D-053 a D-055).
 _Evite_: Proprietário (pode não ser quem usa o app)
+
+**Pessoa sem e-mail / E-mail interno**:
+Quem entra só com o nome de usuário; a conta no Auth usa um endereço interno `<usuario>@<domínio interno>` que a pessoa nunca vê e para o qual a Central nunca envia e-mail (D-986, D-1001).
+
+**Domínio interno**:
+O domínio reservado aos endereços das pessoas sem e-mail; fica numa constante única reutilizada pelo convite, pelo primeiro acesso e pelo envio de e-mail, que recusa qualquer destinatário dele (D-986, D-1000).
 
 ## Cliente e acompanhamento
 
@@ -360,3 +366,31 @@ Pasto fora de uso entre datas (vedação ou reforma); sai das contas de oferta e
 
 **Planejamento alimentar**:
 Balanço mensal de matéria seca entre oferta (pastos e áreas integradas) e demanda do rebanho (D-101, D-102).
+
+## Serviços externos
+
+**Serviço externo**:
+Fornecedor que a Central chama ou que o navegador chama direto e que tem custo, cota ou limite próprio: e-mail, push, erros, IA, transcrição, WhatsApp, satélite, clima e cotações (D-996, D-1000).
+_Evite_: Integração, fornecedor (é o nome da empresa; o serviço é o que a Central usa dela)
+
+**Chave do serviço**:
+O liga/desliga de um serviço externo, lido em tempo real pelo app; desligado, o serviço responde "indisponível no momento" e nada é simulado (D-1000).
+_Evite_: Flag, toggle, interruptor
+
+**Medidor de uso**:
+A reserva feita antes e a confirmação feita depois de cada chamada a um serviço externo, com o limite em R$ ou em quantidade, por dia, por mês e por pessoa quando houver cota (D-996, D-1000, D-946).
+_Evite_: Contador, quota (é o limite por pessoa da IA)
+
+**Consumo de serviço**:
+Uma linha do medidor: o serviço, o dia, o mês, a pessoa quando houver cota, a quantidade e o custo reservados e depois confirmados (D-996).
+_Evite_: Uso, gasto
+
+**Serviço só cliente**:
+Serviço que o navegador chama sem passar pelo servidor (os tiles de satélite e o Sentry): obedece só à chave, e o consumo é acompanhado no painel do fornecedor (D-1000).
+
+**Enviador de e-mail**:
+A porta que entrega a mensagem ao fornecedor (Brevo) depois da reserva no medidor; sem a chave configurada responde `email_nao_configurado` e nunca finge que enviou (D-1000).
+
+**Limite do plano gratuito**:
+Tamanho de banco e espaço de arquivos contratados no plano gratuito do Supabase; aos 70% de qualquer um, a diretoria e o suporte recebem um aviso, uma vez por limite (D-1000, D-1005).
+_Evite_: Cota do Supabase

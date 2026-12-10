@@ -1,6 +1,6 @@
 import { esquemaDeGuardarGeometriaDoPasto, type GuardarGeometriaDoPasto } from '@central/contratos';
 import { falha, sucesso } from '@central/dominio';
-import type { ServidorDaGeometria } from '../_compartilhado/adaptadores/geometriaDoPastoDoServidor.ts';
+import type { ServidorDaGeometria } from '../_compartilhado/geometriaDoPasto.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 

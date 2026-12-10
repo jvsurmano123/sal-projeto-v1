@@ -1,10 +1,15 @@
 import type { RouteObject } from 'react-router';
-import { TelaCalendarioSanitario } from './telas/TelaCalendarioSanitario.tsx';
-import { TelaMetas } from './telas/TelaMetas.tsx';
-import { TelaPlanoTatico } from './telas/TelaPlanoTatico.tsx';
+import { telaSobDemanda } from '../../app/telasSobDemanda.ts';
 
-export const ROTAS_DE_PLANOS: RouteObject[] = [
-  { path: 'plano-tatico', element: <TelaPlanoTatico /> },
-  { path: 'calendario-sanitario', element: <TelaCalendarioSanitario /> },
-  { path: 'metas', element: <TelaMetas /> },
-];
+const BASE = '/src/funcionalidades/cliente-planos/telas';
+
+export function rotasDePlanos(): RouteObject[] {
+  return [
+    { path: 'plano-tatico', ...telaSobDemanda(`${BASE}/TelaPlanoTatico.tsx`, 'TelaPlanoTatico') },
+    {
+      path: 'calendario-sanitario',
+      ...telaSobDemanda(`${BASE}/TelaCalendarioSanitario.tsx`, 'TelaCalendarioSanitario'),
+    },
+    { path: 'metas', ...telaSobDemanda(`${BASE}/TelaMetas.tsx`, 'TelaMetas') },
+  ];
+}

@@ -33,6 +33,8 @@ export type UsuarioParaAutorizar = {
   readonly id: string;
   readonly vinculos: ReadonlyArray<VinculoComAFazenda>;
   readonly equipeMaxima: ReadonlyArray<PapelNaEquipeMaxima>;
+  readonly vinculosInativos?: ReadonlyArray<string>;
+  readonly vinculosInativosEm?: Readonly<Record<string, string>>;
 };
 
 export type FazendaParaAutorizar = { readonly id: string };
@@ -62,6 +64,7 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'dar_baixa_sanitaria'; readonly retiroId: string }
   | { readonly tipo: 'dar_baixa_de_tratos'; readonly retiroId: string }
   | { readonly tipo: 'transferir_entre_pastos' }
+  | { readonly tipo: 'transferir_no_mesmo_retiro' }
   | { readonly tipo: 'comprar_vender_ou_abater' }
   | { readonly tipo: 'lancar_batida' }
   | { readonly tipo: 'lancar_entrada_e_baixa_de_insumo' }
@@ -72,7 +75,8 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'ver_valores_em_reais' }
   | { readonly tipo: 'marcar_acao_como_feita'; readonly responsavelId: string }
   | { readonly tipo: 'lancar_distribuicao_retroativa' }
-  | { readonly tipo: 'configurar_cocho' };
+  | { readonly tipo: 'configurar_cocho' }
+  | { readonly tipo: 'visitar_fazenda' };
 
 export type AcaoNosPadroesMaxima = { readonly tipo: TipoDeAcaoNosPadroesMaxima };
 

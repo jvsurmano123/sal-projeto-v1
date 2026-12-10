@@ -1,7 +1,7 @@
 import type { LeitorDaCarteira, LeitorDePapeisNaEquipeMaxima, LeitorDoUsuarioParaAutorizar } from '@central/aplicacao';
 import { sucesso, type PapelDaMaxima, type PapelNaEquipeMaxima, type VinculoComAFazenda } from '@central/dominio';
 
-const VINCULO_DO_PAPEL: Readonly<Record<PapelNaEquipeMaxima, PapelDaMaxima>> = {
+const VINCULO_DO_PAPEL: Readonly<Partial<Record<PapelNaEquipeMaxima, PapelDaMaxima>>> = {
   consultor: 'consultor_responsavel',
   gestor: 'gestor_regiao',
   diretoria: 'diretoria',
@@ -12,9 +12,10 @@ function vinculosDosPapeis(
   papeis: ReadonlyArray<PapelNaEquipeMaxima>,
   fazendaIds: ReadonlyArray<string>,
 ): ReadonlyArray<VinculoComAFazenda> {
-  return papeis.flatMap((papel) =>
-    fazendaIds.map((fazendaId): VinculoComAFazenda => ({ papel: VINCULO_DO_PAPEL[papel], fazendaId })),
-  );
+  return papeis.flatMap((papel) => {
+    const vinculo = VINCULO_DO_PAPEL[papel];
+    return vinculo === undefined ? [] : fazendaIds.map((fazendaId) => ({ papel: vinculo, fazendaId }));
+  });
 }
 
 export function criarLeitorDoUsuarioPelaCarteira(dependencias: {

@@ -5,7 +5,7 @@ import {
   type SugestaoDecidida,
 } from '@central/contratos';
 import { falha, sucesso } from '@central/dominio';
-import type { ServidorDasSugestoes } from '../_compartilhado/adaptadores/sugestoesDoServidor.ts';
+import type { ServidorDasSugestoes } from '../_compartilhado/sugestoes.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 

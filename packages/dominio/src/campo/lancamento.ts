@@ -1,6 +1,7 @@
 import type { SexoDoAnimal } from './pacoteDoCampo.ts';
+import type { PayloadsDaVisita } from './payloadsDaVisita.ts';
 
-export const VERSAO_DA_REGRA_DO_CAMPO = '1';
+export const VERSAO_DA_REGRA_DO_CAMPO = '2';
 
 export const VERSAO_DO_PAYLOAD_DO_CAMPO = 3;
 
@@ -162,7 +163,7 @@ export type PayloadsDoCampo = {
   };
   readonly acao_feita: { readonly acaoId: string; readonly observacao: string | null };
   readonly acao_comentada: { readonly acaoId: string; readonly texto: string };
-};
+} & PayloadsDaVisita;
 
 export type TipoDeLancamento = keyof PayloadsDoCampo;
 
@@ -178,6 +179,7 @@ export type EnvelopeDoLancamento = {
   readonly payloadVersao: typeof VERSAO_DO_PAYLOAD_DO_CAMPO;
   readonly regraVersao: string;
   readonly versoesConhecidas: Readonly<Record<string, number>>;
+  readonly autorId?: string | undefined;
 };
 
 export type LancamentoDoCampo = EnvelopeDoLancamento & FatoDoCampo;
@@ -205,6 +207,7 @@ export type CodigoDoErroDoCampo =
   | 'insumo_nao_encontrado'
   | 'item_nao_encontrado'
   | 'linha_nao_encontrada'
+  | 'lote_a_caminho'
   | 'lote_nao_encontrado'
   | 'milimetros_invalidos'
   | 'motivo_obrigatorio'

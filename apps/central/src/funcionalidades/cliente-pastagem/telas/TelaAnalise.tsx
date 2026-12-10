@@ -3,7 +3,9 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
+import { Indisponivel } from '../../comum';
+import { baixarPlanilhaXlsx } from '../../comum/exportacao/planilha.ts';
+import { abasDaPlanilhaDaAnalise, NOME_DA_PLANILHA_DA_ANALISE } from '../componentes/planilhaDaAnalise.ts';
 import { percentualDeAee, somaDeArea } from '../componentes/agrupamentos.ts';
 import { AreaPorRetiro, DistribuicaoDeAee, EficienciaDeArea } from '../componentes/CartoesDeArea.tsx';
 import {
@@ -66,7 +68,8 @@ export function TelaAnalise() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.pastagem.analise);
   const [retiro, setRetiro] = useState(TODOS);
-  const [simulado, setSimulado] = useState<'sim' | 'nao'>('nao');
+  const [exportando, setExportando] = useState<'sim' | 'nao'>('nao');
+  const [falha, setFalha] = useState<'sim' | 'nao'>('nao');
   const pronta = leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo : undefined;
   const retiros = [...new Set(pronta?.pastos.map((pasto) => pasto.retiro) ?? [])];
   return (
@@ -84,8 +87,23 @@ export function TelaAnalise() {
           />
           <Botao
             variante="secundario"
+            disabled={pronta === undefined || exportando === 'sim'}
+            aria-busy={exportando === 'sim'}
             onClick={() => {
-              setSimulado('sim');
+              if (pronta === undefined) return;
+              setFalha('nao');
+              setExportando('sim');
+              const doRetiro = {
+                ...pronta,
+                pastos: pronta.pastos.filter((pasto) => retiro === TODOS || pasto.retiro === retiro),
+              };
+              void baixarPlanilhaXlsx(NOME_DA_PLANILHA_DA_ANALISE, abasDaPlanilhaDaAnalise(doRetiro))
+                .catch(() => {
+                  setFalha('sim');
+                })
+                .finally(() => {
+                  setExportando('nao');
+                });
             }}
           >
             Exportar
@@ -96,7 +114,7 @@ export function TelaAnalise() {
       {(conteudo) => (
         <>
           <Corpo conteudo={conteudo} retiro={retiro} />
-          <AvisoSimulado ativo={simulado} />
+          {falha === 'sim' ? <Indisponivel motivo="Não foi possível gerar a planilha agora. Tente de novo." /> : null}
         </>
       )}
     </PaginaDaAba>

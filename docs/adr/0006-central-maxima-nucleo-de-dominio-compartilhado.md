@@ -1,7 +1,7 @@
 # ADR 0006 · Central Máxima: núcleo de domínio em TypeScript, compartilhado entre celular e servidor
 
 > Autor: Arquiteto · Data: 27/11/2026 · Status: **aceita** pelo dono em 27/11/2026
-> Decisões de origem: D-221, D-704 a D-706, D-718 a D-723, D-654 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-221, D-704 a D-706, D-718 a D-723, D-654 no registro de decisões de produto (mantido no Traycer)
 
 ## Contexto
 Hoje a regra de negócio está espalhada: 34 arquivos importam o client Supabase direto, 10 deles são telas, e parte das regras vive em funções `SECURITY DEFINER` do banco (`docs/arquitetura.md` §3). Só `src/entities/lots/` é regra pura.

@@ -1,5 +1,6 @@
 import { Botao } from '@central/ui';
 import { Download } from 'lucide-react';
+import { useIndisponivel } from '../../comum';
 import { SobretituloDeSecao } from './CartaoDeSecao.tsx';
 import { usePermissoes } from './TelaDaFazenda.tsx';
 import type { EntregaRecebida } from '../tipos.ts';
@@ -30,10 +31,10 @@ export function PreviaDaEntrega(props: {
   readonly entrega: EntregaRecebida;
   readonly aoAbrir: () => void;
   readonly aoBaixar: () => void;
-  readonly avisar: (mensagem: string) => void;
 }) {
   const { entrega } = props;
   const { age, vePreco } = usePermissoes();
+  const nota = useIndisponivel('A nota rápida da entrega ainda não está disponível. Nada é simulado.');
   const numeros = entrega.numeros.filter((numero) => vePreco || numero.dinheiro === 'nao');
   return (
     <aside
@@ -64,14 +65,8 @@ export function PreviaDaEntrega(props: {
           PDF
         </Botao>
       </div>
-      {age ? (
-        <NotaRapida
-          titulo={entrega.titulo}
-          aoNotar={() => {
-            props.avisar('A nota não foi enviada.');
-          }}
-        />
-      ) : null}
+      {age ? <NotaRapida titulo={entrega.titulo} aoNotar={nota.tentar} /> : null}
+      {nota.aviso}
     </aside>
   );
 }

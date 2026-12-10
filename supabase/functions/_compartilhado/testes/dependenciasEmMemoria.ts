@@ -1,6 +1,7 @@
 import type { UsuarioAutenticado } from '../autenticacao.ts';
 import type { LinhaDeLog } from '../log.ts';
 import type { DependenciasDaFuncao } from '../manipulador.ts';
+import type { ContextoDoErro } from '@central/aplicacao';
 
 export const TOKEN_VALIDO = 'token-de-teste-valido';
 
@@ -15,7 +16,15 @@ export const ID_DA_REQUISICAO_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-000000000001';
 
 export const DURACAO_DE_TESTE_EM_MS = 25;
 
-export type DependenciasEmMemoria = DependenciasDaFuncao & { readonly linhas: LinhaDeLog[] };
+export type ErroRastreado = {
+  readonly erro: unknown;
+  readonly contexto: ContextoDoErro | undefined;
+};
+
+export type DependenciasEmMemoria = DependenciasDaFuncao & {
+  readonly linhas: LinhaDeLog[];
+  readonly errosRastreados: ErroRastreado[];
+};
 
 export type OpcoesDasDependenciasEmMemoria = {
   readonly exigeSegundoFator?: DependenciasDaFuncao['exigeSegundoFator'];
@@ -28,9 +37,18 @@ const SESSOES: Readonly<Record<string, UsuarioAutenticado>> = {
 
 export function criarDependenciasEmMemoria(opcoes: OpcoesDasDependenciasEmMemoria = {}): DependenciasEmMemoria {
   const linhas: LinhaDeLog[] = [];
+  const errosRastreados: ErroRastreado[] = [];
+  const rastrearErro: DependenciasDaFuncao['rastrearErro'] = {
+    capturar: (erro, contexto) => {
+      errosRastreados.push({ erro, contexto });
+      return Promise.resolve(undefined);
+    },
+  };
   let instante = 0;
   return {
     linhas,
+    errosRastreados,
+    rastrearErro,
     verificarSessao: (token) => Promise.resolve(SESSOES[token]),
     exigeSegundoFator: opcoes.exigeSegundoFator ?? (() => Promise.resolve(true)),
     escreverLog: (linha) => {

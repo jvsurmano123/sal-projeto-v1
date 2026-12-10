@@ -9,7 +9,7 @@ import { IndicadoresDoFechamento } from '../componentes/IndicadoresDoFechamento.
 import { ListaDoFechamento } from '../componentes/ListaDoFechamento.tsx';
 import { SugestaoDeAjuste } from '../componentes/SugestaoDeAjuste.tsx';
 import { TabelaDoFechamento } from '../componentes/TabelaDoFechamento.tsx';
-import { useSimulacao } from '../componentes/useSimulacao.tsx';
+import { useIndisponivel } from '../../comum';
 
 export const prancheta = 'T-221' as const;
 
@@ -17,7 +17,9 @@ function Fechamento(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutrica
   const { conteudo, fazendaId } = props;
   const [abertas, setAbertas] = useState<readonly string[]>(['garrote']);
   const [etapa, setEtapa] = useState<EtapaDoDocumento>('nenhuma');
-  const { aviso, simular } = useSimulacao();
+  const { aviso, tentar: simular } = useIndisponivel(
+    'Recalcular, decidir a sugestão e emitir o fechamento ainda não gravam no banco. Nada é simulado.',
+  );
   const alternar = (id: string) => {
     setAbertas((atuais) => (atuais.includes(id) ? atuais.filter((item) => item !== id) : [...atuais, id]));
   };
@@ -34,6 +36,14 @@ function Fechamento(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutrica
           setEtapa('publicar');
         }}
       />
+      {conteudo.avisoDoPan === null || conteudo.avisoDoPan === undefined ? null : (
+        <p
+          role="status"
+          className="border-l-3 border-status-warning bg-status-warning-soft px-4 py-3 text-sm leading-5"
+        >
+          {conteudo.avisoDoPan}
+        </p>
+      )}
       <IndicadoresDoFechamento conteudo={conteudo} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div className="flex flex-col">

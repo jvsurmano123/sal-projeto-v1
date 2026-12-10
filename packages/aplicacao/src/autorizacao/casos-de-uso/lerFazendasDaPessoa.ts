@@ -1,4 +1,4 @@
-import { falha, sucesso, type PapelDaPessoaNaFazenda, type Resultado } from '@central/dominio';
+import { falha, sucesso, type PapelDaPessoaNaFazenda, type PermissaoDaFazenda, type Resultado } from '@central/dominio';
 import type { Autenticador, FalhaDeConexao } from '../portas.ts';
 
 export type FazendaDaPessoa = {
@@ -6,6 +6,7 @@ export type FazendaDaPessoa = {
   readonly nome: string;
   readonly clienteNome: string;
   readonly papel: PapelDaPessoaNaFazenda;
+  readonly permissoes: ReadonlyArray<PermissaoDaFazenda>;
 };
 
 export type LeitorDasFazendasDaPessoa = {

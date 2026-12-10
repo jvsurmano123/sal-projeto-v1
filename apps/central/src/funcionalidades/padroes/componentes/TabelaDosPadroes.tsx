@@ -2,9 +2,12 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 export type LinhaDoPadrao = {
+  readonly chave: string;
   readonly codigo: string;
   readonly nome: string;
-  readonly endereco: string;
+  readonly endereco: string | null;
+  readonly consumidor: string;
+  readonly disponivel: boolean;
   readonly versaoEmUso: string;
   readonly publicada: string;
   readonly rascunho: string | undefined;
@@ -22,10 +25,19 @@ function SeloDoRascunho({ children }: { readonly children: ReactNode }) {
   );
 }
 
+function NomeDoPadrao({ linha }: { readonly linha: LinhaDoPadrao }) {
+  if (linha.endereco === null) return <span className="font-semibold">{linha.nome}</span>;
+  return (
+    <Link to={linha.endereco} className="font-semibold hover:underline">
+      {linha.nome}
+    </Link>
+  );
+}
+
 export function TabelaDosPadroes({ linhas }: { readonly linhas: ReadonlyArray<LinhaDoPadrao> }) {
   return (
     <table className="w-full border border-border bg-card">
-      <caption className="sr-only">Padrões Máxima do Núcleo e as versões em uso</caption>
+      <caption className="sr-only">Padrões Máxima, quem consome cada um e as versões em uso</caption>
       <thead className="bg-secondary">
         <tr>
           <th scope="col" className={TITULO}>
@@ -33,6 +45,9 @@ export function TabelaDosPadroes({ linhas }: { readonly linhas: ReadonlyArray<Li
           </th>
           <th scope="col" className={TITULO}>
             Padrão
+          </th>
+          <th scope="col" className={TITULO}>
+            Consumidor
           </th>
           <th scope="col" className={TITULO}>
             Versão em uso
@@ -47,14 +62,19 @@ export function TabelaDosPadroes({ linhas }: { readonly linhas: ReadonlyArray<Li
       </thead>
       <tbody>
         {linhas.map((linha) => (
-          <tr key={linha.codigo} className="border-t border-border hover:bg-secondary">
+          <tr key={linha.chave} className="border-t border-border hover:bg-secondary">
             <td className={`${CELULA} text-[13px] text-muted-foreground`}>{linha.codigo}</td>
-            <th scope="row" className={`${CELULA} text-left font-semibold`}>
-              <Link to={linha.endereco} className="hover:underline">
-                {linha.nome}
-              </Link>
+            <th scope="row" className={`${CELULA} text-left`}>
+              <NomeDoPadrao linha={linha} />
             </th>
-            <td className={CELULA}>{linha.versaoEmUso}</td>
+            <td className={`${CELULA} text-muted-foreground`}>{linha.consumidor}</td>
+            <td className={CELULA}>
+              {linha.disponivel ? (
+                linha.versaoEmUso
+              ) : (
+                <span className="font-semibold text-muted-foreground">Indisponível</span>
+              )}
+            </td>
             <td className={CELULA}>{linha.publicada}</td>
             <td className={CELULA}>
               {linha.rascunho === undefined ? '—' : <SeloDoRascunho>{linha.rascunho}</SeloDoRascunho>}

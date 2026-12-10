@@ -16,7 +16,12 @@ export default defineConfig({
   testDir: './tests/acesso',
   reporter: 'list',
   workers: 1,
-  use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}` },
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
   webServer: {
     command: 'pnpm --filter @central/app dev',
     port: PORTA_DE_DESENVOLVIMENTO,

@@ -7,10 +7,10 @@ import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../testes/renderizarNoCamp
 
 const ID = '01900000-0000-7000-9000-0000000000aa';
 
-async function recusarDistribuicao(cofre: CofreDoCampo) {
+async function recusarDistribuicao(cofre: CofreDoCampo, autorId: string = I.usuario) {
   await cofre.enfileirar({
     fazendaId: I.fazenda,
-    autorId: I.usuario,
+    autorId,
     hoje: HOJE_NO_CAMPO,
     decisao: 'pode',
     situacao: 'recusado',
@@ -105,6 +105,15 @@ describe('T-592 · corrigir lançamento recusado', () => {
 
   it('sem nada recusado com esse id, diz que não há o que corrigir', async () => {
     await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias/${ID}/corrigir` });
+    expect(await screen.findByText('Nada para corrigir')).toBeTruthy();
+  });
+
+  it('D-956 · a pessoa logada não corrige o lançamento recusado de outra pessoa', async () => {
+    const { cofre } = await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}/pendencias/${ID}/corrigir`,
+      perfil: 'capataz',
+    });
+    await recusarDistribuicao(cofre, '01900000-0000-4000-8018-000000000099');
     expect(await screen.findByText('Nada para corrigir')).toBeTruthy();
   });
 });

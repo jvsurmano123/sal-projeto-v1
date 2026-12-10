@@ -16,12 +16,17 @@ import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
 import { criarConexaoDoNavegador } from './conexaoDoNavegador.ts';
 import { criarGuardaDoPerfilDexie } from './guardaDoPerfilDexie.ts';
 import { idDoAparelho } from './idDoAparelho.ts';
+import { segredoDoAparelho } from './segredoDoAparelho.ts';
 import { criarLeitorDeGuiasSupabase } from './leitorDeGuiasSupabase.ts';
-import { lerPerfilDoCampo } from './perfilDoCampoSupabase.ts';
+import { lerPerfilDoCampo, registrarAparelhoNaCentral } from './perfilDoCampoSupabase.ts';
 import { criarServidorDeFotosSupabase } from './servidorDeFotosSupabase.ts';
 import { criarServidorDoCampoSupabase } from './servidorDoCampoSupabase.ts';
 
 const PRAZO_PARA_LER_O_PERFIL_EM_MS = 5000;
+
+export function avaliarDepois<T>(avaliar: () => Promise<T>): Promise<T> {
+  return Promise.resolve().then(avaliar);
+}
 
 function lerPerfilSeHouverSinal(cliente: ClienteSupabase, conexao: ConexaoDoAparelho) {
   if (!conexao.estaOnline()) return Promise.resolve(falha({ codigo: 'sem_conexao' as const }));
@@ -36,9 +41,11 @@ function lerPerfilSeHouverSinal(cliente: ClienteSupabase, conexao: ConexaoDoApar
 export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window): CasosDeUsoDoCampo {
   const banco = abrirBancoDoAparelho();
   const conexao = criarConexaoDoNavegador(janela);
+  const aparelhoId = idDoAparelho(janela.localStorage);
+  const segredo = segredoDoAparelho(janela.localStorage);
   return ligarCampoNoAparelho({
     cofre: criarCofreDoCampoDexie(banco),
-    servidor: criarServidorDoCampoSupabase(cliente, idDoAparelho(janela.localStorage)),
+    servidor: criarServidorDoCampoSupabase(cliente, aparelhoId, segredo),
     cofreFotos: criarCofreDeFotosDexie(banco),
     servidorDeFotos: criarServidorDeFotosSupabase(cliente),
     guarda: criarGuardaDoPerfilDexie(banco),
@@ -48,6 +55,7 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
         const { error } = await cliente.auth.signOut();
         if (error !== null) await cliente.auth.signOut({ scope: 'local' });
       },
+      registrarAparelho: () => avaliarDepois(() => registrarAparelhoNaCentral(cliente, aparelhoId(), segredo())),
     },
     relogio: relogioDoAparelho,
     ids: geradorDeIdDoAparelho,

@@ -1,6 +1,9 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { consultorDeExemplo } from '../../../app/composicaoDeExemplo';
+import type { DespesasDoMes } from '../tipos.ts';
 
 configure({ asyncUtilTimeout: 5_000 });
 
@@ -145,5 +148,60 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
       await screen.findByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
     ).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
+  });
+
+  it('D-963 · a tela de notificações não promete push nem WhatsApp', async () => {
+    await abrir('/notificacoes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Notificações' })).toBeTruthy();
+    expect(screen.queryByText(/push e WhatsApp/)).toBeNull();
+    expect(await screen.findByText('Avisos dentro da Central e por e-mail.')).toBeTruthy();
+  });
+
+  it('D-963 · relatório e envio do mês mostram Indisponível', async () => {
+    const despesas: DespesasDoMes = {
+      origem: 'exemplo',
+      mes: 'novembro',
+      hoje: '2026-12-02',
+      envio: { prazo: '30/11', aprovador: 'Gestor da região', mesAnterior: 'outubro' },
+      valorPorKm: 1.2,
+      visitas: [],
+      lancamentos: [
+        { id: 'l1', dia: '28/11', visita: 'Visita', tipo: 'Pedágio', detalhe: '', km: 0, fotos: 1, valor: 40 },
+      ],
+    };
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: {
+        ...consultorDeExemplo,
+        leitores: {
+          ...consultorDeExemplo.leitores,
+          lerDespesas: () => Promise.resolve(sucesso(despesas)),
+        },
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Relatório de reembolso (PDF)' }));
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar para aprovação' }));
+    expect(
+      await screen.findByText('Enviar o mês para aprovação ainda não está disponível. Nada é simulado.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(NADA_GRAVADO)).toBeNull();
+  });
+
+  it('D-963 · a implantação não promete funcionar offline nem importar sem sinal', async () => {
+    await abrir('/implantacao/f1');
+    expect(screen.queryByText(/Funciona sem sinal/)).toBeNull();
+
+    for (let passo = 0; passo < 2; passo += 1) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Avançar' }));
+    }
+    expect(screen.queryByText(/Sem internet, o importado fica guardado/)).toBeNull();
+
+    for (let passo = 2; passo < 7; passo += 1) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Avançar' }));
+    }
+    expect(screen.queryByText(/sem sinal/i)).toBeNull();
   });
 });

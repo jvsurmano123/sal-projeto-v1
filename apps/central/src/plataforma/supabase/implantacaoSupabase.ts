@@ -8,7 +8,7 @@ type Falha = { readonly codigo: string };
 
 async function categoriasVigentes(cliente: ClienteSupabase) {
   const versao = await cliente
-    .from('padrao_versao')
+    .from('padrao_versao_vigente')
     .select('id')
     .eq('tipo', 'categorias')
     .eq('estado', 'publicada')
@@ -33,7 +33,7 @@ export async function lerImplantacaoSupabase(
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
     cliente
       .from('pasto')
-      .select('id, nome, retiro_id, area_oficial_ha')
+      .select('id, nome, retiro_id, area_oficial_ha, area_calculada_ha, vale_a_calculada')
       .eq('fazenda_id', fazendaId)
       .eq('ativo', true)
       .order('nome'),

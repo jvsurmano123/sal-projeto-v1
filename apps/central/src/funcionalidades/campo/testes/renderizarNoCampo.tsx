@@ -6,7 +6,14 @@ import {
   criarRelogioEmMemoria,
   criarServidorDeFotosEmMemoria,
 } from '@central/aplicacao/testes';
-import { falha, sucesso, type PacoteDoCampo, type PerfilDaFazenda } from '@central/dominio';
+import {
+  falha,
+  sucesso,
+  type ExcecoesDoUsuario,
+  type PacoteDoCampo,
+  type PerfilDaFazenda,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
 import { IDS_DO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -19,12 +26,22 @@ export type OpcoesDoCampoDeTeste = {
   readonly caminho: string;
   readonly perfil?: PerfilDaFazenda;
   readonly retiros?: ReadonlyArray<string>;
+  readonly excecoes?: ExcecoesDoUsuario;
   readonly pacote?: PacoteDoCampo | null;
   readonly online?: boolean;
+  readonly usuario?: UsuarioParaAutorizar;
+  readonly erroDaDecisao?: string;
 };
 
-export function perfilDeTeste(perfil: PerfilDaFazenda, retiros?: ReadonlyArray<string>): PerfilDoCampo {
-  const usuario = usuarioDoCampo(perfil, retiros);
+export function perfilDeTeste(
+  perfil: PerfilDaFazenda,
+  retiros?: ReadonlyArray<string>,
+  excecoes?: ExcecoesDoUsuario,
+): PerfilDoCampo {
+  return perfilComUsuario(usuarioDoCampo(perfil, retiros, excecoes), perfil);
+}
+
+function perfilComUsuario(usuario: UsuarioParaAutorizar, perfil: PerfilDaFazenda): PerfilDoCampo {
   return {
     usuarioId: usuario.id,
     email: `${perfil}@fazenda.test`,
@@ -59,11 +76,15 @@ export function criarCampoDeTeste({
   cofre = criarCofreDoCampoEmMemoria(),
   perfil = 'admin',
   retiros,
+  excecoes,
   pacote = null,
   online = false,
+  usuario,
+  erroDaDecisao,
 }: OpcoesDoAparelhoDeTeste) {
   const enviados: string[] = [];
-  const perfilDoCampo = perfilDeTeste(perfil, retiros);
+  const perfilDoCampo =
+    usuario === undefined ? perfilDeTeste(perfil, retiros, excecoes) : perfilComUsuario(usuario, perfil);
   const fotos = criarCofreDeFotosEmMemoria();
   const campo = ligarCampoNoAparelho({
     cofre,
@@ -78,7 +99,7 @@ export function criarCampoDeTeste({
         const resultados: ResultadoDoEnvio[] = lancamentos.map(({ id }) => ({ id, situacao: 'aceito', erro: null }));
         return Promise.resolve(sucesso(resultados));
       },
-      decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+      decidir: () => Promise.resolve(falha({ codigo: erroDaDecisao ?? 'sem_conexao' })),
       fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
     },
     guarda: {
@@ -86,7 +107,11 @@ export function criarCampoDeTeste({
       guardar: () => Promise.resolve(),
       esquecer: () => Promise.resolve(),
     },
-    perfil: { lerPerfil: () => Promise.resolve(sucesso(perfilDoCampo)), sair: () => Promise.resolve() },
+    perfil: {
+      lerPerfil: () => Promise.resolve(online ? sucesso(perfilDoCampo) : falha({ codigo: 'sem_conexao' as const })),
+      sair: () => Promise.resolve(),
+      registrarAparelho: () => Promise.resolve(sucesso(null)),
+    },
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: idsEmSequencia(),
     voz: {
@@ -106,8 +131,11 @@ export async function renderizarNoCampo({
   caminho,
   perfil = 'admin',
   retiros,
+  excecoes,
   pacote = pacoteDoCampoDeTeste({ versoes: {} }),
   online = false,
+  usuario,
+  erroDaDecisao,
 }: OpcoesDoCampoDeTeste) {
   const cofre = await cofreComPacote(pacote);
   const { campo, enviados, fotos } = criarCampoDeTeste({
@@ -116,6 +144,9 @@ export async function renderizarNoCampo({
     pacote,
     online,
     ...(retiros === undefined ? {} : { retiros }),
+    ...(excecoes === undefined ? {} : { excecoes }),
+    ...(usuario === undefined ? {} : { usuario }),
+    ...(erroDaDecisao === undefined ? {} : { erroDaDecisao }),
   });
   const roteador = createMemoryRouter(rotasDoCampo(), { initialEntries: [caminho] });
   const tela = render(

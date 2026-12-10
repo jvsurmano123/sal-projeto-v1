@@ -1,5 +1,4 @@
 import type { DetalheDoLoteDaTelaDeRebanho } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { Cartao, FaixaDeNumeros, Numero, TabelaDeLeitura } from '../../cliente/index.ts';
 import { inteiro, somar } from './formatar.ts';
 
@@ -20,21 +19,11 @@ export function IndicadoresDoLote({ detalhe }: { readonly detalhe: DetalheDoLote
   );
 }
 
-export function ComposicaoDoLote(props: {
-  readonly detalhe: DetalheDoLoteDaTelaDeRebanho;
-  readonly simular: () => void;
-}) {
+export function ComposicaoDoLote(props: { readonly detalhe: DetalheDoLoteDaTelaDeRebanho }) {
   const { detalhe } = props;
   const total = somar(detalhe.composicao.map((linha) => linha.cabecas)) + detalhe.naoClassificadas;
   return (
-    <Cartao
-      titulo="Composição"
-      acao={
-        <Botao variante="texto" onClick={props.simular}>
-          Mudar categoria / desmama →
-        </Botao>
-      }
-    >
+    <Cartao titulo="Composição">
       <TabelaDeLeitura
         rotulo="Composição do lote"
         chaveDaLinha={(linha) => `${linha.categoria}-${linha.sexo}-${linha.era}-${linha.raca}`}
@@ -60,11 +49,8 @@ export function ComposicaoDoLote(props: {
         ]}
       />
       {detalhe.naoClassificadas > 0 ? (
-        <p className="flex flex-wrap items-center justify-between gap-2 text-sm leading-5 text-muted-foreground">
-          <span>Não classificadas · vieram de transferência · {inteiro(detalhe.naoClassificadas)} cabeças</span>
-          <Botao variante="texto" onClick={props.simular}>
-            Classificar →
-          </Botao>
+        <p className="text-sm leading-5 text-muted-foreground">
+          Não classificadas · vieram de transferência · {inteiro(detalhe.naoClassificadas)} cabeças
         </p>
       ) : null}
       <p className="flex justify-between border-t border-foreground pt-2 text-sm font-semibold tabular-nums">
@@ -131,19 +117,9 @@ export function GmdDoLote({ detalhe }: { readonly detalhe: DetalheDoLoteDaTelaDe
   );
 }
 
-export function LinhaDoTempoDoLote(props: {
-  readonly detalhe: DetalheDoLoteDaTelaDeRebanho;
-  readonly simular: () => void;
-}) {
+export function LinhaDoTempoDoLote(props: { readonly detalhe: DetalheDoLoteDaTelaDeRebanho }) {
   return (
-    <Cartao
-      titulo="Linha do tempo do lote"
-      acao={
-        <Botao variante="texto" onClick={props.simular}>
-          Ver tudo →
-        </Botao>
-      }
-    >
+    <Cartao titulo="Linha do tempo do lote">
       <ul className="flex flex-col">
         {props.detalhe.linhaDoTempo.map((evento) => (
           <li

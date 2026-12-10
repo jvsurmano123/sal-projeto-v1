@@ -1,9 +1,5 @@
 export { criarLeitorDaCarteiraEmMemoria, type FazendaEmMemoria } from './carteiraEmMemoria.ts';
 export {
-  verificarContratoDeRepositorioDeDocumentos,
-  verificarContratoDeRepositorioDeDocumentosDoAno,
-} from './contratos.ts';
-export {
   criarCadastroDoNucleoEmMemoria,
   criarLeitorDoPadraoDoPastoEmMemoria,
   type CadastroDoNucleoEmMemoria,
@@ -63,6 +59,7 @@ export {
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
 export * from './campoEmMemoria.ts';
+export { criarMotorDeDerivadosEmMemoria, type DadosDoMotorEmMemoria } from './motorDeDerivadosEmMemoria.ts';
 export {
   criarLotacaoDaFazendaExemploEmMemoria,
   type DadosDaLotacaoEmMemoria,
@@ -132,6 +129,12 @@ export {
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
 export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
+export { criarAutoresDoCampoEmMemoria, type AutorEmMemoria, type ParEmMemoria } from './autoresEmMemoria.ts';
+export {
+  casosDoContratoDeAutoresDoCampo,
+  type CasoDoContratoDeAutores,
+  type CenarioDoContratoDeAutores,
+} from './contratoDeAutoresDoCampo.ts';
 export { criarCofreDeFotosEmMemoria, criarServidorDeFotosEmMemoria } from './fotosEmMemoria.ts';
 export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';
 export {
@@ -149,3 +152,19 @@ export {
   type OpcoesDoAcessoEmMemoria,
 } from './acessoEmMemoria.ts';
 export { CONTEUDOS_DA_VERSAO_1_DOS_PADROES, padroesDocumentaisNaVersao1 } from './padroesDocumentaisNaVersao1.ts';
+export { criarRastreadorEmMemoria, type ErroRastreado, type RastreadorEmMemoria } from './rastreioEmMemoria.ts';
+export { verificarContratoDoMedidorDeUso } from './contratoDoMedidorDeUso.ts';
+export { verificarContratoDoEnviadorDeEmail } from './contratoDoEnviadorDeEmail.ts';
+export {
+  criarEnviadorDeEmailEmMemoria,
+  type EnviadorDeEmailEmMemoria,
+  type OpcoesDoEnviadorEmMemoria,
+} from './enviadorDeEmailEmMemoria.ts';
+export {
+  criarMedidorDeUsoEmMemoria,
+  type ConsumoEmMemoria,
+  type DefinicaoDeServico,
+  type MedidorDeUsoEmMemoria,
+  type ServicoEmMemoria,
+  type TipoDeLimite,
+} from './medidorEmMemoria.ts';

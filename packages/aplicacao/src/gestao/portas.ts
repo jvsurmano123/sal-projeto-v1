@@ -63,10 +63,13 @@ export type CanalDaGestao = {
   readonly enviarPasto?: (pedido: ComAlvo<ComandoDePasto>) => EnvioDaGestao;
   readonly inativarPastos?: (pedido: ComAlvo<ComandoDeInativarPastoDaGestao>) => EnvioDaGestao;
   readonly guardarGeometria?: (pedido: ComAlvo<ComandoDeGuardarGeometria>) => EnvioDaGestao;
+  readonly gerirEstrutura?: (pedido: ComAlvo<ComandoDaEstrutura>) => EnvioDaGestao;
+  readonly definirCapatazes?: (pedido: ComAlvo<ComandoDeCapatazes>) => EnvioDaGestao;
 };
 
 export type ComandoDeGerirRetiro =
   | { readonly tipo: 'criar'; readonly fazendaId: string; readonly nome: string }
+  | { readonly tipo: 'editar'; readonly fazendaId: string; readonly nome: string }
   | { readonly tipo: 'inativar'; readonly fazendaId: string };
 
 export type ComandoDePasto = {
@@ -74,6 +77,50 @@ export type ComandoDePasto = {
   readonly retiroId: string;
   readonly nome: string;
   readonly areaHa: number;
+  readonly areaCalculadaHa?: number | null;
+  readonly valeACalculada?: boolean;
+  readonly pastoId: string | null;
+  readonly modo: 'cadastrar' | 'alterar';
+};
+
+export type ComandoDaEstrutura =
+  | {
+      readonly tipo: 'salvar_sistema_de_terminacao';
+      readonly fazendaId: string;
+      readonly nome: string;
+      readonly modo: 'criar' | 'editar';
+    }
+  | { readonly tipo: 'inativar_sistema_de_terminacao'; readonly fazendaId: string }
+  | {
+      readonly tipo: 'salvar_curral';
+      readonly fazendaId: string;
+      readonly retiroId: string;
+      readonly sistemaDeTerminacaoId: string | null;
+      readonly nome: string;
+      readonly modo: 'criar' | 'editar';
+    }
+  | { readonly tipo: 'inativar_curral'; readonly fazendaId: string }
+  | {
+      readonly tipo: 'salvar_cocho';
+      readonly fazendaId: string;
+      readonly pastoId: string;
+      readonly nome: string;
+      readonly principal: boolean;
+      readonly modo: 'criar' | 'editar';
+    }
+  | { readonly tipo: 'inativar_cocho'; readonly fazendaId: string }
+  | {
+      readonly tipo: 'salvar_pluviometro';
+      readonly fazendaId: string;
+      readonly retiroId: string;
+      readonly nome: string;
+      readonly modo: 'criar' | 'editar';
+    }
+  | { readonly tipo: 'inativar_pluviometro'; readonly fazendaId: string };
+
+export type ComandoDeCapatazes = {
+  readonly fazendaId: string;
+  readonly usuarioIds: ReadonlyArray<string>;
 };
 
 export type ComandoDeGuardarGeometria = {

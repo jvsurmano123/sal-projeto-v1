@@ -120,6 +120,16 @@ export {
 } from './sugestoes.ts';
 export { esquemaDoPedidoDoRetiro, esquemaDoRetiroGravado, type PedidoDoRetiro, type RetiroGravado } from './retiro.ts';
 export {
+  esquemaDoCapatazesGravados,
+  esquemaDoItemDaEstruturaGravado,
+  esquemaDoPedidoDaEstrutura,
+  esquemaDoPedidoDeCapatazes,
+  type CapatazesGravados,
+  type ItemDaEstruturaGravado,
+  type PedidoDaEstrutura,
+  type PedidoDeCapatazes,
+} from './estruturaDaFazenda.ts';
+export {
   esquemaDaGeometriaDoPasto,
   esquemaDeGuardarGeometriaDoPasto,
   type GeometriaDoPasto,
@@ -134,6 +144,7 @@ export {
   esquemaDoPedidoDoAlerta,
   esquemaDoPedidoDoContrato,
   esquemaDoRegistroGravado,
+  excecoesDaLinha,
 } from './gestao.ts';
 export {
   esquemaDaLinhaDaAcao,
@@ -164,6 +175,17 @@ export {
   type RespostaDoPadraoDocumental,
 } from './padroesDocumentais.ts';
 export {
+  esquemaDaRespostaDoPadraoDeTabela,
+  esquemaDoConteudoDoPadraoDeTabela,
+  esquemaDoPedidoDoPadraoDeTabela,
+  esquemaDoTipoDePadraoDeTabela,
+  TIPOS_DE_PADRAO_DE_TABELA,
+  type ConteudoDoPadraoDeTabela,
+  type PedidoDoPadraoDeTabela,
+  type RespostaDoPadraoDeTabela,
+  type TipoDePadraoDeTabela,
+} from './padroesDeTabela.ts';
+export {
   esquemaDoAceiteDoConvite,
   esquemaDoAlvoDoConvite,
   esquemaDoConviteAberto,
@@ -171,8 +193,18 @@ export {
   esquemaDoConviteCriado,
   esquemaDoConviteRevogado,
   esquemaDoPedidoDoConvite,
+  esquemaDaNovaSenhaProvisoria,
+  esquemaDaNovaSenhaProvisoriaGerada,
+  esquemaDaPessoaSemEmailCriada,
+  esquemaDoPedidoDaPessoaSemEmail,
+  esquemaDoPrimeiroAcesso,
   type AceiteDoConvite,
+  type NovaSenhaProvisoriaGerada,
+  type PedidoDaNovaSenhaProvisoria,
+  type PedidoDaPessoaSemEmail,
   type PedidoDoConvite,
+  type PedidoDoPrimeiroAcesso,
+  type PessoaSemEmailCriada,
 } from './acesso.ts';
 export {
   esquemaDaLinhaDaConfiguracaoDaFazenda,
@@ -180,3 +212,5 @@ export {
   esquemaDoPedidoDaConfiguracaoDaFazenda,
   esquemaDosCanaisDeAviso,
 } from './configuracoes.ts';
+export * from './lgpd/index.ts';
+export * from './relatorios/index.ts';

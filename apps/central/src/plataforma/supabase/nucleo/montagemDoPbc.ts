@@ -1,6 +1,16 @@
 import type { DadosDoPbcDaTelaDeVisao } from '@central/aplicacao';
 import { linhaDaComposicaoDaLinha } from '../linhasDoRebanho.ts';
-import { abatesEARROBAS, agregarRebanho, alvoDoPan, chuvaDosEventos, consumoDasDistribuicoes, gmdDasPesagens, mortalidadeDosEventos, numeroDoPayload, textoDoPayload } from './agregadosDoPbc.ts';
+import {
+  abatesEARROBAS,
+  agregarRebanho,
+  alvoDoPan,
+  chuvaDosEventos,
+  consumoDasDistribuicoes,
+  gmdDasPesagens,
+  mortalidadeDosEventos,
+  numeroDoPayload,
+  textoDoPayload,
+} from './agregadosDoPbc.ts';
 import { PESO_PADRAO_DO_SACO, custoDoPeriodo, percentual, rotuloDaEntrega, type BaseDoPbc } from './auxiliaresDoPbc.ts';
 import { pbcDaFazenda } from './pbcDaFazenda.ts';
 import type { ComplementosDoPbc } from './consultasDoPbc.ts';
@@ -15,7 +25,9 @@ function valorDaLinha(linha: Parameters<typeof linhaDaComposicaoDaLinha>[0]) {
   return convertida.ok ? convertida.valor : undefined;
 }
 
-function composicoes(pastagem: PastagemLida): ReadonlyArray<{ readonly nome: string; readonly composicao: ComposicaoDoLote }> {
+function composicoes(
+  pastagem: PastagemLida,
+): ReadonlyArray<{ readonly nome: string; readonly composicao: ComposicaoDoLote }> {
   if (!pastagem.ok) return [];
   return pastagem.valor.lotes.map((lote) => ({
     nome: lote.nome,
@@ -29,13 +41,18 @@ function composicoes(pastagem: PastagemLida): ReadonlyArray<{ readonly nome: str
 function cabecasPorLote(pastagem: PastagemLida): ReadonlyMap<string, number> {
   if (!pastagem.ok) return new Map();
   return new Map(
-    pastagem.valor.lotes.map((lote) => [lote.id, lote.lote_composicao.reduce((soma, linha) => soma + linha.cabecas, 0)]),
+    pastagem.valor.lotes.map((lote) => [
+      lote.id,
+      lote.lote_composicao.reduce((soma, linha) => soma + linha.cabecas, 0),
+    ]),
   );
 }
 
 function pesoPorSuplemento(suplementos: ComplementosDoPbc['suplementosDoPan']): ReadonlyMap<string, number> {
   return new Map(
-    suplementos.flatMap((linha) => (linha.peso_saco_kg === null ? [] : [[linha.suplemento_id, linha.peso_saco_kg] as const])),
+    suplementos.flatMap((linha) =>
+      linha.peso_saco_kg === null ? [] : [[linha.suplemento_id, linha.peso_saco_kg] as const],
+    ),
   );
 }
 
@@ -73,11 +90,15 @@ type EntradaDosComponentes = {
 function componentesDaExecucao({ consumo, alvo, tratos, acoes, aparelhos }: EntradaDosComponentes) {
   const componentes: { rotulo: string; percentual: number }[] = [];
   if (consumo !== null && alvo !== null) {
-    const desvio = Math.abs(((consumo.gramasPorCabecaDia - alvo.gramasPorCabecaDia) / Math.max(alvo.gramasPorCabecaDia, 1)) * 100);
+    const desvio = Math.abs(
+      ((consumo.gramasPorCabecaDia - alvo.gramasPorCabecaDia) / Math.max(alvo.gramasPorCabecaDia, 1)) * 100,
+    );
     componentes.push({ rotulo: 'cocho', percentual: percentual(100 - desvio) });
   }
-  if (tratos.planejada > 0) componentes.push({ rotulo: 'tratos', percentual: percentual((tratos.executada / tratos.planejada) * 100) });
-  if (acoes.total > 0) componentes.push({ rotulo: 'ações', percentual: percentual((acoes.feitas / acoes.total) * 100) });
+  if (tratos.planejada > 0)
+    componentes.push({ rotulo: 'tratos', percentual: percentual((tratos.executada / tratos.planejada) * 100) });
+  if (acoes.total > 0)
+    componentes.push({ rotulo: 'ações', percentual: percentual((acoes.feitas / acoes.total) * 100) });
   if (aparelhos.length > 0) {
     const pendentes = aparelhos.reduce((soma, aparelho) => soma + aparelho.pendentes, 0);
     componentes.push({ rotulo: 'lançamentos em dia', percentual: pendentes === 0 ? 100 : 0 });
@@ -100,7 +121,11 @@ function metasDoPbc(complementos: ComplementosDoPbc): ReadonlyArray<MetaDoPbc> {
   }));
 }
 
-export function montarPbc(base: BaseDoPbc, pastagem: PastagemLida, complementos: ComplementosDoPbc): DadosDoPbcDaTelaDeVisao {
+export function montarPbc(
+  base: BaseDoPbc,
+  pastagem: PastagemLida,
+  complementos: ComplementosDoPbc,
+): DadosDoPbcDaTelaDeVisao {
   const rebanho = agregarRebanho(composicoes(pastagem), new Map(base.categorias.map((c) => [c.codigo, c.nome])));
   const consumo = consumoDasDistribuicoes({
     eventos: base.distribuicoes,
@@ -112,7 +137,9 @@ export function montarPbc(base: BaseDoPbc, pastagem: PastagemLida, complementos:
   const eventos = base.rebanhoEventos;
   const mortes = eventos.filter((evento) => (numeroDoPayload(evento.payload, 'cabecas') ?? 0) > 0);
   const acoes = acoesDoAno(base);
-  const producao = abatesEARROBAS(eventos.filter((evento) => evento.tipo === 'abate' && evento.dia_fato >= base.inicio90));
+  const producao = abatesEARROBAS(
+    eventos.filter((evento) => evento.tipo === 'abate' && evento.dia_fato >= base.inicio90),
+  );
   const tratos = areasDosTratos(complementos, base.mes);
   return pbcDaFazenda({
     hojeIso: base.hojeIso,
@@ -120,16 +147,29 @@ export function montarPbc(base: BaseDoPbc, pastagem: PastagemLida, complementos:
     cliente: base.fazenda.cliente?.nome ?? 'Cliente',
     consultora: base.consultora,
     pastos: pastagem.ok ? pastosDaTela(pastagem.valor) : [],
-    rebanho: { cabecas: rebanho.cabecas, ua: rebanho.ua, lotes: rebanho.lotes, semPesagem: rebanho.semPesagem, categorias: rebanho.categorias },
+    rebanho: {
+      cabecas: rebanho.cabecas,
+      ua: rebanho.ua,
+      lotes: rebanho.lotes,
+      semPesagem: rebanho.semPesagem,
+      categorias: rebanho.categorias,
+    },
     gmd: gmdDasPesagens(eventos.filter((evento) => textoDoPayload(evento.payload, 'loteId') !== undefined)),
     mortalidade: mortalidadeDosEventos(mortes, rebanho.cabecas),
-    consumo: consumo === null || alvo === null ? null : { real: consumo.gramasPorCabecaDia, alvo: alvo.gramasPorCabecaDia },
+    consumo:
+      consumo === null || alvo === null ? null : { real: consumo.gramasPorCabecaDia, alvo: alvo.gramasPorCabecaDia },
     custo: custoDoPeriodo(complementos.custos, consumo, alvo),
     suplementoKg: consumo?.kg ?? 0,
     demandaDaSemanaKg: alvo === null ? null : (alvo.gramasPorCabecaDia * rebanho.cabecas * 7) / 1000,
     chuva: chuvaDosEventos(complementos.chuvas, base.ano),
-    acoes: { abertas: acoes.abertas.length, vencidas: acoes.abertas.filter((acao) => acao.prazo < base.hojeIso).length, feitas: acoes.feitas, total: acoes.total },
-    alertasCriticos: base.alertas.filter((alerta) => alerta.situacao === 'aberto' && alerta.gravidade === 'critico').length,
+    acoes: {
+      abertas: acoes.abertas.length,
+      vencidas: acoes.abertas.filter((acao) => acao.prazo < base.hojeIso).length,
+      feitas: acoes.feitas,
+      total: acoes.total,
+    },
+    alertasCriticos: base.alertas.filter((alerta) => alerta.situacao === 'aberto' && alerta.gravidade === 'critico')
+      .length,
     entregas: base.entregas.flatMap((linha) => {
       const entrega = rotuloDaEntrega(linha);
       return entrega === undefined ? [] : [entrega];

@@ -90,18 +90,35 @@ export type DadosDasSugestoesDaTelaDeRotina = { readonly sugestoes: readonly Sug
 export type LancamentoDeDistribuicaoDaTelaDeRotina = {
   readonly id: string;
   readonly data: string;
+  readonly registradoEm?: string;
   readonly retiro: string;
   readonly pasto: string;
+  readonly lote?: string | null;
+  readonly loteId?: string | null;
+  readonly cabecas?: number | null;
+  readonly metaEmGramas?: number | null;
+  readonly pesoDoSacoKg?: number | null;
+  readonly pesoKg?: number | null;
   readonly noMapa: 'sim' | 'nao';
   readonly sacosAntes: number | null;
   readonly sacosAdicionados: number;
+  readonly sacosNoCocho?: number;
+  readonly sacosNoReservatorio?: number;
   readonly reservatorio: string | null;
   readonly qualidade: 'boa' | 'ruim' | null;
   readonly envio: 'enviado' | 'aparelho' | 'revisao';
+  readonly autor?: string;
 };
+
+export type MetaDoLoteDaRotina = { readonly gramasPorCabeca: number; readonly origem: 'pan' | 'referencia' };
 
 export type DadosDoHistoricoDeDistribuicoesDaTelaDeRotina = {
   readonly periodo: string;
+  readonly inicio?: string;
+  readonly fim?: string;
+  readonly diasDoPeriodo?: number;
+  readonly metasPorLote?: Readonly<Record<string, MetaDoLoteDaRotina>>;
+  readonly animaisDiaPorLote?: Readonly<Record<string, number>>;
   readonly retiros: readonly string[];
   readonly kgPorSaco: number;
   readonly sacosNoPeriodo: number;

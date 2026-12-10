@@ -22,6 +22,11 @@ type Caso = {
   readonly cor: string;
 };
 
+const TEXTO_AGUARDANDO =
+  'O pedido ficou salvo no aparelho. Os animais continuam na origem até o capataz do destino receber; depois de dois dias, o gerente ou o dono também pode receber.';
+const TEXTO_EM_REVISAO =
+  'Outro celular mexeu neste lote. O admin ou o consultor vai decidir; os animais mudam de pasto só depois disso.';
+
 function casoDoResultado({
   salvo,
   erro,
@@ -42,7 +47,7 @@ function casoDoResultado({
     return {
       icone: Clock,
       titulo: 'Aguardando aprovação',
-      texto: 'O pedido ficou salvo no aparelho. Os animais continuam na origem até o gestor aprovar.',
+      texto: TEXTO_AGUARDANDO,
       faixa: 'border-t-status-info',
       cor: 'text-status-info',
     };
@@ -60,7 +65,7 @@ function casoDoResultado({
     return {
       icone: FileWarning,
       titulo: 'Em revisão',
-      texto: 'Outro celular mexeu neste lote. O gerente vai decidir; os animais mudam de pasto só depois disso.',
+      texto: TEXTO_EM_REVISAO,
       faixa: 'border-t-status-conflict',
       cor: 'text-status-conflict',
     };

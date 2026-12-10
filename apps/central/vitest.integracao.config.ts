@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: [TESTES_DE_INTEGRACAO],
+    fileParallelism: false,
     testTimeout: SEGUNDOS_POR_TESTE * MILISSEGUNDOS_POR_SEGUNDO,
     hookTimeout: SEGUNDOS_POR_TESTE * MILISSEGUNDOS_POR_SEGUNDO,
   },

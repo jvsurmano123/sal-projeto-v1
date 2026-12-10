@@ -1,12 +1,20 @@
-import type { ErroDoPerfil, PerfilDoCampo } from '@central/aplicacao';
+import type { ErroDoPerfil, FalhaDeConexao, PerfilDoCampo } from '@central/aplicacao';
+import {
+  esquemaDeRegistrarAparelho,
+  esquemaDeRespostaDaFuncao,
+  esquemaDoAparelhoRegistrado,
+  excecoesDaLinha,
+} from '@central/contratos';
 import {
   ehPapelNaEquipeMaxima,
+  excecoesParaAutorizar,
   falha,
   sucesso,
   type PerfilDaFazenda,
   type Resultado,
   type VinculoComAFazenda,
 } from '@central/dominio';
+import { FunctionsFetchError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { falhaDaConsulta } from '../supabase/respostaDaLeitura.ts';
 
@@ -21,7 +29,12 @@ const PAPEIS = [
 ] as const;
 
 type LinhaDoVinculo = { readonly fazenda_id: string; readonly papel_vinculo: string };
-type LinhaDoPerfil = { readonly fazenda_id: string; readonly perfil: string; readonly retiros: ReadonlyArray<string> };
+type LinhaDoPerfil = {
+  readonly fazenda_id: string;
+  readonly perfil: string;
+  readonly retiros: ReadonlyArray<string>;
+  readonly excecoes: unknown;
+};
 
 function ehPerfil(perfil: string): perfil is PerfilDaFazenda {
   return PERFIS.some((conhecido) => conhecido === perfil);
@@ -39,7 +52,15 @@ export function vinculosDasLinhas(
     if (papel !== 'usuario_fazenda') return ehPapel(papel) ? [{ papel, fazendaId }] : [];
     const linha = perfis.find((perfil) => perfil.fazenda_id === fazendaId);
     if (linha === undefined || !ehPerfil(linha.perfil)) return [];
-    return [{ papel: 'usuario_fazenda', fazendaId, perfil: linha.perfil, retiros: linha.retiros }];
+    return [
+      {
+        papel: 'usuario_fazenda',
+        fazendaId,
+        perfil: linha.perfil,
+        retiros: linha.retiros,
+        excecoes: excecoesParaAutorizar(excecoesDaLinha(linha.excecoes)),
+      },
+    ];
   });
 }
 
@@ -60,7 +81,11 @@ async function lerNomesDasFazendas(cliente: ClienteSupabase, ids: ReadonlyArray<
 async function lerAcessosDoUsuario(cliente: ClienteSupabase, usuarioId: string) {
   return Promise.all([
     cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
-    cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros').eq('usuario_id', usuarioId).eq('ativo', true),
+    cliente
+      .from('usuario_fazenda')
+      .select('fazenda_id, perfil, retiros, excecoes')
+      .eq('usuario_id', usuarioId)
+      .eq('ativo', true),
     cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
     cliente.from('usuario').select('nome').eq('id', usuarioId).maybeSingle(),
   ]);
@@ -91,4 +116,22 @@ export async function lerPerfilDoCampo(
     fazendas: fazendas.data.map(({ id, nome }) => ({ id, nome })),
     guardadoEm: agora().toISOString(),
   });
+}
+
+export async function registrarAparelhoNaCentral(
+  cliente: ClienteSupabase,
+  aparelhoId: string,
+  segredo: string,
+): Promise<Resultado<null, FalhaDeConexao>> {
+  const corpo = esquemaDeRegistrarAparelho.safeParse({ aparelhoId, segredoDoAparelho: segredo });
+  if (!corpo.success) return falha({ codigo: 'falha_no_servidor' });
+  const chamada = await cliente.functions.invoke<unknown>('registrar-aparelho', { body: corpo.data });
+  if (chamada.error !== null) {
+    return falha(
+      chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
+    );
+  }
+  const lida = esquemaDeRespostaDaFuncao(esquemaDoAparelhoRegistrado).safeParse(chamada.data);
+  if (!lida.success || !lida.data.ok) return falha({ codigo: 'falha_no_servidor' });
+  return sucesso(null);
 }
