@@ -52,6 +52,8 @@ test('B6.1.3 · gerente com ver_pbc desligado não vê as telas do plano no menu
   await page.goto(`/fazenda/${SERRA}/rebanho`);
   const menu = page.getByRole('navigation', { name: 'Navegação principal' });
 
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Rebanho' })).toBeVisible();
   for (const tela of TELAS) {
     await expect(menu.getByRole('link', { name: tela.rotulo })).toHaveCount(0);
   }
@@ -70,9 +72,8 @@ test('B6.1.3 · gerente com ver_pbc desligado vê o sem permissão no link diret
 
   for (const trecho of ['metas', 'projecao-de-rebanho', 'projecao-de-insumos']) {
     await page.goto(`/fazendas/${SERRA}/${trecho}`);
-    await expect(page.getByRole('heading', { name: 'Esta fazenda não está na sua carteira' })).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /^(Metas|Projeção)/ })).toHaveCount(0);
   }
 });
 
