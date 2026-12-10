@@ -56,7 +56,7 @@ function criarGravador(cliente: ClienteDoServidor): Gravador {
 async function lerPanPublicado(cliente: ClienteDoServidor, fazendaId: string): Promise<ReadonlySet<string>> {
   const resposta = await cliente
     .from('pan_suplemento')
-    .select('suplemento_id, documento_versao:documento_versao_id (estado)')
+    .select('suplemento_id, documento_versao (estado)')
     .eq('fazenda_id', fazendaId);
   return resposta.error === null ? suplementosComPanPublicado(resposta.data) : new Set<string>();
 }
@@ -67,7 +67,7 @@ async function lerLotes(
 ): Promise<ReadonlyMap<string, ReadonlyArray<string>>> {
   const resposta = await cliente
     .from('lote_cocho')
-    .select('suplemento_id, lote:lote_id (id)')
+    .select('suplemento_id, lote (id)')
     .eq('fazenda_id', fazendaId)
     .eq('ativo', true);
   return resposta.error === null ? lotesPorSuplemento(resposta.data) : new Map<string, ReadonlyArray<string>>();

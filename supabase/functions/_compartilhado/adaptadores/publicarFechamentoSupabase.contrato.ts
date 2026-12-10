@@ -41,7 +41,7 @@ const CNPJ = digitosAleatorios(14);
 const SENHA = hexAleatorio(24);
 
 function novoId(): string {
-  return crypto.randomUUID();
+  return `${hexAleatorio(4)}-${hexAleatorio(2)}-4${hexAleatorio(2).slice(1)}-8${hexAleatorio(2).slice(1)}-${hexAleatorio(6)}`;
 }
 
 function exigir(erro: { readonly message: string } | null): void {

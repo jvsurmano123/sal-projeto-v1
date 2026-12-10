@@ -2,7 +2,7 @@ import type { FormulaLida, VersaoDaFormulaLida } from '@central/aplicacao';
 import type { TipoDeSuplemento } from '@central/dominio';
 import { z } from 'zod';
 
-export const COLUNAS_DA_FORMULA = `suplemento_id, suplemento:suplemento_id (id, nome, tipo, consumo_referencia_g),
+export const COLUNAS_DA_FORMULA = `suplemento_id, suplemento (id, nome, tipo, consumo_referencia_g),
   formula_versao (id, numero, vigente_desde, motivo,
     formula_ingrediente (inclusao, insumo_fazenda (id, nome)))`;
 

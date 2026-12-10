@@ -23,7 +23,7 @@ export function emailDoContrato(prefixo: string): string {
 }
 
 export function novoIdDoContrato(): string {
-  return crypto.randomUUID();
+  return `${hexAleatorio(4)}-${hexAleatorio(2)}-4${hexAleatorio(2).slice(1)}-8${hexAleatorio(2).slice(1)}-${hexAleatorio(6)}`;
 }
 
 export function exigir(erro: { readonly message: string } | null): void {

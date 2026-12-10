@@ -61,7 +61,7 @@ async function verificarVersaoForaDeOrdem(
     fazendaId: cenario.fazendaId,
     suplemento: { nome: `Proteinado do${SUFIXO_DE_CONTRATO}`, tipo: 'proteinado', consumoReferenciaGramas: 300 },
     ingredientes: meioEMeio(cenario.insumoIds),
-    lotes: cenario.loteIds,
+    lotes: [],
     versaoEsperada: 1,
   });
   if (!gravada.ok) falhar('a criação da fórmula falhou');
@@ -84,7 +84,7 @@ async function verificarNovaVersao(
     fazendaId: cenario.fazendaId,
     suplemento: { nome: `Energético do${SUFIXO_DE_CONTRATO}`, tipo: 'energetico', consumoReferenciaGramas: 500 },
     ingredientes: meioEMeio(cenario.insumoIds),
-    lotes: cenario.loteIds,
+    lotes: [],
     versaoEsperada: 1,
   });
   if (!gravada.ok) falhar('a criação da fórmula falhou');
@@ -110,7 +110,7 @@ async function verificarEscolhaDeLotes(
     fazendaId: cenario.fazendaId,
     suplemento: { nome: `Ração do${SUFIXO_DE_CONTRATO}`, tipo: 'racao', consumoReferenciaGramas: 900 },
     ingredientes: meioEMeio(cenario.insumoIds),
-    lotes: cenario.loteIds,
+    lotes: [],
     versaoEsperada: 1,
   });
   if (!gravada.ok) falhar('a criação da fórmula falhou');

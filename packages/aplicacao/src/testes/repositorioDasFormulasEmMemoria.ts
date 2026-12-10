@@ -8,6 +8,8 @@ import type {
   VersaoDaFormulaLida,
 } from '../nutricao/formulas.ts';
 
+const DIGITOS_DO_ID = 12;
+
 type Mapa = Map<string, FormulaLida>;
 
 export type RepositorioDasFormulasEmMemoria = RepositorioDasFormulas & {
@@ -38,7 +40,7 @@ function versao(
 
 function criarNoMapa(mapa: Mapa, requisicao: RequisicaoDeFormula): FormulaGravada {
   const formula: FormulaLida = {
-    suplementoId: `00000000-0000-4000-8000-${String(mapa.size + 1).padStart(12, '0')}`,
+    suplementoId: `00000000-0000-4000-8000-${String(mapa.size + 1).padStart(DIGITOS_DO_ID, '0')}`,
     nome: requisicao.suplemento.nome,
     tipo: requisicao.suplemento.tipo,
     consumoReferenciaGramas: requisicao.suplemento.consumoReferenciaGramas,
