@@ -29,6 +29,18 @@ function autorDeclarado(revisao: LinhaDaRevisao, evento: LinhaDoEvento, nomes: r
 
 type CasoDaRevisao = 'visita_repetida' | 'vinculo' | 'conflito' | 'generico';
 
+function casoDaRevisao(revisao: LinhaDaRevisao): CasoDaRevisao {
+  if (
+    revisao.motivo === 'invalido_no_servidor' &&
+    detalheDaRevisao(revisao, 'motivo') === 'visita_incompleta' &&
+    detalheDaRevisao(revisao, 'caso') === 'visita_encerrada_repetida'
+  ) {
+    return 'visita_repetida';
+  }
+  if (revisao.motivo === 'vinculo_desativado') return 'vinculo';
+  return revisao.motivo === 'conflito_versao' ? 'conflito' : 'generico';
+}
+
 function avisoDaRevisao(entrada: {
   readonly caso: CasoDaRevisao;
   readonly horaDoCheckout: string | null;
@@ -48,24 +60,12 @@ function avisoDaRevisao(entrada: {
 function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRevisaoDaTelaDeRotina | undefined {
   const evento = linhas.eventos.find((linha) => linha.id === revisao.evento_id);
   if (evento === undefined) return undefined;
-  const conflito = revisao.motivo === 'conflito_versao';
-  const visitaRepetida =
-    revisao.motivo === 'invalido_no_servidor' &&
-    detalheDaRevisao(revisao, 'motivo') === 'visita_incompleta' &&
-    detalheDaRevisao(revisao, 'caso') === 'visita_encerrada_repetida';
-  const vinculoDesativado = revisao.motivo === 'vinculo_desativado';
-  const checkoutEm = detalheDaRevisao(revisao, 'checkoutEm');
+  const caso = casoDaRevisao(revisao);
+  const conflito = caso === 'conflito';
+  const checkoutEm = caso === 'visita_repetida' ? detalheDaRevisao(revisao, 'checkoutEm') : null;
   const horaDoCheckout = checkoutEm === null ? null : horaNoFuso(checkoutEm, linhas.fuso);
-  const autor = vinculoDesativado
-    ? autorDeclarado(revisao, evento, linhas.nomes)
-    : nomeDe(linhas.nomes, evento.autor_id);
-  const caso: CasoDaRevisao = visitaRepetida
-    ? 'visita_repetida'
-    : vinculoDesativado
-      ? 'vinculo'
-      : conflito
-        ? 'conflito'
-        : 'generico';
+  const autor =
+    caso === 'vinculo' ? autorDeclarado(revisao, evento, linhas.nomes) : nomeDe(linhas.nomes, evento.autor_id);
   const quando = `${diaCurto(diaNoFuso(evento.registrado_em, linhas.fuso))} ${horaNoFuso(evento.registrado_em, linhas.fuso)}`;
   return {
     id: evento.id,
