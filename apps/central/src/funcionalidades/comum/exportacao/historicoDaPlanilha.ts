@@ -18,7 +18,7 @@ export type LancamentoNormalizado = {
   readonly pesoKg: number | null;
   readonly cocho: QualidadeDoCocho;
   readonly lancadoPor: string;
-  readonly desvio: string;
+  readonly problemas: string;
 };
 
 export type ResumoDoHistorico = {

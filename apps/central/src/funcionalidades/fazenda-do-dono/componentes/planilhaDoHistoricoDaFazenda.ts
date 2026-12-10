@@ -15,7 +15,7 @@ const COCHO: Readonly<Record<DistribuicaoLancada['cocho'], LancamentoNormalizado
   sem_dado: 'sem_dado',
 };
 
-function desvioDoLancamento(lancamento: DistribuicaoLancada): string {
+function problemasDoLancamento(lancamento: DistribuicaoLancada): string {
   const motivos: string[] = [];
   if (lancamento.cocho === 'ruim') motivos.push('Qualidade do cocho ruim');
   if (lancamento.sobraAntes === 'sim') motivos.push('Sobra no cocho antes do abastecimento');
@@ -41,7 +41,7 @@ function normalizado(lancamento: DistribuicaoLancada): LancamentoNormalizado {
     pesoKg: lancamento.pesoKg ?? null,
     cocho: COCHO[lancamento.cocho],
     lancadoPor: lancamento.lancadoPor,
-    desvio: desvioDoLancamento(lancamento),
+    problemas: problemasDoLancamento(lancamento),
   };
 }
 
