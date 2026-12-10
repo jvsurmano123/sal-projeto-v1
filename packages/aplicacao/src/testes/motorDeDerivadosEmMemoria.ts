@@ -8,7 +8,12 @@ import {
   type TransferenciaPendenteNoMotor,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
-import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor } from '../derivados/portas.ts';
+import type {
+  DependenciasDoMotorDeDerivados,
+  FatoDeAvisoGravado,
+  FazendaDoMotor,
+  FontesDosAlertas,
+} from '../derivados/portas.ts';
 
 export type DadosDoMotorEmMemoria = {
   readonly agora: Instante;
@@ -18,6 +23,16 @@ export type DadosDoMotorEmMemoria = {
   readonly transferencias: ReadonlyArray<TransferenciaPendenteNoMotor>;
   readonly npsDoTrimestre: 'respondida' | 'sem_resposta';
   readonly npsPodeLembrar?: { readonly primeiraFazendaId: string } | null;
+  readonly fontes?: FontesDosAlertas;
+};
+
+const FONTES_VAZIAS: FontesDosAlertas = {
+  mortes: [],
+  rebanho: 0,
+  estoques: [],
+  sanidades: [],
+  categoriasSemPlanoNoPan: [],
+  limites: null,
 };
 
 type AlertaGuardado = AlertaVigente & { situacao: 'aberto' | 'fechado' };
@@ -52,6 +67,7 @@ class MotorDeDerivadosEmMemoria {
         lerUltimoLancamentoEm: () => Promise.resolve(sucesso(this.conteudo.ultimoLancamentoEm)),
         lerAcoesAbertas: () => Promise.resolve(sucesso(this.conteudo.acoes)),
         lerTransferenciasPendentes: () => Promise.resolve(sucesso(this.conteudo.transferencias)),
+        lerFontesDosAlertas: () => Promise.resolve(sucesso(this.conteudo.fontes ?? FONTES_VAZIAS)),
       },
       alertas: {
         lerAbertos: () => Promise.resolve(sucesso(this.lerAbertos())),
