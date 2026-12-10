@@ -42,13 +42,13 @@ export type DadosDaDespesa = Pick<
   DespesaDoConsultor,
   'id' | 'dia' | 'categoria' | 'km' | 'valor' | 'detalhe' | 'fotoRef' | 'visitaId'
 > & {
-  readonly repassar?: boolean;
-  readonly semComprovante?: boolean;
-  readonly motivoSemComprovante?: string | null;
-  readonly valorPorKm?: number | null;
-  readonly motivoDoAjuste?: string | null;
-  readonly valorPadraoPorKm?: number | null;
-  readonly partes?: ReadonlyArray<DespesaParte>;
+  readonly repassar?: boolean | undefined;
+  readonly semComprovante?: boolean | undefined;
+  readonly motivoSemComprovante?: string | null | undefined;
+  readonly valorPorKm?: number | null | undefined;
+  readonly motivoDoAjuste?: string | null | undefined;
+  readonly valorPadraoPorKm?: number | null | undefined;
+  readonly partes?: ReadonlyArray<DespesaParte> | undefined;
 };
 
 export type ComandoDaDespesa =

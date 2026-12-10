@@ -83,6 +83,21 @@ export const esquemaDoPedidoDoExtratoDeDespesas = z.strictObject({
   competencia: z.iso.date(),
 });
 
+export const esquemaDoPedidoDoDocumentoDeDespesas = z
+  .strictObject({
+    tipo: z.enum(['reembolso', 'extrato']),
+    competencia: z.iso.date(),
+    clienteId: z.uuid().optional(),
+  })
+  .refine((pedido) => pedido.tipo === 'reembolso' || pedido.clienteId !== undefined, {
+    message: 'o extrato por cliente exige o cliente',
+    path: ['clienteId'],
+  });
+
+export const esquemaDaRespostaDoEnvioDasDespesas = z.strictObject({ mes: z.iso.date() });
+
+export const esquemaDaRespostaDaDecisaoDaDespesa = z.strictObject({ id: z.uuid() });
+
 export const esquemaDoDocumentoDeDespesasGerado = z.strictObject({
   documentoId: z.uuid(),
   caminho: z.string().min(1),
@@ -91,9 +106,47 @@ export const esquemaDoDocumentoDeDespesasGerado = z.strictObject({
   competencia: z.string(),
 });
 
+export const esquemaDoDocumentoDeDespesasVazio = z.strictObject({
+  itens: z.tuple([]),
+  documentoId: z.null(),
+});
+
+export const esquemaDaGeracaoDoDocumentoDeDespesas = z.union([
+  esquemaDoDocumentoDeDespesasGerado,
+  esquemaDoDocumentoDeDespesasVazio,
+]);
+
+const itemDoExtratoDeDespesas = z.strictObject({
+  data: z.iso.date(),
+  visita: z.string(),
+  categoria: z.string(),
+  valor: z.number(),
+  fotoCaminho: z.string().nullable(),
+});
+
+export const esquemaDoExtratoDeDespesas = z.strictObject({
+  itens: z.array(itemDoExtratoDeDespesas),
+  documento: z
+    .strictObject({
+      documentoId: z.uuid(),
+      caminho: z.string().min(1),
+      urlAssinada: z.string().min(1),
+    })
+    .nullable(),
+});
+
 export type GuardarAnexo = z.infer<typeof esquemaDeGuardarAnexo>;
 export type AnexoGuardadoNaResposta = z.infer<typeof esquemaDoAnexoGuardado>;
 export type DocumentoDeDespesasGerado = z.infer<typeof esquemaDoDocumentoDeDespesasGerado>;
+export type GeracaoDoDocumentoDeDespesas = z.infer<typeof esquemaDaGeracaoDoDocumentoDeDespesas>;
+export type PedidoDoDocumentoDeDespesas = z.infer<typeof esquemaDoPedidoDoDocumentoDeDespesas>;
+export type PedidoDeEnvioDasDespesas = z.infer<typeof esquemaDoPedidoDeEnvioDasDespesas>;
+export type RespostaDoEnvioDasDespesas = z.infer<typeof esquemaDaRespostaDoEnvioDasDespesas>;
+export type PedidoDaDecisaoDaDespesa = z.infer<typeof esquemaDoPedidoDaDecisaoDaDespesa>;
+export type RespostaDaDecisaoDaDespesa = z.infer<typeof esquemaDaRespostaDaDecisaoDaDespesa>;
+export type PedidoDoExtratoDeDespesas = z.infer<typeof esquemaDoPedidoDoExtratoDeDespesas>;
+export type ExtratoDeDespesas = z.infer<typeof esquemaDoExtratoDeDespesas>;
+export type ItemDoExtratoDeDespesas = z.infer<typeof itemDoExtratoDeDespesas>;
 
 export const esquemaDoPedidoDoClienteNovo = pedidoCom(
   z.strictObject({

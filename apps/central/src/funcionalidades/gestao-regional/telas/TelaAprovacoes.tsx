@@ -2,13 +2,21 @@ import { Abas } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { AvisoDoEnvio, ConteudoDaLeitura, Vazio, useEnvio, useIndisponivel, useLeitura } from '../../comum';
+import {
+  AvisoDoEnvio,
+  ConteudoDaLeitura,
+  textoDaFalha,
+  useEnvio,
+  useLeitura,
+  Vazio,
+  type SituacaoDoEnvio,
+} from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { DetalheDaEntrega, type DecisaoDaEntrega } from '../componentes/DetalheDaEntrega.tsx';
 import { PainelDeDespesas } from '../componentes/PainelDeDespesas.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
-import type { AprovacoesDeExemplo } from '../tiposDasAprovacoes.ts';
+import type { AprovacoesDeExemplo, ItemDaDespesa } from '../tiposDasAprovacoes.ts';
 
 export const prancheta = 'T-303' as const;
 
@@ -78,19 +86,27 @@ function PainelDasEntregas(props: { readonly aprovacoes: AprovacoesDeExemplo; re
 
 function PainelDasDespesas(props: {
   readonly aprovacoes: AprovacoesDeExemplo;
-  readonly aoDecidir: (resumo: string) => void;
+  readonly decididas: ReadonlyArray<string>;
+  readonly situacao: SituacaoDoEnvio;
+  readonly aoDecidir: (item: ItemDaDespesa, tipo: 'aprovar' | 'recusar', motivo?: string) => void;
 }) {
-  if (props.aprovacoes.despesas.length === 0) {
+  const pendentes = props.aprovacoes.despesas
+    .map((despesa) => ({
+      ...despesa,
+      itens: despesa.itens.filter(({ id }) => !props.decididas.includes(id)),
+    }))
+    .filter(({ itens }) => itens.length > 0);
+  if (pendentes.length === 0) {
     return (
       <Vazio titulo="Nenhuma despesa para aprovar">
-        Km e despesas do mês aparecem aqui quando os consultores lançarem. Por enquanto, sem base.
+        Km e despesas aparecem aqui quando os consultores da região enviarem o mês.
       </Vazio>
     );
   }
   return (
     <div className="flex flex-col gap-4 pt-4">
-      {props.aprovacoes.despesas.map((despesa) => (
-        <PainelDeDespesas key={despesa.id} despesa={despesa} aoDecidir={props.aoDecidir} />
+      {pendentes.map((despesa) => (
+        <PainelDeDespesas key={despesa.id} despesa={despesa} situacao={props.situacao} aoDecidir={props.aoDecidir} />
       ))}
     </div>
   );
@@ -99,9 +115,8 @@ function PainelDasDespesas(props: {
 function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
   const { gestao } = useCasosDeUso();
   const aviso = useNadaGravado();
-  const despesas = useIndisponivel(
-    'A decisão de despesas e km e o relatório de reembolso ainda não estão disponíveis. Nada é simulado.',
-  );
+  const [situacaoDaDespesa, setSituacaoDaDespesa] = useState<SituacaoDoEnvio>({ tipo: 'parado' });
+  const [decididas, setDecididas] = useState<ReadonlyArray<string>>([]);
   const { situacao, enviar } = useEnvio(aoGravar);
   const decidir: Decidir = ({ id, decisao, comentario, titulo }) => {
     if (aprovacoes.origem === 'exemplo') {
@@ -114,31 +129,51 @@ function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
     }
     enviar(gestao.enviarAprovacao, { id, comando: { tipo: 'rejeitar', motivo: comentario } });
   };
-  return { aviso, despesas, situacao, decidir };
+  const decidirDespesa = (item: ItemDaDespesa, tipo: 'aprovar' | 'recusar', motivo?: string) => {
+    if (aprovacoes.origem === 'exemplo') {
+      aviso.registrar(`${tipo === 'aprovar' ? 'Aprovada' : 'Recusada'}: ${item.item} · ${item.consultor}`);
+      return;
+    }
+    setSituacaoDaDespesa({ tipo: 'enviando' });
+    void gestao.decidirDespesa({ chave: gestao.novoId(), despesaId: item.id, tipo, motivo }).then((resultado) => {
+      if (!resultado.ok) {
+        setSituacaoDaDespesa({ tipo: 'falhou', texto: textoDaFalha(resultado.erro) });
+        return;
+      }
+      setSituacaoDaDespesa({ tipo: 'gravado' });
+      setDecididas((atuais) => [...atuais, item.id]);
+      aoGravar();
+    });
+  };
+  return { aviso, situacao, situacaoDaDespesa, decididas, decidir, decidirDespesa };
 }
 
 function ConteudoDasAprovacoes(props: { readonly aprovacoes: AprovacoesDeExemplo; readonly aoGravar: () => void }) {
   const { aprovacoes } = props;
   const [aba, setAba] = useState('entregas');
-  const { aviso, despesas, situacao, decidir } = useDecisao(aprovacoes, props.aoGravar);
+  const { aviso, situacao, situacaoDaDespesa, decididas, decidir, decidirDespesa } = useDecisao(
+    aprovacoes,
+    props.aoGravar,
+  );
+  const itensDeDespesa = aprovacoes.despesas.reduce((soma, despesa) => soma + despesa.itens.length, 0);
   const abas = [
     { id: 'entregas', rotulo: `Entregas (${String(aprovacoes.entregas.length)})` },
-    { id: 'despesas', rotulo: `Despesas e km (${String(aprovacoes.despesas.length)})` },
+    { id: 'despesas', rotulo: `Despesas e km (${String(itensDeDespesa)})` },
   ];
   return (
     <>
       <AvisoNadaGravado acao={aviso.acao} />
-      {despesas.aviso}
       <AvisoDoEnvio situacao={situacao} />
+      <AvisoDoEnvio situacao={situacaoDaDespesa} />
       <Abas rotulo="Tipo de aprovação" abas={abas} ativa={aba} aoMudar={setAba}>
         {aba === 'entregas' ? (
           <PainelDasEntregas aprovacoes={aprovacoes} aoDecidir={decidir} />
         ) : (
           <PainelDasDespesas
             aprovacoes={aprovacoes}
-            aoDecidir={() => {
-              despesas.tentar();
-            }}
+            decididas={decididas}
+            situacao={situacaoDaDespesa}
+            aoDecidir={decidirDespesa}
           />
         )}
       </Abas>

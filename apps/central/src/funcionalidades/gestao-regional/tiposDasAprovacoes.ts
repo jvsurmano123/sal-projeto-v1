@@ -20,21 +20,37 @@ export type EntregaParaAprovar = {
   readonly diferenca: ReadonlyArray<ItemDaDiferenca>;
 };
 
-export type GastoDoMes = {
-  readonly id: string;
-  readonly descricao: string;
+export type ComprovanteDaDespesa = 'recibo' | 'sem_comprovante' | 'odometro';
+
+export type ParteDaDespesaEnviada = {
+  readonly cliente: string;
   readonly valor: number;
-  readonly comprovante: 'nota_fiscal' | 'foto_do_odometro' | 'sem_comprovante';
+  readonly repassar: boolean;
+};
+
+export type ItemDaDespesa = {
+  readonly id: string;
+  readonly consultorId: string;
+  readonly consultor: string;
+  readonly mes: string;
+  readonly dia: string;
+  readonly item: string;
+  readonly categoria: string;
+  readonly fazenda: string;
+  readonly valor: number | null;
+  readonly comprovante: ComprovanteDaDespesa;
+  readonly motivoSemComprovante: string | null;
+  readonly km: number | null;
+  readonly valorPorKm: number | null;
+  readonly origemDoKm: 'foto' | 'estimado' | null;
+  readonly partes: ReadonlyArray<ParteDaDespesaEnviada>;
 };
 
 export type DespesaDoConsultor = {
   readonly id: string;
   readonly consultor: string;
   readonly mes: string;
-  readonly quilometros: number;
-  readonly valorPorQuilometro: number;
-  readonly origemDoKm: 'foto' | 'estimado';
-  readonly gastos: ReadonlyArray<GastoDoMes>;
+  readonly itens: ReadonlyArray<ItemDaDespesa>;
 };
 
 export type AprovacoesDeExemplo = {

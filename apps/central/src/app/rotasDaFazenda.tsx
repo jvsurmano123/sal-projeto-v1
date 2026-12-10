@@ -51,6 +51,7 @@ function rotasDaCascaDaFazenda(blocoCampo: EstadoDaFlag): RouteObject[] {
       children: [
         { index: true, element: <Navigate replace to="inicio" /> },
         daFazenda('pbc', rotasDoPbc()),
+        daFazenda('valores', [{ path: 'despesas', ...telaSobDemanda(FAZENDA, 'TelaDespesasDaFazenda') }]),
         daFazenda('painel', rotasDoPainel()),
         daFazenda('aprovacoes', [{ path: 'aprovacoes', ...telaSobDemanda(ADMINISTRACAO, 'TelaAprovacoesDaFazenda') }]),
         daFazenda('equipe', [{ path: 'equipe', ...telaSobDemanda(ADMINISTRACAO, 'TelaEquipeDaFazenda') }]),

@@ -119,6 +119,10 @@ export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
       enviarContrato: colecoes.contratos.enviar,
       enviarSatisfacao: colecoes.satisfacao.enviar,
       enviarCarteira: colecoes.carteiras.enviar,
+      decidirDespesa: ({ tipo, motivo }) =>
+        tipo === 'recusar' && (motivo ?? '').trim() === ''
+          ? Promise.resolve(falha({ codigo: 'recusado', motivo: 'motivo_obrigatorio' }))
+          : Promise.resolve(sucesso(null)),
     },
   };
 }
