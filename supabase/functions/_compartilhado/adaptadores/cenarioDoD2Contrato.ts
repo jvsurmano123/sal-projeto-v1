@@ -3,22 +3,22 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { criarCadastro, criarEvento, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 
 export const D2 = {
-  cliente: 'b9f20000-0000-4000-8000-000000000001',
-  fazenda: 'b9f30000-0000-4000-8000-000000000001',
-  loteEvento: 'b9f40000-0000-4000-8000-000000000001',
-  lote: 'b9f50000-0000-4000-8000-000000000001',
-  composicao: 'b9f60000-0000-4000-8000-000000000001',
-  morte: 'b9f70000-0000-4000-8000-000000000001',
-  suplemento: 'b9f80000-0000-4000-8000-000000000001',
-  saldo: 'b9f90000-0000-4000-8000-000000000001',
-  distribuicao: 'b9fa0000-0000-4000-8000-000000000001',
-  insumo: 'b9fb0000-0000-4000-8000-000000000001',
-  calendario: 'b9fc0000-0000-4000-8000-000000000001',
-  calendarioVersao: 'b9fc0000-0000-4000-8000-000000000002',
-  itemSanitario: 'b9fc0000-0000-4000-8000-000000000003',
-  pan: 'b9fd0000-0000-4000-8000-000000000001',
-  panVersao: 'b9fd0000-0000-4000-8000-000000000002',
-  panItem: 'b9fd0000-0000-4000-8000-000000000003',
+  cliente: 'c9f20000-0000-4000-8000-000000000001',
+  fazenda: 'c9f30000-0000-4000-8000-000000000001',
+  loteEvento: 'c9f40000-0000-4000-8000-000000000001',
+  lote: 'c9f50000-0000-4000-8000-000000000001',
+  composicao: 'c9f60000-0000-4000-8000-000000000001',
+  morte: 'c9f70000-0000-4000-8000-000000000001',
+  suplemento: 'c9f80000-0000-4000-8000-000000000001',
+  saldo: 'c9f90000-0000-4000-8000-000000000001',
+  distribuicao: 'c9fa0000-0000-4000-8000-000000000001',
+  insumo: 'c9fb0000-0000-4000-8000-000000000001',
+  calendario: 'c9fc0000-0000-4000-8000-000000000001',
+  calendarioVersao: 'c9fc0000-0000-4000-8000-000000000002',
+  itemSanitario: 'c9fc0000-0000-4000-8000-000000000003',
+  pan: 'c9fd0000-0000-4000-8000-000000000001',
+  panVersao: 'c9fd0000-0000-4000-8000-000000000002',
+  panItem: 'c9fd0000-0000-4000-8000-000000000003',
 } as const;
 
 export async function categoriaGarrote(cliente: ClienteDoServidor): Promise<string> {
@@ -79,7 +79,7 @@ async function criarLoteEComposicao(cliente: ClienteDoServidor, categoriaId: str
     codigo: 'L-0001',
     nome: 'Lote do contrato D2.1',
     local_tipo: 'pasto',
-    local_id: 'b9fe0000-0000-4000-8000-000000000001',
+    local_id: 'c9fe0000-0000-4000-8000-000000000001',
     situacao: 'ativo',
     versao: 1,
     criado_por_evento_id: D2.loteEvento,
@@ -230,7 +230,7 @@ export async function registrarAjusteDeMortalidade(cliente: ClienteDoServidor, a
     .maybeSingle();
   if (versao.error !== null || versao.data === null) throw new Error('D2.1: sem padrão de alertas publicado');
   const ajuste = await cliente.from('padrao_ajuste_fazenda').insert({
-    id: 'b9ff0000-0000-4000-8000-000000000001',
+    id: 'c9ff0000-0000-4000-8000-000000000001',
     fazenda_id: D2.fazenda,
     padrao_versao_id: versao.data.id,
     padrao_tipo: 'alertas',
@@ -244,7 +244,7 @@ export async function registrarAjusteDeMortalidade(cliente: ClienteDoServidor, a
 
 export async function inserirAplicacaoSanitaria(cliente: ClienteDoServidor, autor: string): Promise<void> {
   await inserirEvento(cliente, {
-    id: 'b9ff0000-0000-4000-8000-000000000002',
+    id: 'c9ff0000-0000-4000-8000-000000000002',
     tipo: 'aplicacao_sanitaria',
     diaFato: '2026-11-15',
     autorId: autor,
@@ -254,7 +254,7 @@ export async function inserirAplicacaoSanitaria(cliente: ClienteDoServidor, auto
 
 export async function inserirNovaMorte(cliente: ClienteDoServidor, autor: string): Promise<void> {
   await inserirEvento(cliente, {
-    id: 'b9ff0000-0000-4000-8000-000000000003',
+    id: 'c9ff0000-0000-4000-8000-000000000003',
     tipo: 'morte',
     diaFato: '2026-12-02',
     autorId: autor,
