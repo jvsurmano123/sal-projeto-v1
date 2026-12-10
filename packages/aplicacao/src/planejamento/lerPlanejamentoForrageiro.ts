@@ -144,11 +144,7 @@ function partesDoPlanejamento({ base, lido, ano, premissas, doBalanco }: Entrada
     }),
     premissas,
     pastosSemParametros: pastos.length - calculados.length,
-    pastos: {
-      naConta: calculados.length,
-      total: pastos.length,
-      comVedacao: calculados.filter(({ naLotacao }) => naLotacao.vedacoes.length > 0).length,
-    },
+    pastos: pastosNaConta(pastos, calculados),
     premissasDaFazenda: premissasDaFazenda(manejo, lido.ajusteDaFazenda),
     lotes: lotesDoPlanejamento({
       gadoDosLotes,
@@ -158,6 +154,17 @@ function partesDoPlanejamento({ base, lido, ano, premissas, doBalanco }: Entrada
     }),
     curvasDeGanho: curvasDisponiveis(curvasDeGanho),
     avisos: [...avisosDaConsulta(pastos, gadoDosLotes), ...doBalanco.avisos],
+  };
+}
+
+function pastosNaConta(
+  pastos: ReadonlyArray<PastoDaConsulta>,
+  calculados: ReadonlyArray<PastoCalculado>,
+): PartesDoPlanejamento['pastos'] {
+  return {
+    naConta: calculados.length,
+    total: pastos.length,
+    comVedacao: calculados.filter(({ naLotacao }) => naLotacao.vedacoes.length > 0).length,
   };
 }
 

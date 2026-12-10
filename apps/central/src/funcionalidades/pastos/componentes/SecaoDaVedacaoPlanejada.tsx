@@ -113,6 +113,9 @@ function CabecalhoDaVedacao() {
   );
 }
 
+const VEDACAO_RECUSADA =
+  'A vedação planejada não foi aceita. Confira as datas: o período não pode se sobrepor a outra vedação planejada deste pasto.';
+
 export function SecaoDaVedacaoPlanejada(props: {
   readonly pastoId: string;
   readonly fazendaId: string;
@@ -138,9 +141,7 @@ export function SecaoDaVedacaoPlanejada(props: {
       motivo,
     });
     if (!feito.ok) {
-      setAviso(
-        'A vedação planejada não foi aceita. Confira as datas: o período não pode se sobrepor a outra vedação planejada deste pasto.',
-      );
+      setAviso(VEDACAO_RECUSADA);
       return;
     }
     setAviso('Vedação planejada gravada.');

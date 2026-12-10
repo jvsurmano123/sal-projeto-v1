@@ -85,11 +85,14 @@ INSERT INTO central.pluviometro (id, fazenda_id, retiro_id, nome) VALUES
 
 SET LOCAL ROLE service_role;
 
+SELECT pg_temp.area('e7000000-0000-0000-0000-0000000000a1', :'faz_a', 'Área do pivô', '30', '3200',
+  '["pastejo","lavoura","livre","livre","livre","livre","livre","livre","livre","livre","livre","livre"]', :'cons_a')
+  AS r_area \gset
+
 SELECT pg_temp.confere(
   'D-104 · área integrada grava com hectares, tipo, meses e produção',
   'ok|30.0000|3200.00|["pastejo","lavoura","livre","livre","livre","livre","livre","livre","livre","livre","livre","livre"]',
-  pg_temp.area('e7000000-0000-0000-0000-0000000000a1', :'faz_a', 'Área do pivô', '30', '3200',
-    '["pastejo","lavoura","livre","livre","livre","livre","livre","livre","livre","livre","livre","livre"]', :'cons_a')
+  :'r_area'
   || '|' ||
   (SELECT area_ha || '|' || kg_ms_por_ha || '|' || meses::text FROM central.area_integrada
    WHERE id = 'e7000000-0000-0000-0000-0000000000a1'));
@@ -127,11 +130,13 @@ SELECT pg_temp.confere('ENG-090 · a mesma chave com outro conteúdo é recusada
   pg_temp.area('e7000000-0000-0000-0000-0000000000a1', :'faz_a', 'Outra área', '45', '3200',
     '["pastejo","lavoura","livre","livre","livre","livre","livre","livre","livre","livre","livre","livre"]', :'cons_a'));
 
+SELECT pg_temp.chuva('e8000000-0000-0000-0000-0000000000a1', :'faz_a', '2026-12-03',
+  format('[{"pluviometroId":"%s","milimetros":4.5}]', :'plu_a'), :'cons_a') AS r_chuva \gset
+
 SELECT pg_temp.confere(
   'D-096 · a chuva grava por pluviômetro e vira um evento do livro',
   'ok|chuva|4.5',
-  pg_temp.chuva('e8000000-0000-0000-0000-0000000000a1', :'faz_a', '2026-12-03',
-    format('[{"pluviometroId":"%s","milimetros":4.5}]', :'plu_a'), :'cons_a')
+  :'r_chuva'
   || '|' ||
   (SELECT tipo FROM central.evento WHERE id = 'e8000000-0000-0000-0000-0000000000a1')
   || '|' ||
@@ -164,9 +169,12 @@ SELECT pg_temp.confere('ENG-090 · a mesma chave de chuva não duplica o evento'
   || '|' ||
   (SELECT count(*)::text FROM central.evento WHERE id = 'e8000000-0000-0000-0000-0000000000a1'));
 
+SELECT pg_temp.vedacao_planejada('e9000000-0000-0000-0000-0000000000a1', :'faz_a', :'pas_a1', '2026-12-01', '2027-03-31',
+  :'cons_a') AS r_vedacao \gset
+
 SELECT pg_temp.confere('D-953 · o consultor grava a vedação planejada do pasto',
   'ok|2026-12-01|2027-03-31|vedacao',
-  pg_temp.vedacao_planejada('e9000000-0000-0000-0000-0000000000a1', :'faz_a', :'pas_a1', '2026-12-01', '2027-03-31', :'cons_a')
+  :'r_vedacao'
   || '|' ||
   (SELECT inicio || '|' || fim || '|' || motivo FROM central.vedacao_planejada
    WHERE id = 'e9000000-0000-0000-0000-0000000000a1'));
