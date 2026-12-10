@@ -1,6 +1,6 @@
 BEGIN;
 
-\set casos `cat dados/casosDaFilaDoPedido.json`
+\set casos `cat ../../packages/dominio/src/gestao/paridade/casosDaFilaDoPedido.json`
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -116,8 +116,8 @@ END $$;
 RESET ROLE;
 
 SELECT pg_temp.confere(
-  'B5.2.1 · a tabela tem as 130 linhas de perfil, tipo e exceção',
-  '130',
+  'B5.2.1 · a tabela tem as 125 linhas de perfil, tipo e exceção',
+  '125',
   (jsonb_array_length(current_setting('paridade.casos')::jsonb -> 'casos'))::text
 );
 

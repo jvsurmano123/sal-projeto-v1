@@ -1,6 +1,6 @@
 {
   "sobre": "Pedido de outra pessoa, na mesma fazenda, pendente. A coluna le e o que a RLS deixa ver; decide e o que o dominio deixa decidir. Linhas com proposito verdadeiro tem o motivo e a decisao que justifica ler mais que decidir.",
-  "excecao": "A excecao aprovar so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente e equipe Maxima aparecem so com nenhuma.",
+  "excecao": "A excecao aprovar so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente e equipe Maxima aparecem so com nenhuma. Suporte nao tem vinculo_fazenda (a constraint nao o aceita), entao cai em sem_vinculo.",
   "casos": [
     {
       "perfil": "admin",
@@ -1194,56 +1194,6 @@
     },
     {
       "perfil": "diretoria_tecnica",
-      "tipo": "entrega",
-      "excecao": "nenhuma",
-      "le": true,
-      "decide": false,
-      "proposito": true,
-      "motivo": "A equipe Maxima acompanha a entrega; decidir a entrega e do gestor da regiao ou da diretoria.",
-      "decisao": "D-716"
-    },
-    {
-      "perfil": "suporte",
-      "tipo": "transferencia",
-      "excecao": "nenhuma",
-      "le": true,
-      "decide": false,
-      "proposito": true,
-      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
-      "decisao": "D-716"
-    },
-    {
-      "perfil": "suporte",
-      "tipo": "compra_venda",
-      "excecao": "nenhuma",
-      "le": true,
-      "decide": false,
-      "proposito": true,
-      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
-      "decisao": "D-716 · D-1014"
-    },
-    {
-      "perfil": "suporte",
-      "tipo": "abate",
-      "excecao": "nenhuma",
-      "le": true,
-      "decide": false,
-      "proposito": true,
-      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
-      "decisao": "D-716 · D-1014"
-    },
-    {
-      "perfil": "suporte",
-      "tipo": "ajuste_estoque",
-      "excecao": "nenhuma",
-      "le": true,
-      "decide": false,
-      "proposito": true,
-      "motivo": "A equipe Maxima acompanha todos os pedidos da fazenda; decidir e de quem tem vinculo na fazenda ou a excecao aprovar.",
-      "decisao": "D-716"
-    },
-    {
-      "perfil": "suporte",
       "tipo": "entrega",
       "excecao": "nenhuma",
       "le": true,
