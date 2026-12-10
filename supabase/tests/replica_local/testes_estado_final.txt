@@ -27,6 +27,7 @@ central_motor_de_derivados
 central_negativa_de_decisao
 central_nutricao_e_pan
 central_pacote_do_campo_com_padroes_vigentes
+central_pacote_do_consultor
 central_padroes_documentais
 central_padroes_edicao_e_auditoria
 central_padroes_maxima
@@ -44,8 +45,10 @@ central_rls_por_perfil
 central_sanitario_e_tratos
 central_trilha_do_consultor
 central_visita_do_campo
+central_visita_incompleta
 d2_agregacoes_do_motor
 d2_ajuste_dos_limites
+e8_1_area_calculada_do_pasto
 estoque_batidas
 estoque_so_por_rpc
 farms_admin_configuracoes

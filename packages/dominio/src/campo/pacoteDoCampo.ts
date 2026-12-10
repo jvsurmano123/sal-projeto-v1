@@ -212,4 +212,5 @@ export type PacoteDoCampo = {
   readonly pluviometros: ReadonlyArray<PluviometroDoCampo>;
   readonly acoes: ReadonlyArray<AcaoDoCampo>;
   readonly eventos: ReadonlyArray<EventoDoPacote>;
+  readonly consultor?: unknown;
 };
