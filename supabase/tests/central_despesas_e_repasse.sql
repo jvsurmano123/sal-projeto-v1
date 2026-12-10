@@ -164,42 +164,42 @@ SELECT pg_temp.confere('D-978 · publica o km padrão v1', 'ok', pg_temp.tenta(f
   'SELECT central.publicar_padrao_de_tabela_com_chave(%L, %L, %L, NULL)',
   'km_padrao', '{"km":[{"valor":1.2}]}', :'dt')));
 SELECT pg_temp.confere('D-978 · o km padrão vigente é 1,20', '1.2000', (SELECT valor::text FROM central.km_padrao_vigente));
-SELECT pg_temp.confere('D-978 · a despesa de 10 km é gravada', 'ok', pg_temp.gravar(:'ch_km1', :'cons', 1,
+SELECT pg_temp.confere('D-978 · a despesa de 10 km é gravada', 'ok', pg_temp.gravar(:'ch_km1', :'cons', 0,
   pg_temp.despesa(:'km_1', :'cons', 1, '2026-11-10', 'km', NULL, 10, NULL, 'lancada')));
 SELECT pg_temp.confere('D-978 · 10 km × 1,20 = 12,00 com o valor por km do retrato', '12.00|1.2000',
   (SELECT valor::text || '|' || valor_por_km::text FROM central.despesa_do_consultor WHERE id = :'km_1'));
 SELECT pg_temp.confere('D-978 · publica o km padrão v2', 'ok', pg_temp.tenta(format(
   'SELECT central.publicar_padrao_de_tabela_com_chave(%L, %L, %L, NULL)',
   'km_padrao', '{"km":[{"valor":1.35}]}', :'dt')));
-SELECT pg_temp.confere('D-978 · a despesa nova usa o km novo', 'ok', pg_temp.gravar(:'ch_km2', :'cons', 1,
+SELECT pg_temp.confere('D-978 · a despesa nova usa o km novo', 'ok', pg_temp.gravar(:'ch_km2', :'cons', 0,
   pg_temp.despesa(:'km_2', :'cons', 1, '2026-11-11', 'km', NULL, 10, NULL, 'lancada')));
 SELECT pg_temp.confere('D-978 · 10 km × 1,35 = 13,50', '13.50|1.3500',
   (SELECT valor::text || '|' || valor_por_km::text FROM central.despesa_do_consultor WHERE id = :'km_2'));
 SELECT pg_temp.confere('D-978 · a despesa antiga mantém o retrato de 1,20', '12.00|1.2000',
   (SELECT valor::text || '|' || valor_por_km::text FROM central.despesa_do_consultor WHERE id = :'km_1'));
-SELECT pg_temp.confere('D-978 · ajustar o km sem motivo é recusado', '23514', pg_temp.gravar(:'ch_km3', :'cons', 1,
+SELECT pg_temp.confere('D-978 · ajustar o km sem motivo é recusado', '23514', pg_temp.gravar(:'ch_km3', :'cons', 0,
   pg_temp.despesa(:'km_3', :'cons', 1, '2026-11-12', 'km', NULL, 10, NULL, 'lancada',
     '{"valor_por_km": 1.8}'::jsonb)));
-SELECT pg_temp.confere('D-978 · ajustar o km com motivo é aceito', 'ok', pg_temp.gravar(:'ch_km4', :'cons', 1,
+SELECT pg_temp.confere('D-978 · ajustar o km com motivo é aceito', 'ok', pg_temp.gravar(:'ch_km4', :'cons', 0,
   pg_temp.despesa(:'km_3', :'cons', 1, '2026-11-12', 'km', NULL, 10, NULL, 'lancada',
     '{"valor_por_km": 1.8, "motivo_do_ajuste": "Estrada de chão"}'::jsonb)));
 SELECT pg_temp.confere('D-978 · o ajuste com motivo entra no valor', '18.00|1.8000|Estrada de chão',
   (SELECT valor::text || '|' || valor_por_km::text || '|' || motivo_do_ajuste
    FROM central.despesa_do_consultor WHERE id = :'km_3'));
 
-SELECT pg_temp.confere('D-979 · a despesa rateada entre dois clientes é gravada', 'ok', pg_temp.gravar(:'ch_p1', :'cons', 1,
+SELECT pg_temp.confere('D-979 · a despesa rateada entre dois clientes é gravada', 'ok', pg_temp.gravar(:'ch_p1', :'cons', 0,
   pg_temp.despesa(:'p_1', :'cons', 1, '2026-10-05', 'alimentacao', 60, NULL, 'recibo.jpg', 'lancada'),
   '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":30,"repassar":true},
     {"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000b1","valor":30,"repassar":true}]'::jsonb));
 SELECT pg_temp.confere('D-979 · o rateio fecha com o valor da despesa', '2|60.00',
   (SELECT count(*)::text || '|' || sum(valor)::text FROM central.despesa_parte WHERE despesa_id = :'p_1'));
-SELECT pg_temp.confere('D-979 · rateio que não fecha é recusado', '23514', pg_temp.gravar(:'ch_p2', :'cons', 1,
+SELECT pg_temp.confere('D-979 · rateio que não fecha é recusado', '23514', pg_temp.gravar(:'ch_p2', :'cons', 0,
   pg_temp.despesa(:'p_2', :'cons', 1, '2026-10-06', 'alimentacao', 60, NULL, 'recibo.jpg', 'lancada'),
   '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":30,"repassar":true},
     {"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000b1","valor":20,"repassar":true}]'::jsonb));
 SELECT pg_temp.confere('D-979 · a despesa sem partes não existe depois da recusa', '0',
   (SELECT count(*)::text FROM central.despesa_do_consultor WHERE id = :'p_2'));
-SELECT pg_temp.confere('D-979 · despesa de 60,00 sem partes é gravada', 'ok', pg_temp.gravar(:'ch_p3', :'cons', 1,
+SELECT pg_temp.confere('D-979 · despesa de 60,00 sem partes é gravada', 'ok', pg_temp.gravar(:'ch_p3', :'cons', 0,
   pg_temp.despesa(:'p_3', :'cons', 1, '2026-10-07', 'alimentacao', 60, NULL, 'recibo.jpg', 'lancada')));
 SET CONSTRAINTS ALL IMMEDIATE;
 SELECT pg_temp.confere('D-979 · o gatilho recusa a parte que não fecha com o valor', '23514', pg_temp.tenta(format(
@@ -210,18 +210,18 @@ SELECT pg_temp.confere('D-979 · parte repassada exige cliente', '23514', pg_tem
   'INSERT INTO central.despesa_parte (id, despesa_id, cliente_id, valor, repassar) VALUES (%L, %L, NULL, 60, true)',
   'c5000000-0000-0000-0000-000000000005', :'p_3')));
 
-SELECT pg_temp.confere('D-976 · sem foto e sem "sem comprovante" é recusado', '23514', pg_temp.gravar(:'ch_s1', :'cons', 1,
+SELECT pg_temp.confere('D-976 · sem foto e sem "sem comprovante" é recusado', '23514', pg_temp.gravar(:'ch_s1', :'cons', 0,
   pg_temp.despesa(:'s_1', :'cons', 1, '2026-10-08', 'alimentacao', 20, NULL, NULL, 'lancada')));
-SELECT pg_temp.confere('D-976 · "sem comprovante" sem motivo é recusado', '23514', pg_temp.gravar(:'ch_s2', :'cons', 1,
+SELECT pg_temp.confere('D-976 · "sem comprovante" sem motivo é recusado', '23514', pg_temp.gravar(:'ch_s2', :'cons', 0,
   pg_temp.despesa(:'s_2', :'cons', 1, '2026-10-09', 'alimentacao', 20, NULL, NULL, 'lancada',
     '{"sem_comprovante": true, "motivo_sem_comprovante": "  "}'::jsonb)));
-SELECT pg_temp.confere('D-976 · "sem comprovante" com motivo é aceito', 'ok', pg_temp.gravar(:'ch_s3', :'cons', 1,
+SELECT pg_temp.confere('D-976 · "sem comprovante" com motivo é aceito', 'ok', pg_temp.gravar(:'ch_s3', :'cons', 0,
   pg_temp.despesa(:'s_3', :'cons', 1, '2026-10-10', 'alimentacao', 20, NULL, NULL, 'lancada',
     '{"sem_comprovante": true, "motivo_sem_comprovante": "Recibo perdido na chuva"}'::jsonb)));
 SELECT pg_temp.confere('D-976 · a despesa guarda a marca e o motivo', 'true|Recibo perdido na chuva',
   (SELECT sem_comprovante::text || '|' || motivo_sem_comprovante
    FROM central.despesa_do_consultor WHERE id = :'s_3'));
-SELECT pg_temp.confere('D-976 · com foto o recibo é aceito', 'ok', pg_temp.gravar(:'ch_s4', :'cons', 1,
+SELECT pg_temp.confere('D-976 · com foto o recibo é aceito', 'ok', pg_temp.gravar(:'ch_s4', :'cons', 0,
   pg_temp.despesa(:'s_4', :'cons', 1, '2026-10-11', 'hospedagem', 20, NULL, 'recibo.jpg', 'lancada')));
 SELECT pg_temp.confere('D-977 · a despesa nasce para repassar', 'true|false',
   (SELECT repassar::text || '|' || sem_comprovante::text FROM central.despesa_do_consultor WHERE id = :'s_4'));
@@ -231,7 +231,7 @@ SELECT pg_temp.confere('D-977 · as despesas de novembro ficam enviadas', '3',
   (SELECT count(*)::text FROM central.despesa_do_consultor WHERE consultor_id = :'cons' AND situacao = 'enviada'
    AND dia >= '2026-11-01' AND dia < '2026-12-01'));
 SELECT pg_temp.confere('D-977 · reenviar o mesmo mês não muda nada', 'ok', pg_temp.enviar(:'ch_env2', :'cons', '2026-11-01'));
-SELECT pg_temp.confere('D-977 · o mês enviado fica travado para despesa nova', '23514', pg_temp.gravar(:'ch_km5', :'cons', 1,
+SELECT pg_temp.confere('D-977 · o mês enviado fica travado para despesa nova', '23514', pg_temp.gravar(:'ch_km5', :'cons', 0,
   pg_temp.despesa('c4000000-0000-0000-0000-000000000005', :'cons', 1, '2026-11-20', 'pedagio', 25, NULL, 'recibo.jpg', 'lancada')));
 SELECT pg_temp.confere('D-977 · a despesa enviada não volta a ser editada', '23514', pg_temp.gravar(:'ch_km5', :'cons', 2,
   pg_temp.despesa(:'km_1', :'cons', 3, '2026-11-10', 'km', NULL, 10, NULL, 'lancada')));
@@ -254,13 +254,13 @@ SELECT pg_temp.confere('D-636 · o consultor é avisado da recusa', '1',
   (SELECT count(*)::text FROM central.aviso_do_usuario
    WHERE usuario_id = :'cons' AND origem = 'decisao_do_pedido' AND ocorrencia = 'despesa_recusada'));
 
-SELECT pg_temp.confere('D-980 · a despesa repassada de dezembro é gravada', 'ok', pg_temp.gravar(:'ch_x1', :'cons', 1,
+SELECT pg_temp.confere('D-980 · a despesa repassada de dezembro é gravada', 'ok', pg_temp.gravar(:'ch_x1', :'cons', 0,
   pg_temp.despesa(:'x_1', :'cons', 1, '2026-12-03', 'alimentacao', 60, NULL, 'recibo.jpg', 'lancada'),
   '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":60,"repassar":true}]'::jsonb));
-SELECT pg_temp.confere('D-980 · a despesa que será recusada é gravada', 'ok', pg_temp.gravar(:'ch_x2', :'cons', 1,
+SELECT pg_temp.confere('D-980 · a despesa que será recusada é gravada', 'ok', pg_temp.gravar(:'ch_x2', :'cons', 0,
   pg_temp.despesa(:'x_2', :'cons', 1, '2026-12-04', 'alimentacao', 40, NULL, 'recibo.jpg', 'lancada'),
   '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":40,"repassar":true}]'::jsonb));
-SELECT pg_temp.confere('D-980 · a despesa absorvida é gravada', 'ok', pg_temp.gravar(:'ch_x3', :'cons', 1,
+SELECT pg_temp.confere('D-980 · a despesa absorvida é gravada', 'ok', pg_temp.gravar(:'ch_x3', :'cons', 0,
   pg_temp.despesa(:'x_3', :'cons', 1, '2026-12-05', 'hospedagem', 30, NULL, 'recibo.jpg', 'lancada'),
   '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":30,"repassar":false}]'::jsonb));
 SELECT pg_temp.confere('D-980 · o mês de dezembro é enviado', 'ok', pg_temp.enviar(:'ch_env3', :'cons', '2026-12-01'));
