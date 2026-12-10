@@ -38,7 +38,7 @@ async function inserirEvento(
     readonly tipo: string;
     readonly diaFato: string;
     readonly autorId: string;
-    readonly payload: Json;
+    readonly payload: NonNullable<Json>;
   },
 ): Promise<void> {
   const { error } = await cliente.from('evento').insert({
