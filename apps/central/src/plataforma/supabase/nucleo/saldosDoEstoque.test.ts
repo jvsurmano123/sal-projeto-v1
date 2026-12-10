@@ -4,7 +4,8 @@ import { saldosDasLinhas, type LinhaDoSaldo } from './saldosDoEstoque.ts';
 const AGORA = Date.parse('2026-12-03T12:00:00Z');
 
 const MILHO: LinhaDoSaldo = {
-  id: 'milho',
+  id: 'saldo-do-milho',
+  insumo_fazenda_id: 'milho',
   quilos: 12_000,
   sacos: null,
   atualizado_em: '2026-12-03T11:45:00Z',
@@ -15,6 +16,7 @@ const MILHO: LinhaDoSaldo = {
 
 const PROTEINADO: LinhaDoSaldo = {
   id: 'proteinado',
+  insumo_fazenda_id: null,
   quilos: null,
   sacos: 40,
   atualizado_em: '2026-12-03T10:00:00Z',
@@ -67,6 +69,23 @@ describe('saldos do estoque lidos do banco (D-111, D-054)', () => {
     const lidos = saldosDasLinhas([PROTEINADO, MILHO], 'sim', AGORA);
     expect(lidos.insumos.map(({ nome }) => nome)).toEqual(['Milho moído', 'Proteinado águas']);
     expect(lidos.atualizadoHaMin).toBe(15);
+  });
+
+  it('E5.2 · a linha do insumo leva o id do insumo da fazenda, que é o que o lançamento usa', () => {
+    expect(saldosDasLinhas([MILHO], 'sim', AGORA).insumos[0]?.id).toBe('milho');
+  });
+
+  it('D-313 · insumo ativo sem saldo gravado aparece com o saldo inicial desconhecido, sem custo inventado', () => {
+    const ativos = [
+      { id: 'milho', nome: 'Milho moído', estoque_seguranca_kg: 5000 },
+      { id: 'ureia', nome: 'Ureia pecuária', estoque_seguranca_kg: 1500 },
+    ];
+    const { insumos } = saldosDasLinhas([MILHO], 'sim', AGORA, ativos);
+    expect(insumos.map(({ id, saldoInicial }) => [id, saldoInicial])).toEqual([
+      ['milho', undefined],
+      ['ureia', 'desconhecido'],
+    ]);
+    expect(insumos[1]).toMatchObject({ saldo: 0, minimo: 1500, custoMedio: null, unidade: 'kg' });
   });
 
   it('sem saldo no banco a tela fica vazia, sem consumo nem batidas', () => {

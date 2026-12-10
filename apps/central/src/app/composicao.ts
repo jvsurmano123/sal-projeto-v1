@@ -26,8 +26,12 @@ import {
   type RepositorioDeAjustesDaFazenda,
   type RepositorioDoPadraoDeManejo,
   type SegundoFator,
+  type ServidorDoCampo,
 } from '@central/aplicacao';
 import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
+import { idDoAparelho } from '../plataforma/campo/idDoAparelho.ts';
+import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
+import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { exemplosIndisponiveis, paginaDoClienteIndisponivel } from '../plataforma/indisponivel/index.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
@@ -61,6 +65,7 @@ import { criarComandosDaPaginaDoCliente } from '../plataforma/supabase/cliente-r
 import { comandosDoClienteDisponiveis } from '../plataforma/supabase/cliente-rebanho/comandosIndisponiveis.ts';
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
+import { ligarEstoqueDoEscritorio } from './composicaoDoEstoque.ts';
 import {
   criarNucleoReal,
   type LeitoresReaisDaPagina,
@@ -103,6 +108,7 @@ export type AdaptadoresDaCentral = {
   readonly ids: GeradorDeId;
   readonly paginaDoCliente: PaginaDoCliente;
   readonly comandosDoCliente?: ReturnType<typeof criarComandosDaPaginaDoCliente>;
+  readonly servidorDoCampo?: ServidorDoCampo;
   readonly gestao: AdaptadoresDaGestao;
   readonly acesso: AdaptadoresDoAcesso;
   readonly padroesDocumentais: PadroesDocumentaisNaCentral;
@@ -157,6 +163,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     padroesDeTabela: adaptadores.padroesDeTabela ?? padroesDeTabelaIndisponiveis,
     paginaDoCliente: adaptadores.paginaDoCliente,
     ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
+    ...ligarEstoqueDoEscritorio(adaptadores),
   };
 }
 
@@ -196,6 +203,11 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     ids: geradorDeIdDoAparelho,
     paginaDoCliente: paginaComLeitoresReais(paginaDoClienteIndisponivel, real.paginaDoCliente),
     comandosDoCliente: criarComandosDaPaginaDoCliente(cliente),
+    servidorDoCampo: criarServidorDoCampoSupabase(
+      cliente,
+      idDoAparelho(armazenamento),
+      segredoDoAparelho(armazenamento),
+    ),
     gestao: criarAdaptadoresDaGestaoSupabase(cliente),
     acesso: criarAcessoSupabase(cliente),
     padroesDocumentais: criarPadroesDocumentaisSupabase(cliente),
