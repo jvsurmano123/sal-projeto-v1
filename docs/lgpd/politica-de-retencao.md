@@ -64,7 +64,7 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
   documentos) **não** está implementada. O pedido de exclusão anonimiza o cadastro e os convites, mas os arquivos
   continuam nos buckets até o ticket de remoção de arquivos por titular entrar. Esta política não promete o que o
   código não faz.
-- **Tela de pedidos**: depende de prancheta aprovada no Paper. Até lá o pedido entra pela função e é acompanhado pela
+- **Tela de pedidos**: ainda não existe. Até lá o pedido entra pela função e é acompanhado pela
   tabela `central.pedido_lgpd`.
 
 ## Retenção por tipo de dado

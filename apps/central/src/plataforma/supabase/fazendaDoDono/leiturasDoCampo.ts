@@ -7,6 +7,7 @@ import { diaNoFuso, somarDias } from './formatos.ts';
 import type { LinhasDasRevisoes } from './revisoesDaFazenda.ts';
 
 const COLUNAS_DO_EVENTO = 'id, tipo, dia_fato, registrado_em, autor_id, situacao, payload';
+const TIPOS_DO_REBANHO = ['transferencia', 'morte', 'nascimento', 'desmama', 'mudanca_categoria', 'lote_encerrado'];
 
 export async function lerLinhasDasRevisoes(
   cliente: ClienteSupabase,
@@ -61,7 +62,7 @@ function consultasDasDistribuicoes(cliente: ClienteSupabase, fazendaId: string) 
     cliente.from('pasto').select('id, nome, retiro_id, ativo').eq('fazenda_id', fazendaId).order('nome'),
     cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
     cliente.from('embalagem').select('suplemento_id, peso_kg').eq('fazenda_id', fazendaId).eq('ativo', true),
-    cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
+    cliente.from('lote').select('id, nome, situacao, criado_em').eq('fazenda_id', fazendaId),
     cliente.from('lote_composicao').select('lote_id, categoria_id, cabecas').eq('fazenda_id', fazendaId),
     cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
     cliente
@@ -132,6 +133,27 @@ async function lerPanDoAno(
   return sucesso({ panItens: i.valor, panRebanho: r.valor });
 }
 
+function lerEventosDoRebanho(
+  cliente: ClienteSupabase,
+  fazendaId: string,
+  inicio: string,
+): Promise<Lido<LinhasDasDistribuicoes['eventosDoRebanho']>> {
+  return paginar(async (de, ate) =>
+    linhasDa(
+      await cliente
+        .from('evento')
+        .select('id, tipo, dia_fato, payload')
+        .eq('fazenda_id', fazendaId)
+        .in('tipo', TIPOS_DO_REBANHO)
+        .eq('situacao', 'aceito')
+        .gte('dia_fato', inicio)
+        .order('dia_fato')
+        .order('id')
+        .range(de, ate),
+    ),
+  );
+}
+
 export async function lerLinhasDasDistribuicoes(
   cliente: ClienteSupabase,
   fazendaId: string,
@@ -141,13 +163,15 @@ export async function lerLinhasDasDistribuicoes(
   if (!fuso.ok) return fuso;
   const fim = diaNoFuso(agora, fuso.valor);
   const inicio = somarDias(fim, 1 - DIAS_DO_HISTORICO);
-  const [nomes, eventos, consultas] = await Promise.all([
+  const [nomes, eventos, eventosDoRebanho, consultas] = await Promise.all([
     lerNomes(cliente, fazendaId),
     lerEventosPaginados(cliente, fazendaId, { inicio, fim }),
+    lerEventosDoRebanho(cliente, fazendaId, inicio),
     consultasDasDistribuicoes(cliente, fazendaId),
   ]);
   if (!nomes.ok) return nomes;
   if (!eventos.ok) return eventos;
+  if (!eventosDoRebanho.ok) return eventosDoRebanho;
   const lidas = lerCadastro(consultas);
   if (!lidas.ok) return lidas;
   const pan = await lerPanDoAno(cliente, fazendaId, lidas.valor.panPublicados);
@@ -158,6 +182,7 @@ export async function lerLinhasDasDistribuicoes(
     inicio,
     fim,
     eventos: eventos.valor,
+    eventosDoRebanho: eventosDoRebanho.valor,
     cochos: lidas.valor.cochos,
     pastos: lidas.valor.pastos,
     retiros: lidas.valor.retiros,

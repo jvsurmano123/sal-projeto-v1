@@ -7,6 +7,7 @@ import {
 } from './linhasDasDistribuicoes.ts';
 import { diaCompleto, diaComSemana, horaNoFuso } from './formatos.ts';
 import { numeroDo } from './lancamentosDoCampo.ts';
+import { animaisDiaDosLotes } from './animaisDiaDosLotes.ts';
 import { diasDoPeriodoDe, metasDosLotes } from './metasDosLotes.ts';
 import { loteDoLancamento, pesoDoLancamento } from './payloadDaDistribuicao.ts';
 
@@ -111,6 +112,7 @@ export function distribuicoesDaFazenda(linhas: LinhasDasDistribuicoes): Historic
     lancamentosComCochoRuim: lancamentos.filter((lancamento) => lancamento.cocho === 'ruim').length,
     diasDoPeriodo: diasDoPeriodoDe(linhas),
     metasPorLote: metasDosLotes(linhas, lancamentos),
+    animaisDiaPorLote: animaisDiaDosLotes(linhas),
     lancamentos,
   };
 }

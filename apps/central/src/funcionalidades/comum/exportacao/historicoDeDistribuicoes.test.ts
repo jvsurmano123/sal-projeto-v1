@@ -1,4 +1,5 @@
-import { calcularDesvioDoLote } from '@central/dominio';
+import { animaisDiaDoLoteNaEpoca, calcularDesvioDoLote } from '@central/dominio';
+import { CENARIO_DO_REBANHO_DA_EPOCA } from '@central/dominio/testes';
 import { describe, expect, it } from 'vitest';
 import {
   abasDoHistoricoDeDistribuicoes,
@@ -14,6 +15,7 @@ const LANCAMENTO: LancamentoNormalizado = {
   retiro: 'Sede',
   pasto: 'Pasto 01',
   lote: 'Vacas',
+  loteId: 'lote-1',
   cabecas: 120,
   metaEmGramas: 400,
   sacosNoCocho: 8,
@@ -41,6 +43,7 @@ const HISTORICO: HistoricoParaPlanilha = {
     diasDoPeriodo: 30,
   },
   metasPorLote: { Vacas: { gramasPorCabeca: 400, origem: 'pan' } },
+  animaisDiaPorLote: { 'lote-1': 3600 },
   lancamentos: [
     LANCAMENTO,
     {
@@ -119,17 +122,49 @@ describe('D-844 · as abas do relatório do app atual (exportService.ts), coluna
     expect(typeof linha[7]).toBe('number');
     expect(String(linha[8]).endsWith('%')).toBe(true);
     expect(desvios?.linhas.slice(1).map((nota) => String(nota[0]))).toEqual([
-      'Cabeças pela composição atual do lote, sem reconstrução histórica do rebanho',
+      'Animais-dia reconstruídos pelo livro de eventos; a coluna Cab é a composição atual',
       'Dias do período exportado',
     ]);
   });
 
   it('DESVIOS: a planilha usa a mesma definição de desvio do domínio', () => {
     const linha = abasDoHistoricoDeDistribuicoes(HISTORICO).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
-    const desvio = calcularDesvioDoLote({ metaG: 400, cabecas: 120, dias: 30, entregueKg: 525 });
+    const desvio = calcularDesvioDoLote({ metaG: 400, animaisDia: 3600, entregueKg: 525 });
     expect(desvio).not.toBeNull();
     expect(linha[7]).toBe(desvio?.desvio.percentual);
     expect(linha[8]).toBe(desvio?.desvio.texto);
+  });
+
+  it('o mesmo lançamento com animais-dia da época mostra o desvio do lote transferido', () => {
+    const comEpoca = {
+      ...HISTORICO,
+      metasPorLote: { Vacas: { gramasPorCabeca: 80, origem: 'pan' as const } },
+      animaisDiaPorLote: { 'lote-1': 6200 },
+    };
+    const linha = abasDoHistoricoDeDistribuicoes(comEpoca).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
+    expect(linha.slice(5, 8)).toEqual([80, 85, 5.8]);
+    expect(linha[8]).toBe('+5.8%');
+  });
+
+  it('o mesmo cenário de eventos passa pela planilha com o desvio do domínio', () => {
+    const animaisDia = animaisDiaDoLoteNaEpoca(CENARIO_DO_REBANHO_DA_EPOCA);
+    if (!animaisDia.ok) throw new Error('o cenário compartilhado não calculou animais-dia');
+    const historico = {
+      ...HISTORICO,
+      metasPorLote: { Vacas: { gramasPorCabeca: CENARIO_DO_REBANHO_DA_EPOCA.metaG, origem: 'pan' as const } },
+      animaisDiaPorLote: { 'lote-1': animaisDia.valor },
+      lancamentos: [{ ...LANCAMENTO, cabecas: 100, pesoKg: CENARIO_DO_REBANHO_DA_EPOCA.entregueKg }],
+    };
+    const linha = abasDoHistoricoDeDistribuicoes(historico).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
+    expect(linha.slice(5, 8)).toEqual([300, 161, -46.2]);
+    expect(linha[8]).toBe('-46.2%');
+  });
+
+  it('sem animais-dia não inventa número: a linha do lote não aparece', () => {
+    const semBase = { ...HISTORICO, animaisDiaPorLote: { 'lote-1': 0 } };
+    const linhas = abasDoHistoricoDeDistribuicoes(semBase).find((aba) => aba.nome === 'Desvios')?.linhas ?? [];
+    expect(linhas[0]?.[0]).toBe('Animais-dia reconstruídos pelo livro de eventos; a coluna Cab é a composição atual');
+    expect(linhas.some((linha) => linha[2] === 'Vacas')).toBe(false);
   });
 
   it('a meta de referência é marcada na célula quando o lote não tem PAN no mês', () => {

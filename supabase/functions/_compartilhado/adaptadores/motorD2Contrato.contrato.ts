@@ -9,7 +9,12 @@ import {
   montarCenarioD2,
   publicarPan,
 } from './cenarioDoD2Contrato.ts';
-import { criarVersaoDeAlertasNaoVigente, registrarAjusteDeMortalidade } from './ajustesDoD2Contrato.ts';
+import {
+  criarVersaoDeAlertasDeHoje,
+  criarVersaoDeAlertasNaoVigente,
+  registrarAjusteDeMortalidade,
+} from './ajustesDoD2Contrato.ts';
+import { republicarCalendario } from './republicacaoDoCalendarioContrato.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -77,9 +82,42 @@ type ContextoDoTeste = {
   readonly t: Deno.TestContext;
 };
 
+async function baseDoAjuste(
+  cliente: ClienteDoServidor,
+): Promise<{ readonly vigente: string; readonly ajuste: string }> {
+  const vigente = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
+  const ajuste = await cliente
+    .from('padrao_ajuste_fazenda')
+    .select('padrao_versao_id')
+    .eq('fazenda_id', D2.fazenda)
+    .eq('chave', 'mortalidade.percentual')
+    .eq('ativo', true)
+    .maybeSingle();
+  if (vigente.error !== null || vigente.data === null) throw new Error('D2.1: sem versão vigente de alertas');
+  if (ajuste.error !== null || ajuste.data === null) throw new Error('D2.1: sem ajuste ativo');
+  return { vigente: vigente.data.id, ajuste: ajuste.data.padrao_versao_id };
+}
+
 async function conferirVersaoNaoVigente({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
   await t.step('a versão publicada não vigente não muda o limite', async () => {
     await criarVersaoDeAlertasNaoVigente(cliente, cenario.autor);
+    await executar(motor);
+    assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
+  });
+}
+
+async function conferirVigenciaDeHoje({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
+  await t.step('a versão que começa hoje passa a valer e muda o limite', async () => {
+    await criarVersaoDeAlertasDeHoje(cliente, cenario.autor);
+    await executar(motor);
+    assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 0);
+    assert.equal(await alertasAbertos(cliente, 'estoque_acabando'), 1);
+  });
+  await t.step('o ajuste novo aponta para a versão de hoje e reabre a mortalidade', async () => {
+    await registrarAjusteDeMortalidade(cliente, cenario.autor, 0.1);
+    const base = await baseDoAjuste(cliente);
+    assert.equal(base.vigente, D2.versaoDeHoje);
+    assert.equal(base.ajuste, base.vigente);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
   });
@@ -97,17 +135,8 @@ async function conferirMortalidade({ cliente, motor, cenario, t }: ContextoDoTes
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 1);
     await registrarAjusteDeMortalidade(cliente, cenario.autor);
-    const vigente = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
-    const ajuste = await cliente
-      .from('padrao_ajuste_fazenda')
-      .select('padrao_versao_id')
-      .eq('fazenda_id', D2.fazenda)
-      .eq('chave', 'mortalidade.percentual')
-      .eq('ativo', true)
-      .maybeSingle();
-    if (vigente.error !== null || vigente.data === null) throw new Error('D2.1: sem versão vigente de alertas');
-    if (ajuste.error !== null || ajuste.data === null) throw new Error('D2.1: sem ajuste ativo');
-    assert.equal(ajuste.data.padrao_versao_id, vigente.data.id);
+    const base = await baseDoAjuste(cliente);
+    assert.equal(base.ajuste, base.vigente);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'mortalidade_anormal'), 0);
   });
@@ -130,6 +159,23 @@ async function conferirSanitario({ cliente, motor, cenario, t }: ContextoDoTeste
   });
 }
 
+async function conferirRepublicacao({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
+  await t.step('a aplicação da v1 conta na v2; item novo ou mudado atrasa', async () => {
+    await republicarCalendario(cliente, cenario.autor, cenario.categoriaId);
+    await executar(motor);
+    const { data, error } = await cliente
+      .from('alerta_da_fazenda')
+      .select('origem_id')
+      .eq('fazenda_id', D2.fazenda)
+      .eq('tipo', 'sanitario_atrasado')
+      .eq('situacao', 'aberto');
+    assert.equal(error, null);
+    const origens = data.map((alerta) => alerta.origem_id);
+    assert.equal(origens.includes(D2.itemRepublicadoMesmo), false);
+    assert.equal(origens.includes(D2.itemRepublicadoMudado), true);
+  });
+}
+
 async function conferirPan({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
   await t.step('o PAN fecha quando é publicado cobrindo a categoria', async () => {
     await publicarPan(cliente, cenario.autor, cenario.categoriaId);
@@ -149,9 +195,11 @@ Deno.test({
     const contexto = { cliente, motor, cenario, t };
     await conferirIdempotencia(contexto);
     await conferirVersaoNaoVigente(contexto);
+    await conferirVigenciaDeHoje(contexto);
     await conferirMortalidade(contexto);
     await conferirEstoque(contexto);
     await conferirSanitario(contexto);
+    await conferirRepublicacao(contexto);
     await conferirPan(contexto);
   },
 });
