@@ -146,52 +146,25 @@ SELECT pg_temp.confere('D-993 · sem pg_cron, o agendamento é recusado', '3F000
   pg_temp.tenta($sql$SELECT cron.schedule('prova', '0 * * * *', 'SELECT 1')$sql$));
 ALTER SCHEMA cron_guardado_do_motor RENAME TO cron;
 
-INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso, ativa) VALUES
-  ('cf1a0000-0000-0000-0000-000000000001', :'cli', 'Fazenda visita', 'MT', 'America/Cuiaba', true),
-  ('cf1a0000-0000-0000-0000-000000000002', :'cli', 'Fazenda rejeitada', 'MT', 'America/Cuiaba', true),
-  ('cf1a0000-0000-0000-0000-000000000003', :'cli', 'Fazenda anulada', 'MT', 'America/Cuiaba', true),
-  ('cf1a0000-0000-0000-0000-000000000004', :'cli', 'Fazenda pendente', 'MT', 'America/Cuiaba', true),
-  ('cf1a0000-0000-0000-0000-000000000005', :'cli', 'Fazenda aceita', 'MT', 'America/Cuiaba', true),
-  ('cf1a0000-0000-0000-0000-000000000006', :'cli', 'Fazenda em revisão', 'MT', 'America/Cuiaba', true);
-INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
-  (gen_random_uuid(), :'ger', 'cf1a0000-0000-0000-0000-000000000002', 'gerente'),
-  (gen_random_uuid(), :'ger', 'cf1a0000-0000-0000-0000-000000000003', 'gerente'),
-  (gen_random_uuid(), :'ger', 'cf1a0000-0000-0000-0000-000000000004', 'gerente'),
-  (gen_random_uuid(), :'ger', 'cf1a0000-0000-0000-0000-000000000005', 'gerente'),
-  (gen_random_uuid(), :'ger', 'cf1a0000-0000-0000-0000-000000000006', 'gerente');
-INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem,
-  payload, payload_versao, situacao, regra_versao)
-VALUES
-  (gen_random_uuid(), 'cf1a0000-0000-0000-0000-000000000001', 'visita_aberta', '2026-12-08',
-    '2026-12-08T12:00:00Z', '2026-12-08T12:00:00Z', :'cons', 'app_campo', '{}'::jsonb, 1, 'aceito', 'contrato'),
-  (gen_random_uuid(), 'cf1a0000-0000-0000-0000-000000000002', 'distribuicao', '2026-12-08',
-    '2026-12-08T12:00:00Z', '2026-12-08T12:00:00Z', :'ger', 'app_campo', '{}'::jsonb, 1, 'rejeitado', 'contrato'),
-  (gen_random_uuid(), 'cf1a0000-0000-0000-0000-000000000003', 'distribuicao', '2026-12-08',
-    '2026-12-08T12:00:00Z', '2026-12-08T12:00:00Z', :'ger', 'app_campo', '{}'::jsonb, 1, 'anulado', 'contrato'),
-  (gen_random_uuid(), 'cf1a0000-0000-0000-0000-000000000004', 'distribuicao', '2026-12-08',
-    '2026-12-08T12:00:00Z', '2026-12-08T12:00:00Z', :'ger', 'app_campo', '{}'::jsonb, 1, 'aguardando_aprovacao', 'contrato'),
-  (gen_random_uuid(), 'cf1a0000-0000-0000-0000-000000000005', 'distribuicao', '2026-12-08',
-    '2026-12-08T12:00:00Z', '2026-12-08T12:00:00Z', :'ger', 'app_campo', '{}'::jsonb, 1, 'aceito', 'contrato'),
-  (gen_random_uuid(), 'cf1a0000-0000-0000-0000-000000000006', 'distribuicao', '2026-12-08',
-    '2026-12-08T12:00:00Z', '2026-12-08T12:00:00Z', :'ger', 'app_campo', '{}'::jsonb, 1, 'em_revisao', 'contrato');
-SELECT central.atualizar_alertas_da_fazenda('2026-12-09T12:00:00Z');
-SELECT pg_temp.confere('D-1016 · só visita da Máxima não conta e o alerta abre', '1',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda
-   WHERE fazenda_id = 'cf1a0000-0000-0000-0000-000000000001' AND tipo = 'fazenda_sem_lancamentos'));
-SELECT pg_temp.confere('D-1016 · só lançamento rejeitado não conta e o alerta abre', '1',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda
-   WHERE fazenda_id = 'cf1a0000-0000-0000-0000-000000000002' AND tipo = 'fazenda_sem_lancamentos'));
-SELECT pg_temp.confere('D-1016 · só lançamento anulado não conta e o alerta abre', '1',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda
-   WHERE fazenda_id = 'cf1a0000-0000-0000-0000-000000000003' AND tipo = 'fazenda_sem_lancamentos'));
-SELECT pg_temp.confere('D-1016 · lançamento pendente conta e o alerta não abre', '0',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda
-   WHERE fazenda_id = 'cf1a0000-0000-0000-0000-000000000004' AND tipo = 'fazenda_sem_lancamentos'));
-SELECT pg_temp.confere('D-1016 · lançamento aceito conta e o alerta não abre', '0',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda
-   WHERE fazenda_id = 'cf1a0000-0000-0000-0000-000000000005' AND tipo = 'fazenda_sem_lancamentos'));
-SELECT pg_temp.confere('D-1016 · lançamento em revisão conta e o alerta não abre', '0',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda
-   WHERE fazenda_id = 'cf1a0000-0000-0000-0000-000000000006' AND tipo = 'fazenda_sem_lancamentos'));
+CREATE TEMP TABLE alertas_antes_do_desligamento ON COMMIT DROP AS
+  SELECT id, situacao FROM central.alerta_da_fazenda;
+CREATE FUNCTION pg_temp.erro(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLERRM;
+END $$;
+SELECT pg_temp.confere('D1.1.2.1 · a função antiga recusa e aponta o motor',
+  'central.atualizar_alertas_da_fazenda foi substituída pelo motor de derivados (D-993)',
+  pg_temp.erro('SELECT central.atualizar_alertas_da_fazenda(''2026-12-09T12:00:00Z'')'));
+SELECT pg_temp.confere('D1.1.2.1 · a chamada recusada não muda alerta nenhum', '0',
+  (SELECT count(*)::text FROM (
+    (SELECT id, situacao FROM central.alerta_da_fazenda
+     EXCEPT SELECT id, situacao FROM alertas_antes_do_desligamento)
+    UNION ALL
+    (SELECT id, situacao FROM alertas_antes_do_desligamento
+     EXCEPT SELECT id, situacao FROM central.alerta_da_fazenda)
+  ) AS mudancas));
 
 \ir replica_local/fim.sql
