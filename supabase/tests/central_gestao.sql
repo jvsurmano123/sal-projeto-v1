@@ -110,6 +110,9 @@ SELECT pg_temp.confere('marcar feita grava com a versão certa', 'ok', pg_temp.t
   'SELECT central.guardar_acao_do_plano(%L, %L, 1, %L, %L)', :'k2', :'vaq', '{"tipo":"marcar_feita"}',
   pg_temp.linha_da_acao(2, 'feita', :'vaq', :'faz_a')::text)));
 
+INSERT INTO central.alerta_da_fazenda (id, fazenda_id, versao, tipo, gravidade, titulo, detalhe, aberto_em, situacao)
+VALUES (gen_random_uuid(), :'faz_a', 1, 'acao_vencida', 'atencao', 'Ação vencida', 'Alerta da gestão', now(), 'aberto');
+
 SELECT central.guardar_visita(gen_random_uuid(), :'cons', 0, '{}', jsonb_build_object('id', :'vis', 'fazenda_id', :'faz_a',
   'versao', 1, 'consultor_id', :'cons', 'dia', '2026-12-04', 'hora', '07:30', 'objetivo', 'Mensal', 'situacao', 'agendada',
   'roteiro', '[]'::jsonb, 'relatorio', ''));
