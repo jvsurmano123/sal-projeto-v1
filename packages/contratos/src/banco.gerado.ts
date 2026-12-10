@@ -3,6 +3,43 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   central: {
     Tables: {
+      abertura_da_fazenda: {
+        Row: {
+          aberta_em: string;
+          aberta_por: string;
+          fazenda_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aberta_em?: string;
+          aberta_por: string;
+          fazenda_id: string;
+          id: string;
+        };
+        Update: {
+          aberta_em?: string;
+          aberta_por?: string;
+          fazenda_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'abertura_da_fazenda_aberta_por_fk';
+            columns: ['aberta_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'abertura_da_fazenda_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: true;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       acao_do_plano: {
         Row: {
           area: string;
@@ -4768,6 +4805,36 @@ export type Database = {
           },
         ];
       };
+      socio_do_cliente: {
+        Row: {
+          cliente_id: string;
+          criado_em: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_id: string;
+          criado_em?: string;
+          id: string;
+          nome: string;
+        };
+        Update: {
+          cliente_id?: string;
+          criado_em?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'socio_do_cliente_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       sugestao_de_correcao: {
         Row: {
           criado_em: string;
@@ -5625,6 +5692,10 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_registro_id: string; p_tabela: string };
         Returns: boolean;
       };
+      abrir_fazenda: {
+        Args: { p_autor_id: string; p_chave: string; p_fazenda_id: string };
+        Returns: string;
+      };
       aceitar_convite: { Args: { p_convite_id: string; p_nome: string; p_usuario_id: string }; Returns: undefined };
       aceitar_termo_de_uso: { Args: { p_versao: number }; Returns: string };
       acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
@@ -5705,6 +5776,7 @@ export type Database = {
       conferir_plano_tatico: { Args: { p_entrada: Json; p_fazenda_id: string }; Returns: undefined };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
+      consultor_da_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
       consumir_codigo_provisorio: { Args: { p_usuario_id: string }; Returns: undefined };
       consumo_de_suplementos_no_periodo: {
@@ -5822,6 +5894,8 @@ export type Database = {
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
+      faltas_para_abrir_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
+      fazenda_tem_dono_convidado: { Args: { p_fazenda_id: string }; Returns: boolean };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       giros_do_plano_tatico: {
@@ -6174,6 +6248,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      pode_criar_admin_da_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       pode_ver_acao_do_plano: {
         Args: { p_fazenda_id: string; p_responsavel_id: string; p_retiro_id: string };
@@ -6315,6 +6390,19 @@ export type Database = {
           liberado: boolean;
           motivo: string;
           reserva_id: string;
+        }[];
+      };
+      resumo_para_abrir_fazenda: {
+        Args: { p_fazenda_id: string };
+        Returns: {
+          aberta_em: string;
+          aberta_por: string;
+          dono_convidado: boolean;
+          fazenda_id: string;
+          lotes: number;
+          lotes_incompletos: number;
+          pastos: number;
+          retiros: number;
         }[];
       };
       retiro_da_origem: { Args: { p_origem: string; p_origem_id: string }; Returns: string };

@@ -36,4 +36,6 @@ export const comandosDoConsultorDeExemplo: ComandosDoConsultor = {
   enviarPasto: soExemplo,
   marcarAvisosComoLidos: soExemplo,
   concluirArtigoDaTrilha: soExemplo,
+  abrirFazenda: soExemplo,
+  conviteDeAdmin: { convidarPorEmail: soExemplo, criarSemEmail: soExemplo },
 };

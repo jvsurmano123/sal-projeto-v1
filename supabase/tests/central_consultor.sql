@@ -148,7 +148,8 @@ SELECT pg_temp.confere('T-112 · o dono continua com o aviso não lido', '1',
 CREATE FUNCTION pg_temp.cliente_novo(p_documento text) RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object('id', 'ab200000-0000-0000-0000-0000000000e1', 'versao', 1, 'nome', 'Agro Nova',
     'tipo_pessoa', 'juridica', 'documento', p_documento, 'consultor_id', 'ab000000-0000-0000-0000-0000000000c1',
-    'fazendas', jsonb_build_array(jsonb_build_object('fazendaId', 'ab300000-0000-0000-0000-0000000000e1', 'nome', 'Fazenda Nova')))
+    'fazendas', jsonb_build_array(jsonb_build_object('fazendaId', 'ab300000-0000-0000-0000-0000000000e1', 'nome', 'Fazenda Nova',
+      'fuso', 'America/Cuiaba')))
 $$;
 SELECT pg_temp.confere('T-120 · CNPJ já cadastrado é recusado', '23514', pg_temp.tenta(format(
   'SELECT central.guardar_cliente_novo(%L, %L, 0, %L, %L)', :'k6', :'cons', '{"tipo":"cadastrar"}',

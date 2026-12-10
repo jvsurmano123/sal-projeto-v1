@@ -2,8 +2,10 @@ import type { Leitura, RepositorioDaGestao } from '@central/aplicacao';
 import { esquemaDaLinhaDaDespesa } from '@central/contratos';
 import {
   falha,
+  FUSOS_DO_BRASIL,
   sucesso,
   type ClienteNovo,
+  type FusoDoBrasil,
   type DespesaDoConsultor,
   type LoteDaImplantacao,
   type RetiroDaImplantacao,
@@ -29,15 +31,23 @@ export function criarRepositorioDasDespesasSupabase(
 }
 
 async function lerClienteNovo(cliente: ClienteDoServidor, id: string): Leitura<ClienteNovo | null> {
-  const [lido, fazendas, atribuicao] = await Promise.all([
+  const [lido, fazendas, atribuicao, socios] = await Promise.all([
     cliente.from('cliente').select('id, nome, tipo_pessoa, cpf_cnpj').eq('id', id).maybeSingle(),
-    cliente.from('fazenda').select('id, nome').eq('cliente_id', id),
+    cliente.from('fazenda').select('id, nome, fuso').eq('cliente_id', id),
     cliente.from('atribuicao_cliente').select('consultor_id').eq('cliente_id', id).eq('tipo', 'responsavel').limit(1),
+    cliente.from('socio_do_cliente').select('nome').eq('cliente_id', id).order('criado_em'),
   ]);
-  const falhou = [lido, fazendas, atribuicao].find((resposta) => resposta.error !== null);
+  const falhou = [lido, fazendas, atribuicao, socios].find((resposta) => resposta.error !== null);
   if (falhou !== undefined) return falha(falhaDoSupabase(falhou.status));
   if (lido.data === null) return sucesso(null);
-  return sucesso(clienteDaLinha(lido.data, fazendas.data ?? [], atribuicao.data?.[0]?.consultor_id ?? ''));
+  return sucesso({
+    ...clienteDaLinha(lido.data, fazendas.data ?? [], atribuicao.data?.[0]?.consultor_id ?? ''),
+    socios: (socios.data ?? []).map((socio) => socio.nome),
+  });
+}
+
+function fusoLido(fuso: string): FusoDoBrasil {
+  return FUSOS_DO_BRASIL.find((conhecido) => conhecido === fuso) ?? 'America/Cuiaba';
 }
 
 function clienteDaLinha(
@@ -47,16 +57,16 @@ function clienteDaLinha(
     readonly tipo_pessoa: string | null;
     readonly cpf_cnpj: string | null;
   },
-  fazendas: ReadonlyArray<{ readonly id: string; readonly nome: string }>,
+  fazendas: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly fuso: string }>,
   consultorId: string,
-): ClienteNovo {
+): Omit<ClienteNovo, 'socios'> {
   return {
     id: linha.id,
     versao: 1,
     nome: linha.nome,
     tipoPessoa: linha.tipo_pessoa === 'fisica' ? 'fisica' : 'juridica',
     documento: linha.cpf_cnpj ?? '',
-    fazendas: fazendas.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome })),
+    fazendas: fazendas.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome, fuso: fusoLido(fazenda.fuso) })),
     consultorId,
   };
 }
@@ -86,6 +96,7 @@ async function lerItemDaImplantacao(cliente: ClienteDoServidor, id: string): Lei
     pastoId: linha.local_id,
     categoriaId: '',
     cabecas: 0,
+    composicao: [],
   }));
 }
 

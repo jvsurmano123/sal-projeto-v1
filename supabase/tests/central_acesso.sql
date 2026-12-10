@@ -17,6 +17,7 @@ BEGIN;
 \set ret_b  'ab400000-0000-0000-0000-0000000000b1'
 \set cv1    'ab600000-0000-0000-0000-000000000001'
 \set cv2    'ab600000-0000-0000-0000-000000000002'
+\set cv_adm 'ab600000-0000-0000-0000-0000000000a9'
 \set cv3    'ab600000-0000-0000-0000-000000000003'
 \set cv4    'ab600000-0000-0000-0000-000000000004'
 \set cv5    'ab600000-0000-0000-0000-000000000005'
@@ -90,9 +91,12 @@ SELECT pg_temp.confere('D-053 · retiro de outra fazenda é recusado', '23503',
 SELECT pg_temp.confere('D-053 · capataz sem retiro é recusado', '23514',
   pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'adm',
     pg_temp.linha_da_fazenda(:'cv2', :'faz_a', 'capataz', '{}'), pg_temp.resumo('b'))));
-SELECT pg_temp.confere('D-053 · o convite não cria outro admin', '23514',
+SELECT pg_temp.confere('D-1003 · B4 · o admin convida outro admin da própria fazenda', 'ok',
   pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'adm',
-    pg_temp.linha_da_fazenda(:'cv2', :'faz_a', 'admin', '{}'), pg_temp.resumo('b'))));
+    pg_temp.linha_da_fazenda(:'cv_adm', :'faz_a', 'admin', '{}'), pg_temp.resumo('z'))));
+SELECT pg_temp.confere('D-1003 · B4 · o admin não recebe retiro', '23514',
+  pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'adm',
+    pg_temp.linha_da_fazenda(:'cv2', :'faz_a', 'admin', '{' || :'ret_a' || '}'), pg_temp.resumo('b'))));
 SELECT pg_temp.confere('D-053 · resumo fora do formato SHA-256 é recusado: o token nunca é guardado em claro', '23514',
   pg_temp.tenta(format('SELECT central.criar_convite(%L, %L, %L)', :'adm',
     pg_temp.linha_da_fazenda(:'cv2', :'faz_a', 'vaqueiro', '{}'), 'TOKEN-EM-CLARO')));

@@ -9,6 +9,7 @@ export * from './visita.ts';
 export * from './despesa.ts';
 export * from './hierarquiaDasAcoes.ts';
 export * from './implantacao.ts';
+export * from './aberturaDaFazenda.ts';
 export * from './carteira.ts';
 export * from './satisfacao.ts';
 export * from './configuracaoDaFazenda.ts';

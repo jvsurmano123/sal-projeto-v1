@@ -21,6 +21,7 @@ central_fazenda_do_dono
 central_forrageiras_edicao
 central_gestao
 central_gestao_regional
+central_implantacao_e9
 central_insumos_versionados
 central_km_padrao_versionado
 central_medidor_de_servicos

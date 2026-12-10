@@ -1,3 +1,4 @@
+import type { FusoDoBrasil } from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -53,8 +54,8 @@ function DepoisDeSalvar() {
       <h2 className="font-body text-titulo-3 font-semibold text-foreground">Depois de salvar</h2>
       <ol className="flex flex-col gap-2 text-sm text-foreground">
         <li>1. O gestor recebe um aviso do cliente novo.</li>
-        <li>2. Abre o assistente de implantação de cada fazenda (pode ser feito na visita, sem internet).</li>
-        <li>3. O dono recebe o convite para entrar no app quando a fazenda abrir.</li>
+        <li>2. Abre o assistente de implantação de cada fazenda (precisa de internet).</li>
+        <li>3. No assistente, convida o dono; a fazenda abre quando o mínimo estiver completo.</li>
       </ol>
       <p className="text-[13px] text-muted-foreground">
         Contrato, mensalidade e vigência ficam com o gestor (tela de Contratos).
@@ -63,7 +64,7 @@ function DepoisDeSalvar() {
   );
 }
 
-type FazendaCriada = { readonly id: string; readonly nome: string };
+type FazendaCriada = { readonly id: string; readonly nome: string; readonly fuso: FusoDoBrasil };
 
 function useCriarCliente(cadastro: CadastroDeClientes, aoAvisar: (aviso: string) => void) {
   const { consultor, gestao } = useCasosDeUso();
@@ -86,7 +87,7 @@ function useCriarCliente(cadastro: CadastroDeClientes, aoAvisar: (aviso: string)
       return;
     }
     const id = idDe('cliente');
-    fazendas.current = rascunho.fazendas.map(({ nome }) => ({ id: idDe(`fazenda:${nome}`), nome }));
+    fazendas.current = rascunho.fazendas.map(({ nome, fuso }) => ({ id: idDe(`fazenda:${nome}`), nome, fuso }));
     envio.enviar(consultor.enviarClienteNovo, {
       id,
       comando: {
@@ -96,7 +97,8 @@ function useCriarCliente(cadastro: CadastroDeClientes, aoAvisar: (aviso: string)
           nome: rascunho.nome,
           tipoPessoa: rascunho.tipo === 'pf' ? 'fisica' : 'juridica',
           documento: rascunho.documento,
-          fazendas: fazendas.current.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome })),
+          fazendas: fazendas.current.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome, fuso: fazenda.fuso })),
+          socios: rascunho.tipo === 'pf' ? [] : rascunho.socios,
         },
       },
     });
