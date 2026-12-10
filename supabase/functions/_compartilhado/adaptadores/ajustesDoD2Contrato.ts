@@ -24,6 +24,20 @@ async function proximoNumeroDeAlertas(cliente: ClienteDoServidor): Promise<numbe
   return data?.numero ?? 0;
 }
 
+
+async function publicarVersaoDeAlertas(cliente: ClienteDoServidor, autor: string): Promise<void> {
+  const publicada = await cliente
+    .from('padrao_versao')
+    .update({
+      estado: 'publicada',
+      vigente_desde: '2027-01-01',
+      publicado_por: autor,
+      publicado_em: '2026-12-10T12:00:00.000Z',
+    })
+    .eq('id', D2.versaoNaoVigente);
+  if (publicada.error !== null) throw new Error(`D2.1: ${publicada.error.message}`);
+}}
+
 export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor, autor: string): Promise<void> {
   const numero = (await proximoNumeroDeAlertas(cliente)) + 1;
   const versao = await cliente.from('padrao_versao').insert({
@@ -45,14 +59,5 @@ export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor,
     },
   });
   if (documento.error !== null) throw new Error(`D2.1: ${documento.error.message}`);
-  const publicada = await cliente
-    .from('padrao_versao')
-    .update({
-      estado: 'publicada',
-      vigente_desde: '2027-01-01',
-      publicado_por: autor,
-      publicado_em: '2026-12-10T12:00:00.000Z',
-    })
-    .eq('id', D2.versaoNaoVigente);
-  if (publicada.error !== null) throw new Error(`D2.1: ${publicada.error.message}`);
+  await publicarVersaoDeAlertas(cliente, autor);
 }
