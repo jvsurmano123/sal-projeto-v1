@@ -181,11 +181,34 @@ async function criarCalendario(cliente: ClienteDoServidor, autor: string, catego
   await publicarVersao(cliente, calendario);
 }
 
+async function criarConsultor(cliente: ClienteDoServidor, autor: string): Promise<void> {
+  const equipe = await cliente.from('equipe_maxima').insert({
+    id: D2.equipe,
+    usuario_id: autor,
+    papel: 'consultor',
+    ativo: true,
+  });
+  if (equipe.error !== null) throw new Error(`D2.1: ${equipe.error.message}`);
+  const atribuicao = await cliente.from('atribuicao_cliente').insert({
+    id: D2.atribuicao,
+    cliente_id: D2.cliente,
+    consultor_id: autor,
+    tipo: 'responsavel',
+    inicio: '2020-01-01',
+  });
+  if (atribuicao.error !== null) throw new Error(`D2.1: ${atribuicao.error.message}`);
+}
+
 export async function montarCenarioD2(
   cliente: ClienteDoServidor,
 ): Promise<{ readonly autor: string; readonly categoriaId: string }> {
   const categoriaId = await categoriaGarrote(cliente);
-  const autor = await criarUsuario(cliente, { email: 'd21@contrato.teste', nome: 'Autor do contrato D2.1' });
+  const autor = await criarUsuario(cliente, {
+    email: 'd21@contrato.teste',
+    nome: 'Autor do contrato D2.1',
+    tipo: 'maxima',
+  });
+  await criarConsultor(cliente, autor);
   await criarCadastro(cliente, {
     cliente: D2.cliente,
     fazenda: D2.fazenda,
@@ -219,29 +242,6 @@ export async function publicarPan(cliente: ClienteDoServidor, autor: string, cat
   });
   if (item.error !== null) throw new Error(`D2.1: ${item.error.message}`);
   await publicarVersao(cliente, pan);
-}
-
-export async function registrarAjusteDeMortalidade(cliente: ClienteDoServidor, autor: string): Promise<void> {
-  const versao = await cliente
-    .from('padrao_versao')
-    .select('id')
-    .eq('tipo', 'alertas')
-    .eq('estado', 'publicada')
-    .order('numero', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (versao.error !== null || versao.data === null) throw new Error('D2.1: sem padrão de alertas publicado');
-  const ajuste = await cliente.from('padrao_ajuste_fazenda').insert({
-    id: 'c9ff0000-0000-4000-8000-000000000001',
-    fazenda_id: D2.fazenda,
-    padrao_versao_id: versao.data.id,
-    padrao_tipo: 'alertas',
-    chave: 'mortalidade.percentual',
-    valor: 1000,
-    justificativa: 'Contrato D2.1',
-    autor_id: autor,
-  });
-  if (ajuste.error !== null) throw new Error(`D2.1: ${ajuste.error.message}`);
 }
 
 export async function inserirAplicacaoSanitaria(cliente: ClienteDoServidor, autor: string): Promise<void> {
