@@ -1,6 +1,7 @@
 ajuste_quantidade_versionado
 ajustes_revisao_2
 batida_autor
+c4_1_pacote_com_sincronizado
 central_acesso
 central_autor_desativado
 central_aviso_do_codigo
@@ -44,6 +45,7 @@ central_relatorios_do_historico
 central_rls_por_perfil
 central_sanitario_e_tratos
 central_trilha_do_consultor
+central_vinculo_desativado
 central_visita_do_campo
 central_visita_incompleta
 d2_agregacoes_do_motor

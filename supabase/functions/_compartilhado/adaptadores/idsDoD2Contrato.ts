@@ -21,4 +21,7 @@ export const D2 = {
   documentoNaoVigente: 'c9f00000-0000-4000-8000-000000000004',
   versaoDeHoje: 'c9f00000-0000-4000-8000-000000000005',
   documentoDeHoje: 'c9f00000-0000-4000-8000-000000000006',
+  calendarioV2Versao: 'c9fc0000-0000-4000-8000-000000000004',
+  itemRepublicadoMesmo: 'c9fc0000-0000-4000-8000-000000000005',
+  itemRepublicadoMudado: 'c9fc0000-0000-4000-8000-000000000006',
 } as const;
