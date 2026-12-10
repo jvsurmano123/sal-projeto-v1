@@ -22,6 +22,11 @@ function detalheDaRevisao(revisao: LinhaDaRevisao, campo: string): string | null
   return typeof valor === 'string' ? valor : null;
 }
 
+function autorDeclarado(revisao: LinhaDaRevisao, evento: LinhaDoEvento, nomes: readonly Nome[]): string {
+  const declarado = detalheDaRevisao(revisao, 'autor_declarado');
+  return declarado === null ? nomeDe(nomes, evento.autor_id) : nomeDe(nomes, declarado);
+}
+
 function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRevisaoDaTelaDeRotina | undefined {
   const evento = linhas.eventos.find((linha) => linha.id === revisao.evento_id);
   if (evento === undefined) return undefined;
@@ -30,9 +35,12 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     revisao.motivo === 'invalido_no_servidor' &&
     detalheDaRevisao(revisao, 'motivo') === 'visita_incompleta' &&
     detalheDaRevisao(revisao, 'caso') === 'visita_encerrada_repetida';
+  const vinculoDesativado = revisao.motivo === 'vinculo_desativado';
   const checkoutEm = detalheDaRevisao(revisao, 'checkoutEm');
   const horaDoCheckout = checkoutEm === null ? null : horaNoFuso(checkoutEm, linhas.fuso);
-  const autor = nomeDe(linhas.nomes, evento.autor_id);
+  const autor = vinculoDesativado
+    ? autorDeclarado(revisao, evento, linhas.nomes)
+    : nomeDe(linhas.nomes, evento.autor_id);
   const quando = `${diaCurto(diaNoFuso(evento.registrado_em, linhas.fuso))} ${horaNoFuso(evento.registrado_em, linhas.fuso)}`;
   return {
     id: evento.id,
@@ -43,9 +51,11 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     comparacao: null,
     aviso: visitaRepetida
       ? `A visita já foi encerrada${horaDoCheckout === null ? '' : ` às ${horaDoCheckout}`}; este segundo encerramento não foi aplicado.`
-      : conflito
-        ? null
-        : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.',
+      : vinculoDesativado
+        ? `O vínculo de ${autor} com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: decida na revisão.`
+        : conflito
+          ? null
+          : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.',
     acoesDoAviso: [],
   };
 }
