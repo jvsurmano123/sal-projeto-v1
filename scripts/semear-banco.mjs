@@ -16,6 +16,7 @@ export const SENHA_LOCAL_DO_SEED = 'semente-local-207';
 export const USUARIOS_DO_SEED = [
   { email: 'admin@serradourada.test', perfil: 'admin' },
   { email: 'gerente@serradourada.test', perfil: 'gerente' },
+  { email: 'gerente-sem-pbc@serradourada.test', perfil: 'gerente' },
   { email: 'capataz@serradourada.test', perfil: 'capataz' },
   { email: 'vaqueiro@serradourada.test', perfil: 'vaqueiro' },
   { email: 'suplementador@serradourada.test', perfil: 'suplementador' },
