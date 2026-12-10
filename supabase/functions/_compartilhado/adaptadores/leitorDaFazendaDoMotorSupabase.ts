@@ -1,4 +1,4 @@
-import type { LeitorDaFazendaDoMotor } from '@central/aplicacao';
+import type { FalhaDeConexao, LeitorDaFazendaDoMotor } from '@central/aplicacao';
 import {
   ORIGEM_DO_LANCAMENTO_DO_CAMPO,
   SITUACOES_QUE_CONTAM_COMO_LANCAMENTO_DO_CAMPO,
@@ -12,7 +12,6 @@ import {
   sucesso,
   type Resultado,
 } from '@central/dominio';
-import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import { lerFontesDosAlertas } from './fontesDosAlertasDoMotorSupabase.ts';
