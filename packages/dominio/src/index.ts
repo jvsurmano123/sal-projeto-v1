@@ -37,34 +37,7 @@ export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
-export {
-  analisarPastagens,
-  type AnaliseDaPastagem,
-  type FaixaDaEficiencia,
-  type FaixasDaEficiencia,
-  type PastoParaAnalise,
-} from './pastagem/analiseDaPastagem.ts';
-export {
-  cargaSuporteMensal,
-  type EntradaDaCargaSuporteMensal,
-  type MesDaCargaSuporte,
-} from './pastagem/cargaSuporteMensal.ts';
-export {
-  classificarPeloIndicador,
-  INDICADORES_DO_MAPA,
-  legendaDoIndicador,
-  rotuloDoIndicador,
-  type CorDoIndicador,
-  type EntradaDoIndicador,
-  type FaixaDoMapa,
-  type IndicadorDoMapa,
-} from './pastagem/indicadoresDoMapa.ts';
-export {
-  compararVedacaoPlanejada,
-  type ComparacaoDaVedacaoPlanejada,
-  type PeriodoDeVedacao,
-  type SituacaoDaVedacaoPlanejada,
-} from './pastagem/vedacaoPlanejada.ts';
+export * from './pastagem/exportsDoMapaEDaAnalise.ts';
 export {
   areaVigenteDoPasto,
   areaVigenteEmHa,

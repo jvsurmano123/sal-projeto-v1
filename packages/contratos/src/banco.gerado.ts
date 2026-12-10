@@ -5908,6 +5908,10 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      guardar_alerta_da_fazenda: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
       guardar_area_integrada: {
         Args: {
           p_area_ha: number;
@@ -5920,10 +5924,6 @@ export type Database = {
           p_origem: string;
           p_tipo: string;
         };
-        Returns: undefined;
-      };
-      guardar_alerta_da_fazenda: {
-        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
       guardar_carteira_do_cliente: {
@@ -6233,10 +6233,6 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
-      registrar_chuva: {
-        Args: { p_autor_id: string; p_chave: string; p_dia: string; p_fazenda_id: string; p_leituras: Json };
-        Returns: string;
-      };
       registrar_ajuste_dos_alertas_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
@@ -6246,6 +6242,10 @@ export type Database = {
         Returns: number;
       };
       registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
+      registrar_chuva: {
+        Args: { p_autor_id: string; p_chave: string; p_dia: string; p_fazenda_id: string; p_leituras: Json };
+        Returns: string;
+      };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
