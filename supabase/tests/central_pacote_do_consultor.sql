@@ -11,6 +11,7 @@ BEGIN;
 \set evt1 'da000000-0000-0000-0000-0000000000a9'
 \set evt2 'da000000-0000-0000-0000-0000000000aa'
 \set fora 'da000000-0000-0000-0000-0000000000ab'
+\set ina  'da000000-0000-0000-0000-0000000000ac'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -67,8 +68,21 @@ INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor
   payload_versao, situacao, regra_versao)
   VALUES (:'evt2', :'faz', 'chuva', '2026-12-10', now(), :'max', 'app_campo', '{}'::jsonb, 3, 'aceito', '2');
 
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, ativo, versao, excecoes)
+  VALUES (gen_random_uuid(), :'cap', :'faz', 'capataz', '{}', true, 1, '{}');
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'ina', 'inativo@e1.teste', now());
+INSERT INTO central.usuario (id, nome, tipo) VALUES (:'ina', 'Vaqueiro que saiu', 'fazenda');
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+  VALUES (gen_random_uuid(), :'ina', :'faz', 'usuario_fazenda', 'usuario_fazenda');
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, ativo, versao, excecoes)
+  VALUES (gen_random_uuid(), :'ina', :'faz', 'vaqueiro', '{}', false, 1, '{}');
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'max');
+SELECT pg_temp.confere('E1 · o pacote do consultor leva as pessoas ativas da fazenda com o papel',
+  'Capataz da fazenda|capataz,Consultor da Máxima|consultor_responsavel',
+  (SELECT string_agg((p ->> 'nome') || '|' || (p ->> 'papel'), ',' ORDER BY p ->> 'nome')
+   FROM jsonb_array_elements(central.pacote_do_consultor(:'faz') -> 'pessoas') p));
 SELECT pg_temp.confere('E1 · o consultor recebe o roteiro publicado', 'roteiro_visita',
   (central.pacote_do_consultor(:'faz') -> 'roteiro' ->> 'tipo'));
 SELECT pg_temp.confere('E1 · a agenda do consultor tem a visita dele', '1',

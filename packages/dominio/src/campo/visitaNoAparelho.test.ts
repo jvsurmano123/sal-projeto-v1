@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { pacoteDoCampoDeTeste } from '../testes/index.ts';
+import { aplicarAcaoGerada } from './aplicarRotina.ts';
 import type { LancamentoNaFila } from './fotoDoAparelho.ts';
 import type { FatoDoCampo } from './lancamento.ts';
 import {
@@ -108,6 +110,7 @@ describe('E1 · D-948 · visita montada a partir da fila do aparelho', () => {
       respostas: { cochos: 'ok', mortalidade: 'problema' },
       observacoes: ['4 carcaças no Aroeira 1'],
       encerradaEm: null,
+      acoes: [],
     });
     expect(visita === undefined ? null : resumoDaVisita(visita)).toEqual({ respondidos: 2, problemas: 1, atencoes: 0 });
     expect(visita === undefined ? null : kmDaVisita(visita)).toBe(172);
@@ -184,5 +187,36 @@ describe('E1 · tempo, km e espaço para fotos', () => {
     expect(fotosQueCabem(2_100_000_000)).toBe(1400);
     expect(fotosQueCabem(13_600_000)).toBe(9);
     expect(fotosQueCabem(-1)).toBe(0);
+  });
+});
+
+describe('E1 · ação gerada no item do roteiro', () => {
+  const ACAO = {
+    acaoId: 'a0000000-0000-4000-8000-000000000001',
+    visitaId: VISITA,
+    itemId: 'mortalidade',
+    titulo: 'Recolher carcaças do Aroeira 1',
+    detalhe: null,
+    area: 'rebanho',
+    prioridade: 'alta',
+    prazo: '2026-12-10',
+    responsavelId: OUTRO,
+    em: '2026-12-07T08:40:00-04:00',
+  } as const;
+
+  it('a visita guarda a ação gerada com o item de origem', () => {
+    const [visita] = visitasNoAparelho([ABERTA, naFila({ tipo: 'acao_gerada', payload: ACAO })], CONSULTOR);
+    expect(visita?.acoes).toEqual([
+      { acaoId: ACAO.acaoId, itemId: 'mortalidade', titulo: ACAO.titulo, responsavelId: OUTRO, prazo: '2026-12-10' },
+    ]);
+  });
+
+  it('a ação entra nas ações do aparelho uma vez só, aberta e com origem na visita', () => {
+    const pacote = pacoteDoCampoDeTeste({ acoes: [] });
+    const primeira = aplicarAcaoGerada(pacote, ACAO);
+    if (!primeira.ok) throw new Error('a ação gerada deveria entrar no pacote');
+    expect(primeira.valor.acoes).toMatchObject([{ id: ACAO.acaoId, origem: 'visita', situacao: 'aberta' }]);
+    const segunda = aplicarAcaoGerada(primeira.valor, ACAO);
+    expect(segunda.ok && segunda.valor.acoes).toHaveLength(1);
   });
 });

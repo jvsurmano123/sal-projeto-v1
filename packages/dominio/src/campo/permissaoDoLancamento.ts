@@ -82,6 +82,7 @@ const ACOES: AcoesPorTipo = {
   odometro_inicial: fixa({ tipo: 'visitar_fazenda' }),
   odometro_final: fixa({ tipo: 'visitar_fazenda' }),
   visita_encerrada: fixa({ tipo: 'visitar_fazenda' }),
+  acao_gerada: fixa({ tipo: 'visitar_fazenda' }),
 };
 
 function retiroDoCocho(pacote: PacoteDoCampo, cochoId: string): string | undefined {

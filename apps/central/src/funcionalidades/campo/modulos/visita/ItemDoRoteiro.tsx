@@ -1,4 +1,4 @@
-import type { ItemDoRoteiroDeVisita, RespostaDoRoteiro } from '@central/dominio';
+import type { AcaoDaVisita, ItemDoRoteiroDeVisita, RespostaDoRoteiro } from '@central/dominio';
 import { BotaoDeCampo, cn } from '@central/ui';
 import { useState } from 'react';
 import { FotoDoLancamento } from '../../componentes/FotoDoLancamento.tsx';
@@ -8,6 +8,9 @@ import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
 import { EscolhaEmBotoes } from '../rotina/compartilhado/EscolhaEmBotoes.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 import { AvisoDeEspaco } from './AvisoDeEspaco.tsx';
+import { GerarAcao } from './GerarAcao.tsx';
+import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
+import { diaCurto } from '../../componentes/formatos.ts';
 
 const RESPOSTAS: ReadonlyArray<{ readonly valor: RespostaDoRoteiro; readonly rotulo: string }> = [
   { valor: 'ok', rotulo: 'Ok' },
@@ -28,6 +31,7 @@ type Props = {
   readonly item: ItemDoRoteiroDeVisita;
   readonly resposta: RespostaDoRoteiro | undefined;
   readonly aberto: boolean;
+  readonly acoes: ReadonlyArray<AcaoDaVisita>;
   readonly aoAbrir: () => void;
   readonly aoSalvar: () => void;
 };
@@ -39,7 +43,7 @@ function SeloDaResposta({ resposta }: { readonly resposta: RespostaDoRoteiro | u
   );
 }
 
-function FormularioDoItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'aberto' | 'aoAbrir'>) {
+function FormularioDoItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'aberto' | 'aoAbrir' | 'acoes'>) {
   const { agora } = useCasosDoCampo();
   const { estado, enviar, reiniciar } = useLancar();
   const foto = useFotoDoLancamento();
@@ -90,6 +94,45 @@ function FormularioDoItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'a
   );
 }
 
+function AcoesDoItem({ visitaId, item, acoes }: Pick<Props, 'visitaId' | 'item' | 'acoes'>) {
+  const { campo } = useFazendaNoCampo();
+  const [gerando, setGerando] = useState<'sim' | 'nao'>('nao');
+  const nome = (id: string) => campo.foto.consultor?.pessoas.find(({ usuarioId }) => usuarioId === id)?.nome ?? '';
+  return (
+    <div className="flex flex-col gap-3 pt-3">
+      {acoes.map((acao) => (
+        <div key={acao.acaoId} className="flex flex-col gap-1 border border-status-ok bg-status-ok-soft p-3">
+          <p className="flex items-center justify-between text-base font-semibold text-status-ok">
+            Ação criada
+            <span className="rounded-[3px] bg-secondary px-2 py-0.5 text-sm text-foreground">Na fila</span>
+          </p>
+          <p className="text-base leading-6">{acao.titulo}</p>
+          <p className="text-base leading-6">{`${nome(acao.responsavelId)} · até ${diaCurto(acao.prazo)}`}</p>
+        </div>
+      ))}
+      {gerando === 'sim' ? (
+        <GerarAcao
+          visitaId={visitaId}
+          item={item}
+          aoGerar={() => {
+            setGerando('nao');
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setGerando('sim');
+          }}
+          className="flex h-12 items-center justify-center border-2 border-foreground bg-card text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary"
+        >
+          Gerar ação
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ItemDoRoteiro(props: Props) {
   const { item, resposta, aberto, aoAbrir } = props;
   return (
@@ -104,6 +147,7 @@ export function ItemDoRoteiro(props: Props) {
         <SeloDaResposta resposta={resposta} />
       </button>
       {aberto ? <FormularioDoItem {...props} /> : null}
+      {aberto ? <AcoesDoItem visitaId={props.visitaId} item={item} acoes={props.acoes} /> : null}
     </li>
   );
 }

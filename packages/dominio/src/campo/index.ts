@@ -107,7 +107,8 @@ export {
   visitasNoAparelho,
   type RespostaDoRoteiro,
   type ResumoDaVisita,
+  type AcaoDaVisita,
   type VisitaNoAparelho,
 } from './visitaNoAparelho.ts';
-export type { LocalDoCampo, PayloadsDaVisita } from './payloadsDaVisita.ts';
-export type { PacoteDoConsultor, VisitaDaAgendaDoConsultor } from './pacoteDoCampo.ts';
+export type { AreaDaAcaoGerada, LocalDoCampo, PayloadsDaVisita } from './payloadsDaVisita.ts';
+export type { PacoteDoConsultor, PessoaNaFazenda, VisitaDaAgendaDoConsultor } from './pacoteDoCampo.ts';

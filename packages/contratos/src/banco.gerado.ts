@@ -6149,6 +6149,7 @@ export type Database = {
       pan_do_pacote: { Args: { p_fazenda_id: string }; Returns: Json };
       pbc_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       pendencia_da_visita: { Args: { p_autor_id: string; p_evento_id: string; p_fazenda_id: string }; Returns: string };
+      pessoa_ativa_na_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {

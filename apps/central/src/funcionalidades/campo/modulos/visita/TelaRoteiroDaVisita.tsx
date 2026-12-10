@@ -88,6 +88,7 @@ function Roteiro({ visita }: { readonly visita: VisitaNoAparelho }) {
             visitaId={visita.visitaId}
             item={item}
             resposta={visita.respostas[item.id]}
+            acoes={visita.acoes.filter(({ itemId }) => itemId === item.id)}
             aberto={aberto === item.id}
             aoAbrir={() => {
               setAberto(aberto === item.id ? null : item.id);
