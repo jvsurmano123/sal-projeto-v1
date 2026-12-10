@@ -7,23 +7,70 @@ const ALTURA = 140;
 const LIMITE_DO_ALERTA = 5;
 
 function pontos(valores: readonly number[], minimo: number, maximo: number) {
-  const passo = LARGURA / (valores.length - 1);
+  if (valores.length === 0) return '';
+  const passo = valores.length === 1 ? 0 : LARGURA / (valores.length - 1);
+  const faixa = maximo - minimo;
   return valores
-    .map(
-      (valor, indice) =>
-        `${String(indice * passo)},${String(ALTURA - ((valor - minimo) / (maximo - minimo)) * ALTURA)}`,
-    )
+    .map((valor, indice) => {
+      const x = valores.length === 1 ? LARGURA / 2 : indice * passo;
+      const y = !Number.isFinite(valor) || faixa === 0 ? ALTURA / 2 : ALTURA - ((valor - minimo) / faixa) * ALTURA;
+      return `${String(x)},${String(y)}`;
+    })
     .join(' ');
+}
+
+function valorSeguro(valor: number | undefined): number {
+  return valor === undefined || !Number.isFinite(valor) ? 0 : valor;
+}
+
+function faixaDaSerie(
+  atuais: readonly number[],
+  originais: readonly number[],
+): { readonly minimo: number; readonly maximo: number } {
+  const finitos = [...atuais, ...originais].filter((valor) => Number.isFinite(valor));
+  return finitos.length === 0
+    ? { minimo: 0, maximo: 1 }
+    : { minimo: Math.min(...finitos), maximo: Math.max(...finitos) };
+}
+
+function desvioDoPonto(ponto: DadosDaProjecaoDaTelaDeRebanho['serie'][number] | undefined): number {
+  if (
+    ponto === undefined ||
+    !Number.isFinite(ponto.atual) ||
+    !Number.isFinite(ponto.original) ||
+    ponto.original === 0
+  ) {
+    return 0;
+  }
+  return Math.round(((ponto.atual - ponto.original) / ponto.original) * 100);
+}
+
+function ResumoDoPonto(props: {
+  readonly ponto: DadosDaProjecaoDaTelaDeRebanho['serie'][number] | undefined;
+  readonly desvio: number;
+}) {
+  if (props.ponto === undefined) return null;
+  const alerta = Math.abs(props.desvio) > LIMITE_DO_ALERTA;
+  return (
+    <p className="text-sm leading-5 text-foreground">
+      {props.ponto.mes[0]?.toUpperCase()}
+      {props.ponto.mes.slice(1)}: {inteiro(valorSeguro(props.ponto.atual))} real ×{' '}
+      {inteiro(valorSeguro(props.ponto.original))} no original (
+      <span className={alerta ? 'font-semibold text-status-danger' : 'font-semibold text-status-warning'}>
+        ⚠ {props.desvio > 0 ? '+' : '−'}
+        {Math.abs(props.desvio)}%
+      </span>
+      ). Acima de {LIMITE_DO_ALERTA}% vira alerta para revisar projeção e PAN (D-322).
+    </p>
+  );
 }
 
 export function GraficoOriginalAtual({ projecao }: { readonly projecao: DadosDaProjecaoDaTelaDeRebanho }) {
   const atuais = projecao.serie.map((ponto) => ponto.atual);
   const originais = projecao.serie.map((ponto) => ponto.original);
-  const minimo = Math.min(...atuais, ...originais);
-  const maximo = Math.max(...atuais, ...originais);
+  const { minimo, maximo } = faixaDaSerie(atuais, originais);
   const ponto = projecao.serie[projecao.mesAtual];
-  const desvio = ponto === undefined ? 0 : Math.round(((ponto.atual - ponto.original) / ponto.original) * 100);
-  const alerta = Math.abs(desvio) > LIMITE_DO_ALERTA;
+  const desvio = desvioDoPonto(ponto);
   return (
     <Cartao titulo="2026 · Plano original × atual (cabeças)">
       <svg
@@ -45,17 +92,7 @@ export function GraficoOriginalAtual({ projecao }: { readonly projecao: DadosDaP
         <span>— real até nov + reprojetado</span>
         <span>- - {projecao.anoOriginal}</span>
       </p>
-      {ponto === undefined ? null : (
-        <p className="text-sm leading-5 text-foreground">
-          {ponto.mes[0]?.toUpperCase()}
-          {ponto.mes.slice(1)}: {inteiro(ponto.atual)} real × {inteiro(ponto.original)} no original (
-          <span className={alerta ? 'font-semibold text-status-danger' : 'font-semibold text-status-warning'}>
-            ⚠ {desvio > 0 ? '+' : '−'}
-            {Math.abs(desvio)}%
-          </span>
-          ). Acima de {LIMITE_DO_ALERTA}% vira alerta para revisar projeção e PAN (D-322).
-        </p>
-      )}
+      <ResumoDoPonto ponto={ponto} desvio={desvio} />
     </Cartao>
   );
 }

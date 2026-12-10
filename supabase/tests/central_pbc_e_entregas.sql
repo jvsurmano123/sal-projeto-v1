@@ -109,6 +109,9 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'adm');
 SELECT pg_temp.confere('D-058 · o admin vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
   pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-1009 · o admin recebe o PBC do servidor', 'Fazenda Boa Vista|true',
+  ((central.pbc_da_fazenda(:'faz') -> 'fazenda') ->> 'nome') || '|' ||
+  (central.pbc_da_fazenda(:'faz') IS NOT NULL)::text);
 
 SELECT pg_temp.como(:'ger');
 SELECT pg_temp.confere('D-058 · o gerente vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
@@ -119,10 +122,12 @@ SELECT pg_temp.confere('D-058 · o só leitura vê a função, as entregas e os 
   pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'cap');
-SELECT pg_temp.confere('D-058 · o capataz não vê a função nem as entregas, e segue lendo os documentos da fazenda',
-  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-058 · o capataz não vê a função, as entregas nem os documentos da fazenda',
+  'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-1009 · o capataz não recebe o PBC do servidor', 'true',
+  (central.pbc_da_fazenda(:'faz') IS NULL)::text);
 
-SELECT pg_temp.confere('D-058 · o capataz lê o PAN publicado da fazenda (a regra de PBC não fecha o documento)', '1',
+SELECT pg_temp.confere('D-1009 · o capataz não lê o documento do PAN pela API; o PAN chega pelo pacote', '0',
   (SELECT count(*)::text FROM central.documento WHERE id = :'doc_pan'));
 
 SELECT pg_temp.confere('D-058 · o capataz recebe a instrução de PAN no pacote do campo',
@@ -132,12 +137,12 @@ SELECT pg_temp.confere('D-058 · o capataz sem a permissão não registra a leit
   pg_temp.tenta(format('SELECT central.marcar_entrega_lida(%L)', :'ent')));
 
 SELECT pg_temp.como(:'vaq');
-SELECT pg_temp.confere('D-058 · o vaqueiro não vê a função nem as entregas, e segue lendo os documentos da fazenda',
-  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-058 · o vaqueiro não vê a função, as entregas nem os documentos da fazenda',
+  'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'sup');
-SELECT pg_temp.confere('D-058 · o suplementador não vê a função nem as entregas, e segue lendo os documentos da fazenda',
-  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-058 · o suplementador não vê a função, as entregas nem os documentos da fazenda',
+  'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
 
 SELECT pg_temp.como(:'dono');
 SELECT pg_temp.confere('D-058 · o dono do cliente vê a função, as entregas e os documentos do PBC', 'true|1|2|2|1',
@@ -165,12 +170,16 @@ UPDATE central.usuario_fazenda SET excecoes = '[{"permissao":"ver_pbc","estado":
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'ger');
-SELECT pg_temp.confere('D-716 · o gerente com ver_pbc desligada perde a função e as entregas, e segue lendo os documentos',
-  'false|0|2|2|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-716 · o gerente com ver_pbc desligada perde a função, as entregas e os documentos',
+  'false|0|0|0|0', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-1009 · o gerente com ver_pbc desligada não recebe o PBC do servidor', 'true',
+  (central.pbc_da_fazenda(:'faz') IS NULL)::text);
 
 SELECT pg_temp.como(:'cap');
-SELECT pg_temp.confere('D-716 · o capataz com ver_pbc ligada ganha a função e as entregas', 'true|1|2|2|1',
-  pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-716 · o capataz com ver_pbc ligada ganha a função, as entregas e os documentos',
+  'true|1|2|2|1', pg_temp.o_que_le(:'faz'));
+SELECT pg_temp.confere('D-1009 · o capataz com ver_pbc ligada recebe o PBC do servidor', 'false',
+  (central.pbc_da_fazenda(:'faz') IS NULL)::text);
 
 SELECT pg_temp.confere('D-173 · o capataz com a permissão ligada passa a registrar a leitura da entrega', 'ok',
   pg_temp.tenta(format('SELECT central.marcar_entrega_lida(%L)', :'ent')));

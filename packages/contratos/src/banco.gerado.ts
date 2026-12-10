@@ -5617,6 +5617,18 @@ export type Database = {
       };
       avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
       canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
+      categorias_com_plano_no_pan: {
+        Args: { p_ano: number; p_fazenda_id: string; p_mes: number };
+        Returns: {
+          categoria_id: string;
+        }[];
+      };
+      categorias_do_rebanho_ativo: {
+        Args: { p_fazenda_id: string };
+        Returns: {
+          categoria_id: string;
+        }[];
+      };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       concluir_revisao_da_importacao: {
@@ -5627,6 +5639,13 @@ export type Database = {
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
       consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
       consumir_codigo_provisorio: { Args: { p_usuario_id: string }; Returns: undefined };
+      consumo_de_suplementos_no_periodo: {
+        Args: { p_desde: string; p_fazenda_id: string };
+        Returns: {
+          sacos: number;
+          suplemento_id: string;
+        }[];
+      };
       convite_pelo_resumo: { Args: { p_resumo: string }; Returns: Json };
       corrigir_categoria_do_lote_importado: {
         Args: {
@@ -5975,6 +5994,12 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_sistema_id: string };
         Returns: string;
       };
+      itens_sanitarios_aplicados: {
+        Args: { p_ano: number; p_fazenda_id: string };
+        Returns: {
+          item_id: string;
+        }[];
+      };
       lancamento_na_janela_do_campo: {
         Args: { p_dia: string; p_fuso: string; p_registrado_em: string };
         Returns: boolean;
@@ -6009,9 +6034,18 @@ export type Database = {
         Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
       };
+      mortes_por_dia_no_periodo: {
+        Args: { p_desde: string; p_fazenda_id: string };
+        Returns: {
+          cabecas: number;
+          dia_fato: string;
+        }[];
+      };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       padrao_vigente_numero: { Args: { p_tipo: string }; Returns: number };
+      pan_do_pacote: { Args: { p_fazenda_id: string }; Returns: Json };
+      pbc_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
@@ -6101,6 +6135,10 @@ export type Database = {
         Returns: undefined;
       };
       registrar_ajuste_do_padrao_da_fazenda: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
+        Returns: string;
+      };
+      registrar_ajuste_dos_alertas_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
@@ -6195,6 +6233,7 @@ export type Database = {
       };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
+      total_de_cabecas_ativas: { Args: { p_fazenda_id: string }; Returns: number };
       trocar_atribuicao_fixa: {
         Args: { p_cliente_id: string; p_consultor_id: string; p_inicio: string; p_tipo: string };
         Returns: undefined;

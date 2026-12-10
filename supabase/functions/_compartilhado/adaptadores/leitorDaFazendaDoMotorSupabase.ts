@@ -2,6 +2,7 @@ import type { LeitorDaFazendaDoMotor } from '@central/aplicacao';
 import { criarDiaDaFazenda, criarFuso, ErroInterno, falha, paraInstante, sucesso } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
+import { lerFontesDosAlertas } from './fontesDosAlertasDoMotorSupabase.ts';
 
 type PrioridadeDaAcao = 'baixa' | 'media' | 'alta';
 type SituacaoDaAcao = 'aberta' | 'feita' | 'validada' | 'cancelada';
@@ -91,5 +92,6 @@ export function criarLeitorDaFazendaDoMotorSupabase(cliente: ClienteDoServidor):
     lerUltimoLancamentoEm: (fazendaId) => lerUltimoLancamentoEm(cliente, fazendaId),
     lerAcoesAbertas: (fazendaId) => lerAcoesAbertas(cliente, fazendaId),
     lerTransferenciasPendentes: (fazendaId) => lerTransferenciasPendentes(cliente, fazendaId),
+    lerFontesDosAlertas: (fazendaId, hoje) => lerFontesDosAlertas(cliente, fazendaId, hoje),
   };
 }
