@@ -3,6 +3,7 @@ import type { AmbienteDoServidor } from './ambiente.ts';
 import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import {
+  AGORA_DO_D2_CONTRATO,
   D2,
   inserirAplicacaoSanitaria,
   inserirNovaMorte,
@@ -13,6 +14,7 @@ import { criarVersaoDeAlertasNaoVigente, registrarAjusteDeMortalidade } from './
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const RELOGIO = { agora: () => AGORA_DO_D2_CONTRATO };
 
 function ambienteDoContrato(): AmbienteDoServidor {
   return { urlDoSupabase: URL, chaveDeServico: CHAVE, chaveAnonima: CHAVE };
@@ -144,7 +146,7 @@ Deno.test({
   async fn(t) {
     const cliente = criarClienteDoServidor({ urlDoSupabase: URL, chaveDeServico: CHAVE });
     const cenario = await montarCenarioD2(cliente);
-    const motor = comporMotorDeDerivados(ambienteDoContrato());
+    const motor = comporMotorDeDerivados(ambienteDoContrato(), RELOGIO);
 
     const contexto = { cliente, motor, cenario, t };
     await conferirIdempotencia(contexto);

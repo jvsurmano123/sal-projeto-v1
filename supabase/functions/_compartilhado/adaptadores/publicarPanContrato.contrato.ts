@@ -4,6 +4,7 @@ import { criarRegistrador } from '../log.ts';
 import { comporDocumentosDoNucleo } from './composicaoDosDocumentos.ts';
 import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
+import { AGORA_DO_MOTOR_CONTRATO } from './motorDeDerivadosSupabase.cenario.ts';
 import { criarCadastro, criarEvento, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 import { definirPublicarDocumento } from '../../publicar-documento/publicarDocumento.ts';
 import { definirSalvarRascunho } from '../../salvar-rascunho/salvarRascunho.ts';
@@ -11,6 +12,7 @@ import { definirSalvarRascunho } from '../../salvar-rascunho/salvarRascunho.ts';
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const ANO = 2026;
+const RELOGIO = { agora: () => AGORA_DO_MOTOR_CONTRATO };
 
 type FazendaDoContrato = {
   readonly cliente: string;
@@ -234,10 +236,10 @@ Deno.test({
       nome: 'Consultor do contrato D1.2.1',
       tipo: 'maxima',
     });
-    const motor = comporMotorDeDerivados(ambiente);
+    const motor = comporMotorDeDerivados(ambiente, RELOGIO);
     await montarFazendasComAlertas(cliente, { consultor, categoriaId }, motor);
 
-    const servidor = comporDocumentosDoNucleo(ambiente);
+    const servidor = comporDocumentosDoNucleo(ambiente, RELOGIO);
     const salvar = definirSalvarRascunho(servidor);
     const publicar = definirPublicarDocumento(servidor);
     await salvarPanQueCobreGarrote(salvar, consultor);

@@ -12,10 +12,12 @@ import {
 } from '../testes/documentosEmMemoria.ts';
 import { comporMotorDeDerivados } from './motorDeDerivadosDoServidor.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import { AGORA_DO_MOTOR_CONTRATO } from './motorDeDerivadosSupabase.cenario.ts';
 import { criarCadastro, criarEvento, criarPerfilNaFazenda, criarUsuario } from './motorDeDerivadosSupabase.fixtures.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const RELOGIO = { agora: () => AGORA_DO_MOTOR_CONTRATO };
 
 const PUBLICACAO = {
   cliente: 'b9d00000-0000-4000-8000-000000000001',
@@ -65,7 +67,7 @@ async function conferirPublicacao(
   cliente: ReturnType<typeof criarClienteDoServidor>,
   t: Deno.TestContext,
 ): Promise<void> {
-  const motor = comporMotorDeDerivados({ urlDoSupabase: URL, chaveDeServico: CHAVE });
+  const motor = comporMotorDeDerivados({ urlDoSupabase: URL, chaveDeServico: CHAVE }, RELOGIO);
   await criarFazendaDaPublicacao(cliente);
   const cenario = montarServidorDosDocumentosEmMemoria(CONSULTOR_RESPONSAVEL);
   const servidor = {
