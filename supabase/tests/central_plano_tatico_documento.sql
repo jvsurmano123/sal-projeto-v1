@@ -35,6 +35,8 @@ INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
   (gen_random_uuid(), :'cons', :'faz_a', 'consultor_responsavel', 'equipe_maxima'),
   (gen_random_uuid(), :'leitor', :'faz_a', 'usuario_fazenda', 'usuario_fazenda');
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, ativo) VALUES
+  (gen_random_uuid(), :'leitor', :'faz_a', 'leitura', '{}', true);
 
 SELECT format('{"periodo":"2027","capacidadeDoConfinamento":500,'
   '"sistemaDoConfinamento":"confinamento",'
@@ -86,11 +88,11 @@ SELECT pg_temp.confere('D-357 · publicar gera a versão 1 e o documento fica pu
 SELECT pg_temp.confere('D-357 · editar depois de publicar abre um rascunho e sobe a revisão', '3',
   central.salvar_rascunho_do_plano_tatico(:'faz_a', 2027, :'plano', :'cons', NULL)::text);
 SELECT central.publicar_plano_tatico(:'faz_a', 2027, :'plano', '2027-01-11', :'cons', NULL);
-SELECT pg_temp.confere('D-357 · publicar o rascunho gera a versão 2 e mantém uma só vigente', '2|1',
+SELECT pg_temp.confere('D-357 · publicar o rascunho gera a versão 2 e ela é a vigente do documento', '2|2',
   (SELECT max(v.numero)::text FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'plano_tatico' AND v.estado = 'publicada') || '|' ||
-  (SELECT count(*)::text FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
-   WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'plano_tatico' AND v.estado = 'publicada'));
+  (SELECT v.numero::text FROM central.documento d JOIN central.documento_versao v ON v.id = d.versao_publicada_id
+   WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'plano_tatico'));
 
 SELECT central.salvar_rascunho_do_plano_tatico(:'faz_a', 2027, :'plano', :'cons', NULL);
 INSERT INTO central.confinamento_giro (id, fazenda_id, entrada, cabecas, peso_entrada_kg)
@@ -101,7 +103,7 @@ SELECT pg_temp.confere('D-124 · o giro do lote na terminação é a fonte do re
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SELECT pg_temp.confere('D-357 · o consultor vinculado lê o rascunho do Plano Tático', 'rascunho',
   (SELECT v.estado FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'plano_tatico' AND v.estado <> 'publicada'));
