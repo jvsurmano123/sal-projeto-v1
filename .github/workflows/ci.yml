@@ -435,7 +435,7 @@ jobs:
       - name: Leitura do núcleo com o RLS do usuário no seed (issue 341)
         run: |
           eval "$(pnpm -s banco:status -o env)"
-          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:integracao
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}" pnpm --filter @central/app test:integracao
       - name: Instalar o Chromium do Playwright
         run: pnpm --filter @central/app exec playwright install --with-deps chromium
       - name: E2E de acesso da Central com o seed (T-002, T-004, T-009, #345, #346)

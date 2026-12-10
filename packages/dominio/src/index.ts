@@ -209,10 +209,20 @@ export {
 } from './rebanho/composicaoDoLote.ts';
 export {
   animaisDiaDoLoteNaEpoca,
+  cabecasMediasDaFazendaNaEpoca,
   type ErroDaEpoca,
   type EventoDaEpoca,
   type LoteDaEpoca,
 } from './rebanho/efetivoDaEpoca.ts';
+export {
+  indicesDoHistorico,
+  projetarRebanho,
+  type EventoDoHistoricoDaProjecao,
+  type IndicesDaProjecao,
+  type MovimentoDaProjecao,
+  type ProjecaoCalculada,
+  type RebanhoPorCategoria,
+} from './rebanho/projecaoDeRebanho.ts';
 export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote.ts';
 export {
   criarPesoMedio,
