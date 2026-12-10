@@ -78,9 +78,10 @@ Deno.test('D-913 · D-048 · issue 342 · leitor do padrão do pasto no Supabase
           },
         });
         const [versao, forrageira] = pedidos;
+        assert.equal(versao?.caminho, 'padrao_versao_vigente');
         assert.deepEqual(
           ['tipo', 'estado', 'order'].map((filtro) => versao?.busca.get(filtro)),
-          ['eq.forrageiras', 'eq.publicada', 'numero.desc'],
+          ['eq.forrageiras', null, null],
         );
         assert.deepEqual(
           ['padrao_versao_id', 'codigo'].map((filtro) => forrageira?.busca.get(filtro)),
