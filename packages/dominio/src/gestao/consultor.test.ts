@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
-import { decidirDespesa, decidirSobreDespesaEnviada, partesEmIgualdade, totaisDasDespesas, type DadosDaDespesa, type DespesaDoConsultor } from './despesa.ts';
+import {
+  decidirDespesa,
+  decidirSobreDespesaEnviada,
+  partesEmIgualdade,
+  totaisDasDespesas,
+  type DadosDaDespesa,
+  type DespesaDoConsultor,
+} from './despesa.ts';
 import { decidirClienteNovo, decidirImplantacao, documentoValido, type ComandoDoClienteNovo } from './implantacao.ts';
 
 const AGORA = '2026-12-03T12:00:00.000Z';
@@ -106,22 +113,22 @@ describe('T-108 · despesa do consultor: cada um lança e corrige só as suas', 
       { tipo: 'lancar', despesa: { ...ajuste, motivoDoAjuste: 'Estrada de chão' } },
       por(CONSULTOR),
     );
-    expect(comMotivo.ok && comMotivo.valor).toMatchObject({ valor: 198, valorPorKm: 1.5, motivoDoAjuste: 'Estrada de chão' });
+    expect(comMotivo.ok && comMotivo.valor).toMatchObject({
+      valor: 198,
+      valorPorKm: 1.5,
+      motivoDoAjuste: 'Estrada de chão',
+    });
   });
 
   it('o rateio em partes iguais fecha com o valor e o ajuste manual também (D-979)', () => {
     const partes = partesEmIgualdade(18.4, ['c1', 'c2', 'c3']);
     expect(partes.map(({ valor }) => valor)).toEqual([6.13, 6.13, 6.14]);
-    const rateada = decidirDespesa(
-      null,
-      { tipo: 'lancar', despesa: { ...PEDAGIO, partes } },
-      por(CONSULTOR),
-    );
+    const rateada = decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes } }, por(CONSULTOR));
     expect(rateada.ok && rateada.valor.partes).toHaveLength(3);
     const torta = partes.map((parte, indice) => (indice === 0 ? { ...parte, valor: 1 } : parte));
-    expect(codigo(decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes: torta } }, por(CONSULTOR)))).toBe(
-      'rateio_nao_fecha',
-    );
+    expect(
+      codigo(decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes: torta } }, por(CONSULTOR))),
+    ).toBe('rateio_nao_fecha');
     const repetida = partes.map((parte) => ({ ...parte, clienteId: 'c1' }));
     expect(
       codigo(decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes: repetida } }, por(CONSULTOR))),
@@ -178,7 +185,9 @@ const GESTOR: UsuarioParaAutorizar = {
 describe('T-303 · aprovação item a item (D-636)', () => {
   const ENVIADA = despesa({ situacao: 'enviada' });
   it('só o gestor decide e a recusa exige motivo', () => {
-    expect(codigo(decidirSobreDespesaEnviada(ENVIADA, { tipo: 'aprovar' }, por(CONSULTOR)))).toBe('acao_fora_do_perfil');
+    expect(codigo(decidirSobreDespesaEnviada(ENVIADA, { tipo: 'aprovar' }, por(CONSULTOR)))).toBe(
+      'acao_fora_do_perfil',
+    );
     expect(codigo(decidirSobreDespesaEnviada(ENVIADA, { tipo: 'recusar', motivo: ' ' }, por(GESTOR)))).toBe(
       'motivo_obrigatorio',
     );

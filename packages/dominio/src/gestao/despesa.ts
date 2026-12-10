@@ -77,15 +77,17 @@ export type RecusaDaDespesa =
 type Decisao = Resultado<DespesaDoConsultor, RecusaDaDespesa>;
 
 const TAMANHO_DO_DIA = 10;
+const BASE_DECIMAL = 10;
 const CASAS_DO_CENTAVO = 2;
+const ESCALA_DO_CENTAVO = 100;
 const TOLERANCIA_DA_SOMA = 0.005;
 
 function centavos(valor: number): number {
-  return Math.round(valor * 10 ** CASAS_DO_CENTAVO) / 10 ** CASAS_DO_CENTAVO;
+  return Math.round(valor * BASE_DECIMAL ** CASAS_DO_CENTAVO) / BASE_DECIMAL ** CASAS_DO_CENTAVO;
 }
 
 function doKm(km: number, valorPorKm: number): number {
-  return Math.round(km * valorPorKm * 100) / 100;
+  return Math.round(km * valorPorKm * ESCALA_DO_CENTAVO) / ESCALA_DO_CENTAVO;
 }
 
 function mesmoValor(a: number, b: number): boolean {
@@ -99,16 +101,20 @@ function recusaDoComprovante(campos: DadosDaDespesa): RecusaDaDespesa | null {
   return estaEmBranco(campos.motivoSemComprovante ?? '') ? { codigo: 'motivo_sem_comprovante_obrigatorio' } : null;
 }
 
+function recusaDoAjusteDoKm(campos: DadosDaDespesa): RecusaDaDespesa | null {
+  const padrao = campos.valorPadraoPorKm ?? null;
+  if (padrao === null || campos.valorPorKm === null || campos.valorPorKm === undefined) return null;
+  return !mesmoValor(campos.valorPorKm, padrao) && estaEmBranco(campos.motivoDoAjuste ?? '')
+    ? { codigo: 'motivo_do_ajuste_obrigatorio' }
+    : null;
+}
+
 function recusaDoKm(campos: DadosDaDespesa): RecusaDaDespesa | null {
   if (campos.km === null || campos.km <= 0) return { codigo: 'km_obrigatorio' };
   if (campos.valorPorKm === null || campos.valorPorKm === undefined || campos.valorPorKm <= 0) {
     return { codigo: 'valor_por_km_obrigatorio' };
   }
-  const padrao = campos.valorPadraoPorKm ?? null;
-  if (padrao !== null && !mesmoValor(campos.valorPorKm, padrao) && estaEmBranco(campos.motivoDoAjuste ?? '')) {
-    return { codigo: 'motivo_do_ajuste_obrigatorio' };
-  }
-  return null;
+  return recusaDoAjusteDoKm(campos);
 }
 
 function recusaDoRateio(partes: ReadonlyArray<DespesaParte>, valor: number | null): RecusaDaDespesa | null {
@@ -135,18 +141,30 @@ function recusaDosCampos(campos: DadosDaDespesa, hoje: string): RecusaDaDespesa 
   return recusaDoComprovante(campos) ?? recusaDoRateio(campos.partes ?? [], campos.valor);
 }
 
+function valorDaDespesa(campos: DadosDaDespesa): number | null {
+  if (campos.categoria !== 'km') return campos.valor;
+  if (campos.km === null || campos.valorPorKm === null || campos.valorPorKm === undefined) return campos.valor;
+  return doKm(campos.km, campos.valorPorKm);
+}
+
+function kmDaLinha(campos: DadosDaDespesa): number | null {
+  return campos.categoria === 'km' ? campos.km : null;
+}
+
+function motivoDoAjusteDaLinha(campos: DadosDaDespesa): string | null {
+  return campos.categoria === 'km' ? campos.motivoDoAjuste?.trim() || null : null;
+}
+
 function despesaNormalizada(campos: DadosDaDespesa, autorId: string): DespesaDoConsultor {
   const valorPorKm = campos.categoria === 'km' ? (campos.valorPorKm ?? null) : null;
-  const valor =
-    campos.categoria === 'km' && campos.km !== null && valorPorKm !== null ? doKm(campos.km, valorPorKm) : campos.valor;
   return {
     id: campos.id,
     consultorId: autorId,
     versao: 1,
     dia: campos.dia,
     categoria: campos.categoria,
-    km: campos.categoria === 'km' ? campos.km : null,
-    valor,
+    km: kmDaLinha(campos),
+    valor: valorDaDespesa(campos),
     detalhe: campos.detalhe.trim(),
     fotoRef: campos.fotoRef,
     visitaId: campos.visitaId,
@@ -156,7 +174,7 @@ function despesaNormalizada(campos: DadosDaDespesa, autorId: string): DespesaDoC
     semComprovante: campos.semComprovante ?? false,
     motivoSemComprovante: campos.motivoSemComprovante?.trim() || null,
     valorPorKm,
-    motivoDoAjuste: campos.categoria === 'km' ? campos.motivoDoAjuste?.trim() || null : null,
+    motivoDoAjuste: motivoDoAjusteDaLinha(campos),
     enviadaEm: null,
     decididaEm: null,
     decididaPor: null,
@@ -238,8 +256,8 @@ export function totaisDasDespesas(despesas: ReadonlyArray<DespesaDoConsultor>) {
     km: validas.reduce((soma, despesa) => soma + (despesa.km ?? 0), 0),
     valor: total,
     semComprovante: validas.filter((despesa) => despesa.categoria !== 'km' && despesa.fotoRef === null).length,
-    repassado: Math.round(repassado * 100) / 100,
-    absorvido: Math.round((total - repassado) * 100) / 100,
+    repassado: Math.round(repassado * ESCALA_DO_CENTAVO) / ESCALA_DO_CENTAVO,
+    absorvido: Math.round((total - repassado) * ESCALA_DO_CENTAVO) / ESCALA_DO_CENTAVO,
     aprovado: validas
       .filter((despesa) => despesa.situacao === 'aprovada')
       .reduce((soma, despesa) => soma + valorDeUmaDespesa(despesa), 0),
@@ -248,7 +266,7 @@ export function totaisDasDespesas(despesas: ReadonlyArray<DespesaDoConsultor>) {
 
 export function partesEmIgualdade(valor: number, clientes: ReadonlyArray<string>): ReadonlyArray<DespesaParte> {
   if (clientes.length === 0) return [];
-  const base = Math.floor((valor / clientes.length) * 100) / 100;
+  const base = Math.floor((valor / clientes.length) * ESCALA_DO_CENTAVO) / ESCALA_DO_CENTAVO;
   return clientes.map((clienteId, indice) => ({
     id: null,
     clienteId,

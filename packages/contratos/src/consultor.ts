@@ -128,6 +128,8 @@ export const esquemaDoPedidoDaImplantacao = pedidoCom(
   ]),
 );
 
+const comPadrao = <T>(valor: T | null | undefined, padrao: T): T => valor ?? padrao;
+
 export const esquemaDaLinhaDaDespesa = z
   .object({
     id: z.string(),
@@ -164,13 +166,13 @@ export const esquemaDaLinhaDaDespesa = z
     visitaId: linha.visita_id,
     situacao: linha.situacao,
     motivo: linha.motivo,
-    repassar: linha.repassar ?? true,
-    semComprovante: linha.sem_comprovante ?? false,
-    motivoSemComprovante: linha.motivo_sem_comprovante ?? null,
-    valorPorKm: linha.valor_por_km ?? null,
-    motivoDoAjuste: linha.motivo_do_ajuste ?? null,
-    enviadaEm: linha.enviada_em ?? null,
-    decididaEm: linha.decidida_em ?? null,
-    decididaPor: linha.decidida_por ?? null,
+    repassar: comPadrao(linha.repassar, true),
+    semComprovante: comPadrao(linha.sem_comprovante, false),
+    motivoSemComprovante: comPadrao(linha.motivo_sem_comprovante, null),
+    valorPorKm: comPadrao(linha.valor_por_km, null),
+    motivoDoAjuste: comPadrao(linha.motivo_do_ajuste, null),
+    enviadaEm: comPadrao(linha.enviada_em, null),
+    decididaEm: comPadrao(linha.decidida_em, null),
+    decididaPor: comPadrao(linha.decidida_por, null),
     partes: [],
   }));
