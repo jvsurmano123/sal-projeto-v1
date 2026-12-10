@@ -10,6 +10,7 @@ import {
   publicarPan,
   registrarAjusteDeMortalidade,
 } from './cenarioDoD2Contrato.ts';
+import { republicarCalendario } from './republicacaoDoCalendarioContrato.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -111,6 +112,23 @@ async function conferirSanitario({ cliente, motor, cenario, t }: ContextoDoTeste
   });
 }
 
+async function conferirRepublicacao({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
+  await t.step('a aplicação da v1 conta na v2; item novo ou mudado atrasa', async () => {
+    await republicarCalendario(cliente, cenario.autor, cenario.categoriaId);
+    await executar(motor);
+    const { data, error } = await cliente
+      .from('alerta_da_fazenda')
+      .select('origem_id')
+      .eq('fazenda_id', D2.fazenda)
+      .eq('tipo', 'sanitario_atrasado')
+      .eq('situacao', 'aberto');
+    assert.equal(error, null);
+    const origens = data.map((alerta) => alerta.origem_id);
+    assert.equal(origens.includes(D2.itemRepublicadoMesmo), false);
+    assert.equal(origens.includes(D2.itemRepublicadoMudado), true);
+  });
+}
+
 async function conferirPan({ cliente, motor, cenario, t }: ContextoDoTeste): Promise<void> {
   await t.step('o PAN fecha quando é publicado cobrindo a categoria', async () => {
     await publicarPan(cliente, cenario.autor, cenario.categoriaId);
@@ -132,6 +150,7 @@ Deno.test({
     await conferirMortalidade(contexto);
     await conferirEstoque(contexto);
     await conferirSanitario(contexto);
+    await conferirRepublicacao(contexto);
     await conferirPan(contexto);
   },
 });

@@ -5977,7 +5977,9 @@ export type Database = {
       itens_sanitarios_aplicados: {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {
-          item_id: string;
+          categoria_id: string;
+          produto_id: string;
+          mes: number;
         }[];
       };
       lancamento_na_janela_do_campo: {

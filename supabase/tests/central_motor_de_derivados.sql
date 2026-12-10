@@ -167,4 +167,36 @@ SELECT pg_temp.confere('D1.1.2.1 · a chamada recusada não muda alerta nenhum',
      EXCEPT SELECT id, situacao FROM central.alerta_da_fazenda)
   ) AS mudancas));
 
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo)
+VALUES ('cf500000-0000-0000-0000-000000000001', :'faz_a', 'Vacina D2.4', 'sanidade');
+INSERT INTO central.documento (id, fazenda_id, tipo, ano, estado)
+VALUES ('cf500000-0000-0000-0000-000000000002', :'faz_a', 'calendario_sanitario', 2026, 'rascunho');
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, regra_versao) VALUES
+  ('cf500000-0000-0000-0000-000000000003', :'faz_a', 'cf500000-0000-0000-0000-000000000002', 1, 'rascunho', 'contrato'),
+  ('cf500000-0000-0000-0000-000000000004', :'faz_a', 'cf500000-0000-0000-0000-000000000002', 2, 'rascunho', 'contrato');
+INSERT INTO central.calendario_sanitario_item (id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id,
+  dose, unidade_dose, obrigatorio) VALUES
+  ('cf500000-0000-0000-0000-000000000005', :'faz_a', 'cf500000-0000-0000-0000-000000000003',
+    (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote'), 11,
+    'cf500000-0000-0000-0000-000000000001', 5, 'ml', true),
+  ('cf500000-0000-0000-0000-000000000006', :'faz_a', 'cf500000-0000-0000-0000-000000000004',
+    (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote'), 11,
+    'cf500000-0000-0000-0000-000000000001', 5, 'ml', true),
+  ('cf500000-0000-0000-0000-000000000007', :'faz_a', 'cf500000-0000-0000-0000-000000000004',
+    (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote'), 10,
+    'cf500000-0000-0000-0000-000000000001', 5, 'ml', true);
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem,
+  payload, payload_versao, situacao, regra_versao)
+VALUES ('cf500000-0000-0000-0000-000000000008', :'faz_a', 'aplicacao_sanitaria', '2026-11-15',
+  '2026-11-15T12:00:00Z', '2026-11-15T12:00:00Z', :'cons', 'app_campo',
+  '{"itemId": "cf500000-0000-0000-0000-000000000005"}'::jsonb, 1, 'aceito', 'contrato');
+SELECT pg_temp.confere('D2.4 · a aplicação da v1 casa com a chave natural da v2', '1',
+  (SELECT count(*)::text FROM central.itens_sanitarios_aplicados(:'faz_a', 2026) a
+   WHERE a.categoria_id = (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote')
+     AND a.produto_id = 'cf500000-0000-0000-0000-000000000001' AND a.mes = 11));
+SELECT pg_temp.confere('D2.4 · o item novo ou mudado de mês não herda a aplicação', '0',
+  (SELECT count(*)::text FROM central.itens_sanitarios_aplicados(:'faz_a', 2026) a
+   WHERE a.categoria_id = (SELECT id FROM central.categoria_animal_vigente WHERE codigo = 'garrote')
+     AND a.produto_id = 'cf500000-0000-0000-0000-000000000001' AND a.mes = 10));
+
 \ir replica_local/fim.sql
