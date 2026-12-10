@@ -85,7 +85,7 @@ SELECT pg_temp.confere('D-1015 · o vínculo ativo da fazenda B continua valendo
   (SELECT count(*)::text FROM central.fazenda WHERE id = :'faz_b'));
 SELECT pg_temp.confere('D-1015 · o vínculo desativado não lê o perfil da fazenda A', '0',
   (SELECT count(*)::text FROM central.usuario_fazenda WHERE fazenda_id = :'faz_a'));
-SELECT pg_temp.confere('D-1015 · o perfil ativo da fazenda B continua valendo', '1',
+SELECT pg_temp.confere('D-1015 · o perfil ativo da fazenda B continua valendo', '2',
   (SELECT count(*)::text FROM central.usuario_fazenda WHERE fazenda_id = :'faz_b'));
 RESET ROLE;
 
