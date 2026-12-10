@@ -90,6 +90,12 @@ SELECT pg_temp.confere('E1 · a agenda do consultor tem a visita dele', '1',
 SELECT pg_temp.confere('E1 · as ações do consultor na fazenda entram', '1',
   (SELECT count(*)::text FROM jsonb_array_elements(central.pacote_do_consultor(:'faz') -> 'acoes')));
 
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'max', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+SELECT pg_temp.confere('E1 · sessão da Máxima sem 2º fator não lê as pessoas da fazenda', '42501',
+  pg_temp.tenta(format('SELECT central.pessoas_ativas_para_o_consultor(%L)', :'faz')));
+SELECT pg_temp.confere('E1 · sessão da Máxima sem 2º fator não lê o pacote do consultor', '42501',
+  pg_temp.tenta(format('SELECT central.pacote_do_consultor(%L)', :'faz')));
+
 SELECT pg_temp.como(:'fora');
 SELECT pg_temp.confere('E1 · o consultor da Máxima fora da carteira é recusado', '42501',
   pg_temp.tenta(format('SELECT central.pacote_do_consultor(%L)', :'faz')));

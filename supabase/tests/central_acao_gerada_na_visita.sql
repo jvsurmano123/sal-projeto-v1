@@ -9,6 +9,7 @@ BEGIN;
 \set acB  'de000000-0000-0000-0000-0000000000a7'
 \set evB  'de000000-0000-0000-0000-0000000000a8'
 \set ina  'de000000-0000-0000-0000-0000000000a9'
+\set evR  'de000000-0000-0000-0000-0000000000aa'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -73,9 +74,16 @@ SELECT pg_temp.confere('E1 · a ação gerada na visita vira ação do plano com
      || '|' || responsavel_id::text || '|' || situacao || '|' || criada_por::text
    FROM central.acao_do_plano WHERE id = :'acA'));
 
-SELECT pg_temp.lanca(gen_random_uuid(), :'faz', :'max', 'acao_gerada', pg_temp.acao(:'acA', :'cap'));
-SELECT pg_temp.confere('E1 · a mesma ação reenviada não duplica', '1',
-  (SELECT count(*)::text FROM central.acao_do_plano WHERE id = :'acA'));
+SELECT pg_temp.lanca(:'evR', :'faz', :'max', 'acao_gerada', pg_temp.acao(:'acA', :'cap'));
+SELECT pg_temp.confere('E1 · outro lançamento com o id de uma ação que já existe vai para a revisão e não duplica',
+  'em_revisao|acao_ja_existe|1',
+  (SELECT e.situacao || '|' || (r.detalhe ->> 'caso') FROM central.evento e
+     JOIN central.evento_revisao r ON r.evento_id = e.id WHERE e.id = :'evR')
+  || '|' || (SELECT count(*)::text FROM central.acao_do_plano WHERE id = :'acA'));
+SELECT pg_temp.confere('E1 · aprovar o lançamento repetido é recusado dizendo o que fazer',
+  '23514|acao_ja_existe: esta ação já foi criada; rejeite o lançamento repetido',
+  pg_temp.tenta_erro(format('SELECT central.decidir_lancamento_do_campo(%L, %L, %L, %L, NULL, ARRAY[]::text[], %L, 1, now())',
+    :'evR', :'faz', :'max', 'aprovado', '{}'::jsonb)));
 
 SELECT pg_temp.lanca(:'evB', :'faz', :'max', 'acao_gerada', pg_temp.acao(:'acB', :'ina'));
 SELECT pg_temp.confere('E1 · responsável que não está mais na fazenda vai para a revisão e não cria ação',

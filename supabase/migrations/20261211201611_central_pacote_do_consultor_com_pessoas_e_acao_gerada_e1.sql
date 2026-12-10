@@ -38,7 +38,8 @@ AS $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = (SELECT auth.uid()) AND u.tipo = 'maxima' AND u.ativo)
     OR NOT EXISTS (SELECT 1 FROM central.vinculo_fazenda vf
-      WHERE vf.usuario_id = (SELECT auth.uid()) AND vf.fazenda_id = p_fazenda_id) THEN
+      WHERE vf.usuario_id = (SELECT auth.uid()) AND vf.fazenda_id = p_fazenda_id)
+    OR NOT central.sessao_cumpre_o_segundo_fator() THEN
     RAISE EXCEPTION 'central.pessoas_ativas_para_o_consultor: só a Máxima com vínculo na fazenda'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -146,6 +147,9 @@ BEGIN
   END IF;
 
   IF v_tipo = 'acao_gerada' THEN
+    IF EXISTS (SELECT 1 FROM central.acao_do_plano a WHERE a.id = (v_payload ->> 'acaoId')::uuid) THEN
+      RETURN 'acao_ja_existe';
+    END IF;
     IF NOT central.pessoa_ativa_na_fazenda((v_payload ->> 'responsavelId')::uuid, p_fazenda_id) THEN
       RETURN 'acao_responsavel_fora_da_fazenda';
     END IF;
@@ -296,6 +300,10 @@ BEGIN
   END IF;
   IF v_pendencia IN ('visita_encerrada_cancelada', 'odometro_final_cancelada') THEN
     RAISE EXCEPTION 'visita_cancelada: a visita foi cancelada; rejeite este lançamento'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF v_pendencia = 'acao_ja_existe' THEN
+    RAISE EXCEPTION 'acao_ja_existe: esta ação já foi criada; rejeite o lançamento repetido'
       USING ERRCODE = 'check_violation';
   END IF;
   IF v_pendencia = 'acao_responsavel_fora_da_fazenda' THEN
