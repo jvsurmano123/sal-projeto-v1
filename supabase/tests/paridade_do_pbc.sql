@@ -98,17 +98,7 @@ BEGIN
       (v_caso ->> 'vinculo') || ' ' || (v_caso ->> 'aal');
 
     PERFORM pg_temp.confere(v_rotulo || ': vê', v_caso ->> 've', (v_documentos > 0)::text);
-
-    IF v_caso ->> 'papel' IN ('consultor_responsavel', 'consultor_secundario', 'gestor_regiao', 'diretoria',
-      'diretoria_tecnica') AND v_caso ->> 'aal' = 'aal1' THEN
-      PERFORM pg_temp.confere(
-        v_rotulo || ': a matriz deixa e a política de segundo fator barra',
-        'true|false',
-        v_funcao::text || '|' || (v_documentos > 0)::text
-      );
-    ELSE
-      PERFORM pg_temp.confere(v_rotulo || ': a função da matriz bate com a leitura', v_caso ->> 've', v_funcao::text);
-    END IF;
+    PERFORM pg_temp.confere(v_rotulo || ': a função da matriz bate com a leitura', v_caso ->> 've', v_funcao::text);
   END LOOP;
 END $$;
 
