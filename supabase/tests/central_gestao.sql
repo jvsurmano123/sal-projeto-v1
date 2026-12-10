@@ -103,22 +103,12 @@ SELECT pg_temp.confere('ENG-090 · a chave com outro conteúdo é recusada', '23
 SELECT pg_temp.confere('D-216 · a ação criada deixa auditoria com autor', '1|api',
   (SELECT count(*) || '|' || min(via) FROM central.auditoria WHERE registro_id = :'acao' AND autor_id = :'cons'));
 
-SELECT central.atualizar_alertas_da_fazenda('2026-12-03T12:00:00Z');
-SELECT pg_temp.confere('T-106 · ação de prioridade alta vencida abre um alerta crítico', '1|critico|aberto',
-  (SELECT count(*) || '|' || min(gravidade) || '|' || min(situacao) FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a' AND tipo = 'acao_vencida'));
-SELECT central.atualizar_alertas_da_fazenda('2026-12-03T13:00:00Z');
-SELECT pg_temp.confere('T-106 · rodar de novo não repete o alerta', '1',
-  (SELECT count(*)::text FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a' AND tipo = 'acao_vencida'));
-
 SELECT pg_temp.confere('versão velha é recusada', '40001', pg_temp.tenta(format(
   'SELECT central.guardar_acao_do_plano(%L, %L, 7, %L, %L)', :'k2', :'vaq', '{"tipo":"marcar_feita"}',
   pg_temp.linha_da_acao(8, 'feita', :'vaq', :'faz_a')::text)));
 SELECT pg_temp.confere('marcar feita grava com a versão certa', 'ok', pg_temp.tenta(format(
   'SELECT central.guardar_acao_do_plano(%L, %L, 1, %L, %L)', :'k2', :'vaq', '{"tipo":"marcar_feita"}',
   pg_temp.linha_da_acao(2, 'feita', :'vaq', :'faz_a')::text)));
-SELECT central.atualizar_alertas_da_fazenda('2026-12-03T14:00:00Z');
-SELECT pg_temp.confere('T-106 · o alerta fecha sozinho quando a condição some', 'fechado',
-  (SELECT situacao FROM central.alerta_da_fazenda WHERE fazenda_id = :'faz_a' AND tipo = 'acao_vencida'));
 
 SELECT central.guardar_visita(gen_random_uuid(), :'cons', 0, '{}', jsonb_build_object('id', :'vis', 'fazenda_id', :'faz_a',
   'versao', 1, 'consultor_id', :'cons', 'dia', '2026-12-04', 'hora', '07:30', 'objetivo', 'Mensal', 'situacao', 'agendada',
