@@ -10,14 +10,14 @@ const versaoDaCliDoSupabase = /^VERSAO_CLI=(.+)$/m.exec(ler('scripts/banco.sh'))
 const versaoDaCliDaVercel = /vercel@(\d+\.\d+\.\d+)/.exec(publicar)?.[1] ?? '';
 
 describe('D-998 · D-1004 · o workflow de publicação', () => {
-  it('substitui os dois workflows antigos e dispara depois do CI, na main', () => {
+  it('substitui os dois workflows antigos e dispara só à mão, na main', () => {
     expect(() => ler('.github/workflows/migrations-nucleo-producao.yml')).toThrow();
     expect(() => ler('.github/workflows/fumaca-central.yml')).toThrow();
     expect(publicar).toMatch(/^name: Publicar$/m);
-    expect(publicar).toMatch(/workflow_run:\n\s+workflows: \[CI\]\n\s+types: \[completed\]\n\s+branches: \[main\]/);
-    expect(publicar).toMatch(/github\.event\.workflow_run\.conclusion == 'success'/);
-    expect(publicar).not.toMatch(/workflow_dispatch/);
+    expect(publicar).toMatch(/^on:\n {2}workflow_dispatch:$/m);
+    expect(publicar).not.toMatch(/workflow_run/);
     expect(publicar).not.toMatch(/^\s+inputs:/m);
+    expect(publicar).toMatch(/if: \$\{\{ github\.ref == 'refs\/heads\/main' \}\}/);
   });
 
   it('roda em fila, sem cancelar a execução em curso', () => {
@@ -56,8 +56,8 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     ];
     expect(posicoes).toEqual([...posicoes].sort((a, b) => a - b));
     expect(posicoes.every((posicao) => posicao > 0)).toBe(true);
-    expect(publicar.match(/ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/g)).toHaveLength(4);
-    expect(publicar).toContain('SHA_DA_EXECUCAO: ${{ github.event.workflow_run.head_sha }}');
+    expect(publicar.match(/ref: \$\{\{ github\.sha \}\}/g)).toHaveLength(4);
+    expect(publicar).toContain('SHA_DA_EXECUCAO: ${{ github.sha }}');
     expect(publicar).toContain('--meta sha_da_execucao="$SHA_DA_EXECUCAO"');
   });
 
@@ -222,8 +222,9 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).not.toMatch(/matrix:|max-parallel|continue-on-error/);
   });
 
-  it('o gatilho exige o repositório de origem e a consulta do Vault mostra só o SQLSTATE', () => {
-    expect(publicar).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
+  it('o disparo é só na main e a consulta do Vault mostra só o SQLSTATE', () => {
+    expect(publicar).toContain("github.ref == 'refs/heads/main'");
+    expect(publicar.match(/git ls-remote origin refs\/heads\/main/g)).toHaveLength(3);
     expect(ler('scripts/gravar-vault-do-pg-net.mjs')).toContain('SQLSTATE');
   });
 
