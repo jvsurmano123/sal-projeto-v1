@@ -1,9 +1,24 @@
+import {
+  criarDiaDaFazenda,
+  DIAS_DA_RENOVACAO_PROXIMA,
+  diasParaARenovacao,
+  tomDaRenovacao,
+  type FaixaDaSaude,
+} from '@central/dominio';
 import type {
   CarteiraDaRegiaoDeExemplo,
   ClienteDaRegiao,
   ConsultorDaEquipe,
   EquipeDeExemplo,
 } from '../../funcionalidades/gestao-regional/portas.ts';
+import {
+  areasForaDaMeta,
+  faixaDaCarteira,
+  faixaDoCliente,
+  IMPLANTACAO,
+  saudeDoCliente,
+  saudesDoCliente,
+} from './saudeDaRegiao.ts';
 
 export type LinhasDaRegiao = {
   readonly eu: string;
@@ -34,12 +49,18 @@ export type LinhasDaRegiao = {
   }>;
   readonly visitas: ReadonlyArray<{ readonly consultor_id: string; readonly dia: string; readonly situacao: string }>;
   readonly composicoes: ReadonlyArray<{ readonly fazenda_id: string; readonly cabecas: number }>;
+  readonly saudes: ReadonlyArray<{
+    readonly fazenda_id: string;
+    readonly cliente_id: string;
+    readonly situacao: string;
+    readonly nota: number | null;
+    readonly faixa: string;
+    readonly areas: unknown;
+  }>;
 };
 
 const MS_POR_DIA = 86_400_000;
 const DIAS_DA_SEMANA = 7;
-const RENOVACAO_CRITICA = 30;
-const RENOVACAO_PROXIMA = 60;
 const MESES = [
   'janeiro',
   'fevereiro',
@@ -54,10 +75,6 @@ const MESES = [
   'novembro',
   'dezembro',
 ];
-
-function diasEntre(inicio: string, fim: string) {
-  return Math.round((Date.parse(fim) - Date.parse(inicio)) / MS_POR_DIA);
-}
 
 function semanaDe(dia: string) {
   const desdeASegunda = (new Date(Date.parse(dia)).getUTCDay() + DIAS_DA_SEMANA - 1) % DIAS_DA_SEMANA;
@@ -105,16 +122,24 @@ export function contratoVigente(linhas: LinhasDaRegiao, clienteId: string) {
 function renovacao(linhas: LinhasDaRegiao, clienteId: string) {
   const contrato = contratoVigente(linhas, clienteId);
   if (contrato === undefined) {
-    return { renovacaoDia: null, renovacaoNota: 'sem contrato', renovacaoTom: 'neutro' } as const;
+    return {
+      renovacaoDia: null,
+      renovacaoNota: 'sem contrato',
+      renovacaoTom: tomDaRenovacao(null),
+    } as const;
   }
-  const dias = diasEntre(linhas.hoje, contrato.fim);
+  const hoje = criarDiaDaFazenda(linhas.hoje);
+  const fim = criarDiaDaFazenda(contrato.fim);
+  if (!hoje.ok || !fim.ok) {
+    return {
+      renovacaoDia: contrato.fim,
+      renovacaoNota: 'sem contrato',
+      renovacaoTom: tomDaRenovacao(null),
+    } as const;
+  }
+  const dias = diasParaARenovacao(hoje.valor, fim.valor);
   const nota = dias < 0 ? 'vencido' : `em ${String(dias)} dias`;
-  if (dias <= RENOVACAO_CRITICA)
-    return { renovacaoDia: contrato.fim, renovacaoNota: nota, renovacaoTom: 'danger' } as const;
-  if (dias <= RENOVACAO_PROXIMA) {
-    return { renovacaoDia: contrato.fim, renovacaoNota: nota, renovacaoTom: 'warning' } as const;
-  }
-  return { renovacaoDia: contrato.fim, renovacaoNota: nota, renovacaoTom: 'neutro' } as const;
+  return { renovacaoDia: contrato.fim, renovacaoNota: nota, renovacaoTom: tomDaRenovacao(dias) };
 }
 
 export function nomeDoUsuario(linhas: LinhasDaRegiao, id: string | undefined) {
@@ -122,24 +147,33 @@ export function nomeDoUsuario(linhas: LinhasDaRegiao, id: string | undefined) {
   return linhas.usuarios.find((usuario) => usuario.id === id)?.nome ?? 'consultor de outra região';
 }
 
-function clienteDaRegiao(linhas: LinhasDaRegiao, cliente: { readonly id: string; readonly nome: string }) {
+type ClienteAvaliado = { readonly cliente: ClienteDaRegiao; readonly faixa: FaixaDaSaude };
+
+function clienteDaRegiao(
+  linhas: LinhasDaRegiao,
+  cliente: { readonly id: string; readonly nome: string },
+): ClienteAvaliado {
   const responsavel = atribuicoesVigentes(linhas).find(
     ({ cliente_id, tipo, temporaria }) => cliente_id === cliente.id && tipo === 'responsavel' && !temporaria,
   );
-  const linha: ClienteDaRegiao = {
-    id: cliente.id,
-    nome: cliente.nome,
-    fazendas: linhas.fazendas.filter(({ cliente_id }) => cliente_id === cliente.id).length,
-    cabecas: cabecasDosClientes(linhas, new Set([cliente.id])),
-    responsavel: nomeDoUsuario(linhas, responsavel?.consultor_id),
-    saude: null,
-    faixa: 'sem_base',
-    foraDaMeta: [],
-    nps: null,
-    ...renovacao(linhas, cliente.id),
-    implantacao: 'sem base',
+  const saudes = saudesDoCliente(linhas, cliente.id);
+  const faixa = faixaDoCliente(saudes);
+  return {
+    faixa,
+    cliente: {
+      id: cliente.id,
+      nome: cliente.nome,
+      fazendas: linhas.fazendas.filter(({ cliente_id }) => cliente_id === cliente.id).length,
+      cabecas: cabecasDosClientes(linhas, new Set([cliente.id])),
+      responsavel: nomeDoUsuario(linhas, responsavel?.consultor_id),
+      saude: saudeDoCliente(saudes),
+      faixa: faixaDaCarteira(faixa),
+      foraDaMeta: areasForaDaMeta(saudes),
+      nps: null,
+      ...renovacao(linhas, cliente.id),
+      implantacao: faixa === 'em_implantacao' ? IMPLANTACAO : '',
+    },
   };
-  return linha;
 }
 
 export function clientesVisiveis(linhas: LinhasDaRegiao) {
@@ -148,16 +182,18 @@ export function clientesVisiveis(linhas: LinhasDaRegiao) {
 }
 
 export function carteiraDaRegiao(linhas: LinhasDaRegiao): CarteiraDaRegiaoDeExemplo {
-  const clientes = clientesVisiveis(linhas).map((cliente) => clienteDaRegiao(linhas, cliente));
+  const avaliados = clientesVisiveis(linhas).map((cliente) => clienteDaRegiao(linhas, cliente));
+  const clientes = avaliados.map(({ cliente }) => cliente);
+  const notas = clientes.flatMap(({ saude }) => (saude === null ? [] : [saude]));
   return {
     origem: 'banco',
     regiao: nomeDaRegiao(linhas),
     totalDeClientes: clientes.length,
-    notaMedia: null,
-    naMeta: 0,
-    atencao: 0,
-    critico: 0,
-    emImplantacao: 0,
+    notaMedia: notas.length === 0 ? null : Math.round(notas.reduce((soma, nota) => soma + nota, 0) / notas.length),
+    naMeta: avaliados.filter(({ faixa }) => faixa === 'verde').length,
+    atencao: avaliados.filter(({ faixa }) => faixa === 'amarelo').length,
+    critico: avaliados.filter(({ faixa }) => faixa === 'vermelho').length,
+    emImplantacao: avaliados.filter(({ faixa }) => faixa === 'em_implantacao').length,
     clientes,
   };
 }
@@ -200,7 +236,7 @@ function consultoresDaEquipe(linhas: LinhasDaRegiao) {
 }
 
 export function equipeDaRegiao(linhas: LinhasDaRegiao): EquipeDeExemplo {
-  const limite = new Date(Date.parse(linhas.hoje) + RENOVACAO_PROXIMA * MS_POR_DIA).toISOString().slice(0, 10);
+  const limite = new Date(Date.parse(linhas.hoje) + DIAS_DA_RENOVACAO_PROXIMA * MS_POR_DIA).toISOString().slice(0, 10);
   return {
     origem: 'banco',
     regiao: nomeDaRegiao(linhas),
