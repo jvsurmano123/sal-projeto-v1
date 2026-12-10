@@ -12,7 +12,7 @@ function temTextoFinal(): boolean {
     (elemento) =>
       elemento.children.length === 0 &&
       !['H1', 'H2', 'H3', 'H4', 'H5', 'H6'].includes(elemento.tagName) &&
-      elemento.closest('header, nav, [role="status"], [role="tablist"], .sr-only') === null,
+      elemento.closest('header, nav, [role="tablist"], .sr-only') === null,
   );
   return folhas.some((elemento) => elemento.textContent.trim().length > 0);
 }
