@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { lerEventosDoRebanhoPaginados } from './eventosDoRebanhoSupabase.ts';
+import { relogioDoServidor as relogio } from './relogio.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -8,7 +9,7 @@ const DIA_DO_EVENTO = diasAtras(30);
 const INICIO_DO_PERIODO = diasAtras(39);
 
 function diasAtras(dias: number): string {
-  return new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
+  return new Date(relogio.agora() - dias * 86_400_000).toISOString().slice(0, 10);
 }
 
 Deno.test({
