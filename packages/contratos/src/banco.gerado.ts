@@ -5839,10 +5839,10 @@ export type Database = {
           p_fazenda_id: string;
           p_ingredientes: Json;
           p_lotes: string[];
-          p_motivo: string;
+          p_motivo?: string;
           p_suplemento: Json;
-          p_suplemento_id: string;
-          p_versao_esperada: number;
+          p_suplemento_id?: string;
+          p_versao_esperada?: number;
         };
         Returns: Json;
       };
@@ -6160,7 +6160,7 @@ export type Database = {
         Args: {
           p_ano: number;
           p_autor_id: string;
-          p_comentario: string;
+          p_comentario?: string;
           p_entrada: Json;
           p_fazenda_id: string;
           p_mes: number;

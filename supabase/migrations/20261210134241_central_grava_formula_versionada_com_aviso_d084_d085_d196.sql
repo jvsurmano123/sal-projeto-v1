@@ -75,7 +75,7 @@ $$;
 
 CREATE FUNCTION central.gravar_formula(
   p_fazenda_id uuid, p_acao text, p_autor_id uuid, p_suplemento jsonb, p_ingredientes jsonb,
-  p_lotes uuid[], p_suplemento_id uuid, p_versao_esperada integer, p_motivo text
+  p_lotes uuid[], p_suplemento_id uuid DEFAULT NULL, p_versao_esperada integer DEFAULT NULL, p_motivo text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql

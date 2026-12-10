@@ -1,6 +1,7 @@
 import type { ConteudoDoFechamentoPublicado } from '@central/aplicacao';
 import { falha, sucesso } from '@central/dominio';
 import { z } from 'zod';
+import { paraJson } from '../paraJson.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import type { RepositorioDoFechamento, VersaoDoFechamentoPublicado } from '../fechamento.ts';
 import { falhaNaFuncao } from '../resposta.ts';
@@ -14,9 +15,9 @@ export function criarRepositorioDoFechamentoSupabase(cliente: ClienteDoServidor)
         p_fazenda_id: fazendaId,
         p_ano: conteudo.ano,
         p_mes: conteudo.mes,
-        p_entrada: conteudo,
-        p_comentario: conteudo.comentario,
+        p_entrada: paraJson(conteudo),
         p_autor_id: autorId,
+        ...(conteudo.comentario === null ? {} : { p_comentario: conteudo.comentario }),
       });
       if (resposta.error !== null) {
         const codigo = resposta.error.code === '42501' ? 'sem_permissao' : 'defeito';

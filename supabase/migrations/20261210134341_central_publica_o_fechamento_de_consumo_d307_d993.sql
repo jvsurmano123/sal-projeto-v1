@@ -32,7 +32,7 @@ AS $$
 $$;
 
 CREATE FUNCTION central.publicar_fechamento(
-  p_fazenda_id uuid, p_ano integer, p_mes integer, p_entrada jsonb, p_comentario text, p_autor_id uuid
+  p_fazenda_id uuid, p_ano integer, p_mes integer, p_entrada jsonb, p_autor_id uuid, p_comentario text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -89,5 +89,5 @@ $$;
 REVOKE ALL ON FUNCTION central.consultor_publica_o_fechamento(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION central.mes_esta_fechado(uuid, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION central.mes_esta_fechado(uuid, date) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION central.publicar_fechamento(uuid, integer, integer, jsonb, text, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION central.publicar_fechamento(uuid, integer, integer, jsonb, text, uuid) TO service_role;
+REVOKE ALL ON FUNCTION central.publicar_fechamento(uuid, integer, integer, jsonb, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.publicar_fechamento(uuid, integer, integer, jsonb, uuid, text) TO service_role;

@@ -25,8 +25,7 @@ const ERROS_DE_REGRA = new Set([
 ]);
 
 type ResultadoDaAcao =
-  | { readonly ok: true; readonly valor: FormulaGravada }
-  | { readonly ok: false; readonly erro: ErroDoComandoDaFormula };
+  { readonly ok: true; readonly valor: FormulaGravada } | { readonly ok: false; readonly erro: ErroDoComandoDaFormula };
 
 type Contexto = {
   readonly autor: UsuarioParaAutorizar;

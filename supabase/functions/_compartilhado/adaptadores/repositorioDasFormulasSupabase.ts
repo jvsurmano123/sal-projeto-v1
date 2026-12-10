@@ -6,6 +6,8 @@ import type {
   RequisicaoDeFormula,
   RequisicaoDeVersao,
 } from '@central/aplicacao';
+import type { Database } from '@central/contratos';
+import { paraJson } from '../paraJson.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import {
@@ -28,7 +30,9 @@ type RequisicaoDeLotes = Parameters<RepositorioDasFormulas['escolherLotes']>[0];
 
 type RequisicaoDeExclusao = Parameters<RepositorioDasFormulas['excluir']>[0];
 
-type Gravador = (parametros: Readonly<Record<string, unknown>>) => Promise<ResultadoDaGravacao>;
+type ParametrosDaGravacao = Database['central']['Functions']['gravar_formula']['Args'];
+
+type Gravador = (parametros: ParametrosDaGravacao) => Promise<ResultadoDaGravacao>;
 
 function erroDoCodigo(codigo: string | undefined, mensagem: string): ErroDaGravacaoDaFormula {
   if (codigo === '42501') return { codigo: 'sem_permissao' };
@@ -104,9 +108,8 @@ function operacaoDeCriacao(
       tipo: requisicao.suplemento.tipo,
       consumoReferenciaGramas: requisicao.suplemento.consumoReferenciaGramas,
     },
-    p_ingredientes: requisicao.ingredientes,
-    p_lotes: requisicao.lotes,
-    p_suplemento_id: null,
+    p_ingredientes: paraJson(requisicao.ingredientes),
+    p_lotes: [...requisicao.lotes],
     p_versao_esperada: 1,
     p_motivo: 'manual',
   });
@@ -122,7 +125,7 @@ function operacaoDeVersao(
     p_acao: 'versao',
     p_autor_id: autorId,
     p_suplemento: null,
-    p_ingredientes: requisicao.ingredientes,
+    p_ingredientes: paraJson(requisicao.ingredientes),
     p_lotes: [],
     p_suplemento_id: requisicao.suplementoId,
     p_versao_esperada: requisicao.versaoEsperada,
@@ -141,10 +144,8 @@ function operacaoDeLotes(
     p_autor_id: autorId,
     p_suplemento: null,
     p_ingredientes: [],
-    p_lotes: requisicao.lotes,
+    p_lotes: [...requisicao.lotes],
     p_suplemento_id: requisicao.suplementoId,
-    p_versao_esperada: null,
-    p_motivo: null,
   });
 }
 
@@ -161,8 +162,6 @@ function operacaoDeExclusao(
     p_ingredientes: [],
     p_lotes: [],
     p_suplemento_id: requisicao.suplementoId,
-    p_versao_esperada: null,
-    p_motivo: null,
   });
   return resultado.then((gravado) => (gravado.ok ? { ok: true } : gravado));
 }

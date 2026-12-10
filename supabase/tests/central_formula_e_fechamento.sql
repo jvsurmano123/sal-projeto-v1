@@ -94,18 +94,18 @@ SELECT pg_temp.confere('D-196 · a fazenda recebe o aviso de fórmula alterada n
 SELECT pg_temp.confere('D-085 · quem não é consultor da fazenda não grava a fórmula', '42501',
   pg_temp.tenta(format($s$SELECT central.gravar_formula(%L, 'versao', %L, NULL,
     '[{"insumoFazendaId": "%s", "inclusao": 1}]'::jsonb, '{}'::uuid[],
-    (SELECT id FROM central.formula WHERE fazenda_id = %L), 2, 'manual')$s$, :'faz_a', :'admin', :'nucleo', :'faz_a')));
+    (SELECT suplemento_id FROM central.formula WHERE fazenda_id = %L), 2, 'manual')$s$, :'faz_a', :'admin', :'nucleo', :'faz_a')));
 
 SELECT pg_temp.confere('D-085 · a versão fora de ordem é recusada', '40001',
   pg_temp.tenta(format($s$SELECT central.gravar_formula(%L, 'versao', %L, NULL,
     '[{"insumoFazendaId": "%s", "inclusao": 1}]'::jsonb, '{}'::uuid[],
-    (SELECT id FROM central.formula WHERE fazenda_id = %L), 5, 'manual')$s$, :'faz_a', :'cons', :'nucleo', :'faz_a')));
+    (SELECT suplemento_id FROM central.formula WHERE fazenda_id = %L), 5, 'manual')$s$, :'faz_a', :'cons', :'nucleo', :'faz_a')));
 
 SELECT pg_temp.confere('D-085 · D-308 · a v2 do ajuste do fechamento entra e a v1 continua no histórico', '2|2|ajuste_fechamento',
   (central.gravar_formula(:'faz_a', 'versao', :'cons', NULL,
     format('[{"insumoFazendaId": "%s", "inclusao": 0.75}, {"insumoFazendaId": "%s", "inclusao": 0.25}]',
       :'nucleo', :'sal')::jsonb, '{}'::uuid[],
-    (SELECT id FROM central.formula WHERE fazenda_id = :'faz_a'), 2, 'ajuste_fechamento') ->> 'versao') || '|' ||
+    (SELECT suplemento_id FROM central.formula WHERE fazenda_id = :'faz_a'), 2, 'ajuste_fechamento') ->> 'versao') || '|' ||
   (SELECT count(*)::text FROM central.formula_versao fv JOIN central.formula f ON f.id = fv.formula_id WHERE f.fazenda_id = :'faz_a') || '|' ||
   (SELECT fv.motivo FROM central.formula_versao fv JOIN central.formula f ON f.id = fv.formula_id
     WHERE f.fazenda_id = :'faz_a' ORDER BY fv.numero DESC LIMIT 1));
@@ -117,7 +117,7 @@ SELECT pg_temp.confere('D-307 · o mês só fica fechado depois de o fechamento 
 CREATE TEMP TABLE publicado (corpo jsonb) ON COMMIT DROP;
 GRANT ALL ON publicado TO service_role;
 INSERT INTO publicado (corpo)
-  SELECT central.publicar_fechamento(:'faz_a', 2026, 11, '{"mes": 11}'::jsonb, 'Novembro fechado', :'cons');
+  SELECT central.publicar_fechamento(:'faz_a', 2026, 11, '{"mes": 11}'::jsonb, :'cons', 'Novembro fechado');
 
 SELECT pg_temp.confere('D-086 · D-307 · o consultor responsável publica o fechamento de novembro', '1|2026-11-30|true|false',
   (SELECT corpo ->> 'versao' FROM publicado) || '|' ||
@@ -126,8 +126,8 @@ SELECT pg_temp.confere('D-086 · D-307 · o consultor responsável publica o fec
   (SELECT central.mes_esta_fechado(:'faz_a', DATE '2026-12-15'))::text);
 
 SELECT pg_temp.confere('D-307 · só o consultor responsável publica o fechamento', '42501|42501',
-  pg_temp.tenta(format($s$SELECT central.publicar_fechamento(%L, 2026, 12, '{"mes": 12}'::jsonb, NULL, %L)$s$, :'faz_a', :'admin')) || '|' ||
-  pg_temp.tenta(format($s$SELECT central.publicar_fechamento(%L, 2026, 12, '{"mes": 12}'::jsonb, NULL, %L)$s$, :'faz_a', :'cons2')));
+  pg_temp.tenta(format($s$SELECT central.publicar_fechamento(%L, 2026, 12, '{"mes": 12}'::jsonb, %L)$s$, :'faz_a', :'admin')) || '|' ||
+  pg_temp.tenta(format($s$SELECT central.publicar_fechamento(%L, 2026, 12, '{"mes": 12}'::jsonb, %L)$s$, :'faz_a', :'cons2')));
 
 SELECT pg_temp.confere('D-086 · o mês publicado é lido pelo conteúdo do documento', '11',
   (SELECT (v.entrada ->> 'mes') FROM central.documento d
