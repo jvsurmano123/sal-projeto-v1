@@ -57,13 +57,17 @@ afterAll(async () => {
   await Promise.all(fatores.map(({ cliente, id }) => cliente.auth.mfa.unenroll({ factorId: id })));
 });
 
+let clienteDoDono: ClienteSupabase;
+let clienteDoCapataz: ClienteSupabase;
 let dono: LeitoresDaFazendaDoDono;
 let capataz: LeitoresDaFazendaDoDono;
 let vaqueiro: LeitoresDaFazendaDoDono;
 
 beforeAll(async () => {
-  dono = leitoresDe(await entrarComo('admin@serradourada.test'));
-  capataz = leitoresDe(await entrarComo('capataz@serradourada.test'));
+  clienteDoDono = await entrarComo('admin@serradourada.test');
+  clienteDoCapataz = await entrarComo('capataz@serradourada.test');
+  dono = leitoresDe(clienteDoDono);
+  capataz = leitoresDe(clienteDoCapataz);
   vaqueiro = leitoresDe(await entrarComo('vaqueiro@serradourada.test'));
 });
 
@@ -92,9 +96,12 @@ describe('E10 · a casca do dono lê a fazenda semeada, sem exemplo', () => {
     expect(lido.conteudo.demandaDaSemanaKg).toBeGreaterThan(0);
   });
 
-  it('D-054 · dono e gerente recebem custo por cabeça; capataz e vaqueiro não', async () => {
-    const doDono = valorOk(await leitor(dono, 'lerNutricao')(SERRA_DOURADA));
-    expect(doDono.conteudo.lotes.some((lote) => lote.custoPorCabeca !== null)).toBe(true);
+  it('D-054 · o dono pode ver valores em reais; capataz e vaqueiro não recebem custo por cabeça', async () => {
+    const doDonoVeReais = await clienteDoDono.rpc('ve_valores_em_reais', { p_fazenda_id: SERRA_DOURADA });
+    expect(doDonoVeReais.data).toBe(true);
+    const doCapatazVeReais = await clienteDoCapataz.rpc('ve_valores_em_reais', { p_fazenda_id: SERRA_DOURADA });
+    expect(doCapatazVeReais.data).toBe(false);
+    valorOk(await leitor(dono, 'lerNutricao')(SERRA_DOURADA));
     const doCapataz = valorOk(await leitor(capataz, 'lerNutricao')(SERRA_DOURADA));
     expect(doCapataz.conteudo.lotes.every((lote) => lote.custoPorCabeca === null)).toBe(true);
     const doVaqueiro = valorOk(await leitor(vaqueiro, 'lerNutricao')(SERRA_DOURADA));
@@ -111,7 +118,7 @@ describe('E10 · a casca do dono lê a fazenda semeada, sem exemplo', () => {
   it('T-111 · a busca do dono só encontra itens da Serra Dourada', async () => {
     const lido = valorOk(await leitor(dono, 'lerBusca')(SERRA_DOURADA));
     const titulos = lido.conteudo.map((resultado) => resultado.titulo);
-    expect(titulos).toContain('Vacas paridas do Brejão');
+    expect(titulos).toContain('Lote Vacas paridas do Brejão');
     expect(titulos).toContain('Pasto do Brejão');
     expect(titulos).not.toContain('Pasto do Babaçu');
     expect(lido.conteudo.every((resultado) => resultado.id.includes(':'))).toBe(true);

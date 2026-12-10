@@ -45,7 +45,7 @@ import {
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
-import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
+import { ligarCasosDeUso, type AdaptadoresDaCentral, type LeitoresDaRegiao } from './composicao';
 import {
   consultorDeExemplo,
   exemplosDaCentral,
@@ -56,7 +56,6 @@ import {
 } from './composicaoDeExemplo';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
-import type { LeitoresDaFazendaDoDono } from '../plataforma/supabase/fazendaDoDono/index.ts';
 import type { Flags } from './flags';
 import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
 import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
@@ -112,7 +111,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly acesso?: OpcoesDoAcessoEmMemoria;
   readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
   readonly consultor?: ConsultorReal;
-  readonly fazendaDoDono?: LeitoresDaFazendaDoDono;
+  readonly fazendaDoDono?: NonNullable<AdaptadoresDaCentral['fazendaDoDono']>;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
