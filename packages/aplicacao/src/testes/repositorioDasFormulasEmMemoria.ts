@@ -1,4 +1,5 @@
 import type {
+  ErroDaGravacaoDaFormula,
   FormulaGravada,
   FormulaLida,
   RepositorioDasFormulas,
@@ -79,7 +80,10 @@ function escolherNoMapa(
   return gravada(atualizada);
 }
 
-function excluirDoMapa(mapa: Mapa, suplementoId: string) {
+function excluirDoMapa(
+  mapa: Mapa,
+  suplementoId: string,
+): { readonly ok: true } | { readonly ok: false; readonly erro: ErroDaGravacaoDaFormula } {
   const formula = mapa.get(suplementoId);
   if (formula === undefined) return { ok: false as const, erro: { codigo: 'suplemento_nao_encontrado', suplementoId } };
   if (formula.usadoEmPanPublicado === 'sim')

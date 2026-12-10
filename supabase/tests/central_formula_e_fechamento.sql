@@ -77,7 +77,7 @@ SELECT pg_temp.confere('ENG-072 · a sessão do consultor não escreve direto na
 SET LOCAL ROLE service_role;
 
 SELECT pg_temp.confere('D-085 · o consultor cria o suplemento com a v1 da fórmula e os lotes escolhidos', '1|1|2|ok',
-  ((central.gravar_formula(:'faz_a', 'criar', :'cons',
+  (central.gravar_formula(:'faz_a', 'criar', :'cons',
     '{"nome": "Mineral 80", "tipo": "mineral", "consumoReferenciaGramas": 80}'::jsonb,
     format('[{"insumoFazendaId": "%s", "inclusao": 0.6}, {"insumoFazendaId": "%s", "inclusao": 0.4}]',
       :'nucleo', :'sal')::jsonb,
@@ -102,7 +102,7 @@ SELECT pg_temp.confere('D-085 · a versão fora de ordem é recusada', '40001',
     (SELECT id FROM central.formula WHERE fazenda_id = %L), 5, 'manual')$s$, :'faz_a', :'cons', :'nucleo', :'faz_a')));
 
 SELECT pg_temp.confere('D-085 · D-308 · a v2 do ajuste do fechamento entra e a v1 continua no histórico', '2|2|ajuste_fechamento',
-  ((central.gravar_formula(:'faz_a', 'versao', :'cons', NULL,
+  (central.gravar_formula(:'faz_a', 'versao', :'cons', NULL,
     format('[{"insumoFazendaId": "%s", "inclusao": 0.75}, {"insumoFazendaId": "%s", "inclusao": 0.25}]',
       :'nucleo', :'sal')::jsonb, '{}'::uuid[],
     (SELECT id FROM central.formula WHERE fazenda_id = :'faz_a'), 2, 'ajuste_fechamento') ->> 'versao') || '|' ||

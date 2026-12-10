@@ -24,6 +24,24 @@ async function recalcular(
   return 'falhou';
 }
 
+async function recusaDaPublicacao(
+  servidor: ServidorDoFechamento,
+  pedido: PublicarFechamento,
+  usuarioId: string,
+): Promise<FalhaNaFuncao | undefined> {
+  const [autor, fazenda] = await Promise.all([
+    servidor.lerUsuarioParaAutorizar(usuarioId),
+    servidor.lerFazenda(pedido.fazendaId),
+  ]);
+  if (fazenda === undefined) return falhaNaFuncao('sem_permissao', { codigo: 'sem_vinculo_com_a_fazenda' });
+  const permitido = autorizar(autor, { tipo: 'publicar_fechamento' }, { id: pedido.fazendaId });
+  if (!permitido.ok) return falhaNaFuncao('sem_permissao', { codigo: permitido.erro.codigo });
+  if (ehFuturo(pedido, mesCorrente(servidor.relogio.agora(), fazenda.fuso))) {
+    return falhaNaFuncao('regra', { codigo: 'mes_no_futuro' });
+  }
+  return undefined;
+}
+
 export function definirPublicarFechamento(
   servidor: ServidorDoFechamento,
 ): DefinicaoDaFuncao<PublicarFechamento, FechamentoPublicado> {
@@ -31,18 +49,8 @@ export function definirPublicarFechamento(
     nome: 'publicar-fechamento',
     entrada: esquemaDePublicarFechamento,
     executar: async (pedido, { usuario, log }) => {
-      const [autor, fazenda] = await Promise.all([
-        servidor.lerUsuarioParaAutorizar(usuario.id),
-        servidor.lerFazenda(pedido.fazendaId),
-      ]);
-      if (fazenda === undefined) {
-        return falha(falhaNaFuncao('sem_permissao', { codigo: 'sem_vinculo_com_a_fazenda' }));
-      }
-      const permitido = autorizar(autor, { tipo: 'publicar_fechamento' }, { id: pedido.fazendaId });
-      if (!permitido.ok) return falha(falhaNaFuncao('sem_permissao', { codigo: permitido.erro.codigo }));
-      if (ehFuturo(pedido, mesCorrente(servidor.relogio.agora(), fazenda.fuso))) {
-        return falha(falhaNaFuncao('regra', { codigo: 'mes_no_futuro' }));
-      }
+      const recusa = await recusaDaPublicacao(servidor, pedido, usuario.id);
+      if (recusa !== undefined) return falha(recusa);
       const publicado = await servidor.fechamentos.publicar({
         fazendaId: pedido.fazendaId,
         conteudo: { ...pedido.conteudo, comentario: pedido.comentario },
@@ -51,7 +59,9 @@ export function definirPublicarFechamento(
       if (!publicado.ok) return publicado;
       log
         .com({ fazendaId: pedido.fazendaId })
-        .informar(`fechamento de ${String(pedido.mes)}/${String(pedido.ano)} publicado na versão ${String(publicado.valor.versao)}`);
+        .informar(
+          `fechamento de ${String(pedido.mes)}/${String(pedido.ano)} publicado na versão ${String(publicado.valor.versao)}`,
+        );
       const recalculo = await recalcular(servidor, pedido.fazendaId, log);
       return sucesso({ versao: publicado.valor.versao, vigenteDesde: publicado.valor.vigenteDesde, recalculo });
     },

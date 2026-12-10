@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import type { ConteudoDoFechamento } from '@central/contratos';
 import { falha, paraDiaDaFazenda, type DiaDaFazenda } from '@central/dominio';
-import { criarClienteDoServidor } from '../_compartilhado/adaptadores/clienteDoServidor.ts';
-import { comporFechamento } from '../_compartilhado/composicao.ts';
-import type { ServidorDoFechamento } from '../_compartilhado/fechamento.ts';
-import { criarRegistrador, type LinhaDeLog } from '../_compartilhado/log.ts';
-import { definirPublicarFechamento } from './publicarFechamento.ts';
+import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import { comporFechamento } from '../composicao.ts';
+import type { ServidorDoFechamento } from '../fechamento.ts';
+import { criarRegistrador, type LinhaDeLog } from '../log.ts';
+import { definirPublicarFechamento } from '../../publicar-fechamento/publicarFechamento.ts';
 
 const URL = Deno.env.get('SUPABASE_URL') ?? '';
 const CHAVE_ANONIMA = Deno.env.get('SUPABASE_ANON_KEY') ?? '';

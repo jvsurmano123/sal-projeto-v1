@@ -147,6 +147,18 @@ function montarCategoria({
   };
 }
 
+function toleranciaDoAlvo(
+  entrada: PedidoDeCategoria['entrada'],
+  alvo: { readonly alvo: number; readonly suplementoId: string | null },
+): number {
+  return toleranciaDaCategoria({
+    alvo: alvo.alvo,
+    nomeDoSuplemento: nomeDoSuplemento(entrada.nomesDeSuplemento, alvo.suplementoId),
+    faixas: entrada.faixasDeTolerancia,
+    toleranciaPadraoPct: entrada.toleranciaPadraoPct,
+  });
+}
+
 export function categoriaDoFechamento({
   entrada,
   id,
@@ -159,12 +171,7 @@ export function categoriaDoFechamento({
   const alvo = alvos.get(categoria.codigo) ?? { alvo: 0, suplementoId: null };
   const kg = quilos.get(id)?.total ?? 0;
   const real = total === 0 ? 0 : (kg / total / dias) * GRAMAS_POR_QUILO;
-  const tolerancia = toleranciaDaCategoria({
-    alvo: alvo.alvo,
-    nomeDoSuplemento: nomeDoSuplemento(entrada.nomesDeSuplemento, alvo.suplementoId),
-    faixas: entrada.faixasDeTolerancia,
-    toleranciaPadraoPct: entrada.toleranciaPadraoPct,
-  });
+  const tolerancia = toleranciaDoAlvo(entrada, alvo);
   return {
     ...montarCategoria({
       entrada,
