@@ -24,11 +24,17 @@ export type ErroDoPadraoDocumental =
   | { readonly codigo: 'numero_invalido'; readonly campo: string }
   | { readonly codigo: 'tolerancia_com_maximo_menor_que_minimo'; readonly id: string }
   | { readonly codigo: 'pesos_nao_somam_100'; readonly soma: number }
+  | { readonly codigo: 'componente_da_saude_desconhecido'; readonly id: string }
+  | { readonly codigo: 'componente_da_saude_faltando'; readonly id: string }
+  | { readonly codigo: 'faixas_da_saude_invertidas' }
+  | { readonly codigo: 'parametros_da_saude_invalidos' }
   | { readonly codigo: 'indicador_sem_faixa_na_meta'; readonly id: string };
 
 type Erro = ErroDoPadraoDocumental | null;
 
 const SOMA_DOS_PESOS = 100;
+
+const COMPONENTES_DO_PESO = ['resultados', 'alertas', 'rotina', 'satisfacao'] as const;
 
 function primeiro(...erros: ReadonlyArray<() => Erro>): Erro {
   for (const erro of erros) {
@@ -96,13 +102,46 @@ function erroDasMetas({ indicadores }: ConteudoDasMetas): Erro {
   );
 }
 
-function erroDaSaude({ pesos }: ConteudoDaSaude): Erro {
+function erroDosPesosDaSaude({ pesos }: ConteudoDaSaude): Erro {
   const soma = pesos.reduce((total, { percentual }) => total + percentual, 0);
+  const desconhecido = pesos.find(({ id }) => !COMPONENTES_DO_PESO.some((componente) => componente === id));
+  const faltando = COMPONENTES_DO_PESO.find((componente) => !pesos.some(({ id }) => id === componente));
   return primeiro(
     () => semItens(pesos.length),
+    () => (desconhecido === undefined ? null : { codigo: 'componente_da_saude_desconhecido', id: desconhecido.id }),
+    () => (faltando === undefined ? null : { codigo: 'componente_da_saude_faltando', id: faltando }),
     () => idRepetido(pesos.map(({ id }) => id)),
     () => cadaUm(pesos, (p) => semTexto({ rotulo: p.rotulo }) ?? numeroInvalido(p.rotulo, p.percentual, 0)),
     () => (soma === SOMA_DOS_PESOS ? null : { codigo: 'pesos_nao_somam_100', soma }),
+  );
+}
+
+function erroDasFaixasDaSaude({ faixas }: ConteudoDaSaude): Erro {
+  if (faixas === undefined) return null;
+  const coerentes = faixas.verde > faixas.amarelo && faixas.verde <= SOMA_DOS_PESOS && faixas.amarelo >= 0;
+  return coerentes ? null : { codigo: 'faixas_da_saude_invertidas' };
+}
+
+function erroDosParametrosDaSaude({ parametros }: ConteudoDaSaude): Erro {
+  if (parametros === undefined) return null;
+  const valores = [
+    parametros.alertaCritico,
+    parametros.alertaDeAtencao,
+    parametros.diasDeLancamentoEmDia,
+    parametros.diasSemLancamentoZeramARotina,
+    parametros.acaoVencida,
+  ];
+  const invalidos = { codigo: 'parametros_da_saude_invalidos' } as const;
+  if (valores.some((valor) => !Number.isFinite(valor) || valor < 0)) return invalidos;
+  if (parametros.diasDeLancamentoEmDia >= parametros.diasSemLancamentoZeramARotina) return invalidos;
+  return null;
+}
+
+function erroDaSaude(conteudo: ConteudoDaSaude): Erro {
+  return primeiro(
+    () => erroDosPesosDaSaude(conteudo),
+    () => erroDasFaixasDaSaude(conteudo),
+    () => erroDosParametrosDaSaude(conteudo),
   );
 }
 

@@ -105,12 +105,15 @@ O run inteiro fechou em **3m48**, sem fila: os 12 jobs começaram em até 22 seg
 
 ## Proteção da `main`
 
-A proteção da `main` está ativa desde 07/12/2026. Desde 10/12/2026, os 9 checks abaixo são obrigatórios (o `Publicar` não entra na
-lista: ele roda depois do merge, não no PR), com `strict` e `enforce_admins`, e nenhuma aprovação é exigida no GitHub (a revisão é do agente revisor, ENG-135). Os jobs pulados pelo filtro de caminhos contam como aprovados. O comando que a configura envia o JSON por `--input`, porque a forma com `-F required_status_checks.strict=...` é recusada pela API (422):
+A proteção da `main` está ativa desde 07/12/2026. A lista final é dos 9 checks abaixo. O `Publicar` não entra nela, porque roda depois do merge, e não no PR. A proteção usa `enforce_admins`, e nenhuma aprovação é exigida no GitHub (D-1024).
+
+O **`strict` está desligado (`false`)** até a primeira entrega: o dono desligou a exigência do ramo em dia com a `main` (D-1027). Os jobs pulados pelo filtro de caminhos contam como aprovados.
+
+Cada check é declarado em `checks` com o `app_id` do GitHub Actions (15368), e não em `contexts`, para que só o check do Actions satisfaça a regra. O JSON vai por `--input`, porque a forma com `-F required_status_checks.strict=...` é recusada pela API (422).
 
 ```bash
 gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection --input - <<'JSON'
-{"required_status_checks":{"strict":true,"contexts":["mudancas","verificacoes-rapidas","qualidade","testes","build","edge-functions","banco","central-acesso","central-campo"]},"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null}
+{"required_status_checks":{"strict":false,"checks":[{"context":"mudancas","app_id":15368},{"context":"verificacoes-rapidas","app_id":15368},{"context":"qualidade","app_id":15368},{"context":"testes","app_id":15368},{"context":"build","app_id":15368},{"context":"edge-functions","app_id":15368},{"context":"banco","app_id":15368},{"context":"central-acesso","app_id":15368},{"context":"central-campo","app_id":15368}]},"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null}
 JSON
 ```
 

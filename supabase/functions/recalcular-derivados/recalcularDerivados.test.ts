@@ -157,6 +157,32 @@ Deno.test('D-993 · recalcular-derivados · contrato da função de serviço', a
     });
   });
 
+  await t.step('D-727 · o motor grava a nota de saúde e não regrava quando ela não muda', async () => {
+    const c = cenario({
+      primeiroLancamentoEm: instanteDeTeste('2026-01-05T12:00:00-04:00'),
+      notaDoNps: 10,
+      indicadores: [{ area: 'rebanho', estado: 'ok', peso: 60 }],
+    });
+
+    const primeira = await c.chamar(pedido());
+    assert.equal(primeira.status, 200);
+    assert.deepEqual(c.emMemoria.saude, {
+      situacao: 'calculada',
+      nota: 88,
+      notaSemSatisfacao: 86,
+      faixa: 'verde',
+      faixaSemSatisfacao: 'verde',
+      areas: { nutricao: 'sem_base', pastagem: 'sem_base', sanidade: 'sem_base', rebanho: 'verde', rotina: 'sem_base' },
+      componentes: { alertas: 72, rotina: 79, resultados: 100, satisfacao: 100 },
+      regraVersao: '1',
+    });
+    const escritas = [...c.emMemoria.escritas];
+
+    const segunda = await c.chamar(pedido());
+    assert.equal(segunda.status, 200);
+    assert.deepEqual(c.emMemoria.escritas, escritas);
+  });
+
   await t.step('corpo inválido é 400 com entrada_invalida', async () => {
     const c = cenario();
 
