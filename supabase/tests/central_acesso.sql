@@ -204,3 +204,4 @@ SELECT pg_temp.confere('D-053 · sem sessão não lê convite', '42501',
 RESET ROLE;
 
 \ir replica_local/fim.sql
+
