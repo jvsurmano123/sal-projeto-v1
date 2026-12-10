@@ -5,19 +5,36 @@ import {
   sucesso,
   type AlertaAbertoParaSaude,
   type DiaDaFazenda,
+  type Fuso,
+  type IndicadorRealizado,
   type Instante,
+  type PadraoDaSaude,
   type SaudeDoCliente,
 } from '@central/dominio';
 import type { DependenciasDoMotorDeDerivados, FontesDaSaude, SaudeGravada } from '../derivados/portas.ts';
-import type { DadosDoMotorEmMemoria } from './motorDeDerivadosEmMemoria.ts';
+
+export type DadosDaSaudeEmMemoria = {
+  readonly fazenda: {
+    readonly id: string;
+    readonly clienteId: string;
+    readonly fuso: Fuso;
+    readonly ativa: boolean;
+  } | null;
+  readonly ultimoLancamentoEm: Instante | null;
+  readonly primeiroLancamentoEm?: Instante | null;
+  readonly acoes: ReadonlyArray<{ readonly prazo: DiaDaFazenda; readonly situacao: string }>;
+  readonly indicadores?: ReadonlyArray<IndicadorRealizado>;
+  readonly notaDoNps?: number | null;
+  readonly padraoDaSaude?: PadraoDaSaude;
+};
 
 export class SaudeEmMemoria {
   saude: SaudeDoCliente | null = null;
   assinatura: string | null = null;
-  private readonly conteudo: () => DadosDoMotorEmMemoria;
+  private readonly conteudo: () => DadosDaSaudeEmMemoria;
   private readonly abertos: () => ReadonlyArray<AlertaAbertoParaSaude>;
 
-  constructor(conteudo: () => DadosDoMotorEmMemoria, abertos: () => ReadonlyArray<AlertaAbertoParaSaude>) {
+  constructor(conteudo: () => DadosDaSaudeEmMemoria, abertos: () => ReadonlyArray<AlertaAbertoParaSaude>) {
     this.conteudo = conteudo;
     this.abertos = abertos;
   }

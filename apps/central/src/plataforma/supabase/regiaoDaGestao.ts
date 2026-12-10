@@ -156,7 +156,7 @@ function clienteDaRegiao(
   const responsavel = atribuicoesVigentes(linhas).find(
     ({ cliente_id, tipo, temporaria }) => cliente_id === cliente.id && tipo === 'responsavel' && !temporaria,
   );
-  const saudes = saudesDoCliente(linhas, cliente.id);
+  const saudes = saudesDoCliente(linhas.saudes, cliente.id);
   const faixa = faixaDoCliente(saudes);
   return {
     faixa,

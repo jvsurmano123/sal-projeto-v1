@@ -7,7 +7,15 @@ import {
   type FaixaDaSaude,
 } from '@central/dominio';
 import type { AreaForaDaMeta, ClienteDaRegiao } from '../../funcionalidades/gestao-regional/tipos.ts';
-import type { LinhasDaRegiao } from './regiaoDaGestao.ts';
+
+export type SaudeDaLinha = {
+  readonly fazenda_id: string;
+  readonly cliente_id: string;
+  readonly situacao: string;
+  readonly nota: number | null;
+  readonly faixa: string;
+  readonly areas: unknown;
+};
 
 export const IMPLANTACAO = 'em implantação · sem base ainda';
 
@@ -46,11 +54,11 @@ export function faixaDaCarteira(faixa: FaixaDaSaude): ClienteDaRegiao['faixa'] {
   return FAIXAS_DA_CARTEIRA[faixa];
 }
 
-export function saudesDoCliente(linhas: LinhasDaRegiao, clienteId: string) {
-  return linhas.saudes.filter(({ cliente_id }) => cliente_id === clienteId);
+export function saudesDoCliente(saudes: ReadonlyArray<SaudeDaLinha>, clienteId: string) {
+  return saudes.filter(({ cliente_id }) => cliente_id === clienteId);
 }
 
-function saudesCalculadas(saudes: LinhasDaRegiao['saudes']) {
+function saudesCalculadas(saudes: ReadonlyArray<SaudeDaLinha>) {
   return saudes.filter(({ situacao, nota }) => situacao === 'calculada' && nota !== null);
 }
 
@@ -58,12 +66,12 @@ function faixaDaLinha(valor: string): FaixaDaSaude {
   return FAIXAS_DA_SAUDE[valor] ?? 'sem_base';
 }
 
-export function saudeDoCliente(saudes: LinhasDaRegiao['saudes']): number | null {
+export function saudeDoCliente(saudes: ReadonlyArray<SaudeDaLinha>): number | null {
   const notas = saudesCalculadas(saudes).flatMap(({ nota }) => (nota === null ? [] : [nota]));
   return notas.length === 0 ? null : Math.min(...notas);
 }
 
-export function faixaDoCliente(saudes: LinhasDaRegiao['saudes']): FaixaDaSaude {
+export function faixaDoCliente(saudes: ReadonlyArray<SaudeDaLinha>): FaixaDaSaude {
   const calculadas = saudesCalculadas(saudes);
   if (calculadas.length > 0) return piorFaixaDaSaude(calculadas.map(({ faixa }) => faixaDaLinha(faixa)));
   return saudes.some(({ situacao }) => situacao === 'em_implantacao') ? 'em_implantacao' : 'sem_base';
@@ -79,7 +87,7 @@ function estadoDaLinha(areas: unknown, area: AreaDaSaude): EstadoDaArea {
   return typeof estado === 'string' ? (ESTADOS_DA_AREA[estado] ?? 'sem_base') : 'sem_base';
 }
 
-export function areasForaDaMeta(saudes: LinhasDaRegiao['saudes']): ReadonlyArray<AreaForaDaMeta> {
+export function areasForaDaMeta(saudes: ReadonlyArray<SaudeDaLinha>): ReadonlyArray<AreaForaDaMeta> {
   return AREAS_DA_SAUDE.flatMap((area): ReadonlyArray<AreaForaDaMeta> => {
     const pior = piorEstadoDaArea(saudes.map(({ areas }) => estadoDaLinha(areas, area)));
     if (pior === 'amarelo') return [{ area: ROTULOS_DAS_AREAS[area], faixa: 'warning' }];
