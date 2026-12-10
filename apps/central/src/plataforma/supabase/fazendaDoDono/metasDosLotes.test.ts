@@ -8,12 +8,13 @@ const BASE: LinhasDasDistribuicoes = {
   inicio: '2026-11-01',
   fim: '2026-11-30',
   eventos: [],
+  eventosDoRebanho: [],
   cochos: [],
   pastos: [],
   retiros: [],
   pesos: [],
   nomes: [],
-  lotes: [{ id: 'l1', nome: 'Vacas' }],
+  lotes: [{ id: 'l1', nome: 'Vacas', situacao: 'ativo', criado_em: '2025-01-01T12:00:00Z' }],
   composicoes: [
     { lote_id: 'l1', categoria_id: 'k1', cabecas: 120 },
     { lote_id: 'l1', categoria_id: 'k2', cabecas: 30 },
@@ -39,6 +40,15 @@ describe('D-844 · a meta do DESVIOS vem do PAN do lote no mês', () => {
   it('sem PAN no mês, cai na reserva da fazenda e marca como referência', () => {
     const semPan = { ...BASE, panItens: [] };
     const metas = metasDosLotes(semPan, [LANCAMENTO]);
+    expect(metas['Vacas']).toEqual({ gramasPorCabeca: 350, origem: 'referencia' });
+  });
+
+  it('com o suplemento trocado no meio, a meta é a do primeiro lançamento do período', () => {
+    const semPan = { ...BASE, panItens: [] };
+    const metas = metasDosLotes(semPan, [
+      { loteId: 'l1', metaEmGramas: 500, registradoEm: '2026-11-20T10:00:00Z' },
+      { loteId: 'l1', metaEmGramas: 350, registradoEm: '2026-11-02T10:00:00Z' },
+    ]);
     expect(metas['Vacas']).toEqual({ gramasPorCabeca: 350, origem: 'referencia' });
   });
 

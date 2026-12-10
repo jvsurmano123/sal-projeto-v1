@@ -53,14 +53,7 @@ function forrageiraDaLinha(linha: LinhaDaForrageira): ParametrosDaForrageira {
 }
 
 async function lerForrageira(cliente: ClienteDoServidor, codigo: string): Leitura<ParametrosDaForrageira | null> {
-  const versao = await cliente
-    .from('padrao_versao')
-    .select('id')
-    .eq('tipo', 'forrageiras')
-    .eq('estado', 'publicada')
-    .order('numero', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const versao = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'forrageiras').maybeSingle();
   if (versao.error !== null) return falha(falhaDoSupabase(versao.status));
   if (versao.data === null) return sucesso(null);
   const linha = await cliente

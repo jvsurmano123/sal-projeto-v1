@@ -63,14 +63,7 @@ export function criarLeitorDeNutricaoSupabase(cliente: ClienteDoServidor): Leito
 export function criarLeitorDePadroesVigentesSupabase(cliente: ClienteDoServidor): LeitorDePadroesVigentes {
   return {
     lerVersaoVigente: async (tipo) => {
-      const lido = await cliente
-        .from('padrao_versao')
-        .select('numero')
-        .eq('tipo', tipo)
-        .eq('estado', 'publicada')
-        .order('numero', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const lido = await cliente.from('padrao_versao_vigente').select('numero').eq('tipo', tipo).maybeSingle();
       if (lido.error !== null) return falha(falhaDoSupabase(lido.status));
       return lido.data === null ? falha({ codigo: 'falha_no_servidor' }) : sucesso(lido.data.numero);
     },
