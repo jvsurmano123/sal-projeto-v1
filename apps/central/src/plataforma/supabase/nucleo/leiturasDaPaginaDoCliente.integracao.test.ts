@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { z } from 'zod';
+import { esquemaDoPacoteDoCampo } from '@central/contratos';
 import { SENHA_LOCAL_DO_SEED } from '../../../../../../scripts/semear-banco.mjs';
 import { relogioDoAparelho } from '../../relogio.ts';
 import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase.ts';
@@ -11,15 +11,6 @@ import { criarLeitorDasVisitas } from './leitorDasVisitas.ts';
 import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
 import { criarLeitorDoContrato } from './leitorDoContrato.ts';
 import { criarLeitorDaGestaoSupabase } from '../leitorDaGestaoSupabase.ts';
-
-const esquemaDosEventosDoPacote = z.object({
-  eventos: z.array(z.looseObject({ sincronizadoEm: z.string().optional() })),
-});
-
-function eventosDoPacote(data: unknown): ReadonlyArray<Record<string, unknown>> {
-  const lido = esquemaDosEventosDoPacote.safeParse(data);
-  return lido.success ? lido.data.eventos : [];
-}
 
 function exigir(nome: string): string {
   const valor = process.env[nome];
@@ -86,14 +77,11 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
   it('C4.1 · o pacote real do campo traz o sincronizadoEm dos eventos do seed', async () => {
     const { data, error } = await cliente.rpc('pacote_do_campo', { p_fazenda_id: fazendaId });
     expect(error).toBeNull();
-    const eventos = eventosDoPacote(data);
-    expect(eventos.length).toBeGreaterThan(0);
-    expect(
-      eventos.every((evento) => {
-        const sincronizadoEm = evento['sincronizadoEm'];
-        return typeof sincronizadoEm === 'string' && !Number.isNaN(Date.parse(sincronizadoEm));
-      }),
-    ).toBe(true);
+    const pacote = esquemaDoPacoteDoCampo.safeParse(data);
+    expect(pacote.success).toBe(true);
+    if (!pacote.success) return;
+    expect(pacote.data.eventos.length).toBeGreaterThan(0);
+    expect(pacote.data.eventos.every((evento) => evento.sincronizadoEm !== undefined)).toBe(true);
   });
 
   it('T-270 · entregas respondem com origem real mesmo sem entrega no seed', async () => {
