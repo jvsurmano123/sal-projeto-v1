@@ -24,7 +24,6 @@ async function proximoNumeroDeAlertas(cliente: ClienteDoServidor): Promise<numbe
   return data?.numero ?? 0;
 }
 
-
 async function publicarVersaoDeAlertas(cliente: ClienteDoServidor, autor: string): Promise<void> {
   const publicada = await cliente
     .from('padrao_versao')
@@ -36,7 +35,7 @@ async function publicarVersaoDeAlertas(cliente: ClienteDoServidor, autor: string
     })
     .eq('id', D2.versaoNaoVigente);
   if (publicada.error !== null) throw new Error(`D2.1: ${publicada.error.message}`);
-}}
+}
 
 export async function criarVersaoDeAlertasNaoVigente(cliente: ClienteDoServidor, autor: string): Promise<void> {
   const numero = (await proximoNumeroDeAlertas(cliente)) + 1;
