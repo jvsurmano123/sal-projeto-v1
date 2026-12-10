@@ -159,10 +159,11 @@ SELECT pg_temp.confere('E1.4 · aprovar o km tardio é recusado dizendo que a vi
   '23514|visita_ja_encerrada: a visita já foi encerrada; rejeite este lançamento para manter o encerramento registrado',
   pg_temp.tenta_erro(format('SELECT central.decidir_lancamento_do_campo(%L, %L, %L, %L, NULL, ARRAY[]::text[], %L, 1, now())',
     :'evtG', :'faz', :'max', 'aprovado', '{}'::jsonb)));
+SELECT central.decidir_lancamento_do_campo(:'evtG', :'faz', :'max', 'rejeitado', 'já encerrada', ARRAY[]::text[],
+  '{}'::jsonb, 1, now()) ->> 'situacao' AS decisao_g \gset
 SELECT pg_temp.confere('E1.4 · rejeitar o km tardio resolve a revisão e mantém o km da visita', 'rejeitado|rejeitado|200',
-  (SELECT (central.decidir_lancamento_do_campo(:'evtG', :'faz', :'max', 'rejeitado', 'já encerrada', ARRAY[]::text[], '{}'::jsonb, 1, now()) ->> 'situacao')
-   || '|' || (SELECT r.resolucao FROM central.evento_revisao r WHERE r.evento_id = :'evtG')
-   || '|' || (SELECT km_final::text FROM central.visita WHERE id = :'visG')));
+  :'decisao_g' || '|' || coalesce((SELECT r.resolucao FROM central.evento_revisao r WHERE r.evento_id = :'evtG'), '')
+   || '|' || coalesce((SELECT km_final::text FROM central.visita WHERE id = :'visG'), ''));
 
 INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio, motivo)
   VALUES (:'visH', :'faz', 1, :'max', '2026-12-09', '08:00', 'Visita cancelada com km', 'cancelada', '[]', '', 'chuva');
