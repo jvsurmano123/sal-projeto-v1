@@ -208,13 +208,13 @@ export async function montarCenarioD2(
     nome: 'Autor do contrato D2.1',
     tipo: 'maxima',
   });
-  await criarConsultor(cliente, autor);
   await criarCadastro(cliente, {
     cliente: D2.cliente,
     fazenda: D2.fazenda,
     cpf: '10000000051',
     nome: 'Fazenda do contrato D2.1',
   });
+  await criarConsultor(cliente, autor);
   await criarEventoDoLote(cliente, autor);
   await criarLoteEComposicao(cliente, categoriaId);
   await inserirEvento(cliente, {
