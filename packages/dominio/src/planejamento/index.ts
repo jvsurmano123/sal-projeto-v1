@@ -16,7 +16,7 @@ export {
   type AreaIntegradaNoBalanco,
   type BalancoForrageiroMensal,
   type EntradaDoBalancoMensal,
-  type EntradaDoPlanoTatico,
+  type EntradaDoPlanoTatico as EntradaDoPlanoTaticoNoBalanco,
   type MesDoBalancoMensal,
   type PlanoTaticoNoMes,
   type UsoDoMesDaArea,

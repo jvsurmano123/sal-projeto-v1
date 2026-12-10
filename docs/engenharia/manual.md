@@ -171,7 +171,7 @@ A Central fica num app novo e separado (`apps/central`), por decisão do dono ([
 
 **ENG-011 · Domínio não importa nada de plataforma.** `packages/dominio` não tem dependências de produção (`"dependencies": {}` no `package.json`) e não importa `react`, `@supabase/*`, `dexie`, `zod`, `node:*`, `Deno`, `window`, `document`, `localStorage`, `fetch` nem `indexedDB`.
 - Por quê: o núcleo roda no celular offline, no Deno e nos testes (ADR 0006); qualquer dependência de plataforma quebra uma dessas portas.
-- Como verificar: `no-restricted-imports` + `no-restricted-globals` no `eslint.config.js` com escopo `packages/dominio/**`; regra `dominio-sem-dependencias` do `dependency-cruiser` (job `arquitetura`); `deno check` do domínio no job `edge-functions`.
+- Como verificar: `no-restricted-imports` + `no-restricted-globals` no `eslint.config.js` com escopo `packages/dominio/**`; regra `dominio-sem-dependencias` do `dependency-cruiser` (job `verificacoes-rapidas` (passo `pnpm arquitetura`)); `deno check` do domínio no job `edge-functions`.
 
 **ENG-012 · Direção das dependências.** As setas só vão para baixo:
 
@@ -185,7 +185,7 @@ supabase/functions ──► @central/aplicacao, @central/contratos, @central/do
 
 Proibido: `dominio` importar qualquer pacote; `aplicacao` importar outro pacote que não o `dominio`; `ui` importar `dominio`, `contratos` ou Supabase; qualquer pacote importar `apps/*` ou `supabase/functions/*`; código da Central importar o legado `src/` (e vice-versa); funcionalidade importar arquivo interno de outra funcionalidade (só pelo `index.ts` dela).
 - Por quê: camadas limpas deixam trocar a plataforma (ex.: motor offline da ADR 0008) sem tocar no núcleo; impedem a Central de herdar o legado (ADR 0005).
-- Como verificar: `dependency-cruiser` com estas regras e as de ENG-210, bloqueante no job `arquitetura` (escolha registrada na ADR 0010, seção 9).
+- Como verificar: `dependency-cruiser` com estas regras e as de ENG-210, bloqueante no job `verificacoes-rapidas` (passo `pnpm arquitetura`) (escolha registrada na ADR 0010, seção 9).
 
 **ENG-013 · Organização por funcionalidade.** Dentro do app, o código é agrupado por **funcionalidade de negócio** (ex.: `nutricao-pan`, `campo-distribuicao`, `carteira`), não por tipo técnico (`hooks/`, `services/` globais). Pastas globais só para o que é de fato transversal (`app/`, `plataforma/`).
 - Por quê: uma mudança de negócio mexe numa pasta só; o PR fica focado e fácil de revisar.
@@ -232,7 +232,7 @@ A arquitetura completa, com diagrama, o exemplo que serve de molde ("Lançar dis
 
 **ENG-210 · Quatro camadas, dependência só para dentro.** O código da Central tem quatro camadas: **domínio** (`@central/dominio`), **aplicação** (`@central/aplicacao`), **adaptadores** (`apps/central/src/plataforma/`, `funcionalidades/*/`, `supabase/functions/`) e **composição** (`app/composicao.ts` de produção, `app/composicaoDeExemplo.ts` só para testes e Storybook, e `_compartilhado/composicao.ts`). A composição importa adaptadores e aplicação; adaptadores importam aplicação e domínio; a aplicação importa só o domínio; o domínio não importa nada. Nenhuma seta volta.
 - Por quê: a regra fica protegida de mudanças de plataforma, e o mesmo caso de uso roda no celular, no servidor e no teste (ADR 0006, ADR 0010).
-- Como verificar: `dependency-cruiser` com as regras da ADR 0010, seção 9, no job `arquitetura` do CI, bloqueante; `package.json` da `aplicacao` só declara `@central/dominio`.
+- Como verificar: `dependency-cruiser` com as regras da ADR 0010, seção 9, no job `verificacoes-rapidas` (passo `pnpm arquitetura`) do CI, bloqueante; `package.json` da `aplicacao` só declara `@central/dominio`.
 
 **ENG-211 · Um caso de uso por ação de negócio.** Cada ação que o usuário faz e que tem regra vira um caso de uso com o nome da ação no glossário (`lancarDistribuicao`, `transferirLote`, `publicarPan`), num arquivo próprio em `packages/aplicacao/src/<contexto>/casos-de-uso/`, criado por uma fábrica (`criarLancarDistribuicao(dependencias)`). O caso de uso **orquestra e não calcula**: autoriza (`autorizar`), lê pelas portas, chama o domínio, grava pelas portas e devolve `Resultado`. Nomes genéricos (`salvar`, `processar`, `executar`, `gerenciar`) são recusados.
 - Por quê: o fluxo de cada ação fica num lugar só, com o nome que o dono reconhece; a regra fica no domínio, onde é testada sem I/O.
@@ -296,7 +296,7 @@ Cada letra é uma **pergunta** que o revisor faz ao PR, com a verificação ao l
 
 **ENG-225 · D · A aplicação depende de portas, nunca de adaptadores.** Pergunta: "este caso de uso importa alguma coisa de `apps/`, `supabase/` ou de uma biblioteca de plataforma?". A resposta tem de ser não; quem conhece o adaptador é só a composição.
 - Por quê: é o que deixa o mesmo caso de uso rodar no celular, no servidor e no teste.
-- Como verificar: `dependency-cruiser` (`aplicacao-so-conhece-dominio`, job `arquitetura`) e ENG-212.
+- Como verificar: `dependency-cruiser` (`aplicacao-so-conhece-dominio`, job `verificacoes-rapidas` (passo `pnpm arquitetura`)) e ENG-212.
 
 ---
 
@@ -490,7 +490,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 **ENG-053 · Acessibilidade WCAG 2.1 AA.** Contraste AA nos dois temas, alvo de toque ≥ 44 × 44 px, foco visível só por teclado (`:focus-visible`), rótulo visível em todo campo, erro ligado por `aria-describedby`, `<button>` para ação e `<a>` para navegação, ícone sozinho com `aria-label`, `prefers-reduced-motion` respeitado, hierarquia de títulos sem pular níveis (D-745, DESIGN.md §9).
 - Por quê: D-745; uso no sol do campo e com luva.
-- Como verificar: axe nas histórias do `@central/ui`, nos temas claro e escuro, bloqueante no job `storybook`; `axe-core` nos testes de tela que já o usam; (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante e axe nos e2e (`@axe-core/playwright`), **zero violações** sérias/críticas; teclado no checklist de revisão.
+- Como verificar: axe nas histórias do `@central/ui`, nos temas claro e escuro, bloqueante no job `verificacoes-rapidas` (passos do Storybook); `axe-core` nos testes de tela que já o usam; (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante e axe nos e2e (`@axe-core/playwright`), **zero violações** sérias/críticas; teclado no checklist de revisão.
 
 **ENG-054 · Só tokens semânticos.** Cores, raios, fontes, sombras e espaçamentos vêm dos tokens do tema (`packages/ui/src/tema.css` na Central; `src/index.css` no app atual) por classes semânticas (`bg-primary`, `text-muted-foreground`, `border-border`, `rounded-none`, `font-display`), como manda o `AGENTS.md`. Proibido: hex, `rgb()`, `bg-[#...]`, cores não semânticas do Tailwind (`text-green-500`), raio arbitrário fora das exceções do `AGENTS.md`.
 - Por quê: trocar o design system é editar um arquivo só; o tema escuro funciona sozinho (D-402).
@@ -578,7 +578,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 **ENG-081 · Seeds de teste realistas e anônimos.** `supabase/seed/` tem: (a) uma fazenda típica (2 a 10 mil cabeças, D-018) para desenvolvimento e e2e; (b) um gerador da fazenda grande (30 mil cabeças, 300 pastos, anos de eventos, D-232) para desempenho. Dados **sintéticos e determinísticos** (semente fixa), nomes fictícios, nenhum dado real de cliente.
 - Por quê: testes e protótipos com dado realista (inventário §10), sem expor dado pessoal (ENG-176).
-- Como verificar: revisão; `gitleaks` no job `segredos` (obrigatório na `main`); (alvo) regra que procura CPF/telefone válidos nos seeds.
+- Como verificar: revisão; `gitleaks` no job `verificacoes-rapidas` (passo do `gitleaks`) (obrigatório na `main`); (alvo) regra que procura CPF/telefone válidos nos seeds.
 
 **ENG-082 · Nada de produção no desenvolvimento.** Desenvolvimento usa projeto Supabase de **teste** ou branch do Supabase; ensaios de migração rodam em branch, nunca na produção (ADR 0005, `AGENTS.md`).
 - Por quê: proteger as 15 fazendas em uso.
@@ -674,7 +674,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 **ENG-106 · Testes offline ponta a ponta.** Fluxos de campo da v1 rodam no Playwright com perfil de Android de entrada (tela 360 × 800, CPU 4× mais lenta, rede lenta) e incluem: lançar sem rede, fechar e reabrir o app, sincronizar; conflito entre dois aparelhos no mesmo lote; sete dias offline com centenas de eventos; sinal caindo durante o envio; reenvio; atualização do app com fila pendente; fazenda grande (D-232). Critério: **nenhum lançamento perdido nem duplicado** (D-896, D-897). Escritos junto com o código do módulo de campo, não depois.
 - Por quê: D-734; o offline é validado por estes testes, sem prova de conceito separada (D-893).
-- Como verificar: job `central-campo` do CI (prova offline do campo no navegador, D-990), **obrigatório** na `main`; o job `central-pwa` confere abrir sem rede. O e2e do PWA legado (`pnpm test:e2e:pwa`) segue fora do CI.
+- Como verificar: job `central-campo` do CI (prova offline do campo no navegador, D-990), **obrigatório** na `main`; o E2E da Central no job `verificacoes-rapidas` confere abrir sem rede. O e2e do PWA legado (`pnpm test:e2e:pwa`) segue fora do CI.
 
 **ENG-107 · Garantia visual pela revisão, sem fotos automáticas.** Não se adota regressão visual automática: nada de capturas de referência no CI nem comparação de imagem (Playwright, Chromatic, Argos), por decisão do dono. A garantia de que a tela ficou igual ao Paper é a **comparação lado a lado no PR de tela** (ENG-165): celular (360 × 800) e PC (1440 × 900), tema claro e escuro, com dados do seed. Quando um componente de `@central/ui` muda de aparência, o PR traz a captura do Storybook antes e depois. O Playwright continua para e2e e offline (ENG-106).
 - Por quê: decisão do dono (seção 18); diferença entre código e Paper continua sendo bug (ENG-164).
@@ -724,19 +724,19 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 | Lint | ✅ **bloqueia** nos caminhos novos (`pnpm lint:central`, `--max-warnings 0`); o legado segue informativo (D-735) | — |
 | Formato | ✅ bloqueia (`pnpm formatar:conferir`) | — |
 | Comentários no código | ✅ bloqueia (`pnpm verificar:comentarios`, ENG-199) | — |
-| Testes unitários e de componente | ✅ bloqueia (job `testes` do legado; job `testes-pacotes` do domínio, da aplicação e do app da Central) | — |
+| Testes unitários e de componente | ✅ bloqueia (job `testes`: legado, domínio, aplicação e app da Central) | — |
 | Cobertura | ✅ piso global do legado 62/54/64/64; `@central/dominio` ≥ 90% (D-734) | + `apps/central` ≥ 70% |
-| Fronteiras da ADR 0010 | ✅ bloqueia (job `arquitetura`, `dependency-cruiser`) | — |
+| Fronteiras da ADR 0010 | ✅ bloqueia (job `verificacoes-rapidas` (passo `pnpm arquitetura`), `dependency-cruiser`) | — |
 | Banco: migrations numa réplica limpa + testes SQL | ✅ bloqueia (job `banco`), com tipos gerados conferidos (ENG-076) | + RLS do `central` perfil a perfil (ENG-104), migration antiga alterada (ENG-070) |
 | Ordem das migrations | ✅ bloqueia (job `banco`, `pnpm verificar:migrations`) | — |
 | Contrato das Edge Functions | ✅ bloqueia (job `edge-functions`) | + OpenAPI da `/v1` (ENG-103) |
 | Build | ✅ bloqueia (job `build`) | — |
-| Orçamento de desempenho | ✅ JS inicial da Central ≤ 250 KB comprimido (job `tamanho`, D-743) | + abertura ≤ 3 s no Android de entrada simulado (D-743) |
-| Acessibilidade automática | ⚠️ axe nas histórias do Storybook, temas claro e escuro (job `storybook`) | + `jsx-a11y` e axe nos e2e sem violação séria (ENG-053) |
+| Orçamento de desempenho | ✅ JS inicial da Central ≤ 250 KB comprimido (job `build`, D-743) | + abertura ≤ 3 s no Android de entrada simulado (D-743) |
+| Acessibilidade automática | ⚠️ axe nas histórias do Storybook, temas claro e escuro (job `verificacoes-rapidas`) | + `jsx-a11y` e axe nos e2e sem violação séria (ENG-053) |
 | Regressão visual | ❌ não existe | **não adotada**, decisão do dono; a garantia visual é a comparação lado a lado no PR (ENG-107, ENG-165) |
-| E2E da Central | ✅ bloqueia: acesso e casca (job `central-acesso`), abrir sem rede (job `central-pwa`) e prova offline do campo (job `central-campo`, D-990) | — |
+| E2E da Central | ✅ bloqueia: acesso e casca (job `central-acesso`), abrir sem rede (job `verificacoes-rapidas`) e prova offline do campo (job `central-campo`, D-990) | — |
 | Actions fixadas pelo SHA (D-1004) | ✅ bloqueia (passo `qualidade`, `pnpm verificar:actions`) | — |
-| Segredos (`gitleaks`) | ✅ bloqueia (job `segredos`) | — |
+| Segredos (`gitleaks`) | ✅ bloqueia (job `verificacoes-rapidas` (passo do `gitleaks`)) | — |
 | Auditoria de dependências (`pnpm audit --prod`) | ✅ bloqueia (passo `qualidade`) | — |
 | Revisão registrada no PR | ❌ não existe: a proteção da `main` pede 0 aprovações e não há `CODEOWNERS`; o parecer do revisor fica só no Traycer | a definir: onde o parecer de ENG-135 (APPROVE/REQUEST_CHANGES no SHA) fica registrado |
 | Descrição do PR | ❌ não existe modelo nem check | modelo `.github/pull_request_template.md` e check de ticket e decisões (ENG-134) |
@@ -966,7 +966,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-170 · Segredos fora do código.** Chaves e tokens ficam nos secrets das Edge Functions e da Vercel. Chave `service_role`/`secret` nunca vai para o front (o build já recusa). Nada de segredo em código, log, issue, PR ou captura de tela.
 - Por quê: `AGENTS.md`.
-- Como verificar: `scripts/verificar-env.mjs` no build (já existe); `gitleaks` no job `segredos` do CI, com `.gitleaks.toml` e `.gitleaksignore` só para o histórico anterior ao check.
+- Como verificar: `scripts/verificar-env.mjs` no build (já existe); `gitleaks` no job `verificacoes-rapidas` (passo do `gitleaks`) do CI, com `.gitleaks.toml` e `.gitleaksignore` só para o histórico anterior ao check.
 
 **ENG-171 · Autenticar e autorizar em toda Edge Function.** Toda function verifica o JWT do usuário (ou o token delegado do agente, D-717), carrega os vínculos e chama `autorizar` antes de qualquer leitura com credencial de servidor ou escrita.
 - Por quê: com credencial de servidor, o RLS não protege; a autorização tem de acontecer no código (ADR 0009).
@@ -1020,7 +1020,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-185 · Orçamento de desempenho.** JavaScript inicial ≤ **250 KB comprimido**; tela inicial utilizável em ≤ **3 s** num Android de entrada simulado; pacote offline por fazenda dentro do limite medido nos testes de fazenda grande (D-896) (D-743, D-711).
 - Por quê: D-743; Android de entrada (D-230).
-- Como verificar: job `tamanho` do CI (`pnpm verificar:tamanho`) recusa JS inicial da Central acima de 250 KB comprimido; `verificar:bundle` confere o bundle do app atual no job `build`; (alvo) Lighthouse CI ou Playwright com CPU 4× e rede lenta medindo o tempo até a tela utilizável; (alvo) medição do pacote offline com o seed da fazenda grande.
+- Como verificar: job `build` do CI (`node scripts/verificar-tamanho.mjs`) recusa JS inicial da Central acima de 250 KB comprimido; `verificar:bundle` confere o bundle do app atual no job `build`; (alvo) Lighthouse CI ou Playwright com CPU 4× e rede lenta medindo o tempo até a tela utilizável; (alvo) medição do pacote offline com o seed da fazenda grande.
 
 **ENG-186 · Divisão de código.** Cada rota é carregada sob demanda (`lazy`). Bibliotecas pesadas (planilha, PDF, mapa, gráficos) só por `import()` dinâmico, fora do pacote inicial (já é a regra do `verificar-bundle`).
 - Por quê: D-743.
