@@ -24,8 +24,7 @@ export function calcularDesvioDeConsumo(esperadoG: number, realizadoG: number): 
 
 export type EntradaDoDesvioDoLote = {
   readonly metaG: number;
-  readonly cabecas: number;
-  readonly dias: number;
+  readonly animaisDia: number;
   readonly entregueKg: number;
 };
 
@@ -36,12 +35,11 @@ export type DesvioDoLote = {
 };
 
 export function calcularDesvioDoLote(entrada: EntradaDoDesvioDoLote): DesvioDoLote | null {
-  const valores = [entrada.metaG, entrada.cabecas, entrada.dias, entrada.entregueKg];
+  const valores = [entrada.metaG, entrada.animaisDia, entrada.entregueKg];
   if (!valores.every((valor) => Number.isFinite(valor))) return null;
-  if (entrada.metaG <= 0 || entrada.cabecas <= 0 || entrada.dias <= 0 || entrada.entregueKg < 0) return null;
-  const diasAnimal = entrada.cabecas * entrada.dias;
+  if (entrada.metaG <= 0 || entrada.animaisDia <= 0 || entrada.entregueKg < 0) return null;
   const esperadoG = entrada.metaG;
-  const realizadoG = (entrada.entregueKg * GRAMAS_POR_QUILO) / diasAnimal;
+  const realizadoG = (entrada.entregueKg * GRAMAS_POR_QUILO) / entrada.animaisDia;
   const desvio = calcularDesvioDeConsumo(esperadoG, realizadoG);
   return desvio === null ? null : { esperadoG, realizadoG, desvio };
 }

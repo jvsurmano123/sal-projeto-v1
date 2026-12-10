@@ -113,6 +113,7 @@ describe('T-411 · histórico de distribuições do campo', () => {
     inicio: '2026-11-04',
     fim: '2026-12-03',
     nomes: NOMES,
+    eventosDoRebanho: [],
     cochos: [{ id: 'c1', pasto_id: 'p1' }],
     pastos: [
       { id: 'p1', nome: 'Sede 5', retiro_id: 'r1', ativo: true },
@@ -121,7 +122,7 @@ describe('T-411 · histórico de distribuições do campo', () => {
     ],
     retiros: [{ id: 'r1', nome: 'Sede' }],
     pesos: [{ suplementoId: 's1', pesoKg: 30 }],
-    lotes: [{ id: 'l1', nome: 'Vacas' }],
+    lotes: [{ id: 'l1', nome: 'Vacas', situacao: 'ativo', criado_em: '2025-01-01T12:00:00Z' }],
     composicoes: [{ lote_id: 'l1', categoria_id: 'k1', cabecas: 120 }],
     panPublicados: [],
     panItens: [],

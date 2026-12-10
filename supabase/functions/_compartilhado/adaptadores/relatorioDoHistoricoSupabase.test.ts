@@ -63,7 +63,12 @@ const CADASTRO: Cadastro = {
   cochos: new Map([['ce500000-0000-4000-8000-000000000001', 'pasto-1']]),
   pastos: new Map([['pasto-1', { nome: 'Pasto 01', retiroId: 'retiro-1' }]]),
   retiros: new Map([['retiro-1', 'Sede']]),
-  lotes: new Map([['ce500000-0000-4000-8000-000000000002', { nome: 'Lote 01', cabecas: 10 }]]),
+  lotes: new Map([
+    [
+      'ce500000-0000-4000-8000-000000000002',
+      { nome: 'Lote 01', cabecas: 10, situacao: 'ativo', criadoEm: '2025-01-01T12:00:00Z' },
+    ],
+  ]),
   pesoDoSacoKg: 25,
   suplementos: new Map([['ce500000-0000-4000-8000-000000000003', { metaG: 1000, pesoKg: 30 }]]),
 };
@@ -82,6 +87,7 @@ Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app at
     const linhas = [linhaDo(EVENTO, CADASTRO)];
     const desvios = desviosDosLotes({
       eventos: [EVENTO],
+      eventosDoRebanho: [],
       linhas,
       cadastro: CADASTRO,
       inicio: '2026-11-01',
@@ -96,5 +102,28 @@ Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app at
     assert.equal(desvio.esperadoG, 1000);
     assert.equal(desvio.realizadoG, 900);
     assert.equal(desvio.desvio.texto, '-10.0%');
+  });
+
+  await t.step('a morte no meio do período entra no animal-dia e muda o desvio', () => {
+    const morte = {
+      id: 'morte-1',
+      tipo: 'morte',
+      diaFato: '2026-11-10',
+      payload: { loteId: 'ce500000-0000-4000-8000-000000000002', cabecas: 2 },
+    };
+    const linhas = [linhaDo(EVENTO, CADASTRO)];
+    const desvios = desviosDosLotes({
+      eventos: [EVENTO],
+      eventosDoRebanho: [morte],
+      linhas,
+      cadastro: CADASTRO,
+      inicio: '2026-11-01',
+      fim: '2026-11-30',
+    });
+    const desvio = desvios[0];
+    if (desvio === undefined) throw new Error('sem desvio do lote');
+    assert.equal(desvio.esperadoG, 1000);
+    assert.equal(desvio.realizadoG, 843.75);
+    assert.equal(desvio.desvio.percentual, -15.6);
   });
 });
