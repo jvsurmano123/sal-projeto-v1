@@ -162,9 +162,20 @@ export {
 } from './gestaoRegional.ts';
 export {
   esquemaDaLinhaDaDespesa,
+  esquemaDeGuardarAnexo,
+  esquemaDoAnexoGuardado,
+  esquemaDoDocumentoDeDespesasGerado,
+  esquemaDoPedidoDaDecisaoDaDespesa,
   esquemaDoPedidoDaDespesa,
   esquemaDoPedidoDaImplantacao,
+  esquemaDoPedidoDeEnvioDasDespesas,
   esquemaDoPedidoDoClienteNovo,
+  esquemaDoPedidoDoExtratoDeDespesas,
+  esquemaDoPedidoDoRelatorioDeReembolso,
+  TAMANHO_MAXIMO_DO_ANEXO_EM_BASE64,
+  type AnexoGuardadoNaResposta,
+  type DocumentoDeDespesasGerado,
+  type GuardarAnexo,
 } from './consultor.ts';
 export {
   esquemaDaRespostaDoPadraoDocumental,

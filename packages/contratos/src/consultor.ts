@@ -26,6 +26,23 @@ const camposDaDespesa = z.strictObject({
   detalhe: texto,
   fotoRef: z.string().min(1).max(TAMANHO_DA_REFERENCIA).nullable(),
   visitaId: z.uuid().nullable(),
+  repassar: z.boolean().optional(),
+  semComprovante: z.boolean().optional(),
+  motivoSemComprovante: texto.nullable().optional(),
+  valorPorKm: z.number().positive().max(1_000_000).nullable().optional(),
+  motivoDoAjuste: texto.nullable().optional(),
+  valorPadraoPorKm: z.number().positive().max(1_000_000).nullable().optional(),
+  partes: z
+    .array(
+      z.strictObject({
+        id: z.uuid().nullable(),
+        clienteId: z.uuid(),
+        valor: z.number().positive().max(1_000_000),
+        repassar: z.boolean(),
+      }),
+    )
+    .max(FAZENDAS_POR_CLIENTE)
+    .optional(),
 });
 
 export const esquemaDoPedidoDaDespesa = pedidoCom(
@@ -35,6 +52,48 @@ export const esquemaDoPedidoDaDespesa = pedidoCom(
     z.strictObject({ tipo: z.literal('anular'), motivo: texto }),
   ]),
 );
+
+export const esquemaDoPedidoDeEnvioDasDespesas = z.strictObject({ chave: z.uuid(), mes: z.iso.date() });
+
+export const esquemaDoPedidoDaDecisaoDaDespesa = pedidoCom(
+  z.discriminatedUnion('tipo', [
+    z.strictObject({ tipo: z.literal('aprovar') }),
+    z.strictObject({ tipo: z.literal('recusar'), motivo: texto }),
+  ]),
+);
+
+export const TAMANHO_MAXIMO_DO_ANEXO_EM_BASE64 = 2_796_204;
+
+export const esquemaDeGuardarAnexo = z.strictObject({
+  id: z.uuid(),
+  donoTipo: z.enum(['despesa', 'chamado']),
+  donoId: z.uuid(),
+  jpegBase64: z.base64().min(1).max(TAMANHO_MAXIMO_DO_ANEXO_EM_BASE64),
+});
+
+export const esquemaDoAnexoGuardado = z.strictObject({
+  caminho: z.string().min(1),
+  repeticao: z.enum(['primeira_vez', 'ja_guardada']),
+});
+
+export const esquemaDoPedidoDoRelatorioDeReembolso = z.strictObject({ competencia: z.iso.date() });
+
+export const esquemaDoPedidoDoExtratoDeDespesas = z.strictObject({
+  clienteId: z.uuid(),
+  competencia: z.iso.date(),
+});
+
+export const esquemaDoDocumentoDeDespesasGerado = z.strictObject({
+  documentoId: z.uuid(),
+  caminho: z.string().min(1),
+  sha256: z.string().length(64),
+  bytes: z.number().int().positive(),
+  competencia: z.string(),
+});
+
+export type GuardarAnexo = z.infer<typeof esquemaDeGuardarAnexo>;
+export type AnexoGuardadoNaResposta = z.infer<typeof esquemaDoAnexoGuardado>;
+export type DocumentoDeDespesasGerado = z.infer<typeof esquemaDoDocumentoDeDespesasGerado>;
 
 export const esquemaDoPedidoDoClienteNovo = pedidoCom(
   z.strictObject({
@@ -83,6 +142,14 @@ export const esquemaDaLinhaDaDespesa = z
     visita_id: z.string().nullable(),
     situacao: z.enum(SITUACOES_DA_DESPESA),
     motivo: z.string().nullable(),
+    repassar: z.boolean().nullable().optional(),
+    sem_comprovante: z.boolean().nullable().optional(),
+    motivo_sem_comprovante: z.string().nullable().optional(),
+    valor_por_km: z.number().nullable().optional(),
+    motivo_do_ajuste: z.string().nullable().optional(),
+    enviada_em: z.string().nullable().optional(),
+    decidida_em: z.string().nullable().optional(),
+    decidida_por: z.string().nullable().optional(),
   })
   .transform((linha) => ({
     id: linha.id,
@@ -97,4 +164,13 @@ export const esquemaDaLinhaDaDespesa = z
     visitaId: linha.visita_id,
     situacao: linha.situacao,
     motivo: linha.motivo,
+    repassar: linha.repassar ?? true,
+    semComprovante: linha.sem_comprovante ?? false,
+    motivoSemComprovante: linha.motivo_sem_comprovante ?? null,
+    valorPorKm: linha.valor_por_km ?? null,
+    motivoDoAjuste: linha.motivo_do_ajuste ?? null,
+    enviadaEm: linha.enviada_em ?? null,
+    decididaEm: linha.decidida_em ?? null,
+    decididaPor: linha.decidida_por ?? null,
+    partes: [],
   }));
