@@ -96,7 +96,7 @@ async function conferirMortalidade({ cliente, motor, cenario, t }: ContextoDoTes
 
 async function conferirEstoque({ cliente, motor, t }: ContextoDoTeste): Promise<void> {
   await t.step('o estoque fecha quando o saldo sobe', async () => {
-    const { error } = await cliente.from('estoque_saldo').update({ sacos: 100 }).eq('id', D2.saldo);
+    const { error } = await cliente.from('estoque_saldo').update({ sacos: 100, versao: 1 }).eq('id', D2.saldo);
     assert.equal(error, null);
     await executar(motor);
     assert.equal(await alertasAbertos(cliente, 'estoque_acabando'), 0);
