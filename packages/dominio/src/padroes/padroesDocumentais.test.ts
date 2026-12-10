@@ -29,8 +29,10 @@ const FATORES: ConteudoDosFatores = {
 const SAUDE: ConteudoDaSaude = {
   tipo: 'saude',
   pesos: [
-    { id: 'resultados', rotulo: 'Resultados', percentual: 60, restricao: '' },
-    { id: 'alertas', rotulo: 'Alertas', percentual: 40, restricao: '' },
+    { id: 'resultados', rotulo: 'Resultados', percentual: 40, restricao: '' },
+    { id: 'alertas', rotulo: 'Alertas', percentual: 25, restricao: '' },
+    { id: 'rotina', rotulo: 'Rotina', percentual: 25, restricao: '' },
+    { id: 'satisfacao', rotulo: 'Satisfação', percentual: 10, restricao: '' },
   ],
   tempos: [],
   capacidades: [],
@@ -59,7 +61,49 @@ describe('padrões documentais versionados (D-047)', () => {
   it('T-608 · os pesos da nota de saúde precisam somar 100% (D-643)', () => {
     expect(validarPadraoDocumental(SAUDE).ok).toBe(true);
     const fora = { ...SAUDE, pesos: SAUDE.pesos.map((p) => ({ ...p, percentual: 30 })) };
-    expect(validarPadraoDocumental(fora)).toEqual({ ok: false, erro: { codigo: 'pesos_nao_somam_100', soma: 60 } });
+    expect(validarPadraoDocumental(fora)).toEqual({ ok: false, erro: { codigo: 'pesos_nao_somam_100', soma: 120 } });
+  });
+
+  it('D-941 · o padrão de saúde traz os quatro componentes e as faixas coerentes', () => {
+    const semSatisfacao = { ...SAUDE, pesos: SAUDE.pesos.filter(({ id }) => id !== 'satisfacao') };
+    expect(validarPadraoDocumental(semSatisfacao)).toEqual({
+      ok: false,
+      erro: { codigo: 'componente_da_saude_faltando', id: 'satisfacao' },
+    });
+    const faixasInvertidas = { ...SAUDE, faixas: { verde: 30, amarelo: 60 } };
+    expect(validarPadraoDocumental(faixasInvertidas)).toEqual({
+      ok: false,
+      erro: { codigo: 'faixas_da_saude_invertidas' },
+    });
+  });
+
+  it('D-1020 · os parâmetros da nota de saúde precisam ser coerentes', () => {
+    const janelaInvertida = {
+      ...SAUDE,
+      parametros: {
+        alertaCritico: 20,
+        alertaDeAtencao: 8,
+        diasDeLancamentoEmDia: 15,
+        diasSemLancamentoZeramARotina: 2,
+        acaoVencida: 20,
+      },
+    };
+    expect(validarPadraoDocumental(janelaInvertida)).toEqual({
+      ok: false,
+      erro: { codigo: 'parametros_da_saude_invalidos' },
+    });
+    const completo = {
+      ...SAUDE,
+      faixas: { verde: 70, amarelo: 40 },
+      parametros: {
+        alertaCritico: 20,
+        alertaDeAtencao: 8,
+        diasDeLancamentoEmDia: 2,
+        diasSemLancamentoZeramARotina: 15,
+        acaoVencida: 20,
+      },
+    };
+    expect(validarPadraoDocumental(completo).ok).toBe(true);
   });
 
   it('T-606 · indicador sem faixa "na meta" não publica (D-154)', () => {

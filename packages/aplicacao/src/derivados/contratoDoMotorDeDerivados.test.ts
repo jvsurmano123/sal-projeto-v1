@@ -62,9 +62,9 @@ function cenario() {
   };
   const motor = criarMotorDeDerivadosEmMemoria(inicial);
   motor.alertas.push(
-    { ...ABERTO, situacao: 'aberto' },
-    { ...TRATADO, situacao: 'tratado' },
-    { ...FECHADO, situacao: 'fechado' },
+    { ...ABERTO, situacao: 'aberto', gravidade: 'atencao' },
+    { ...TRATADO, situacao: 'tratado', gravidade: 'atencao' },
+    { ...FECHADO, situacao: 'fechado', gravidade: 'atencao' },
   );
   return motor;
 }

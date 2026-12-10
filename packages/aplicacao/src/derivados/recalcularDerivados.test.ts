@@ -31,7 +31,7 @@ function conteudo(inicial: Partial<DadosDoMotorEmMemoria> = {}): DadosDoMotorEmM
 function cenario(inicial: Partial<DadosDoMotorEmMemoria> = {}) {
   const emMemoria = criarMotorDeDerivadosEmMemoria(conteudo(inicial));
   const recalcular = criarRecalcularDerivados(emMemoria.portas);
-  return { ...emMemoria, recalcular };
+  return Object.assign(emMemoria, { recalcular });
 }
 
 describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
@@ -211,7 +211,13 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
 
   it('D-192 · alerta tratado não reabre enquanto a condição existe e fecha quando ela some', async () => {
     const c = cenario();
-    c.alertas.push({ id: 'tratado-1', tipo: 'acao_vencida', origemId: 'acao-1', situacao: 'tratado' });
+    c.alertas.push({
+      id: 'tratado-1',
+      tipo: 'acao_vencida',
+      origemId: 'acao-1',
+      situacao: 'tratado',
+      gravidade: 'atencao',
+    });
 
     await c.recalcular({ fazendaId: FAZENDA });
     expect(c.alertas.filter((alerta) => alerta.tipo === 'acao_vencida')).toHaveLength(1);
@@ -236,5 +242,61 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
 
     expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({ ok: true, valor: { fatosRegistrados: 1 } });
     expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({ ok: true, valor: { fatosRegistrados: 0 } });
+  });
+});
+
+describe('D-941 · D-988 · D-993 · a nota de saúde do motor', () => {
+  const PRIMEIRO_LANCAMENTO = instanteDeTeste('2026-01-05T12:00:00-04:00');
+
+  it('grava a nota calculada com os componentes que existem', async () => {
+    const c = cenario({ primeiroLancamentoEm: PRIMEIRO_LANCAMENTO });
+
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    expect(c.saude).toEqual({
+      situacao: 'calculada',
+      nota: 76,
+      notaSemSatisfacao: 76,
+      faixa: 'verde',
+      faixaSemSatisfacao: 'verde',
+      areas: {
+        nutricao: 'sem_base',
+        pastagem: 'sem_base',
+        sanidade: 'sem_base',
+        rebanho: 'sem_base',
+        rotina: 'sem_base',
+      },
+      componentes: { alertas: 72, rotina: 79 },
+      regraVersao: '1',
+    });
+  });
+
+  it('não regrava a nota quando nada muda', async () => {
+    const c = cenario({ primeiroLancamentoEm: PRIMEIRO_LANCAMENTO });
+    await c.recalcular({ fazendaId: FAZENDA });
+    const escritas = [...c.escritas];
+
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    expect(c.escritas).toEqual(escritas);
+  });
+
+  it('regrava quando um componente muda a nota', async () => {
+    const c = cenario({ primeiroLancamentoEm: PRIMEIRO_LANCAMENTO });
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    c.trocar({ notaDoNps: 10 });
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    expect(c.saude?.nota).toBe(80);
+    expect(c.saude?.notaSemSatisfacao).toBe(76);
+  });
+
+  it('cliente novo fica em implantação até completar 30 dias de lançamentos', async () => {
+    const c = cenario();
+
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    expect(c.saude).toMatchObject({ situacao: 'em_implantacao', nota: null, faixa: 'em_implantacao' });
   });
 });

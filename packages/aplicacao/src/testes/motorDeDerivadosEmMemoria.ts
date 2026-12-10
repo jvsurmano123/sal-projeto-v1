@@ -3,6 +3,7 @@ import {
   type AcaoParaAlerta,
   type AlertaEsperado,
   type AlertaVigente,
+  type IndicadorRealizado,
   type Instante,
   type Resultado,
   type TransferenciaPendenteNoMotor,
@@ -11,6 +12,7 @@ import {
   paraInstante,
   ultimoLancamentoDoCampo,
   type EventoDoCampoParaUltimoLancamento,
+  type PadraoDaSaude,
   type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
@@ -20,11 +22,13 @@ import type {
   FazendaDoMotor,
   FontesDosAlertas,
 } from '../derivados/portas.ts';
+import { SaudeEmMemoria } from './saudeEmMemoria.ts';
 
 export type DadosDoMotorEmMemoria = {
   readonly agora: Instante;
   readonly fazenda: FazendaDoMotor | null;
   readonly ultimoLancamentoEm: Instante | null;
+  readonly primeiroLancamentoEm?: Instante | null;
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly transferencias: ReadonlyArray<TransferenciaPendenteNoMotor>;
   readonly npsDoTrimestre: 'respondida' | 'sem_resposta';
@@ -32,6 +36,9 @@ export type DadosDoMotorEmMemoria = {
   readonly npsCliente?: ClienteDoNps | null;
   readonly fontes?: FontesDosAlertas;
   readonly eventosDoCampo?: Readonly<Record<string, ReadonlyArray<EventoDoCampoParaUltimoLancamento>>>;
+  readonly indicadores?: ReadonlyArray<IndicadorRealizado>;
+  readonly notaDoNps?: number | null;
+  readonly padraoDaSaude?: PadraoDaSaude;
 };
 
 const FONTES_VAZIAS: FontesDosAlertas = {
@@ -43,7 +50,10 @@ const FONTES_VAZIAS: FontesDosAlertas = {
   limites: null,
 };
 
-type AlertaGuardado = AlertaVigente & { situacao: 'aberto' | 'tratado' | 'fechado' };
+type AlertaGuardado = AlertaVigente & {
+  situacao: 'aberto' | 'tratado' | 'fechado';
+  gravidade: 'critico' | 'atencao';
+};
 
 function chaveDoAlerta(alerta: { readonly tipo: string; readonly origemId: string | null }): string {
   return `${alerta.tipo}:${alerta.origemId ?? ''}`;
@@ -57,11 +67,16 @@ class MotorDeDerivadosEmMemoria {
   readonly alertas: AlertaGuardado[] = [];
   readonly fatos = new Map<string, FatoDeAvisoGravado>();
   readonly escritas: string[] = [];
+  readonly saudeEmMemoria: SaudeEmMemoria;
   private readonly conteudo: DadosDoMotorEmMemoria;
   private proximoAlerta = 1;
 
   constructor(inicial: DadosDoMotorEmMemoria) {
     this.conteudo = { ...inicial };
+    this.saudeEmMemoria = new SaudeEmMemoria(
+      () => this.conteudo,
+      () => this.abertosParaSaude(),
+    );
   }
 
   trocar(mudanca: Partial<DadosDoMotorEmMemoria>): void {
@@ -82,6 +97,7 @@ class MotorDeDerivadosEmMemoria {
       alertas: this.portasDosAlertas(),
       fatos: { registrar: (novos) => this.registrar(novos) },
       nps: this.portasDoNps(),
+      saude: this.saudeEmMemoria.portas(),
       relogio: { agora: () => this.conteudo.agora },
     };
   }
@@ -93,6 +109,12 @@ class MotorDeDerivadosEmMemoria {
     }
     const doCampo = eventos[fazendaId] ?? [];
     return { em: ultimoLancamentoDoCampo(doCampo), temEventos: doCampo.length > 0 };
+  }
+
+  private abertosParaSaude() {
+    return this.alertas
+      .filter((alerta) => alerta.situacao !== 'fechado')
+      .map((alerta) => ({ gravidade: alerta.gravidade }));
   }
 
   private portasDosAlertas(): DependenciasDoMotorDeDerivados['alertas'] {
@@ -160,6 +182,7 @@ class MotorDeDerivadosEmMemoria {
         tipo: esperado.tipo,
         origemId: esperado.origemId,
         situacao: 'aberto',
+        gravidade: esperado.gravidade,
       });
       this.proximoAlerta += 1;
     }
@@ -199,6 +222,9 @@ export function criarMotorDeDerivadosEmMemoria(inicial: DadosDoMotorEmMemoria) {
     alertas: motor.alertas,
     fatos: motor.fatos,
     escritas: motor.escritas,
+    get saude() {
+      return motor.saudeEmMemoria.saude;
+    },
     trocar: (mudanca: Partial<DadosDoMotorEmMemoria>) => {
       motor.trocar(mudanca);
     },
