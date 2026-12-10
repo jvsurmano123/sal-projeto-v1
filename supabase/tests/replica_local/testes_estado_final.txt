@@ -1,6 +1,7 @@
 ajuste_quantidade_versionado
 ajustes_revisao_2
 batida_autor
+c4_1_pacote_com_sincronizado
 central_acesso
 central_autor_desativado
 central_aviso_do_codigo
@@ -10,6 +11,7 @@ central_campo
 central_codigo_de_reserva
 central_configuracao_e_preferencias
 central_consultor
+central_documento_mantem_a_versao_do_padrao
 central_documentos_e_entrega
 central_equipe_b1
 central_estoque
@@ -26,6 +28,7 @@ central_motor_de_derivados
 central_negativa_de_decisao
 central_nutricao_e_pan
 central_pacote_do_campo_com_padroes_vigentes
+central_pacote_do_consultor
 central_padroes_documentais
 central_padroes_edicao_e_auditoria
 central_padroes_maxima
@@ -42,9 +45,12 @@ central_relatorios_do_historico
 central_rls_por_perfil
 central_sanitario_e_tratos
 central_trilha_do_consultor
+central_vinculo_desativado
 central_visita_do_campo
+central_visita_incompleta
 d2_agregacoes_do_motor
 d2_ajuste_dos_limites
+e8_1_area_calculada_do_pasto
 estoque_batidas
 estoque_so_por_rpc
 farms_admin_configuracoes

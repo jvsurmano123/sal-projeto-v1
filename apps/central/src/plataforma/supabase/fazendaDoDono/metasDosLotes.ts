@@ -81,12 +81,19 @@ function metaDoLote({
 
 export function metasDosLotes(
   linhas: LinhasDasDistribuicoes,
-  lancamentos: ReadonlyArray<{ readonly loteId?: string | null; readonly metaEmGramas?: number | null }>,
+  lancamentos: ReadonlyArray<{
+    readonly loteId?: string | null;
+    readonly metaEmGramas?: number | null;
+    readonly registradoEm?: string;
+  }>,
 ): Readonly<Record<string, MetaDoLote>> {
   const meses = mesesDoPeriodo(linhas.inicio, linhas.fim);
   const metas: Record<string, MetaDoLote> = {};
   for (const lote of linhas.lotes) {
-    const reserva = lancamentos.find((lancamento) => lancamento.loteId === lote.id)?.metaEmGramas ?? null;
+    const reserva =
+      lancamentos
+        .filter((lancamento) => lancamento.loteId === lote.id)
+        .sort((a, b) => (a.registradoEm ?? '').localeCompare(b.registradoEm ?? ''))[0]?.metaEmGramas ?? null;
     const meta = metaDoLote({ linhas, loteId: lote.id, meses, reserva });
     if (meta !== undefined) metas[lote.nome] = meta;
   }

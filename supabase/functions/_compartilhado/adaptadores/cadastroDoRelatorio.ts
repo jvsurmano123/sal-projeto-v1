@@ -6,7 +6,7 @@ export type Cadastro = {
   readonly cochos: ReadonlyMap<string, string>;
   readonly pastos: ReadonlyMap<string, { nome: string; retiroId: string | null }>;
   readonly retiros: ReadonlyMap<string, string>;
-  readonly lotes: ReadonlyMap<string, { nome: string; cabecas: number }>;
+  readonly lotes: ReadonlyMap<string, { nome: string; cabecas: number; situacao: string; criadoEm: string | null }>;
   readonly pesoDoSacoKg: number | null;
   readonly suplementos: ReadonlyMap<string, { metaG: number; pesoKg: number | null }>;
 };
@@ -38,7 +38,7 @@ async function consultasDoCadastro(
       cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
       cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
       cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-      cliente.from('lote').select('id, nome').eq('fazenda_id', fazendaId),
+      cliente.from('lote').select('id, nome, situacao, criado_em').eq('fazenda_id', fazendaId),
       cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
       cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
       cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
@@ -97,7 +97,10 @@ function montarCadastro(respostas: RespostasDoCadastro): Cadastro | null {
     ),
     retiros: new Map(lista(respostas.retiros.data).map((linha) => [linha.id, linha.nome])),
     lotes: new Map(
-      lista(respostas.lotes.data).map((linha) => [linha.id, { nome: linha.nome, cabecas: cabecas.get(linha.id) ?? 0 }]),
+      lista(respostas.lotes.data).map((linha) => [
+        linha.id,
+        { nome: linha.nome, cabecas: cabecas.get(linha.id) ?? 0, situacao: linha.situacao, criadoEm: linha.criado_em },
+      ]),
     ),
     pesoDoSacoKg: respostas.configuracao.data?.peso_do_saco_kg ?? null,
     suplementos: new Map(

@@ -29,6 +29,10 @@ function pesoDoLancamento(lancamento: LancamentoDeDistribuicaoDaTelaDeRotina): n
   return pesoDoSacoKg === undefined || pesoDoSacoKg === null ? null : sacos * pesoDoSacoKg;
 }
 
+function loteIdDoLancamento(lancamento: { readonly loteId?: string | null }): string | null {
+  return lancamento.loteId ?? null;
+}
+
 function normalizado(lancamento: LancamentoDeDistribuicaoDaTelaDeRotina): LancamentoNormalizado {
   return {
     id: lancamento.id,
@@ -37,6 +41,7 @@ function normalizado(lancamento: LancamentoDeDistribuicaoDaTelaDeRotina): Lancam
     retiro: lancamento.retiro,
     pasto: lancamento.pasto,
     lote: lancamento.lote ?? null,
+    loteId: loteIdDoLancamento(lancamento),
     cabecas: lancamento.cabecas ?? null,
     metaEmGramas: lancamento.metaEmGramas ?? null,
     sacosNoCocho: lancamento.sacosNoCocho ?? lancamento.sacosAdicionados,
@@ -68,6 +73,7 @@ export function historicoParaPlanilha(historico: DadosDoHistoricoDeDistribuicoes
     },
     lancamentos,
     metasPorLote: historico.metasPorLote ?? {},
+    animaisDiaPorLote: historico.animaisDiaPorLote ?? {},
   };
 }
 

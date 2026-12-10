@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 export type LinhaDoPadrao = {
+  readonly chave: string;
   readonly codigo: string;
   readonly nome: string;
   readonly endereco: string | null;
@@ -61,7 +62,7 @@ export function TabelaDosPadroes({ linhas }: { readonly linhas: ReadonlyArray<Li
       </thead>
       <tbody>
         {linhas.map((linha) => (
-          <tr key={`${linha.codigo}-${linha.nome}`} className="border-t border-border hover:bg-secondary">
+          <tr key={linha.chave} className="border-t border-border hover:bg-secondary">
             <td className={`${CELULA} text-[13px] text-muted-foreground`}>{linha.codigo}</td>
             <th scope="row" className={`${CELULA} text-left`}>
               <NomeDoPadrao linha={linha} />

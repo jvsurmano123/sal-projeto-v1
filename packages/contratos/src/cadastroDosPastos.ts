@@ -10,6 +10,8 @@ export const esquemaDeGuardarPasto = z.strictObject({
   retiroId: z.uuid(),
   nome: z.string().max(MAIOR_NOME),
   areaFormada: z.number(),
+  areaCalculadaHa: z.number().positive().nullable(),
+  valeACalculada: z.boolean(),
 });
 
 export const esquemaDoPastoGuardado = z.strictObject({
@@ -18,6 +20,8 @@ export const esquemaDoPastoGuardado = z.strictObject({
   retiroId: z.uuid(),
   nome: z.string().min(1),
   areaFormada: z.number().positive(),
+  areaCalculada: z.number().positive().nullable(),
+  valeACalculada: z.boolean(),
   registradoEm: z.iso.datetime(),
 });
 

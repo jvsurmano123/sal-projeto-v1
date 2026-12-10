@@ -1,4 +1,4 @@
-import { FREQUENCIAS_DE_VISITA } from '@central/dominio';
+import { areaVigenteEmHa, FREQUENCIAS_DE_VISITA } from '@central/dominio';
 import type { CadastroDeClientes, ImplantacaoDaFazenda, ItemDoMinimo } from '../../funcionalidades/consultor/tipos.ts';
 
 type Nomeado = { readonly id: string; readonly nome: string };
@@ -6,7 +6,14 @@ type Nomeado = { readonly id: string; readonly nome: string };
 export type LinhasDaImplantacao = {
   readonly fazenda: Nomeado;
   readonly retiros: ReadonlyArray<Nomeado>;
-  readonly pastos: ReadonlyArray<Nomeado & { readonly retiro_id: string; readonly area_oficial_ha: number | null }>;
+  readonly pastos: ReadonlyArray<
+    Nomeado & {
+      readonly retiro_id: string;
+      readonly area_oficial_ha: number | null;
+      readonly area_calculada_ha: number | null;
+      readonly vale_a_calculada: boolean;
+    }
+  >;
   readonly lotes: ReadonlyArray<Nomeado & { readonly local_id: string }>;
   readonly composicoes: ReadonlyArray<{
     readonly lote_id: string;
@@ -59,7 +66,11 @@ export function implantacaoDaFazenda(linhas: LinhasDaImplantacao): ImplantacaoDa
       id: pasto.id,
       nome: pasto.nome,
       retiro: pasto.retiro_id,
-      areaHa: pasto.area_oficial_ha,
+      areaHa: areaVigenteEmHa({
+        areaOficialHa: pasto.area_oficial_ha,
+        areaCalculadaHa: pasto.area_calculada_ha,
+        valeACalculada: pasto.vale_a_calculada,
+      }),
       capacidadeUa: null,
     })),
     lotes: linhas.lotes.map((lote) => loteLido(linhas, lote)),
