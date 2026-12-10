@@ -63,7 +63,41 @@ export function chaveDoPadrao(documento: DocumentoDoPadraoDocumental | null): st
   return `${String(documento.versoes.length)}-${documento.rascunho === null ? 'publicado' : 'rascunho'}`;
 }
 
+type ErroDaSaudeDoPadrao = Extract<
+  ErroDoPadraoDocumental,
+  {
+    codigo:
+      | 'componente_da_saude_desconhecido'
+      | 'componente_da_saude_faltando'
+      | 'faixas_da_saude_invertidas'
+      | 'parametros_da_saude_invalidos';
+  }
+>;
+
+function ehErroDaSaude(erro: ErroDoPadraoDocumental): erro is ErroDaSaudeDoPadrao {
+  return (
+    erro.codigo === 'componente_da_saude_desconhecido' ||
+    erro.codigo === 'componente_da_saude_faltando' ||
+    erro.codigo === 'faixas_da_saude_invertidas' ||
+    erro.codigo === 'parametros_da_saude_invalidos'
+  );
+}
+
+function textoDoErroDaSaude(erro: ErroDaSaudeDoPadrao): string {
+  switch (erro.codigo) {
+    case 'componente_da_saude_desconhecido':
+      return `o componente desconhecido (${erro.id})`;
+    case 'componente_da_saude_faltando':
+      return `o componente que falta (${erro.id})`;
+    case 'faixas_da_saude_invertidas':
+      return 'as faixas da saúde fora de ordem';
+    case 'parametros_da_saude_invalidos':
+      return 'os parâmetros da saúde fora de ordem';
+  }
+}
+
 function textoDoErro(erro: ErroDoPadraoDocumental): string {
+  if (ehErroDaSaude(erro)) return textoDoErroDaSaude(erro);
   switch (erro.codigo) {
     case 'padrao_sem_itens':
       return 'o padrão sem nenhum item';

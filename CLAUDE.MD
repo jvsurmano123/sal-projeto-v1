@@ -1,4 +1,4 @@
-> **Única leitura obrigatória: [`docs/engenharia/regras-essenciais.md`](docs/engenharia/regras-essenciais.md)** (modo entrega, D-1024), junto com o ticket do seu módulo. O resto de `docs/engenharia/` é consulta.
+> **Única leitura obrigatória: [`docs/engenharia/regras-essenciais.md`](docs/engenharia/regras-essenciais.md)** (D-1028), junto com o ticket do seu módulo. O resto de `docs/engenharia/` é consulta.
 
 SEMPRE FALE COMIGO EM PORTUGUES DO BRASIL.
 SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR.
