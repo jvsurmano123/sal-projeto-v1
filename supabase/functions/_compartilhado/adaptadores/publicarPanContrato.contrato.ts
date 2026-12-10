@@ -214,6 +214,14 @@ async function montarFazendasComAlertas(
   }
   assert.equal(await alertasAbertos(cliente, FAZENDA_A.fazenda), 1);
   assert.equal(await alertasAbertos(cliente, FAZENDA_B.fazenda), 1);
+  const usuario = await cliente.from('usuario').select('id, ativo, tipo').eq('id', cenario.consultor).maybeSingle();
+  const vinculos = await cliente
+    .from('vinculo_fazenda')
+    .select('fazenda_id, papel_vinculo')
+    .eq('usuario_id', cenario.consultor);
+  if (usuario.error !== null || usuario.data === null || vinculos.error !== null || vinculos.data.length !== 2) {
+    throw new Error(`Contrato D1.2.1: vínculo do consultor divergente ${JSON.stringify({ usuario, vinculos })}`);
+  }
 }
 
 Deno.test({
