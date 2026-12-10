@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { diaDeTeste, instanteDeTeste } from '../testes/index.ts';
 import {
+  aplicarAjustesDosLimites,
   condicoesDeAlertaComOPadrao,
+  limitesDoPadraoDeAlertas,
   reconciliarAlertasDaFazenda,
   type AcaoParaAlerta,
   type AlertaVigente,
+  type CategoriaSemPlanoNoPan,
+  type EstoqueParaAlerta,
+  type LimitesDosAlertas,
+  type MorteParaAlerta,
+  type SanidadeParaAlerta,
 } from './index.ts';
 
 const AGORA = instanteDeTeste('2026-12-09T12:00:00Z');
@@ -14,10 +21,22 @@ function entrada({
   ultimoLancamentoEm = null,
   acoes = [],
   situacao = 'ativa',
+  mortes = [],
+  rebanho = 0,
+  estoques = [],
+  sanidades = [],
+  categoriasSemPlanoNoPan = [],
+  limites = null,
 }: {
   readonly ultimoLancamentoEm?: ReturnType<typeof instanteDeTeste> | null;
   readonly acoes?: ReadonlyArray<AcaoParaAlerta>;
   readonly situacao?: 'ativa' | 'inativa';
+  readonly mortes?: ReadonlyArray<MorteParaAlerta>;
+  readonly rebanho?: number;
+  readonly estoques?: ReadonlyArray<EstoqueParaAlerta>;
+  readonly sanidades?: ReadonlyArray<SanidadeParaAlerta>;
+  readonly categoriasSemPlanoNoPan?: ReadonlyArray<CategoriaSemPlanoNoPan>;
+  readonly limites?: LimitesDosAlertas | null;
 }) {
   return condicoesDeAlertaComOPadrao({
     ativa: situacao === 'ativa',
@@ -25,6 +44,12 @@ function entrada({
     acoes,
     hoje: HOJE,
     agora: AGORA,
+    mortes,
+    rebanho,
+    estoques,
+    sanidades,
+    categoriasSemPlanoNoPan,
+    limites,
   });
 }
 
@@ -127,5 +152,140 @@ describe('D-192 · D-993 · reconciliação idempotente dos alertas', () => {
 
     expect(primeira).toEqual({ abrir: [esperado], fechar: [] });
     expect(depois).toEqual({ abrir: [], fechar: [] });
+  });
+});
+
+const LIMITES: LimitesDosAlertas = {
+  mortalidade: { percentual: 2, janelaDias: 365 },
+  estoque: { dias: 10 },
+};
+
+function morte(diaFato: string, cabecas: number): MorteParaAlerta {
+  return { id: `morte-${diaFato}`, diaFato: diaDeTeste(diaFato), cabecas };
+}
+
+function estoque(parcial: Partial<EstoqueParaAlerta> = {}): EstoqueParaAlerta {
+  return { suplementoId: 'suplemento-1', nome: 'Proteinado', saldoSacos: 5, consumoDiarioSacos: 1, ...parcial };
+}
+
+function sanidade(parcial: Partial<SanidadeParaAlerta> = {}): SanidadeParaAlerta {
+  return { itemId: 'item-1', nome: 'Raiva', ano: 2026, mes: 10, aplicada: false, ...parcial };
+}
+
+function categoria(parcial: Partial<CategoriaSemPlanoNoPan> = {}): CategoriaSemPlanoNoPan {
+  return { categoriaId: 'categoria-1', nome: 'Garrotes', comPlano: false, ...parcial };
+}
+
+describe('D-190 · D-195 · mortalidade anormal', () => {
+  it('abre crítico quando a mortalidade passa do limite da janela', () => {
+    expect(entrada({ mortes: [morte('2026-12-01', 30)], rebanho: 1000, limites: LIMITES })).toContainEqual({
+      tipo: 'mortalidade_anormal',
+      origemId: null,
+      gravidade: 'critico',
+      titulo: 'Mortalidade anormal',
+      detalhe: 'Mortalidade de 3% em 365 dias, acima do limite de 2%',
+    });
+  });
+
+  it('respeita o ajuste por cliente e fecha quando a morte sai da janela', () => {
+    const ajustado = { ...LIMITES, mortalidade: { percentual: 4, janelaDias: 365 } };
+    expect(entrada({ mortes: [morte('2026-12-01', 30)], rebanho: 1000, limites: ajustado })).toEqual([]);
+    expect(entrada({ mortes: [morte('2025-11-01', 300)], rebanho: 1000, limites: LIMITES })).toEqual([]);
+  });
+
+  it('não abre sem rebanho ou sem limites', () => {
+    expect(entrada({ mortes: [morte('2026-12-01', 30)], rebanho: 0, limites: LIMITES })).toEqual([]);
+    expect(entrada({ mortes: [morte('2026-12-01', 30)], rebanho: 1000, limites: null })).toEqual([]);
+  });
+});
+
+describe('D-191 · D-195 · estoque acabando', () => {
+  it('abre crítico quando o estoque dura menos que o limite', () => {
+    expect(entrada({ estoques: [estoque()], limites: LIMITES })).toContainEqual({
+      tipo: 'estoque_acabando',
+      origemId: 'suplemento-1',
+      gravidade: 'critico',
+      titulo: 'Estoque acabando · Proteinado',
+      detalhe: 'Dura 5 dias; o limite é 10 dias',
+    });
+  });
+
+  it('fecha quando o estoque volta e respeita o ajuste por cliente', () => {
+    expect(entrada({ estoques: [estoque({ saldoSacos: 20 })], limites: LIMITES })).toEqual([]);
+    expect(entrada({ estoques: [estoque()], limites: { ...LIMITES, estoque: { dias: 3 } } })).toEqual([]);
+  });
+
+  it('não abre sem consumo conhecido nem sem limites', () => {
+    expect(entrada({ estoques: [estoque({ consumoDiarioSacos: 0 })], limites: LIMITES })).toEqual([]);
+    expect(entrada({ estoques: [estoque()], limites: null })).toEqual([]);
+  });
+});
+
+describe('D-135 · sanitário atrasado', () => {
+  it('abre quando o mês passou e a aplicação não foi registrada', () => {
+    expect(entrada({ sanidades: [sanidade()] })).toContainEqual({
+      tipo: 'sanitario_atrasado',
+      origemId: 'item-1',
+      gravidade: 'atencao',
+      titulo: 'Sanitário atrasado · Raiva',
+      detalhe: 'Deveria ter sido aplicado até 31/10/2026',
+    });
+  });
+
+  it('fecha quando a aplicação é registrada e não abre no mês corrente', () => {
+    expect(entrada({ sanidades: [sanidade({ aplicada: true })] })).toEqual([]);
+    expect(entrada({ sanidades: [sanidade({ mes: 12 })] })).toEqual([]);
+  });
+
+  it('não abre sem calendário', () => {
+    expect(entrada({ sanidades: [] })).toEqual([]);
+  });
+});
+
+describe('D-305 · categoria sem plano no PAN', () => {
+  it('abre para a categoria do rebanho que não tem plano no mês', () => {
+    expect(entrada({ categoriasSemPlanoNoPan: [categoria()] })).toContainEqual({
+      tipo: 'categoria_sem_plano_no_pan',
+      origemId: 'categoria-1',
+      gravidade: 'atencao',
+      titulo: 'Categoria sem plano no PAN · Garrotes',
+      detalhe: 'A categoria está no rebanho e não tem plano no PAN deste mês',
+    });
+  });
+
+  it('fecha quando o PAN cobre a categoria e não abre sem rebanho', () => {
+    expect(entrada({ categoriasSemPlanoNoPan: [categoria({ comPlano: true })] })).toEqual([]);
+    expect(entrada({ categoriasSemPlanoNoPan: [] })).toEqual([]);
+  });
+});
+
+describe('D-193 · limites lidos do padrão e ajustados por cliente', () => {
+  const CONTEUDO = {
+    tipo: 'alertas',
+    itens: [
+      { id: 'mortalidade', limite: '> 2 % ao ano (12 meses)' },
+      { id: 'estoque', limite: 'dura < 10 dias' },
+    ],
+  };
+
+  it('interpreta os limites publicados no padrão de alertas', () => {
+    expect(limitesDoPadraoDeAlertas(CONTEUDO)).toEqual(LIMITES);
+    expect(limitesDoPadraoDeAlertas({ tipo: 'alertas', itens: [] })).toBeNull();
+    expect(limitesDoPadraoDeAlertas({ tipo: 'saude' })).toBeNull();
+  });
+
+  it('aplica só os ajustes válidos do cliente e ignora o resto', () => {
+    expect(
+      aplicarAjustesDosLimites(LIMITES, {
+        'mortalidade.percentual': 3,
+        'mortalidade.janela_dias': 180,
+        'estoque.dias': 7,
+        desconhecido: 99,
+      }),
+    ).toEqual({
+      mortalidade: { percentual: 3, janelaDias: 180 },
+      estoque: { dias: 7 },
+    });
+    expect(aplicarAjustesDosLimites(LIMITES, { 'estoque.dias': 0 })).toEqual(LIMITES);
   });
 });

@@ -9,7 +9,14 @@ import {
 
 export const SITUACOES_DO_ALERTA = ['aberto', 'tratado', 'fechado'] as const;
 export const GRAVIDADES_DO_ALERTA = ['critico', 'atencao'] as const;
-export const TIPOS_DO_ALERTA = ['fazenda_sem_lancamentos', 'acao_vencida'] as const;
+export const TIPOS_DO_ALERTA = [
+  'fazenda_sem_lancamentos',
+  'acao_vencida',
+  'mortalidade_anormal',
+  'estoque_acabando',
+  'sanitario_atrasado',
+  'categoria_sem_plano_no_pan',
+] as const;
 
 export type AlertaDaFazenda = {
   readonly id: string;
