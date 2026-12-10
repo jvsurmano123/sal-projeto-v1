@@ -99,11 +99,23 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
   });
 
   it('não gera NPS sem fazenda elegível e usa a primeira fazenda do cliente', async () => {
-    const sem = cenario({ npsPodeLembrar: null });
+    const sem = cenario({ npsCliente: null });
     await sem.recalcular({ fazendaId: FAZENDA });
     expect([...sem.fatos.values()].some((fato) => fato.tipo === 'nps_sem_resposta')).toBe(false);
 
-    const com = cenario({ npsPodeLembrar: { primeiraFazendaId: 'fazenda-0' } });
+    const com = cenario({
+      npsCliente: {
+        primeiraFazendaId: 'fazenda-0',
+        fazendas: [
+          {
+            id: 'fazenda-0',
+            criadoEm: instanteDeTeste('2020-01-01T12:00:00Z'),
+            fuso: fusoDeTeste('America/Cuiaba'),
+          },
+        ],
+        donosAtivos: 1,
+      },
+    });
     await com.recalcular({ fazendaId: FAZENDA });
     expect([...com.fatos.values()].find((fato) => fato.tipo === 'nps_sem_resposta')?.fazendaId).toBe('fazenda-0');
   });
@@ -159,6 +171,55 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
       ok: false,
       erro: { codigo: 'fazenda_nao_encontrada' },
     });
+  });
+
+  it('D-191 · D-964 · o dia da fazenda vale no fuso dela, não em UTC', async () => {
+    const agora = instanteDeTeste('2026-12-10T03:30:00Z');
+    const c = cenario({
+      agora,
+      ultimoLancamentoEm: agora,
+      acoes: [
+        {
+          id: 'acao-1',
+          titulo: 'Revisar sal',
+          prazo: diaDeTeste('2026-12-09'),
+          prioridade: 'media',
+          situacao: 'aberta',
+        },
+      ],
+      transferencias: [],
+      npsDoTrimestre: 'respondida',
+    });
+
+    await c.recalcular({ fazendaId: FAZENDA });
+    expect(c.alertas.some((alerta) => alerta.tipo === 'acao_vencida')).toBe(false);
+
+    c.trocar({
+      acoes: [
+        {
+          id: 'acao-1',
+          titulo: 'Revisar sal',
+          prazo: diaDeTeste('2026-12-08'),
+          prioridade: 'media',
+          situacao: 'aberta',
+        },
+      ],
+    });
+    await c.recalcular({ fazendaId: FAZENDA });
+    expect(c.alertas.some((alerta) => alerta.tipo === 'acao_vencida')).toBe(true);
+  });
+
+  it('D-192 · alerta tratado não reabre enquanto a condição existe e fecha quando ela some', async () => {
+    const c = cenario();
+    c.alertas.push({ id: 'tratado-1', tipo: 'acao_vencida', origemId: 'acao-1', situacao: 'tratado' });
+
+    await c.recalcular({ fazendaId: FAZENDA });
+    expect(c.alertas.filter((alerta) => alerta.tipo === 'acao_vencida')).toHaveLength(1);
+    expect(c.alertas.find((alerta) => alerta.id === 'tratado-1')?.situacao).toBe('tratado');
+
+    c.trocar({ acoes: [], ultimoLancamentoEm: AGORA, transferencias: [], npsDoTrimestre: 'respondida' });
+    await c.recalcular({ fazendaId: FAZENDA });
+    expect(c.alertas.find((alerta) => alerta.id === 'tratado-1')?.situacao).toBe('fechado');
   });
 
   it('o lembrete do NPS só nasce no sétimo dia do trimestre', async () => {

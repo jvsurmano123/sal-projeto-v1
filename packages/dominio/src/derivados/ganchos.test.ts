@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { diaDeTeste, instanteDeTeste } from '../testes/index.ts';
-import { npsSemResposta, transferenciaSemResposta, trimestreDaFazenda } from './index.ts';
+import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '../testes/index.ts';
+import {
+  podeLembrarDoNps,
+  npsSemResposta,
+  transferenciaSemResposta,
+  trimestreDaFazenda,
+  type ClienteDoNps,
+} from './index.ts';
 
 describe('D-969 · D-993 · transferência sem resposta há 2 dias pelo relógio do servidor', () => {
   const sincronizadoEm = instanteDeTeste('2026-12-07T10:00:00Z');
@@ -83,5 +89,42 @@ describe('D-964 · D-993 · trimestre da fazenda', () => {
     ['2026-12-31', '2026-T4', '2026-10-01'],
   ])('em %s, o trimestre é %s e começa em %s', (dia, trimestre, inicio) => {
     expect(trimestreDaFazenda(diaDeTeste(dia))).toEqual({ trimestre, inicio: diaDeTeste(inicio) });
+  });
+});
+
+describe('D-964 · D-993 · elegibilidade do NPS no domínio', () => {
+  const INICIO = diaDeTeste('2026-10-01');
+  const CUIABA = fusoDeTeste('America/Cuiaba');
+  const cliente = (parcial: Partial<ClienteDoNps> = {}): ClienteDoNps => ({
+    primeiraFazendaId: 'fazenda-1',
+    fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-01-01T12:00:00Z'), fuso: CUIABA }],
+    donosAtivos: 1,
+    ...parcial,
+  });
+
+  it('libera só com fazenda anterior ao trimestre e dono ativo', () => {
+    expect(podeLembrarDoNps(cliente(), INICIO)).toEqual({ primeiraFazendaId: 'fazenda-1' });
+    expect(
+      podeLembrarDoNps(
+        cliente({
+          fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-10-01T12:00:00Z'), fuso: CUIABA }],
+        }),
+        INICIO,
+      ),
+    ).toBeNull();
+    expect(podeLembrarDoNps(cliente({ donosAtivos: 0 }), INICIO)).toBeNull();
+    expect(podeLembrarDoNps(null, INICIO)).toBeNull();
+  });
+
+  it('conta o dia da criação pelo fuso da fazenda, não por UTC', () => {
+    const criadaEm30DeSetembroPelaFazenda = cliente({
+      fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-10-01T02:00:00Z'), fuso: CUIABA }],
+    });
+    const criadaEm1DeOutubroPelaFazenda = cliente({
+      fazendas: [{ id: 'fazenda-1', criadoEm: instanteDeTeste('2026-10-01T05:00:00Z'), fuso: CUIABA }],
+    });
+
+    expect(podeLembrarDoNps(criadaEm30DeSetembroPelaFazenda, INICIO)).toEqual({ primeiraFazendaId: 'fazenda-1' });
+    expect(podeLembrarDoNps(criadaEm1DeOutubroPelaFazenda, INICIO)).toBeNull();
   });
 });

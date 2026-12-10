@@ -11,7 +11,16 @@ import { concluirArtigoSupabase, lerTrilhaSupabase } from './trilhaDoConsultorSu
 
 async function enviarPasto(cliente: ClienteSupabase, pedido: Parameters<ComandosDoConsultor['enviarPasto']>[0]) {
   const { fazendaId, retiroId, nome, areaHa } = pedido.comando;
-  const corpo = { modo: 'cadastrar', pastoId: pedido.id, fazendaId, retiroId, nome, areaFormada: areaHa };
+  const corpo = {
+    modo: 'cadastrar',
+    pastoId: pedido.id,
+    fazendaId,
+    retiroId,
+    nome,
+    areaFormada: areaHa,
+    areaCalculadaHa: null,
+    valeACalculada: false,
+  };
   const chamada = await cliente.functions.invoke<unknown>('guardar-pasto', { body: corpo });
   return chamada.error === null ? sucesso(null) : falha(await falhaDaChamada(chamada.error));
 }

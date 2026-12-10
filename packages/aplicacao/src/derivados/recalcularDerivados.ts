@@ -3,6 +3,7 @@ import {
   falha,
   npsSemResposta,
   paraDiaDaFazenda,
+  podeLembrarDoNps,
   reconciliarAlertasDaFazenda,
   sucesso,
   transferenciaSemResposta,
@@ -14,6 +15,7 @@ import {
   type Instante,
   type Resultado,
   type TransferenciaPendenteNoMotor,
+  type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { DependenciasDoMotorDeDerivados, FatoDeAvisoGravado, FazendaDoMotor, FontesDosAlertas } from './portas.ts';
@@ -70,7 +72,7 @@ type PedidoDoRecalculo = {
 };
 
 type EntradasDaReconciliacao = {
-  readonly ultimoLancamentoEm: Instante | null;
+  readonly ultimoLancamento: UltimoLancamentoDoCampo;
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly existentes: ReadonlyArray<AlertaVigente>;
   readonly fontes: FontesDosAlertas;
@@ -92,7 +94,7 @@ async function lerParaReconciliar(
   if (!existentes.ok) return existentes;
   if (!fontes.ok) return fontes;
   return sucesso({
-    ultimoLancamentoEm: ultimo.valor,
+    ultimoLancamento: ultimo.valor,
     acoes: acoes.valor,
     existentes: existentes.valor,
     fontes: fontes.valor,
@@ -129,7 +131,8 @@ async function reconciliar({
   if (!lidas.ok) return lidas;
   const esperados = condicoesDeAlertaComOPadrao({
     ativa: fazenda.ativa,
-    ultimoLancamentoEm: lidas.valor.ultimoLancamentoEm,
+    ultimoLancamentoEm: lidas.valor.ultimoLancamento.em,
+    temEventos: lidas.valor.ultimoLancamento.temEventos,
     acoes: lidas.valor.acoes,
     hoje,
     agora,
@@ -163,9 +166,10 @@ async function fatoDoNps({
   Resultado<FatoDeAvisoGravado | null, FalhaDeConexao>
 > {
   const { trimestre, inicio } = trimestreDaFazenda(hoje);
-  const elegivel = await dependencias.nps.podeLembrar(fazenda.clienteId, inicio);
-  if (!elegivel.ok) return elegivel;
-  if (elegivel.valor === null) return sucesso(null);
+  const cliente = await dependencias.nps.lerCliente(fazenda.clienteId);
+  if (!cliente.ok) return cliente;
+  const elegivel = podeLembrarDoNps(cliente.valor, inicio);
+  if (elegivel === null) return sucesso(null);
   const resposta = await dependencias.nps.temRespostaDoTrimestre(fazenda.clienteId, trimestre);
   if (!resposta.ok) return resposta;
   const fato = npsSemResposta({
@@ -175,7 +179,7 @@ async function fatoDoNps({
     hoje,
     resposta: resposta.valor ? 'respondida' : 'sem_resposta',
   });
-  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.valor.primeiraFazendaId });
+  return sucesso(fato === null ? null : { ...fato, fazendaId: elegivel.primeiraFazendaId });
 }
 
 async function registrarFatosDoMotor({

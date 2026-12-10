@@ -6,6 +6,12 @@ import {
   type Instante,
   type Resultado,
   type TransferenciaPendenteNoMotor,
+  type ClienteDoNps,
+  FUSO_UTC,
+  paraInstante,
+  ultimoLancamentoDoCampo,
+  type EventoDoCampoParaUltimoLancamento,
+  type UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
@@ -22,8 +28,10 @@ export type DadosDoMotorEmMemoria = {
   readonly acoes: ReadonlyArray<AcaoParaAlerta>;
   readonly transferencias: ReadonlyArray<TransferenciaPendenteNoMotor>;
   readonly npsDoTrimestre: 'respondida' | 'sem_resposta';
-  readonly npsPodeLembrar?: { readonly primeiraFazendaId: string } | null;
+  readonly npsRespostas?: ReadonlyArray<string>;
+  readonly npsCliente?: ClienteDoNps | null;
   readonly fontes?: FontesDosAlertas;
+  readonly eventosDoCampo?: Readonly<Record<string, ReadonlyArray<EventoDoCampoParaUltimoLancamento>>>;
 };
 
 const FONTES_VAZIAS: FontesDosAlertas = {
@@ -35,7 +43,7 @@ const FONTES_VAZIAS: FontesDosAlertas = {
   limites: null,
 };
 
-type AlertaGuardado = AlertaVigente & { situacao: 'aberto' | 'fechado' };
+type AlertaGuardado = AlertaVigente & { situacao: 'aberto' | 'tratado' | 'fechado' };
 
 function chaveDoAlerta(alerta: { readonly tipo: string; readonly origemId: string | null }): string {
   return `${alerta.tipo}:${alerta.origemId ?? ''}`;
@@ -63,36 +71,72 @@ class MotorDeDerivadosEmMemoria {
   portas(): DependenciasDoMotorDeDerivados {
     return {
       fazenda: {
-        ler: () => Promise.resolve(sucesso(this.conteudo.fazenda)),
-        lerUltimoLancamentoEm: () => Promise.resolve(sucesso(this.conteudo.ultimoLancamentoEm)),
-        lerAcoesAbertas: () => Promise.resolve(sucesso(this.conteudo.acoes)),
+        ler: (fazendaId) =>
+          Promise.resolve(sucesso(this.conteudo.fazenda?.id === fazendaId ? this.conteudo.fazenda : null)),
+        lerUltimoLancamentoEm: (fazendaId) => Promise.resolve(sucesso(this.ultimoLancamentoEm(fazendaId))),
+        lerAcoesAbertas: () =>
+          Promise.resolve(sucesso(this.conteudo.acoes.filter((acao) => acao.situacao === 'aberta'))),
         lerTransferenciasPendentes: () => Promise.resolve(sucesso(this.conteudo.transferencias)),
         lerFontesDosAlertas: () => Promise.resolve(sucesso(this.conteudo.fontes ?? FONTES_VAZIAS)),
       },
-      alertas: {
-        lerAbertos: () => Promise.resolve(sucesso(this.lerAbertos())),
-        abrir: (fazendaId, abertoEm, esperados) => this.abrir({ fazendaId, abertoEm, esperados }),
-        fechar: (ids) => this.fechar(ids),
-      },
+      alertas: this.portasDosAlertas(),
       fatos: { registrar: (novos) => this.registrar(novos) },
-      nps: {
-        temRespostaDoTrimestre: () => Promise.resolve(sucesso(this.conteudo.npsDoTrimestre === 'respondida')),
-        podeLembrar: () =>
-          Promise.resolve(
-            sucesso(
-              this.conteudo.npsPodeLembrar === undefined
-                ? { primeiraFazendaId: this.conteudo.fazenda?.id ?? 'fazenda-1' }
-                : this.conteudo.npsPodeLembrar,
-            ),
-          ),
-      },
+      nps: this.portasDoNps(),
       relogio: { agora: () => this.conteudo.agora },
+    };
+  }
+
+  private ultimoLancamentoEm(fazendaId: string): UltimoLancamentoDoCampo {
+    const eventos = this.conteudo.eventosDoCampo;
+    if (eventos === undefined) {
+      return { em: this.conteudo.ultimoLancamentoEm, temEventos: this.conteudo.ultimoLancamentoEm !== null };
+    }
+    const doCampo = eventos[fazendaId] ?? [];
+    return { em: ultimoLancamentoDoCampo(doCampo), temEventos: doCampo.length > 0 };
+  }
+
+  private portasDosAlertas(): DependenciasDoMotorDeDerivados['alertas'] {
+    return {
+      lerAbertos: () => Promise.resolve(sucesso(this.lerAbertos())),
+      abrir: (fazendaId, abertoEm, esperados) => this.abrir({ fazendaId, abertoEm, esperados }),
+      fechar: (ids) => this.fechar(ids),
+    };
+  }
+
+  private portasDoNps(): DependenciasDoMotorDeDerivados['nps'] {
+    return {
+      temRespostaDoTrimestre: (_clienteId, trimestre) =>
+        Promise.resolve(
+          sucesso(
+            this.conteudo.npsRespostas === undefined
+              ? this.conteudo.npsDoTrimestre === 'respondida'
+              : this.conteudo.npsRespostas.includes(trimestre),
+          ),
+        ),
+      lerCliente: (clienteId) =>
+        Promise.resolve(sucesso(clienteId === this.conteudo.fazenda?.clienteId ? this.clienteDoNps() : null)),
+    };
+  }
+
+  private clienteDoNps(): ClienteDoNps | null {
+    if (this.conteudo.npsCliente !== undefined) return this.conteudo.npsCliente;
+    const id = this.conteudo.fazenda?.id ?? 'fazenda-1';
+    return {
+      primeiraFazendaId: id,
+      fazendas: [
+        {
+          id,
+          criadoEm: paraInstante(Date.parse('2000-01-01T12:00:00.000Z')),
+          fuso: this.conteudo.fazenda?.fuso ?? FUSO_UTC,
+        },
+      ],
+      donosAtivos: 1,
     };
   }
 
   private lerAbertos(): ReadonlyArray<AlertaVigente> {
     return this.alertas
-      .filter((alerta) => alerta.situacao === 'aberto')
+      .filter((alerta) => alerta.situacao !== 'fechado')
       .map((alerta) => ({ id: alerta.id, tipo: alerta.tipo, origemId: alerta.origemId }));
   }
 
@@ -107,7 +151,7 @@ class MotorDeDerivadosEmMemoria {
     const abertos = esperados.filter(
       (esperado) =>
         !this.alertas.some(
-          (alerta) => alerta.situacao === 'aberto' && chaveDoAlerta(alerta) === chaveDoAlerta(esperado),
+          (alerta) => alerta.situacao !== 'fechado' && chaveDoAlerta(alerta) === chaveDoAlerta(esperado),
         ),
     );
     for (const esperado of abertos) {
@@ -126,7 +170,7 @@ class MotorDeDerivadosEmMemoria {
   private fechar(ids: ReadonlyArray<string>): Promise<Resultado<number, FalhaDeConexao>> {
     let fechados = 0;
     for (const alerta of this.alertas) {
-      if (alerta.situacao === 'aberto' && ids.includes(alerta.id)) {
+      if (alerta.situacao !== 'fechado' && ids.includes(alerta.id)) {
         alerta.situacao = 'fechado';
         fechados += 1;
       }

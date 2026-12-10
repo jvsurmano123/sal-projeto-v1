@@ -6,6 +6,7 @@ import type {
   AlertaVigente,
   EstoqueParaAlerta,
   FatoDeAvisoDoMotor,
+  ClienteDoNps,
   Fuso,
   Instante,
   LimitesDosAlertas,
@@ -13,6 +14,7 @@ import type {
   Resultado,
   SanidadeParaAlerta,
   TransferenciaPendenteNoMotor,
+  UltimoLancamentoDoCampo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura, Relogio } from '../compartilhado/portas.ts';
@@ -37,7 +39,7 @@ export type FontesDosAlertas = {
 
 export type LeitorDaFazendaDoMotor = {
   readonly ler: (fazendaId: string) => Leitura<FazendaDoMotor | null>;
-  readonly lerUltimoLancamentoEm: (fazendaId: string) => Leitura<Instante | null>;
+  readonly lerUltimoLancamentoEm: (fazendaId: string) => Leitura<UltimoLancamentoDoCampo>;
   readonly lerAcoesAbertas: (fazendaId: string) => Leitura<ReadonlyArray<AcaoParaAlerta>>;
   readonly lerTransferenciasPendentes: (fazendaId: string) => Leitura<ReadonlyArray<TransferenciaPendenteNoMotor>>;
   readonly lerFontesDosAlertas: (fazendaId: string, hoje: DiaDaFazenda) => Leitura<FontesDosAlertas>;
@@ -59,10 +61,7 @@ export type RepositorioDosFatosDeAviso = {
 
 export type LeitorDoNps = {
   readonly temRespostaDoTrimestre: (clienteId: string, trimestre: string) => Leitura<boolean>;
-  readonly podeLembrar: (
-    clienteId: string,
-    inicioDoTrimestre: DiaDaFazenda,
-  ) => Leitura<{ readonly primeiraFazendaId: string } | null>;
+  readonly lerCliente: (clienteId: string) => Leitura<ClienteDoNps | null>;
 };
 
 export type DependenciasDoMotorDeDerivados = {

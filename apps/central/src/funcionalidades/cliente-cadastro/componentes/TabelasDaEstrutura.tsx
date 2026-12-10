@@ -54,9 +54,16 @@ export function TabelaDePastos(props: {
           titulo: 'Área (ha)',
           tipo: 'numero',
           celula: (pasto) => (
-            <span title={pasto.areaEstimada === 'sim' ? 'Área estimada' : undefined}>
-              {pasto.areaEstimada === 'sim' ? '≈ ' : ''}
-              {decimalPtBr(pasto.areaHa, 1)}
+            <span className="flex flex-col">
+              <span title={pasto.areaEstimada === 'sim' ? 'Área estimada' : undefined}>
+                {pasto.areaEstimada === 'sim' ? '≈ ' : ''}
+                {decimalPtBr(pasto.areaHa, 1)}
+              </span>
+              {pasto.areaCalculada === null || pasto.areaCalculada === undefined ? null : (
+                <span className="text-xs text-muted-foreground">
+                  {`calculada ${decimalPtBr(pasto.areaCalculada, 1)} · vale a ${pasto.valeACalculada === true ? 'calculada' : 'oficial'}`}
+                </span>
+              )}
             </span>
           ),
         },

@@ -49,6 +49,8 @@ testar() {
   docker exec "$CONTAINER_BANCO" rm -rf /tmp/sal
   docker exec "$CONTAINER_BANCO" mkdir -p /tmp/sal
   docker cp "$RAIZ/supabase" "$CONTAINER_BANCO:/tmp/sal/supabase"
+  docker exec "$CONTAINER_BANCO" mkdir -p /tmp/sal/packages/dominio
+  docker cp "$RAIZ/packages/dominio/src" "$CONTAINER_BANCO:/tmp/sal/packages/dominio/"
   docker exec -e CONEXAO=postgresql://postgres:postgres@127.0.0.1:5432/postgres "$CONTAINER_BANCO" \
     bash /tmp/sal/supabase/tests/replica_local/montar.sh
   expor_schema_central

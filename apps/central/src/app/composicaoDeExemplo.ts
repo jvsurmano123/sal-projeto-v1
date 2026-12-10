@@ -13,6 +13,8 @@ const RESUMO_DE_EXEMPLO = {
   categorias: { versao: 8, publicadaEm: '2026-11-20' },
   racas: { versao: 6, publicadaEm: '2026-11-20' },
   causas: { versao: 4, publicadaEm: '2026-11-20' },
+  metas: { versao: 3, publicadaEm: '2026-11-20' },
+  trilha: { versao: 2, publicadaEm: '2026-11-20' },
 } as const;
 
 function categoriasDeExemplo(): ConteudoPublicadoDeTabela {

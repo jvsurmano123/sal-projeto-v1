@@ -1,34 +1,56 @@
 import type { LeitorDoNps } from '@central/aplicacao';
-import { falha, sucesso } from '@central/dominio';
+import { criarFuso, ErroInterno, falha, paraInstante, sucesso, type ClienteDoNps } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 
-async function podeLembrar(cliente: ClienteDoServidor, clienteId: string, inicio: string) {
+function fazendasDoCliente(
+  fazendas: ReadonlyArray<{ readonly id: string; readonly criado_em: string; readonly fuso: string }>,
+): ClienteDoNps['fazendas'] {
+  return fazendas.map((fazenda) => {
+    const fuso = criarFuso(fazenda.fuso);
+    if (!fuso.ok) throw new ErroInterno(`fazenda com fuso inválido: ${fazenda.fuso}`);
+    return {
+      id: fazenda.id,
+      criadoEm: paraInstante(Date.parse(fazenda.criado_em)),
+      fuso: fuso.valor,
+    };
+  });
+}
+
+async function contarDonosAtivos(cliente: ClienteDoServidor, fazendas: ReadonlyArray<string>) {
+  const vinculos = await cliente
+    .from('vinculo_fazenda')
+    .select('usuario_id')
+    .eq('papel_vinculo', 'dono_cliente')
+    .in('fazenda_id', fazendas);
+  if (vinculos.error !== null) return falha(falhaDoSupabase(vinculos.status));
+  const donos = [...new Set(vinculos.data.map((vinculo) => vinculo.usuario_id))];
+  if (donos.length === 0) return sucesso(0);
+  const usuarios = await cliente.from('usuario').select('id').eq('ativo', true).in('id', donos);
+  if (usuarios.error !== null) return falha(falhaDoSupabase(usuarios.status));
+  return sucesso(usuarios.data.length);
+}
+
+async function lerCliente(cliente: ClienteDoServidor, clienteId: string) {
   const fazendas = await cliente
     .from('fazenda')
-    .select('id, criado_em')
+    .select('id, criado_em, fuso')
     .eq('cliente_id', clienteId)
     .order('criado_em')
     .order('id');
   if (fazendas.error !== null) return falha(falhaDoSupabase(fazendas.status));
   const primeira = fazendas.data[0];
-  if (primeira === undefined || !fazendas.data.some((fazenda) => fazenda.criado_em.slice(0, 10) < inicio)) {
-    return sucesso(null);
-  }
-  const vinculos = await cliente
-    .from('vinculo_fazenda')
-    .select('usuario_id')
-    .eq('papel_vinculo', 'dono_cliente')
-    .in(
-      'fazenda_id',
-      fazendas.data.map((fazenda) => fazenda.id),
-    );
-  if (vinculos.error !== null) return falha(falhaDoSupabase(vinculos.status));
-  const donos = [...new Set(vinculos.data.map((vinculo) => vinculo.usuario_id))];
-  if (donos.length === 0) return sucesso(null);
-  const usuarios = await cliente.from('usuario').select('id').eq('ativo', true).in('id', donos);
-  if (usuarios.error !== null) return falha(falhaDoSupabase(usuarios.status));
-  return sucesso(usuarios.data.length === 0 ? null : { primeiraFazendaId: primeira.id });
+  if (primeira === undefined) return sucesso(null);
+  const ativos = await contarDonosAtivos(
+    cliente,
+    fazendas.data.map((fazenda) => fazenda.id),
+  );
+  if (!ativos.ok) return ativos;
+  return sucesso({
+    primeiraFazendaId: primeira.id,
+    fazendas: fazendasDoCliente(fazendas.data),
+    donosAtivos: ativos.valor,
+  });
 }
 
 export function criarLeitorDoNpsSupabase(cliente: ClienteDoServidor): LeitorDoNps {
@@ -43,6 +65,6 @@ export function criarLeitorDoNpsSupabase(cliente: ClienteDoServidor): LeitorDoNp
       if (error !== null) return falha(falhaDoSupabase(status));
       return sucesso(data.length > 0);
     },
-    podeLembrar: (clienteId, inicio) => podeLembrar(cliente, clienteId, inicio),
+    lerCliente: (clienteId) => lerCliente(cliente, clienteId),
   };
 }
