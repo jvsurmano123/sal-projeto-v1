@@ -10,7 +10,10 @@ const esquema = z.discriminatedUnion('acao', [
   z.object({
     acao: z.literal('novo_insumo'),
     fazendaId: z.uuid(),
-    codigo: z.string().max(120).regex(/^[a-z0-9_]+$/),
+    codigo: z
+      .string()
+      .max(120)
+      .regex(/^[a-z0-9_]+$/),
   }),
   z.object({
     acao: z.literal('preco_da_entrada'),
