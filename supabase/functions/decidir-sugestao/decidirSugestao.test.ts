@@ -29,6 +29,7 @@ function sugestao(mudancas: Partial<SugestaoParaDecidir> = {}): SugestaoParaDeci
     regra: 'fora_da_faixa',
     situacao: 'sugerida',
     sacosSugeridos: 9,
+    sacosVigentes: null,
     lancamento: ORIGINAL,
     situacaoDoLancamento: 'aceito',
     ...mudancas,
@@ -84,6 +85,20 @@ Deno.test('D-951 · D-1029 · decidir-sugestao pela fazenda', async (t) => {
     assert.equal((await chamarFuncao(funcao, ACEITE)).status, 200);
     assert.equal(memoria.livro()[0]?.tipo, 'anulacao');
     assert.equal(memoria.pacoteAtual().suplementos[0]?.sacos, 18);
+  });
+
+  await t.step('duas correções no mesmo lançamento e anulação depois de correção mantêm o saldo certo', async () => {
+    const OUTRA = '0190f3a2-7c4e-7a10-9b1d-00000000e102';
+    const dupla = montar(usuarioDoCampo('gerente'), [sugestao(), sugestao({ id: OUTRA, regra: 'salto_no_historico' })]);
+    assert.equal((await chamarFuncao(dupla.funcao, ACEITE)).status, 200);
+    assert.equal((await chamarFuncao(dupla.funcao, { ...ACEITE, sugestaoId: OUTRA })).status, 409);
+    assert.equal(dupla.memoria.pacoteAtual().suplementos[0]?.sacos, 9);
+    assert.equal(dupla.memoria.livro().length, 1);
+    const anulacao = montar(usuarioDoCampo('gerente'), [
+      sugestao({ regra: 'distribuicao_repetida', sacosSugeridos: null, sacosVigentes: 4 }),
+    ]);
+    assert.equal((await chamarFuncao(anulacao.funcao, ACEITE)).status, 200);
+    assert.equal(anulacao.memoria.pacoteAtual().suplementos[0]?.sacos, 16);
   });
 
   await t.step('recusar sem motivo é recusado; com motivo, grava a recusa', async () => {

@@ -17,6 +17,7 @@ function corrigido(sacos: number) {
   const resultado = corrigirDistribuicaoNoPacote(pacoteDoCampoDeTeste(), {
     tipo: 'corrigir',
     original: ORIGINAL,
+    vigentes: ORIGINAL.sacos,
     sacos,
   });
   if (!resultado.ok) throw new Error(resultado.erro.codigo);
@@ -51,7 +52,11 @@ describe('D-951 · aceitar a sugestão refaz o saldo de produto pronto pela dife
   });
 
   it('anular o repetido devolve todos os sacos do lançamento', () => {
-    const resultado = corrigirDistribuicaoNoPacote(pacoteDoCampoDeTeste(), { tipo: 'anular', original: ORIGINAL });
+    const resultado = corrigirDistribuicaoNoPacote(pacoteDoCampoDeTeste(), {
+      tipo: 'anular',
+      original: ORIGINAL,
+      vigentes: ORIGINAL.sacos,
+    });
     if (!resultado.ok) throw new Error(resultado.erro.codigo);
     expect(resultado.valor.suplementos[0]?.sacos).toBe(18);
     expect(restantes(resultado.valor)).toEqual([8, 10]);
@@ -65,6 +70,7 @@ describe('D-951 · aceitar a sugestão refaz o saldo de produto pronto pela dife
     const resultado = corrigirDistribuicaoNoPacote(pacoteDoCampoDeTeste(), {
       tipo: 'corrigir',
       original: ORIGINAL,
+      vigentes: ORIGINAL.sacos,
       sacos,
     });
     expect(resultado.ok ? null : resultado.erro.codigo).toBe(codigo);
@@ -74,6 +80,7 @@ describe('D-951 · aceitar a sugestão refaz o saldo de produto pronto pela dife
     const efeitos = efeitosDaCorrecaoDaDistribuicao(pacoteDoCampoDeTeste(), {
       tipo: 'corrigir',
       original: ORIGINAL,
+      vigentes: 6,
       sacos: 9,
     });
     if (!efeitos.ok) throw new Error(efeitos.erro.codigo);
@@ -87,6 +94,7 @@ describe('D-951 · aceitar a sugestão refaz o saldo de produto pronto pela dife
     const efeitos = efeitosDaCorrecaoDaDistribuicao(pacoteDoCampoDeTeste(), {
       tipo: 'corrigir',
       original: { ...ORIGINAL, suplementoId: I.semPeso },
+      vigentes: 6,
       sacos: 2,
     });
     if (!efeitos.ok) throw new Error(efeitos.erro.codigo);
@@ -98,8 +106,29 @@ describe('D-951 · aceitar a sugestão refaz o saldo de produto pronto pela dife
     const efeitos = efeitosDaCorrecaoDaDistribuicao(pacoteDoCampoDeTeste(), {
       tipo: 'corrigir',
       original: { ...ORIGINAL, suplementoId: 'outro' },
+      vigentes: 6,
       sacos: 2,
     });
     expect(efeitos.ok ? null : efeitos.erro.codigo).toBe('suplemento_nao_encontrado');
+  });
+
+  it('a diferença conta a partir do valor vigente: corrigir para 9 o que já vale 9 não baixa outra vez', () => {
+    const resultado = corrigirDistribuicaoNoPacote(pacoteDoCampoDeTeste(), {
+      tipo: 'corrigir',
+      original: ORIGINAL,
+      vigentes: 9,
+      sacos: 9,
+    });
+    expect(resultado).toEqual({ ok: true, valor: pacoteDoCampoDeTeste() });
+  });
+
+  it('anular depois de uma correção devolve os sacos vigentes, não os do original', () => {
+    const resultado = corrigirDistribuicaoNoPacote(pacoteDoCampoDeTeste(), {
+      tipo: 'anular',
+      original: ORIGINAL,
+      vigentes: 4,
+    });
+    if (!resultado.ok) throw new Error(resultado.erro.codigo);
+    expect(resultado.valor.suplementos[0]?.sacos).toBe(16);
   });
 });

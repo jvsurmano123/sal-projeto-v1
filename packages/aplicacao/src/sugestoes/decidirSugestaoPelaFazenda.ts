@@ -60,9 +60,12 @@ function correcaoDaSugestao(sugestao: SugestaoParaDecidir): Resultado<CorrecaoDa
   if (lancamento?.tipo !== 'distribuicao' || sugestao.situacaoDoLancamento !== 'aceito') {
     return falha({ codigo: 'sugestao_fora_da_distribuicao' });
   }
-  if (sugestao.regra === 'distribuicao_repetida') return sucesso({ tipo: 'anular', original: lancamento.payload });
+  const vigentes = sugestao.sacosVigentes ?? lancamento.payload.sacos;
+  if (sugestao.regra === 'distribuicao_repetida') {
+    return sucesso({ tipo: 'anular', original: lancamento.payload, vigentes });
+  }
   if (sugestao.sacosSugeridos === null) return falha({ codigo: 'sugestao_sem_valor' });
-  return sucesso({ tipo: 'corrigir', original: lancamento.payload, sacos: sugestao.sacosSugeridos });
+  return sucesso({ tipo: 'corrigir', original: lancamento.payload, vigentes, sacos: sugestao.sacosSugeridos });
 }
 
 function consequenciaDoAceite(

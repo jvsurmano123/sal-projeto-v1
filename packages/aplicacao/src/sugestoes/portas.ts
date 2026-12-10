@@ -10,6 +10,7 @@ export type SugestaoParaDecidir = {
   readonly regra: string;
   readonly situacao: SituacaoDaSugestao;
   readonly sacosSugeridos: number | null;
+  readonly sacosVigentes: number | null;
   readonly lancamento: LancamentoDoCampo | null;
   readonly situacaoDoLancamento: SituacaoDoEvento | null;
 };

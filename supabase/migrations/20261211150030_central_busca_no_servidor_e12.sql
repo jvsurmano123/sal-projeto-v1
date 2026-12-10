@@ -137,7 +137,9 @@ BEGIN
         d.estado = 'publicado'
         OR EXISTS (
           SELECT 1 FROM central.vinculo_fazenda vf
-          WHERE vf.usuario_id = v_eu AND vf.fazenda_id = d.fazenda_id AND vf.papel_vinculo <> 'usuario_fazenda'
+          WHERE vf.usuario_id = v_eu
+            AND vf.fazenda_id = d.fazenda_id
+            AND vf.papel_vinculo NOT IN ('usuario_fazenda', 'dono_cliente')
         )
       )
     UNION ALL

@@ -6,9 +6,10 @@ import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { lerComplementosDoPbc } from './consultasDoPbc.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import { lerPastosDaFazenda } from './lerPastosDaFazenda.ts';
-import { montarLeituraDoPbc } from './montagemDoPbc.ts';
+import { montarLeituraDoPbc, type RegistrosDoPbc } from './montagemDoPbc.ts';
 import { pbcDaFazenda, type LeituraDoPbc } from './pbcDaFazenda.ts';
-import { lerRegistrosDoPbc } from './registrosDoPbc.ts';
+import { lerLinhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
+import { criarConsultaDaJanelaDaLinhaDeBase, lerRegistrosDoPbc } from './registrosDoPbc.ts';
 
 type Dependencias = DependenciasDoPbc & { readonly lerFuso: ReturnType<typeof criarLeitorDoFuso> };
 
@@ -60,6 +61,21 @@ async function carregarBase(
   });
 }
 
+async function lerRegistrosComLinhaDeBase(
+  cliente: DependenciasDoPbc['cliente'],
+  fazendaId: string,
+  base: BaseDoPbc,
+): Promise<Resultado<RegistrosDoPbc, FalhaDeConexao>> {
+  const registros = await lerRegistrosDoPbc(cliente, fazendaId);
+  if (!registros.ok) return registros;
+  const linhaDeBase = await lerLinhaDeBaseDoPbc(
+    { implantadaEm: registros.valor.implantadaEm, hojeIso: base.hojeIso, eventosRecentes: base.rebanhoEventos },
+    criarConsultaDaJanelaDaLinhaDeBase(cliente, fazendaId),
+  );
+  if (!linhaDeBase.ok) return linhaDeBase;
+  return sucesso({ notas: registros.valor.notas, linhaDeBase: linhaDeBase.valor });
+}
+
 export function criarLeitorDaLeituraDoPbc({ cliente, relogio }: DependenciasDoPbc) {
   const lerFuso = criarLeitorDoFuso(cliente);
   const dependencias: Dependencias = { cliente, relogio, lerFuso };
@@ -68,7 +84,7 @@ export function criarLeitorDaLeituraDoPbc({ cliente, relogio }: DependenciasDoPb
     if (!base.ok) return falha(base.erro);
     const [pastagem, registros] = await Promise.all([
       lerPastosDaFazenda(dependencias, fazendaId),
-      lerRegistrosDoPbc(cliente, fazendaId),
+      lerRegistrosComLinhaDeBase(cliente, fazendaId, base.valor),
     ]);
     if (!pastagem.ok) return falha(pastagem.erro);
     if (!registros.ok) return falha(registros.erro);

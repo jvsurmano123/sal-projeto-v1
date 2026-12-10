@@ -247,14 +247,19 @@ Deno.test('D-206 · ajustar na revisão', async (t) => {
     });
     assert.equal(status, 200);
     assert.deepEqual(corpo, { ok: true, dados: { eventoId: pedido.eventoId, situacao: 'aceito' } });
-    assert.deepEqual(lancamentos.ajustes(), [
+    const [ajuste] = lancamentos.ajustes();
+    assert.deepEqual(
+      { ...ajuste, correcaoId: typeof ajuste?.correcaoId },
       {
         eventoId: pedido.eventoId,
         decisorId: ADMIN.id,
         motivo: 'o comprador levou 8, não 10',
         payloadAjustado: AJUSTE_DA_VENDA.payload,
+        correcaoId: 'string',
       },
-    ]);
+    );
+    const original = lancamentos.gravados().find(({ lancamento }) => lancamento.id === pedido.eventoId);
+    assert.deepEqual(original?.lancamento.payload, VENDA.payload);
     const lote = lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes);
     assert.equal(lote?.composicao[0]?.cabecas, 92);
   });

@@ -187,7 +187,9 @@ async function tentar(
     decisao: comando.decisao,
     motivo: comando.motivo,
     decididoEm: new Date(agora).toISOString(),
-    ...(comando.decisao === 'ajustado' ? { payloadAjustado: decidido.valor.payload } : {}),
+    ...(comando.decisao === 'ajustado'
+      ? { payloadAjustado: decidido.valor.payload, correcaoId: dependencias.ids.gerar() }
+      : {}),
     ...consequencia.valor,
   });
 }

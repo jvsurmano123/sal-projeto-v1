@@ -19,8 +19,8 @@ ALTER TABLE central.evento_revisao ADD CONSTRAINT evento_revisao_ajuste_ck CHECK
 );
 
 CREATE FUNCTION central.ajustar_lancamento_do_campo(
-  p_evento_id uuid, p_fazenda_id uuid, p_decisor_id uuid, p_motivo text, p_payload_ajustado jsonb, p_agregados text[],
-  p_efeitos jsonb, p_sequencia bigint, p_decidido_em timestamptz
+  p_evento_id uuid, p_fazenda_id uuid, p_decisor_id uuid, p_motivo text, p_payload_ajustado jsonb, p_correcao_id uuid,
+  p_agregados text[], p_efeitos jsonb, p_sequencia bigint, p_decidido_em timestamptz
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -73,14 +73,18 @@ BEGIN
     VALUES (p_fazenda_id, p_evento_id, p_decisor_id, 'ajustado', btrim(p_motivo), p_decidido_em, p_payload_ajustado);
   END IF;
   UPDATE central.evento SET situacao = 'aceito' WHERE id = p_evento_id;
+  INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, aparelho_id, payload,
+    payload_versao, situacao, corrige_evento_id, regra_versao)
+  VALUES (p_correcao_id, p_fazenda_id, 'correcao', v_evento.dia_fato, p_decidido_em, p_decisor_id, 'central', 'central',
+    p_payload_ajustado, v_evento.payload_versao, 'aceito', p_evento_id, v_evento.regra_versao);
   PERFORM central.aplicar_efeitos_do_campo(p_evento_id, p_fazenda_id, v_evento.autor_id, v_evento.dia_fato, p_efeitos);
   PERFORM central.registrar_agregados_do_campo(p_evento_id, p_fazenda_id, v_evento.aparelho_id,
     CASE WHEN cardinality(p_agregados) = 0 THEN ARRAY['fazenda:' || p_fazenda_id::text] ELSE p_agregados END);
-  RETURN jsonb_build_object('situacao', 'aceito', 'repetido', false);
+  RETURN jsonb_build_object('situacao', 'aceito', 'repetido', false, 'correcaoEventoId', p_correcao_id);
 END
 $$;
 
-REVOKE ALL ON FUNCTION central.ajustar_lancamento_do_campo(uuid, uuid, uuid, text, jsonb, text[], jsonb, bigint, timestamptz)
+REVOKE ALL ON FUNCTION central.ajustar_lancamento_do_campo(uuid, uuid, uuid, text, jsonb, uuid, text[], jsonb, bigint, timestamptz)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION central.ajustar_lancamento_do_campo(uuid, uuid, uuid, text, jsonb, text[], jsonb, bigint, timestamptz)
+GRANT EXECUTE ON FUNCTION central.ajustar_lancamento_do_campo(uuid, uuid, uuid, text, jsonb, uuid, text[], jsonb, bigint, timestamptz)
   TO service_role;

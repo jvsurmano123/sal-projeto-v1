@@ -59,6 +59,21 @@ function aceitar(estado: EstadoDasSugestoes, decisao: DecisaoDaSugestaoNoBanco, 
     sacos: anular ? null : sugestao.sacosSugeridos,
   });
   estado.pacote.set('atual', comEfeitos(pacoteDe(estado), decisao.efeitos));
+  fecharAsOutras(estado, sugestao, anular ? 0 : sugestao.sacosSugeridos);
+}
+
+function fecharAsOutras(estado: EstadoDasSugestoes, aceita: SugestaoParaDecidir, vigentes: number | null) {
+  for (const outra of estado.sugestoes.values()) {
+    if (outra.lancamento?.id !== aceita.lancamento?.id) continue;
+    const aberta = outra.id !== aceita.id && (outra.situacao === 'aberta' || outra.situacao === 'sugerida');
+    estado.sugestoes.set(outra.id, {
+      ...outra,
+      sacosVigentes: vigentes,
+      ...(aberta
+        ? { situacao: 'descartada' as const, motivo: 'Lançamento já corrigido por outra sugestão aceita' }
+        : {}),
+    });
+  }
 }
 
 function deveRefazer(estado: EstadoDasSugestoes, decisao: DecisaoDaSugestaoNoBanco): boolean {
@@ -74,7 +89,8 @@ function decidirEmMemoria(estado: EstadoDasSugestoes): RepositorioDasSugestoes['
     if (deveRefazer(estado, decisao)) return Promise.resolve(sucesso('refazer' as const));
     if (decisao.decisao === 'aceita') aceitar(estado, decisao, sugestao);
     const versao = sugestao.versao + 1;
-    estado.sugestoes.set(sugestao.id, { ...sugestao, situacao: decisao.decisao, motivo: decisao.motivo, versao });
+    const atual = estado.sugestoes.get(sugestao.id) ?? sugestao;
+    estado.sugestoes.set(sugestao.id, { ...atual, situacao: decisao.decisao, motivo: decisao.motivo, versao });
     return Promise.resolve(sucesso({ id: sugestao.id, versao }));
   };
 }

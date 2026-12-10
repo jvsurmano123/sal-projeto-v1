@@ -57,6 +57,25 @@ function lancamentoOuNada(linha: unknown) {
   }
 }
 
+const sacosDaCorrecao = z.object({ payload: z.object({ sacos: z.number() }) });
+
+async function lerSacosVigentes(cliente: ClienteDoServidor, fazendaId: string, eventoId: string | null) {
+  if (eventoId === null) return sucesso(null);
+  const correcao = await cliente
+    .from('evento')
+    .select('payload')
+    .eq('fazenda_id', fazendaId)
+    .eq('corrige_evento_id', eventoId)
+    .eq('tipo', 'correcao')
+    .eq('situacao', 'aceito')
+    .order('registrado_em', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (correcao.error !== null) return falha(falhaDoSupabase(correcao.status));
+  const lida = sacosDaCorrecao.safeParse(correcao.data);
+  return sucesso(lida.success ? lida.data.payload.sacos : null);
+}
+
 async function lerLancamento(cliente: ClienteDoServidor, fazendaId: string, eventoId: string | null) {
   const vazio = { lancamento: null, situacaoDoLancamento: null };
   if (eventoId === null) return sucesso(vazio);
@@ -82,14 +101,19 @@ function lerParaDecidir(cliente: ClienteDoServidor): RepositorioDasSugestoes['le
     if (lida.error !== null) return falha(falhaDoSupabase(lida.status));
     if (lida.data === null) return sucesso(null);
     const linha = linhaDaSugestao.parse(lida.data);
-    const lancamento = await lerLancamento(cliente, fazendaId, linha.evento_id);
+    const [lancamento, vigentes] = await Promise.all([
+      lerLancamento(cliente, fazendaId, linha.evento_id),
+      lerSacosVigentes(cliente, fazendaId, linha.evento_id),
+    ]);
     if (!lancamento.ok) return lancamento;
+    if (!vigentes.ok) return vigentes;
     const sugestao: SugestaoParaDecidir = {
       id: linha.id,
       fazendaId: linha.fazenda_id,
       regra: linha.regra,
       situacao: linha.situacao,
       sacosSugeridos: linha.sacos_sugeridos,
+      sacosVigentes: vigentes.valor,
       ...lancamento.valor,
     };
     return sucesso(sugestao);

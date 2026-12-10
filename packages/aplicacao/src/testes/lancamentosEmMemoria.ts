@@ -58,6 +58,7 @@ export type AjusteEmMemoria = {
   readonly decisorId: string;
   readonly motivo: string | null;
   readonly payloadAjustado: unknown;
+  readonly correcaoId: string | undefined;
 };
 
 type EstadoEmMemoria = {
@@ -140,11 +141,11 @@ function gravarEmMemoria({
 }
 
 function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDosLancamentos['decidir'] {
-  return ({ eventoId, decisao, efeitos, agregados, decisorId, motivo, payloadAjustado }) => {
+  return ({ eventoId, decisao, efeitos, agregados, decisorId, motivo, payloadAjustado, correcaoId }) => {
     const gravado = estado.gravados.get(eventoId);
     if (gravado === undefined) return Promise.resolve(falha({ codigo: 'falha_no_servidor' as const }));
     const situacao: SituacaoDoEvento = decisao === 'rejeitado' ? 'rejeitado' : 'aceito';
-    if (decisao === 'ajustado') estado.ajustes.push({ eventoId, decisorId, motivo, payloadAjustado });
+    if (decisao === 'ajustado') estado.ajustes.push({ eventoId, decisorId, motivo, payloadAjustado, correcaoId });
 
     estado.gravados.set(eventoId, { ...gravado, situacao });
     if (situacao === 'aceito') aplicar({ ...gravado, efeitos, agregados }, gravado.autorId);

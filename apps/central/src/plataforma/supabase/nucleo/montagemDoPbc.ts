@@ -1,5 +1,5 @@
 import type { NotaDoIndicadorDaTelaDeVisao } from '@central/aplicacao';
-import { linhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
+import type { LinhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
 import { linhaDaComposicaoDaLinha } from '../linhasDoRebanho.ts';
 import {
   abatesEARROBAS,
@@ -124,7 +124,7 @@ function metasDoPbc(complementos: ComplementosDoPbc): ReadonlyArray<MetaDoPbc> {
 
 export type RegistrosDoPbc = {
   readonly notas: ReadonlyArray<NotaDoIndicadorDaTelaDeVisao>;
-  readonly implantadaEm: string | null;
+  readonly linhaDeBase: LinhaDeBaseDoPbc;
 };
 
 function leituraSemRegistros(
@@ -195,10 +195,6 @@ export function montarLeituraDoPbc(
   return {
     ...leituraSemRegistros(base, pastagem, extras.complementos),
     notas: extras.registros.notas,
-    linhaDeBase: linhaDeBaseDoPbc({
-      implantadaEm: extras.registros.implantadaEm,
-      hojeIso: base.hojeIso,
-      eventos: base.rebanhoEventos,
-    }),
+    linhaDeBase: extras.registros.linhaDeBase,
   };
 }

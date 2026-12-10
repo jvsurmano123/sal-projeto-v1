@@ -3,6 +3,7 @@ BEGIN;
 \set cons    'eb000000-0000-0000-0000-0000000000c1'
 \set cons_b  'eb000000-0000-0000-0000-0000000000c2'
 \set ger_b   'eb000000-0000-0000-0000-0000000000b1'
+\set dono_b  'eb000000-0000-0000-0000-0000000000b2'
 \set cli_a   'eb100000-0000-0000-0000-0000000000a1'
 \set cli_b   'eb100000-0000-0000-0000-0000000000b1'
 \set faz_a   'eb200000-0000-0000-0000-0000000000a1'
@@ -62,12 +63,14 @@ $$;
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'cons', 'cons@busca.teste', now()),
   (:'cons_b', 'cons_b@busca.teste', now()),
-  (:'ger_b', 'ger_b@busca.teste', now());
+  (:'ger_b', 'ger_b@busca.teste', now()),
+  (:'dono_b', 'dono_b@busca.teste', now());
 
 INSERT INTO central.usuario (id, nome, tipo, ativo) VALUES
   (:'cons', 'Consultora da Aroeira', 'maxima', true),
   (:'cons_b', 'Consultor do Buriti', 'maxima', true),
-  (:'ger_b', 'Gerente do Buriti', 'fazenda', true);
+  (:'ger_b', 'Gerente do Buriti', 'fazenda', true),
+  (:'dono_b', 'Dona do Buriti', 'fazenda', true);
 
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Agropecuária Aroeira Ltda', '11222333000181', 'juridica'),
@@ -85,7 +88,8 @@ INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, 
   (gen_random_uuid(), :'cons', :'faz_a', 'consultor_responsavel', 'atribuicao_cliente'),
   (gen_random_uuid(), :'cons', :'faz_a2', 'consultor_responsavel', 'atribuicao_cliente'),
   (gen_random_uuid(), :'cons_b', :'faz_b', 'consultor_responsavel', 'atribuicao_cliente'),
-  (gen_random_uuid(), :'ger_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda');
+  (gen_random_uuid(), :'ger_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda'),
+  (gen_random_uuid(), :'dono_b', :'faz_b', 'dono_cliente', 'cliente_socio');
 
 INSERT INTO central.retiro (id, fazenda_id, nome) VALUES
   (:'ret_a', :'faz_a', 'Sede'), (:'ret_a2', :'faz_a2', 'Sede'), (:'ret_b', :'faz_b', 'Córrego');
@@ -216,6 +220,11 @@ SELECT pg_temp.confere('D-863 · pedir outra fazenda não abre nada; pedir a pr�
   pg_temp.tudo('aroeira', :'faz_a') || '#' || pg_temp.tudo('aroeira', :'faz_b'));
 
 SELECT pg_temp.confere('D-863 · o gerente acha o PAN publicado e a entrega dele, mas não o rascunho',
+  'documento:PAN 2027|entrega:PAN 2027#',
+  pg_temp.tudo('pan') || '#' || pg_temp.tudo('planejamento'));
+
+SELECT pg_temp.como(:'dono_b');
+SELECT pg_temp.confere('D-863 · o dono acha o PAN publicado e a entrega dele, mas não o rascunho, que é só da equipe Máxima',
   'documento:PAN 2027|entrega:PAN 2027#',
   pg_temp.tudo('pan') || '#' || pg_temp.tudo('planejamento'));
 

@@ -75,7 +75,7 @@ async function carregarFechamento(
       .eq('fazenda_id', fazendaId)
       .eq('situacao', 'ativo'),
     cliente
-      .from('evento')
+      .from('distribuicao_valendo')
       .select('id, dia_fato, registrado_em, sincronizado_em, situacao, payload')
       .eq('fazenda_id', fazendaId)
       .eq('tipo', 'distribuicao')

@@ -41,6 +41,7 @@ CREATE POLICY sugestao_de_correcao_le_a_fazenda ON central.sugestao_de_correcao
   FOR SELECT TO authenticated
   USING (
     situacao IN ('sugerida', 'aceita', 'recusada')
+    AND sugerido_por IS NOT NULL
     AND fazenda_id IN (
       SELECT uf.fazenda_id FROM central.usuario_fazenda uf
       WHERE uf.usuario_id = (SELECT auth.uid()) AND uf.ativo AND uf.perfil IN ('admin', 'gerente')
@@ -265,6 +266,14 @@ BEGIN
   PERFORM central.aplicar_efeitos_do_campo(p_correcao_id, p_fazenda_id, p_autor_id, v_original.dia_fato, p_efeitos);
   PERFORM central.registrar_agregados_do_campo(p_correcao_id, p_fazenda_id, 'central',
     CASE WHEN cardinality(p_agregados) = 0 THEN ARRAY['fazenda:' || p_fazenda_id::text] ELSE p_agregados END);
+  UPDATE central.sugestao_de_correcao
+  SET situacao = 'descartada',
+    motivo = 'Lançamento já corrigido por outra sugestão aceita',
+    decidido_por = p_autor_id,
+    decidido_em = p_decidido_em,
+    versao = versao + 1
+  WHERE fazenda_id = p_fazenda_id AND evento_id = v_sugestao.evento_id AND id <> p_sugestao_id
+    AND situacao IN ('aberta', 'sugerida');
   UPDATE central.sugestao_de_correcao
   SET situacao = 'aceita', motivo = nullif(btrim(coalesce(p_motivo, '')), ''), decidido_por = p_autor_id,
     decidido_em = p_decidido_em, correcao_evento_id = p_correcao_id, versao = versao + 1

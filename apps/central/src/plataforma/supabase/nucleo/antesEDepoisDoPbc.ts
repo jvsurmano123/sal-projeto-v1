@@ -1,9 +1,8 @@
-import type { DadosDoPbcDaTelaDeVisao } from '@central/aplicacao';
-import { periodoDaLinhaDeBaseDoPbc, type PeriodoDaLinhaDeBaseDoPbc } from '@central/dominio';
+import type { DadosDoPbcDaTelaDeVisao, FalhaDeConexao } from '@central/aplicacao';
+import { periodoDaLinhaDeBaseDoPbc, sucesso, type PeriodoDaLinhaDeBaseDoPbc, type Resultado } from '@central/dominio';
 import { abatesEARROBAS, gmdDasPesagens, textoDoPayload, type EventoBruto } from './agregadosDoPbc.ts';
 import { diasAntes } from './auxiliaresDoPbc.ts';
 
-const DIAS_DOS_EVENTOS_LIDOS = 365;
 const DIAS_DO_PERIODO_ATUAL = 90;
 
 export type ComparacaoDoPbc = {
@@ -40,18 +39,29 @@ function comparacaoDasArrobas(naBase: ReadonlyArray<EventoBruto>, agora: Readonl
   return [{ rotulo: '@ produzidas em 3 meses', antes, agora: depois, unidade: '@', casas: 0 }];
 }
 
-export function linhaDeBaseDoPbc(entrada: {
+export type ConsultaDaJanelaDaLinhaDeBase = (
+  inicio: string,
+  fim: string,
+) => Promise<Resultado<ReadonlyArray<EventoBruto>, FalhaDeConexao>>;
+
+export type EntradaDaLinhaDeBase = {
   readonly implantadaEm: string | null;
   readonly hojeIso: string;
-  readonly eventos: ReadonlyArray<EventoBruto>;
-}): LinhaDeBaseDoPbc {
+  readonly eventosRecentes: ReadonlyArray<EventoBruto>;
+};
+
+export async function lerLinhaDeBaseDoPbc(
+  entrada: EntradaDaLinhaDeBase,
+  consultarJanela: ConsultaDaJanelaDaLinhaDeBase,
+): Promise<Resultado<LinhaDeBaseDoPbc, FalhaDeConexao>> {
   const periodo = periodoDaLinhaDeBaseDoPbc({ implantadaEm: entrada.implantadaEm, hoje: entrada.hojeIso });
-  if (periodo.situacao !== 'fechada' || periodo.inicio < diasAntes(entrada.hojeIso, DIAS_DOS_EVENTOS_LIDOS)) {
-    return { periodo, comparacoes: [] };
-  }
-  const naBase = noIntervalo(entrada.eventos, periodo.inicio, periodo.fim);
-  const agora = noIntervalo(entrada.eventos, diasAntes(entrada.hojeIso, DIAS_DO_PERIODO_ATUAL), entrada.hojeIso);
-  return { periodo, comparacoes: [...comparacaoDoGmd(naBase, agora), ...comparacaoDasArrobas(naBase, agora)] };
+  if (periodo.situacao !== 'fechada') return sucesso({ periodo, comparacoes: [] });
+  const janela = await consultarJanela(periodo.inicio, periodo.fim);
+  if (!janela.ok) return janela;
+  const naBase = noIntervalo(janela.valor, periodo.inicio, periodo.fim);
+  const inicioRecente = diasAntes(entrada.hojeIso, DIAS_DO_PERIODO_ATUAL);
+  const agora = noIntervalo(entrada.eventosRecentes, inicioRecente, entrada.hojeIso);
+  return sucesso({ periodo, comparacoes: [...comparacaoDoGmd(naBase, agora), ...comparacaoDasArrobas(naBase, agora)] });
 }
 
 function dia(iso: string): string {

@@ -45,6 +45,7 @@ function sugestao(mudancas: Partial<SugestaoParaDecidir> = {}): SugestaoParaDeci
     regra: 'fora_da_faixa',
     situacao: 'sugerida',
     sacosSugeridos: 9,
+    sacosVigentes: null,
     lancamento: ORIGINAL,
     situacaoDoLancamento: 'aceito',
     ...mudancas,
@@ -107,6 +108,36 @@ describe('D-951 · D-1029 · a fazenda decide a sugestão de correção', () => 
     expect(await decidir({ ...pedido, sugestaoId: REPETIDA, usuario: GERENTE })).toMatchObject({ ok: true });
     expect(memoria.livro()).toMatchObject([{ tipo: 'anulacao', sobre: ORIGINAL.id, sacos: null }]);
     expect(memoria.pacoteAtual().suplementos[0]?.sacos).toBe(18);
+  });
+
+  it('duas marcas no mesmo lançamento: aceitar a primeira fecha a outra e o saldo muda uma vez só', async () => {
+    const OUTRA = '0190f3a2-7c4e-7a10-9b1d-00000000e203';
+    const { memoria, decidir } = montar([sugestao(), sugestao({ id: OUTRA, regra: 'salto_no_historico' })]);
+    expect(await decidir({ ...pedido, usuario: GERENTE })).toMatchObject({ ok: true });
+    expect(memoria.sugestao(OUTRA)).toMatchObject({
+      situacao: 'descartada',
+      motivo: 'Lançamento já corrigido por outra sugestão aceita',
+    });
+    expect(await decidir({ ...pedido, sugestaoId: OUTRA, usuario: GERENTE })).toEqual({
+      ok: false,
+      erro: { codigo: 'sugestao_ja_decidida' },
+    });
+    expect(memoria.pacoteAtual().suplementos[0]?.sacos).toBe(9);
+    expect(memoria.livro()).toHaveLength(1);
+  });
+
+  it('corrigir de novo um lançamento já corrigido parte do valor vigente', async () => {
+    const { memoria, decidir } = montar([sugestao({ sacosVigentes: 9, sacosSugeridos: 8 })]);
+    expect(await decidir({ ...pedido, usuario: GERENTE })).toMatchObject({ ok: true });
+    expect(memoria.pacoteAtual().suplementos[0]?.sacos).toBe(13);
+  });
+
+  it('anular o repetido depois de uma correção devolve os sacos vigentes', async () => {
+    const { memoria, decidir } = montar([
+      sugestao({ id: REPETIDA, regra: 'distribuicao_repetida', sacosSugeridos: null, sacosVigentes: 4 }),
+    ]);
+    expect(await decidir({ ...pedido, sugestaoId: REPETIDA, usuario: GERENTE })).toMatchObject({ ok: true });
+    expect(memoria.pacoteAtual().suplementos[0]?.sacos).toBe(16);
   });
 
   it('quando outro lançamento entra no meio, relê o pacote e grava uma vez', async () => {

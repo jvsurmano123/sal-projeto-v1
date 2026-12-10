@@ -24,6 +24,9 @@ BEGIN;
 \set cocho_3 'd12a0000-0000-0000-0000-0000000000a3'
 \set cocho_4 'd12a0000-0000-0000-0000-0000000000a4'
 \set cocho_5 'd12a0000-0000-0000-0000-0000000000a5'
+\set cocho_6 'd12a0000-0000-0000-0000-0000000000a6'
+\set dist_6  'd1290000-0000-0000-0000-0000000000a6'
+\set corr_6  'd12c0000-0000-0000-0000-0000000000a6'
 \set lote    'd12b0000-0000-0000-0000-0000000000a1'
 \set corr_1  'd12c0000-0000-0000-0000-0000000000a1'
 \set anul_1  'd12c0000-0000-0000-0000-0000000000a2'
@@ -138,6 +141,12 @@ INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor
    jsonb_build_object('cochoId', :'cocho_5', 'loteId', :'lote', 'suplementoId', :'supl', 'sacos', 3, 'instrucaoSacos', 2),
    3, 'aceito', '1.0.0');
 
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao,
+  situacao, regra_versao) VALUES
+  (:'dist_6', :'faz_a', 'distribuicao', '2026-12-07', now(), :'cap', 'app_campo',
+   jsonb_build_object('cochoId', :'cocho_6', 'loteId', :'lote', 'suplementoId', :'supl', 'sacos', 10, 'instrucaoSacos', 2),
+   3, 'aceito', '1.0.0');
+
 SELECT pg_temp.confere('T-264 · a regra de distribuição repetida só marca o segundo lançamento do mesmo cocho e dia', 'aberta',
   (SELECT string_agg(situacao, ',') FROM central.sugestao_de_correcao WHERE fazenda_id = :'faz_a' AND regra = 'distribuicao_repetida'
      AND evento_id = :'dist_2'));
@@ -221,6 +230,25 @@ SELECT pg_temp.confere('D-1029 · o admin aceita e o repetido é anulado, devolv
   (SELECT s.sacos || '|' || c.sacos_restantes FROM central.estoque_saldo s, central.estoque_camada c
    WHERE s.id = :'saldo' AND c.id = :'cam_1'));
 
+SELECT central.marcar_suspeita_do_lancamento(:'faz_a', :'dist_6', 'fora_da_faixa', 'Fora da faixa', '10 sacos', '10 sacos', 'Conferir');
+SELECT central.marcar_suspeita_do_lancamento(:'faz_a', :'dist_6', 'salto_no_historico', 'Salto', '10 sacos', '10 sacos', 'Conferir');
+SELECT central.enviar_sugestao_do_consultor(p_fazenda_id => :'faz_a',
+  p_sugestao_id => (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = :'dist_6' AND regra = 'fora_da_faixa'),
+  p_sacos => 4, p_autor_id => :'cons');
+SELECT pg_temp.confere('D-951 · aceitar uma correção fecha as outras marcas do mesmo lançamento, sem segunda correção', 'aceita|descartada|Lançamento já corrigido por outra sugestão aceita|23514|1',
+  pg_temp.valor(format($s$SELECT (central.decidir_sugestao_pela_fazenda(%L, (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = %L AND regra = 'fora_da_faixa'), 'aceita', NULL, %L, %L,
+      jsonb_build_object('suplementos', jsonb_build_array(jsonb_build_object('id', %L, 'sacos', 52)),
+        'camadas', jsonb_build_array(jsonb_build_object('id', %L, 'sacosRestantes', 52))),
+      ARRAY[]::text[], (SELECT coalesce(max(a.sequencia), 0) FROM central.evento_agregado a WHERE a.fazenda_id = %L), now())) ->> 'situacao'$s$,
+    :'faz_a', :'dist_6', :'ger', :'corr_6', :'supl', :'cam_1', :'faz_a')) || '|' ||
+  (SELECT situacao || '|' || motivo FROM central.sugestao_de_correcao WHERE evento_id = :'dist_6' AND regra = 'salto_no_historico') || '|' ||
+  pg_temp.tenta(format($s$SELECT central.enviar_sugestao_do_consultor(p_fazenda_id => %L, p_sugestao_id => (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = %L AND regra = 'salto_no_historico'), p_sacos => 5, p_autor_id => %L)$s$,
+    :'faz_a', :'dist_6', :'cons')) || '|' ||
+  (SELECT count(*)::text FROM central.evento WHERE corrige_evento_id = :'dist_6'));
+
+INSERT INTO central.sugestao_de_correcao (fazenda_id, regra, evento_id, titulo, descricao, sugestao, situacao, decidido_por, decidido_em)
+VALUES (:'faz_a', 'distribuicao_repetida', :'dist_5', 'Fluxo antigo', 'Aceita pelo consultor no fluxo antigo', 'Apagar', 'aceita', :'cons', now());
+
 SELECT pg_temp.confere('D-337 · marcar à mão exige valor e motivo, e só em distribuição aceita', '23514|23514|23514',
   pg_temp.tenta(format($s$SELECT central.enviar_sugestao_do_consultor(p_fazenda_id => %L, p_sugestao_id => NULL, p_evento_id => %L, p_sacos => NULL, p_motivo => 'parece muito', p_autor_id => %L)$s$, :'faz_a', :'dist_5', :'cons')) || '|' ||
   pg_temp.tenta(format($s$SELECT central.enviar_sugestao_do_consultor(p_fazenda_id => %L, p_sugestao_id => NULL, p_evento_id => %L, p_sacos => 2, p_motivo => '', p_autor_id => %L)$s$, :'faz_a', :'dist_5', :'cons')) || '|' ||
@@ -228,60 +256,66 @@ SELECT pg_temp.confere('D-337 · marcar à mão exige valor e motivo, e só em d
 SELECT pg_temp.confere('D-337 · o consultor marca à mão e a sugestão já nasce sugerida', 'sugerida|marcada_pelo_consultor|2|o lote tem 40 cabeças',
   pg_temp.valor(format($s$SELECT (central.enviar_sugestao_do_consultor(p_fazenda_id => %L, p_sugestao_id => NULL, p_evento_id => %L, p_sacos => 2, p_motivo => 'o lote tem 40 cabeças', p_autor_id => %L)) ->> 'situacao'$s$,
     :'faz_a', :'dist_5', :'cons')) || '|' ||
-  (SELECT regra || '|' || sacos_sugeridos || '|' || descricao FROM central.sugestao_de_correcao WHERE evento_id = :'dist_5'));
+  (SELECT regra || '|' || sacos_sugeridos || '|' || descricao FROM central.sugestao_de_correcao WHERE evento_id = :'dist_5' AND regra = 'marcada_pelo_consultor'));
 SELECT pg_temp.confere('D-337 · não há duas sugestões aguardando a fazenda para o mesmo lançamento', '23505',
   pg_temp.tenta(format($s$SELECT central.enviar_sugestao_do_consultor(p_fazenda_id => %L, p_sugestao_id => NULL, p_evento_id => %L, p_sacos => 1, p_motivo => 'de novo', p_autor_id => %L)$s$, :'faz_a', :'dist_5', :'cons')));
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'ger', 'aal1');
-SELECT pg_temp.confere('D-1029 · o gerente lê só as sugestões enviadas e decididas da fazenda, não as marcas', 'aceita,aceita,sugerida',
+SELECT pg_temp.confere('D-1029 · o gerente lê só as sugestões enviadas e decididas da fazenda, não as marcas nem o fluxo antigo', 'aceita,aceita,aceita,sugerida',
   (SELECT string_agg(situacao, ',' ORDER BY situacao) FROM central.sugestao_de_correcao));
 SELECT pg_temp.como(:'cap', 'aal1');
 SELECT pg_temp.confere('D-1029 · o capataz não lê as sugestões', '0',
   (SELECT count(*)::text FROM central.sugestao_de_correcao));
 SELECT pg_temp.como(:'cons', 'aal2');
-SELECT pg_temp.confere('T-264 · a equipe Máxima lê marcas, sugestões e descartes', '4',
+SELECT pg_temp.confere('T-264 · a equipe Máxima lê marcas, sugestões e descartes', '7',
   (SELECT count(*)::text FROM central.sugestao_de_correcao));
 SELECT pg_temp.confere('D-825 · sessão de usuário não decide nem sugere direto', '42501|42501|42501',
   pg_temp.tenta(format($s$SELECT central.decidir_sugestao_pela_fazenda(%L, %L, 'aceita', NULL, %L, %L, '{}'::jsonb, ARRAY[]::text[], 0, now())$s$,
     :'faz_a', :'nada', :'cons', :'nada')) || '|' ||
   pg_temp.tenta(format($s$SELECT central.enviar_sugestao_do_consultor(p_fazenda_id => %L, p_sugestao_id => NULL, p_evento_id => %L, p_sacos => 1, p_motivo => 'x', p_autor_id => %L)$s$, :'faz_a', :'dist_5', :'cons')) || '|' ||
-  pg_temp.tenta(format($s$SELECT central.ajustar_lancamento_do_campo(%L, %L, %L, 'x', '{}'::jsonb, ARRAY[]::text[], '{}'::jsonb, 0, now())$s$,
+  pg_temp.tenta(format($s$SELECT central.ajustar_lancamento_do_campo(%L, %L, %L, 'x', '{}'::jsonb, 'd12c0000-0000-0000-0000-0000000000fe'::uuid, ARRAY[]::text[], '{}'::jsonb, 0, now())$s$,
     :'dist_3', :'faz_a', :'cons')));
 
 RESET ROLE;
 SET LOCAL ROLE service_role;
 SELECT pg_temp.confere('D-951 · a recusa com motivo volta ao consultor como aviso', 'recusada|decisao_do_pedido|sugestao_recusada|1',
-  pg_temp.valor(format($s$SELECT (central.decidir_sugestao_pela_fazenda(%L, (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = %L), 'recusada', 'o lote recebeu reforço', %L, %L, '{}'::jsonb, ARRAY[]::text[], 0, now())) ->> 'situacao'$s$,
+  pg_temp.valor(format($s$SELECT (central.decidir_sugestao_pela_fazenda(%L, (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = %L AND regra = 'marcada_pelo_consultor'), 'recusada', 'o lote recebeu reforço', %L, %L, '{}'::jsonb, ARRAY[]::text[], 0, now())) ->> 'situacao'$s$,
     :'faz_a', :'dist_5', :'adm', :'nada')) || '|' ||
   (SELECT a.origem || '|' || a.assunto || '|' || count(*) OVER () FROM central.aviso_do_usuario a
-   WHERE a.usuario_id = :'cons' AND a.origem_id = (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = :'dist_5')));
+   WHERE a.usuario_id = :'cons' AND a.origem_id = (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = :'dist_5' AND regra = 'marcada_pelo_consultor')));
 SELECT pg_temp.confere('D-951 · o aviso leva o motivo da fazenda', 'true',
   (SELECT (texto LIKE '%o lote recebeu reforço%')::text FROM central.aviso_do_usuario
-   WHERE usuario_id = :'cons' AND origem_id = (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = :'dist_5')));
+   WHERE usuario_id = :'cons' AND origem_id = (SELECT id FROM central.sugestao_de_correcao WHERE evento_id = :'dist_5' AND regra = 'marcada_pelo_consultor')));
 
 SELECT pg_temp.confere('D-206 · ajustar sem motivo é recusado e o lançamento continua aguardando', '23514|aguardando_aprovacao',
-  pg_temp.tenta(format($s$SELECT central.ajustar_lancamento_do_campo(%L, %L, %L, ' ', %L::jsonb, ARRAY[]::text[], '{}'::jsonb,
+  pg_temp.tenta(format($s$SELECT central.ajustar_lancamento_do_campo(%L, %L, %L, ' ', %L::jsonb, 'd12c0000-0000-0000-0000-0000000000fe'::uuid, ARRAY[]::text[], '{}'::jsonb,
       (SELECT coalesce(max(a.sequencia), 0) FROM central.evento_agregado a WHERE a.fazenda_id = %L), now())$s$,
     :'dist_3', :'faz_a', :'adm', '{"sacos":3}', :'faz_a')) || '|' ||
   (SELECT situacao FROM central.evento WHERE id = :'dist_3'));
 SELECT pg_temp.confere('D-206 · quem não tem vínculo com a fazenda não ajusta', '42501',
-  pg_temp.tenta(format($s$SELECT central.ajustar_lancamento_do_campo(%L, %L, %L, 'contei de novo', %L::jsonb, ARRAY[]::text[], '{}'::jsonb, 0, now())$s$,
+  pg_temp.tenta(format($s$SELECT central.ajustar_lancamento_do_campo(%L, %L, %L, 'contei de novo', %L::jsonb, 'd12c0000-0000-0000-0000-0000000000fe'::uuid, ARRAY[]::text[], '{}'::jsonb, 0, now())$s$,
     :'dist_3', :'faz_a', :'adm_b', '{"sacos":3}')));
 SELECT pg_temp.confere('D-206 · ajustar a aprovação grava o valor ajustado com autor e motivo, e o lançamento passa a valer', 'aceito|ajustado|' || :'adm' || '|contei de novo|3|5|aceito',
-  pg_temp.valor(format($s$SELECT (central.ajustar_lancamento_do_campo(%L, %L, %L, 'contei de novo', %L::jsonb, ARRAY[]::text[], '{}'::jsonb,
+  pg_temp.valor(format($s$SELECT (central.ajustar_lancamento_do_campo(%L, %L, %L, 'contei de novo', %L::jsonb, 'd12c0000-0000-0000-0000-0000000000b3'::uuid, ARRAY[]::text[], '{}'::jsonb,
       (SELECT coalesce(max(a.sequencia), 0) FROM central.evento_agregado a WHERE a.fazenda_id = %L), now())) ->> 'situacao'$s$,
     :'dist_3', :'faz_a', :'adm', '{"sacos":3}', :'faz_a')) || '|' ||
   (SELECT decisao || '|' || decidido_por || '|' || motivo || '|' || (payload_ajustado ->> 'sacos')
    FROM central.evento_aprovacao WHERE evento_id = :'dist_3') || '|' ||
   (SELECT (payload ->> 'sacos') || '|' || situacao FROM central.evento WHERE id = :'dist_3'));
 SELECT pg_temp.confere('D-206 · ajustar a revisão de conflito grava resolução, valor ajustado e motivo', 'aceito|ajustado|' || :'ger' || '|6|o aparelho somou errado',
-  pg_temp.valor(format($s$SELECT (central.ajustar_lancamento_do_campo(%L, %L, %L, 'o aparelho somou errado', %L::jsonb, ARRAY[]::text[], '{}'::jsonb,
+  pg_temp.valor(format($s$SELECT (central.ajustar_lancamento_do_campo(%L, %L, %L, 'o aparelho somou errado', %L::jsonb, 'd12c0000-0000-0000-0000-0000000000b4'::uuid, ARRAY[]::text[], '{}'::jsonb,
       (SELECT coalesce(max(a.sequencia), 0) FROM central.evento_agregado a WHERE a.fazenda_id = %L), now())) ->> 'situacao'$s$,
     :'dist_4', :'faz_a', :'ger', '{"sacos":6}', :'faz_a')) || '|' ||
   (SELECT resolucao || '|' || resolvido_por || '|' || (payload_ajustado ->> 'sacos') || '|' || motivo_do_ajuste
    FROM central.evento_revisao WHERE evento_id = :'dist_4'));
+SELECT pg_temp.confere('D-206 · o ajuste entra no livro como correção do original, com o valor ajustado e o decisor como autor',
+  'correcao|aceito|' || :'dist_3' || '|3|' || :'adm' || '#correcao|aceito|' || :'dist_4' || '|6|' || :'ger',
+  (SELECT string_agg(tipo || '|' || situacao || '|' || corrige_evento_id || '|' || (payload ->> 'sacos') || '|' || autor_id, '#' ORDER BY id)
+   FROM central.evento WHERE id IN ('d12c0000-0000-0000-0000-0000000000b3', 'd12c0000-0000-0000-0000-0000000000b4')));
+SELECT pg_temp.confere('D-206 · o original ajustado fica intacto no histórico', '5|7',
+  (SELECT string_agg(payload ->> 'sacos', '|' ORDER BY id) FROM central.evento WHERE id IN (:'dist_3', :'dist_4')));
 SELECT pg_temp.confere('D-206 · o banco recusa ajuste sem valor ajustado e valor ajustado fora do ajuste', '23514|23514',
   pg_temp.tenta(format($s$INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em)
     VALUES (%L, %L, %L, 'ajustado', 'motivo', now())$s$, :'faz_a', :'dist_5', :'adm')) || '|' ||

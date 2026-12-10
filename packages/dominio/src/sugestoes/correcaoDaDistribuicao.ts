@@ -6,8 +6,13 @@ import type { ErroDoCampo, PayloadsDoCampo } from '../campo/lancamento.ts';
 import type { CamadaDoCampo, PacoteDoCampo, SuplementoDoCampo } from '../campo/pacoteDoCampo.ts';
 
 export type CorrecaoDaDistribuicao =
-  | { readonly tipo: 'corrigir'; readonly original: PayloadsDoCampo['distribuicao']; readonly sacos: number }
-  | { readonly tipo: 'anular'; readonly original: PayloadsDoCampo['distribuicao'] };
+  | {
+      readonly tipo: 'corrigir';
+      readonly original: PayloadsDoCampo['distribuicao'];
+      readonly vigentes: number;
+      readonly sacos: number;
+    }
+  | { readonly tipo: 'anular'; readonly original: PayloadsDoCampo['distribuicao']; readonly vigentes: number };
 
 function devolverNasCamadas(
   camadas: ReadonlyArray<CamadaDoCampo>,
@@ -54,7 +59,7 @@ export function corrigirDistribuicaoNoPacote(
   if (correcao.tipo === 'corrigir' && !ehCabecas(correcao.sacos)) return recusar('sacos_invalidos', 'sacos');
   const suplemento = pacote.suplementos.find(({ id }) => id === correcao.original.suplementoId);
   if (suplemento === undefined) return recusar('suplemento_nao_encontrado', 'suplementoId');
-  const diferenca = sacosCorrigidos(correcao) - correcao.original.sacos;
+  const diferenca = sacosCorrigidos(correcao) - correcao.vigentes;
   if (diferenca > 0) return baixarSacosProntos(pacote, suplemento, diferenca);
   if (diferenca < 0) return sucesso(devolverSacosProntos(pacote, suplemento, -diferenca));
   return sucesso(pacote);

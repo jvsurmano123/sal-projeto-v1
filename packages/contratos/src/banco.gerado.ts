@@ -2115,6 +2115,13 @@ export type Database = {
             foreignKeyName: 'estoque_camada_batida_evento_id_fk';
             columns: ['batida_evento_id', 'fazenda_id'];
             isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_camada_batida_evento_id_fk';
+            columns: ['batida_evento_id', 'fazenda_id'];
+            isOneToOne: false;
             referencedRelation: 'evento';
             referencedColumns: ['id', 'fazenda_id'];
           },
@@ -2227,6 +2234,13 @@ export type Database = {
           quilos?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'estoque_entrada_preco_entrada_evento_id_fk';
+            columns: ['entrada_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
           {
             foreignKeyName: 'estoque_entrada_preco_entrada_evento_id_fk';
             columns: ['entrada_evento_id', 'fazenda_id'];
@@ -2381,6 +2395,13 @@ export type Database = {
             foreignKeyName: 'evento_anula_evento_id_fk';
             columns: ['anula_evento_id', 'fazenda_id'];
             isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_anula_evento_id_fk';
+            columns: ['anula_evento_id', 'fazenda_id'];
+            isOneToOne: false;
             referencedRelation: 'evento';
             referencedColumns: ['id', 'fazenda_id'];
           },
@@ -2397,6 +2418,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evento_corrige_evento_id_fk';
+            columns: ['corrige_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
           },
           {
             foreignKeyName: 'evento_corrige_evento_id_fk';
@@ -2451,6 +2479,13 @@ export type Database = {
           versao?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'evento_agregado_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
           {
             foreignKeyName: 'evento_agregado_evento_id_fk';
             columns: ['evento_id', 'fazenda_id'];
@@ -2513,6 +2548,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evento_aprovacao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
           },
           {
             foreignKeyName: 'evento_aprovacao_evento_id_fk';
@@ -2590,6 +2632,13 @@ export type Database = {
             foreignKeyName: 'evento_foto_evento_id_fk';
             columns: ['evento_id', 'fazenda_id'];
             isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_foto_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
             referencedRelation: 'evento';
             referencedColumns: ['id', 'fazenda_id'];
           },
@@ -2651,6 +2700,13 @@ export type Database = {
           resolvido_por?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'evento_revisao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
           {
             foreignKeyName: 'evento_revisao_evento_id_fk';
             columns: ['evento_id', 'fazenda_id'];
@@ -3308,6 +3364,13 @@ export type Database = {
           versao?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'lote_criado_por_evento_id_fk';
+            columns: ['criado_por_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
           {
             foreignKeyName: 'lote_criado_por_evento_id_fk';
             columns: ['criado_por_evento_id', 'fazenda_id'];
@@ -4293,6 +4356,13 @@ export type Database = {
             foreignKeyName: 'periodo_vedacao_evento_id_fk';
             columns: ['evento_id', 'fazenda_id'];
             isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'periodo_vedacao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
             referencedRelation: 'evento';
             referencedColumns: ['id', 'fazenda_id'];
           },
@@ -5012,6 +5082,13 @@ export type Database = {
             foreignKeyName: 'sugestao_de_correcao_correcao_evento_id_fk';
             columns: ['correcao_evento_id', 'fazenda_id'];
             isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'sugestao_de_correcao_correcao_evento_id_fk';
+            columns: ['correcao_evento_id', 'fazenda_id'];
+            isOneToOne: false;
             referencedRelation: 'evento';
             referencedColumns: ['id', 'fazenda_id'];
           },
@@ -5028,6 +5105,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sugestao_de_correcao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
           },
           {
             foreignKeyName: 'sugestao_de_correcao_evento_id_fk';
@@ -5620,6 +5704,119 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      distribuicao_valendo: {
+        Row: {
+          anula_evento_id: string | null;
+          aparelho_id: string | null;
+          autor_id: string;
+          corrige_evento_id: string | null;
+          dia_fato: string;
+          fazenda_id: string;
+          id: string;
+          origem: string;
+          payload: Json | null;
+          payload_versao: number;
+          registrado_em: string;
+          regra_versao: string;
+          sincronizado_em: string;
+          situacao: string;
+          tipo: string;
+          versoes_conhecidas: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          anula_evento_id?: string | null;
+          aparelho_id?: string | null;
+          autor_id?: string | null;
+          corrige_evento_id?: string | null;
+          dia_fato?: string | null;
+          fazenda_id?: string | null;
+          id?: string | null;
+          origem?: string | null;
+          payload_versao?: number | null;
+          registrado_em?: string | null;
+          regra_versao?: string | null;
+          sincronizado_em?: string | null;
+          situacao?: string | null;
+          tipo?: string | null;
+          versoes_conhecidas?: Json | null;
+        };
+        Update: {
+          anula_evento_id?: string | null;
+          aparelho_id?: string | null;
+          autor_id?: string | null;
+          corrige_evento_id?: string | null;
+          dia_fato?: string | null;
+          fazenda_id?: string | null;
+          id?: string | null;
+          origem?: string | null;
+          payload_versao?: number | null;
+          registrado_em?: string | null;
+          regra_versao?: string | null;
+          sincronizado_em?: string | null;
+          situacao?: string | null;
+          tipo?: string | null;
+          versoes_conhecidas?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evento_anula_evento_id_fk';
+            columns: ['anula_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_anula_evento_id_fk';
+            columns: ['anula_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_anula_evento_id_fk';
+            columns: ['anula_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evento_corrige_evento_id_fk';
+            columns: ['corrige_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'distribuicao_valendo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_corrige_evento_id_fk';
+            columns: ['corrige_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_corrige_evento_id_fk';
+            columns: ['corrige_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       estado_dos_servicos: {
         Row: {
           ligado: boolean | null;
@@ -5841,6 +6038,7 @@ export type Database = {
       ajustar_lancamento_do_campo: {
         Args: {
           p_agregados: string[];
+          p_correcao_id: string;
           p_decidido_em: string;
           p_decisor_id: string;
           p_efeitos: Json;

@@ -7,7 +7,7 @@ import type {
   UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
-import type { FalhaDaGravacaoDoLancamento } from './portas.ts';
+import type { FalhaDaDecisaoNoBanco, FalhaDaGravacaoDoLancamento } from './portas.ts';
 
 export type ComandoDeDecidirLancamento = {
   readonly usuario: UsuarioParaAutorizar;
@@ -24,6 +24,7 @@ export type ErroDeDecidirLancamento =
   | ErroDaAprovacao
   | FalhaDeConexao
   | FalhaDaGravacaoDoLancamento
+  | FalhaDaDecisaoNoBanco
   | ErroDoCampo
   | { readonly codigo: 'lancamento_nao_encontrado' }
   | { readonly codigo: 'lancamento_ja_decidido' }
