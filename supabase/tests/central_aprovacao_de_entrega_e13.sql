@@ -88,9 +88,12 @@ INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inic
   (gen_random_uuid(), :'cli_a', :'cons', 'responsavel', '2026-01-01');
 
 INSERT INTO central.documento (id, fazenda_id, tipo, ano, requer_aprovacao) VALUES (:'doc', :'faz_a', 'pan', 2027, true);
-INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES
-  (:'ver2', :'faz_a', :'doc', 2), (:'ver3', :'faz_a', :'doc', 3), (:'ver4', :'faz_a', :'doc', 4),
-  (:'ver5', :'faz_a', :'doc', 5);
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, vigente_desde, publicado_por, publicado_em)
+VALUES
+  (:'ver2', :'faz_a', :'doc', 2, 'publicada', '2026-12-01', :'cons', '2026-12-01T12:00:00Z'),
+  (:'ver3', :'faz_a', :'doc', 3, 'publicada', '2026-12-02', :'cons', '2026-12-02T12:00:00Z'),
+  (:'ver4', :'faz_a', :'doc', 4, 'publicada', '2026-12-03', :'cons', '2026-12-03T12:00:00Z'),
+  (:'ver5', :'faz_a', :'doc', 5, 'rascunho', NULL, NULL, NULL);
 
 SELECT pg_temp.solicitar(:'apr2', :'ver2', 'Ajuste da seca');
 SELECT pg_temp.confere('D-171 · pedir aprovação do documento abre o pedido de entrega na fila da T-303',
