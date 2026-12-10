@@ -31,9 +31,10 @@ function situacaoDoEnvio(
   { online, enviando, envioFalhou = false, totalDoEnvio = 0 }: EntradaDaFaixa,
 ): EstadoDaFaixa | null {
   if (!online) return { tipo: 'sem_sinal', pendentes };
-  if (pendentes === 0) return null;
   if (enviando) return { tipo: 'enviando', pendentes, total: Math.max(totalDoEnvio, pendentes) };
-  return envioFalhou ? { tipo: 'envio_falhou', pendentes } : { tipo: 'sem_sinal', pendentes };
+  if (envioFalhou) return { tipo: 'envio_falhou', pendentes };
+  if (pendentes === 0) return null;
+  return { tipo: 'sem_sinal', pendentes };
 }
 
 export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
