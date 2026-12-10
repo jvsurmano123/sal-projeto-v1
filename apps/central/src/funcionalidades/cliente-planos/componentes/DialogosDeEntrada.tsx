@@ -2,7 +2,7 @@ import type { CategoriaDoPlanoDaTelaDePlanos, EntradaDaTelaDePlanos, SistemaDaTe
 import { Botao, CampoDeTexto, NumeroComUnidade } from '@central/ui';
 import { useState } from 'react';
 import { Dialogo, Seletor } from '../../cliente/index.ts';
-import { decimal, pesoDeSaida, saidaParaAbate } from './calculosDeEntrada.ts';
+import { decimal, diasPadraoDoSistema, pesoDeSaida, pesoInformado, saidaParaAbate } from './calculosDeEntrada.ts';
 
 export type DadosDaEntrada = {
   readonly categoriaId: string;
@@ -37,18 +37,8 @@ function Rodape(props: { readonly aoFechar: () => void; readonly aoConfirmar: ()
   );
 }
 
-function diasPadraoDoSistema(sistemas: readonly SistemaDaTelaDePlanos[], id: string) {
-  return sistemas.find((sistema) => sistema.id === id)?.diasPadrao ?? null;
-}
-
 function diasEfetivos(rascunho: Rascunho, padrao: number | null) {
   return rascunho.dias === '' ? padrao : decimal(rascunho.dias);
-}
-
-function pesoInformado(texto: string): number | null | undefined {
-  if (texto.trim() === '') return null;
-  const peso = decimal(texto);
-  return Number.isFinite(peso) && peso > 0 ? peso : undefined;
 }
 
 function validar(rascunho: Rascunho, padrao: number | null): DadosDaEntrada | string {

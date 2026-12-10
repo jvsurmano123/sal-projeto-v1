@@ -132,8 +132,10 @@ Deno.test('D-1026 · a entrada grava o peso médio opcional e recusa peso que n�
   const comPeso = montar();
   const gravado = await chamarFuncao(comPeso.funcao, corpo({ entradas: [{ ...entrada, pesoMedioKg: 380 }] }));
   assert.equal(gravado.status, 200);
-  assert.equal(comPeso.gravacoes[0]?.entradas[0]?.pesoMedioKg, 380);
-  assert.equal(comPeso.gravacoes[0]?.entradas[0]?.categoriaId, CATEGORIAS[0]);
+  assert.deepEqual(
+    comPeso.gravacoes.flatMap((gravacao) => gravacao.entradas.map((e) => [e.categoriaId, e.pesoMedioKg])),
+    [[CATEGORIAS[0], 380]],
+  );
 
   const pesoInvalido = montar();
   const recusado = await chamarFuncao(pesoInvalido.funcao, corpo({ entradas: [{ ...entrada, pesoMedioKg: 0 }] }));

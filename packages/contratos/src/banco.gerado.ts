@@ -5776,8 +5776,11 @@ export type Database = {
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       giros_do_plano_tatico: {
-        Args: { p_fazenda_id: string; p_ano: number };
-        Returns: { data: string; cabecas: number }[];
+        Args: { p_ano: number; p_fazenda_id: string };
+        Returns: {
+          cabecas: number;
+          data: string;
+        }[];
       };
       gravar_conteudo_da_carga_suporte: {
         Args: {
@@ -6133,17 +6136,6 @@ export type Database = {
         };
         Returns: string;
       };
-      publicar_plano_tatico: {
-        Args: {
-          p_ano: number;
-          p_autor_id: string;
-          p_entrada: Json;
-          p_fazenda_id: string;
-          p_revisao_esperada?: number;
-          p_vigente_desde: string;
-        };
-        Returns: string;
-      };
       publicar_padrao_de_manejo: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
@@ -6160,13 +6152,28 @@ export type Database = {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_tipo: string; p_vigente_desde: string };
         Returns: string;
       };
+      publicar_plano_tatico: {
+        Args: {
+          p_ano: number;
+          p_autor_id: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_revisao_esperada?: number;
+          p_vigente_desde: string;
+        };
+        Returns: string;
+      };
       publicar_tabela_de_forrageiras: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
       };
       realizado_das_metas: {
-        Args: { p_fazenda_id: string; p_ano: number };
-        Returns: { indicador: string; mes: number; valor: number }[];
+        Args: { p_ano: number; p_fazenda_id: string };
+        Returns: {
+          indicador: string;
+          mes: number;
+          valor: number;
+        }[];
       };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
       regioes_que_gerencio: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -6264,13 +6271,7 @@ export type Database = {
         Returns: undefined;
       };
       salvar_rascunho_do_plano_tatico: {
-        Args: {
-          p_ano: number;
-          p_autor_id: string;
-          p_entrada: Json;
-          p_fazenda_id: string;
-          p_revisao_esperada?: number;
-        };
+        Args: { p_ano: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_revisao_esperada?: number };
         Returns: number;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };

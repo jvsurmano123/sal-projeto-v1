@@ -71,6 +71,14 @@ function situacaoDaEntrada(valor: string | undefined): EntradaDoPlanoTatico['sit
   return valor === 'planejada' || valor === 'realizada' || valor === 'cancelada' ? valor : undefined;
 }
 
+function opcionaisDoRegistro(registro: Readonly<Record<string, unknown>>) {
+  return {
+    categoriaId: textoDo(registro, 'categoriaId') ?? null,
+    cabecasReais: numeroDo(registro, 'cabecasReais') ?? null,
+    pesoMedioKg: numeroDo(registro, 'pesoMedioKg') ?? null,
+  };
+}
+
 function entradaDoRegistro(registro: Readonly<Record<string, unknown>>): EntradaDaTelaDePlanos | undefined {
   const id = textoDo(registro, 'id');
   const data = textoDo(registro, 'data');
@@ -83,15 +91,13 @@ function entradaDoRegistro(registro: Readonly<Record<string, unknown>>): Entrada
   if (situacao === undefined) return undefined;
   return {
     id,
-    categoriaId: textoDo(registro, 'categoriaId') ?? null,
     data,
     sistemaId,
     cabecas,
     dias,
     saida: textoDo(registro, 'saida') ?? data,
     situacao,
-    cabecasReais: numeroDo(registro, 'cabecasReais') ?? null,
-    pesoMedioKg: numeroDo(registro, 'pesoMedioKg') ?? null,
+    ...opcionaisDoRegistro(registro),
   };
 }
 
