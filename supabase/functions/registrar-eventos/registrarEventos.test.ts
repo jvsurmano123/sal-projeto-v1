@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {
   converterParaAVersaoAtual,
+  EXEMPLO_DA_DISTRIBUICAO_VERSAO_2,
+  EXEMPLOS_POR_VERSAO,
+  esquemaDoLancamentoNaVersao,
+  versaoDoPayload,
   esquemaDeRespostaDaFuncao,
   esquemaDoLancamentoDoCampo,
   esquemaDosEventosRegistrados,
@@ -219,27 +223,38 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'acao_fora_do_perfil']]);
   });
 
-  await t.step('ENG-093 · um evento com payload de versão anterior é convertido e gravado', async () => {
+  await t.step('ENG-093 · evento com o formato salvo da versão 2 é aceito e gravado na versão atual', async () => {
+    const base = lancamentoDeTeste(DISTRIBUICAO);
+    const antigo = {
+      ...base,
+      payloadVersao: 2,
+      payload: {
+        ...EXEMPLO_DA_DISTRIBUICAO_VERSAO_2.payload,
+        cochoId: IDS_DO_CAMPO.cochoBuriti,
+        loteId: IDS_DO_CAMPO.loteGarrotes,
+        suplemento: IDS_DO_CAMPO.mineral,
+      },
+    };
     const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz');
-    const antigo = { ...lancamentoDeTeste(DISTRIBUICAO), payloadVersao: 2 };
-    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(antigo));
-    assert.deepEqual(resultados, [['aceito', 'primeira_vez', null]]);
-    assert.equal(lancamentos.gravados()[0]?.lancamento.payloadVersao, 3);
+    assert.deepEqual(await enviar(definirRegistrarEventos(servidor), remessa(antigo)), [
+      ['aceito', 'primeira_vez', null],
+    ]);
+    const [gravado] = lancamentos.gravados();
+    assert.ok(gravado !== undefined);
+    assert.equal(gravado.lancamento.payloadVersao, 3);
+    assert.equal(gravado.lancamento.tipo, 'distribuicao');
   });
 
-  await t.step('ENG-093 · cada versão aceita tem conversor e versão sem conversor é recusada', () => {
-    const base = lancamentoDeTeste(DISTRIBUICAO);
-    const versao1 = converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 1 }));
-    const versao2 = converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 2 }));
-    if ('codigo' in versao1) throw new Error(versao1.codigo);
-    if ('codigo' in versao2) throw new Error(versao2.codigo);
-    assert.equal(versao1.payloadVersao, 3);
-    assert.equal(versao2.payloadVersao, 3);
-    assert.equal(esquemaDoLancamentoDoCampo.safeParse({ ...base, payloadVersao: 4 }).success, true);
-    assert.deepEqual(converterParaAVersaoAtual(esquemaDoLancamentoDoCampo.parse({ ...base, payloadVersao: 4 })), {
-      codigo: 'payload_versao_desconhecida',
-      versao: 4,
-    });
+  await t.step('ENG-093 · cada versão suportada tem esquema e exemplo salvo', () => {
+    for (const versao of [1, 2, 3] as const) {
+      const esquema = esquemaDoLancamentoNaVersao(versao);
+      assert.ok(esquema !== undefined);
+      assert.equal(esquema.safeParse(EXEMPLOS_POR_VERSAO[versao]).success, true);
+      assert.equal(versaoDoPayload(EXEMPLOS_POR_VERSAO[versao]), versao);
+    }
+    const convertida = converterParaAVersaoAtual(EXEMPLOS_POR_VERSAO[1]);
+    assert.ok(!('codigo' in convertida));
+    assert.equal(convertida.payloadVersao, 3);
   });
 
   await t.step('ENG-093 · versão futura volta como payload_versao_desconhecida', async () => {

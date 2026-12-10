@@ -1,3 +1,4 @@
+import { calcularDesvioDoLote } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import {
   abasDoHistoricoDeDistribuicoes,
@@ -22,7 +23,7 @@ const LANCAMENTO: LancamentoNormalizado = {
   pesoKg: 250,
   cocho: 'boa',
   lancadoPor: 'Joaquim',
-  desvio: '',
+  problemas: '',
 };
 
 const HISTORICO: HistoricoParaPlanilha = {
@@ -54,7 +55,7 @@ const HISTORICO: HistoricoParaPlanilha = {
       pesoKg: 150,
       cocho: 'ruim',
       lancadoPor: 'Valdir',
-      desvio: 'Qualidade do cocho ruim',
+      problemas: 'Qualidade do cocho ruim',
     },
     {
       ...LANCAMENTO,
@@ -123,10 +124,33 @@ describe('D-844 · as abas do relatório do app atual (exportService.ts), coluna
     ]);
   });
 
+  it('DESVIOS: a planilha usa a mesma definição de desvio do domínio', () => {
+    const linha = abasDoHistoricoDeDistribuicoes(HISTORICO).find((aba) => aba.nome === 'Desvios')?.linhas[0] ?? [];
+    const desvio = calcularDesvioDoLote({ metaG: 400, cabecas: 120, dias: 30, entregueKg: 525 });
+    expect(desvio).not.toBeNull();
+    expect(linha[7]).toBe(desvio?.desvio.percentual);
+    expect(linha[8]).toBe(desvio?.desvio.texto);
+  });
+
   it('a meta de referência é marcada na célula quando o lote não tem PAN no mês', () => {
     const semPan = { ...HISTORICO, metasPorLote: { Vacas: { gramasPorCabeca: 350, origem: 'referencia' as const } } };
     const desvios = abasDoHistoricoDeDistribuicoes(semPan).find((aba) => aba.nome === 'Desvios');
     expect(String(desvios?.linhas[0]?.[8]).includes('meta de referência')).toBe(true);
+  });
+
+  it('CONSUMO BOMBA conta o par que cruza o início do período', () => {
+    const anterior: LancamentoNormalizado = {
+      ...LANCAMENTO,
+      id: 'anterior',
+      registradoEm: '2026-10-30T10:40:00Z',
+      sacosNoCocho: 5,
+      sacosNoReservatorio: 5,
+      sacosAntes: 15,
+      pesoKg: 250,
+    };
+    const comAnterior = { ...HISTORICO, lancamentos: [anterior, ...HISTORICO.lancamentos] };
+    const consumo = abasDoHistoricoDeDistribuicoes(comAnterior).find((aba) => aba.nome === 'Consumo bomba');
+    expect(consumo?.linhas).toContainEqual(['Sede', 'Pasto 01', '30/10/2026', '28/11/2026', 29, 20, 6, 14, 0.48]);
   });
 
   it('CONSUMO BOMBA: saldo anterior e atual, dias, consumo e consumo diário', () => {

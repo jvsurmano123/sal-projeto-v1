@@ -1,127 +1,32 @@
 import type { DadosDaTela, DadosDoPbcDaTelaDeVisao, FalhaDeConexao, Leitura } from '@central/aplicacao';
 import { falha, sucesso, type Resultado } from '@central/dominio';
-import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
-import {
-  TIPOS_DO_REBANHO,
-  diasAntes,
-  falhaDaPrimeiraResposta,
-  nomeDoObjeto,
-  type BaseDoPbc,
-  type DependenciasDoPbc,
-  type LinhaDaAcao,
-  type LinhaDaEntrega,
-  type LinhaDaFazenda,
-  type LinhaDoDocumento,
-} from './auxiliaresDoPbc.ts';
+import { diasAntes, type BaseDoPbc, type DependenciasDoPbc } from './auxiliaresDoPbc.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { lerComplementosDoPbc } from './consultasDoPbc.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import { lerPastosDaFazenda } from './lerPastosDaFazenda.ts';
 import { montarPbc } from './montagemDoPbc.ts';
 
-const COLUNAS_DO_EVENTO = 'tipo, dia_fato, payload';
-const COLUNAS_DA_ENTREGA =
-  'entregue_em, documento_versao!entrega_documento_versao_id_fk (numero, documento!documento_versao_documento_id_fk (tipo, ano))';
-
 type Dependencias = DependenciasDoPbc & { readonly lerFuso: ReturnType<typeof criarLeitorDoFuso> };
-type Cabecalho = Pick<BaseDoPbc, 'fazenda' | 'consultora' | 'categorias' | 'versaoDoPan' | 'aparelhos' | 'reais'>;
-type Movimento = Pick<BaseDoPbc, 'distribuicoes' | 'rebanhoEventos' | 'acoes' | 'alertas' | 'entregas'>;
 
-async function lerFazenda(
-  cliente: ClienteSupabase,
-  fazendaId: string,
-): Promise<Resultado<LinhaDaFazenda, FalhaDeConexao>> {
-  const lida = await cliente
-    .from('fazenda')
-    .select('nome, cliente_id, cliente (nome)')
-    .eq('id', fazendaId)
-    .maybeSingle();
-  if (lida.error !== null) return falha(falhaDaConsulta(lida.status));
-  if (lida.data === null) return falha({ codigo: 'falha_no_servidor' });
-  return sucesso(lida.data);
-}
+const CHAVES_DA_BASE = [
+  'fazenda',
+  'consultora',
+  'categorias',
+  'versaoDoPan',
+  'distribuicoes',
+  'rebanhoEventos',
+  'acoes',
+  'alertas',
+  'entregas',
+  'aparelhos',
+  'reais',
+] as const;
 
-async function carregarCabecalho(
-  { cliente }: Dependencias,
-  fazendaId: string,
-  ano: number,
-): Promise<Resultado<Cabecalho, FalhaDeConexao>> {
-  const fazendaLida = await lerFazenda(cliente, fazendaId);
-  if (!fazendaLida.ok) return fazendaLida;
-  const fazenda = fazendaLida.valor;
-  const [atribuicao, categorias, documento, aparelhos, reais] = await Promise.all([
-    cliente
-      .from('atribuicao_cliente')
-      .select('usuario (nome)')
-      .eq('cliente_id', fazenda.cliente_id)
-      .is('fim', null)
-      .order('inicio', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    cliente.from('categoria_animal_vigente').select('codigo, nome'),
-    cliente
-      .from('documento')
-      .select('versao_publicada_id')
-      .eq('fazenda_id', fazendaId)
-      .eq('tipo', 'pan')
-      .eq('ano', ano)
-      .order('criado_em', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    cliente.from('aparelho').select('pendentes').eq('fazenda_id', fazendaId),
-    cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
-  ]);
-  const falhaDasRespostas = falhaDaPrimeiraResposta([atribuicao, categorias, documento, aparelhos, reais]);
-  if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);
-  const documentos: ReadonlyArray<LinhaDoDocumento> = documento.data === null ? [] : [documento.data];
-  return sucesso({
-    fazenda,
-    consultora:
-      nomeDoObjeto(atribuicao.data === null ? null : Reflect.get(atribuicao.data, 'usuario')) ?? 'Equipe Máxima',
-    categorias: categorias.data ?? [],
-    versaoDoPan: documentos[0]?.versao_publicada_id ?? null,
-    aparelhos: aparelhos.data ?? [],
-    reais: reais.data === true,
-  });
-}
-
-type PeriodoDasConsultas = { readonly fazendaId: string; readonly inicio30: string; readonly inicio365: string };
-
-async function carregarMovimento(
-  { cliente }: Dependencias,
-  periodo: PeriodoDasConsultas,
-): Promise<Resultado<Movimento, FalhaDeConexao>> {
-  const [distribuicoes, rebanhoEventos, acoes, alertas, entregas] = await Promise.all([
-    cliente
-      .from('evento')
-      .select(COLUNAS_DO_EVENTO)
-      .eq('fazenda_id', periodo.fazendaId)
-      .eq('tipo', 'distribuicao')
-      .in('situacao', ['aceito', 'em_revisao'])
-      .gte('dia_fato', periodo.inicio30),
-    cliente
-      .from('evento')
-      .select(COLUNAS_DO_EVENTO)
-      .eq('fazenda_id', periodo.fazendaId)
-      .in('tipo', TIPOS_DO_REBANHO)
-      .in('situacao', ['aceito', 'em_revisao'])
-      .gte('dia_fato', periodo.inicio365),
-    cliente.from('acao_do_plano').select('prazo, situacao').eq('fazenda_id', periodo.fazendaId),
-    cliente.from('alerta_da_fazenda').select('gravidade, situacao').eq('fazenda_id', periodo.fazendaId),
-    cliente.from('entrega').select(COLUNAS_DA_ENTREGA).eq('fazenda_id', periodo.fazendaId).limit(4),
-  ]);
-  const falhaDasRespostas = falhaDaPrimeiraResposta([distribuicoes, rebanhoEventos, acoes, alertas, entregas]);
-  if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);
-  const linhasDasAcoes: ReadonlyArray<LinhaDaAcao> = acoes.data ?? [];
-  const linhasDasEntregas: ReadonlyArray<LinhaDaEntrega> = entregas.data ?? [];
-  return sucesso({
-    distribuicoes: distribuicoes.data ?? [],
-    rebanhoEventos: rebanhoEventos.data ?? [],
-    acoes: linhasDasAcoes,
-    alertas: alertas.data ?? [],
-    entregas: linhasDasEntregas,
-  });
+function ehBaseDoPbc(valor: unknown): valor is BaseDoPbc {
+  if (typeof valor !== 'object' || valor === null) return false;
+  return CHAVES_DA_BASE.every((chave) => Reflect.get(valor, chave) !== undefined);
 }
 
 async function carregarBase(
@@ -130,19 +35,22 @@ async function carregarBase(
 ): Promise<Resultado<BaseDoPbc, FalhaDeConexao>> {
   const hojeIso = await lerHojeDaFazenda(relogio, lerFuso, fazendaId);
   if (hojeIso === null) return falha({ codigo: 'falha_no_servidor' });
+  const resposta = await cliente.rpc('pbc_da_fazenda', { p_fazenda_id: fazendaId });
+  if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+  if (resposta.data === null || !ehBaseDoPbc(resposta.data)) return falha({ codigo: 'falha_no_servidor' });
   const ano = Number(hojeIso.slice(0, 4));
-  const [cabecalho, movimento] = await Promise.all([
-    carregarCabecalho({ cliente, relogio, lerFuso }, fazendaId, ano),
-    carregarMovimento(
-      { cliente, relogio, lerFuso },
-      { fazendaId, inicio30: diasAntes(hojeIso, 30), inicio365: diasAntes(hojeIso, 365) },
-    ),
-  ]);
-  if (!cabecalho.ok) return cabecalho;
-  if (!movimento.ok) return movimento;
   return sucesso({
-    ...cabecalho.valor,
-    ...movimento.valor,
+    fazenda: resposta.data.fazenda,
+    consultora: resposta.data.consultora,
+    categorias: resposta.data.categorias,
+    versaoDoPan: resposta.data.versaoDoPan,
+    distribuicoes: resposta.data.distribuicoes,
+    rebanhoEventos: resposta.data.rebanhoEventos,
+    acoes: resposta.data.acoes,
+    alertas: resposta.data.alertas,
+    entregas: resposta.data.entregas,
+    aparelhos: resposta.data.aparelhos,
+    reais: resposta.data.reais,
     hojeIso,
     ano,
     mes: Number(hojeIso.slice(5, 7)),
@@ -154,10 +62,10 @@ export function criarLeitorDoPbc({ cliente, relogio }: DependenciasDoPbc) {
   const lerFuso = criarLeitorDoFuso(cliente);
   const dependencias: Dependencias = { cliente, relogio, lerFuso };
   return async (fazendaId: string): Leitura<DadosDaTela<DadosDoPbcDaTelaDeVisao>> => {
-    const pastagem = await lerPastosDaFazenda(dependencias, fazendaId);
-    if (!pastagem.ok) return falha(pastagem.erro);
     const base = await carregarBase(dependencias, fazendaId);
     if (!base.ok) return falha(base.erro);
+    const pastagem = await lerPastosDaFazenda(dependencias, fazendaId);
+    if (!pastagem.ok) return falha(pastagem.erro);
     const complementos = await lerComplementosDoPbc(dependencias, {
       fazendaId,
       versaoDoPan: base.valor.versaoDoPan,

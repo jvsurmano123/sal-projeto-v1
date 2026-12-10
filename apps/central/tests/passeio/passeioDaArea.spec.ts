@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
 import { PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
 import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { conferirCaminho } from './conferirCaminho.ts';
 
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
 const ENDERECO_DO_APP = `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`;
@@ -176,8 +177,7 @@ async function aceitarOTermo(pagina: Page) {
 async function entrarCompleto(pagina: Page, email: string) {
   await pagina.goto('/');
   await entrar(pagina, email, SENHA_LOCAL_DO_SEED);
-  await pagina.waitForLoadState('networkidle');
-  await pagina.waitForTimeout(1000);
+  await expect(pagina.getByRole('heading', { name: 'Entrar na Central' })).toBeHidden({ timeout: 15_000 });
   for (let passo = 0; passo < 6; passo += 1) {
     const antesDeComecar = pagina.getByRole('heading', { name: 'Antes de começar' });
     const segundoFator = pagina
@@ -185,26 +185,21 @@ async function entrarCompleto(pagina: Page, email: string) {
       .or(pagina.getByRole('heading', { name: 'Segunda confirmação' }));
     if (await antesDeComecar.isVisible()) {
       await aceitarOTermo(pagina);
-    } else if (await segundoFator.isVisible()) {
+      await expect(antesDeComecar).toBeHidden({ timeout: 15_000 });
+      continue;
+    }
+    if (await segundoFator.isVisible()) {
       await passarPelaSegundaConfirmacao(pagina, email);
-    } else {
-      return;
+      await expect(segundoFator).toBeHidden({ timeout: 15_000 });
+      continue;
     }
-    await pagina.waitForTimeout(400);
+    await antesDeComecar
+      .or(segundoFator)
+      .first()
+      .waitFor({ state: 'visible', timeout: 2_000 })
+      .catch(() => undefined);
+    if (!(await antesDeComecar.isVisible()) && !(await segundoFator.isVisible())) return;
   }
-}
-
-async function abrirCaminho(pagina: Page, caminho: string): Promise<boolean> {
-  for (let tentativa = 0; tentativa < 3; tentativa += 1) {
-    try {
-      await pagina.goto(caminho, { waitUntil: 'domcontentloaded' });
-      return true;
-    } catch (erro) {
-      if (!String(erro).includes('ERR_ABORTED')) throw erro;
-      await pagina.waitForTimeout(500);
-    }
-  }
-  return false;
 }
 
 for (const papel of PAPEIS) {
@@ -214,36 +209,9 @@ for (const papel of PAPEIS) {
     const estadoDaSessao = await page.context().storageState();
 
     for (const caminho of papel.caminhos) {
-      const contexto = await browser.newContext({
-        storageState: estadoDaSessao,
-        baseURL: ENDERECO_DO_APP,
-        viewport: { width: 1440, height: 900 },
-      });
-      const nova = await contexto.newPage();
-      const errosDePagina: string[] = [];
-      nova.on('pageerror', (erro) => {
-        errosDePagina.push(String(erro));
-      });
-      nova.on('console', (mensagem) => {
-        if (mensagem.type() === 'error') errosDePagina.push(`console: ${mensagem.text()}`);
-      });
-      const abriu = await abrirCaminho(nova, caminho);
-      if (!abriu) {
-        problemas.push(`${caminho}: a navegação foi interrompida`);
-        await contexto.close();
-        continue;
-      }
-      await nova.waitForTimeout(300);
-      const naoEncontrada = await nova.getByRole('heading', { name: 'Página não encontrada' }).count();
-      if (naoEncontrada > 0) problemas.push(`${caminho}: página não encontrada`);
-      const negado = await nova.getByText('Esta área não está disponível para você').count();
-      if (negado > 0) problemas.push(`${caminho}: sem permissão`);
-      const exemplo = await nova.getByText('Dados de exemplo').count();
-      if (exemplo > 0) problemas.push(`${caminho}: dado de exemplo em tela real`);
-      const simulado = await nova.getByText(/Simulado/).count();
-      if (simulado > 0) problemas.push(`${caminho}: simulado em tela real`);
-      if (errosDePagina.length > 0) problemas.push(`${caminho}: ${errosDePagina.join(' | ')}`);
-      await contexto.close();
+      problemas.push(
+        ...(await conferirCaminho({ navegador: browser, estadoDaSessao, endereco: ENDERECO_DO_APP }, caminho)),
+      );
     }
 
     expect(problemas, `Problemas no passeio de ${papel.nome}`).toEqual([]);
