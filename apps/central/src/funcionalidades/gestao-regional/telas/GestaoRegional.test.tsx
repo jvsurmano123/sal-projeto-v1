@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { sucesso } from '@central/dominio';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import type { AprovacoesDeExemplo } from '../portas.ts';
 import type { CarteiraDaRegiaoDeExemplo, EquipeDeExemplo } from '../tipos.ts';
 
 const TELAS = [
@@ -245,6 +246,105 @@ describe('T-305 e T-306 · telas lidas do banco', () => {
     expect(await screen.findByText(/4º trimestre 2026/)).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
     expect(screen.getAllByText('sem base').length).toBeGreaterThan(0);
+  });
+});
+
+describe('T-303 · despesas enviadas lidas do banco', () => {
+  const APROVACOES_DO_BANCO: AprovacoesDeExemplo = {
+    origem: 'banco',
+    regiao: 'Centro-Oeste',
+    entregas: [],
+    despesas: [
+      {
+        id: 'renata:2026-11',
+        consultor: 'Renata Alves',
+        mes: 'novembro 2026',
+        itens: [
+          {
+            id: 'd-km',
+            consultorId: 'renata',
+            consultor: 'Renata Alves',
+            mes: 'novembro 2026',
+            dia: '24/11',
+            item: 'Km do mês',
+            categoria: 'Km (odômetro)',
+            fazenda: 'Fazenda Boa Vista',
+            valor: 1896,
+            comprovante: 'odometro',
+            motivoSemComprovante: null,
+            km: 1580,
+            valorPorKm: 1.2,
+            origemDoKm: 'estimado',
+            partes: [],
+          },
+          {
+            id: 'd-refeicao',
+            consultorId: 'renata',
+            consultor: 'Renata Alves',
+            mes: 'novembro 2026',
+            dia: '26/11',
+            item: 'Refeições em visita',
+            categoria: 'Alimentação',
+            fazenda: 'Fazenda Boa Vista',
+            valor: 146.5,
+            comprovante: 'sem_comprovante',
+            motivoSemComprovante: 'O restaurante não emitiu nota.',
+            km: null,
+            valorPorKm: null,
+            origemDoKm: null,
+            partes: [{ cliente: 'Agropecuária Boa Vista', valor: 146.5, repassar: true }],
+          },
+        ],
+      },
+    ],
+  };
+  const regiao = { lerAprovacoes: () => Promise.resolve(sucesso(APROVACOES_DO_BANCO)) };
+
+  async function abrirDespesas() {
+    abrirComoPapel('gestor', '/gestao/aprovacoes', { flags: CENTRAL_COMPLETA, regiao });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Despesas e km (2)' }));
+    await screen.findByRole('heading', { level: 2, name: 'Renata Alves · novembro 2026' });
+  }
+
+  it('lista a despesa real com cliente, recibo ou motivo, km e rateio', async () => {
+    await abrirDespesas();
+    expect(screen.getByText('Refeições em visita · Alimentação')).toBeTruthy();
+    expect(screen.getByText('Sem comprovante')).toBeTruthy();
+    expect(screen.getByText(/Motivo de não ter comprovante: O restaurante não emitiu nota\./)).toBeTruthy();
+    expect(screen.getByText(/≈ 1.580 km × R\$\s?1,20/)).toBeTruthy();
+    expect(screen.getByText(/Agropecuária Boa Vista: R\$\s?146,50 · repassado/)).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
+  });
+
+  it('aprova item a item pelo decidir-despesa', async () => {
+    await abrirDespesas();
+    const aprovar = screen.getAllByRole('button', { name: 'Aprovar item' })[0];
+    if (aprovar === undefined) throw new Error('sem item para decidir');
+    fireEvent.click(aprovar);
+    expect(await screen.findByText('Gravado.')).toBeTruthy();
+    expect(screen.queryByText('Refeições em visita · Alimentação')).not.toBeNull();
+    expect(screen.queryByText('Km do mês · Km (odômetro)')).toBeNull();
+  });
+
+  it('recusar exige o motivo e mostra que gravou', async () => {
+    await abrirDespesas();
+    const recusar = screen.getAllByRole('button', { name: 'Recusar item' })[0];
+    if (recusar === undefined) throw new Error('sem item para decidir');
+    fireEvent.click(recusar);
+    const confirmar = await screen.findByRole('button', { name: 'Recusar a despesa' });
+    expect(confirmar.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Motivo para o consultor'), { target: { value: 'Falta a nota.' } });
+    fireEvent.click(confirmar);
+    expect(await screen.findByText('Gravado.')).toBeTruthy();
+  });
+
+  it('sem despesa enviada, a aba mostra o vazio', async () => {
+    abrirComoPapel('gestor', '/gestao/aprovacoes', {
+      flags: CENTRAL_COMPLETA,
+      regiao: { lerAprovacoes: () => Promise.resolve(sucesso({ ...APROVACOES_DO_BANCO, despesas: [] })) },
+    });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Despesas e km (0)' }));
+    expect(await screen.findByRole('heading', { name: 'Nenhuma despesa para aprovar' })).toBeTruthy();
   });
 });
 

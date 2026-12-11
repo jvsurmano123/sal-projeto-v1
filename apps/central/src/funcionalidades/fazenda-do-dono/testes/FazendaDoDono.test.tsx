@@ -28,6 +28,7 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['entregas', 'Entregas recebidas'],
   ['revisoes', 'Revisões de sincronização'],
   ['documentos', 'Documentos e dossiê'],
+  ['despesas', 'Despesas e reembolso'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
   ['busca', 'Busca'],

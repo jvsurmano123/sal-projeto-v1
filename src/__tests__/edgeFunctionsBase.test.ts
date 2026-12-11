@@ -88,6 +88,8 @@ describe('ENG-103 · ENG-120 · #208 · job de contrato das Edge Functions no CI
   it('deno check cobre o domínio, a aplicação, os contratos e a entrada das functions', () => {
     for (const pacote of pacotesDaCentral) expect(denoJson.tasks.verificar).toContain(`packages/${pacote}/src/index.ts`);
     expect(denoJson.tasks.verificar).toContain('_compartilhado/servir.ts');
+    expect(denoJson.tasks.verificar.split(' ')).toContain('*/index.ts');
+    expect(denoJson.tasks.verificar).not.toMatch(/(^| )[a-z][a-z-]*\/index\.ts/);
   });
 
   it('o Deno do CI é o mesmo do edge-runtime da CLI do Supabase fixada em scripts/banco.sh', () => {
