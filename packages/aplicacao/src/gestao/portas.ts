@@ -50,6 +50,13 @@ export type EnvioDaGestao = Promise<Resultado<null, FalhaDoPedidoDeGestao>>;
 
 type ComAlvo<C> = { readonly chave: string; readonly id: string; readonly comando: C };
 
+export type PedidoDeDecisaoDaDespesa = {
+  readonly chave: string;
+  readonly despesaId: string;
+  readonly tipo: 'aprovar' | 'recusar';
+  readonly motivo?: string;
+};
+
 export type CanalDaGestao = {
   readonly enviarAcao: (pedido: ComAlvo<ComandoDaAcao>) => EnvioDaGestao;
   readonly enviarAlerta: (pedido: ComAlvo<ComandoDoAlerta>) => EnvioDaGestao;
@@ -61,6 +68,7 @@ export type CanalDaGestao = {
   readonly enviarCarteira: (pedido: ComAlvo<ComandoDaCarteira>) => EnvioDaGestao;
   readonly decidirLancamento?: (pedido: ComAlvo<ComandoDeDecidirLancamentoDaGestao>) => EnvioDaGestao;
   readonly decidirSugestao?: (pedido: ComAlvo<ComandoDeDecidirSugestao>) => EnvioDaGestao;
+  readonly decidirDespesa: (pedido: PedidoDeDecisaoDaDespesa) => EnvioDaGestao;
   readonly gerirRetiro?: (pedido: ComAlvo<ComandoDeGerirRetiro>) => EnvioDaGestao;
   readonly enviarPasto?: (pedido: ComAlvo<ComandoDePasto>) => EnvioDaGestao;
   readonly inativarPastos?: (pedido: ComAlvo<ComandoDeInativarPastoDaGestao>) => EnvioDaGestao;
