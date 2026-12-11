@@ -4,6 +4,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, CAMINHOS_DA_MAXIMA, LinkComoBotao, MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, diasDaSemanaDe, somarDias, textoDoDia, useFazendasDaCarteira } from '../../comum';
 import { FormularioDaVisita } from '../componentes/FormularioDaVisita.tsx';
+import { FrequenciaDoMes } from '../componentes/FrequenciaDoMes.tsx';
 import { SemanaDaAgenda } from '../componentes/SemanaDaAgenda.tsx';
 import { useVisitas } from '../dados/leituras.ts';
 
@@ -81,6 +82,7 @@ export function TelaAgenda() {
           <SemanaDaAgenda dias={dias} visitas={visitas} hoje={gestao.hoje()} nomeDaFazenda={nomeDaFazenda} />
         )}
       </ConteudoDaLeitura>
+      <FrequenciaDoMes hoje={gestao.hoje()} />
       {formulario === 'aberto' ? (
         <FormularioDaVisita
           dia={base}

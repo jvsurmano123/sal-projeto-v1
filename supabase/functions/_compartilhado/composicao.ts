@@ -239,10 +239,12 @@ export {
 export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
 export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
 export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
+export { comporEstoqueDaFazenda } from './adaptadores/estoqueDaFazendaSupabase.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporCadastroDosPastos, comporPastagemExtra } from './adaptadores/pastagemDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';
+export { comporDespesas } from './adaptadores/despesasDoServidor.ts';
 export { comporConfiguracaoDaFazenda } from './adaptadores/configuracaoDaFazendaSupabase.ts';
 
 export { comporPessoasSemEmail, type ServidorDePessoasSemEmail } from './adaptadores/pessoasSemEmailDoS.ts';

@@ -154,6 +154,7 @@ export {
 export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';
 export {
   esquemaDoPedidoDaAcao,
+  esquemaDoPedidoDoComentario,
   esquemaDoPedidoDaEquipe,
   esquemaDoPedidoDaVisita,
   esquemaDoPedidoDeAprovacao,
@@ -164,6 +165,7 @@ export {
 } from './gestao.ts';
 export {
   esquemaDaLinhaDaAcao,
+  esquemaDaLinhaDoComentario,
   esquemaDaLinhaDaEquipe,
   esquemaDaLinhaDaVisita,
   esquemaDaLinhaDoAlerta,
@@ -176,12 +178,7 @@ export {
   esquemaDoPedidoDaCarteira,
   esquemaDoPedidoDaSatisfacao,
 } from './gestaoRegional.ts';
-export {
-  esquemaDaLinhaDaDespesa,
-  esquemaDoPedidoDaDespesa,
-  esquemaDoPedidoDaImplantacao,
-  esquemaDoPedidoDoClienteNovo,
-} from './consultor.ts';
+export * from './consultor.ts';
 export {
   esquemaDaRespostaDoPadraoDocumental,
   esquemaDoConteudoDoPadraoDocumental,

@@ -43,6 +43,49 @@ export type Database = {
           },
         ];
       };
+      acao_comentario: {
+        Row: {
+          acao_id: string;
+          autor_id: string;
+          criado_em: string;
+          id: string;
+          texto: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          acao_id: string;
+          autor_id: string;
+          criado_em?: string;
+          id: string;
+          texto: string;
+          versao?: number;
+        };
+        Update: {
+          acao_id?: string;
+          autor_id?: string;
+          criado_em?: string;
+          id?: string;
+          texto?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'acao_comentario_acao_id_fk';
+            columns: ['acao_id'];
+            isOneToOne: false;
+            referencedRelation: 'acao_do_plano';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_comentario_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       acao_do_plano: {
         Row: {
           area: string;
@@ -257,6 +300,45 @@ export type Database = {
           {
             foreignKeyName: 'alerta_da_fazenda_tratado_por_fk';
             columns: ['tratado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      anexo: {
+        Row: {
+          bytes: number;
+          caminho: string;
+          criado_em: string;
+          dono_id: string;
+          dono_tipo: string;
+          enviado_por: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes: number;
+          caminho: string;
+          criado_em?: string;
+          dono_id: string;
+          dono_tipo: string;
+          enviado_por: string;
+          id: string;
+        };
+        Update: {
+          bytes?: number;
+          caminho?: string;
+          criado_em?: string;
+          dono_id?: string;
+          dono_tipo?: string;
+          enviado_por?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'anexo_enviado_por_fk';
+            columns: ['enviado_por'];
             isOneToOne: false;
             referencedRelation: 'usuario';
             referencedColumns: ['id'];
@@ -1615,14 +1697,22 @@ export type Database = {
           categoria: string;
           consultor_id: string;
           criado_em: string;
+          decidida_em: string | null;
+          decidida_por: string | null;
           detalhe: string;
           dia: string;
+          enviada_em: string | null;
           foto_ref: string | null;
           id: string;
           km: number | null;
           motivo: string | null;
+          motivo_do_ajuste: string | null;
+          motivo_sem_comprovante: string | null;
+          repassar: boolean;
+          sem_comprovante: boolean;
           situacao: string;
           valor: number | null;
+          valor_por_km: number | null;
           versao: number;
           visita_id: string | null;
         };
@@ -1631,14 +1721,22 @@ export type Database = {
           categoria: string;
           consultor_id: string;
           criado_em?: string;
+          decidida_em?: string | null;
+          decidida_por?: string | null;
           detalhe: string;
           dia: string;
+          enviada_em?: string | null;
           foto_ref?: string | null;
           id: string;
           km?: number | null;
           motivo?: string | null;
+          motivo_do_ajuste?: string | null;
+          motivo_sem_comprovante?: string | null;
+          repassar?: boolean;
+          sem_comprovante?: boolean;
           situacao: string;
           valor?: number | null;
+          valor_por_km?: number | null;
           versao: number;
           visita_id?: string | null;
         };
@@ -1646,14 +1744,22 @@ export type Database = {
           categoria?: string;
           consultor_id?: string;
           criado_em?: string;
+          decidida_em?: string | null;
+          decidida_por?: string | null;
           detalhe?: string;
           dia?: string;
+          enviada_em?: string | null;
           foto_ref?: string | null;
           id?: string;
           km?: number | null;
           motivo?: string | null;
+          motivo_do_ajuste?: string | null;
+          motivo_sem_comprovante?: string | null;
+          repassar?: boolean;
+          sem_comprovante?: boolean;
           situacao?: string;
           valor?: number | null;
+          valor_por_km?: number | null;
           versao?: number;
           visita_id?: string | null;
         };
@@ -1666,10 +1772,162 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'despesa_do_consultor_decidida_por_fkey';
+            columns: ['decidida_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'despesa_do_consultor_visita_id_fk';
             columns: ['visita_id'];
             isOneToOne: false;
             referencedRelation: 'visita';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      despesa_documento: {
+        Row: {
+          bytes: number;
+          caminho: string;
+          cliente_id: string | null;
+          competencia: string;
+          consultor_id: string | null;
+          gerado_em: string;
+          gerado_por: string;
+          id: string;
+          sha256: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes: number;
+          caminho: string;
+          cliente_id?: string | null;
+          competencia: string;
+          consultor_id?: string | null;
+          gerado_em?: string;
+          gerado_por: string;
+          id: string;
+          sha256: string;
+          tipo: string;
+        };
+        Update: {
+          bytes?: number;
+          caminho?: string;
+          cliente_id?: string | null;
+          competencia?: string;
+          consultor_id?: string | null;
+          gerado_em?: string;
+          gerado_por?: string;
+          id?: string;
+          sha256?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'despesa_documento_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'despesa_documento_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'despesa_documento_gerado_por_fk';
+            columns: ['gerado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      despesa_envio_do_mes: {
+        Row: {
+          consultor_id: string;
+          enviado_em: string;
+          enviado_por: string;
+          id: string;
+          mes: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consultor_id: string;
+          enviado_em?: string;
+          enviado_por: string;
+          id?: string;
+          mes: string;
+        };
+        Update: {
+          consultor_id?: string;
+          enviado_em?: string;
+          enviado_por?: string;
+          id?: string;
+          mes?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'despesa_envio_do_mes_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'despesa_envio_do_mes_enviado_por_fk';
+            columns: ['enviado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      despesa_parte: {
+        Row: {
+          cliente_id: string | null;
+          criado_em: string;
+          despesa_id: string;
+          id: string;
+          repassar: boolean;
+          valor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_id?: string | null;
+          criado_em?: string;
+          despesa_id: string;
+          id: string;
+          repassar?: boolean;
+          valor: number;
+        };
+        Update: {
+          cliente_id?: string | null;
+          criado_em?: string;
+          despesa_id?: string;
+          id?: string;
+          repassar?: boolean;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'despesa_parte_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'despesa_parte_despesa_id_fk';
+            columns: ['despesa_id'];
+            isOneToOne: false;
+            referencedRelation: 'despesa_do_consultor';
             referencedColumns: ['id'];
           },
         ];
@@ -5690,6 +5948,25 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      despesa_custo_da_maxima: {
+        Row: {
+          absorvido: number | null;
+          competencia: string | null;
+          consultor_id: string;
+          repassado: number | null;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'despesa_do_consultor_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       estado_dos_servicos: {
         Row: {
           ligado: boolean | null;
@@ -5940,8 +6217,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      avisar_despesa_recusada: {
+        Args: { p_consultor_id: string; p_despesa_id: string; p_motivo: string };
+        Returns: undefined;
+      };
       avisar_dono_do_codigo: {
         Args: { p_dono_id: string; p_fazenda_id: string; p_nome: string; p_ocorrencia: string; p_usuario_id: string };
+        Returns: undefined;
+      };
+      avisar_extrato_disponivel: {
+        Args: { p_cliente_id: string; p_competencia: string; p_documento_id: string };
         Returns: undefined;
       };
       avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
@@ -5975,6 +6260,10 @@ export type Database = {
           mes: number;
           produto_id: string;
         }[];
+      };
+      completar_preco_da_entrada: {
+        Args: { p_autor_id: string; p_entrada_evento_id: string; p_fazenda_id: string; p_preco_kg: number };
+        Returns: undefined;
       };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
@@ -6010,6 +6299,10 @@ export type Database = {
         Returns: string;
       };
       criar_convite: { Args: { p_autor_id: string; p_linha: Json; p_resumo: string }; Returns: undefined };
+      criar_insumo_da_fazenda_do_catalogo: {
+        Args: { p_autor_id: string; p_codigo: string; p_fazenda_id: string };
+        Returns: string;
+      };
       criar_lote_da_implantacao: { Args: { p_autor_id: string; p_linha: Json }; Returns: undefined };
       criar_pessoa_sem_email: {
         Args: {
@@ -6045,6 +6338,10 @@ export type Database = {
           id: string;
           suplemento_id: string;
         }[];
+      };
+      decidir_despesa: {
+        Args: { p_chave: string; p_decisao: string; p_decisor_id: string; p_despesa_id: string; p_motivo: string };
+        Returns: undefined;
       };
       decidir_lancamento_do_campo: {
         Args: {
@@ -6120,6 +6417,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      enviar_despesas_do_mes: { Args: { p_autor_id: string; p_chave: string; p_mes: string }; Returns: undefined };
       eventos_para_avaliar: { Args: { p_fazenda_id: string }; Returns: Json };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       exigir_entrega_que_compartilho: { Args: { p_entrega_id: string }; Returns: string };
@@ -6184,6 +6482,28 @@ export type Database = {
             Database['central']['Tables']['documento_versao']['Row'],
             Database['central']['Tables']['documento_versao']['ComputedFields']
           >;
+        };
+        Returns: undefined;
+      };
+      gravar_despesa: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_conteudo: Json;
+          p_linha: Json;
+          p_partes: Json;
+          p_versao_esperada: number;
+        };
+        Returns: undefined;
+      };
+      gravar_despesa_com_partes: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_conteudo: Json;
+          p_linha: Json;
+          p_partes: Json;
+          p_versao_esperada: number;
         };
         Returns: undefined;
       };
@@ -6270,6 +6590,10 @@ export type Database = {
           p_principal: boolean;
         };
         Returns: string;
+      };
+      guardar_comentario_da_acao: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
       };
       guardar_configuracao_da_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -6426,6 +6750,16 @@ export type Database = {
       lancamento_na_janela_do_campo: {
         Args: { p_dia: string; p_fuso: string; p_registrado_em: string };
         Returns: boolean;
+      };
+      ler_extrato_do_cliente: {
+        Args: { p_cliente_id: string; p_competencia: string; p_usuario_id: string };
+        Returns: {
+          categoria: string;
+          dia: string;
+          foto_ref: string;
+          valor: number;
+          visita_id: string;
+        }[];
       };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
@@ -6723,6 +7057,8 @@ export type Database = {
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
       ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
+      ve_valores_em_reais_da_pessoa: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
+      ve_valores_em_reais_do_cliente: { Args: { p_cliente_id: string }; Returns: boolean };
       verificar_limites_do_plano_gratuito: {
         Args: { p_arquivos_bytes?: number; p_banco_bytes?: number };
         Returns: {
