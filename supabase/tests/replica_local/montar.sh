@@ -21,23 +21,15 @@ MIG="$RAIZ/supabase/migrations"
 TESTES="$RAIZ/supabase/tests"
 
 . "$AQUI/lerListas.sh"
-TESTES_ESTADO_FINAL=()
-while IFS= read -r linha; do
-  TESTES_ESTADO_FINAL+=("$linha")
-done < <(ler_lista "$AQUI/testes_estado_final.txt")
-# Rodam no banco com dados comitados (sal_dados), mais abaixo.
 TESTES_COM_DADOS=()
 while IFS= read -r linha; do
   TESTES_COM_DADOS+=("$linha")
 done < <(ler_lista "$AQUI/testes_com_dados.txt")
-
-# Trava: arquivo novo em supabase/tests/ sem entrar numa das listas ficaria fora do CI sem ninguém ver.
-for f in "$TESTES"/*.sql; do
-  case " ${TESTES_ESTADO_FINAL[*]} ${TESTES_COM_DADOS[*]} " in
-    *" $(basename "$f" .sql) "*) ;;
-    *) echo "FALHOU: $(basename "$f") não está em TESTES_ESTADO_FINAL nem em TESTES_COM_DADOS"; exit 1 ;;
-  esac
-done
+TESTES_ESTADO_FINAL=()
+while IFS= read -r linha; do
+  TESTES_ESTADO_FINAL+=("$linha")
+done < <(testes_do_estado_final "$TESTES" "$AQUI/testes_com_dados.txt")
+[ "${#TESTES_ESTADO_FINAL[@]}" -gt 0 ] || { echo "FALHOU: nenhum teste do estado final em $TESTES"; exit 1; }
 
 if [ -n "${CONEXAO:-}" ]; then
   echo ">> Servidor externo (Supabase local): $(echo "$CONEXAO" | sed 's#//[^@]*@#//#')"
