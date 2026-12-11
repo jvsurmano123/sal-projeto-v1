@@ -25,7 +25,9 @@ export function definirDistribuirAvisos(
     executar: async (entrada, { log }) => {
       const resultado = entrada.resumo === true ? await servidor.resumir() : await servidor.distribuir();
       if (!resultado.ok) return falha(falhaDoCasoDeUso(resultado.erro));
-      log.com({ avisos: resultado.valor.avisos, emails: resultado.valor.emails }).informar('avisos distribuídos');
+      log.informar(
+        `avisos distribuídos: ${String(resultado.valor.avisos)} avisos e ${String(resultado.valor.emails)} e-mails`,
+      );
       return sucesso(resultado.valor);
     },
   };
