@@ -2,12 +2,13 @@ import { SeloDeStatus, type ColunaDaTabela } from '@central/ui';
 import { textoDoDia, textoDoNumero } from '../../comum';
 import type { AreaForaDaMeta, ClienteDaRegiao } from '../tipos.ts';
 
-export type FiltroDaCarteira = 'todos' | 'criticos' | 'renovacao' | 'satisfacao_baixa';
+export type FiltroDaCarteira = 'todos' | 'criticos' | 'renovacao' | 'satisfacao_baixa' | 'sem_consultor';
 
 export function filtrarCarteira(clientes: ReadonlyArray<ClienteDaRegiao>, filtro: FiltroDaCarteira) {
   if (filtro === 'criticos') return clientes.filter(({ faixa }) => faixa === 'danger' || faixa === 'warning');
   if (filtro === 'renovacao') return clientes.filter(({ renovacaoTom }) => renovacaoTom !== 'neutro');
   if (filtro === 'satisfacao_baixa') return clientes.filter(({ nps }) => nps !== null && nps < 7);
+  if (filtro === 'sem_consultor') return clientes.filter(({ semConsultor }) => semConsultor);
   return clientes;
 }
 
@@ -64,7 +65,12 @@ export const colunasDaCarteira: ColunaDaTabela<ClienteDaRegiao>[] = [
       </span>
     ),
   },
-  { id: 'responsavel', titulo: 'Responsável', tipo: 'texto', celula: (c) => c.responsavel },
+  {
+    id: 'responsavel',
+    titulo: 'Responsável',
+    tipo: 'texto',
+    celula: (c) => (c.semConsultor ? <SeloDeStatus estado="warning" palavra="Sem consultor" /> : c.responsavel),
+  },
   {
     id: 'saude',
     titulo: 'Saúde',

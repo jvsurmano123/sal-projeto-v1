@@ -54,11 +54,10 @@ function regioesQueGerencia(membro: MembroDaEquipeMaxima): ReadonlyArray<string>
 }
 
 function ehConsultorDaRegiaoDoGestor(alvo: MembroDaEquipeMaxima, regioes: ReadonlyArray<string>): boolean {
+  const ativos = alvo.lugares.filter((lugar) => lugar.ativo);
   return (
-    alvo.lugares.length > 0 &&
-    alvo.lugares.every(
-      (lugar) => lugar.papel === 'consultor' && lugar.regiaoId !== null && regioes.includes(lugar.regiaoId),
-    )
+    ativos.length > 0 &&
+    ativos.every((lugar) => lugar.papel === 'consultor' && lugar.regiaoId !== null && regioes.includes(lugar.regiaoId))
   );
 }
 

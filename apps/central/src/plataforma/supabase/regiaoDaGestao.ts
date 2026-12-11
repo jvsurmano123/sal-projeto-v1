@@ -29,7 +29,7 @@ export type LinhasDaRegiao = {
     readonly regiao_id: string | null;
     readonly ativo: boolean;
   }>;
-  readonly usuarios: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly usuarios: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly ativo: boolean }>;
   readonly regioes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly fazendas: ReadonlyArray<{ readonly id: string; readonly cliente_id: string }>;
   readonly clientes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
@@ -147,6 +147,22 @@ export function nomeDoUsuario(linhas: LinhasDaRegiao, id: string | undefined) {
   return linhas.usuarios.find((usuario) => usuario.id === id)?.nome ?? 'consultor de outra região';
 }
 
+export function usuarioDaEquipeDesativado(linhas: LinhasDaRegiao, id: string) {
+  return linhas.usuarios.some((usuario) => usuario.id === id && !usuario.ativo);
+}
+
+function consultorSemAcesso(linhas: LinhasDaRegiao, id: string) {
+  const lugares = linhas.equipe.filter(({ usuario_id }) => usuario_id === id);
+  const visivel = lugares.length > 0 || linhas.usuarios.some((usuario) => usuario.id === id);
+  if (!visivel) return false;
+  if (usuarioDaEquipeDesativado(linhas, id)) return true;
+  return lugares.length > 0 && !lugares.some(({ papel, ativo }) => ativo && papel === 'consultor');
+}
+
+export function clienteSemConsultor(linhas: LinhasDaRegiao, consultorId: string | undefined) {
+  return consultorId === undefined || consultorSemAcesso(linhas, consultorId);
+}
+
 type ClienteAvaliado = { readonly cliente: ClienteDaRegiao; readonly faixa: FaixaDaSaude };
 
 function clienteDaRegiao(
@@ -158,6 +174,7 @@ function clienteDaRegiao(
   );
   const saudes = saudesDoCliente(linhas.saudes, cliente.id);
   const faixa = faixaDoCliente(saudes);
+  const semConsultor = clienteSemConsultor(linhas, responsavel?.consultor_id);
   return {
     faixa,
     cliente: {
@@ -165,7 +182,8 @@ function clienteDaRegiao(
       nome: cliente.nome,
       fazendas: linhas.fazendas.filter(({ cliente_id }) => cliente_id === cliente.id).length,
       cabecas: cabecasDosClientes(linhas, new Set([cliente.id])),
-      responsavel: nomeDoUsuario(linhas, responsavel?.consultor_id),
+      responsavel: semConsultor ? 'Sem consultor' : nomeDoUsuario(linhas, responsavel?.consultor_id),
+      semConsultor,
       saude: saudeDoCliente(saudes),
       faixa: faixaDaCarteira(faixa),
       foraDaMeta: areasForaDaMeta(saudes),
@@ -230,7 +248,9 @@ function consultorDaEquipe(linhas: LinhasDaRegiao, id: string): ConsultorDaEquip
 
 function consultoresDaEquipe(linhas: LinhasDaRegiao) {
   const ids = new Set(
-    linhas.equipe.filter(({ papel, ativo }) => ativo && papel === 'consultor').map(({ usuario_id }) => usuario_id),
+    linhas.equipe
+      .filter(({ usuario_id, papel, ativo }) => ativo && papel === 'consultor' && !usuarioDaEquipeDesativado(linhas, usuario_id))
+      .map(({ usuario_id }) => usuario_id),
   );
   return [...ids].map((id) => consultorDaEquipe(linhas, id)).toSorted((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }

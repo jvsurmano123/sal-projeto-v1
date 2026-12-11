@@ -63,6 +63,18 @@ describe('D-942 · desativar e trocar papel na equipe Máxima', () => {
     ).toBe('fora_do_alcance_na_equipe_maxima');
   });
 
+  it('o gestor alcança o consultor que veio de outra região: só os lugares ativos contam', () => {
+    const transferido: MembroDaEquipeMaxima = {
+      usuarioId: 'transferido',
+      ativo: true,
+      lugares: [
+        { papel: 'consultor', regiaoId: SUL, ativo: false },
+        { papel: 'consultor', regiaoId: NORTE, ativo: true },
+      ],
+    };
+    expect(codigo(decidirGestaoDaEquipeMaxima(transferido, DESATIVAR, por(GESTOR_NORTE)))).toBe('ok');
+  });
+
   it('consultor e quem está desativado não alcançam ninguém', () => {
     expect(codigo(decidirGestaoDaEquipeMaxima(CONSULTOR_SUL, DESATIVAR, por(CONSULTOR_NORTE)))).toBe(
       'fora_do_alcance_na_equipe_maxima',

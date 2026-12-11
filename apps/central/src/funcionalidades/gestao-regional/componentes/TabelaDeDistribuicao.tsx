@@ -1,3 +1,4 @@
+import { SeloDeStatus } from '@central/ui';
 import { Marcador } from '../../comum';
 import type { CargaDoConsultor } from '../tiposDosCustos.ts';
 import { foiAlterada, type LinhaDistribuida } from './distribuicao.ts';
@@ -61,6 +62,11 @@ function Linha({ linha, marcado, consultores, aoMarcar, aoEditar }: PropsDaLinha
         <span className="block pl-7.5 text-xs text-muted-foreground">
           {foiAlterada(linha) ? '• alterado' : detalheDaLinha(linha)}
         </span>
+        {linha.semConsultor && !foiAlterada(linha) ? (
+          <span className="block pt-1 pl-7.5">
+            <SeloDeStatus estado="warning" palavra="Sem consultor" />
+          </span>
+        ) : null}
       </th>
       <td className="px-3 py-2 text-right tabular-nums">{linha.horasPorMes}</td>
       <td className="px-3 py-2">

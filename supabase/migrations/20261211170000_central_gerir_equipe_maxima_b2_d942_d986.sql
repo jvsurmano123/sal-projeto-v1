@@ -59,10 +59,10 @@ AS $$
       WHERE d.usuario_id = p_autor_id AND d.ativo AND d.papel = 'diretoria'
     )
     OR (
-      EXISTS (SELECT 1 FROM central.equipe_maxima a WHERE a.usuario_id = p_usuario_id)
+      EXISTS (SELECT 1 FROM central.equipe_maxima a WHERE a.usuario_id = p_usuario_id AND a.ativo)
       AND NOT EXISTS (
         SELECT 1 FROM central.equipe_maxima a
-        WHERE a.usuario_id = p_usuario_id
+        WHERE a.usuario_id = p_usuario_id AND a.ativo
           AND (a.papel <> 'consultor' OR a.regiao_id IS NULL
             OR a.regiao_id NOT IN (SELECT central.regioes_geridas_por(p_autor_id)))
       )
@@ -228,3 +228,46 @@ GRANT EXECUTE ON FUNCTION central.regioes_geridas_por(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION central.alcanca_na_equipe_maxima(uuid, uuid, jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION central.liberar_carteira_do_membro(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION central.gerir_membro_da_equipe_maxima(uuid, uuid, uuid, jsonb) TO service_role;
+
+CREATE OR REPLACE FUNCTION central.guardar_carteira_do_cliente(
+  p_chave uuid, p_autor_id uuid, p_versao_esperada integer, p_conteudo jsonb, p_linha jsonb
+)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_cliente uuid := (p_linha ->> 'id')::uuid;
+  v_consultor uuid := (p_conteudo ->> 'consultorId')::uuid;
+  v_inicio date := (p_conteudo ->> 'inicio')::date;
+  v_versao integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.equipe_maxima', 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.carteira_do_cliente:' || v_cliente::text, 0));
+  SELECT count(*) + 1 INTO v_versao FROM central.comando_da_gestao
+  WHERE tabela = 'atribuicao_cliente' AND registro_id = v_cliente;
+  IF NOT central.abrir_comando_da_gestao(p_chave, p_autor_id, 'atribuicao_cliente', p_conteudo, v_cliente) THEN
+    RETURN;
+  END IF;
+  IF v_versao <> p_versao_esperada THEN
+    RAISE EXCEPTION 'central.atribuicao_cliente: a carteira de % mudou depois da leitura', v_cliente USING ERRCODE = 'serialization_failure';
+  END IF;
+  IF v_consultor IS NOT NULL AND NOT central.consultor_que_o_autor_distribui(p_autor_id, v_consultor) THEN
+    RAISE EXCEPTION 'central.atribuicao_cliente: consultor fora da equipe de quem distribui' USING ERRCODE = 'check_violation';
+  END IF;
+  CASE p_conteudo ->> 'tipo'
+    WHEN 'trocar_responsavel' THEN
+      PERFORM central.trocar_atribuicao_fixa(v_cliente, 'responsavel', v_consultor, v_inicio);
+    WHEN 'trocar_secundario' THEN
+      PERFORM central.trocar_atribuicao_fixa(v_cliente, 'secundario', v_consultor, v_inicio);
+    WHEN 'troca_temporaria' THEN
+      INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio, fim, temporaria)
+      VALUES (gen_random_uuid(), v_cliente, v_consultor, 'responsavel', v_inicio, (p_conteudo ->> 'fim')::date, true);
+    ELSE
+      RAISE EXCEPTION 'central.atribuicao_cliente: comando desconhecido' USING ERRCODE = 'check_violation';
+  END CASE;
+END
+$$;
+
+CREATE POLICY equipe_maxima_so_pessoa_ativa ON central.equipe_maxima AS RESTRICTIVE FOR SELECT TO authenticated
+  USING ((SELECT central.sessao_de_pessoa_ativa()));

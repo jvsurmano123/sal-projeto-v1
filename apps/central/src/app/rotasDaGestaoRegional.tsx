@@ -9,6 +9,7 @@ const ADMINISTRACAO = '/src/funcionalidades/administracao/index.ts';
 function rotasDaGestao(): RouteObject[] {
   return [
     { path: C.equipe, ...telaSobDemanda(GESTAO, 'TelaEquipe') },
+    { path: C.pessoasDaEquipe, ...telaSobDemanda(GESTAO, 'TelaPessoasDaEquipe') },
     { path: C.carteiraDaRegiao, ...telaSobDemanda(GESTAO, 'TelaCarteiraDaRegiao') },
     { path: C.nucleoDaRegiao, ...telaSobDemanda(GESTAO, 'TelaNucleoDaRegiao') },
     { path: C.aprovacoes, ...telaSobDemanda(GESTAO, 'TelaAprovacoes') },

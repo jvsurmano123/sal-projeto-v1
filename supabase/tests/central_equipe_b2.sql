@@ -144,11 +144,12 @@ RESET ROLE;
 SELECT central.gerir_membro_da_equipe_maxima(gen_random_uuid(), :'dire', :'cons', '{"tipo":"desativar"}');
 SELECT pg_temp.como(:'cons');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.confere('RLS · a pessoa desativada não lê nada do central, nem com aal2 válido', '0|0|0',
-  (SELECT format('%s|%s|%s',
+SELECT pg_temp.confere('RLS · a pessoa desativada não lê nada do central, nem com aal2 válido', '0|0|0|0',
+  (SELECT format('%s|%s|%s|%s',
     (SELECT count(*) FROM central.usuario WHERE id = :'cons'),
     (SELECT count(*) FROM central.regiao),
-    (SELECT count(*) FROM central.cliente))));
+    (SELECT count(*) FROM central.cliente),
+    (SELECT count(*) FROM central.equipe_maxima))));
 RESET ROLE;
 
 SELECT pg_temp.confere('a função de corte diz quem está ativo', 'false|true',
