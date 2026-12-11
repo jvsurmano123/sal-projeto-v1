@@ -38,6 +38,8 @@ export type PessoaDaFazenda = { readonly usuario_id: string; readonly nome: stri
 
 export type Categoria = { readonly id: string; readonly codigo: string; readonly nome: string };
 
+export type MesDoFechamento = { readonly ano: number; readonly mes: number };
+
 export type EntradaDoFechamento = {
   readonly pan: PanPublicado | null;
   readonly lotes: ReadonlyArray<LinhaDoLoteDoFechamento>;
@@ -45,8 +47,15 @@ export type EntradaDoFechamento = {
   readonly pessoas: ReadonlyArray<PessoaDaFazenda>;
   readonly versoes: ReadonlyArray<LinhaDaVersaoDoFechamento>;
   readonly formulas: ReadonlyArray<LinhaDaFormulaDaPagina>;
-  readonly tiposDeSuplemento: ReadonlyMap<string, string>;
+  readonly custos: ReadonlyArray<{
+    readonly suplementoId: string;
+    readonly porKgPago: number | null;
+    readonly porKgDaTabela: number | null;
+  }>;
   readonly nomesDeSuplemento: ReadonlyMap<string, string>;
   readonly hoje: string;
   readonly pesoDoSacoPadrao: number;
+  readonly mesEscolhido: MesDoFechamento;
+  readonly mesesDaFita: ReadonlyArray<MesDoFechamento>;
+  readonly mesesFechados: ReadonlyArray<MesDoFechamento>;
 };

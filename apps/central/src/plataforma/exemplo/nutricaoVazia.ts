@@ -27,18 +27,22 @@ export const nutricaoVazia: LeitorNutricao = {
     vazio({
       podeVerReais: 'nao',
       mes: '',
+      mesDoFechamento: { ano: 0, mes: 0 },
       dadosAte: '',
       prazoDeEntrega: '',
       diasDoMes: 0,
       distribuidoKg: 0,
       sacos: 0,
       lancamentosAtrasados: 0,
+      completo: 'sim',
       situacaoDoTotal: 'ok',
+      origemDoCustoDoTotal: 'sem_base',
+      meses: [],
       categorias: [],
       sugestao: null,
       documento: DOCUMENTO_VAZIO,
     }),
-  formulas: () => vazio({ consumoPadraoGramas: 0, suplementos: [] }),
+  formulas: () => vazio({ consumoPadraoGramas: 0, suplementos: [], lotesDaFazenda: [] }),
   dietaPlanejada: () => vazio({ sistemas: [] }),
   confinamento: () =>
     vazio({

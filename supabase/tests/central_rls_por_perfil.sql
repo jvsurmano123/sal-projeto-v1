@@ -309,8 +309,8 @@ INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminh
   ('cbe00000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'faz_b' || '/cbe00000-0000-0000-0000-0000000000b1.pdf',
    repeat('b', 64), 2048, :'gestor');
 
-SELECT pg_temp.confere('ENG-071 · o schema central não perdeu tabelas: tem pelo menos as 100 de 10/12/2026, e tabela nova não exige editar este teste', 'true',
-  ((SELECT count(*) FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r') >= 100)::text);
+SELECT pg_temp.confere('ENG-071 · o schema central não perdeu tabelas: tem pelo menos as 103 de 11/12/2026, e tabela nova não exige editar este teste', 'true',
+  ((SELECT count(*) FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r') >= 103)::text);
 
 SELECT pg_temp.confere('D-740 · ENG-071 · toda tabela do central, menos a equipe_maxima, tem a política restritiva do segundo fator', '',
   (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c

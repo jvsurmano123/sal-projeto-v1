@@ -193,18 +193,25 @@ export const esquemaDoDocumentoPublicado = z.strictObject({
 
 const modoDaEntrega = z.enum(['previa', 'entrega']);
 const comentarioDaEntrega = texto.trim().min(1).nullable();
-const pedidoDaEntrega = {
-  versao: numeroDaVersao,
+const pedidoSemVersao = {
   modo: modoDaEntrega,
   comentario: comentarioDaEntrega,
   entregaId: z.uuid().nullable(),
 };
+const pedidoDaEntrega = { versao: numeroDaVersao, ...pedidoSemVersao };
 
 export const esquemaDeEntregarDocumento = z
   .discriminatedUnion('tipo', [
     z.strictObject({ tipo: z.literal('carga_suporte'), fazendaId: z.uuid(), ...pedidoDaEntrega }),
     z.strictObject({ tipo: z.literal('planejamento_alimentar'), fazendaId: z.uuid(), ano, ...pedidoDaEntrega }),
     z.strictObject({ tipo: z.literal('pan'), fazendaId: z.uuid(), ano, ...pedidoDaEntrega }),
+    z.strictObject({ tipo: z.literal('fechamento_consumo'), fazendaId: z.uuid(), ano, ...pedidoDaEntrega }),
+    z.strictObject({
+      tipo: z.literal('relatorio_visita'),
+      fazendaId: z.uuid(),
+      visitaId: z.uuid(),
+      ...pedidoSemVersao,
+    }),
   ])
   .refine((pedido) => pedido.modo === 'previa' || pedido.entregaId !== null, {
     path: ['entregaId'],
@@ -235,6 +242,19 @@ export const esquemaDaEntregaRegistrada = z.object({
   comentario_consultor: z.string().nullable(),
 });
 
+export const esquemaDaEntregaDoRelatorio = esquemaDaEntregaRegistrada.extend({
+  documento_id: z.uuid(),
+  numero: numeroDaVersao,
+});
+
+export const esquemaDoLinkPeloHash = z.object({
+  linkId: z.uuid(),
+  entregaId: z.uuid(),
+  caminho: z.string().min(1),
+  venceEm: z.string().min(1),
+  revogadoEm: z.string().min(1).nullable(),
+});
+
 export type TipoDoDocumentoDoNucleo = z.infer<typeof tipoDoDocumento>;
 export type EntradaDaLotacao = z.infer<typeof esquemaDaEntradaDaLotacao>;
 export type EntradaDoPlanejamentoForrageiro = z.infer<typeof esquemaDaEntradaDoPlanejamentoForrageiro>;
@@ -247,4 +267,6 @@ export type RascunhoSalvo = z.infer<typeof esquemaDoRascunhoSalvo>;
 export type DocumentoPublicado = z.infer<typeof esquemaDoDocumentoPublicado>;
 export type EntregarDocumento = z.infer<typeof esquemaDeEntregarDocumento>;
 export type LinhaDaEntregaRegistrada = z.infer<typeof esquemaDaEntregaRegistrada>;
+export type LinhaDaEntregaDoRelatorio = z.infer<typeof esquemaDaEntregaDoRelatorio>;
+export type LinkPeloHash = z.infer<typeof esquemaDoLinkPeloHash>;
 export type DocumentoEntregueNaResposta = z.infer<typeof esquemaDoDocumentoEntregue>;

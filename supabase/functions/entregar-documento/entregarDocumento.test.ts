@@ -3,10 +3,17 @@ import { esquemaDeRespostaDaFuncao, esquemaDoDocumentoEntregue } from '@central/
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import {
   criarArquivoDeEntregasEmMemoria,
+  criarGeradorDeIdsFixosEmMemoria,
   criarGeradorDoPdfEmMemoria,
   criarLeitorDaVersaoParaEntregaEmMemoria,
 } from '@central/aplicacao/testes/entregaEmMemoria.ts';
 import { VERSAO_DA_LOTACAO_PUBLICADA } from '@central/aplicacao/testes/entregaExemplo.ts';
+import {
+  criarArquivoDosRelatoriosEmMemoria,
+  criarGeradorDoPdfDoRelatorioEmMemoria,
+  criarLeitorDaVisitaParaEntregaEmMemoria,
+  VISITA_CONCLUIDA,
+} from '@central/aplicacao/testes/relatorioDaVisitaEmMemoria.ts';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { ligarEntregasDeDocumentos } from '../_compartilhado/entregasDeDocumentos.ts';
 import {
@@ -14,6 +21,7 @@ import {
   CONSULTOR_DE_OUTRA_FAZENDA,
   CONSULTOR_RESPONSAVEL,
   CONSULTOR_SECUNDARIO,
+  DONO_DA_FAZENDA,
   FAZENDA,
   type PerfilDeTeste,
 } from '../_compartilhado/testes/documentosEmMemoria.ts';
@@ -32,18 +40,50 @@ const PREVIA = {
 };
 const ENTREGA = { ...PREVIA, modo: 'entrega', comentario: 'Conferir a Mata 2 na visita.', entregaId: ID_DA_ENTREGA };
 
+const VISITA = { ...VISITA_CONCLUIDA, fazendaId: FAZENDA };
+const VISITA_SEM_CHECKOUT = '0190f3a2-7c4e-7a10-9b1d-00000000b002';
+const RELATORIO = {
+  tipo: 'relatorio_visita',
+  fazendaId: FAZENDA,
+  visitaId: VISITA.id,
+  modo: 'entrega',
+  comentario: 'Conferir o cocho da Mata 2.',
+  entregaId: ID_DA_ENTREGA,
+};
+
+function dependenciasDoRelatorio() {
+  return {
+    visitas: criarLeitorDaVisitaParaEntregaEmMemoria([
+      { chave: { fazendaId: FAZENDA, visitaId: VISITA.id }, lida: { situacao: 'concluida', visita: VISITA } },
+      { chave: { fazendaId: FAZENDA, visitaId: VISITA_SEM_CHECKOUT }, lida: { situacao: 'sem_checkout' } },
+    ]),
+    pdf: criarGeradorDoPdfDoRelatorioEmMemoria(),
+    relatorios: criarArquivoDosRelatoriosEmMemoria(),
+    ids: criarGeradorDeIdsFixosEmMemoria([
+      '0190f3a2-7c4e-7a10-9b1d-00000000d201',
+      '0190f3a2-7c4e-7a10-9b1d-00000000d202',
+    ]),
+    relogio: criarRelogioEmMemoria(instanteDeTeste('2026-12-05T13:00:00Z')),
+  };
+}
+
 function montarFuncao(perfil: PerfilDeTeste = CONSULTOR_RESPONSAVEL) {
   const arquivo = criarArquivoDeEntregasEmMemoria();
-  const servidor = ligarEntregasDeDocumentos((id) => Promise.resolve({ id, ...perfil }), {
-    versoes: criarLeitorDaVersaoParaEntregaEmMemoria([
-      { chave: { ...CHAVE, numero: 2 }, lida: { situacao: 'publicada', versao: VERSAO_DA_LOTACAO_PUBLICADA } },
-      { chave: { ...CHAVE, numero: 3 }, lida: { situacao: 'nao_publicada' } },
-    ]),
-    pdf: criarGeradorDoPdfEmMemoria(),
-    arquivo,
-    relogio: criarRelogioEmMemoria(instanteDeTeste('2026-12-01T18:32:00Z')),
-  });
-  return { funcao: definirEntregarDocumento(servidor), arquivo };
+  const relatorio = dependenciasDoRelatorio();
+  const servidor = ligarEntregasDeDocumentos(
+    (id) => Promise.resolve({ id, ...perfil }),
+    {
+      versoes: criarLeitorDaVersaoParaEntregaEmMemoria([
+        { chave: { ...CHAVE, numero: 2 }, lida: { situacao: 'publicada', versao: VERSAO_DA_LOTACAO_PUBLICADA } },
+        { chave: { ...CHAVE, numero: 3 }, lida: { situacao: 'nao_publicada' } },
+      ]),
+      pdf: criarGeradorDoPdfEmMemoria(),
+      arquivo,
+      relogio: criarRelogioEmMemoria(instanteDeTeste('2026-12-01T18:32:00Z')),
+    },
+    relatorio,
+  );
+  return { funcao: definirEntregarDocumento(servidor), arquivo, relatorios: relatorio.relatorios };
 }
 
 Deno.test('T-293 · ENG-103 · entregar-documento devolve a prévia em PDF sem registrar entrega', async () => {
@@ -135,4 +175,50 @@ Deno.test('D-714 · D-302 · ENG-171 · entregar-documento confere sessão, entr
     const { status } = await chamarFuncao(montarFuncao(CONSULTOR_DE_OUTRA_FAZENDA).funcao, PREVIA);
     assert.equal(status, 403);
   });
+});
+
+Deno.test('T-105 · D-317 · entregar-documento entrega o relatório da visita concluída em PDF', async () => {
+  const { funcao, relatorios } = montarFuncao();
+
+  const { status, corpo } = await chamarFuncao(funcao, RELATORIO);
+
+  assert.equal(status, 200);
+  assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
+  const [registrada, ...outras] = relatorios.registradas;
+  assert.ok(registrada);
+  assert.equal(outras.length, 0);
+  assert.equal(registrada.entrega.numero, 1);
+  assert.equal(registrada.entrega.comentario, 'Conferir o cocho da Mata 2.');
+});
+
+Deno.test('T-105 · entregar-documento recusa o relatório de visita sem check-out com 422', async () => {
+  const { funcao, relatorios } = montarFuncao();
+
+  const { status, corpo } = await chamarFuncao(funcao, { ...RELATORIO, visitaId: VISITA_SEM_CHECKOUT });
+
+  assert.equal(status, 422);
+  assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'visita_sem_checkout' }] });
+  assert.equal(relatorios.registradas.length, 0);
+});
+
+Deno.test('T-105 · o pedido do relatório não leva versão, e o dono não entrega o relatório', async (t) => {
+  await t.step('versão no pedido do relatório: 400', async () => {
+    const { status } = await chamarFuncao(montarFuncao().funcao, { ...RELATORIO, versao: 1 });
+    assert.equal(status, 400);
+  });
+
+  await t.step('dono da fazenda: 403', async () => {
+    const { status } = await chamarFuncao(montarFuncao(DONO_DA_FAZENDA).funcao, RELATORIO);
+    assert.equal(status, 403);
+  });
+});
+
+Deno.test('T-293 · o fechamento é aceito na entrada, mas responde 422 tipo_sem_pdf', async () => {
+  const { funcao, arquivo } = montarFuncao();
+
+  const { status, corpo } = await chamarFuncao(funcao, { ...ENTREGA, tipo: 'fechamento_consumo', ano: 2026 });
+
+  assert.equal(status, 422);
+  assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'tipo_sem_pdf' }] });
+  assert.equal(arquivo.registradas.length, 0);
 });
