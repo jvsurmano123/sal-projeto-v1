@@ -42,6 +42,8 @@ CREATE TABLE central.abertura_da_fazenda (
   CONSTRAINT abertura_da_fazenda_aberta_por_fk FOREIGN KEY (aberta_por) REFERENCES central.usuario (id)
 );
 
+CREATE INDEX abertura_da_fazenda_aberta_por_ix ON central.abertura_da_fazenda (aberta_por);
+
 CREATE TRIGGER abertura_da_fazenda_recusa_delete BEFORE DELETE ON central.abertura_da_fazenda
   FOR EACH ROW EXECUTE FUNCTION central.recusar_delete();
 CREATE TRIGGER abertura_da_fazenda_audita AFTER INSERT ON central.abertura_da_fazenda

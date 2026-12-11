@@ -133,6 +133,10 @@ function EtapaDeAbrirComEstado(props: { readonly implantacao: ImplantacaoDaFazen
   );
 }
 
+function linhasDaFazenda(implantacao: ImplantacaoDaFazenda, retiros: number): ReadonlyArray<string> {
+  return [`Fazenda: ${implantacao.fazenda}`, `Fuso: ${implantacao.fuso}`, `${String(retiros)} retiros`];
+}
+
 function EtapaAtual(props: {
   readonly etapa: number;
   readonly implantacao: ImplantacaoDaFazenda;
@@ -143,13 +147,7 @@ function EtapaAtual(props: {
   const { etapa, implantacao, comandos } = props;
   const [retiros, setRetiros] = useState<ReadonlyArray<OpcaoComId>>(implantacao.retiros);
   const [pastos, setPastos] = useState<ReadonlyArray<PastoDaImplantacao>>(implantacao.pastos);
-  if (etapa === 0) {
-    return (
-      <EtapaDeResumo
-        linhas={[`Fazenda: ${implantacao.fazenda}`, `Fuso: ${implantacao.fuso}`, `${String(retiros.length)} retiros`]}
-      />
-    );
-  }
+  if (etapa === 0) return <EtapaDeResumo linhas={linhasDaFazenda(implantacao, retiros.length)} />;
   if (etapa === 1)
     return (
       <EtapaDosRetiros
