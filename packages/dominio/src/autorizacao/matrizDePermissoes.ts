@@ -42,6 +42,7 @@ export type TipoDeAcao =
   | 'ajustar_estoque'
   | 'aprovar'
   | 'ver_pbc_e_entregas'
+  | 'compartilhar_entrega'
   | 'ver_valores_em_reais'
   | 'marcar_acao_como_feita'
   | 'lancar_distribuicao_retroativa'
@@ -231,6 +232,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ajustar_estoque: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode_com_aprovacao' },
   aprovar: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode' },
   ver_pbc_e_entregas: { ...SO_A_FAZENDA, ...TODA_A_MAXIMA, admin: 'pode', gerente: 'pode', leitura: 'pode' },
+  compartilhar_entrega: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode', consultor_responsavel: 'pode' },
   ver_valores_em_reais: { ...SO_A_FAZENDA, ...TODA_A_MAXIMA, admin: 'pode', gerente: 'pode' },
   marcar_acao_como_feita: {
     ...SO_A_FAZENDA,

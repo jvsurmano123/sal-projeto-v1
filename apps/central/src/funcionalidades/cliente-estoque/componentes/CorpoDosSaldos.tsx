@@ -9,7 +9,6 @@ import { TabelaDeSaldos, type AcoesDoSaldo } from './TabelaDeSaldos.tsx';
 export function CorpoDosSaldos(props: {
   readonly conteudo: DadosDosSaldosDaTelaDeEstoque;
   readonly acoes: AcoesDoSaldo;
-  readonly aoNovaBatida: () => void;
 }) {
   const { conteudo } = props;
   const { fazendaId = '' } = useParams();
@@ -26,15 +25,9 @@ export function CorpoDosSaldos(props: {
         <CartaoDoPainel
           titulo="Batidas recentes"
           acao={
-            <span className="flex items-center gap-1.5 text-[13px] leading-[22px] font-medium text-primary">
-              <button type="button" className="cursor-pointer hover:underline" onClick={props.aoNovaBatida}>
-                + Nova batida
-              </button>
-              <span aria-hidden="true">·</span>
-              <Link to={distribuicoes} className="hover:underline">
-                Ver todas →
-              </Link>
-            </span>
+            <Link to={distribuicoes} className="text-[13px] leading-[22px] font-medium text-primary hover:underline">
+              Ver todas →
+            </Link>
           }
         >
           <TabelaDeBatidas

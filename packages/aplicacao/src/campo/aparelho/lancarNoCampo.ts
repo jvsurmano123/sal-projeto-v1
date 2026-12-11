@@ -37,9 +37,9 @@ export type ErroDeLancarNoCampo = ErroDoCampo | RecusaNaFazenda | { readonly cod
 
 export type LancadoNoAparelho = { readonly id: string; readonly decisao: DecisaoDeAutorizacao };
 
-function montarLancamento(
+export function montarLancamento(
   pacote: PacoteDoCampo,
-  { fazendaId, diaFato, fato }: ComandoDeLancarNoCampo,
+  { fazendaId, diaFato, fato }: Pick<ComandoDeLancarNoCampo, 'fazendaId' | 'diaFato' | 'fato'>,
   { id, registradoEm, autorId }: Pick<LancamentoDoCampo, 'id' | 'registradoEm' | 'autorId'>,
 ): LancamentoDoCampo {
   return {

@@ -1,4 +1,5 @@
-import type { LeitorDaTela } from './portas.ts';
+import type { Resultado } from '@central/dominio';
+import type { FalhaDaTela, LeitorDaTela } from './portas.ts';
 
 export type InsumoDoSaldoDaTelaDeEstoque = {
   readonly id: string;
@@ -10,6 +11,7 @@ export type InsumoDoSaldoDaTelaDeEstoque = {
   readonly duraDias: number | null;
   readonly custoMedio: number | null;
   readonly custoPor: 't' | 'sc';
+  readonly saldoInicial?: 'desconhecido';
 };
 
 export type BatidaRecenteDaTelaDeEstoque = {
@@ -107,8 +109,20 @@ export type DadosDaTabelaDePrecosDaTelaDeEstoque = {
   readonly precos: readonly PrecoDoClienteDaTelaDeEstoque[];
 };
 
+export type ItemDoCatalogoDeInsumos = {
+  readonly codigo: string;
+  readonly nome: string;
+  readonly tipo: string;
+  readonly unidade: string;
+};
+
+export type LeitorDoCatalogoDeInsumos = (
+  fazendaId: string,
+) => Promise<Resultado<ReadonlyArray<ItemDoCatalogoDeInsumos>, FalhaDaTela>>;
+
 export type LeitorEstoque = {
   readonly saldos: LeitorDaTela<DadosDosSaldosDaTelaDeEstoque>;
   readonly projecaoDeInsumos: LeitorDaTela<DadosDaProjecaoDaTelaDeEstoque>;
   readonly tabelaDePrecos: LeitorDaTela<DadosDaTabelaDePrecosDaTelaDeEstoque>;
+  readonly catalogoDeInsumos?: LeitorDoCatalogoDeInsumos;
 };
