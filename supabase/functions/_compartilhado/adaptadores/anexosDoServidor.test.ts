@@ -114,6 +114,15 @@ Deno.test('D-976 · guardar-anexo no bucket privado com dono tipado', async (t) 
     assert.deepEqual(caminhos, ['despesa_do_consultor', 'anexo', OBJETO, 'anexo']);
   });
 
+  await t.step('E3 · a recusada aceita a foto nova do recibo para ser corrigida', async () => {
+    const { resultado } = await guardar({
+      despesa: linhaDaDespesa(CONSULTOR, 'recusada'),
+      anexo: semLinha,
+      objeto: objetoGuardado,
+    });
+    assert.deepEqual(resultado, { ok: true, valor: { caminho: CAMINHO, repeticao: 'primeira_vez' } });
+  });
+
   await t.step('dono tipado: despesa de outra pessoa, já enviada ou de chamado é recusada', async () => {
     const deOutra = await guardar({
       despesa: linhaDaDespesa(OUTRA_PESSOA, 'lancada'),

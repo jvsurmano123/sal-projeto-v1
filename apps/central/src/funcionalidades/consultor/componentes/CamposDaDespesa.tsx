@@ -107,6 +107,7 @@ export function CamposDoKm(props: {
 export function CamposDoRecibo(props: {
   readonly formulario: Formulario;
   readonly foto: string | null;
+  readonly reciboGuardado: 'sim' | 'nao';
   readonly erros: ErrosDoFormulario;
   readonly trocarFoto: (foto: string | null) => void;
   readonly mudar: (parte: Partial<Formulario>) => void;
@@ -132,6 +133,9 @@ export function CamposDoRecibo(props: {
       <div className="flex flex-col gap-2 border border-border p-3">
         <span className="text-sm font-medium text-foreground">Foto do recibo</span>
         <CapturaDeFoto foto={props.foto} aoTrocar={props.trocarFoto} />
+        {props.reciboGuardado === 'sim' ? (
+          <p className="text-sm text-muted-foreground">Recibo já anexado. Tire outra foto só se quiser trocar.</p>
+        ) : null}
         <Marcador
           rotulo="Sem comprovante"
           checked={props.formulario.semComprovante}
@@ -189,6 +193,7 @@ export function CorpoDaDespesa(props: {
           <CamposDoRecibo
             formulario={gaveta.formulario}
             foto={gaveta.foto}
+            reciboGuardado={gaveta.reciboGuardado}
             erros={gaveta.erros}
             trocarFoto={gaveta.trocarFoto}
             mudar={gaveta.mudar}

@@ -6337,6 +6337,13 @@ export type Database = {
           produto_id: string;
         }[];
       };
+      clientes_do_extrato_da_despesa: {
+        Args: { p_despesa_id: string };
+        Returns: {
+          cliente_id: string;
+          competencia: string;
+        }[];
+      };
       completar_preco_da_entrada: {
         Args: { p_autor_id: string; p_entrada_evento_id: string; p_fazenda_id: string; p_preco_kg: number };
         Returns: undefined;
@@ -6836,6 +6843,16 @@ export type Database = {
       };
       ler_extrato_do_cliente: {
         Args: { p_cliente_id: string; p_competencia: string; p_usuario_id: string };
+        Returns: {
+          categoria: string;
+          dia: string;
+          foto_ref: string;
+          valor: number;
+          visita_id: string;
+        }[];
+      };
+      ler_extrato_para_o_documento: {
+        Args: { p_cliente_id: string; p_competencia: string };
         Returns: {
           categoria: string;
           dia: string;

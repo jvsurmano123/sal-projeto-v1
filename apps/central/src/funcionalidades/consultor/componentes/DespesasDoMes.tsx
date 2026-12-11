@@ -1,5 +1,5 @@
 import type { SituacaoDaDespesa } from '@central/dominio';
-import { SeloDeStatus, TabelaDensa, type ColunaDaTabela } from '@central/ui';
+import { Botao, SeloDeStatus, TabelaDensa, type ColunaDaTabela } from '@central/ui';
 import { Numero, textoDoNumero, textoEmReais } from '../../comum';
 import type { DespesasDoMes, LancamentoDeDespesa } from '../tipos.ts';
 
@@ -29,7 +29,31 @@ function Comprovante({ lancamento }: { readonly lancamento: LancamentoDeDespesa 
   return <SeloDeStatus estado="warning" palavra="Sem comprovante" />;
 }
 
-function Situacao({ lancamento }: { readonly lancamento: LancamentoDeDespesa }) {
+type AoCorrigir = (lancamento: LancamentoDeDespesa) => void;
+
+function Recusada(props: { readonly lancamento: LancamentoDeDespesa; readonly aoCorrigir: AoCorrigir }) {
+  const { lancamento } = props;
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <SeloDeStatus estado="danger" palavra="Recusada" />
+      {lancamento.motivo === null ? null : (
+        <span className="text-[13px] leading-4 text-muted-foreground">{lancamento.motivo}</span>
+      )}
+      <Botao
+        variante="texto"
+        aria-label={`Corrigir e reenviar ${lancamento.tipo} de ${lancamento.dia}`}
+        onClick={() => {
+          props.aoCorrigir(lancamento);
+        }}
+      >
+        Corrigir e reenviar
+      </Botao>
+    </span>
+  );
+}
+
+function Situacao(props: { readonly lancamento: LancamentoDeDespesa; readonly aoCorrigir: AoCorrigir }) {
+  const { lancamento } = props;
   switch (lancamento.situacao) {
     case 'lancada':
       return <SeloDeStatus estado="info" palavra="Lançada" />;
@@ -38,14 +62,7 @@ function Situacao({ lancamento }: { readonly lancamento: LancamentoDeDespesa }) 
     case 'aprovada':
       return <SeloDeStatus estado="ok" palavra="Aprovada" />;
     case 'recusada':
-      return (
-        <span className="flex flex-col gap-1">
-          <SeloDeStatus estado="danger" palavra="Recusada" />
-          {lancamento.motivo === null ? null : (
-            <span className="text-[13px] leading-4 text-muted-foreground">{lancamento.motivo}</span>
-          )}
-        </span>
-      );
+      return <Recusada lancamento={lancamento} aoCorrigir={props.aoCorrigir} />;
     case 'anulada':
       return <SeloDeStatus estado="offline" palavra="Anulada" />;
   }
@@ -67,13 +84,18 @@ function Canal({ lancamento }: { readonly lancamento: LancamentoDeDespesa }) {
   );
 }
 
-const COLUNAS: ReadonlyArray<ColunaDaTabela<LancamentoDeDespesa>> = [
+const colunas = (aoCorrigir: AoCorrigir): ReadonlyArray<ColunaDaTabela<LancamentoDeDespesa>> => [
   { id: 'dia', titulo: 'Data', tipo: 'texto', celula: (linha) => linha.dia },
   { id: 'visita', titulo: 'Visita · cliente', tipo: 'texto', celula: (linha) => linha.visita },
   { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (linha) => linha.tipo },
   { id: 'detalhe', titulo: 'Detalhe', tipo: 'texto', celula: (linha) => linha.detalhe },
   { id: 'comprovante', titulo: 'Comprovante', tipo: 'texto', celula: (linha) => <Comprovante lancamento={linha} /> },
-  { id: 'situacao', titulo: 'Situação', tipo: 'texto', celula: (linha) => <Situacao lancamento={linha} /> },
+  {
+    id: 'situacao',
+    titulo: 'Situação',
+    tipo: 'texto',
+    celula: (linha) => <Situacao lancamento={linha} aoCorrigir={aoCorrigir} />,
+  },
   { id: 'canal', titulo: 'Repasse', tipo: 'texto', celula: (linha) => <Canal lancamento={linha} /> },
   {
     id: 'valor',
@@ -87,11 +109,12 @@ const COLUNAS: ReadonlyArray<ColunaDaTabela<LancamentoDeDespesa>> = [
 export function TabelaDasDespesas(props: {
   readonly lancamentos: ReadonlyArray<LancamentoDeDespesa>;
   readonly mes: string;
+  readonly aoCorrigir: AoCorrigir;
 }) {
   return (
     <TabelaDensa
       rotulo={`Despesas de ${props.mes}`}
-      colunas={COLUNAS}
+      colunas={colunas(props.aoCorrigir)}
       linhas={props.lancamentos}
       chaveDaLinha={(linha) => linha.id}
       busca={{ rotulo: 'Buscar por cliente ou tipo', textoDaLinha: (linha) => `${linha.visita} ${linha.tipo}` }}
