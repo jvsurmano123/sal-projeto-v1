@@ -1,5 +1,5 @@
 import { DatabaseZap, LoaderCircle } from 'lucide-react';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
@@ -9,6 +9,10 @@ import { aplicarTemaGuardado } from '../dados/useTemaDoCampo.ts';
 import { usePerfilDoCampo } from './PortaoDoCampo.tsx';
 
 export const prancheta = 'S-04' as const;
+
+const VisitaSemDados = lazy(() =>
+  import('./semana/VisitaSemDados.tsx').then((modulo) => ({ default: modulo.VisitaSemDados })),
+);
 
 export function CascaDoCampo() {
   const { fazendaId = '' } = useParams();
@@ -59,6 +63,11 @@ export function CascaDoCampo() {
             : 'Baixe uma vez com internet. Depois você lança sem sinal.'}
         </EstadoDoCampo>
       )}
+      {leitura.tipo === 'sem_dados' ? (
+        <Suspense fallback={null}>
+          <VisitaSemDados fazendaId={fazendaId} />
+        </Suspense>
+      ) : null}
     </main>
   );
 }

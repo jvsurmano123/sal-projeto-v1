@@ -15,6 +15,8 @@ export const MODULOS_DO_CAMPO: ReadonlyArray<ModuloDoCampo> = [
   'visita',
 ];
 
+const MODULOS_SEM_RETIRO: ReadonlyArray<ModuloDoCampo> = ['visita'];
+
 type AcoesDoModulo = (retiroId: string, usuarioId: string) => ReadonlyArray<AcaoNaFazenda>;
 
 const ACOES_DO_MODULO: Readonly<Record<ModuloDoCampo, AcoesDoModulo>> = {
@@ -35,10 +37,10 @@ export function modulosDoCampo(
   retiros: ReadonlyArray<{ readonly id: string }>,
 ): ReadonlyArray<ModuloDoCampo> {
   const fazenda = { id: fazendaId };
+  const pode = (modulo: ModuloDoCampo, retiroId: string) =>
+    ACOES_DO_MODULO[modulo](retiroId, usuario.id).some((acao) => autorizar(usuario, acao, fazenda).ok);
   return MODULOS_DO_CAMPO.filter((modulo) =>
-    retiros.some(({ id }) =>
-      ACOES_DO_MODULO[modulo](id, usuario.id).some((acao) => autorizar(usuario, acao, fazenda).ok),
-    ),
+    MODULOS_SEM_RETIRO.includes(modulo) ? pode(modulo, '') : retiros.some(({ id }) => pode(modulo, id)),
   );
 }
 
