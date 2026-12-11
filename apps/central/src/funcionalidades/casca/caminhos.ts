@@ -25,6 +25,7 @@ export const CAMINHOS_DA_MAXIMA = {
   agentes: '/perfil/agentes',
   mais: '/mais',
   equipe: '/gestao/equipe',
+  pessoasDaEquipe: '/gestao/pessoas',
   carteiraDaRegiao: '/gestao/carteira',
   nucleoDaRegiao: '/gestao/previsao-de-nucleo',
   aprovacoes: '/gestao/aprovacoes',

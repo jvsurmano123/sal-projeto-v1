@@ -15,8 +15,8 @@ function linhas(parte: Partial<LinhasDaRegiao> = {}): LinhasDaRegiao {
       { usuario_id: DIEGO, papel: 'consultor', regiao_id: 'co', ativo: false },
     ],
     usuarios: [
-      { id: GESTOR, nome: 'Gestor da Silva' },
-      { id: RENATA, nome: 'Renata Alves' },
+      { id: GESTOR, nome: 'Gestor da Silva', ativo: true },
+      { id: RENATA, nome: 'Renata Alves', ativo: true },
     ],
     regioes: [{ id: 'co', nome: 'Centro-Oeste' }],
     fazendas: [
@@ -247,5 +247,37 @@ describe('T-300 · equipe da região lida do banco (D-050, D-338)', () => {
       ],
     });
     expect(equipeDaRegiao(temporaria).consultores[0]?.situacao).toBe('troca_temporaria');
+  });
+});
+
+describe('B2 · "Sem consultor" na carteira da região', () => {
+  it('B2 · consultor desativado deixa o cliente "Sem consultor", em vez do nome de quem saiu', () => {
+    const desativada = linhas({
+      usuarios: [
+        { id: GESTOR, nome: 'Gestor da Silva', ativo: true },
+        { id: RENATA, nome: 'Renata Alves', ativo: false },
+      ],
+    });
+    const [boaVista, aurora] = carteiraDaRegiao(desativada).clientes;
+    expect(boaVista).toMatchObject({ responsavel: 'Sem consultor', semConsultor: true });
+    expect(aurora).toMatchObject({ responsavel: 'consultor de outra região', semConsultor: false });
+    expect(equipeDaRegiao(desativada).consultores).toEqual([]);
+  });
+
+  it('B2 · cliente sem atribuição responsável vigente fica "Sem consultor"', () => {
+    const encerrada = linhas({
+      atribuicoes: [
+        {
+          cliente_id: 'c1',
+          consultor_id: RENATA,
+          tipo: 'responsavel',
+          inicio: '2026-01-01',
+          fim: '2026-12-03',
+          temporaria: false,
+        },
+      ],
+    });
+    const [boaVista] = carteiraDaRegiao(encerrada).clientes;
+    expect(boaVista).toMatchObject({ responsavel: 'Sem consultor', semConsultor: true });
   });
 });

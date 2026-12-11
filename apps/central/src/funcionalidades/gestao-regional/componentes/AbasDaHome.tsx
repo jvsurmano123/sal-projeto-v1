@@ -3,6 +3,7 @@ import { CAMINHOS_DA_MAXIMA } from '../../casca';
 
 const ABAS = [
   { para: CAMINHOS_DA_MAXIMA.equipe, rotulo: 'Equipe' },
+  { para: CAMINHOS_DA_MAXIMA.pessoasDaEquipe, rotulo: 'Pessoas da equipe' },
   { para: CAMINHOS_DA_MAXIMA.carteiraDaRegiao, rotulo: 'Carteira da região' },
   { para: CAMINHOS_DA_MAXIMA.nucleoDaRegiao, rotulo: 'Previsão de núcleo' },
 ];

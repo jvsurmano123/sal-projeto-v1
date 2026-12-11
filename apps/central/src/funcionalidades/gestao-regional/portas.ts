@@ -7,7 +7,12 @@ import type {
   RelatorioGerencialDeExemplo,
   SatisfacaoDeExemplo,
 } from './tiposDosCustos.ts';
-import type { CarteiraDaRegiaoDeExemplo, EquipeDeExemplo, NucleoDaRegiaoDeExemplo } from './tipos.ts';
+import type {
+  CarteiraDaRegiaoDeExemplo,
+  EquipeDeExemplo,
+  NucleoDaRegiaoDeExemplo,
+  PessoasDaEquipeMaximaDeExemplo,
+} from './tipos.ts';
 
 export type * from './tipos.ts';
 export type * from './tiposDasAprovacoes.ts';
@@ -25,4 +30,5 @@ export type ExemplosDaGestao = {
   readonly lerDistribuicao: LeituraDeExemplo<DistribuicaoDeExemplo>;
   readonly lerRelatorioGerencial: LeituraDeExemplo<RelatorioGerencialDeExemplo>;
   readonly lerCustoDeIa: LeituraDeExemplo<CustoDeIaDeExemplo>;
+  readonly lerPessoasDaEquipeMaxima: LeituraDeExemplo<PessoasDaEquipeMaximaDeExemplo>;
 };

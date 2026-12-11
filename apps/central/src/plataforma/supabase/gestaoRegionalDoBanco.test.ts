@@ -19,9 +19,9 @@ const LINHAS: LinhasDaRegiao = {
     { usuario_id: PAULA, papel: 'consultor', regiao_id: 'co', ativo: true },
   ],
   usuarios: [
-    { id: GESTOR, nome: 'Marcos Coelho' },
-    { id: RENATA, nome: 'Renata Alves' },
-    { id: PAULA, nome: 'Paula Menezes' },
+    { id: GESTOR, nome: 'Marcos Coelho', ativo: true },
+    { id: RENATA, nome: 'Renata Alves', ativo: true },
+    { id: PAULA, nome: 'Paula Menezes', ativo: true },
   ],
   regioes: [{ id: 'co', nome: 'Centro-Oeste' }],
   fazendas: [
@@ -142,6 +142,7 @@ describe('T-307 · carteira para distribuir', () => {
       responsavel: RENATA,
       secundario: PAULA,
       trocaAte: '2026-12-20',
+      semConsultor: false,
     });
     expect(tela.clientes[1]?.horasPorMes).toBe(2);
   });
