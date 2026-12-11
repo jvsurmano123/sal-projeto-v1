@@ -59,6 +59,20 @@ export type ComandoDaAcao =
   | { readonly tipo: 'reabrir'; readonly motivo: string }
   | { readonly tipo: 'cancelar'; readonly motivo: string };
 
+export type ComentarioDaAcao = {
+  readonly id: string;
+  readonly acaoId: string;
+  readonly versao: 1;
+  readonly autorId: string;
+  readonly texto: string;
+  readonly criadoEm: string;
+};
+
+export type ComandoDoComentario = {
+  readonly tipo: 'criar';
+  readonly comentario: Pick<ComentarioDaAcao, 'id' | 'acaoId' | 'texto'>;
+};
+
 type Decisao = Resultado<AcaoDoPlano, RecusaDoComando>;
 
 const QUEM_CRIA = [...CONSULTORES_DA_FAZENDA, ...DONOS_DA_FAZENDA, 'gerente'] as const;
@@ -144,4 +158,20 @@ export function decidirAcao(atual: AcaoDoPlano | null, comando: ComandoDaAcao, c
     case 'cancelar':
       return encerrarComMotivo(atual, comando, contexto);
   }
+}
+
+export function decidirComentario(
+  atual: ComentarioDaAcao | null,
+  comando: ComandoDoComentario,
+  { autor, agora }: ContextoDoComando,
+): Resultado<ComentarioDaAcao, RecusaDoComando> {
+  if (atual !== null) return falha({ codigo: 'situacao_nao_permite' });
+  if (estaEmBranco(comando.comentario.texto)) return falha({ codigo: 'motivo_obrigatorio' });
+  return sucesso({
+    ...comando.comentario,
+    versao: 1,
+    autorId: autor.id,
+    texto: comando.comentario.texto.trim(),
+    criadoEm: agora,
+  });
 }

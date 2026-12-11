@@ -15,6 +15,7 @@ import {
 } from './folhaDoPdf.ts';
 import { formatarDia, formatarNumero } from './formatos.ts';
 import { ALTURA_DO_LOGO, FORMAS_DO_LOGO, LARGURA_DO_LOGO } from './logoDaMaxima.ts';
+import { tituloDoFechamento } from './paginaDoFechamento.ts';
 
 export type IdentidadeDoDocumento = { readonly titulo: string; readonly subtitulo: string; readonly secao: string };
 
@@ -48,10 +49,16 @@ export function identidadeDoDocumento(conteudo: ConteudoDaEntrega): IdentidadeDo
         subtitulo: `Ano ${String(conteudo.ano)}`,
         secao: `PAN ${String(conteudo.ano)} · suplementação por categoria`,
       };
+    case 'fechamento_consumo':
+      return {
+        titulo: tituloDoFechamento(conteudo),
+        subtitulo: 'Consumo real × alvo',
+        secao: tituloDoFechamento(conteudo),
+      };
   }
 }
 
-function desenharLogo(folha: Folha): void {
+export function desenharLogo(folha: Folha): void {
   const escala = LARGURA_DO_LOGO_NA_CAPA / LARGURA_DO_LOGO;
   for (const forma of FORMAS_DO_LOGO) {
     folha.pagina().drawSvgPath(forma.caminho, { x: MARGEM, y: TOPO, scale: escala, color: corDoToken(forma.token) });

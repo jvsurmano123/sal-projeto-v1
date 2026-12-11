@@ -10,7 +10,7 @@ const ALGORITMO = 'SHA-256';
 const BASE_HEXADECIMAL = 16;
 const JA_EXISTE = '409';
 
-type Bucket = ReturnType<ClienteDoServidor['storage']['from']>;
+export type Bucket = ReturnType<ClienteDoServidor['storage']['from']>;
 
 type PdfGuardado = { readonly pdf: Uint8Array; readonly origem: 'enviado_agora' | 'ja_estava_guardado' };
 
@@ -27,7 +27,7 @@ function jaExiste(erro: object): boolean {
   return String(Reflect.get(erro, 'statusCode')) === JA_EXISTE || String(Reflect.get(erro, 'status')) === JA_EXISTE;
 }
 
-async function guardarPdf(bucket: Bucket, caminho: string, pdf: Uint8Array): Promise<PdfGuardado> {
+export async function guardarPdf(bucket: Bucket, caminho: string, pdf: Uint8Array): Promise<PdfGuardado> {
   const enviado = await bucket.upload(caminho, pdf, { contentType: TIPO_DO_PDF, upsert: false });
   if (enviado.error === null) return { pdf, origem: 'enviado_agora' };
   if (!jaExiste(enviado.error)) throw new ErroInterno(`falha ao guardar o PDF da entrega: ${enviado.error.message}`);

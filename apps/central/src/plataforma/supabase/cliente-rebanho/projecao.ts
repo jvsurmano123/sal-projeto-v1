@@ -182,3 +182,35 @@ export function conteudoParaSalvar(projecao: DadosDaProjecaoDaTelaDeRebanho): Co
     anoOriginal: projecao.anoOriginal,
   };
 }
+
+const INICIO_DO_MES_NO_DIA = 5;
+const FIM_DO_MES_NO_DIA = 7;
+const SEM_CONTEUDO_PUBLICADO = { indices: [], categorias: [], movimentos: [], anoOriginal: '' } as const;
+
+export type RebanhoProjetado = ReadonlyArray<RebanhoPorCategoria> | null;
+
+export async function lerRebanhoProjetado(
+  cliente: ClienteSupabase,
+  fazendaId: string,
+  hoje: string,
+): Promise<Resultado<RebanhoProjetado, FalhaDeConexao>> {
+  const lida = await versaoDoDocumento(cliente, fazendaId);
+  if ('falha' in lida) return { ok: false, erro: lida.falha };
+  const [rebanho, eventos] = await Promise.all([
+    lerRebanhoAtual(cliente, fazendaId),
+    lerEventosDoHistorico(cliente, fazendaId, hoje),
+  ]);
+  if (!rebanho.ok) return rebanho;
+  if (!eventos.ok) return eventos;
+  if (!temRebanho(rebanho.valor.porCodigo)) return sucesso(null);
+  const publicado = conteudoDoJson(lida.publicada?.entrada) ?? SEM_CONTEUDO_PUBLICADO;
+  const sugeridos = indicesSugeridos(eventos.valor, rebanho.valor.porCodigo);
+  return sucesso(
+    projetar({
+      rebanho: rebanho.valor.porCodigo,
+      indices: indicesDaProjecao(sugeridos, publicado).valores,
+      movimentos: movimentosDaProjecao(publicado.movimentos, rebanho.valor.nomes),
+      mesAtual: Number(hoje.slice(INICIO_DO_MES_NO_DIA, FIM_DO_MES_NO_DIA)) - 1,
+    }),
+  );
+}

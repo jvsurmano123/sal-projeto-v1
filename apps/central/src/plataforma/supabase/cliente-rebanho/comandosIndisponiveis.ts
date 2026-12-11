@@ -11,5 +11,7 @@ export function comandosDoClienteDisponiveis(
     publicarProjecaoRebanho: indisponivel,
     salvarDietaPlanejada: indisponivel,
     salvarGiroDeConfinamento: indisponivel,
+    cadastrarInsumoDoCatalogo: indisponivel,
+    informarPrecoDaEntrada: indisponivel,
   };
 }

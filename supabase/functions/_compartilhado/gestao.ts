@@ -4,6 +4,7 @@ import {
   decidirAcao,
   decidirAlerta,
   decidirCarteira,
+  decidirComentario,
   decidirContrato,
   decidirEquipe,
   decidirPedido,
@@ -14,6 +15,7 @@ import {
   type AcaoDoPlano,
   type AlertaDaFazenda,
   type CarteiraDoCliente,
+  type ComentarioDaAcao,
   type Contrato,
   type PedidoDeAprovacao,
   type PessoaDaFazenda,
@@ -35,6 +37,7 @@ export type RepositoriosDaGestao = {
   readonly contratos: RepositorioDaGestao<Contrato>;
   readonly satisfacao: RepositorioDaGestao<RespostaDeSatisfacao>;
   readonly carteiras: RepositorioDaGestao<CarteiraDoCliente>;
+  readonly comentarios: RepositorioDaGestao<ComentarioDaAcao>;
 };
 
 export type DependenciasDaGestao = RepositoriosDaGestao & {
@@ -58,6 +61,11 @@ export function ligarGestao(dependencias: DependenciasDaGestao) {
       relogio,
     }),
     executarCarteira: criarExecutarComando({ repositorio: dependencias.carteiras, decidir: decidirCarteira, relogio }),
+    executarComentario: criarExecutarComando({
+      repositorio: dependencias.comentarios,
+      decidir: decidirComentario,
+      relogio,
+    }),
   };
 }
 

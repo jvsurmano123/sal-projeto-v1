@@ -10,7 +10,11 @@ export type LinhaDaFormulaDaPagina = {
     readonly motivo: string;
     readonly formula_ingrediente: ReadonlyArray<{
       readonly inclusao: number;
-      readonly insumo_fazenda: { readonly nome: string; readonly insumo_catalogo_id: string | null } | null;
+      readonly insumo_fazenda: {
+        readonly id: string;
+        readonly nome: string;
+        readonly insumo_catalogo_id: string | null;
+      } | null;
     }>;
   }>;
 };
@@ -22,6 +26,7 @@ export type LinhaDoSuplementoDaPagina = {
 };
 
 export type LinhaDoLoteComSuplemento = {
+  readonly id: string;
   readonly codigo: string;
   readonly nome: string;
   readonly lote_cocho: ReadonlyArray<{ readonly suplemento_id: string }>;
@@ -49,6 +54,7 @@ function suplementoDaPagina({
   const versoes = [...(formula?.formula_versao ?? [])].sort((a, b) => b.numero - a.numero);
   const vigente = versoes[0];
   const ingredientes = (vigente?.formula_ingrediente ?? []).map((ingrediente) => ({
+    insumoFazendaId: ingrediente.insumo_fazenda?.id ?? null,
     nome: ingrediente.insumo_fazenda?.nome ?? 'Insumo removido',
     origem:
       ingrediente.insumo_fazenda === null || ingrediente.insumo_fazenda.insumo_catalogo_id === null
@@ -101,5 +107,6 @@ export function mapearFormulas({
     suplementos: suplementos.map((suplemento) =>
       suplementoDaPagina({ suplemento, formula: porSuplemento.get(suplemento.id), lotes, usados }),
     ),
+    lotesDaFazenda: lotes.map((lote) => ({ id: lote.id, nome: `${lote.codigo} ${lote.nome}` })),
   };
 }

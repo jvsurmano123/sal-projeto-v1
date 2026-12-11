@@ -5,6 +5,10 @@ import { Dialogo } from '../../../cliente/index.ts';
 
 export const prancheta = 'T-293' as const;
 
+const MOTIVO_DO_PDF = 'O PDF do fechamento é gerado na entrega ao cliente, em Entregas.';
+const MOTIVO_DO_WHATSAPP = 'O envio por WhatsApp acontece na entrega ao cliente, em Entregas.';
+const MOTIVO_DO_LINK = 'O link de entrega é gerado na entrega ao cliente, em Entregas.';
+
 function PreviaDoPdf({ documento }: { readonly documento: DocumentoDoFechamentoDaTelaDeNutricao }) {
   return (
     <div
@@ -28,7 +32,6 @@ function PreviaDoPdf({ documento }: { readonly documento: DocumentoDoFechamentoD
 function CamposDaEntrega(props: {
   readonly documento: DocumentoDoFechamentoDaTelaDeNutricao;
   readonly comentario: string;
-  readonly aoSimular: () => void;
 }) {
   const { documento } = props;
   return (
@@ -52,7 +55,7 @@ function CamposDaEntrega(props: {
             value={documento.linkDeEntrega}
             className="h-10 min-w-0 grow border border-input bg-secondary px-3 text-sm"
           />
-          <Botao variante="secundario" onClick={props.aoSimular}>
+          <Botao variante="secundario" disabled title={MOTIVO_DO_LINK}>
             Copiar
           </Botao>
         </div>
@@ -68,7 +71,6 @@ export function DialogoEntregar(props: {
   readonly documento: DocumentoDoFechamentoDaTelaDeNutricao;
   readonly comentario: string;
   readonly aoFechar: () => void;
-  readonly aoSimular: () => void;
 }) {
   const { documento } = props;
   const versao = `v${String(documento.versaoNova)}`;
@@ -80,20 +82,23 @@ export function DialogoEntregar(props: {
       aoFechar={props.aoFechar}
       rodape={
         <>
-          <Botao variante="secundario" onClick={props.aoSimular}>
+          <Botao variante="secundario" disabled title={MOTIVO_DO_PDF}>
             Baixar PDF
           </Botao>
-          <Botao variante="secundario" onClick={props.aoSimular}>
+          <Botao variante="secundario" disabled title={MOTIVO_DO_WHATSAPP}>
             Enviar por WhatsApp
           </Botao>
-          <Botao onClick={props.aoSimular}>Entregar {versao}</Botao>
+          <Botao onClick={props.aoFechar}>Concluir</Botao>
         </>
       }
     >
       <div className="flex flex-col gap-4 lg:flex-row">
         <PreviaDoPdf documento={documento} />
-        <CamposDaEntrega documento={documento} comentario={props.comentario} aoSimular={props.aoSimular} />
+        <CamposDaEntrega documento={documento} comentario={props.comentario} />
       </div>
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
+        O fechamento publicado já está registrado; o PDF e o link saem na entrega ao cliente (D-307).
+      </p>
     </Dialogo>
   );
 }
