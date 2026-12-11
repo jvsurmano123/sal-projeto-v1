@@ -1,9 +1,13 @@
-import type { CenarioDaCentral } from './cenarioDeTeste.tsx';
+import type { LeitoresDaRegiao } from './composicao';
 import { consultorDeExemplo, exemplosDaCentral, padroesDeTabelaDeExemplo } from './composicaoDeExemplo';
-import { portasDaEntregaDoCenario } from './portasDaEntregaDoCenario.ts';
-import { portasDoEstoqueDoCenario } from './portasDoEstoqueDoCenario.ts';
+import type { ConsultorReal } from './composicaoDoConsultor.ts';
+import { portasDaEntregaDoCenario, type PortasDaEntrega } from './portasDaEntregaDoCenario.ts';
+import { portasDoEstoqueDoCenario, type PortasDoEstoque } from './portasDoEstoqueDoCenario.ts';
 
-export function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
+type OpcoesDaComposicao = PortasDaEntrega &
+  PortasDoEstoque & { readonly regiao?: LeitoresDaRegiao; readonly consultor?: ConsultorReal };
+
+export function composicaoDeExemploDoCenario(cenario: OpcoesDaComposicao) {
   return {
     exemplos: exemplosDaCentral,
     consultor: cenario.consultor ?? consultorDeExemplo,
