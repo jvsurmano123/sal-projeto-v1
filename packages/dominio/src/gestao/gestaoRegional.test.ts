@@ -4,7 +4,7 @@ import type { PapelDaMaxima } from '../autorizacao/matrizDePermissoes.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
 import { decidirPedido, type PedidoDeAprovacao } from './aprovacao.ts';
 import { decidirCarteira, type CarteiraDoCliente } from './carteira.ts';
-import { decidirSatisfacao, resumirNps, trimestreDoDia } from './satisfacao.ts';
+import { decidirNotaRapida, decidirSatisfacao, resumirNps, trimestreDoDia } from './satisfacao.ts';
 
 const FAZENDA = 'fazenda-1';
 const OUTRA = 'fazenda-2';
@@ -56,6 +56,19 @@ describe('D-641 · D-642 · NPS trimestral do dono', () => {
     expect(codigo(decidirSatisfacao(gravada, { tipo: 'responder', resposta: RESPOSTA }, dono))).toBe(
       'situacao_nao_permite',
     );
+  });
+
+  it('D-641 · D-964 · nota rápida de 1 a 5 grava, nula dispensa e fora da faixa é recusada', () => {
+    const nota = { id: 'n1', fazendaId: FAZENDA, evento: 'entrega' as const, eventoId: 'e1', nota: 4 };
+    const dono = { autor: daFazenda('admin') };
+    for (const valor of [1, 5, null]) {
+      expect(codigo(decidirNotaRapida({ ...nota, nota: valor }, dono))).toBe('ok');
+    }
+    for (const valor of [0, 6, 3.5]) {
+      expect(codigo(decidirNotaRapida({ ...nota, nota: valor }, dono))).toBe('nota_fora_da_escala');
+    }
+    expect(codigo(decidirNotaRapida(nota, { autor: daMaxima('consultor_responsavel') }))).toBe('acao_fora_do_perfil');
+    expect(codigo(decidirNotaRapida(nota, { autor: daFazenda('vaqueiro') }))).toBe('acao_fora_do_perfil');
   });
 
   it('NPS = % promotores (9–10) − % detratores (0–6); sem resposta não há número', () => {

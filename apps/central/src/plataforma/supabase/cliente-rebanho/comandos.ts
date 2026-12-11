@@ -16,6 +16,12 @@ type PedidoDaDieta = NaFazenda & { readonly conteudo: Readonly<Record<string, un
 
 type PedidoDoGiro = NaFazenda & { readonly giro: Readonly<Record<string, unknown>> };
 
+type PedidoDoNovoInsumo = NaFazenda & { readonly codigo: string };
+
+type PedidoDoPrecoDaEntrada = NaFazenda & { readonly entradaEventoId: string; readonly precoKg: number };
+
+const ESTOQUE_DA_FAZENDA = 'gerir-estoque-da-fazenda';
+
 export function criarComandosDaPaginaDoCliente(cliente: ClienteSupabase) {
   const gravarProjecao = ({ fazendaId, ano, revisao, conteudo }: PedidoDaProjecao, acao: 'rascunho' | 'publicar') =>
     chamarFuncao(cliente, 'salvar-documento-do-cliente', {
@@ -32,5 +38,16 @@ export function criarComandosDaPaginaDoCliente(cliente: ClienteSupabase) {
     chamarFuncao(cliente, 'guardar-dieta-planejada', { fazendaId, conteudo });
   const salvarGiroDeConfinamento: Comando<PedidoDoGiro> = ({ fazendaId, giro }) =>
     chamarFuncao(cliente, 'guardar-giro-de-confinamento', { fazendaId, giro });
-  return { salvarProjecaoRebanho, publicarProjecaoRebanho, salvarDietaPlanejada, salvarGiroDeConfinamento };
+  const cadastrarInsumoDoCatalogo: Comando<PedidoDoNovoInsumo> = ({ fazendaId, codigo }) =>
+    chamarFuncao(cliente, ESTOQUE_DA_FAZENDA, { acao: 'novo_insumo', fazendaId, codigo });
+  const informarPrecoDaEntrada: Comando<PedidoDoPrecoDaEntrada> = ({ fazendaId, entradaEventoId, precoKg }) =>
+    chamarFuncao(cliente, ESTOQUE_DA_FAZENDA, { acao: 'preco_da_entrada', fazendaId, entradaEventoId, precoKg });
+  return {
+    salvarProjecaoRebanho,
+    publicarProjecaoRebanho,
+    salvarDietaPlanejada,
+    salvarGiroDeConfinamento,
+    cadastrarInsumoDoCatalogo,
+    informarPrecoDaEntrada,
+  };
 }

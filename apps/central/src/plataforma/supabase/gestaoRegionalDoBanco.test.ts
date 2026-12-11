@@ -213,16 +213,20 @@ describe('T-302 · núcleo da região', () => {
 
 describe('T-303 e T-308 · aprovações e relatório', () => {
   it('lista as entregas pendentes da mais antiga para a mais nova, sem números inventados', () => {
-    const tela = aprovacoesDaRegiao(LINHAS, [
-      { id: 'p2', titulo: 'PAN v3', detalhe: '', solicitado_em: '2026-12-03T10:00:00Z', solicitante_id: RENATA },
-      {
-        id: 'p1',
-        titulo: 'Relatório',
-        detalhe: '1ª revisão',
-        solicitado_em: '2026-11-30T10:00:00Z',
-        solicitante_id: PAULA,
-      },
-    ]);
+    const tela = aprovacoesDaRegiao(
+      LINHAS,
+      [
+        { id: 'p2', titulo: 'PAN v3', detalhe: '', solicitado_em: '2026-12-03T10:00:00Z', solicitante_id: RENATA },
+        {
+          id: 'p1',
+          titulo: 'Relatório',
+          detalhe: '1ª revisão',
+          solicitado_em: '2026-11-30T10:00:00Z',
+          solicitante_id: PAULA,
+        },
+      ],
+      { despesas: [], partes: [], visitas: [], fazendas: [] },
+    );
     expect(tela.entregas.map(({ id, quando }) => [id, quando])).toEqual([
       ['p1', 'há 3 dias'],
       ['p2', 'hoje'],
@@ -230,6 +234,56 @@ describe('T-303 e T-308 · aprovações e relatório', () => {
     expect(tela.entregas[0]?.detalhe).toBe('Paula Menezes · enviado 30/11 · 1ª revisão');
     expect(tela.entregas[0]?.celulasAlteradas).toBeNull();
     expect(tela.despesas).toEqual([]);
+  });
+
+  it('agrupa as despesas enviadas por consultor e mês, com fazenda, recibo e rateio', () => {
+    const tela = aprovacoesDaRegiao(LINHAS, [], {
+      despesas: [
+        {
+          id: 'd1',
+          consultor_id: RENATA,
+          dia: '2026-12-01',
+          categoria: 'km',
+          km: 60,
+          valor: 81,
+          detalhe: '100 → 160',
+          foto_ref: null,
+          visita_id: 'visita-1',
+          sem_comprovante: false,
+          motivo_sem_comprovante: null,
+          valor_por_km: 1.35,
+        },
+        {
+          id: 'd2',
+          consultor_id: RENATA,
+          dia: '2026-12-02',
+          categoria: 'alimentacao',
+          km: null,
+          valor: 40,
+          detalhe: '',
+          foto_ref: null,
+          visita_id: null,
+          sem_comprovante: true,
+          motivo_sem_comprovante: 'Sem nota no restaurante.',
+          valor_por_km: null,
+        },
+      ],
+      partes: [{ despesa_id: 'd2', cliente_id: 'c1', valor: 20, repassar: true }],
+      visitas: [{ id: 'visita-1', fazenda_id: 'f1' }],
+      fazendas: [{ id: 'f1', nome: 'Fazenda Boa Vista' }],
+    });
+    expect(tela.despesas).toHaveLength(1);
+    const grupo = tela.despesas[0];
+    expect(grupo?.consultor).toBe('Renata Alves');
+    expect(grupo?.mes).toBe('dezembro 2026');
+    expect(
+      grupo?.itens.map(({ id, fazenda, comprovante, categoria, item }) => [id, fazenda, comprovante, categoria, item]),
+    ).toEqual([
+      ['d1', 'Fazenda Boa Vista', 'odometro', 'Km (odômetro)', '100 → 160'],
+      ['d2', 'sem visita', 'sem_comprovante', 'Alimentação', 'Alimentação'],
+    ]);
+    expect(grupo?.itens[0]?.origemDoKm).toBe('estimado');
+    expect(grupo?.itens[1]?.partes).toEqual([{ cliente: 'Agropecuária Boa Vista', valor: 20, repassar: true }]);
   });
 
   it('o relatório usa só o que tem base e escreve "sem base" no resto', () => {

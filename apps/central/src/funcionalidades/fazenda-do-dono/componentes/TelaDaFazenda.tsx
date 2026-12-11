@@ -5,6 +5,8 @@ import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../ca
 import { ConteudoDaLeitura, SeloDeExemplo, useLeitura, type ErroDaLeitura } from '../../comum';
 import type { LidoDaFazenda, OrigemDaLeitura } from '../portas.ts';
 
+const QUEM_AVALIA = new Set(['admin', 'dono_cliente', 'gerente']);
+
 export function usePermissoes() {
   const fazenda = useFazendaDaSessao();
   return {
@@ -13,6 +15,7 @@ export function usePermissoes() {
     age: fazenda.papel !== 'leitura',
     aprova: podeAbrirAreaDaFazenda(fazenda.papel, 'aprovacoes'),
     ehDono: fazenda.papel === 'admin' || fazenda.papel === 'dono_cliente',
+    avalia: QUEM_AVALIA.has(fazenda.papel),
   };
 }
 

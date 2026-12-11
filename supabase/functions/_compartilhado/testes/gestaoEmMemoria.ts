@@ -37,6 +37,7 @@ export function montarGestaoEmMemoria(perfilInicial: PerfilDeTeste, carteiras: R
     contratos: criarRepositorioEmMemoria(),
     satisfacao: criarRepositorioEmMemoria(),
     carteiras: criarRepositorioEmMemoria(carteiras),
+    comentarios: criarRepositorioEmMemoria(),
   };
   const servidor = ligarGestao({
     ...repositorios,

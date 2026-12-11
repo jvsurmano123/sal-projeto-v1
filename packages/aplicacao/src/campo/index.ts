@@ -64,6 +64,16 @@ export {
   type ErroDeLancarNoCampo,
   type LancadoNoAparelho,
 } from './aparelho/lancarNoCampo.ts';
+export {
+  criarLancarEstoqueDoEscritorio,
+  criarLerEstoqueDoEscritorio,
+  type ComandoDeLancarEstoqueDoEscritorio,
+  type DependenciasDoEstoqueDoEscritorio,
+  type ErroDeLancarEstoqueDoEscritorio,
+  type EstoqueDoEscritorio,
+  type LancadoDoEscritorio,
+  type SituacaoDoLancamentoDoEscritorio,
+} from './escritorio/lancarEstoqueDoEscritorio.ts';
 export { criarSincronizarCampo, type ComandoDeSincronizarCampo } from './aparelho/sincronizarCampo.ts';
 export { criarLerCampo, type CampoNoAparelho } from './aparelho/lerCampo.ts';
 export {

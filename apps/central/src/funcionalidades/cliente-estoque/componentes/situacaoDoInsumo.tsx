@@ -15,6 +15,9 @@ export function situacaoDoInsumo(insumo: InsumoDoSaldoDaTelaDeEstoque): Situacao
 }
 
 export function SeloDoInsumo({ insumo }: { readonly insumo: InsumoDoSaldoDaTelaDeEstoque }) {
+  if (insumo.saldoInicial === 'desconhecido') {
+    return <span className="text-[13px] leading-4 text-muted-foreground">Sem contagem</span>;
+  }
   const { situacao, palavra } = SELO[situacaoDoInsumo(insumo)];
   return <TextoDeStatus situacao={situacao}>{palavra}</TextoDeStatus>;
 }

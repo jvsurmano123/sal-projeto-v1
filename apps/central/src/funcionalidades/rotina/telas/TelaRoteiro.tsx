@@ -1,7 +1,15 @@
 import type { Visita } from '@central/dominio';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, CAMINHOS_DA_MAXIMA, LinkComoBotao, MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, diasDaSemanaDe, nomeDoDia, textoDoDia, useFazendasDaCarteira, Vazio } from '../../comum';
+import {
+  ConteudoDaLeitura,
+  diasDaSemanaDe,
+  Indisponivel,
+  nomeDoDia,
+  textoDoDia,
+  useFazendasDaCarteira,
+  Vazio,
+} from '../../comum';
 import { useVisitas } from '../dados/leituras.ts';
 
 export const prancheta = 'T-103' as const;
@@ -38,9 +46,9 @@ function CartaoDaOrdem({ visitas }: { readonly visitas: ReadonlyArray<Visita> })
         </p>
       </header>
       <OrdemDasVisitas visitas={visitas} />
-      <p className="bg-status-offline-soft px-4 py-3 text-xs leading-4 text-status-offline">
-        O mapa e a ordem de menor distância ainda não existem: falta o serviço de rotas.
-      </p>
+      <div className="p-4">
+        <Indisponivel motivo="O mapa e a ordem de menor distância chegam com o serviço de rotas." />
+      </div>
     </section>
   );
 }

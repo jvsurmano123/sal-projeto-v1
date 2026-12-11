@@ -2,7 +2,9 @@ import type { EntregaDaTelaDeDocumentos } from '@central/aplicacao';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { LinkParaCopiar } from '../../entrega/index.ts';
 import { CorpoDasEntregas } from '../componentes/CorpoDasEntregas.tsx';
+import { useLinksDasEntregas } from '../dados/useLinksDasEntregas.ts';
 
 export const prancheta = 'T-270' as const;
 
@@ -18,24 +20,23 @@ function baixarPdf(bytes: Uint8Array, nome: string) {
   URL.revokeObjectURL(endereco);
 }
 
+function pedidoDoPdf(fazendaId: string, linha: EntregaDaTelaDeDocumentos) {
+  const { pdf } = linha;
+  if (pdf === undefined) return null;
+  if (pdf.tipo === 'carga_suporte') {
+    return { fazendaId, tipo: pdf.tipo, ano: null, versao: pdf.versao, comentario: null };
+  }
+  if (pdf.ano === null) return null;
+  return { fazendaId, tipo: pdf.tipo, ano: pdf.ano, versao: pdf.versao, comentario: null };
+}
+
 export function TelaEntregas() {
   const { paginaDoCliente, verPreviaDaEntrega } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.documentos.entregas);
   const [aviso, setAviso] = useState<string | null>(null);
+  const links = useLinksDasEntregas(leitura.fazendaId, leitura.tentarDeNovo);
   const gerarPdf = async (linha: EntregaDaTelaDeDocumentos) => {
-    if (linha.pdf === undefined) return;
-    const pedido =
-      linha.pdf.tipo === 'carga_suporte'
-        ? { fazendaId: leitura.fazendaId, tipo: linha.pdf.tipo, ano: null, versao: linha.pdf.versao, comentario: null }
-        : linha.pdf.ano === null
-          ? null
-          : {
-              fazendaId: leitura.fazendaId,
-              tipo: linha.pdf.tipo,
-              ano: linha.pdf.ano,
-              versao: linha.pdf.versao,
-              comentario: null,
-            };
+    const pedido = pedidoDoPdf(leitura.fazendaId, linha);
     if (pedido === null) return;
     const previa = await verPreviaDaEntrega(pedido);
     if (!previa.ok) {
@@ -49,16 +50,24 @@ export function TelaEntregas() {
     <PaginaDaAba sobretitulo="T-270" titulo="Entregas" leitura={leitura}>
       {(conteudo) => (
         <>
+          {links.gerado === null ? null : <LinkParaCopiar titulo={links.gerado.titulo} link={links.gerado.link} />}
           <CorpoDasEntregas
             conteudo={conteudo}
             aoEmitir={() => {
-              setAviso('Indisponível: aguarda decisão do dono. Não há mecanismo de link seguro no banco.');
+              setAviso('Para emitir a nova versão, publique o documento e entregue de novo pela tela dele.');
             }}
             aoGerarPdf={(linha) => {
               void gerarPdf(linha);
             }}
+            acoesDoLink={links.acoes}
           />
-          {aviso === null ? null : <p className="text-sm leading-5 text-muted-foreground">{aviso}</p>}
+          {[links.aviso, aviso].map((texto) =>
+            texto === null ? null : (
+              <p key={texto} role="status" className="text-sm leading-5 text-foreground">
+                {texto}
+              </p>
+            ),
+          )}
         </>
       )}
     </PaginaDaAba>

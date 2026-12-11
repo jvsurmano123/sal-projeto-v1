@@ -1,13 +1,192 @@
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { sucesso } from '@central/dominio';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { consultorDeExemplo } from '../../../app/composicaoDeExemplo';
+import type { ConsultorReal } from '../portas.ts';
 import type { DespesasDoMes } from '../tipos.ts';
+
+vi.mock('../../campo/componentes/fotoDoCelular.ts', () => ({
+  comprimirParaJpeg: () => Promise.resolve('UkVDSUJP'),
+}));
 
 configure({ asyncUtilTimeout: 5_000 });
 
-const NADA_GRAVADO = /Exemplo: nada foi gravado/;
+const NADA_GRAVADO = /[Ee]xemplo: nada foi gravado/;
+
+const EXEMPLO_DE_DESPESAS: DespesasDoMes = {
+  origem: 'exemplo',
+  mes: 'novembro 2026',
+  mesIso: '2026-11-01',
+  hoje: '2026-11-30',
+  envio: { situacao: 'aberto', enviadoEm: null },
+  valorPorKm: 1.1,
+  visitas: [
+    {
+      id: 'v1',
+      rotulo: 'Fazenda Boa Vista · 27/11',
+      dia: '2026-11-27',
+      clienteId: 'c-santa-luzia',
+      cliente: 'Agropecuária Santa Luzia',
+      km: 172,
+      fotoCaminho: null,
+    },
+  ],
+  clientes: [{ id: 'c-santa-luzia', nome: 'Agropecuária Santa Luzia' }],
+  lancamentos: [
+    {
+      id: 'd4',
+      dia: '24/11',
+      diaIso: '2026-11-24',
+      visitaId: null,
+      visita: 'Sem visita',
+      tipo: 'Alimentação',
+      categoria: 'alimentacao',
+      detalhe: 'Almoço',
+      km: 0,
+      fotos: 1,
+      valor: 86.5,
+      situacao: 'enviada',
+      motivo: null,
+      fotoRef: 'despesa/d4/foto.jpg',
+      semComprovante: false,
+      motivoSemComprovante: null,
+      repassar: true,
+      valorPorKm: null,
+      motivoDoAjuste: null,
+      partes: [],
+    },
+    {
+      id: 'd3',
+      dia: '24/11',
+      diaIso: '2026-11-24',
+      visitaId: null,
+      visita: 'Sem visita',
+      tipo: 'Hospedagem',
+      categoria: 'hospedagem',
+      detalhe: 'Hotel',
+      km: 0,
+      fotos: 0,
+      valor: 210,
+      situacao: 'recusada',
+      motivo: 'Anexe a nota fiscal do hotel.',
+      fotoRef: null,
+      semComprovante: true,
+      motivoSemComprovante: 'O hotel não emitiu nota.',
+      repassar: true,
+      valorPorKm: null,
+      motivoDoAjuste: null,
+      partes: [],
+    },
+    {
+      id: 'd1',
+      dia: '27/11',
+      diaIso: '2026-11-27',
+      visitaId: 'v1',
+      visita: 'Fazenda Boa Vista · 27/11',
+      tipo: 'Km (odômetro)',
+      categoria: 'km',
+      detalhe: '84.212 → 84.384',
+      km: 172,
+      fotos: 1,
+      valor: 189.2,
+      situacao: 'lancada',
+      motivo: null,
+      fotoRef: 'despesa/d1/foto.jpg',
+      semComprovante: false,
+      motivoSemComprovante: null,
+      repassar: true,
+      valorPorKm: 1.1,
+      motivoDoAjuste: null,
+      partes: [],
+    },
+    {
+      id: 'd2',
+      dia: '27/11',
+      diaIso: '2026-11-27',
+      visitaId: 'v1',
+      visita: 'Fazenda Boa Vista · 27/11',
+      tipo: 'Pedágio',
+      categoria: 'pedagio',
+      detalhe: 'BR-158',
+      km: 0,
+      fotos: 1,
+      valor: 23.4,
+      situacao: 'lancada',
+      motivo: null,
+      fotoRef: 'despesa/d2/foto.jpg',
+      semComprovante: false,
+      motivoSemComprovante: null,
+      repassar: true,
+      valorPorKm: null,
+      motivoDoAjuste: null,
+      partes: [],
+    },
+    {
+      id: 'd5',
+      dia: '17/11',
+      diaIso: '2026-11-17',
+      visitaId: null,
+      visita: 'Sem visita',
+      tipo: 'Km (odômetro)',
+      categoria: 'km',
+      detalhe: '83.610 → 83.846',
+      km: 236,
+      fotos: 0,
+      valor: 259.6,
+      situacao: 'lancada',
+      motivo: null,
+      fotoRef: null,
+      semComprovante: false,
+      motivoSemComprovante: null,
+      repassar: true,
+      valorPorKm: 1.1,
+      motivoDoAjuste: null,
+      partes: [],
+    },
+    {
+      id: 'd6',
+      dia: '17/11',
+      diaIso: '2026-11-17',
+      visitaId: null,
+      visita: 'Sem visita',
+      tipo: 'Hospedagem',
+      categoria: 'hospedagem',
+      detalhe: 'Pernoite',
+      km: 0,
+      fotos: 0,
+      valor: 120,
+      situacao: 'lancada',
+      motivo: null,
+      fotoRef: null,
+      semComprovante: false,
+      motivoSemComprovante: null,
+      repassar: true,
+      valorPorKm: null,
+      motivoDoAjuste: null,
+      partes: [],
+    },
+  ],
+  totais: {
+    km: 408,
+    valor: 678.7,
+    semComprovante: 1,
+    repassado: 678.7,
+    absorvido: 0,
+    aprovado: 0,
+  },
+};
+
+function despesasCom(campos: Partial<DespesasDoMes>): DespesasDoMes {
+  return { ...EXEMPLO_DE_DESPESAS, ...campos };
+}
+
+function consultorComLeitor(despesas: DespesasDoMes, comandos: Partial<ConsultorReal['comandos']> = {}): ConsultorReal {
+  return {
+    leitores: { ...consultorDeExemplo.leitores, lerDespesas: () => Promise.resolve(sucesso(despesas)) },
+    comandos: { ...consultorDeExemplo.comandos, ...comandos },
+  };
+}
 
 const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['/despesas', 'Despesas e km'],
@@ -38,23 +217,6 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     await abrir(caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
     expect(screen.getByText('Dados de exemplo')).toBeTruthy();
-  });
-
-  it('T-108 · o envio do mês fica desligado enquanto faltar comprovante e diz o que falta', async () => {
-    await abrir('/despesas');
-    const envio = await screen.findByRole('button', { name: 'Anexe 2 foto(s) para enviar' });
-    expect(envio.hasAttribute('disabled')).toBe(true);
-  });
-
-  it('T-108 · lançar despesa entra na tabela e avisa que nada foi gravado', async () => {
-    await abrir('/despesas');
-    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
-    digitar('Dia (dd/mm)', '28/11');
-    digitar('Valor (R$)', '40');
-    const gaveta = within(screen.getByRole('dialog'));
-    fireEvent.click(gaveta.getByRole('button', { name: 'Lançar despesa' }));
-    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
-    expect(screen.getByText('28/11')).toBeTruthy();
   });
 
   it('T-109 · concluir um módulo atualiza o progresso só na tela', async () => {
@@ -157,37 +319,50 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     expect(await screen.findByText('Avisos dentro da Central e por e-mail.')).toBeTruthy();
   });
 
-  it('D-963 · relatório e envio do mês mostram Indisponível', async () => {
-    const despesas: DespesasDoMes = {
-      origem: 'exemplo',
-      mes: 'novembro',
-      hoje: '2026-12-02',
-      envio: { prazo: '30/11', aprovador: 'Gestor da região', mesAnterior: 'outubro' },
-      valorPorKm: 1.2,
-      visitas: [],
-      lancamentos: [
-        { id: 'l1', dia: '28/11', visita: 'Visita', tipo: 'Pedágio', detalhe: '', km: 0, fotos: 1, valor: 40 },
-      ],
-    };
+  it('T-108 · envio do mês e PDF chamam o servidor, sem simular arquivo', async () => {
+    const semPendencia = despesasCom({
+      lancamentos: EXEMPLO_DE_DESPESAS.lancamentos.filter(({ id }) => id !== 'd6'),
+    });
     abrirComoPapel('consultor', '/despesas', {
       flags: CENTRAL_COMPLETA,
-      consultor: {
-        ...consultorDeExemplo,
-        leitores: {
-          ...consultorDeExemplo.leitores,
-          lerDespesas: () => Promise.resolve(sucesso(despesas)),
-        },
-      },
+      consultor: consultorComLeitor(semPendencia),
     });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Relatório de reembolso (PDF)' }));
-    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect((await screen.findAllByText(NADA_GRAVADO)).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Enviar para aprovação' }));
-    expect(
-      await screen.findByText('Enviar o mês para aprovação ainda não está disponível. Nada é simulado.'),
-    ).toBeTruthy();
-    expect(screen.queryByText(NADA_GRAVADO)).toBeNull();
+    expect((await screen.findAllByText(NADA_GRAVADO)).length).toBeGreaterThan(0);
+  });
+
+  it('T-108 · o PDF gerado abre pela URL assinada', async () => {
+    const semPendencia = despesasCom({
+      lancamentos: EXEMPLO_DE_DESPESAS.lancamentos.filter(({ id }) => id !== 'd6'),
+    });
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: consultorComLeitor(semPendencia, {
+        gerarRelatorioDeReembolso: () =>
+          Promise.resolve(sucesso({ url: 'https://central.test/reembolso.pdf', competencia: '2026-11-01' })),
+      }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Relatório de reembolso (PDF)' }));
+    const link = await screen.findByRole('link', { name: 'Abrir o PDF de novembro de 2026' });
+    expect(link.getAttribute('href')).toBe('https://central.test/reembolso.pdf');
+  });
+
+  it('T-108 · enviar o mês grava pelo servidor', async () => {
+    const semPendencia = despesasCom({
+      lancamentos: EXEMPLO_DE_DESPESAS.lancamentos.filter(({ id }) => id !== 'd6'),
+    });
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: consultorComLeitor(semPendencia, {
+        enviarMesDasDespesas: () => Promise.resolve(sucesso(null)),
+      }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar para aprovação' }));
+    expect(await screen.findByText('Gravado.')).toBeTruthy();
   });
 
   it('D-963 · a implantação não promete funcionar offline nem importar sem sinal', async () => {
@@ -203,5 +378,137 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Avançar' }));
     }
     expect(screen.queryByText(/sem sinal/i)).toBeNull();
+  });
+});
+
+describe('T-108 · despesas e km do consultor', () => {
+  it('T-108 · o envio do mês fica desligado enquanto faltar comprovante e diz o que falta', async () => {
+    await abrir('/despesas');
+    const envio = await screen.findByRole('button', { name: 'Anexe 1 foto(s) para enviar' });
+    expect(envio.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-108 · lançar despesa sem comprovante exige o motivo antes de gravar', async () => {
+    await abrir('/despesas');
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    digitar('Dia (dd/mm)', '28/11');
+    digitar('Valor (R$)', '40');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sem comprovante' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lançar despesa' }));
+    expect(await screen.findByText('Explique por que não há comprovante.')).toBeTruthy();
+  });
+
+  it('T-108 · com motivo, o lançamento chama o servidor e avisa que nada foi gravado no exemplo', async () => {
+    await abrir('/despesas');
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    digitar('Dia (dd/mm)', '28/11');
+    digitar('Valor (R$)', '40');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sem comprovante' }));
+    digitar('Por que não há comprovante', 'O pedágio não emitiu recibo.');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lançar despesa' }));
+    expect((await screen.findAllByText(NADA_GRAVADO)).length).toBeGreaterThan(0);
+  });
+
+  it('T-108 · o km vem da visita do dia com o valor por km padrão', async () => {
+    await abrir('/despesas');
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'Km (odômetro)' } });
+    fireEvent.change(screen.getByLabelText('Visita'), { target: { value: 'v1' } });
+    expect(screen.getByLabelText('Km rodados (odômetro)')).toHaveProperty('value', '172');
+    expect(await screen.findByText(/Km × valor por km = R\$\s?189,20/)).toBeTruthy();
+    expect(screen.getByText('Sem foto do odômetro nesta visita.')).toBeTruthy();
+  });
+
+  it('T-108 · o rateio sugerido divide pelos clientes do dia e precisa fechar com o valor', async () => {
+    const doisClientes = despesasCom({
+      visitas: [
+        ...EXEMPLO_DE_DESPESAS.visitas,
+        {
+          id: 'v3',
+          rotulo: 'Sítio Boa Vista · 27/11',
+          dia: '2026-11-27',
+          clienteId: 'c-boa-vista',
+          cliente: 'Pecuária Boa Vista',
+          km: 40,
+          fotoCaminho: null,
+        },
+      ],
+      clientes: [...EXEMPLO_DE_DESPESAS.clientes, { id: 'c-boa-vista', nome: 'Pecuária Boa Vista' }],
+    });
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: consultorComLeitor(doisClientes),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    digitar('Dia (dd/mm)', '27/11');
+    digitar('Valor (R$)', '40');
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir entre os clientes do dia' }));
+    const partes = screen.getAllByLabelText('Parte (R$)');
+    expect(partes).toHaveLength(2);
+    const primeira = partes[0];
+    const segunda = partes[1];
+    if (primeira === undefined || segunda === undefined) throw new Error('faltou parte do rateio');
+    expect(primeira).toHaveProperty('value', '20,00');
+    expect(segunda).toHaveProperty('value', '20,00');
+    fireEvent.change(primeira, { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sem comprovante' }));
+    digitar('Por que não há comprovante', 'Sem recibo.');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lançar despesa' }));
+    expect(await screen.findByText('As partes precisam somar o valor da despesa.')).toBeTruthy();
+  });
+
+  it('T-108 · a foto do recibo sobe antes da despesa e o caminho guardado vai no lançamento', async () => {
+    const anexos: { readonly despesaId: string; readonly jpegBase64: string }[] = [];
+    const lancamentos: unknown[] = [];
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: consultorComLeitor(EXEMPLO_DE_DESPESAS, {
+        enviarAnexoDaDespesa: (anexo) => {
+          anexos.push(anexo);
+          return Promise.resolve(
+            sucesso({ caminho: `despesa/${anexo.despesaId}/recibo.jpg`, repeticao: 'primeira_vez' }),
+          );
+        },
+        enviarDespesa: (pedido) => {
+          lancamentos.push(pedido.comando);
+          return Promise.resolve(sucesso(null));
+        },
+      }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    digitar('Dia (dd/mm)', '28/11');
+    digitar('Valor (R$)', '40');
+    const dialogo = screen.getByRole('dialog');
+    const arquivo = dialogo.querySelector('input[type="file"]');
+    if (arquivo === null) throw new Error('faltou o campo da foto do recibo');
+    fireEvent.change(arquivo, { target: { files: [new File(['recibo'], 'recibo.jpg', { type: 'image/jpeg' })] } });
+    expect(await within(dialogo).findByAltText('Foto do lançamento')).toBeTruthy();
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Lançar despesa' }));
+    await waitFor(() => {
+      expect(lancamentos).toHaveLength(1);
+    });
+    expect(anexos.map(({ jpegBase64 }) => jpegBase64)).toEqual(['UkVDSUJP']);
+    const [anexo] = anexos;
+    expect(lancamentos[0]).toMatchObject({
+      tipo: 'lancar',
+      despesa: { fotoRef: `despesa/${anexo?.despesaId ?? ''}/recibo.jpg` },
+    });
+  });
+
+  it('T-108 · despesa recusada mostra o motivo e fica fora do total', async () => {
+    await abrir('/despesas');
+    expect(await screen.findByText('Anexe a nota fiscal do hotel.')).toBeTruthy();
+    expect(screen.getAllByText(/R\$\s?678,70/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/R\$\s?888,70/)).toBeNull();
+  });
+
+  it('T-108 · mês enviado trava o lançamento', async () => {
+    const enviada = despesasCom({ envio: { situacao: 'enviado', enviadoEm: '2026-11-30T12:00:00Z' } });
+    abrirComoPapel('consultor', '/despesas', {
+      flags: CENTRAL_COMPLETA,
+      consultor: consultorComLeitor(enviada),
+    });
+    expect((await screen.findByRole('button', { name: 'Lançar despesa' })).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Mês enviado' }).hasAttribute('disabled')).toBe(true);
   });
 });

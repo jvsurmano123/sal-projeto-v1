@@ -7,8 +7,10 @@ import type {
 } from '../../../funcionalidades/fazenda-do-dono/portas.ts';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao } from '../nucleo/chamarFuncao.ts';
+import { criarLeitorDaProjecaoDeInsumos } from '../nucleo/leitorDaProjecao.ts';
 import { criarLeitorDosSaldos } from '../nucleo/leitorDosSaldos.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
+import { avaliacaoELinkDaFazenda } from './avaliacaoDaFazenda.ts';
 import { avisosDaFazenda } from './avisosDaFazenda.ts';
 import { lerAjustes, lerPreferencias, salvarAjustes } from './configuracaoDaFazenda.ts';
 import { lerLinhasDasEntregas, linhasDa, lerFuso } from './consultasDaFazenda.ts';
@@ -16,6 +18,7 @@ import { distribuicoesDaFazenda } from './distribuicoesDaFazenda.ts';
 import { documentosDaFazenda } from './documentosDaFazenda.ts';
 import { entregasDaFazenda } from './entregasDaFazenda.ts';
 import { estoqueDaFazenda } from './estoqueDaFazenda.ts';
+import { lerExtratoDaFazenda } from './extratoDaFazenda.ts';
 import { diaNoFuso } from './formatos.ts';
 import { lerLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
 import { lerLinhasDasDistribuicoes, lerLinhasDasRevisoes } from './leiturasDoCampo.ts';
@@ -40,6 +43,7 @@ export type LeitoresDaFazendaDoDono = Pick<
   | 'lerRevisoes'
   | 'lerEstoque'
   | 'lerDocumentos'
+  | 'lerExtratoDeDespesas'
   | 'lerLinhaDoTempo'
   | 'lerDistribuicoes'
   | 'lerAvisos'
@@ -48,6 +52,9 @@ export type LeitoresDaFazendaDoDono = Pick<
   | 'marcarEntregaLida'
   | 'decidirRevisao'
   | 'salvarAjustes'
+  | 'lerEventosParaAvaliar'
+  | 'responderNotaRapida'
+  | 'gerarLinkDaEntrega'
 >;
 
 function doBanco<T>(conteudo: T): Resultado<LidoDaFazenda<T>, ErroDeExemplo> {
@@ -153,8 +160,10 @@ function comandos(
 export function criarLeitorDaFazendaDoDonoSupabase(
   cliente: ClienteSupabase,
   relogio: Relogio,
+  urlDoSupabase: string,
 ): LeitoresDaFazendaDoDono {
   const saldos = criarLeitorDosSaldos(cliente, relogio);
+  const projecao = criarLeitorDaProjecaoDeInsumos({ cliente, relogio });
   const pbc = criarLeitorDoPbc({ cliente, relogio });
   return {
     lerRebanho: comOrigem(criarLeitorDoRebanhoDaFazenda(cliente, relogio)),
@@ -178,10 +187,15 @@ export function criarLeitorDaFazendaDoDonoSupabase(
     lerEntregas: comOrigem((fazendaId) => lerEntregas(cliente, fazendaId)),
     lerRevisoes: comOrigem((fazendaId) => lerRevisoes(cliente, fazendaId)),
     lerEstoque: comOrigem(async (fazendaId) => {
-      const lido = await saldos(fazendaId);
-      return lido.ok ? sucesso(estoqueDaFazenda(lido.valor.conteudo)) : lido;
+      const [lido, projetado] = await Promise.all([saldos(fazendaId), projecao(fazendaId)]);
+      if (!lido.ok) return lido;
+      return projetado.ok ? sucesso(estoqueDaFazenda(lido.valor.conteudo, projetado.valor)) : projetado;
     }),
     lerDocumentos: comOrigem((fazendaId) => lerDocumentos(cliente, fazendaId, relogio.agora())),
+    lerExtratoDeDespesas: async (fazendaId, competencia) => {
+      const lido = await lerExtratoDaFazenda(cliente, fazendaId, competencia);
+      return lido.ok ? doBanco(lido.valor) : falha(lido.erro);
+    },
     lerLinhaDoTempo: comOrigem((fazendaId) => lerLinhaDoTempo(cliente, fazendaId)),
     lerDistribuicoes: comOrigem(async (fazendaId) => {
       const linhas = await lerLinhasDasDistribuicoes(cliente, fazendaId, relogio.agora());
@@ -191,13 +205,16 @@ export function criarLeitorDaFazendaDoDonoSupabase(
     lerAjustes: comOrigem((fazendaId) => lerAjustes(cliente, fazendaId)),
     lerPreferencias: comOrigem(() => lerPreferencias(cliente)),
     ...comandos(cliente),
+    ...avaliacaoELinkDaFazenda(cliente, urlDoSupabase),
   };
 }
 
 export function fazendaDoDonoReal(
   nucleo: 'ligada' | 'desligada',
-  cliente: ClienteSupabase,
-  relogio: Relogio,
+  ligacao: { readonly cliente: ClienteSupabase; readonly relogio: Relogio; readonly urlDoSupabase: string },
 ): { readonly fazendaDoDono?: LeitoresDaFazendaDoDono } {
-  return nucleo === 'desligada' ? {} : { fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogio) };
+  if (nucleo === 'desligada') return {};
+  return {
+    fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(ligacao.cliente, ligacao.relogio, ligacao.urlDoSupabase),
+  };
 }

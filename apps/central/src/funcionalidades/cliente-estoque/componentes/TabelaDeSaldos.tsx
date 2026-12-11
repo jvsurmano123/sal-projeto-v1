@@ -8,10 +8,18 @@ import { SeloDoInsumo } from './situacaoDoInsumo.tsx';
 type Insumo = InsumoDoSaldoDaTelaDeEstoque;
 
 export type AcoesDoSaldo = {
-  readonly aoEntrar: (insumo: Insumo) => void;
-  readonly aoAjustar: (insumo: Insumo) => void;
-  readonly aoVerMais: (insumo: Insumo) => void;
+  readonly aoEntrar: ((insumo: Insumo) => void) | null;
+  readonly aoAjustar: ((insumo: Insumo) => void) | null;
 };
+
+const SALDO_DESCONHECIDO = 'saldo inicial desconhecido';
+
+function textoDoSaldo(insumo: Insumo) {
+  if (insumo.saldoInicial === 'desconhecido') {
+    return <span className="font-normal text-muted-foreground">{SALDO_DESCONHECIDO}</span>;
+  }
+  return `${inteiroPtBr(insumo.saldo)} ${insumo.unidade}`;
+}
 
 const ACAO = 'h-6';
 
@@ -31,57 +39,52 @@ function BotaoDeAcao(props: { readonly rotulo: string; readonly texto: string; r
   );
 }
 
+function AcoesDoInsumo(props: { readonly insumo: Insumo; readonly acoes: AcoesDoSaldo }) {
+  const { insumo, acoes } = props;
+  const { aoEntrar, aoAjustar } = acoes;
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      {aoEntrar === null ? null : (
+        <BotaoDeAcao
+          rotulo={`Entrada de ${insumo.nome}`}
+          texto="Entrada"
+          aoClicar={() => {
+            aoEntrar(insumo);
+          }}
+        />
+      )}
+      {aoEntrar === null || aoAjustar === null ? null : <Ponto />}
+      {aoAjustar === null ? null : (
+        <BotaoDeAcao
+          rotulo={`Ajustar saldo de ${insumo.nome}`}
+          texto="Ajustar"
+          aoClicar={() => {
+            aoAjustar(insumo);
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
 function AcoesDaLinha(props: {
   readonly insumo: Insumo;
   readonly acoes: AcoesDoSaldo;
   readonly enderecoDasBatidas: string;
 }) {
-  const { insumo, acoes } = props;
-  const ajustar = (
-    <BotaoDeAcao
-      rotulo={`Ajustar saldo de ${insumo.nome}`}
-      texto="Ajustar"
-      aoClicar={() => {
-        acoes.aoAjustar(insumo);
-      }}
-    />
-  );
+  const { insumo } = props;
   if (insumo.tipo === 'suplemento') {
     return (
-      <span className="inline-flex items-center justify-end gap-1.5">
-        <Link
-          to={props.enderecoDasBatidas}
-          aria-label={`Ver batidas de ${insumo.nome}`}
-          className="text-[13px] font-medium text-primary hover:underline"
-        >
-          Ver batidas
-        </Link>
-        <Ponto />
-        {ajustar}
-      </span>
+      <Link
+        to={props.enderecoDasBatidas}
+        aria-label={`Ver batidas de ${insumo.nome}`}
+        className="text-[13px] font-medium text-primary hover:underline"
+      >
+        Ver batidas
+      </Link>
     );
   }
-  return (
-    <span className="inline-flex items-center justify-end gap-1.5">
-      <BotaoDeAcao
-        rotulo={`Entrada de ${insumo.nome}`}
-        texto="Entrada"
-        aoClicar={() => {
-          acoes.aoEntrar(insumo);
-        }}
-      />
-      <Ponto />
-      {ajustar}
-      <Ponto />
-      <BotaoDeAcao
-        rotulo={`Mais ações de ${insumo.nome}`}
-        texto="⋯"
-        aoClicar={() => {
-          acoes.aoVerMais(insumo);
-        }}
-      />
-    </span>
-  );
+  return <AcoesDoInsumo insumo={insumo} acoes={props.acoes} />;
 }
 
 function colunas(
@@ -116,7 +119,7 @@ function colunas(
       id: 'saldo',
       titulo: 'Saldo',
       tipo: 'numero',
-      celula: (insumo) => `${inteiroPtBr(insumo.saldo)} ${insumo.unidade}`,
+      celula: textoDoSaldo,
     },
     {
       id: 'minimo',
@@ -149,7 +152,7 @@ function ListaDoCelular(props: { readonly insumos: readonly Insumo[] }) {
         <li key={insumo.id} className="flex flex-col gap-1 border-t border-border px-4 py-3 first:border-t-0">
           <span className="flex items-baseline justify-between gap-3 text-base leading-6 text-foreground">
             <span className={insumo.tipo === 'suplemento' ? 'font-bold' : undefined}>{insumo.nome}</span>
-            <span className="font-semibold tabular-nums">{`${inteiroPtBr(insumo.saldo)} ${insumo.unidade}`}</span>
+            <span className="font-semibold tabular-nums">{textoDoSaldo(insumo)}</span>
           </span>
           <span className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
             <SeloDoInsumo insumo={insumo} />

@@ -16,6 +16,7 @@ import {
   ListChecks,
   Menu,
   Package,
+  Receipt,
   Settings,
   ShieldCheck,
   Sprout,
@@ -43,6 +44,7 @@ const APROVACOES: ItemDaFazenda = {
   icone: ShieldCheck,
   area: 'aprovacoes',
 };
+const DESPESAS: ItemDaFazenda = { trecho: 'despesas', rotulo: 'Despesas e reembolso', icone: Receipt, area: 'valores' };
 const CAMPO: ItemDaFazenda = { trecho: 'campo', rotulo: 'Campo', icone: LayoutGrid, area: 'campo' };
 
 const GRUPOS: ReadonlyArray<GrupoDaFazenda> = [
@@ -64,6 +66,7 @@ const GRUPOS: ReadonlyArray<GrupoDaFazenda> = [
       ACOES,
       APROVACOES,
       { trecho: 'documentos', rotulo: 'Documentos', icone: Folder, area: 'pbc' },
+      DESPESAS,
       { trecho: 'linha-do-tempo', rotulo: 'Linha do tempo', icone: History, area: 'painel' },
       { trecho: 'distribuicoes', rotulo: 'Histórico de distribuições', icone: Truck, area: 'pbc' },
     ],

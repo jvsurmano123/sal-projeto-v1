@@ -1,7 +1,12 @@
 import type { Relogio } from '@central/aplicacao';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ExemplosDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
-import { aprovacoesDaRegiao, relatorioDaRegiao } from './aprovacoesERelatorioDaRegiao.ts';
+import {
+  aprovacoesDaRegiao,
+  relatorioDaRegiao,
+  type LinhaDaParteEnviada,
+  type LinhasDasDespesasDaRegiao,
+} from './aprovacoesERelatorioDaRegiao.ts';
 import { capacidadeEMargemDaRegiao, distribuicaoDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { diaDeHoje, lerLinhasDaRegiao } from './leitorDaRegiaoSupabase.ts';
@@ -88,6 +93,61 @@ function lerPedidos(cliente: ClienteSupabase) {
   );
 }
 
+function consultoresDaMinhaRegiao(linhas: LinhasDaRegiao): ReadonlyArray<string> {
+  const minhas = new Set(
+    linhas.equipe
+      .filter((linha) => linha.usuario_id === linhas.eu && linha.ativo && linha.papel === 'gestor')
+      .map(({ regiao_id }) => regiao_id),
+  );
+  return linhas.equipe
+    .filter(
+      (linha) =>
+        linha.ativo &&
+        linha.papel === 'consultor' &&
+        (minhas.size === 0 || (linha.regiao_id !== null && minhas.has(linha.regiao_id))),
+    )
+    .map(({ usuario_id }) => usuario_id);
+}
+
+async function lerDespesasEnviadas(
+  cliente: ClienteSupabase,
+  linhas: LinhasDaRegiao,
+): Promise<Resultado<LinhasDasDespesasDaRegiao, Falha>> {
+  const consultores = consultoresDaMinhaRegiao(linhas);
+  if (consultores.length === 0) return sucesso({ despesas: [], partes: [], visitas: [], fazendas: [] });
+  const despesas = await todas(
+    cliente
+      .from('despesa_do_consultor')
+      .select(
+        'id, consultor_id, dia, categoria, km, valor, detalhe, foto_ref, visita_id, sem_comprovante, motivo_sem_comprovante, valor_por_km',
+      )
+      .in('consultor_id', consultores)
+      .eq('situacao', 'enviada')
+      .order('dia', { ascending: true }),
+  );
+  if (!despesas.ok) return despesas;
+  const ids = despesas.valor.map(({ id }) => id);
+  const partes =
+    ids.length === 0
+      ? sucesso<ReadonlyArray<LinhaDaParteEnviada>>([])
+      : await todas<LinhaDaParteEnviada>(
+          cliente.from('despesa_parte').select('despesa_id, cliente_id, valor, repassar').in('despesa_id', ids),
+        );
+  if (!partes.ok) return partes;
+  const [visitas, fazendas] = await Promise.all([
+    todas(cliente.from('visita').select('id, fazenda_id')),
+    todas(cliente.from('fazenda').select('id, nome')),
+  ]);
+  if (!visitas.ok) return visitas;
+  if (!fazendas.ok) return fazendas;
+  return sucesso({
+    despesas: despesas.valor,
+    partes: partes.valor,
+    visitas: visitas.valor,
+    fazendas: fazendas.valor,
+  });
+}
+
 function leitorComLinhas(cliente: ClienteSupabase, relogio: Relogio) {
   return async <E, T>(
     extra: () => Promise<Resultado<E, Falha>>,
@@ -124,7 +184,14 @@ export function criarLeitorDaGestaoRegionalSupabase(
   const comLinhas = leitorComLinhas(cliente, relogio);
   return {
     lerNucleoDaRegiao: () => comLinhas(() => lerNucleo(cliente), nucleoDaRegiao),
-    lerAprovacoes: () => comLinhas(() => lerPedidos(cliente), aprovacoesDaRegiao),
+    lerAprovacoes: async () => {
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
+      if (!linhas.ok) return linhas;
+      const [despesas, pedidos] = await Promise.all([lerDespesasEnviadas(cliente, linhas.valor), lerPedidos(cliente)]);
+      if (!despesas.ok) return despesas;
+      if (!pedidos.ok) return pedidos;
+      return sucesso(aprovacoesDaRegiao(linhas.valor, pedidos.valor, despesas.valor));
+    },
     lerCapacidadeEMargem: () => comLinhas(() => lerCarga(cliente), capacidadeEMargemDaRegiao),
     lerSatisfacao: () => comLinhas(() => lerRespostas(cliente), satisfacaoDaRegiao),
     lerDistribuicao: () => comLinhas(() => lerCarga(cliente), distribuicaoDaRegiao),

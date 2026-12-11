@@ -28,6 +28,7 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['entregas', 'Entregas recebidas'],
   ['revisoes', 'Revisões de sincronização'],
   ['documentos', 'Documentos e dossiê'],
+  ['despesas', 'Despesas e reembolso'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
   ['busca', 'Busca'],
@@ -349,7 +350,7 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Fechamento de consumo · outubro 2026' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Nota 4 de 5 para Fechamento de consumo · outubro 2026' }));
-    expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
+    expect(await screen.findByText('Exemplo: a nota não foi enviada.')).toBeTruthy();
   });
 
   it('T-401 · papel só leitura não vê os botões de nota', async () => {
