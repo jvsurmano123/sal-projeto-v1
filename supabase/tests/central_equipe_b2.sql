@@ -82,7 +82,7 @@ SELECT pg_temp.confere('D-942 · ninguém desativa a si mesmo', '42501',
 SELECT pg_temp.confere('D-942 · o gestor desativa consultor da própria região e a carteira vai para ele',
   '{"clientes": 1, "paraGestor": 1, "paraDiretoria": 0}',
   (SELECT central.gerir_membro_da_equipe_maxima(gen_random_uuid(), :'gest', :'cons', '{"tipo":"desativar"}')::text));
-SELECT pg_temp.confere('desativar marca a pessoa inativa e mantém o papel', 'false|true',
+SELECT pg_temp.confere('desativar marca a pessoa inativa e mantém o papel', 'f|t',
   (SELECT format('%s|%s', u.ativo, e.ativo) FROM central.usuario u
    JOIN central.equipe_maxima e ON e.usuario_id = u.id WHERE u.id = :'cons'));
 SELECT pg_temp.confere('desativar encerra a atribuição: o cliente fica sem consultor', '0',
@@ -103,7 +103,7 @@ SELECT pg_temp.confere('região sem gestor: a carteira vai para a diretoria',
 SELECT pg_temp.confere('reativar devolve o acesso sem devolver clientes',
   '{"clientes": 0, "paraGestor": 0, "paraDiretoria": 0}',
   (SELECT central.gerir_membro_da_equipe_maxima(gen_random_uuid(), :'dire', :'cons', '{"tipo":"reativar"}')::text));
-SELECT pg_temp.confere('depois de reativar, a pessoa está ativa e sem carteira', 'true|0',
+SELECT pg_temp.confere('depois de reativar, a pessoa está ativa e sem carteira', 't|0',
   (SELECT format('%s|%s', u.ativo,
     (SELECT count(*) FROM central.atribuicao_cliente a
      WHERE a.consultor_id = u.id AND (a.fim IS NULL OR a.fim > (now() AT TIME ZONE 'America/Cuiaba')::date)))
@@ -116,7 +116,7 @@ SELECT pg_temp.confere('a mesma chave repetida não grava de novo', 'true|1',
     central.gerir_membro_da_equipe_maxima('b2990000-0000-0000-0000-000000000001', :'dire', :'cons_t',
       format('{"tipo":"trocar_regiao","regiaoId":"%s"}', :'reg_s')::jsonb) ->> 'repetido',
     (SELECT count(*) FROM central.comando_da_gestao WHERE id = 'b2990000-0000-0000-0000-000000000001')));
-SELECT pg_temp.confere('trocar a região desliga o lugar antigo e liga o novo', 'consultor:reg_s:true|consultor:reg:false',
+SELECT pg_temp.confere('trocar a região desliga o lugar antigo e liga o novo', 'consultor:reg_s:t|consultor:reg:f',
   (SELECT string_agg(format('%s:%s:%s', e.papel, CASE e.regiao_id WHEN :'reg' THEN 'reg' ELSE 'reg_s' END, e.ativo), '|' ORDER BY e.ativo DESC)
    FROM central.equipe_maxima e WHERE e.usuario_id = :'cons_t'));
 SELECT pg_temp.confere('trocar o papel para gestor da região', 'ok',
@@ -126,7 +126,7 @@ SELECT pg_temp.confere('gestor sem região é recusado pela regra do papel', '23
 
 SELECT pg_temp.confere('a diretoria desativa outra diretoria enquanto houver duas', 'ok',
   pg_temp.gerir(:'dire', :'dire_2', '{"tipo":"desativar"}'));
-SELECT pg_temp.confere('a última diretoria ativa não é desativada nem troca de papel por ninguém', '42501|42501|42501|42501|true',
+SELECT pg_temp.confere('a última diretoria ativa não é desativada nem troca de papel por ninguém', '42501|42501|42501|42501|t',
   format('%s|%s|%s|%s|%s',
     pg_temp.gerir(:'dire', :'dire', '{"tipo":"desativar"}'),
     pg_temp.gerir(:'dire', :'dire', '{"tipo":"trocar_papel","papel":"diretoria_tecnica","regiaoId":null}'),
@@ -152,7 +152,7 @@ SELECT pg_temp.confere('RLS · a pessoa desativada não lê nada do central, nem
     (SELECT count(*) FROM central.equipe_maxima))));
 RESET ROLE;
 
-SELECT pg_temp.confere('a função de corte diz quem está ativo', 'false|true',
+SELECT pg_temp.confere('a função de corte diz quem está ativo', 'f|t',
   format('%s|%s', central.pessoa_ativa(:'cons'), central.pessoa_ativa(:'gest')));
 
 \ir replica_local/fim.sql
