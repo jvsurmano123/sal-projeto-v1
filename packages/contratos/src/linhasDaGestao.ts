@@ -67,6 +67,24 @@ export const esquemaDaLinhaDaAcao = z
     criadaPor: linha.criada_por,
   }));
 
+export const esquemaDaLinhaDoComentario = z
+  .object({
+    id: z.string(),
+    acao_id: z.string(),
+    versao: z.literal(1),
+    autor_id: z.string(),
+    texto: z.string(),
+    criado_em: z.string(),
+  })
+  .transform((linha) => ({
+    id: linha.id,
+    acaoId: linha.acao_id,
+    versao: linha.versao,
+    autorId: linha.autor_id,
+    texto: linha.texto,
+    criadoEm: linha.criado_em,
+  }));
+
 export const esquemaDaLinhaDoAlerta = z
   .object({
     id: z.string(),

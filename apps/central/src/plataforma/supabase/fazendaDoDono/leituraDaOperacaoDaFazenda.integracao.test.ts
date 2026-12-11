@@ -43,7 +43,7 @@ function valorOk<T>(resultado: Resultado<T, unknown>): T {
 }
 
 function leitoresDe(cliente: ClienteSupabase): LeitoresDaFazendaDoDono {
-  return criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho);
+  return criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho, exigir('API_URL'));
 }
 
 function leitor<K extends keyof LeitoresDaFazendaDoDono>(

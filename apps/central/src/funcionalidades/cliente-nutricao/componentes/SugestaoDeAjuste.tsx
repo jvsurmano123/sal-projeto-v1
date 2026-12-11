@@ -1,45 +1,9 @@
 import type { CategoriaDoFechamentoDaTelaDeNutricao, SugestaoDeAjusteDaTelaDeNutricao } from '@central/aplicacao';
-import { Botao, CampoDeTexto } from '@central/ui';
+import { Botao } from '@central/ui';
 import { useState } from 'react';
-import { Dialogo } from '../../cliente/index.ts';
 import { inteiro } from './formatar.ts';
 
 type Decisao = 'pendente' | 'aceita' | 'recusada';
-
-function DialogoDeEdicao(props: {
-  readonly sugestao: SugestaoDeAjusteDaTelaDeNutricao;
-  readonly aoFechar: () => void;
-  readonly aoConfirmar: () => void;
-}) {
-  return (
-    <Dialogo
-      forma="modal"
-      titulo="Editar a sugestão de ajuste"
-      sobretitulo={props.sugestao.suplemento}
-      aoFechar={props.aoFechar}
-      rodape={
-        <>
-          <Botao variante="secundario" onClick={props.aoFechar}>
-            Cancelar
-          </Botao>
-          <Botao
-            onClick={() => {
-              props.aoConfirmar();
-              props.aoFechar();
-            }}
-          >
-            Aceitar com ajuste
-          </Botao>
-        </>
-      }
-    >
-      <CampoDeTexto rotulo="Núcleo na fórmula (%)" defaultValue={String(props.sugestao.nucleoParaPct)} />
-      <p className="text-sm leading-5 text-muted-foreground">
-        Os outros ingredientes se ajustam para a fórmula continuar somando 1.000 kg/t.
-      </p>
-    </Dialogo>
-  );
-}
 
 function Ingredientes({ sugestao }: { readonly sugestao: SugestaoDeAjusteDaTelaDeNutricao }) {
   return (
@@ -59,8 +23,8 @@ function Ingredientes({ sugestao }: { readonly sugestao: SugestaoDeAjusteDaTelaD
 function Decidir(props: {
   readonly decisao: Decisao;
   readonly versaoNova: number;
-  readonly aoEditar: () => void;
-  readonly aoDecidir: (decisao: Decisao) => void;
+  readonly gravando: 'sim' | 'nao';
+  readonly aoDecidir: (decisao: 'aceita' | 'recusada') => void;
 }) {
   if (props.decisao !== 'pendente') {
     return (
@@ -70,13 +34,10 @@ function Decidir(props: {
     );
   }
   return (
-    <div className="grid grid-cols-3 gap-2 lg:flex lg:flex-wrap lg:justify-end">
-      <Botao variante="secundario" className="order-2 lg:order-1" onClick={props.aoEditar}>
-        Editar
-      </Botao>
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:justify-end">
       <Botao
         variante="secundario"
-        className="order-1 lg:order-2"
+        disabled={props.gravando === 'sim'}
         onClick={() => {
           props.aoDecidir('recusada');
         }}
@@ -84,7 +45,8 @@ function Decidir(props: {
         Recusar
       </Botao>
       <Botao
-        className="order-3"
+        carregando={props.gravando === 'sim'}
+        textoCarregando="Aplicando"
         onClick={() => {
           props.aoDecidir('aceita');
         }}
@@ -98,14 +60,15 @@ function Decidir(props: {
 export function SugestaoDeAjuste(props: {
   readonly sugestao: SugestaoDeAjusteDaTelaDeNutricao;
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
-  readonly aoDecidir: () => void;
+  readonly gravando: 'sim' | 'nao';
+  readonly aoDecidir: (decisao: 'aceita' | 'recusada') => Promise<boolean>;
 }) {
   const { sugestao, categoria } = props;
   const [decisao, setDecisao] = useState<Decisao>('pendente');
-  const [editando, setEditando] = useState<'sim' | 'nao'>('nao');
-  const decidir = (nova: Decisao) => {
-    setDecisao(nova);
-    props.aoDecidir();
+  const decidir = (nova: 'aceita' | 'recusada') => {
+    void props.aoDecidir(nova).then((decidiu) => {
+      if (decidiu) setDecisao(nova);
+    });
   };
   return (
     <section
@@ -124,25 +87,7 @@ export function SugestaoDeAjuste(props: {
       <p className="text-[13px] leading-[18px] text-muted-foreground">
         Aceita, vira a v{sugestao.versaoNova} da fórmula e vale na próxima batida; a fazenda é avisada (D-308).
       </p>
-      <Decidir
-        decisao={decisao}
-        versaoNova={sugestao.versaoNova}
-        aoEditar={() => {
-          setEditando('sim');
-        }}
-        aoDecidir={decidir}
-      />
-      {editando === 'sim' ? (
-        <DialogoDeEdicao
-          sugestao={sugestao}
-          aoFechar={() => {
-            setEditando('nao');
-          }}
-          aoConfirmar={() => {
-            decidir('aceita');
-          }}
-        />
-      ) : null}
+      <Decidir decisao={decisao} versaoNova={sugestao.versaoNova} gravando={props.gravando} aoDecidir={decidir} />
     </section>
   );
 }

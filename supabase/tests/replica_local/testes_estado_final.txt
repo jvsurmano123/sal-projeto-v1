@@ -15,11 +15,13 @@ central_consultor
 central_distribuicao_valendo_e12
 central_documento_mantem_a_versao_do_padrao
 central_documentos_e_entrega
+central_entregas_link_e_nota_rapida
 central_equipe_b1
 central_estoque
 central_estrutura_da_fazenda
 central_exige_segundo_fator
 central_fazenda_do_dono
+central_formula_e_fechamento
 central_forrageiras_edicao
 central_gestao
 central_gestao_regional
@@ -57,6 +59,7 @@ central_visita_do_campo
 central_visita_incompleta
 d2_agregacoes_do_motor
 d2_ajuste_dos_limites
+e5_3_precos_so_quem_ve_reais
 e8_1_area_calculada_do_pasto
 estoque_batidas
 estoque_so_por_rpc

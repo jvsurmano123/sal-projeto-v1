@@ -80,8 +80,10 @@ export {
   esquemaDaPremissaDoLote,
   esquemaDaRecomendacaoDaLotacao,
   esquemaDeSalvarRascunhoDoDocumento,
+  esquemaDaEntregaDoRelatorio,
   esquemaDaEntregaRegistrada,
   esquemaDeEntregarDocumento,
+  esquemaDoLinkPeloHash,
   esquemaDePublicarDocumento,
   esquemaDoDocumentoEntregue,
   esquemaDoDocumentoPublicado,
@@ -89,7 +91,9 @@ export {
   type DocumentoEntregueNaResposta,
   type DocumentoPublicado,
   type EntregarDocumento,
+  type LinhaDaEntregaDoRelatorio,
   type LinhaDaEntregaRegistrada,
+  type LinkPeloHash,
   type EntradaDaLotacao,
   type EntradaDoCalendarioSanitario,
   type EntradaDosTratos,
@@ -101,6 +105,18 @@ export {
   type TipoDoDocumentoDoNucleo,
 } from './documentosDoNucleo.ts';
 export * from './campo/index.ts';
+export {
+  esquemaDaFormulaGravada,
+  esquemaDePublicarFechamento,
+  esquemaDeSalvarFormula,
+  esquemaDoConteudoDoFechamento,
+  esquemaDoFechamentoPublicado,
+  type ConteudoDoFechamento,
+  type FechamentoPublicado,
+  type FormulaGravada,
+  type PublicarFechamento,
+  type SalvarFormula,
+} from './nutricaoDaFazenda.ts';
 export {
   esquemaDeGuardarPasto,
   esquemaDeInativarPastos,
@@ -143,6 +159,7 @@ export {
 export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';
 export {
   esquemaDoPedidoDaAcao,
+  esquemaDoPedidoDoComentario,
   esquemaDoPedidoDaEquipe,
   esquemaDoPedidoDaVisita,
   esquemaDoPedidoDeAprovacao,
@@ -153,6 +170,7 @@ export {
 } from './gestao.ts';
 export {
   esquemaDaLinhaDaAcao,
+  esquemaDaLinhaDoComentario,
   esquemaDaLinhaDaEquipe,
   esquemaDaLinhaDaVisita,
   esquemaDaLinhaDoAlerta,

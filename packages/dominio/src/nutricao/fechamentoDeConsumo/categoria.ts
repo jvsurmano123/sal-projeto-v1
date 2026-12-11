@@ -1,5 +1,7 @@
 import { GRAMAS_POR_QUILO } from '../quilos.ts';
+import { custoDaCategoria, custosDoSuplemento, type CustoDaCategoria } from './custo.ts';
 import { cabecasDaCategoria, categoriasDoLote } from './lote.ts';
+import { toleranciaDaCategoria } from './tolerancia.ts';
 import type { KgPorCategoria } from './distribuicao.ts';
 import type {
   CategoriaDoFechamento,
@@ -11,8 +13,6 @@ import type {
 
 export type Alvo = { readonly alvo: number; readonly suplementoId: string | null };
 
-const TOLERANCIA_MINERAL = 15;
-const TOLERANCIA_PADRAO = 20;
 const PORCENTAGEM = 100;
 const FATOR_DE_ALERTA = 2;
 
@@ -45,24 +45,11 @@ function nomeDoSuplemento(nomes: ReadonlyMap<string, string>, suplementoId: stri
   return nomes.get(suplementoId) ?? 'Suplemento';
 }
 
-function custoDoSuplemento(entrada: EntradaDoFechamentoDeConsumo, suplementoId: string | null): number | undefined {
-  const custo = entrada.pan?.suplementos.find(({ suplemento }) => suplemento === suplementoId)?.custoPorKg;
-  return typeof custo === 'number' ? custo : undefined;
-}
-
-function toleranciaDaCategoria(suplementoId: string | null, tipos: ReadonlyMap<string, string>): number {
-  return suplementoId !== null && tipos.get(suplementoId) === 'mineral' ? TOLERANCIA_MINERAL : TOLERANCIA_PADRAO;
-}
-
 function situacaoDaCategoria(real: number, alvo: number, tolerancia: number): 'ok' | 'warning' | 'danger' {
   if (alvo === 0) return 'ok';
   const variacao = Math.abs((real / alvo - 1) * PORCENTAGEM);
   if (variacao <= tolerancia) return 'ok';
   return variacao <= tolerancia * FATOR_DE_ALERTA ? 'warning' : 'danger';
-}
-
-function custoPorCabecaDia(gramas: number, custo: number | undefined): number {
-  return custo === undefined ? 0 : (gramas / GRAMAS_POR_QUILO) * custo;
 }
 
 function lotesDaCategoria({
@@ -105,24 +92,6 @@ function categoriaOuPadrao(entrada: EntradaDoFechamentoDeConsumo, id: string): C
   );
 }
 
-function situacaoECustos({
-  real,
-  alvo,
-  custo,
-  tolerancia,
-}: {
-  readonly real: number;
-  readonly alvo: number;
-  readonly custo: number | undefined;
-  readonly tolerancia: number;
-}): Pick<CategoriaDoFechamentoDeConsumo, 'custoRealCabDia' | 'custoPlanejadoCabDia' | 'situacao'> {
-  return {
-    custoRealCabDia: custoPorCabecaDia(real, custo),
-    custoPlanejadoCabDia: custoPorCabecaDia(alvo, custo),
-    situacao: situacaoDaCategoria(real, alvo, tolerancia),
-  };
-}
-
 type PedidoDeCategoria = {
   readonly entrada: EntradaDoFechamentoDeConsumo;
   readonly id: string;
@@ -131,6 +100,64 @@ type PedidoDeCategoria = {
   readonly quilos: ReadonlyMap<string, KgPorCategoria>;
   readonly dias: number;
 };
+
+function custosDaCategoria({
+  entrada,
+  alvo,
+  real,
+}: {
+  readonly entrada: EntradaDoFechamentoDeConsumo;
+  readonly alvo: Alvo;
+  readonly real: number;
+}): CustoDaCategoria {
+  return custoDaCategoria({
+    real,
+    alvo: alvo.alvo,
+    custos: custosDoSuplemento(entrada.custos, alvo.suplementoId),
+  });
+}
+
+function montarCategoria({
+  entrada,
+  categoria,
+  alvo,
+  real,
+  tolerancia,
+  custos,
+}: {
+  readonly entrada: EntradaDoFechamentoDeConsumo;
+  readonly categoria: CategoriaDoFechamento;
+  readonly alvo: Alvo;
+  readonly real: number;
+  readonly tolerancia: number;
+  readonly custos: CustoDaCategoria;
+}): CategoriaDoFechamentoDeConsumo {
+  const nome = nomeDoSuplemento(entrada.nomesDeSuplemento, alvo.suplementoId);
+  return {
+    id: categoria.codigo,
+    nome: categoria.nome,
+    suplemento: nome,
+    cabecas: 0,
+    alvoGramas: alvo.alvo,
+    realGramas: Math.round(real),
+    toleranciaPct: tolerancia,
+    ...custos,
+    situacao: situacaoDaCategoria(real, alvo.alvo, tolerancia),
+    lotes: [],
+  };
+}
+
+function toleranciaDoAlvo(
+  entrada: PedidoDeCategoria['entrada'],
+  alvo: { readonly alvo: number; readonly suplementoId: string | null },
+): number {
+  return toleranciaDaCategoria({
+    alvo: alvo.alvo,
+    nomeDoSuplemento: nomeDoSuplemento(entrada.nomesDeSuplemento, alvo.suplementoId),
+    faixas: entrada.faixasDeTolerancia,
+    toleranciaPadraoPct: entrada.toleranciaPadraoPct,
+  });
+}
 
 export function categoriaDoFechamento({
   entrada,
@@ -144,17 +171,17 @@ export function categoriaDoFechamento({
   const alvo = alvos.get(categoria.codigo) ?? { alvo: 0, suplementoId: null };
   const kg = quilos.get(id)?.total ?? 0;
   const real = total === 0 ? 0 : (kg / total / dias) * GRAMAS_POR_QUILO;
-  const custo = custoDoSuplemento(entrada, alvo.suplementoId);
-  const tolerancia = toleranciaDaCategoria(alvo.suplementoId, entrada.tiposDeSuplemento);
+  const tolerancia = toleranciaDoAlvo(entrada, alvo);
   return {
-    id: categoria.codigo,
-    nome: categoria.nome,
-    suplemento: nomeDoSuplemento(entrada.nomesDeSuplemento, alvo.suplementoId),
+    ...montarCategoria({
+      entrada,
+      categoria,
+      alvo,
+      real,
+      tolerancia,
+      custos: custosDaCategoria({ entrada, alvo, real }),
+    }),
     cabecas: total,
-    alvoGramas: alvo.alvo,
-    realGramas: Math.round(real),
-    toleranciaPct: tolerancia,
-    ...situacaoECustos({ real, alvo: alvo.alvo, custo, tolerancia }),
     lotes: lotesDaCategoria({ categoria, entrada, quilos: quilos.get(id), dias, alvo: alvo.alvo }),
   };
 }

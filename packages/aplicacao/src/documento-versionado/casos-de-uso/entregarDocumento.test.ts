@@ -153,3 +153,24 @@ describe('ENG-090 · D-172 · entrega idempotente pela chave do pedido', () => {
     });
   });
 });
+
+describe('T-293 · o fechamento entra nos tipos entregáveis, mas ainda sem PDF', () => {
+  it('pedir o fechamento responde tipo_sem_pdf sem ler versão nem gerar PDF', async () => {
+    const { entregarDocumento, pdf, arquivo } = montarCenario();
+
+    const pedidoDoFechamento = {
+      usuario: CONSULTOR_RESPONSAVEL,
+      documento: { fazendaId: FAZENDA_EXEMPLO.id, tipo: 'fechamento_consumo', ano: 2026, numero: 1 },
+      comentario: null,
+      modo: 'entrega',
+      entregaId: ID_DA_ENTREGA,
+    } as const;
+
+    expect(await entregarDocumento(pedidoDoFechamento)).toEqual({
+      ok: false,
+      erro: { codigo: 'tipo_sem_pdf', tipo: 'fechamento_consumo' },
+    });
+    expect(pdf.relatorios).toHaveLength(0);
+    expect(arquivo.registradas).toHaveLength(0);
+  });
+});
