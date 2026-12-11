@@ -1,0 +1,77 @@
+import type { PessoasDaEquipeMaximaDeExemplo } from '../../../funcionalidades/gestao-regional/portas.ts';
+
+const CENTRO_OESTE = 'centro-oeste';
+
+export const pessoasDaEquipeMaximaDeExemplo: PessoasDaEquipeMaximaDeExemplo = {
+  origem: 'exemplo',
+  regiao: 'Centro-Oeste',
+  eu: 'marcos',
+  alcance: 'gestor',
+  regioesQueGerencio: [CENTRO_OESTE],
+  regioes: [
+    { id: CENTRO_OESTE, nome: 'Centro-Oeste' },
+    { id: 'norte', nome: 'Norte' },
+  ],
+  pessoas: [
+    {
+      usuarioId: 'bruno',
+      nome: 'Bruno Sales',
+      papel: 'consultor',
+      regiaoId: CENTRO_OESTE,
+      regiao: 'Centro-Oeste',
+      ativo: false,
+      clientes: 0,
+      regiaoTemGestor: true,
+    },
+    {
+      usuarioId: 'diego',
+      nome: 'Diego Furtado',
+      papel: 'consultor',
+      regiaoId: CENTRO_OESTE,
+      regiao: 'Centro-Oeste',
+      ativo: true,
+      clientes: 4,
+      regiaoTemGestor: true,
+    },
+    {
+      usuarioId: 'lucia',
+      nome: 'Lúcia Prado',
+      papel: 'consultor',
+      regiaoId: CENTRO_OESTE,
+      regiao: 'Centro-Oeste',
+      ativo: true,
+      clientes: 1,
+      regiaoTemGestor: true,
+    },
+    {
+      usuarioId: 'marcos',
+      nome: 'Marcos Coelho',
+      papel: 'gestor',
+      regiaoId: CENTRO_OESTE,
+      regiao: 'Centro-Oeste',
+      ativo: true,
+      clientes: 0,
+      regiaoTemGestor: false,
+    },
+    {
+      usuarioId: 'paula',
+      nome: 'Paula Menezes',
+      papel: 'consultor',
+      regiaoId: CENTRO_OESTE,
+      regiao: 'Centro-Oeste',
+      ativo: true,
+      clientes: 1,
+      regiaoTemGestor: true,
+    },
+    {
+      usuarioId: 'renata',
+      nome: 'Renata Alves',
+      papel: 'consultor',
+      regiaoId: CENTRO_OESTE,
+      regiao: 'Centro-Oeste',
+      ativo: true,
+      clientes: 1,
+      regiaoTemGestor: true,
+    },
+  ],
+};

@@ -128,7 +128,7 @@ export type AdaptadoresDaCentral = {
 };
 
 export type LeitoresDaRegiao = Partial<
-  Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao'> & LeitoresDaGestaoRegional
+  Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao' | 'lerPessoasDaEquipeMaxima'> & LeitoresDaGestaoRegional
 >;
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
