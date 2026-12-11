@@ -19,6 +19,7 @@ central_estoque
 central_estrutura_da_fazenda
 central_exige_segundo_fator
 central_fazenda_do_dono
+central_formula_e_fechamento
 central_forrageiras_edicao
 central_gestao
 central_gestao_regional

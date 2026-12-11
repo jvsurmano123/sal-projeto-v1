@@ -7,6 +7,7 @@ import {
   criarRepositorioDasAcoesSupabase,
   criarRepositorioDasVisitasSupabase,
   criarRepositorioDosAlertasSupabase,
+  criarRepositorioDosComentariosSupabase,
   criarRepositorioDosContratosSupabase,
   criarRepositorioDosPedidosSupabase,
 } from './repositoriosDaGestaoSupabase.ts';
@@ -29,5 +30,6 @@ export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServido
     contratos: criarRepositorioDosContratosSupabase(cliente),
     satisfacao: criarRepositorioDaSatisfacaoSupabase(cliente),
     carteiras: criarRepositorioDaCarteiraSupabase(cliente, relogioDoServidor),
+    comentarios: criarRepositorioDosComentariosSupabase(cliente),
   });
 }

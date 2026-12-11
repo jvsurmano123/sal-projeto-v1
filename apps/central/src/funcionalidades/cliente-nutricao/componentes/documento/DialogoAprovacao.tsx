@@ -5,6 +5,8 @@ import { Dialogo } from '../../../cliente/index.ts';
 
 export const prancheta = 'T-292' as const;
 
+const MOTIVO_DA_APROVACAO = 'A aprovação pelo gestor ainda não tem função na Central.';
+
 function Comentario(props: { readonly rotulo: string; readonly valor?: string }) {
   return (
     <label className="flex flex-col gap-1.5 text-[13px] leading-4 font-medium text-foreground">
@@ -21,8 +23,6 @@ function Comentario(props: { readonly rotulo: string; readonly valor?: string })
 export function DialogoAprovacao(props: {
   readonly documento: DocumentoDoFechamentoDaTelaDeNutricao;
   readonly aoFechar: () => void;
-  readonly aoEnviar: () => void;
-  readonly aoDecidirComoGestor: () => void;
 }) {
   const { documento } = props;
   return (
@@ -31,7 +31,11 @@ export function DialogoAprovacao(props: {
       sobretitulo="T-292 · Consultor marcado para aprovação"
       titulo="Enviar para aprovação do gestor"
       aoFechar={props.aoFechar}
-      rodape={<Botao onClick={props.aoEnviar}>Enviar para aprovação</Botao>}
+      rodape={
+        <Botao variante="secundario" onClick={props.aoFechar}>
+          Fechar
+        </Botao>
+      }
     >
       <p className="text-sm leading-5 text-foreground">
         Você está em período de acompanhamento: a entrega passa pelo gestor <strong>{documento.gestor}</strong> antes de
@@ -53,10 +57,12 @@ export function DialogoAprovacao(props: {
           valor="Revisar o consumo dos garrotes: 262 g está abaixo da tolerância."
         />
         <div className="flex flex-wrap justify-end gap-2">
-          <Botao variante="secundario" onClick={props.aoDecidirComoGestor}>
+          <Botao variante="secundario" disabled title={MOTIVO_DA_APROVACAO}>
             Devolver com comentário
           </Botao>
-          <Botao onClick={props.aoDecidirComoGestor}>Aprovar e entregar</Botao>
+          <Botao disabled title={MOTIVO_DA_APROVACAO}>
+            Aprovar e entregar
+          </Botao>
         </div>
         <p className="text-[13px] leading-[18px] text-muted-foreground">
           O gestor só vê, comenta e aprova; não edita nem publica (D-338).

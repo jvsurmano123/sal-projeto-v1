@@ -209,6 +209,7 @@ export function comporMedidorDeUso(ambiente: AmbienteDoServidor = lerAmbienteDoS
 }
 
 export { comporMotorDeDerivados } from './adaptadores/motorDeDerivadosDoServidor.ts';
+export { comporFechamento, comporFormulas } from './adaptadores/composicaoDaNutricao.ts';
 export { comporDistribuidor } from './adaptadores/distribuidorDeAvisosDoServidor.ts';
 
 export function comporGerirRetiro(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
