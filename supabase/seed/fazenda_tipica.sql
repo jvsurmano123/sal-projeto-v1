@@ -792,6 +792,16 @@ UPDATE central.documento
 SET estado = 'publicado', versao_publicada_id = pg_temp.semente_id(51, 1)
 WHERE id = pg_temp.semente_id(50, 1);
 
+INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio,
+  km_inicial, km_final, checkin_em, checkout_em)
+SELECT pg_temp.semente_id(57, 1), d.fazenda_id, 1, pg_temp.semente_id(1, 7), d.hoje - 2, '07:30',
+       'Visita mensal de acompanhamento', 'concluida',
+       '[{"item": "Cocho limpo e sem sobra velha", "resposta": "ok", "observacao": ""},
+         {"item": "Invasoras no Pasto Mata 2", "resposta": "atencao", "observacao": "Nível 3 na baixada"}]'::jsonb,
+       'Cocho em ordem nos três retiros. Roçar as invasoras da baixada do Mata 2 antes das águas.',
+       1200, 1286, ((d.hoje - 2) + time '07:40') AT TIME ZONE d.fuso, ((d.hoje - 2) + time '15:20') AT TIME ZONE d.fuso
+FROM semente_data d;
+
 DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_regiao, pg_temp.semente_cliente,
   pg_temp.semente_equipe, pg_temp.semente_atribuicao, pg_temp.semente_categoria, pg_temp.semente_suplemento,
   pg_temp.semente_insumo, pg_temp.semente_formula, pg_temp.semente_catalogo,
