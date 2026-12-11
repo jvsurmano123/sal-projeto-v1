@@ -110,6 +110,25 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
   };
 }
 
+function canalEmMemoria(
+  colecoes: ReturnType<typeof criarColecoes>,
+  contratos: ReturnType<typeof criarContratosEmMemoria>,
+): CanalDaGestao {
+  return {
+    enviarAcao: colecoes.acoes.enviar,
+    enviarAlerta: colecoes.alertas.enviar,
+    enviarVisita: colecoes.visitas.enviar,
+    enviarAprovacao: colecoes.pedidos.enviar,
+    enviarEquipe: colecoes.equipe.enviar,
+    enviarContrato: contratos.enviarContrato,
+    enviarPdfDoContrato: contratos.enviarPdfDoContrato,
+    baixarPdfDoContrato: contratos.baixarPdfDoContrato,
+    enviarComentario: colecoes.comentarios.enviar,
+    enviarSatisfacao: colecoes.satisfacao.enviar,
+    enviarCarteira: colecoes.carteiras.enviar,
+  };
+}
+
 export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
   readonly leitor: LeitorDaGestao;
   readonly canal: CanalDaGestao;
@@ -126,18 +145,6 @@ export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
       lerContratos: contratos.lerContratos,
       lerHistoricoDoContrato: contratos.lerHistoricoDoContrato,
     },
-    canal: {
-      enviarAcao: colecoes.acoes.enviar,
-      enviarAlerta: colecoes.alertas.enviar,
-      enviarVisita: colecoes.visitas.enviar,
-      enviarAprovacao: colecoes.pedidos.enviar,
-      enviarEquipe: colecoes.equipe.enviar,
-      enviarContrato: contratos.enviarContrato,
-      enviarPdfDoContrato: contratos.enviarPdfDoContrato,
-      baixarPdfDoContrato: contratos.baixarPdfDoContrato,
-      enviarComentario: colecoes.comentarios.enviar,
-      enviarSatisfacao: colecoes.satisfacao.enviar,
-      enviarCarteira: colecoes.carteiras.enviar,
-    },
+    canal: canalEmMemoria(colecoes, contratos),
   };
 }
