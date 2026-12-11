@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { textoDaFalha, type SituacaoDoEnvio } from '../../comum';
 import type { CochoDigitado } from '../componentes/EtapaDosCochos.tsx';
+import type { SaldoInicialDigitado } from '../componentes/EtapaDoEstoque.tsx';
 import type { CodigoDoDono, DonoPorEmail, DonoSemEmail } from '../componentes/EtapasDoDonoEDaAbertura.tsx';
 import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
 
@@ -199,12 +200,32 @@ function useComandosDoDonoEDaAbertura(contexto: Contexto, { enviar, falhar }: En
   return { convidarDono, criarDonoSemEmail, abrir };
 }
 
+function useComandoDoSaldoInicial(contexto: Contexto, { enviar }: EnvioEmOrdem) {
+  const { consultor } = useCasosDeUso();
+  const { implantacao, avisar, atualizar } = contexto;
+  const { fazendaId } = implantacao;
+  return async (saldo: SaldoInicialDigitado): Promise<void> => {
+    if (implantacao.origem === 'exemplo') {
+      avisar('O saldo inicial não foi gravado.');
+      return;
+    }
+    const gravado = await enviar({
+      canal: (pedido) => consultor.gravarSaldoInicial({ chave: pedido.chave, fazendaId, ...saldo }),
+      id: `saldo:${saldo.insumoId}`,
+      comando: saldo,
+      rotulo: 'Saldo inicial',
+    });
+    if (gravado) atualizar();
+  };
+}
+
 export function useComandosDaImplantacao(contexto: Contexto) {
   const envio = useEnvioEmOrdem();
   const salvarLotes = useSalvarLotes(contexto, envio.enviar);
   return {
     situacao: envio.situacao,
     salvarLotes,
+    gravarSaldoInicial: useComandoDoSaldoInicial(contexto, envio),
     novoId: envio.novoId,
     ...useComandosDaEstrutura(contexto, envio),
     ...useComandosDoDonoEDaAbertura(contexto, envio),

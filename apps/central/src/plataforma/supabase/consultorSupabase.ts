@@ -6,6 +6,7 @@ import {
   esquemaDeRespostaDaFuncao,
   esquemaDoAnexoGuardado,
   esquemaDoConviteCriado,
+  esquemaDoSaldoInicialGravado,
   type EsquemaDeEntrada,
 } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
@@ -80,6 +81,15 @@ async function abrirFazenda(cliente: ClienteSupabase, pedido: { readonly chave: 
   return feito.ok ? sucesso(null) : feito;
 }
 
+async function gravarSaldoInicial(
+  cliente: ClienteSupabase,
+  pedido: Parameters<ComandosDoConsultor['gravarSaldoInicial']>[0],
+) {
+  const chamada = { funcao: 'gravar-saldo-inicial', corpo: pedido };
+  const feito = await chamarFuncaoDoConsultor(cliente, chamada, esquemaDoSaldoInicialGravado);
+  return feito.ok ? sucesso(null) : feito;
+}
+
 function criarConviteDeAdminSupabase(cliente: ClienteSupabase): PortaDoConviteDeAdmin {
   return {
     convidarPorEmail: async ({ id, fazendaId, nome, email }) => {
@@ -143,6 +153,7 @@ export function criarComandosDoConsultorSupabase(cliente: ClienteSupabase): Coma
     marcarAvisosComoLidos: (ids) => marcarComoLidos(cliente, ids),
     concluirArtigoDaTrilha: (artigo) => concluirArtigoSupabase(cliente, artigo),
     abrirFazenda: (pedido) => abrirFazenda(cliente, pedido),
+    gravarSaldoInicial: (pedido) => gravarSaldoInicial(cliente, pedido),
     conviteDeAdmin: criarConviteDeAdminSupabase(cliente),
     enviarAnexoDaDespesa: (anexo) => guardarAnexo(cliente, anexo),
     enviarMesDasDespesas: (pedido) => enviarMes(cliente, pedido),

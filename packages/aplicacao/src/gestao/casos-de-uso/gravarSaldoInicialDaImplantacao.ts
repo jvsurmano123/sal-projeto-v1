@@ -36,13 +36,13 @@ export function criarGravarSaldoInicialDaImplantacao({
   return async (
     pedido: PedidoDoSaldoInicial & { readonly autor: UsuarioParaAutorizar },
   ): Promise<Resultado<SaldoInicialGravado, ErroDoSaldoInicial>> => {
-    const { autor, ...dados } = pedido;
-    const situacao = await repositorio.lerSituacao(dados.fazendaId, dados.insumoId);
+    const { autor, ...pedidoDoSaldo } = pedido;
+    const situacao = await repositorio.lerSituacao(pedidoDoSaldo.fazendaId, pedidoDoSaldo.insumoId);
     if (!situacao.ok) return situacao;
     if (situacao.valor === null) return falha({ codigo: 'registro_nao_encontrado' });
-    const decidido = decidirSaldoInicialDaImplantacao(situacao.valor, dados.quilos, autor);
+    const decidido = decidirSaldoInicialDaImplantacao(situacao.valor, pedidoDoSaldo.quilos, autor);
     if (!decidido.ok) return decidido;
-    const gravado = await repositorio.gravar({ ...dados, autorId: autor.id });
-    return gravado.ok ? sucesso({ ...dados, gravadoEm: gravado.valor.gravadoEm }) : gravado;
+    const gravado = await repositorio.gravar({ ...pedidoDoSaldo, autorId: autor.id });
+    return gravado.ok ? sucesso({ ...pedidoDoSaldo, gravadoEm: gravado.valor.gravadoEm }) : gravado;
   };
 }

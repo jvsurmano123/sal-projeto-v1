@@ -27,5 +27,7 @@ export function decidirSaldoInicialDaImplantacao(
   if (situacao.fazendaAberta) return falha({ codigo: 'fazenda_ja_aberta' });
   if (!situacao.insumoAtivo) return falha({ codigo: 'registro_nao_encontrado' });
   if (situacao.jaTemSaldoInicial) return falha({ codigo: 'saldo_inicial_ja_gravado' });
-  return Number.isFinite(quilos) && quilos >= 0 ? sucesso(null) : falha({ codigo: 'quilos_invalidos', campo: 'quilos' });
+  return Number.isFinite(quilos) && quilos >= 0
+    ? sucesso(null)
+    : falha({ codigo: 'quilos_invalidos', campo: 'quilos' });
 }

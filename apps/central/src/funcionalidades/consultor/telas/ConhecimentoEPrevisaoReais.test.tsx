@@ -54,6 +54,7 @@ function consultorReal(concluir: (artigo: ArtigoConcluido) => void): ConsultorRe
       enviarPasto: naoUsado,
       marcarAvisosComoLidos: naoUsado,
       abrirFazenda: naoUsado,
+      gravarSaldoInicial: naoUsado,
       conviteDeAdmin: { convidarPorEmail: naoUsado, criarSemEmail: naoUsado },
       concluirArtigoDaTrilha: (artigo) => {
         concluir(artigo);
