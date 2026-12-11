@@ -8,6 +8,7 @@ import {
   type LinhasDaCarga,
 } from './cargaDaRegiao.ts';
 import { clientesVisiveis, nomeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
+import { clienteSemConsultor } from './semConsultorDaRegiao.ts';
 
 const MS_POR_DIA = 86_400_000;
 const DIAS_DA_JANELA_DE_MEDIA = 90;
@@ -33,6 +34,7 @@ function clienteParaDistribuir(
 ): ClienteParaDistribuir {
   const fazendas = fazendasDoCliente(linhas, cliente.id);
   const desde = new Date(Date.parse(linhas.hoje) - DIAS_DA_JANELA_DE_MEDIA * MS_POR_DIA).toISOString().slice(0, 10);
+  const responsavel = atribuicaoFixa(linhas, cliente.id, 'responsavel');
   const recentes = carga.visitas.filter(
     ({ fazenda_id, dia }) => fazendas.has(fazenda_id) && dia > desde && dia <= linhas.hoje,
   );
@@ -41,9 +43,10 @@ function clienteParaDistribuir(
     nome: cliente.nome,
     detalhe: `${String(fazendas.size)} ${fazendas.size === 1 ? 'fazenda' : 'fazendas'}`,
     horasPorMes: arredondar(somarHoras(recentes) / MESES_DA_JANELA_DE_MEDIA),
-    responsavel: atribuicaoFixa(linhas, cliente.id, 'responsavel') ?? '',
+    responsavel: responsavel ?? '',
     secundario: atribuicaoFixa(linhas, cliente.id, 'secundario') ?? '',
     trocaAte: trocaAte(linhas, cliente.id),
+    semConsultor: clienteSemConsultor(linhas, responsavel),
   };
 }
 

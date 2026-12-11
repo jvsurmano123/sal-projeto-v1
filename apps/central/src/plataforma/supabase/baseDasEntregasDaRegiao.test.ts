@@ -9,7 +9,7 @@ const LINHAS_DA_REGIAO: LinhasDaRegiao = {
   eu: 'gestor',
   hoje: '2026-12-10',
   equipe: [{ usuario_id: CONSULTORA, papel: 'consultor', regiao_id: 'r1', ativo: true }],
-  usuarios: [{ id: CONSULTORA, nome: 'Consultora Um' }],
+  usuarios: [{ id: CONSULTORA, nome: 'Consultora Um', ativo: true }],
   regioes: [{ id: 'r1', nome: 'Região Um' }],
   fazendas: [{ id: 'f1', cliente_id: 'c1' }],
   clientes: [{ id: 'c1', nome: 'Cliente Um' }],

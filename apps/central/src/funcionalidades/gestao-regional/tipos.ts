@@ -1,3 +1,5 @@
+import type { PapelNaEquipeMaxima } from '@central/dominio';
+
 export type SituacaoDaCarga = 'sobrecarga' | 'critico' | 'na_meta' | 'troca_temporaria' | 'sem_base';
 
 export type OrigemDosDados = 'banco' | 'exemplo';
@@ -45,6 +47,7 @@ export type ClienteDaRegiao = {
   readonly fazendas: number;
   readonly cabecas: number;
   readonly responsavel: string;
+  readonly semConsultor: boolean;
   readonly saude: number | null;
   readonly faixa: FaixaDaSaude;
   readonly foraDaMeta: ReadonlyArray<AreaForaDaMeta>;
@@ -86,4 +89,29 @@ export type NucleoDaRegiaoDeExemplo = {
   readonly epocas: ReadonlyArray<EpocaDoMes>;
   readonly clientesSemPlano: number;
   readonly agrupamentos: Readonly<Record<AgrupamentoDoNucleo, ReadonlyArray<LinhaDeNucleo>>>;
+};
+
+export type PessoaDaEquipeMaxima = {
+  readonly usuarioId: string;
+  readonly nome: string;
+  readonly papel: PapelNaEquipeMaxima;
+  readonly regiaoId: string | null;
+  readonly regiao: string | null;
+  readonly ativo: boolean;
+  readonly clientes: number;
+  readonly regiaoTemGestor: boolean;
+};
+
+export type RegiaoDaEquipeMaxima = { readonly id: string; readonly nome: string };
+
+export type AlcanceNaEquipeMaxima = 'diretoria' | 'gestor' | 'leitura';
+
+export type PessoasDaEquipeMaximaDeExemplo = {
+  readonly origem: OrigemDosDados;
+  readonly regiao: string;
+  readonly eu: string;
+  readonly alcance: AlcanceNaEquipeMaxima;
+  readonly regioesQueGerencio: ReadonlyArray<string>;
+  readonly regioes: ReadonlyArray<RegiaoDaEquipeMaxima>;
+  readonly pessoas: ReadonlyArray<PessoaDaEquipeMaxima>;
 };

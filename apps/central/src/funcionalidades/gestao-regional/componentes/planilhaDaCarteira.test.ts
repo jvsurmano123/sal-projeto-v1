@@ -19,6 +19,7 @@ const CRITICO: ClienteDaRegiao = {
   renovacaoNota: 'renova em 36 dias',
   renovacaoTom: 'danger',
   implantacao: '',
+  semConsultor: false,
 };
 
 const SEM_BASE: ClienteDaRegiao = {

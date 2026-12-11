@@ -16,6 +16,7 @@ export const ROTULO_DO_FILTRO_DA_CARTEIRA: Readonly<Record<FiltroDaCarteira, str
   criticos: 'Crítico e atenção',
   renovacao: 'Renovação em 60 dias',
   satisfacao_baixa: 'Satisfação baixa',
+  sem_consultor: 'Sem consultor',
 };
 
 function areasDaFaixa(areas: ReadonlyArray<AreaForaDaMeta>, faixa: AreaForaDaMeta['faixa']) {

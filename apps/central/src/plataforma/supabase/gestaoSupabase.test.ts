@@ -1,6 +1,6 @@
 import { esquemaDaLinhaDoAlerta } from '@central/contratos';
 import { describe, expect, it } from 'vitest';
-import { falhaDoCodigoDaGestao } from './canalDaGestaoSupabase.ts';
+import { carteiraLiberadaDaEquipeMaxima, falhaDoCodigoDaGestao } from './canalDaGestaoSupabase.ts';
 import { contratosComValor, lerLinhas } from './leitorDaGestaoSupabase.ts';
 
 const LINHA_DO_ALERTA = {
@@ -76,4 +76,28 @@ describe('ENG-156 · recusa das funções da gestão', () => {
   ])('o código %s vira a falha que a tela explica', (codigo, esperada) => {
     expect(falhaDoCodigoDaGestao(codigo)).toEqual(esperada);
   });
+});
+
+describe('B2 · resposta da gestão da equipe Máxima', () => {
+  it('o envelope de sucesso devolve a carteira liberada', () => {
+    const lida = carteiraLiberadaDaEquipeMaxima({
+      ok: true,
+      ['dados']: { clientes: 3, paraGestor: 2, paraDiretoria: 1 },
+    });
+    expect(lida).toEqual({ ok: true, valor: { clientes: 3, paraGestor: 2, paraDiretoria: 1 } });
+  });
+
+  it('resposta fora do contrato vira falha no servidor, sem número inventado', () => {
+    expect(carteiraLiberadaDaEquipeMaxima({ ok: true, ['dados']: { clientes: -1 } })).toEqual({
+      ok: false,
+      erro: { codigo: 'falha_no_servidor' },
+    });
+  });
+
+  it.each(['fora_do_alcance_na_equipe_maxima', 'ultima_diretoria_ativa', 'pessoa_desativada'])(
+    'o código %s chega à tela como recusa explicada',
+    (codigo) => {
+      expect(falhaDoCodigoDaGestao(codigo)).toEqual({ codigo: 'recusado', motivo: codigo });
+    },
+  );
 });

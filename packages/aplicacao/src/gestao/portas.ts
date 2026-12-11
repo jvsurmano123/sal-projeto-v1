@@ -5,6 +5,7 @@ import type {
   AlertaDaFazenda,
   ComandoDaAcao,
   ComandoDaEquipe,
+  ComandoDaEquipeMaxima,
   ComandoDaVisita,
   ComandoDoAlerta,
   ComandoDoComentario,
@@ -20,6 +21,7 @@ import type {
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
 import type { HistoricoDoContrato, PdfDoContratoParaEnviar } from './arquivoDoContrato.ts';
+import type { CarteiraLiberada } from '../equipe-maxima/portas.ts';
 
 export type FalhaDaGravacaoDaGestao =
   | FalhaDeConexao
@@ -48,6 +50,8 @@ export type FalhaDoPedidoDeGestao =
   | { readonly codigo: 'recusado'; readonly motivo: string };
 
 export type EnvioDaGestao = Promise<Resultado<null, FalhaDoPedidoDeGestao>>;
+
+export type EnvioDaEquipeMaxima = Promise<Resultado<CarteiraLiberada, FalhaDoPedidoDeGestao>>;
 
 type ComAlvo<C> = { readonly chave: string; readonly id: string; readonly comando: C };
 
@@ -79,6 +83,7 @@ export type CanalDaGestao = {
   readonly definirCapacidadeECustoHora?: (pedido: ComAlvo<ComandoDeCapacidadeECustoHora>) => EnvioDaGestao;
   readonly enviarPdfDoContrato?: (pedido: PdfDoContratoParaEnviar) => EnvioDaGestao;
   readonly baixarPdfDoContrato?: (caminho: string) => Leitura<Uint8Array>;
+  readonly gerirEquipeMaxima?: (pedido: ComAlvo<ComandoDaEquipeMaxima>) => EnvioDaEquipeMaxima;
   readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
 };
 

@@ -14,8 +14,8 @@ const LINHAS: LinhasDaRegiao = {
     { usuario_id: 'bia', papel: 'consultor', regiao_id: 'ne', ativo: true },
   ],
   usuarios: [
-    { id: 'ana', nome: 'Consultora A' },
-    { id: 'bia', nome: 'Consultora B' },
+    { id: 'ana', nome: 'Consultora A', ativo: true },
+    { id: 'bia', nome: 'Consultora B', ativo: true },
   ],
   regioes: [
     { id: 'co', nome: 'Região A' },

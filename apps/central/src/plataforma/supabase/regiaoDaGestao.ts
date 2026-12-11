@@ -19,6 +19,7 @@ import {
   saudeDoCliente,
   saudesDoCliente,
 } from './saudeDaRegiao.ts';
+import { clienteSemConsultor, usuarioDaEquipeDesativado } from './semConsultorDaRegiao.ts';
 
 export type LinhasDaRegiao = {
   readonly eu: string;
@@ -30,7 +31,7 @@ export type LinhasDaRegiao = {
     readonly regiao_id: string | null;
     readonly ativo: boolean;
   }>;
-  readonly usuarios: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly usuarios: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly ativo: boolean }>;
   readonly regioes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly fazendas: ReadonlyArray<{
     readonly id: string;
@@ -169,6 +170,7 @@ function clienteDaRegiao(
   );
   const saudes = saudesDoCliente(linhas.saudes, cliente.id);
   const faixa = faixaDoCliente(saudes);
+  const semConsultor = clienteSemConsultor(linhas, responsavel?.consultor_id);
   return {
     faixa,
     cliente: {
@@ -176,7 +178,8 @@ function clienteDaRegiao(
       nome: cliente.nome,
       fazendas: linhas.fazendas.filter(({ cliente_id }) => cliente_id === cliente.id).length,
       cabecas: cabecasDosClientes(linhas, new Set([cliente.id])),
-      responsavel: nomeDoUsuario(linhas, responsavel?.consultor_id),
+      responsavel: semConsultor ? 'Sem consultor' : nomeDoUsuario(linhas, responsavel?.consultor_id),
+      semConsultor,
       saude: saudeDoCliente(saudes),
       faixa: faixaDaCarteira(faixa),
       foraDaMeta: areasForaDaMeta(saudes),
@@ -241,7 +244,12 @@ function consultorDaEquipe(linhas: LinhasDaRegiao, id: string): ConsultorDaEquip
 
 function consultoresDaEquipe(linhas: LinhasDaRegiao) {
   const ids = new Set(
-    linhas.equipe.filter(({ papel, ativo }) => ativo && papel === 'consultor').map(({ usuario_id }) => usuario_id),
+    linhas.equipe
+      .filter(
+        ({ usuario_id, papel, ativo }) =>
+          ativo && papel === 'consultor' && !usuarioDaEquipeDesativado(linhas, usuario_id),
+      )
+      .map(({ usuario_id }) => usuario_id),
   );
   return [...ids].map((id) => consultorDaEquipe(linhas, id)).toSorted((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }

@@ -1,12 +1,23 @@
-import type { CanalDaGestao, EnvioDaGestao, FalhaDoPedidoDeGestao } from '@central/aplicacao';
-import { esquemaDeRespostaDaFuncao, esquemaDoRegistroGravado } from '@central/contratos';
-import { falha, sucesso } from '@central/dominio';
+import type {
+  CanalDaGestao,
+  CarteiraLiberada,
+  EnvioDaEquipeMaxima,
+  EnvioDaGestao,
+  FalhaDoPedidoDeGestao,
+} from '@central/aplicacao';
+import {
+  esquemaDaCarteiraLiberadaDaEquipeMaxima,
+  esquemaDeRespostaDaFuncao,
+  esquemaDoRegistroGravado,
+} from '@central/contratos';
+import { falha, sucesso, type ComandoDaEquipeMaxima, type Resultado } from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { chamarFuncao } from './nucleo/chamarFuncao.ts';
 import { criarPdfDoContratoSupabase } from './pdfDoContratoSupabase.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
+const esquemaDaRespostaDaEquipeMaxima = esquemaDeRespostaDaFuncao(esquemaDaCarteiraLiberadaDaEquipeMaxima);
 const SEM_PERMISSAO = new Set(['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil', 'nao_autenticado']);
 const DESATUALIZADO = new Set(['registro_desatualizado', 'chave_reutilizada']);
 const DEFEITO = new Set(['defeito_interno', 'falha_no_servidor']);
@@ -38,6 +49,22 @@ export async function enviarParaFuncao(cliente: ClienteSupabase, funcao: string,
 async function invocar(cliente: ClienteSupabase, funcao: string, corpo: object): EnvioDaGestao {
   const chamada = await cliente.functions.invoke<unknown>(funcao, { body: corpo });
   return chamada.error === null ? sucesso(null) : falha(await falhaDaChamada(chamada.error));
+}
+
+export function carteiraLiberadaDaEquipeMaxima(resposta: unknown): Resultado<CarteiraLiberada, FalhaDoPedidoDeGestao> {
+  const lida = esquemaDaRespostaDaEquipeMaxima.safeParse(resposta);
+  return lida.success && lida.data.ok ? sucesso(lida.data.dados) : falha({ codigo: 'falha_no_servidor' });
+}
+
+async function gerirEquipeMaximaPelaFuncao(
+  cliente: ClienteSupabase,
+  pedido: { readonly chave: string; readonly id: string; readonly comando: ComandoDaEquipeMaxima },
+): EnvioDaEquipeMaxima {
+  const chamada = await cliente.functions.invoke<unknown>('gerir-equipe-maxima', {
+    body: { chave: pedido.chave, usuarioId: pedido.id, comando: pedido.comando },
+  });
+  if (chamada.error !== null) return falha(await falhaDaChamada(chamada.error));
+  return carteiraLiberadaDaEquipeMaxima(chamada.data);
 }
 
 export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
@@ -90,6 +117,7 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     definirCapacidadeECustoHora: (pedido) => invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
+    gerirEquipeMaxima: (pedido) => gerirEquipeMaximaPelaFuncao(cliente, pedido),
     enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
     ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
   };

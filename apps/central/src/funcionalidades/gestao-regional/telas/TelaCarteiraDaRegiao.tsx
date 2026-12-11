@@ -22,6 +22,7 @@ const FILTROS = [
   { valor: 'criticos', rotulo: 'Crítico e atenção' },
   { valor: 'renovacao', rotulo: 'Renovação em 60 dias' },
   { valor: 'satisfacao_baixa', rotulo: 'Satisfação baixa' },
+  { valor: 'sem_consultor', rotulo: 'Sem consultor' },
 ] as const;
 
 function Faixa(props: { readonly valor: number; readonly total: number; readonly cor: string }) {

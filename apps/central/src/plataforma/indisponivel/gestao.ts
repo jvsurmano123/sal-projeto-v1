@@ -18,4 +18,5 @@ export const exemplosDaGestaoIndisponiveis: ExemplosDaGestao = {
   lerRelatorioGerencial: leitura(),
   lerCustoDeIa: leitura(),
   lerRegioes: leitura(),
+  lerPessoasDaEquipeMaxima: leitura(),
 };

@@ -1,4 +1,5 @@
-import type { EnvioDaGestao, FalhaDoPedidoDeGestao } from '@central/aplicacao';
+import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
+import type { Resultado } from '@central/dominio';
 import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 
@@ -15,6 +16,12 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   visita_de_outro_consultor: 'Esta visita é de outro consultor.',
   pedido_da_propria_pessoa: 'Quem pediu não pode decidir o próprio pedido.',
   nao_muda_o_proprio_acesso: 'Você não pode mudar o seu próprio acesso.',
+  fora_do_alcance_na_equipe_maxima: 'Esta pessoa está fora do seu alcance na equipe. Fale com a diretoria.',
+  ultima_diretoria_ativa: 'É a última pessoa ativa da diretoria: a Central não pode ficar sem diretoria.',
+  regiao_nao_combina_com_o_papel:
+    'A região não combina com o papel: gestor precisa de uma região; diretoria e suporte ficam sem região.',
+  pessoa_desativada: 'O seu acesso foi desativado. Fale com a diretoria.',
+  registro_nao_encontrado: 'Esta pessoa não foi encontrada na equipe. Atualize a tela.',
   capataz_sem_retiro: 'O capataz precisa de pelo menos um retiro.',
   contrato_sem_fazenda: 'Escolha pelo menos uma fazenda.',
   contrato_com_fim_antes_do_inicio: 'O fim precisa ser depois do início.',
@@ -64,7 +71,7 @@ export function textoDaFalha(falha: FalhaDoPedidoDeGestao): string {
 }
 
 type Alvo<C> = { readonly id: string; readonly comando: C };
-type Canal<C> = (pedido: Alvo<C> & { readonly chave: string }) => EnvioDaGestao;
+type Canal<C> = (pedido: Alvo<C> & { readonly chave: string }) => Promise<Resultado<unknown, FalhaDoPedidoDeGestao>>;
 
 export function useEnvio(aoGravar: () => void) {
   const { gestao } = useCasosDeUso();

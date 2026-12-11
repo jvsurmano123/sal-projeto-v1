@@ -4,6 +4,7 @@ import { carteiraDaRegiaoDeExemplo, equipeDeExemplo } from './gestaoDaEquipe.ts'
 import { distribuicaoDeExemplo, relatorioGerencialDeExemplo, satisfacaoDeExemplo } from './gestaoDaSatisfacao.ts';
 import { capacidadeEMargemDeExemplo, custoDeIaDeExemplo } from './gestaoDosCustos.ts';
 import { nucleoDaRegiaoDeExemplo } from './gestaoDoNucleo.ts';
+import { pessoasDaEquipeMaximaDeExemplo } from './gestaoDasPessoas.ts';
 import { leituraDeExemplo } from './leituraDeExemplo.ts';
 
 export const exemplosDaGestao: ExemplosDaGestao = {
@@ -17,4 +18,5 @@ export const exemplosDaGestao: ExemplosDaGestao = {
   lerRelatorioGerencial: leituraDeExemplo(relatorioGerencialDeExemplo),
   lerCustoDeIa: leituraDeExemplo(custoDeIaDeExemplo),
   lerRegioes: leituraDeExemplo([{ id: 'centro-oeste', nome: 'Centro-Oeste' }]),
+  lerPessoasDaEquipeMaxima: leituraDeExemplo(pessoasDaEquipeMaximaDeExemplo),
 };

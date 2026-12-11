@@ -13,6 +13,7 @@ import {
   periodoDe,
   type LinhasDaRegiao,
 } from './regiaoDaGestao.ts';
+import { usuarioDaEquipeDesativado } from './semConsultorDaRegiao.ts';
 
 export type LinhasDaCarga = {
   readonly visitas: ReadonlyArray<{
@@ -88,7 +89,12 @@ function capacidadeDe(linhas: LinhasDaRegiao, carga: LinhasDaCarga, usuarioId: s
 export function consultoresAtivos(linhas: LinhasDaRegiao) {
   return [
     ...new Set(
-      linhas.equipe.filter(({ papel, ativo }) => ativo && papel === 'consultor').map(({ usuario_id }) => usuario_id),
+      linhas.equipe
+        .filter(
+          ({ usuario_id, papel, ativo }) =>
+            ativo && papel === 'consultor' && !usuarioDaEquipeDesativado(linhas, usuario_id),
+        )
+        .map(({ usuario_id }) => usuario_id),
     ),
   ];
 }
