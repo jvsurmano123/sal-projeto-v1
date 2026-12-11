@@ -65,7 +65,7 @@ ALTER TABLE central.aviso_do_usuario
   DROP CONSTRAINT aviso_do_usuario_origem_ck,
   ADD CONSTRAINT aviso_do_usuario_origem_ck CHECK (origem IN ('alerta', 'pedido_de_aprovacao', 'decisao_do_pedido', 'entrega',
     'lembrete_do_dia', 'nps', 'transferencia_a_receber', 'extrato_de_despesas', 'resposta_do_suporte',
-    'acao_atribuida_ou_vencendo', 'padrao_publicado', 'codigo_provisorio', 'cliente_novo'));
+    'acao_atribuida_ou_vencendo', 'padrao_publicado', 'codigo_provisorio', 'formula_alterada', 'cliente_novo'));
 
 CREATE OR REPLACE FUNCTION central.canais_de_aviso_validos(p_canais jsonb)
 RETURNS boolean
