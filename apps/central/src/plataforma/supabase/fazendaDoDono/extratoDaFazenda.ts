@@ -7,6 +7,8 @@ import type {
 } from '../../../funcionalidades/fazenda-do-dono/tiposDasDespesas.ts';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao } from '../nucleo/chamarFuncao.ts';
+import { diaCurto } from '../linhasDoConsultor.ts';
+import { rotuloDaCategoria } from '../rotulosDaDespesa.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 
 const VALIDADE_DA_URL_EM_SEGUNDOS = 3600;
@@ -51,9 +53,9 @@ async function itensComFoto(
   return Promise.all(
     itens.map(async (item, indice) => ({
       id: `${item.data}-${String(indice)}`,
-      data: item.data,
+      data: diaCurto(item.data),
       visita: item.visita,
-      tipo: item.categoria,
+      tipo: rotuloDaCategoria(item.categoria),
       valor: item.valor,
       fotoUrl: item.fotoCaminho === null ? null : await urlDaFoto(cliente, item.fotoCaminho),
     })),

@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
-import {
-  decidirDespesa,
-  decidirSobreDespesaEnviada,
-  partesEmIgualdade,
-  totaisDasDespesas,
-  type DadosDaDespesa,
-  type DespesaDoConsultor,
-} from './despesa.ts';
+import { decidirDespesa, decidirSobreDespesaEnviada, type DadosDaDespesa, type DespesaDoConsultor } from './despesa.ts';
 import { decidirClienteNovo, decidirImplantacao, documentoValido, type ComandoDoClienteNovo } from './implantacao.ts';
+import { partesEmIgualdade, totaisDasDespesas } from './totaisDaDespesa.ts';
 
 const AGORA = '2026-12-03T12:00:00.000Z';
 const FAZENDA = 'fazenda-1';
@@ -157,6 +151,28 @@ describe('T-108 · despesa do consultor: cada um lança e corrige só as suas', 
     expect(anulada.ok && anulada.valor.situacao).toBe('anulada');
     expect(anulada.ok && codigo(decidirDespesa(anulada.valor, { tipo: 'anular', motivo: 'y' }, por(CONSULTOR)))).toBe(
       'situacao_nao_permite',
+    );
+  });
+
+  it('corrigir a recusada a devolve para o gestor como enviada, no mesmo mês', () => {
+    const recusada = despesa({ situacao: 'recusada', motivo: 'Falta a nota', versao: 3 });
+    const relancada = decidirDespesa(recusada, { tipo: 'corrigir', despesa: PEDAGIO }, por(CONSULTOR));
+    expect(relancada.ok && relancada.valor).toMatchObject({
+      situacao: 'enviada',
+      motivo: null,
+      versao: 4,
+      enviadaEm: AGORA,
+      decididaEm: null,
+    });
+    const outroMes = { ...PEDAGIO, dia: '2026-10-28' };
+    expect(codigo(decidirDespesa(recusada, { tipo: 'corrigir', despesa: outroMes }, por(CONSULTOR)))).toBe(
+      'mes_enviado',
+    );
+    expect(codigo(decidirDespesa(recusada, { tipo: 'anular', motivo: 'x' }, por(CONSULTOR)))).toBe(
+      'situacao_nao_permite',
+    );
+    expect(codigo(decidirDespesa(recusada, { tipo: 'corrigir', despesa: PEDAGIO }, por(OUTRO_CONSULTOR)))).toBe(
+      'despesa_de_outra_pessoa',
     );
   });
 

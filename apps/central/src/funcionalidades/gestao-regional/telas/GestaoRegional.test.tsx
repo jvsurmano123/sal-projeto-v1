@@ -274,6 +274,7 @@ describe('T-303 · despesas enviadas lidas do banco', () => {
             km: 1580,
             valorPorKm: 1.2,
             origemDoKm: 'estimado',
+            fotoUrl: null,
             partes: [],
           },
           {
@@ -291,6 +292,7 @@ describe('T-303 · despesas enviadas lidas do banco', () => {
             km: null,
             valorPorKm: null,
             origemDoKm: null,
+            fotoUrl: null,
             partes: [{ cliente: 'Agropecuária Boa Vista', valor: 146.5, repassar: true }],
           },
         ],
@@ -335,6 +337,31 @@ describe('T-303 · despesas enviadas lidas do banco', () => {
     fireEvent.change(screen.getByLabelText('Motivo para o consultor'), { target: { value: 'Falta a nota.' } });
     fireEvent.click(confirmar);
     expect(await screen.findByText('Gravado.')).toBeTruthy();
+  });
+
+  it('o recibo com foto abre pelo link assinado e o item sem foto não ganha link', async () => {
+    const [grupo] = APROVACOES_DO_BANCO.despesas;
+    const [, refeicao] = grupo?.itens ?? [];
+    if (grupo === undefined || refeicao === undefined) throw new Error('sem despesa de exemplo');
+    const hotel = {
+      ...refeicao,
+      id: 'd-hotel',
+      item: 'Hotel em Água Boa',
+      categoria: 'Hospedagem',
+      comprovante: 'recibo' as const,
+      motivoSemComprovante: null,
+      fotoUrl: 'https://central.test/assinada/hotel.jpg',
+    };
+    const comRecibo = { ...APROVACOES_DO_BANCO, despesas: [{ ...grupo, itens: [...grupo.itens, hotel] }] };
+    abrirComoPapel('gestor', '/gestao/aprovacoes', {
+      flags: CENTRAL_COMPLETA,
+      regiao: { lerAprovacoes: () => Promise.resolve(sucesso(comRecibo)) },
+    });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Despesas e km (3)' }));
+    const link = await screen.findByRole('link', { name: 'Ver recibo' });
+    expect(link.getAttribute('href')).toBe('https://central.test/assinada/hotel.jpg');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(screen.getAllByRole('link', { name: /Ver recibo|Ver foto do odômetro/ })).toHaveLength(1);
   });
 
   it('sem despesa enviada, a aba mostra o vazio', async () => {
