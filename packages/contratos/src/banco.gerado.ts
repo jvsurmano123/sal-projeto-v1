@@ -6334,6 +6334,10 @@ export type Database = {
           produto_id: string;
         }[];
       };
+      completar_preco_da_entrada: {
+        Args: { p_autor_id: string; p_entrada_evento_id: string; p_fazenda_id: string; p_preco_kg: number };
+        Returns: undefined;
+      };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
       concluir_revisao_da_importacao: {
@@ -6370,6 +6374,10 @@ export type Database = {
         Returns: string;
       };
       criar_convite: { Args: { p_autor_id: string; p_linha: Json; p_resumo: string }; Returns: undefined };
+      criar_insumo_da_fazenda_do_catalogo: {
+        Args: { p_autor_id: string; p_codigo: string; p_fazenda_id: string };
+        Returns: string;
+      };
       criar_lote_da_implantacao: { Args: { p_autor_id: string; p_linha: Json }; Returns: undefined };
       criar_pessoa_sem_email: {
         Args: {

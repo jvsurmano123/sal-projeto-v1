@@ -33,6 +33,7 @@ import { criarLeitorDoConsolidadoDoCliente } from './consolidadoDoCliente.ts';
 import { criarGravadorDoPbc } from './gravadorDoPbc.ts';
 import { criarLeitorDoPbc } from './leitorDoPbc.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
+import { criarLeitorDoCatalogoDeInsumos } from './leitorDoCatalogoDeInsumos.ts';
 import { criarLeitorDosTratos } from './leitorDosTratos.ts';
 import { criarLeitorDoContrato } from './leitorDoContrato.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
@@ -76,6 +77,7 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
       saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho),
       projecaoDeInsumos: criarLeitorDaProjecao({ cliente, relogio: relogioDoAparelho }),
       tabelaDePrecos: criarLeitorDaTabelaDePrecos({ cliente, relogio: relogioDoAparelho }),
+      catalogoDeInsumos: criarLeitorDoCatalogoDeInsumos(cliente),
     },
     rebanho: criarLeitoresDaPaginaDoRebanho(cliente, relogioDoAparelho),
     nutricao: criarLeitoresDaPaginaDaNutricao(cliente, relogioDoAparelho),

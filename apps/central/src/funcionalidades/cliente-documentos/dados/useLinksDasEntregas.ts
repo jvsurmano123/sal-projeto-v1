@@ -1,5 +1,6 @@
 import type { EntregaDaTelaDeDocumentos } from '@central/aplicacao';
-import { useState } from 'react';
+import { autorizar } from '@central/dominio';
+import { useEffect, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { diaEMes, textoDaFalhaDoLink, type AcaoDoLink, type LinkGerado } from '../../entrega/index.ts';
 import type { AcoesDoLink } from '../componentes/CelulaDoLink.tsx';
@@ -8,8 +9,25 @@ export type LinkParaMostrar = { readonly titulo: string; readonly link: LinkGera
 
 type Andamento = AcoesDoLink['emAndamento'];
 
-export function useLinksDasEntregas(aoMudar: () => void) {
+function useCompartilha(fazendaId: string): boolean {
+  const { lerUsuarioNaFazenda } = useCasosDeUso();
+  const [compartilha, setCompartilha] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    void lerUsuarioNaFazenda(fazendaId).then((usuario) => {
+      if (ativo)
+        setCompartilha(usuario.ok && autorizar(usuario.valor, { tipo: 'compartilhar_entrega' }, { id: fazendaId }).ok);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [lerUsuarioNaFazenda, fazendaId]);
+  return compartilha;
+}
+
+export function useLinksDasEntregas(fazendaId: string, aoMudar: () => void) {
   const { linksDaEntrega } = useCasosDeUso();
+  const compartilha = useCompartilha(fazendaId);
   const [emAndamento, setEmAndamento] = useState<Andamento>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [gerado, setGerado] = useState<LinkParaMostrar | null>(null);
@@ -20,6 +38,7 @@ export function useLinksDasEntregas(aoMudar: () => void) {
   };
 
   const acoes: AcoesDoLink = {
+    compartilha,
     emAndamento,
     aoGerar: (linha) => {
       comecar(linha, 'gerar');
