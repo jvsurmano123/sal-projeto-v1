@@ -125,19 +125,46 @@ REVOKE ALL ON FUNCTION central.guardar_custo_hora_do_consultor(uuid, uuid, uuid,
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.guardar_custo_hora_do_consultor(uuid, uuid, uuid, numeric, date) TO service_role;
 
-CREATE FUNCTION central.custo_das_horas_por_cliente(p_inicio date, p_fim date, p_horas_por_tipo jsonb)
-RETURNS TABLE (
-  consultor_id uuid,
-  cliente_id uuid,
-  horas_de_visita numeric,
-  horas_de_escritorio numeric,
-  custo_das_horas numeric
-)
+CREATE FUNCTION central.tempo_padrao_de_escritorio()
+RETURNS TABLE (tipo text, horas numeric)
 LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT m.tipo, max(replace(substring(t.item ->> 'horas' FROM '^\s*([0-9]+(?:[.,][0-9]+)?)'), ',', '.')::numeric)
+  FROM central.padrao_versao_vigente v
+  JOIN central.padrao_documento d ON d.padrao_versao_id = v.id AND d.padrao_tipo = 'saude'
+  CROSS JOIN LATERAL jsonb_array_elements(coalesce(d.conteudo -> 'tempos', '[]'::jsonb)) AS t(item)
+  JOIN (VALUES
+    ('pan', 'pan'),
+    ('relatorio_visita', 'relatório de visita'),
+    ('planejamento_alimentar', 'planejamento alimentar'),
+    ('fechamento_consumo', 'fechamento mensal')
+  ) AS m(tipo, inicio) ON lower(btrim(t.item ->> 'rotulo')) LIKE m.inicio || '%'
+  WHERE v.tipo = 'saude'
+    AND substring(t.item ->> 'horas' FROM '^\s*([0-9]+(?:[.,][0-9]+)?)') IS NOT NULL
+  GROUP BY m.tipo
+$$;
+REVOKE ALL ON FUNCTION central.tempo_padrao_de_escritorio() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.tempo_padrao_de_escritorio() TO service_role;
+
+CREATE FUNCTION central.custo_das_horas_por_cliente(p_competencia date)
+RETURNS TABLE (cliente_id uuid, custo_das_horas numeric)
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+#variable_conflict use_column
+DECLARE
+  v_fim date;
+BEGIN
+  IF p_competencia IS NULL OR p_competencia <> date_trunc('month', p_competencia)::date THEN
+    RAISE EXCEPTION 'central.custo_das_horas_por_cliente: a competência é o primeiro dia do mês'
+      USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  v_fim := (p_competencia + interval '1 month')::date;
+  RETURN QUERY
   WITH fazendas_que_vejo AS (
     SELECT DISTINCT vf.fazenda_id
     FROM central.vinculo_fazenda vf
@@ -145,41 +172,44 @@ AS $$
       AND vf.papel_vinculo IN ('gestor_regiao', 'diretoria', 'diretoria_tecnica')
       AND (SELECT central.sessao_cumpre_o_segundo_fator())
   ),
-  visitas AS (
-    SELECT v.consultor_id, f.cliente_id,
-      extract(epoch FROM (v.checkout_em - v.checkin_em)) / 3600.0 AS horas,
-      0::numeric AS escritorio
+  tempos AS (
+    SELECT tp.tipo, tp.horas FROM central.tempo_padrao_de_escritorio() tp
+  ),
+  atividades AS (
+    SELECT v.consultor_id, f.cliente_id, v.dia,
+      extract(epoch FROM (v.checkout_em - v.checkin_em)) / 3600.0 AS horas
     FROM central.visita v
     JOIN central.fazenda f ON f.id = v.fazenda_id
     WHERE v.situacao = 'concluida'
       AND v.checkin_em IS NOT NULL AND v.checkout_em IS NOT NULL AND v.checkout_em > v.checkin_em
-      AND v.dia BETWEEN p_inicio AND p_fim
+      AND v.dia >= p_competencia AND v.dia < v_fim
       AND v.fazenda_id IN (SELECT q.fazenda_id FROM fazendas_que_vejo q)
-  ),
-  entregas AS (
-    SELECT e.entregue_por AS consultor_id, f.cliente_id, 0::numeric AS horas,
-      least(greatest(coalesce((p_horas_por_tipo ->> d.tipo)::numeric, 0), 0), 24) AS escritorio
+    UNION ALL
+    SELECT e.entregue_por, f.cliente_id, (e.entregue_em AT TIME ZONE 'America/Cuiaba')::date, t.horas
     FROM central.entrega e
     JOIN central.fazenda f ON f.id = e.fazenda_id
     JOIN central.documento_versao dv ON dv.id = e.documento_versao_id AND dv.fazenda_id = e.fazenda_id
     JOIN central.documento d ON d.id = dv.documento_id
-    WHERE (e.entregue_em AT TIME ZONE 'America/Cuiaba')::date BETWEEN p_inicio AND p_fim
+    JOIN tempos t ON t.tipo = d.tipo
+    WHERE (e.entregue_em AT TIME ZONE 'America/Cuiaba')::date >= p_competencia
+      AND (e.entregue_em AT TIME ZONE 'America/Cuiaba')::date < v_fim
       AND e.fazenda_id IN (SELECT q.fazenda_id FROM fazendas_que_vejo q)
   ),
-  horas AS (
-    SELECT t.consultor_id, t.cliente_id, sum(t.horas) AS horas_de_visita, sum(t.escritorio) AS horas_de_escritorio
-    FROM (SELECT * FROM visitas UNION ALL SELECT * FROM entregas) t
-    GROUP BY t.consultor_id, t.cliente_id
+  valoradas AS (
+    SELECT a.cliente_id, a.horas,
+      (
+        SELECT ch.valor_por_hora FROM central.custo_hora_do_consultor ch
+        WHERE ch.usuario_id = a.consultor_id AND ch.vigente_desde <= a.dia
+        ORDER BY ch.vigente_desde DESC LIMIT 1
+      ) AS taxa
+    FROM atividades a
+    WHERE a.horas > 0
   )
-  SELECT h.consultor_id, h.cliente_id,
-    round(h.horas_de_visita, 1),
-    round(h.horas_de_escritorio, 1),
-    round((h.horas_de_visita + h.horas_de_escritorio) * (
-      SELECT ch.valor_por_hora FROM central.custo_hora_do_consultor ch
-      WHERE ch.usuario_id = h.consultor_id AND ch.vigente_desde <= p_fim
-      ORDER BY ch.vigente_desde DESC LIMIT 1
-    ), 2)
-  FROM horas h
+  SELECT va.cliente_id,
+    CASE WHEN bool_and(va.taxa IS NOT NULL) THEN round(sum(va.horas * va.taxa), 2) END
+  FROM valoradas va
+  GROUP BY va.cliente_id;
+END
 $$;
-REVOKE ALL ON FUNCTION central.custo_das_horas_por_cliente(date, date, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION central.custo_das_horas_por_cliente(date, date, jsonb) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION central.custo_das_horas_por_cliente(date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION central.custo_das_horas_por_cliente(date) TO authenticated, service_role;

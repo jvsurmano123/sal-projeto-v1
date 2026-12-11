@@ -34,14 +34,14 @@ $$;
 CREATE FUNCTION pg_temp.custos_que_le() RETURNS text LANGUAGE sql AS $$
   SELECT count(*)::text FROM central.custo_hora_do_consultor
 $$;
-CREATE FUNCTION pg_temp.custo_das_horas(p_tempos text DEFAULT '{"pan": 4, "relatorio_visita": 1.5}') RETURNS text LANGUAGE sql AS $$
-  SELECT coalesce(string_agg(concat_ws('|', horas_de_visita, horas_de_escritorio, coalesce(custo_das_horas::text, '-')), ';'
-    ORDER BY horas_de_visita DESC), 'vazio')
-  FROM central.custo_das_horas_por_cliente('2026-12-01', '2026-12-31', p_tempos::jsonb)
+CREATE FUNCTION pg_temp.custo_das_horas(p_competencia text DEFAULT '2026-12-01') RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce(string_agg(coalesce(custo_das_horas::text, '-'), ';'), 'vazio')
+  FROM central.custo_das_horas_por_cliente(p_competencia::date)
 $$;
-CREATE FUNCTION pg_temp.definir(p_funcao text, p_autor text, p_usuario text, p_valor numeric) RETURNS text LANGUAGE sql AS $$
+CREATE FUNCTION pg_temp.definir(p_funcao text, p_autor text, p_usuario text, p_valor numeric, p_dia text DEFAULT '2026-12-01')
+RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.tenta(format('SELECT central.%I(%L, %L, %L, %s, %L)',
-    p_funcao, gen_random_uuid(), p_autor, p_usuario, p_valor, '2026-12-01'))
+    p_funcao, gen_random_uuid(), p_autor, p_usuario, p_valor, p_dia))
 $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
@@ -96,12 +96,14 @@ SELECT pg_temp.confere('custo-hora acima do limite é recusado', '23514',
   pg_temp.definir('guardar_custo_hora_do_consultor', :'dire', :'cons', 20000));
 SELECT pg_temp.confere('o custo-hora da mesma data não é sobrescrito: vira outra data', '23505',
   pg_temp.definir('guardar_custo_hora_do_consultor', :'dire', :'cons', 120));
+SELECT pg_temp.confere('a diretoria define um novo custo-hora com outra vigência', 'ok',
+  pg_temp.definir('guardar_custo_hora_do_consultor', :'dire', :'cons', 200, '2026-12-05'));
 SELECT pg_temp.confere('D-1030 · a taxa não vai para a auditoria, que a equipe toda lê', '0',
   (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'custo_hora_do_consultor'));
 
 SET ROLE authenticated;
 SELECT pg_temp.como(:'dire');
-SELECT pg_temp.confere('D-1030 · a diretoria lê o custo-hora', '1', pg_temp.custos_que_le());
+SELECT pg_temp.confere('D-1030 · a diretoria lê o custo-hora', '2', pg_temp.custos_que_le());
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-1030 · o gestor não lê a tabela do custo-hora', '0', pg_temp.custos_que_le());
 SELECT pg_temp.como(:'cons');
@@ -110,25 +112,33 @@ SELECT pg_temp.como(:'dire', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator nem a diretoria lê o custo-hora', '0', pg_temp.custos_que_le());
 
 SELECT pg_temp.como(:'gest');
-SELECT pg_temp.confere('D-640 e D-1030 · o gestor da região recebe o custo das horas do mês, sem a taxa',
-  '2.5|4.0|650.00', pg_temp.custo_das_horas());
-SELECT pg_temp.confere('D-050 · o cliente com fazenda em duas regiões não leva ao gestor as horas da outra região', '2.5|4.0|650.00',
+SELECT pg_temp.confere('D-640 e D-1030 · o gestor recebe só o custo do cliente no mês, com a taxa vigente em cada dia',
+  '1050.00', pg_temp.custo_das_horas());
+SELECT pg_temp.confere('D-050 · o custo do gestor não inclui a fazenda do mesmo cliente em outra região', '1050.00',
   pg_temp.custo_das_horas());
-SELECT pg_temp.confere('o tempo-padrão enviado é limitado a 24 h por entrega', '2.5|24.0|2650.00',
-  pg_temp.custo_das_horas('{"pan": 1000}'));
+SELECT pg_temp.confere('a competência é o mês inteiro: um dia solto é recusado', '22023',
+  pg_temp.tenta('SELECT * FROM central.custo_das_horas_por_cliente(''2026-12-05'')'));
+SELECT pg_temp.confere('trocar a competência não lê taxa de fora dela: novembro sem custo-hora vigente fica sem base', '-',
+  pg_temp.custo_das_horas('2026-11-01'));
 SELECT pg_temp.como(:'dire');
-SELECT pg_temp.confere('a diretoria recebe as duas regiões; sem custo-hora o custo fica sem base', '2.5|4.0|650.00;1.0|0.0|-',
+SELECT pg_temp.confere('a diretoria recebe o cliente inteiro; consultor sem custo-hora deixa o custo sem base', '-',
   pg_temp.custo_das_horas());
 SELECT pg_temp.como(:'gest_o');
-SELECT pg_temp.confere('o gestor de outra região só recebe a fazenda da região dele', '1.0|0.0|-', pg_temp.custo_das_horas());
+SELECT pg_temp.confere('o gestor de outra região só recebe a fazenda da região dele, sem custo-hora', '-', pg_temp.custo_das_horas());
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('o consultor não recebe custo', 'vazio', pg_temp.custo_das_horas());
 SELECT pg_temp.como(:'gest', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator o gestor não recebe custo', 'vazio', pg_temp.custo_das_horas());
+SELECT pg_temp.como(:'gest');
+SELECT pg_temp.confere('o tempo-padrão interno não pode ser chamado de fora', '42501',
+  pg_temp.tenta('SELECT * FROM central.tempo_padrao_de_escritorio()'));
 RESET ROLE;
 
-SELECT pg_temp.confere('a função do custo das horas não devolve a taxa', '0',
-  (SELECT count(*)::text FROM information_schema.parameters
-   WHERE specific_schema = 'central' AND parameter_mode = 'OUT' AND parameter_name ILIKE '%valor_por_hora%'));
+SELECT pg_temp.confere('D-1030 · a função recebe só a competência e devolve só cliente e custo: sem consultor, sem horas, sem taxa',
+  'p_competencia:IN;cliente_id:OUT;custo_das_horas:OUT',
+  (SELECT string_agg(p.parameter_name || ':' || p.parameter_mode, ';' ORDER BY p.ordinal_position)
+   FROM information_schema.parameters p
+   JOIN information_schema.routines r ON r.specific_name = p.specific_name AND r.specific_schema = p.specific_schema
+   WHERE r.routine_schema = 'central' AND r.routine_name = 'custo_das_horas_por_cliente'));
 
 \ir replica_local/fim.sql

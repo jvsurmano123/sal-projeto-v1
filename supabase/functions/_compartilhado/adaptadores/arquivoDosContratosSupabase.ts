@@ -19,7 +19,7 @@ const FALHA_PELO_CODIGO: Readonly<Partial<Record<string, FalhaDaGravacaoDaGestao
 };
 
 type Bucket = ReturnType<ClienteDoServidor['storage']['from']>;
-type PdfGuardado = { readonly pdf: Uint8Array; readonly origem: 'enviado_agora' | 'ja_estava_guardado' };
+type EnvioDoPdf = 'enviado' | 'ja_existe' | 'falhou';
 
 export function caminhoDoPdfDoContrato(arquivo: Pick<ContratoArquivoNovo, 'clienteId' | 'contratoId' | 'id'>): string {
   return `${arquivo.clienteId}/${arquivo.contratoId}/${arquivo.id}.pdf`;
@@ -29,13 +29,10 @@ function jaExiste(erro: object): boolean {
   return String(Reflect.get(erro, 'statusCode')) === JA_EXISTE || String(Reflect.get(erro, 'status')) === JA_EXISTE;
 }
 
-async function guardarPdf(bucket: Bucket, caminho: string, pdf: Uint8Array): Promise<PdfGuardado | null> {
+async function enviarPdf(bucket: Bucket, caminho: string, pdf: Uint8Array): Promise<EnvioDoPdf> {
   const enviado = await bucket.upload(caminho, pdf, { contentType: TIPO_DO_PDF, upsert: false });
-  if (enviado.error === null) return { pdf, origem: 'enviado_agora' };
-  if (!jaExiste(enviado.error)) return null;
-  const guardado = await bucket.download(caminho);
-  if (guardado.error !== null) return null;
-  return { pdf: new Uint8Array(await guardado.data.arrayBuffer()), origem: 'ja_estava_guardado' };
+  if (enviado.error === null) return 'enviado';
+  return jaExiste(enviado.error) ? 'ja_existe' : 'falhou';
 }
 
 function lerLinha(linha: unknown) {
@@ -53,18 +50,19 @@ export function criarArquivoDosContratosSupabase(cliente: ClienteDoServidor): Ar
     },
     registrar: async (arquivo, pdf) => {
       const caminho = caminhoDoPdfDoContrato(arquivo);
-      const guardado = await guardarPdf(bucket, caminho, pdf);
-      if (guardado === null) return falha({ codigo: 'falha_no_servidor' });
+      const envio = await enviarPdf(bucket, caminho, pdf);
+      if (envio === 'ja_existe') return falha({ codigo: 'pdf_do_contrato_ja_guardado' });
+      if (envio === 'falhou') return falha({ codigo: 'falha_no_servidor' });
       const gravado = await cliente.rpc('registrar_contrato_arquivo', {
         p_id: arquivo.id,
         p_contrato_id: arquivo.contratoId,
         p_caminho: caminho,
-        p_sha256: await resumoSha256(guardado.pdf),
-        p_bytes: guardado.pdf.length,
+        p_sha256: await resumoSha256(pdf),
+        p_bytes: pdf.length,
         p_autor_id: arquivo.enviadoPor,
       });
       if (gravado.error !== null) {
-        if (guardado.origem === 'enviado_agora') await bucket.remove([caminho]);
+        await bucket.remove([caminho]);
         return falha(FALHA_PELO_CODIGO[gravado.error.code] ?? falhaDoSupabase(gravado.status));
       }
       return lerLinha(gravado.data);

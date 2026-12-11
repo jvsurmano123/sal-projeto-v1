@@ -11,6 +11,7 @@ BEGIN;
 \set cli_o  'c1320000-0000-0000-0000-0000000000b1'
 \set faz_a  'c1330000-0000-0000-0000-0000000000a1'
 \set faz_o  'c1330000-0000-0000-0000-0000000000b1'
+\set faz_a2 'c1330000-0000-0000-0000-0000000000a2'
 \set con    'c1340000-0000-0000-0000-000000000001'
 \set arq    'c1350000-0000-0000-0000-000000000001'
 \set k1     'c1360000-0000-0000-0000-000000000001'
@@ -47,7 +48,8 @@ INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_o', 'Cliente de outra região', '11444777000161', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso, regiao_id) VALUES
   (:'faz_a', :'cli_a', 'Fazenda do contrato', 'MT', 'America/Cuiaba', :'reg'),
-  (:'faz_o', :'cli_o', 'Fazenda de outra região', 'MT', 'America/Cuiaba', :'reg_o');
+  (:'faz_o', :'cli_o', 'Fazenda de outra região', 'MT', 'America/Cuiaba', :'reg_o'),
+  (:'faz_a2', :'cli_a', 'Fazenda do mesmo cliente na outra região', 'GO', 'America/Sao_Paulo', :'reg_o');
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES (gen_random_uuid(), :'adm', :'faz_a', 'admin');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
 SELECT gen_random_uuid(), uf.usuario_id, uf.fazenda_id, 'usuario_fazenda', 'usuario_fazenda'
@@ -114,10 +116,10 @@ SELECT pg_temp.confere('D-623 · o contrato segue com a mesma vigência depois d
   (SELECT versao || '|' || inicio || '|' || fim FROM central.contrato WHERE id = :'con'));
 SELECT pg_temp.confere('D-623 · reajuste com data antes do último reajuste é recusado', '23514',
   pg_temp.guardar(gen_random_uuid()::text, :'dire', 3, '{"tipo":"reajustar","mensalidade":1150,"vigenteDesde":"2026-03-01"}', 4, 1150));
-SELECT pg_temp.confere('D-622 · editar o valor corrige a versão vigente e não reescreve o passado', 'ok',
+SELECT pg_temp.confere('D-622 · editar o contrato com outro valor é aceito, mas o valor não muda', 'ok',
   pg_temp.guardar(gen_random_uuid()::text, :'gest', 3, '{"tipo":"editar"}', 4, 1120));
-SELECT pg_temp.confere('D-623 · a correção vale desde o último reajuste, e o valor de antes dele fica intacto',
-  '1:1000.00:2026-01-15|2:1100.00:2026-07-01|3:1100.00:2026-07-01|4:1120.00:2026-07-01', pg_temp.historico());
+SELECT pg_temp.confere('D-623 · o valor só muda por reajuste: a edição mantém o valor e a vigência da versão anterior',
+  '1:1000.00:2026-01-15|2:1100.00:2026-07-01|3:1100.00:2026-07-01|4:1100.00:2026-07-01', pg_temp.historico());
 SELECT pg_temp.confere('D-625 · o valor do reajuste não entra na auditoria', '0',
   (SELECT count(*)::text FROM central.auditoria WHERE coalesce(depois, antes) ? 'mensalidade'));
 
@@ -147,7 +149,8 @@ SELECT pg_temp.confere('D-622 · gestor da região lê o registro e o PDF, e só
 SELECT pg_temp.como(:'dire');
 SELECT pg_temp.confere('D-622 · diretoria lê o registro e o PDF', '1|1', pg_temp.o_que_le());
 SELECT pg_temp.como(:'gest_o');
-SELECT pg_temp.confere('D-622 · gestor de outra região não lê', '0|0', pg_temp.o_que_le());
+SELECT pg_temp.confere('D-622 · gestor de outra região não lê, nem quando o cliente tem fazenda na região dele fora do contrato', '0|0',
+  pg_temp.o_que_le());
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('D-625 · consultor não lê o PDF do contrato', '0|0', pg_temp.o_que_le());
 SELECT pg_temp.como(:'adm');

@@ -72,7 +72,8 @@ BEGIN
     IF v_ultimo.vigente_desde IS NOT NULL AND v_desde < v_ultimo.vigente_desde THEN
       RAISE EXCEPTION 'central.contrato_valor: o reajuste não pode valer antes do último' USING ERRCODE = 'check_violation';
     END IF;
-  ELSIF v_ultimo.id IS NOT NULL AND v_ultimo.mensalidade = v_mensalidade THEN
+  ELSIF v_ultimo.id IS NOT NULL AND (p_conteudo ->> 'tipo' <> 'renovar' OR v_ultimo.mensalidade = v_mensalidade) THEN
+    v_mensalidade := v_ultimo.mensalidade;
     v_desde := v_ultimo.vigente_desde;
   ELSE
     v_desde := greatest(coalesce(v_ultimo.vigente_desde, v_linha.inicio), v_linha.inicio);
@@ -122,9 +123,11 @@ CREATE INDEX contrato_arquivo_enviado_por_ix ON central.contrato_arquivo (enviad
 ALTER TABLE central.contrato_arquivo ENABLE ROW LEVEL SECURITY;
 CREATE POLICY contrato_arquivo_le_quem_cuida ON central.contrato_arquivo
   FOR SELECT TO authenticated
-  USING (cliente_id IN (
-    SELECT f.cliente_id FROM central.fazenda f
-    JOIN central.vinculo_fazenda vf ON vf.fazenda_id = f.id
+  USING (contrato_id IN (
+    SELECT c.id
+    FROM central.contrato c
+    CROSS JOIN LATERAL jsonb_array_elements(c.fazendas) AS x(item)
+    JOIN central.vinculo_fazenda vf ON vf.fazenda_id = (x.item ->> 'fazendaId')::uuid
     WHERE vf.usuario_id = (SELECT auth.uid())
       AND vf.papel_vinculo IN ('gestor_regiao', 'diretoria')
   ));

@@ -88,6 +88,31 @@ describe('D-623 · T-304 · reajuste do contrato', () => {
   });
 });
 
+describe('D-623 · a mensalidade só muda por reajuste', () => {
+  it('editar o contrato com outro valor mantém a mensalidade: a mudança de valor passa pelo reajuste', () => {
+    const editado = decidirContrato(
+      CONTRATO,
+      {
+        tipo: 'editar',
+        contrato: {
+          id: CONTRATO.id,
+          clienteId: CONTRATO.clienteId,
+          inicio: CONTRATO.inicio,
+          fim: CONTRATO.fim,
+          renovacao: 'automatica',
+          fazendas: CONTRATO.fazendas,
+          mensalidade: 1500,
+        },
+      },
+      por(daMaxima('gestor_regiao')),
+    );
+    expect(editado).toEqual({
+      ok: true,
+      valor: { ...CONTRATO, versao: 4, renovacao: 'automatica', mensalidade: 1000 },
+    });
+  });
+});
+
 describe('D-622 · quem cuida do contrato e do PDF assinado', () => {
   it('precisa ser gestor da região ou diretoria em todas as fazendas do contrato', () => {
     const fazendas = [

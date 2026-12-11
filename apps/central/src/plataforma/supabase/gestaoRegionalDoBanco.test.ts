@@ -106,17 +106,21 @@ const CARGA: LinhasDaCarga = {
 
 const SEM_CUSTO: LinhasDaCargaComCusto = {
   ...CARGA,
-  custo: { comPadraoDeTempo: false, horasValoradas: [], despesas: [] },
+  custo: { comPadraoDeTempo: false, custoPorCliente: [], escritorio: [], despesas: [] },
 };
 
 const COM_CUSTO: LinhasDaCargaComCusto = {
   ...CARGA,
   custo: {
     comPadraoDeTempo: true,
-    horasValoradas: [
-      { consultor_id: RENATA, cliente_id: 'c1', horas_de_visita: 4.5, horas_de_escritorio: 4, custo_das_horas: 680 },
-      { consultor_id: PAULA, cliente_id: 'c1', horas_de_visita: 0, horas_de_escritorio: 1.5, custo_das_horas: 150 },
-      { consultor_id: PAULA, cliente_id: 'c2', horas_de_visita: 0, horas_de_escritorio: 3, custo_das_horas: null },
+    custoPorCliente: [
+      { cliente_id: 'c1', custo_das_horas: 830 },
+      { cliente_id: 'c2', custo_das_horas: null },
+    ],
+    escritorio: [
+      { consultor_id: RENATA, fazenda_id: 'f1', horas: 4 },
+      { consultor_id: PAULA, fazenda_id: 'f1', horas: 1.5 },
+      { consultor_id: PAULA, fazenda_id: 'f2', horas: 3 },
     ],
     despesas: [
       { cliente_id: 'c1', repassado: 300, absorvido: 120 },
@@ -161,7 +165,7 @@ describe('T-305 · capacidade e custo vindos do banco', () => {
 });
 
 describe('E13 · custo e margem por cliente (D-637, D-639, D-640, D-981, D-1030)', () => {
-  it('custo = horas valoradas de quem trabalhou + despesas absorvidas; o repassado fica separado e fora do custo', () => {
+  it('custo = custo das horas do cliente no mês + despesas absorvidas; o repassado fica separado e fora do custo', () => {
     const [boaVista] = capacidadeEMargemDaRegiao(LINHAS, COM_CUSTO).clientes;
     expect(boaVista?.horasDeVisita).toBe(4.5);
     expect(boaVista?.horasDeEscritorio).toBe(5.5);

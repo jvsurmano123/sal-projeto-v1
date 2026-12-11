@@ -6463,13 +6463,10 @@ export type Database = {
       };
       criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
       custo_das_horas_por_cliente: {
-        Args: { p_fim: string; p_horas_por_tipo: Json; p_inicio: string };
+        Args: { p_competencia: string };
         Returns: {
           cliente_id: string;
-          consultor_id: string;
           custo_das_horas: number;
-          horas_de_escritorio: number;
-          horas_de_visita: number;
         }[];
       };
       custos_dos_insumos_que_posso_ver: {
@@ -7238,6 +7235,13 @@ export type Database = {
       };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
+      tempo_padrao_de_escritorio: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          horas: number;
+          tipo: string;
+        }[];
+      };
       titulo_do_pedido_de_entrega: { Args: { p_documento_versao_id: string; p_fazenda_id: string }; Returns: string };
       total_de_cabecas_ativas: { Args: { p_fazenda_id: string }; Returns: number };
       trocar_atribuicao_fixa: {

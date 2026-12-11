@@ -72,7 +72,14 @@ function mudar(atual: Contrato, comando: Exclude<ComandoDoContrato, { tipo: 'cri
   const versao = atual.versao + 1;
   switch (comando.tipo) {
     case 'editar':
-      return { ...comando.contrato, id: atual.id, clienteId: atual.clienteId, versao, situacao: atual.situacao };
+      return {
+        ...comando.contrato,
+        id: atual.id,
+        clienteId: atual.clienteId,
+        versao,
+        situacao: atual.situacao,
+        mensalidade: atual.mensalidade,
+      };
     case 'renovar':
       return { ...atual, versao, inicio: atual.fim, fim: comando.fim, mensalidade: comando.mensalidade };
     case 'reajustar':

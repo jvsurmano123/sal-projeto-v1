@@ -67,7 +67,7 @@ const CARGA: LinhasDaCargaComCusto = {
   capacidades: [],
   contratos: [],
   valores: [],
-  custo: { comPadraoDeTempo: false, horasValoradas: [], despesas: [] },
+  custo: { comPadraoDeTempo: false, custoPorCliente: [], escritorio: [], despesas: [] },
 };
 
 describe('D-867 · "Todas as regiões" da diretoria', () => {

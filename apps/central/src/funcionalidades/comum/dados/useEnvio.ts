@@ -27,6 +27,8 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   contrato_com_fim_antes_do_inicio: 'O fim precisa ser depois do início.',
   contrato_com_reajuste_fora_da_vigencia: 'O reajuste precisa valer dentro da vigência do contrato.',
   pdf_do_contrato_invalido: 'O arquivo não é um PDF. Escolha o PDF assinado.',
+  pdf_do_contrato_ja_guardado:
+    'Já havia um arquivo guardado nesse lugar, então nada foi trocado. Escolha o PDF de novo para enviar.',
   pdf_do_contrato_grande_demais: 'O PDF passa de 10 MB. Diminua o arquivo e tente de novo.',
   km_obrigatorio: 'Informe os quilômetros.',
   valor_obrigatorio: 'Informe um valor maior que zero.',

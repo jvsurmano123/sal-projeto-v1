@@ -23,8 +23,10 @@ export type ArquivoDosContratos = {
   readonly registrar: (
     arquivo: ContratoArquivoNovo,
     pdf: Uint8Array,
-  ) => Promise<Resultado<ContratoArquivoRegistrado, FalhaDaGravacaoDaGestao>>;
+  ) => Promise<Resultado<ContratoArquivoRegistrado, FalhaDaGravacaoDaGestao | PdfDoContratoJaGuardado>>;
 };
+
+export type PdfDoContratoJaGuardado = { readonly codigo: 'pdf_do_contrato_ja_guardado' };
 
 export type PedidoDoPdfDoContrato = {
   readonly id: string;
@@ -42,7 +44,8 @@ export type ErroDoPdfDoContrato =
   | FalhaDaGravacaoDaGestao
   | RecusaDoContrato
   | { readonly codigo: 'pdf_do_contrato_invalido' }
-  | { readonly codigo: 'pdf_do_contrato_grande_demais' };
+  | { readonly codigo: 'pdf_do_contrato_grande_demais' }
+  | PdfDoContratoJaGuardado;
 
 const ASSINATURA_DO_PDF = new TextEncoder().encode('%PDF-');
 

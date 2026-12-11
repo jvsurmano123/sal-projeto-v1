@@ -40,12 +40,14 @@ export type LinhasDaCarga = {
 
 export type LinhasDoCustoDoMes = {
   readonly comPadraoDeTempo: boolean;
-  readonly horasValoradas: ReadonlyArray<{
-    readonly consultor_id: string;
+  readonly custoPorCliente: ReadonlyArray<{
     readonly cliente_id: string;
-    readonly horas_de_visita: number;
-    readonly horas_de_escritorio: number;
     readonly custo_das_horas: number | null;
+  }>;
+  readonly escritorio: ReadonlyArray<{
+    readonly consultor_id: string;
+    readonly fazenda_id: string;
+    readonly horas: number;
   }>;
   readonly despesas: ReadonlyArray<{
     readonly cliente_id: string | null;
@@ -101,9 +103,9 @@ export function consultoresAtivos(linhas: LinhasDaRegiao) {
 
 function horasDeEscritorioDo(custo: LinhasDoCustoDoMes | undefined, consultorId: string) {
   if (custo === undefined || !custo.comPadraoDeTempo) return 0;
-  return custo.horasValoradas
+  return custo.escritorio
     .filter(({ consultor_id }) => consultor_id === consultorId)
-    .reduce((total, { horas_de_escritorio }) => total + horas_de_escritorio, 0);
+    .reduce((total, { horas }) => total + horas, 0);
 }
 
 export function cargaDaRegiao(
@@ -145,8 +147,17 @@ function mensalidadeDe(linhas: LinhasDaRegiao, carga: LinhasDaCarga, clienteId: 
   return contratoMensalidadeNoDia(valores, linhas.hoje);
 }
 
-function horasValoradasDo(carga: LinhasDaCargaComCusto, clienteId: string) {
-  return carga.custo.horasValoradas.filter(({ cliente_id }) => cliente_id === clienteId);
+function escritorioDoCliente(carga: LinhasDaCargaComCusto, fazendas: ReadonlySet<string>) {
+  return arredondar(
+    carga.custo.escritorio
+      .filter(({ fazenda_id }) => fazendas.has(fazenda_id))
+      .reduce((total, { horas }) => total + horas, 0),
+  );
+}
+
+function custoDasHorasDo(carga: LinhasDaCargaComCusto, clienteId: string) {
+  const linha = carga.custo.custoPorCliente.find(({ cliente_id }) => cliente_id === clienteId);
+  return linha === undefined ? null : linha.custo_das_horas;
 }
 
 function somar(valores: ReadonlyArray<number>) {
@@ -159,15 +170,13 @@ function custoDoCliente(
   cliente: { readonly id: string; readonly nome: string },
 ): CustoDoCliente {
   const fazendas = fazendasDoCliente(linhas, cliente.id);
-  const valoradas = horasValoradasDo(carga, cliente.id);
+  const horasDeVisita = somarHoras(doMes(linhas, carga).filter(({ fazenda_id }) => fazendas.has(fazenda_id)));
+  const horasDeEscritorio = escritorioDoCliente(carga, fazendas);
   const despesas = carga.custo.despesas?.filter(({ cliente_id }) => cliente_id === cliente.id) ?? null;
   const absorvidas = despesas === null ? null : somar(despesas.map(({ absorvido }) => absorvido));
   const custoDoMes = carga.custo.comPadraoDeTempo
     ? custoDaMaximaNoMes({
-        parcelas: valoradas.map((linha) => ({
-          horas: linha.horas_de_visita + linha.horas_de_escritorio,
-          custoDasHoras: linha.custo_das_horas,
-        })),
+        parcelas: [{ horas: horasDeVisita + horasDeEscritorio, custoDasHoras: custoDasHorasDo(carga, cliente.id) }],
         despesasAbsorvidas: absorvidas,
       })
     : null;
@@ -175,10 +184,8 @@ function custoDoCliente(
     id: cliente.id,
     cliente: cliente.nome,
     consultor: nomeDoUsuario(linhas, atribuicaoFixa(linhas, cliente.id, 'responsavel')),
-    horasDeVisita: somarHoras(doMes(linhas, carga).filter(({ fazenda_id }) => fazendas.has(fazenda_id))),
-    horasDeEscritorio: carga.custo.comPadraoDeTempo
-      ? arredondar(valoradas.reduce((total, { horas_de_escritorio }) => total + horas_de_escritorio, 0))
-      : null,
+    horasDeVisita,
+    horasDeEscritorio: carga.custo.comPadraoDeTempo ? horasDeEscritorio : null,
     despesas: absorvidas,
     repassado: despesas === null ? null : somar(despesas.map(({ repassado }) => repassado)),
     custoDoMes,
