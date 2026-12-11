@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, MotivoDaDecisao, textoDoDia, useEnvio, Vazio } from '../../comum';
 import { ROTULO_DA_AREA, ROTULO_DA_PRIORIDADE, seloDaAcao } from '../textos.ts';
+import { ComentariosDaAcao } from './ComentariosDaAcao.tsx';
 
 export type PapelNaLista = 'consultor' | 'fazenda' | 'so_ver';
 type ComMotivo = 'reabrir' | 'cancelar';
@@ -21,9 +22,10 @@ type Botoes = {
   readonly papel: PapelNaLista;
   readonly aoEnviar: (acao: AcaoDoPlano, comando: ComandoDaAcao) => void;
   readonly aoPedirMotivo: (pedido: Pedido) => void;
+  readonly aoComentar: (acao: AcaoDoPlano) => void;
 };
 
-function BotoesDaAcao({ acao, papel, aoEnviar, aoPedirMotivo }: Botoes) {
+function BotoesDaAcao({ acao, papel, aoEnviar, aoPedirMotivo, aoComentar }: Botoes) {
   const simples = (tipo: 'marcar_feita' | 'validar', texto: string) => (
     <Botao
       variante="secundario"
@@ -48,6 +50,14 @@ function BotoesDaAcao({ acao, papel, aoEnviar, aoPedirMotivo }: Botoes) {
   const doConsultor = papel === 'consultor';
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <Botao
+        variante="texto"
+        onClick={() => {
+          aoComentar(acao);
+        }}
+      >
+        Comentários
+      </Botao>
       {acao.situacao === 'aberta' ? simples('marcar_feita', 'Marcar feita') : null}
       {acao.situacao === 'aberta' && doConsultor ? comMotivo('cancelar', 'Cancelar') : null}
       {acao.situacao === 'feita' && doConsultor ? simples('validar', 'Validar') : null}
@@ -100,6 +110,7 @@ function LinhaDaAcao({ fazenda, hoje, ...botoes }: Botoes & { readonly fazenda: 
 export function ListaDeAcoes({ acoes, papel, nomeDaFazenda, aoGravar }: Props) {
   const { gestao } = useCasosDeUso();
   const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [comentando, setComentando] = useState<AcaoDoPlano | null>(null);
   const { situacao, enviar } = useEnvio(() => {
     setPedido(null);
     aoGravar();
@@ -122,9 +133,18 @@ export function ListaDeAcoes({ acoes, papel, nomeDaFazenda, aoGravar }: Props) {
             fazenda={nomeDaFazenda(acao.fazendaId)}
             aoEnviar={aoEnviar}
             aoPedirMotivo={setPedido}
+            aoComentar={setComentando}
           />
         ))}
       </ul>
+      {comentando === null ? null : (
+        <ComentariosDaAcao
+          acao={comentando}
+          aoFechar={() => {
+            setComentando(null);
+          }}
+        />
+      )}
       {pedido === null ? null : (
         <MotivoDaDecisao
           titulo={pedido.acao.titulo}
