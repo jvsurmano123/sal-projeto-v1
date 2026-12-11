@@ -6249,10 +6249,7 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_registro_id: string; p_tabela: string };
         Returns: boolean;
       };
-      abrir_fazenda: {
-        Args: { p_autor_id: string; p_chave: string; p_fazenda_id: string };
-        Returns: string;
-      };
+      abrir_fazenda: { Args: { p_autor_id: string; p_chave: string; p_fazenda_id: string }; Returns: string };
       aceitar_convite: { Args: { p_convite_id: string; p_nome: string; p_usuario_id: string }; Returns: undefined };
       aceitar_termo_de_uso: { Args: { p_versao: number }; Returns: string };
       acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
