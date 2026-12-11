@@ -88,6 +88,9 @@ function consultorReal(leituras: ReadonlyArray<ImplantacaoDaFazenda>, espioes: E
         espioes.abrirFazenda.push(pedido);
         return Promise.resolve(sucesso(null));
       },
+      enviarAnexoDaDespesa: naoUsado,
+      enviarMesDasDespesas: naoUsado,
+      gerarRelatorioDeReembolso: naoUsado,
       conviteDeAdmin: {
         convidarPorEmail: (pedido) => {
           espioes.convidarPorEmail.push(pedido);
