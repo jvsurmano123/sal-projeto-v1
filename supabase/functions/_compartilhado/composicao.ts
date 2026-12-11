@@ -239,6 +239,7 @@ export {
 export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
 export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
 export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
+export { comporEstoqueDaFazenda } from './adaptadores/estoqueDaFazendaSupabase.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporCapacidadeECustoHora } from './adaptadores/capacidadeECustoHoraSupabase.ts';
 export { comporPdfDosContratos } from './adaptadores/pdfDosContratosDoServidor.ts';

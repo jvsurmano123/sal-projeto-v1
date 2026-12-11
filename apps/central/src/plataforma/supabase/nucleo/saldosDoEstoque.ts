@@ -5,6 +5,7 @@ const MILISSEGUNDOS_POR_MINUTO = 60_000;
 
 export type LinhaDoSaldo = {
   readonly id: string;
+  readonly insumo_fazenda_id: string | null;
   readonly quilos: number | null;
   readonly sacos: number | null;
   readonly atualizado_em: string;
@@ -17,6 +18,12 @@ export type LinhaDoSaldo = {
 };
 
 type CustoDoSaldo = { readonly quilos_com_preco: number; readonly valor_pago: number };
+
+export type InsumoAtivoDaFazenda = {
+  readonly id: string;
+  readonly nome: string;
+  readonly estoque_seguranca_kg: number | null;
+};
 
 function custoDaLinha(custo: LinhaDoSaldo['estoque_custo']): CustoDoSaldo | null {
   if (custo === null) return null;
@@ -34,7 +41,7 @@ function insumoDaLinha(linha: LinhaDoSaldo): InsumoDoSaldoDaTelaDeEstoque | unde
   const porQuilo = reaisPorQuilo(linha);
   if (linha.insumo_fazenda !== null && linha.quilos !== null) {
     return {
-      id: linha.id,
+      id: linha.insumo_fazenda_id ?? linha.id,
       nome: linha.insumo_fazenda.nome,
       tipo: 'insumo',
       unidade: 'kg',
@@ -62,15 +69,39 @@ function insumoDaLinha(linha: LinhaDoSaldo): InsumoDoSaldoDaTelaDeEstoque | unde
   return undefined;
 }
 
+function insumoSemContagem(insumo: InsumoAtivoDaFazenda): InsumoDoSaldoDaTelaDeEstoque {
+  return {
+    id: insumo.id,
+    nome: insumo.nome,
+    tipo: 'insumo',
+    unidade: 'kg',
+    saldo: 0,
+    minimo: insumo.estoque_seguranca_kg ?? 0,
+    duraDias: null,
+    custoMedio: null,
+    custoPor: 't',
+    saldoInicial: 'desconhecido',
+  };
+}
+
+function semSaldoNoBanco(
+  linhas: ReadonlyArray<LinhaDoSaldo>,
+  ativos: ReadonlyArray<InsumoAtivoDaFazenda>,
+): ReadonlyArray<InsumoDoSaldoDaTelaDeEstoque> {
+  const comSaldo = new Set(linhas.map((linha) => linha.insumo_fazenda_id));
+  return ativos.filter((insumo) => !comSaldo.has(insumo.id)).map(insumoSemContagem);
+}
+
 export function saldosDasLinhas(
   linhas: ReadonlyArray<LinhaDoSaldo>,
   podeVerReais: 'sim' | 'nao',
-  agora: number,
+  momento: { readonly agora: number; readonly ativos?: ReadonlyArray<InsumoAtivoDaFazenda> },
 ): DadosDosSaldosDaTelaDeEstoque {
-  const insumos = linhas
-    .map(insumoDaLinha)
-    .filter((insumo) => insumo !== undefined)
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const { agora, ativos = [] } = momento;
+  const insumos = [
+    ...linhas.map(insumoDaLinha).filter((insumo) => insumo !== undefined),
+    ...semSaldoNoBanco(linhas, ativos),
+  ].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const maisRecente = Math.max(0, ...linhas.map((linha) => Date.parse(linha.atualizado_em)));
   return {
     podeVerReais,
