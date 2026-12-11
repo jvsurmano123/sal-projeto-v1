@@ -1,7 +1,9 @@
 import { resumirNps, trimestreDoDia } from '@central/dominio';
 import type {
   AprovacoesDeExemplo,
+  DespesaDoConsultor,
   EntregaParaAprovar,
+  ItemDaDespesa,
   RelatorioGerencialDeExemplo,
   SecaoDoRelatorio,
 } from '../../funcionalidades/gestao-regional/portas.ts';
@@ -23,6 +25,45 @@ export type LinhaDoPedido = {
   readonly solicitado_em: string;
   readonly solicitante_id: string;
 };
+
+export type LinhaDaDespesaEnviada = {
+  readonly id: string;
+  readonly consultor_id: string;
+  readonly dia: string;
+  readonly categoria: string;
+  readonly km: number | null;
+  readonly valor: number | null;
+  readonly detalhe: string;
+  readonly foto_ref: string | null;
+  readonly visita_id: string | null;
+  readonly sem_comprovante: boolean;
+  readonly motivo_sem_comprovante: string | null;
+  readonly valor_por_km: number | null;
+};
+
+export type LinhaDaParteEnviada = {
+  readonly despesa_id: string;
+  readonly cliente_id: string | null;
+  readonly valor: number;
+  readonly repassar: boolean;
+};
+
+export type LinhasDasDespesasDaRegiao = {
+  readonly despesas: ReadonlyArray<LinhaDaDespesaEnviada>;
+  readonly partes: ReadonlyArray<LinhaDaParteEnviada>;
+  readonly visitas: ReadonlyArray<{ readonly id: string; readonly fazenda_id: string }>;
+  readonly fazendas: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+};
+
+const ROTULO_DA_CATEGORIA: Readonly<Record<string, string>> = {
+  km: 'Km (odômetro)',
+  pedagio: 'Pedágio',
+  hospedagem: 'Hospedagem',
+  alimentacao: 'Alimentação',
+  outra: 'Outra',
+};
+
+const SEM_VISITA = 'sem visita';
 
 const MS_POR_DIA = 86_400_000;
 
@@ -54,15 +95,83 @@ function entregaDoPedido(linhas: LinhasDaRegiao, pedido: LinhaDoPedido): Entrega
   };
 }
 
-export function aprovacoesDaRegiao(linhas: LinhasDaRegiao, pedidos: ReadonlyArray<LinhaDoPedido>): AprovacoesDeExemplo {
+export function aprovacoesDaRegiao(
+  linhas: LinhasDaRegiao,
+  pedidos: ReadonlyArray<LinhaDoPedido>,
+  despesas: LinhasDasDespesasDaRegiao,
+): AprovacoesDeExemplo {
   return {
     origem: 'banco',
     regiao: nomeDaRegiao(linhas),
     entregas: pedidos
       .toSorted((a, b) => a.solicitado_em.localeCompare(b.solicitado_em))
       .map((pedido) => entregaDoPedido(linhas, pedido)),
-    despesas: [],
+    despesas: despesasDoConsultor(linhas, despesas),
   };
+}
+
+function itemDaDespesa(
+  linhas: LinhasDaRegiao,
+  linhasDasDespesas: LinhasDasDespesasDaRegiao,
+  linha: LinhaDaDespesaEnviada,
+): ItemDaDespesa {
+  const visita = linhasDasDespesas.visitas.find(({ id }) => id === linha.visita_id);
+  const fazenda = linhasDasDespesas.fazendas.find(({ id }) => id === visita?.fazenda_id);
+  const categoria = ROTULO_DA_CATEGORIA[linha.categoria] ?? linha.categoria;
+  const partes = linhasDasDespesas.partes
+    .filter(({ despesa_id }) => despesa_id === linha.id)
+    .map((parte) => ({
+      cliente:
+        parte.cliente_id === null
+          ? 'Absorvido pela Máxima'
+          : (linhas.clientes.find(({ id }) => id === parte.cliente_id)?.nome ?? 'cliente sem acesso'),
+      valor: parte.valor,
+      repassar: parte.repassar,
+    }));
+  return {
+    id: linha.id,
+    consultorId: linha.consultor_id,
+    consultor: nomeDoUsuario(linhas, linha.consultor_id),
+    mes: periodoDe(linha.dia),
+    dia: diaCurto(linha.dia),
+    item: linha.detalhe.trim() === '' ? categoria : linha.detalhe,
+    categoria,
+    fazenda: fazenda?.nome ?? SEM_VISITA,
+    valor: linha.valor,
+    comprovante:
+      linha.categoria === 'km'
+        ? 'odometro'
+        : linha.sem_comprovante || linha.foto_ref === null
+          ? 'sem_comprovante'
+          : 'recibo',
+    motivoSemComprovante: linha.motivo_sem_comprovante,
+    km: linha.km,
+    valorPorKm: linha.valor_por_km,
+    origemDoKm: linha.categoria === 'km' ? (linha.foto_ref === null ? 'estimado' : 'foto') : null,
+    partes,
+  };
+}
+
+function despesasDoConsultor(
+  linhas: LinhasDaRegiao,
+  linhasDasDespesas: LinhasDasDespesasDaRegiao,
+): ReadonlyArray<DespesaDoConsultor> {
+  const grupos = new Map<string, { consultor: string; mes: string; itens: ItemDaDespesa[] }>();
+  for (const linha of linhasDasDespesas.despesas) {
+    const item = itemDaDespesa(linhas, linhasDasDespesas, linha);
+    const chave = `${linha.consultor_id}:${linha.dia.slice(0, 7)}`;
+    const grupo = grupos.get(chave) ?? { consultor: item.consultor, mes: item.mes, itens: [] };
+    grupo.itens.push(item);
+    grupos.set(chave, grupo);
+  }
+  return [...grupos.entries()]
+    .map(([id, grupo]) => ({
+      id,
+      consultor: grupo.consultor,
+      mes: grupo.mes,
+      itens: grupo.itens.toSorted((a, b) => a.dia.localeCompare(b.dia)),
+    }))
+    .toSorted((a, b) => a.consultor.localeCompare(b.consultor, 'pt-BR'));
 }
 
 const SECOES: ReadonlyArray<SecaoDoRelatorio> = [

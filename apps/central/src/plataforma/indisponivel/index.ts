@@ -1,5 +1,6 @@
 import { exemplosDoAcessoIndisponiveis } from './acesso.ts';
 import { exemplosDoConsultorIndisponiveis } from './consultor.ts';
+import { linksDaEntregaIndisponiveis, relatorioDaVisitaIndisponivel } from './entrega.ts';
 import { exemplosDaFazendaIndisponiveis } from './fazendaDoDono.ts';
 import { exemplosDaGestaoIndisponiveis } from './gestao.ts';
 import { exemplosDosPadroesIndisponiveis } from './padroes.ts';
@@ -11,7 +12,9 @@ export {
   exemplosDoAcessoIndisponiveis,
   exemplosDoConsultorIndisponiveis,
   exemplosDosPadroesIndisponiveis,
+  linksDaEntregaIndisponiveis,
   paginaDoClienteIndisponivel,
+  relatorioDaVisitaIndisponivel,
 };
 
 export const exemplosIndisponiveis = {

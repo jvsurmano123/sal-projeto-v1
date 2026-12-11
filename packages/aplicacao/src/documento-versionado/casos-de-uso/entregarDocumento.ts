@@ -35,7 +35,8 @@ export type ErroDeEntregarDocumento =
   | RecusaNaFazenda
   | { readonly codigo: 'versao_inexistente'; readonly numero: number }
   | { readonly codigo: 'versao_nao_publicada'; readonly numero: number }
-  | { readonly codigo: 'chave_de_outra_entrega'; readonly entregaId: string };
+  | { readonly codigo: 'chave_de_outra_entrega'; readonly entregaId: string }
+  | { readonly codigo: 'tipo_sem_pdf'; readonly tipo: DocumentoEntregavel };
 
 export type DocumentoEntregue =
   | { readonly modo: 'previa'; readonly pdf: Uint8Array }
@@ -52,12 +53,21 @@ const ACAO_DA_PREVIA: Readonly<Record<DocumentoEntregavel, AcaoNaFazenda>> = {
   carga_suporte: { tipo: 'editar_lotacao' },
   planejamento_alimentar: { tipo: 'editar_planejamento_forrageiro' },
   pan: { tipo: 'editar_pan' },
+  fechamento_consumo: { tipo: 'visitar_fazenda' },
 };
 
 const ACAO_DA_ENTREGA: Readonly<Record<DocumentoEntregavel, AcaoNaFazenda>> = {
   carga_suporte: { tipo: 'publicar_lotacao' },
   planejamento_alimentar: { tipo: 'publicar_planejamento_forrageiro' },
   pan: { tipo: 'publicar_pan' },
+  fechamento_consumo: { tipo: 'visitar_fazenda' },
+};
+
+const TEM_PDF: Readonly<Record<DocumentoEntregavel, boolean>> = {
+  carga_suporte: true,
+  planejamento_alimentar: true,
+  pan: true,
+  fechamento_consumo: false,
 };
 
 function acaoDoModo(modo: ModoDaEntrega, tipo: DocumentoEntregavel): AcaoNaFazenda {
@@ -125,6 +135,9 @@ export function criarEntregarDocumento(dependencias: DependenciasDeEntregarDocum
     const autorizacao = autorizar(usuario, acaoDoModo(comando.modo, documento.tipo), { id: documento.fazendaId });
     if (!autorizacao.ok) {
       return autorizacao;
+    }
+    if (!TEM_PDF[documento.tipo]) {
+      return falha({ codigo: 'tipo_sem_pdf', tipo: documento.tipo });
     }
     const publicada = exigirPublicada(await dependencias.versoes.lerVersao(documento), documento.numero);
     if (!publicada.ok) {

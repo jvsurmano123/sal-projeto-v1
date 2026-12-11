@@ -2,6 +2,7 @@ import { FileCheck, ListChecks, ShieldCheck, type LucideIcon } from 'lucide-reac
 import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { caminhoNaFazenda } from '../../casca';
+import { CartaoComoFoi } from '../componentes/CartaoComoFoi.tsx';
 import { CartaoDeSecao } from '../componentes/CartaoDeSecao.tsx';
 import { BarrasDeChuva, CartaoDoIndicador, QuadroDeCotacoes } from '../componentes/BlocosDoInicio.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
@@ -94,6 +95,7 @@ function CorpoDoInicio({ inicio }: { readonly inicio: InicioDaFazenda }) {
   return (
     <>
       <ParaVoce inicio={inicio} />
+      <CartaoComoFoi />
       <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
         <BarrasDeChuva />
         {vePreco ? <QuadroDeCotacoes /> : null}

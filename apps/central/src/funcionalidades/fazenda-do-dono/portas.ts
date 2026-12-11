@@ -1,4 +1,5 @@
 import type { Resultado } from '@central/dominio';
+import type { LinkGerado } from '../entrega/portas.ts';
 import type {
   AjudaDaFazenda,
   AjustesDaFazenda,
@@ -17,6 +18,7 @@ import type {
   ResultadoDeBusca,
   RevisaoDeSincronizacao,
 } from './tipos.ts';
+import type { ExtratoDeDespesas } from './tiposDasDespesas.ts';
 
 export type ErroDeExemplo = { readonly codigo: string };
 
@@ -45,6 +47,21 @@ export type PedidoDosAjustes = {
   readonly capacidadeDoVeiculoKg: number | null;
 };
 
+export type EventoParaAvaliar = {
+  readonly tipo: 'visita' | 'entrega';
+  readonly eventoId: string;
+  readonly titulo: string;
+  readonly quando: string;
+};
+
+export type PedidoDaNotaRapida = {
+  readonly id: string;
+  readonly fazendaId: string;
+  readonly eventoTipo: EventoParaAvaliar['tipo'];
+  readonly eventoId: string;
+  readonly nota: number | null;
+};
+
 export type ExemplosDaFazenda = {
   readonly lerInicio: Leitura<InicioDaFazenda>;
   readonly lerRebanho: Leitura<RebanhoDaFazenda>;
@@ -55,6 +72,10 @@ export type ExemplosDaFazenda = {
   readonly lerEntregas: Leitura<ReadonlyArray<EntregaRecebida>>;
   readonly lerRevisoes: Leitura<ReadonlyArray<RevisaoDeSincronizacao>>;
   readonly lerDocumentos: Leitura<DocumentosDaFazenda>;
+  readonly lerExtratoDeDespesas: (
+    fazendaId: string,
+    competencia: string,
+  ) => Promise<Resultado<LidoDaFazenda<ExtratoDeDespesas>, ErroDeExemplo>>;
   readonly lerLinhaDoTempo: Leitura<ReadonlyArray<EventoDaLinhaDoTempo>>;
   readonly lerDistribuicoes: Leitura<HistoricoDeDistribuicoes>;
   readonly lerAjuda: Leitura<AjudaDaFazenda>;
@@ -62,7 +83,10 @@ export type ExemplosDaFazenda = {
   readonly lerAvisos: Leitura<ReadonlyArray<AvisoDaFazenda>>;
   readonly lerAjustes: Leitura<AjustesDaFazenda>;
   readonly lerPreferencias: Leitura<PreferenciasDaPessoa>;
+  readonly lerEventosParaAvaliar: Leitura<ReadonlyArray<EventoParaAvaliar>>;
   readonly marcarEntregaLida: (entregaId: string) => ResultadoDoComando;
   readonly decidirRevisao: (pedido: PedidoDeDecisao) => ResultadoDoComando;
   readonly salvarAjustes: (pedido: PedidoDosAjustes) => ResultadoDoComando;
+  readonly gerarLinkDaEntrega: (entregaId: string) => Promise<Resultado<LinkGerado, ErroDeExemplo>>;
+  readonly responderNotaRapida: (pedido: PedidoDaNotaRapida) => ResultadoDoComando;
 };

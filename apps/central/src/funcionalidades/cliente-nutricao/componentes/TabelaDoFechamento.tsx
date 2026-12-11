@@ -5,6 +5,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { totaisDoFechamento } from './calculosDoFechamento.ts';
+import { CelulaDoCusto, CelulaDoReal } from './CelulasDoFechamento.tsx';
 import { decimal, inteiro, percentualComSinal, variacaoEmPercentual } from './formatar.ts';
 
 type Alternar = (id: string) => void;
@@ -45,6 +46,9 @@ function NomeDaCategoria(props: {
 function LinhasDeLote(props: {
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
   readonly fazendaId: string;
+  readonly mostrarReais: 'sim' | 'nao';
+  readonly incompleto: 'sim' | 'nao';
+  readonly diasDoIncompleto: number;
 }) {
   return props.categoria.lotes.map((lote) => (
     <tr key={lote.id} className="border-t border-border text-muted-foreground">
@@ -54,12 +58,18 @@ function LinhasDeLote(props: {
       <td className="px-3">{lote.cocho}</td>
       <td className="px-3 text-right tabular-nums">{inteiro(lote.cabecas)}</td>
       <td className="px-3 text-right tabular-nums">{inteiro(lote.alvoGramas)}</td>
-      <td className="px-3 text-right tabular-nums">{inteiro(lote.realGramas)}</td>
+      <CelulaDoReal
+        valor={lote.realGramas}
+        incompleto={props.incompleto}
+        diasDoIncompleto={props.diasDoIncompleto}
+        fazendaId={props.fazendaId}
+        destaque="nao"
+      />
       <td className="px-3 text-right tabular-nums">
         <ClasseDaVariacao real={lote.realGramas} alvo={lote.alvoGramas} toleranciaPct={0} />
       </td>
       <td />
-      <td />
+      <CelulaDoCusto valor={null} origem={props.categoria.origemDoCusto} mostrar={props.mostrarReais} />
       <td className="px-3">
         <Link
           to={`${enderecoDaFazenda(props.fazendaId, 'lotes')}/${lote.id}`}
@@ -76,6 +86,9 @@ function LinhasDeLote(props: {
 function LinhaDaCategoria(props: {
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
   readonly mostrarReais: 'sim' | 'nao';
+  readonly incompleto: 'sim' | 'nao';
+  readonly diasDoIncompleto: number;
+  readonly fazendaId: string;
   readonly aberta: 'sim' | 'nao';
   readonly alternar: Alternar;
 }) {
@@ -88,7 +101,13 @@ function LinhaDaCategoria(props: {
       <td className="px-3">{categoria.suplemento}</td>
       <td className="px-3 text-right tabular-nums">{inteiro(categoria.cabecas)}</td>
       <td className="px-3 text-right tabular-nums">{inteiro(categoria.alvoGramas)}</td>
-      <td className="px-3 text-right font-semibold tabular-nums">{inteiro(categoria.realGramas)}</td>
+      <CelulaDoReal
+        valor={categoria.realGramas}
+        incompleto={props.incompleto}
+        diasDoIncompleto={props.diasDoIncompleto}
+        fazendaId={props.fazendaId}
+        destaque="sim"
+      />
       <td className="px-3 text-right tabular-nums">
         <ClasseDaVariacao
           real={categoria.realGramas}
@@ -97,11 +116,15 @@ function LinhaDaCategoria(props: {
         />
       </td>
       <td className="px-3 text-right text-muted-foreground tabular-nums">±{categoria.toleranciaPct}%</td>
-      <td className="px-3 text-right tabular-nums">
-        {props.mostrarReais === 'sim'
-          ? `${decimal(categoria.custoRealCabDia, 2)} / ${decimal(categoria.custoPlanejadoCabDia, 2)}`
-          : null}
-      </td>
+      <CelulaDoCusto
+        valor={
+          props.mostrarReais === 'sim'
+            ? `${decimal(categoria.custoRealCabDia, 2)} / ${decimal(categoria.custoPlanejadoCabDia, 2)}`
+            : null
+        }
+        origem={categoria.origemDoCusto}
+        mostrar={props.mostrarReais}
+      />
       <td className="px-3">
         <SeloDeStatus estado={categoria.situacao} />
       </td>
@@ -129,8 +152,9 @@ function CabecalhoDaTabela(props: { readonly mostrarReais: 'sim' | 'nao' }) {
   );
 }
 
-function TotalDaTabela(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutricao }) {
+function TotalDaTabela(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutricao; readonly fazendaId: string }) {
   const totais = totaisDoFechamento(props.conteudo);
+  const incompleto = props.conteudo.completo === 'nao' ? ('sim' as const) : ('nao' as const);
   return (
     <tfoot>
       <tr className="border-t-2 border-foreground font-semibold">
@@ -138,14 +162,24 @@ function TotalDaTabela(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutr
         <td />
         <td className="px-3 text-right tabular-nums">{inteiro(totais.cabecas)}</td>
         <td className="px-3 text-right tabular-nums">{inteiro(totais.alvoGramas)}</td>
-        <td className="px-3 text-right tabular-nums">{inteiro(totais.realGramas)}</td>
+        <CelulaDoReal
+          valor={totais.realGramas}
+          incompleto={incompleto}
+          diasDoIncompleto={props.conteudo.lancamentosAtrasados}
+          fazendaId={props.fazendaId}
+          destaque="nao"
+        />
         <td className="px-3 text-right tabular-nums">{percentualComSinal(totais.variacaoPct)}</td>
         <td />
-        <td className="px-3 text-right tabular-nums">
-          {props.conteudo.podeVerReais === 'sim'
-            ? `${decimal(totais.custoRealCabDia, 2)} / ${decimal(totais.custoPlanejadoCabDia, 2)}`
-            : null}
-        </td>
+        <CelulaDoCusto
+          valor={
+            props.conteudo.podeVerReais === 'sim'
+              ? `${decimal(totais.custoRealCabDia, 2)} / ${decimal(totais.custoPlanejadoCabDia, 2)}`
+              : null
+          }
+          origem={props.conteudo.origemDoCustoDoTotal}
+          mostrar={props.conteudo.podeVerReais}
+        />
         <td />
       </tr>
     </tfoot>
@@ -159,6 +193,7 @@ export function TabelaDoFechamento(props: {
   readonly alternar: Alternar;
 }) {
   const { conteudo } = props;
+  const incompleto = conteudo.completo === 'nao' ? ('sim' as const) : ('nao' as const);
   return (
     <div className="hidden overflow-x-auto border border-border bg-card lg:block">
       <table aria-label="Fechamento por categoria" className="w-full border-collapse text-left text-sm leading-5">
@@ -171,15 +206,26 @@ export function TabelaDoFechamento(props: {
                 <LinhaDaCategoria
                   categoria={categoria}
                   mostrarReais={conteudo.podeVerReais}
+                  incompleto={incompleto}
+                  diasDoIncompleto={conteudo.lancamentosAtrasados}
+                  fazendaId={props.fazendaId}
                   aberta={aberta}
                   alternar={props.alternar}
                 />
-                {aberta === 'sim' ? <LinhasDeLote categoria={categoria} fazendaId={props.fazendaId} /> : null}
+                {aberta === 'sim' ? (
+                  <LinhasDeLote
+                    categoria={categoria}
+                    fazendaId={props.fazendaId}
+                    mostrarReais={conteudo.podeVerReais}
+                    incompleto={incompleto}
+                    diasDoIncompleto={conteudo.lancamentosAtrasados}
+                  />
+                ) : null}
               </Fragment>
             );
           })}
         </tbody>
-        <TotalDaTabela conteudo={conteudo} />
+        <TotalDaTabela conteudo={conteudo} fazendaId={props.fazendaId} />
       </table>
     </div>
   );

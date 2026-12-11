@@ -42,14 +42,20 @@ export function Cartao(props: {
 export function Numero(props: {
   readonly rotulo: string;
   readonly valor: string;
+  readonly valorAcessorio?: ReactNode;
+  readonly selo?: ReactNode;
   readonly unidade?: string;
   readonly detalhe?: ReactNode;
   readonly tom?: TomDoCartao;
 }) {
   return (
     <div className={cn('flex min-w-0 flex-1 flex-col gap-1 border bg-card p-4', TOM[props.tom ?? 'neutro'])}>
-      <span className="text-[13px] leading-4 font-medium text-muted-foreground">{props.rotulo}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] leading-4 font-medium text-muted-foreground">{props.rotulo}</span>
+        {props.selo}
+      </span>
       <span className="flex flex-wrap items-baseline gap-x-1.5">
+        {props.valorAcessorio}
         <span className="text-2xl leading-8 font-semibold text-foreground tabular-nums">{props.valor}</span>
         {props.unidade === undefined ? null : (
           <span className="text-[13px] leading-4 text-muted-foreground">{props.unidade}</span>

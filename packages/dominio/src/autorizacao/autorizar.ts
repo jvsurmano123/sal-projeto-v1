@@ -48,6 +48,8 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'publicar_planejamento_forrageiro' }
   | { readonly tipo: 'editar_pan' }
   | { readonly tipo: 'publicar_pan' }
+  | { readonly tipo: 'editar_formula' }
+  | { readonly tipo: 'publicar_fechamento' }
   | { readonly tipo: 'editar_plano_tatico' }
   | { readonly tipo: 'publicar_plano_tatico' }
   | { readonly tipo: 'editar_calendario_sanitario' }
@@ -74,6 +76,7 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'ajustar_estoque' }
   | { readonly tipo: 'aprovar' }
   | { readonly tipo: 'ver_pbc_e_entregas' }
+  | { readonly tipo: 'compartilhar_entrega' }
   | { readonly tipo: 'ver_valores_em_reais' }
   | { readonly tipo: 'marcar_acao_como_feita'; readonly responsavelId: string }
   | { readonly tipo: 'lancar_distribuicao_retroativa' }

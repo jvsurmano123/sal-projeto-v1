@@ -1,5 +1,5 @@
 import type { SaudeDaFazenda } from '@central/aplicacao';
-import type { AcaoDoPlano, AlertaDaFazenda, Visita } from '@central/dominio';
+import type { AcaoDoPlano, AlertaDaFazenda, Contrato, Visita } from '@central/dominio';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
@@ -64,6 +64,20 @@ const ACAO: AcaoDoPlano = {
   validadaPor: null,
   validadaEm: null,
   criadaPor: CONSULTOR_DE_TESTE.usuarioId,
+};
+
+const CONCLUIDA: Visita = { ...VISITA, id: 'visita-0', dia: '2026-12-01', situacao: 'concluida' };
+
+const CONTRATO: Contrato = {
+  id: 'contrato-1',
+  clienteId: 'cliente-exemplo',
+  versao: 1,
+  inicio: '2026-01-15',
+  fim: '2027-01-15',
+  renovacao: 'manual',
+  fazendas: [{ fazendaId: 'fazenda-exemplo', frequencia: 'quinzenal' }],
+  mensalidade: 1000,
+  situacao: 'vigente',
 };
 
 const AREAS_SEM_BASE = {
@@ -169,6 +183,30 @@ describe('T-102 · T-104 · agenda e visita', () => {
     expect(await screen.findByText('Implantação')).toBeTruthy();
   });
 
+  it('D-973 · cliente sem contrato mostra "contrato não cadastrado" e não cobra frequência', async () => {
+    abrir('/agenda');
+    const cartao = await screen.findByRole('heading', { name: 'Contratado × realizado no mês' });
+    expect(cartao).toBeTruthy();
+    expect(await screen.findByText('contrato não cadastrado')).toBeTruthy();
+    expect(screen.queryByText(/do contratado/)).toBeNull();
+  });
+
+  it('D-180 · D-181 · com contrato quinzenal e uma visita concluída, mostra 1 de 2 abaixo do contratado', async () => {
+    abrir('/agenda', {
+      gestao: { visitas: [VISITA, CONCLUIDA], alertas: [ALERTA], acoes: [ACAO], contratos: [CONTRATO] },
+    });
+    expect(await screen.findByText('abaixo do contratado')).toBeTruthy();
+    expect(screen.getByText(/1 de 2/)).toBeTruthy();
+    expect(screen.queryByText('contrato não cadastrado')).toBeNull();
+  });
+
+  it('T-103 · o mapa usa o aviso padrão de Indisponível, sem promessa de data', async () => {
+    abrir('/agenda/roteiro');
+    const aviso = (await screen.findByText('Indisponível')).closest('section');
+    expect(aviso?.getAttribute('role')).toBe('status');
+    expect(aviso?.textContent).not.toMatch(/\d{2}\/\d{2}|ainda não existem/);
+  });
+
   it('faz check-in, responde o roteiro e recusa km final menor que o inicial', async () => {
     abrir('/visitas/visita-1');
     await screen.findByRole('heading', { name: 'Chegada' });
@@ -212,5 +250,18 @@ describe('T-107 · D-184 · ações', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Para validar/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Validar' }));
     expect(await screen.findByText('Nenhuma ação aqui')).toBeTruthy();
+  });
+
+  it('comentar a ação grava autor e hora e o comentário aparece na lista', async () => {
+    abrir('/acoes');
+    fireEvent.click(await screen.findByRole('button', { name: /^Para validar/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Comentários' }));
+    expect(await screen.findByText('Nenhum comentário ainda.')).toBeTruthy();
+    const comentar = screen.getByRole('button', { name: 'Comentar' });
+    expect(comentar.hasAttribute('disabled')).toBe(true);
+    escrever('Comentário', 'Combinado com o capataz.');
+    fireEvent.click(comentar);
+    expect(await screen.findByText('Combinado com o capataz.', { selector: 'li p' })).toBeTruthy();
+    expect(screen.queryByText('Nenhum comentário ainda.')).toBeNull();
   });
 });

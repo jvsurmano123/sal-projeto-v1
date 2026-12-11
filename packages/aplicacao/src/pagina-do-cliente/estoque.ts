@@ -1,4 +1,5 @@
-import type { LeitorDaTela } from './portas.ts';
+import type { Resultado } from '@central/dominio';
+import type { FalhaDaTela, LeitorDaTela } from './portas.ts';
 
 export type InsumoDoSaldoDaTelaDeEstoque = {
   readonly id: string;
@@ -10,6 +11,7 @@ export type InsumoDoSaldoDaTelaDeEstoque = {
   readonly duraDias: number | null;
   readonly custoMedio: number | null;
   readonly custoPor: 't' | 'sc';
+  readonly saldoInicial?: 'desconhecido';
 };
 
 export type BatidaRecenteDaTelaDeEstoque = {
@@ -46,6 +48,11 @@ export type CompraDaProjecaoDaTelaDeEstoque = {
   readonly situacao: SituacaoDaCompraDaTelaDeEstoque;
 };
 
+export type CompraSemDataDaProjecaoDaTelaDeEstoque = {
+  readonly situacao: 'saldo_desconhecido' | 'sem_furo';
+  readonly detalhe: string;
+};
+
 export type CategoriaDoCalculoDaTelaDeEstoque = {
   readonly categoria: string;
   readonly cabecas: number;
@@ -56,10 +63,12 @@ export type CategoriaDoCalculoDaTelaDeEstoque = {
 export type InsumoDaProjecaoDaTelaDeEstoque = {
   readonly id: string;
   readonly nome: string;
-  readonly precoPorT: number;
-  readonly saldoHojeKg: number;
+  readonly precoPorT: number | null;
+  readonly precoPorKg: number | null;
+  readonly saldoHojeKg: number | null;
   readonly necessidadeKg: readonly (number | null)[];
-  readonly compra: CompraDaProjecaoDaTelaDeEstoque;
+  readonly desembolso: readonly (number | null)[];
+  readonly compra: CompraDaProjecaoDaTelaDeEstoque | CompraSemDataDaProjecaoDaTelaDeEstoque;
   readonly calculo: {
     readonly mes: string;
     readonly categorias: readonly CategoriaDoCalculoDaTelaDeEstoque[];
@@ -72,6 +81,8 @@ export type DadosDaProjecaoDaTelaDeEstoque = {
   readonly prazoDoFornecedorDias: number;
   readonly meses: readonly string[];
   readonly insumos: readonly InsumoDaProjecaoDaTelaDeEstoque[];
+  readonly fontesForaDaConta: readonly string[];
+  readonly semConversao: readonly string[];
 };
 
 export type VersaoDoPrecoDaTelaDeEstoque = {
@@ -98,8 +109,20 @@ export type DadosDaTabelaDePrecosDaTelaDeEstoque = {
   readonly precos: readonly PrecoDoClienteDaTelaDeEstoque[];
 };
 
+export type ItemDoCatalogoDeInsumos = {
+  readonly codigo: string;
+  readonly nome: string;
+  readonly tipo: string;
+  readonly unidade: string;
+};
+
+export type LeitorDoCatalogoDeInsumos = (
+  fazendaId: string,
+) => Promise<Resultado<ReadonlyArray<ItemDoCatalogoDeInsumos>, FalhaDaTela>>;
+
 export type LeitorEstoque = {
   readonly saldos: LeitorDaTela<DadosDosSaldosDaTelaDeEstoque>;
   readonly projecaoDeInsumos: LeitorDaTela<DadosDaProjecaoDaTelaDeEstoque>;
   readonly tabelaDePrecos: LeitorDaTela<DadosDaTabelaDePrecosDaTelaDeEstoque>;
+  readonly catalogoDeInsumos?: LeitorDoCatalogoDeInsumos;
 };

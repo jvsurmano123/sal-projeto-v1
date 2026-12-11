@@ -3,6 +3,7 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, diaEHora, TextoLongo, useEnvio, Vazio } from '../../comum';
+import { EntregaDoRelatorio } from '../componentes/EntregaDoRelatorio.tsx';
 import { MolduraDaVisita } from './TelaVisita.tsx';
 
 export const prancheta = 'T-105' as const;
@@ -77,9 +78,8 @@ function EditorDoRelatorio({ visita, aoGravar }: { readonly visita: Visita; read
           >
             Salvar relatório
           </Botao>
-          <p className="text-sm text-muted-foreground">
-            O rascunho por IA e a entrega ao cliente em PDF ainda não estão ligados.
-          </p>
+          <p className="text-sm text-muted-foreground">O rascunho por IA ainda não está ligado.</p>
+          <EntregaDoRelatorio visita={visita} salvo={relatorio === visita.relatorio ? 'sim' : 'nao'} />
         </section>
       </div>
       <DadosDaVisita visita={visita} />

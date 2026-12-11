@@ -4,6 +4,7 @@ export { TelaAvaliacao } from './telas/TelaAvaliacao.tsx';
 export { TelaBusca } from './telas/TelaBusca.tsx';
 export { TelaConfiguracoes } from './telas/TelaConfiguracoes.tsx';
 export { TelaDistribuicoes } from './telas/TelaDistribuicoes.tsx';
+export { TelaDespesasDaFazenda } from './telas/TelaDespesasDaFazenda.tsx';
 export { TelaDocumentos } from './telas/TelaDocumentos.tsx';
 export { TelaEntregas } from './telas/TelaEntregas.tsx';
 export { TelaEstoque } from './telas/TelaEstoque.tsx';
