@@ -4,10 +4,13 @@ import { Link } from 'react-router';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { totaisDoFechamento } from './calculosDoFechamento.ts';
 import { inteiro, percentualComSinal, variacaoEmPercentual } from './formatar.ts';
+import { LinhaDoIncompleto, SeloDeIncompleto, ValorAproximado } from './MarcaDeIncompleto.tsx';
 
 function LotesDaCategoria(props: {
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
   readonly fazendaId: string;
+  readonly incompleto: 'sim' | 'nao';
+  readonly diasDoIncompleto: number;
 }) {
   return (
     <ul className="bg-card">
@@ -28,11 +31,14 @@ function LotesDaCategoria(props: {
               </Link>
             </span>
           </span>
-          <span className="tabular-nums">
-            {inteiro(lote.realGramas)}{' '}
+          <span className="flex items-center gap-1.5 tabular-nums">
+            <ValorAproximado valor={inteiro(lote.realGramas)} incompleto={props.incompleto} />
             <span className="font-semibold text-status-danger">
               {percentualComSinal(variacaoEmPercentual(lote.realGramas, lote.alvoGramas))}
             </span>
+            {props.incompleto === 'sim' ? (
+              <SeloDeIncompleto dias={props.diasDoIncompleto} fazendaId={props.fazendaId} />
+            ) : null}
           </span>
         </li>
       ))}
@@ -45,11 +51,15 @@ function CartaoDaCategoria({
   aberta,
   alternar,
   fazendaId,
+  incompleto,
+  diasDoIncompleto,
 }: {
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
   readonly aberta: 'sim' | 'nao';
   readonly alternar: (id: string) => void;
   readonly fazendaId: string;
+  readonly incompleto: 'sim' | 'nao';
+  readonly diasDoIncompleto: number;
 }) {
   const variacao = variacaoEmPercentual(categoria.realGramas, categoria.alvoGramas);
   const fora = Math.abs(variacao) > categoria.toleranciaPct;
@@ -67,8 +77,9 @@ function CartaoDaCategoria({
       >
         <span className="flex items-baseline justify-between gap-2">
           <span className="font-semibold">{categoria.nome}</span>
-          <span className="tabular-nums">
-            <span className="font-semibold">{inteiro(categoria.realGramas)}</span> / {inteiro(categoria.alvoGramas)}{' '}
+          <span className="flex items-center gap-1.5 tabular-nums">
+            <ValorAproximado valor={inteiro(categoria.realGramas)} incompleto={incompleto} />
+            <span>/ {inteiro(categoria.alvoGramas)}</span>
             <span className={cn('font-semibold', fora && 'text-status-danger')}>{percentualComSinal(variacao)}</span>
           </span>
         </span>
@@ -78,8 +89,16 @@ function CartaoDaCategoria({
           </span>
           <SeloDeStatus estado={categoria.situacao} />
         </span>
+        {incompleto === 'sim' ? <LinhaDoIncompleto dias={diasDoIncompleto} /> : null}
       </button>
-      {aberta === 'sim' ? <LotesDaCategoria categoria={categoria} fazendaId={fazendaId} /> : null}
+      {aberta === 'sim' ? (
+        <LotesDaCategoria
+          categoria={categoria}
+          fazendaId={fazendaId}
+          incompleto={incompleto}
+          diasDoIncompleto={diasDoIncompleto}
+        />
+      ) : null}
     </li>
   );
 }
@@ -91,6 +110,7 @@ export function ListaDoFechamento(props: {
   readonly alternar: (id: string) => void;
 }) {
   const totais = totaisDoFechamento(props.conteudo);
+  const incompleto = props.conteudo.completo === 'nao' ? ('sim' as const) : ('nao' as const);
   return (
     <ul aria-label="Fechamento por categoria (lista)" className="border border-t-0 border-border bg-card lg:hidden">
       <li className="flex justify-between bg-secondary px-3 py-2 text-xs font-semibold">
@@ -104,12 +124,19 @@ export function ListaDoFechamento(props: {
           fazendaId={props.fazendaId}
           alternar={props.alternar}
           aberta={props.abertas.includes(categoria.id) ? 'sim' : 'nao'}
+          incompleto={incompleto}
+          diasDoIncompleto={props.conteudo.lancamentosAtrasados}
         />
       ))}
       <li className="flex justify-between border-t-2 border-foreground p-3 font-semibold">
         <span>Total · {inteiro(totais.cabecas)} cab</span>
-        <span className="tabular-nums">
-          {inteiro(totais.realGramas)} / {inteiro(totais.alvoGramas)} {percentualComSinal(totais.variacaoPct)}
+        <span className="flex items-center gap-1.5 tabular-nums">
+          <ValorAproximado valor={inteiro(totais.realGramas)} incompleto={incompleto} />
+          <span>/ {inteiro(totais.alvoGramas)}</span>
+          <span>{percentualComSinal(totais.variacaoPct)}</span>
+          {incompleto === 'sim' ? (
+            <SeloDeIncompleto dias={props.conteudo.lancamentosAtrasados} fazendaId={props.fazendaId} />
+          ) : null}
         </span>
       </li>
     </ul>

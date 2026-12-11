@@ -1,22 +1,35 @@
 import type { FalhaDeConexao, RepositorioDoPan } from '@central/aplicacao';
-import { sucesso, type DocumentoDoPan, type Resultado, type VersaoDoPan } from '@central/dominio';
+import {
+  criarDiaDaFazenda,
+  sucesso,
+  versaoVigenteNoDia,
+  type DiaDaFazenda,
+  type DocumentoDoPan,
+  type Resultado,
+  type VersaoDoPan,
+} from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { criarRepositorioDoPanSupabase } from '../nucleo/repositorioDoPan.ts';
 
 export type PanPublicado = { readonly ano: number; readonly documento: DocumentoDoPan; readonly versao: VersaoDoPan };
 
-export async function lerPanPublicadoDoAno(
-  cliente: ClienteSupabase,
-  fazendaId: string,
-  ano: number,
-): Promise<Resultado<PanPublicado | null, FalhaDeConexao>> {
-  const repositorio: RepositorioDoPan = criarRepositorioDoPanSupabase(cliente);
-  const lido = await repositorio.ler(fazendaId, ano);
+export async function lerPanVigenteNoDia(pedido: {
+  readonly cliente: ClienteSupabase;
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly dia: DiaDaFazenda;
+}): Promise<Resultado<PanPublicado | null, FalhaDeConexao>> {
+  const repositorio: RepositorioDoPan = criarRepositorioDoPanSupabase(pedido.cliente);
+  const lido = await repositorio.ler(pedido.fazendaId, pedido.ano);
   if (!lido.ok) return lido;
-  const versao = lido.valor?.versoes.at(-1);
-  return sucesso(
-    lido.valor !== null && versao !== undefined ? { ano, documento: lido.valor, versao: versao.conteudo } : null,
-  );
+  if (lido.valor === null) return sucesso(null);
+  const versao = versaoVigenteNoDia(lido.valor, pedido.dia);
+  return sucesso(versao === undefined ? null : { ano: pedido.ano, documento: lido.valor, versao: versao.conteudo });
+}
+
+export function diaDoTexto(texto: string): DiaDaFazenda | null {
+  const criado = criarDiaDaFazenda(texto);
+  return criado.ok ? criado.valor : null;
 }
 
 export async function lerUltimoPanPublicado(
