@@ -178,16 +178,7 @@ export {
   esquemaDoPedidoDaCarteira,
   esquemaDoPedidoDaSatisfacao,
 } from './gestaoRegional.ts';
-export {
-  esquemaDaLinhaDaDespesa,
-  esquemaDoPedidoDaDespesa,
-  esquemaDaFazendaAberta,
-  esquemaDoPedidoDaImplantacao,
-  esquemaDoPedidoDeAbrirFazenda,
-  esquemaDoPedidoDoClienteNovo,
-  type FazendaAberta,
-  type PedidoDeAbrirFazenda,
-} from './consultor.ts';
+export * from './consultor.ts';
 export {
   esquemaDaRespostaDoPadraoDocumental,
   esquemaDoConteudoDoPadraoDocumental,
