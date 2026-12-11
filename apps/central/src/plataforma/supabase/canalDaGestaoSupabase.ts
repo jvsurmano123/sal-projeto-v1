@@ -88,5 +88,6 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     gerirEstrutura: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-estrutura', { chave, id, comando }),
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
+    enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
   };
 }

@@ -361,6 +361,25 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           cd supabase/functions
           deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/motorD2Contrato.contrato.ts
+      - name: Contrato do repositório das fórmulas contra o banco local (D-084, D-085)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          cd supabase/functions
+          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/repositorioDasFormulasSupabase.contrato.ts
+      - name: Contrato da publicação do fechamento e recálculo contra o banco local (D-307, D-993)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          cd supabase/functions
+          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY _compartilhado/adaptadores/publicarFechamentoSupabase.contrato.ts
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
