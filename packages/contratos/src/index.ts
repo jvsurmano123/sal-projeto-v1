@@ -106,6 +106,18 @@ export {
 } from './documentosDoNucleo.ts';
 export * from './campo/index.ts';
 export {
+  esquemaDaFormulaGravada,
+  esquemaDePublicarFechamento,
+  esquemaDeSalvarFormula,
+  esquemaDoConteudoDoFechamento,
+  esquemaDoFechamentoPublicado,
+  type ConteudoDoFechamento,
+  type FechamentoPublicado,
+  type FormulaGravada,
+  type PublicarFechamento,
+  type SalvarFormula,
+} from './nutricaoDaFazenda.ts';
+export {
   esquemaDeGuardarPasto,
   esquemaDeInativarPastos,
   esquemaDoPastoGuardado,

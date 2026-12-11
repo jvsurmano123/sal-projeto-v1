@@ -229,6 +229,12 @@ verify_jwt = false
 [functions.gerar-nova-senha-provisoria]
 import_map = "./functions/deno.json"
 
+[functions.salvar-formula]
+import_map = "./functions/deno.json"
+
+[functions.publicar-fechamento]
+import_map = "./functions/deno.json"
+
 [functions.abrir-entrega]
 import_map = "./functions/deno.json"
 verify_jwt = false
