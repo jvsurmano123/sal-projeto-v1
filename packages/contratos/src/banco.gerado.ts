@@ -6171,6 +6171,7 @@ export type Database = {
           fazenda_id?: string | null;
           id?: string | null;
           origem?: string | null;
+          payload?: never;
           payload_versao?: number | null;
           registrado_em?: string | null;
           regra_versao?: string | null;
@@ -6188,6 +6189,7 @@ export type Database = {
           fazenda_id?: string | null;
           id?: string | null;
           origem?: string | null;
+          payload?: never;
           payload_versao?: number | null;
           registrado_em?: string | null;
           regra_versao?: string | null;
@@ -6687,6 +6689,7 @@ export type Database = {
       decidir_sugestao: {
         Args: { p_autor_id: string; p_decisao: string; p_motivo: string; p_sugestao_id: string };
         Returns: {
+          correcao_evento_id: string | null;
           criado_em: string;
           decidido_em: string | null;
           decidido_por: string | null;
@@ -6697,7 +6700,10 @@ export type Database = {
           id: string;
           motivo: string | null;
           regra: string;
+          sacos_sugeridos: number | null;
           situacao: string;
+          sugerido_em: string | null;
+          sugerido_por: string | null;
           sugestao: string;
           titulo: string;
           versao: number;
