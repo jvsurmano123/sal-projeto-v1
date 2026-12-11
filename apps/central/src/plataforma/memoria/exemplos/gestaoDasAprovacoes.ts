@@ -78,6 +78,7 @@ export const aprovacoesDeExemplo: AprovacoesDeExemplo = {
           km: 1240,
           valorPorKm: 1.2,
           origemDoKm: 'foto',
+          fotoUrl: null,
           partes: [],
         },
         {
@@ -95,6 +96,7 @@ export const aprovacoesDeExemplo: AprovacoesDeExemplo = {
           km: null,
           valorPorKm: null,
           origemDoKm: null,
+          fotoUrl: null,
           partes: [
             { cliente: 'Agropecuária Santa Clara', valor: 140, repassar: true },
             { cliente: 'Pecuária Três Lagoas', valor: 140, repassar: false },
@@ -115,6 +117,7 @@ export const aprovacoesDeExemplo: AprovacoesDeExemplo = {
           km: null,
           valorPorKm: null,
           origemDoKm: null,
+          fotoUrl: null,
           partes: [],
         },
       ],
@@ -139,6 +142,7 @@ export const aprovacoesDeExemplo: AprovacoesDeExemplo = {
           km: 1580,
           valorPorKm: 1.2,
           origemDoKm: 'estimado',
+          fotoUrl: null,
           partes: [],
         },
         {
@@ -156,6 +160,7 @@ export const aprovacoesDeExemplo: AprovacoesDeExemplo = {
           km: null,
           valorPorKm: null,
           origemDoKm: null,
+          fotoUrl: null,
           partes: [],
         },
       ],

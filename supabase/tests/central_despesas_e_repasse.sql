@@ -58,6 +58,13 @@ BEGIN;
 \set ch_dec8 'e0000000-0000-0000-0000-00000000004a'
 \set ch_dec9 'e0000000-0000-0000-0000-00000000004b'
 \set ch_env3 'e0000000-0000-0000-0000-00000000004c'
+\set ch_rel1 'e0000000-0000-0000-0000-000000000051'
+\set ch_rel2 'e0000000-0000-0000-0000-000000000052'
+\set ch_rel3 'e0000000-0000-0000-0000-000000000053'
+\set ch_dec10 'e0000000-0000-0000-0000-000000000054'
+\set ch_vis  'e0000000-0000-0000-0000-000000000055'
+\set vis     'ca000000-0000-0000-0000-000000000001'
+\set v_1     'cb000000-0000-0000-0000-000000000001'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -288,6 +295,46 @@ SELECT pg_temp.confere('D-981 · o repassado e o absorvido ficam separados', '60
    FROM central.despesa_parte WHERE despesa_id IN (:'x_1', :'x_3')));
 SELECT pg_temp.confere('D-980 · o extrato do mês anterior não tem parte repassada', '0',
   (SELECT count(*)::text FROM central.ler_extrato_do_cliente(:'dono', :'cli', '2026-10-01')));
+
+SELECT pg_temp.confere('E3 · a recusada não muda de mês ao ser relançada', '23514', pg_temp.gravar(:'ch_rel1', :'cons',
+  (SELECT versao FROM central.despesa_do_consultor WHERE id = :'x_2'),
+  pg_temp.despesa(:'x_2', :'cons', 4, '2026-11-20', 'alimentacao', 40, NULL, 'recibo.jpg', 'enviada'),
+  '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":40,"repassar":true}]'::jsonb));
+SELECT pg_temp.confere('E3 · a despesa lançada não vai direto para o gestor', '23514', pg_temp.gravar(:'ch_rel2', :'cons', 1,
+  pg_temp.despesa(:'s_1', :'cons', 2, '2026-10-08', 'alimentacao', 20, NULL, 'recibo.jpg', 'enviada')));
+SELECT pg_temp.confere('E3 · a recusada corrigida volta para o gestor mesmo com o mês travado', 'ok',
+  pg_temp.gravar(:'ch_rel3', :'cons', (SELECT versao FROM central.despesa_do_consultor WHERE id = :'x_2'),
+  pg_temp.despesa(:'x_2', :'cons', 4, '2026-12-04', 'alimentacao', 40, NULL, 'recibo-novo.jpg', 'enviada'),
+  '[{"id":null,"clienteId":"c2000000-0000-0000-0000-0000000000a1","valor":40,"repassar":true}]'::jsonb));
+SELECT pg_temp.confere('E3 · a relançada fica enviada, sem motivo nem decisão, com o recibo novo',
+  'enviada|t|t|t|recibo-novo.jpg',
+  (SELECT situacao || '|' || (motivo IS NULL)::text::char || '|' || (decidida_por IS NULL)::text::char || '|'
+     || (enviada_em IS NOT NULL)::text::char || '|' || foto_ref
+   FROM central.despesa_do_consultor WHERE id = :'x_2'));
+SELECT pg_temp.confere('E3 · o gestor aprova a relançada', 'ok',
+  pg_temp.decidir(:'ch_dec10', :'gest', :'x_2', 'aprovada', NULL));
+SELECT pg_temp.confere('D-980 · o extrato do servidor tem as duas partes repassadas aprovadas', '2|100.00',
+  (SELECT count(*)::text || '|' || sum(valor)::text FROM central.ler_extrato_para_o_documento(:'cli', '2026-12-01')));
+SELECT pg_temp.confere('D-980 · a aprovação aponta o extrato do cliente e do mês', 'c2000000-0000-0000-0000-0000000000a1|2026-12-01',
+  (SELECT cliente_id::text || '|' || competencia::text FROM central.clientes_do_extrato_da_despesa(:'x_2')));
+SELECT pg_temp.confere('D-981 · a parte absorvida não aponta extrato', '0',
+  (SELECT count(*)::text FROM central.clientes_do_extrato_da_despesa(:'x_3')));
+INSERT INTO central.visita (id, fazenda_id, versao, consultor_id, dia, hora, objetivo, situacao, roteiro, relatorio)
+VALUES (:'vis', :'faz', 1, :'cons', '2026-09-10', '08:00', 'Rotina', 'agendada', '[]', '');
+SELECT pg_temp.confere('D-979 · despesa da visita sem rateio é gravada', 'ok', pg_temp.gravar(:'ch_vis', :'cons', 0,
+  pg_temp.despesa(:'v_1', :'cons', 1, '2026-09-10', 'alimentacao', 35, NULL, 'recibo.jpg', 'lancada',
+    jsonb_build_object('visita_id', :'vis')),
+  '[]'::jsonb));
+SELECT pg_temp.confere('D-979 · sem rateio, a despesa repassada vira uma parte do cliente da visita',
+  'c2000000-0000-0000-0000-0000000000a1|35.00|true',
+  (SELECT cliente_id::text || '|' || valor::text || '|' || repassar::text
+   FROM central.despesa_parte WHERE despesa_id = :'v_1'));
+SET ROLE authenticated;
+SELECT pg_temp.como(:'dono');
+SELECT pg_temp.confere('D-054 · a leitura do extrato para o documento é só do servidor', '42501|42501',
+  pg_temp.tenta(format('SELECT * FROM central.ler_extrato_para_o_documento(%L, %L)', :'cli', '2026-12-01'))
+  || '|' || pg_temp.tenta(format('SELECT * FROM central.clientes_do_extrato_da_despesa(%L)', :'x_2')));
+RESET ROLE;
 
 SELECT pg_temp.como(:'dono');
 SELECT pg_temp.confere('D-054 · a checagem da pessoa bate com a do próprio usuário para o dono', 'true|true',

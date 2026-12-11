@@ -25,7 +25,7 @@ const TAMANHO_DO_MARCADOR = 3;
 const MARCADOR_DO_JPEG = [0xff, 0xd8, 0xff] as const;
 const JA_EXISTE = '409';
 const LINHA_JA_EXISTE = '23505';
-const SITUACAO_QUE_ACEITA_ANEXO = 'lancada';
+const SITUACOES_QUE_ACEITAM_ANEXO: ReadonlySet<string> = new Set(['lancada', 'recusada']);
 
 export function caminhoDoAnexo(pedido: Pick<PedidoDeAnexo, 'donoTipo' | 'donoId' | 'anexoId'>): string {
   return `${pedido.donoTipo}/${pedido.donoId}/${pedido.anexoId}.jpg`;
@@ -48,7 +48,7 @@ async function recusaDoDono(cliente: ClienteDoServidor, pedido: PedidoDeAnexo): 
   if (error !== null) return falhaDoSupabase(status);
   if (data === null) return null;
   if (data.consultor_id !== pedido.usuarioId) return { codigo: 'anexo_de_outra_pessoa' };
-  if (data.situacao !== SITUACAO_QUE_ACEITA_ANEXO) return { codigo: 'despesa_ja_enviada' };
+  if (!SITUACOES_QUE_ACEITAM_ANEXO.has(data.situacao)) return { codigo: 'despesa_ja_enviada' };
   return null;
 }
 

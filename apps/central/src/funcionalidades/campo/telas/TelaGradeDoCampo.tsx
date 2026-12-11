@@ -2,6 +2,7 @@ import seloDaMaxima from '../componentes/selo-maxima.png';
 import { rotaDoCampo, type ModuloDoCampo } from '@central/dominio';
 import {
   BookOpen,
+  ClipboardCheck,
   CookingPot,
   ListChecks,
   Menu,
@@ -32,6 +33,7 @@ const MODULOS: Readonly<Record<ModuloDoCampo, { readonly rotulo: string; readonl
   sanitario: { rotulo: 'Sanitário', icone: Syringe },
   tratos: { rotulo: 'Tratos', icone: Tractor },
   acoes: { rotulo: 'Ações', icone: ListChecks },
+  visita: { rotulo: 'Visita', icone: ClipboardCheck },
 };
 
 function emLinhas<T>(itens: ReadonlyArray<T>, porLinha: number): ReadonlyArray<ReadonlyArray<T>> {

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { textoDaFalha, type SituacaoDoEnvio } from '../../comum';
 import type { DespesaDoFormulario } from '../componentes/formularioDaDespesa.ts';
-import type { DespesasDoMes } from '../tipos.ts';
+import type { DespesasDoMes, LancamentoDeDespesa } from '../tipos.ts';
 
 export type SituacaoDoRelatorio =
   | { readonly tipo: 'parado' }
@@ -15,14 +15,15 @@ export type SituacaoDoRelatorio =
 type Consultor = ReturnType<typeof useCasosDeUso>['consultor'];
 
 function comandoDaDespesa(entrada: {
+  readonly tipo: 'lancar' | 'corrigir';
   readonly despesa: DespesaDoFormulario;
   readonly id: string;
   readonly fotoRef: string | null;
   readonly valorPadraoPorKm: number | null;
 }): ComandoDaDespesa {
-  const { despesa, id, fotoRef, valorPadraoPorKm } = entrada;
+  const { tipo, despesa, id, fotoRef, valorPadraoPorKm } = entrada;
   return {
-    tipo: 'lancar',
+    tipo,
     despesa: {
       id,
       dia: despesa.diaIso,
@@ -56,17 +57,19 @@ export function useLancamentoDeDespesa(despesas: DespesasDoMes, atualizar: () =>
   const { consultor, gestao } = useCasosDeUso();
   const chaves = useRef(new Map<string, string>());
   const [situacao, setSituacao] = useState<SituacaoDoEnvio>({ tipo: 'parado' });
+  const [ultimo, setUltimo] = useState<'lancada' | 'reenviada'>('lancada');
   const limpar = () => {
     setSituacao({ tipo: 'parado' });
+    setUltimo('lancada');
   };
-  const lancar = async (despesa: DespesaDoFormulario): Promise<boolean> => {
+  const lancar = async (despesa: DespesaDoFormulario, corrigindo: LancamentoDeDespesa | null): Promise<boolean> => {
     const fotoGrande = falhaDaFotoGrande(despesa);
     if (fotoGrande !== null) {
       setSituacao({ tipo: 'falhou', texto: fotoGrande });
       return false;
     }
     setSituacao({ tipo: 'enviando' });
-    const id = gestao.novoId();
+    const id = corrigindo?.id ?? gestao.novoId();
     let fotoRef = despesa.fotoRef;
     if (despesa.foto !== null) {
       const anexo = await guardarFoto(consultor, id, despesa.foto);
@@ -76,7 +79,8 @@ export function useLancamentoDeDespesa(despesas: DespesasDoMes, atualizar: () =>
       }
       fotoRef = anexo.valor.caminho;
     }
-    const comando = comandoDaDespesa({ despesa, id, fotoRef, valorPadraoPorKm: despesas.valorPorKm });
+    const tipo = corrigindo === null ? 'lancar' : 'corrigir';
+    const comando = comandoDaDespesa({ tipo, despesa, id, fotoRef, valorPadraoPorKm: despesas.valorPorKm });
     const conteudo = JSON.stringify(comando);
     const chave = chaves.current.get(conteudo) ?? gestao.novoId();
     chaves.current.set(conteudo, chave);
@@ -87,10 +91,11 @@ export function useLancamentoDeDespesa(despesas: DespesasDoMes, atualizar: () =>
     }
     chaves.current.delete(conteudo);
     setSituacao({ tipo: 'gravado' });
+    setUltimo(corrigindo === null ? 'lancada' : 'reenviada');
     atualizar();
     return true;
   };
-  return { situacao, lancar, limpar };
+  return { situacao, ultimo, lancar, limpar };
 }
 
 export function useEnvioDoMes(despesas: DespesasDoMes, atualizar: () => void) {
