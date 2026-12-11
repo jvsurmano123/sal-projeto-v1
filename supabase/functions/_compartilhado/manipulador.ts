@@ -4,6 +4,7 @@ import type { RastreadorDeErros } from '@central/aplicacao';
 import {
   faltaOSegundoFator,
   tokenDaRequisicao,
+  type ConsultaDaPessoaAtiva,
   type ConsultaDoSegundoFator,
   type UsuarioAutenticado,
   type VerificadorDeSessao,
@@ -31,6 +32,7 @@ export type DefinicaoDaFuncao<Entrada, Saida> = {
 export type DependenciasDaFuncao = {
   readonly verificarSessao: VerificadorDeSessao;
   readonly exigeSegundoFator: ConsultaDoSegundoFator;
+  readonly pessoaAtiva: ConsultaDaPessoaAtiva;
   readonly escreverLog: EscritorDeLog;
   readonly rastrearErro: RastreadorDeErros;
   readonly agoraEmMs: () => number;
@@ -84,6 +86,17 @@ async function atenderSemDeixarEscapar<Entrada, Saida>(
   }
 }
 
+async function recusaDoAcesso(
+  usuario: UsuarioAutenticado,
+  dependencias: DependenciasDaFuncao,
+): Promise<FalhaNaFuncao | null> {
+  if (!(await dependencias.pessoaAtiva(usuario.id)))
+    return falhaNaFuncao('sem_permissao', { codigo: 'pessoa_desativada' });
+  if (await faltaOSegundoFator(usuario, dependencias.exigeSegundoFator))
+    return falhaNaFuncao('sem_permissao', { codigo: 'segundo_fator_pendente' });
+  return null;
+}
+
 async function atender<Entrada, Saida>(
   execucao: Execucao<Entrada, Saida>,
   { requisicao, log }: Chegada,
@@ -96,10 +109,8 @@ async function atender<Entrada, Saida>(
   if (!usuario)
     return { resposta: responderFalha(falhaNaFuncao('nao_autenticado', { codigo: 'nao_autenticado' })), log };
   const logDoUsuario = log.com({ usuarioId: usuario.id });
-  if (await faltaOSegundoFator(usuario, dependencias.exigeSegundoFator)) {
-    const falhaDoSegundoFator = falhaNaFuncao('sem_permissao', { codigo: 'segundo_fator_pendente' });
-    return { resposta: responderFalha(falhaDoSegundoFator), log: logDoUsuario };
-  }
+  const recusa = await recusaDoAcesso(usuario, dependencias);
+  if (recusa !== null) return { resposta: responderFalha(recusa), log: logDoUsuario };
   const entrada = await lerEntrada(requisicao, definicao.entrada);
   if (!entrada.ok) return { resposta: responderFalha(entrada.erro), log: logDoUsuario };
   const token = tokenDaRequisicao(requisicao);
