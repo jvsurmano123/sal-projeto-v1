@@ -3,6 +3,7 @@ import { criarFuso, falha, paraDiaDaFazenda, sucesso, type Resultado } from '@ce
 import type { ExemplosDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { carteiraDaRegiao, equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
+import { pessoasDaEquipeMaxima } from './pessoasDaEquipeMaxima.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
 type Falha = { readonly codigo: string };
@@ -16,7 +17,7 @@ function linhas<T>(resposta: { readonly data: ReadonlyArray<T> | null }): Readon
 function consultas(cliente: ClienteSupabase) {
   return Promise.all([
     cliente.from('equipe_maxima').select('usuario_id, papel, regiao_id, ativo'),
-    cliente.from('usuario').select('id, nome'),
+    cliente.from('usuario').select('id, nome, ativo'),
     cliente.from('regiao').select('id, nome'),
     cliente.from('fazenda').select('id, cliente_id'),
     cliente.from('cliente').select('id, nome'),
@@ -64,7 +65,7 @@ export function diaDeHoje(relogio: Relogio): string {
 export function criarLeitorDaRegiaoSupabase(
   cliente: ClienteSupabase,
   relogio: Relogio,
-): Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao'> {
+): Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao' | 'lerPessoasDaEquipeMaxima'> {
   return {
     lerEquipe: async () => {
       const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
@@ -73,6 +74,10 @@ export function criarLeitorDaRegiaoSupabase(
     lerCarteiraDaRegiao: async () => {
       const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
       return linhas.ok ? sucesso(carteiraDaRegiao(linhas.valor)) : linhas;
+    },
+    lerPessoasDaEquipeMaxima: async () => {
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
+      return linhas.ok ? sucesso(pessoasDaEquipeMaxima(linhas.valor)) : linhas;
     },
   };
 }

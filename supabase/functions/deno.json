@@ -33,6 +33,6 @@
   },
   "tasks": {
     "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts */index.ts",
-    "testar": "deno test --no-prompt --allow-net=127.0.0.1 --allow-read=../../src/assets/logo.svg,../../packages/ui/src/tema.css,_compartilhado/adaptadores,_compartilhado/adaptadores/pdf-da-entrega/fontes"
+    "testar": "deno test --no-prompt --allow-net=127.0.0.1 --allow-read=../../src/assets/logo.svg,../../packages/ui/src/tema.css,_compartilhado/adaptadores,_compartilhado/adaptadores/pdf-da-entrega/fontes,."
   }
 }

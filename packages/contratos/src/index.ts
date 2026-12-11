@@ -238,3 +238,4 @@ export * from './pbc.ts';
 export * from './buscaNaCentral.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';
+export * from './equipeMaxima.ts';

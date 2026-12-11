@@ -79,6 +79,7 @@ export type ClienteParaDistribuir = {
   readonly responsavel: string;
   readonly secundario: string;
   readonly trocaAte: string | null;
+  readonly semConsultor: boolean;
 };
 
 export type DistribuicaoDeExemplo = {
