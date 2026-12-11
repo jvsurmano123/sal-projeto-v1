@@ -27,6 +27,11 @@ BEGIN;
 \set k5     'a9700000-0000-0000-0000-000000000005'
 \set cons_o 'a9000000-0000-0000-0000-0000000000c4'
 \set reg_o  'a9100000-0000-0000-0000-000000000002'
+\set com    'a9600000-0000-0000-0000-000000000007'
+\set k6     'a9700000-0000-0000-0000-000000000006'
+\set k7     'a9700000-0000-0000-0000-000000000007'
+\set k8     'a9700000-0000-0000-0000-000000000008'
+\set k9     'a9700000-0000-0000-0000-000000000009'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -103,6 +108,25 @@ SELECT pg_temp.confere('ENG-090 · a chave com outro conteúdo é recusada', '23
 SELECT pg_temp.confere('D-216 · a ação criada deixa auditoria com autor', '1|api',
   (SELECT count(*) || '|' || min(via) FROM central.auditoria WHERE registro_id = :'acao' AND autor_id = :'cons'));
 
+CREATE FUNCTION pg_temp.linha_do_comentario(p_texto text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('id', 'a9600000-0000-0000-0000-000000000007',
+    'acao_id', 'a9600000-0000-0000-0000-000000000001', 'versao', 1, 'texto', p_texto)
+$$;
+SELECT pg_temp.confere('D-184 · quem não vê a ação não comenta', '23503', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k7', :'adm_b', '{"tipo":"criar"}',
+  pg_temp.linha_do_comentario('De fora')::text)));
+SELECT pg_temp.confere('D-184 · o consultor comenta a ação', 'ok', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k6', :'cons', '{"tipo":"criar"}',
+  pg_temp.linha_do_comentario('Combinado com o capataz.')::text)));
+SELECT pg_temp.confere('D-184 · o comentário grava autor e hora', 'a9000000-0000-0000-0000-0000000000c1|true',
+  (SELECT autor_id || '|' || (criado_em IS NOT NULL)::text FROM central.acao_comentario WHERE id = :'com'));
+SELECT pg_temp.confere('D-184 · comentário não se edita', '23514', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 1, %L, %L)', :'k7', :'cons', '{"tipo":"criar"}',
+  pg_temp.linha_do_comentario('Outro')::text)));
+SELECT pg_temp.confere('D-184 · comentário em branco é recusado', '23514', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k7', :'cons', '{"tipo":"criar"}',
+  jsonb_build_object('id', gen_random_uuid(), 'acao_id', :'acao', 'versao', 1, 'texto', '   ')::text)));
+
 SELECT pg_temp.confere('versão velha é recusada', '40001', pg_temp.tenta(format(
   'SELECT central.guardar_acao_do_plano(%L, %L, 7, %L, %L)', :'k2', :'vaq', '{"tipo":"marcar_feita"}',
   pg_temp.linha_da_acao(8, 'feita', :'vaq', :'faz_a')::text)));
@@ -151,8 +175,10 @@ SELECT pg_temp.confere('D-053 · retiro de outra fazenda é recusado na equipe',
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('D-625 · consultor lê tudo da carteira menos o valor', '1|1|1|1|1|0', pg_temp.o_que_le());
+SELECT pg_temp.confere('D-184 · consultor lê o comentário da ação', '1', (SELECT count(*)::text FROM central.acao_comentario));
 SELECT pg_temp.como(:'cons', 'aal1');
 SELECT pg_temp.confere('D-740 · consultor sem segundo fator não lê nada', '0|0|0|0|0|0', pg_temp.o_que_le());
+SELECT pg_temp.confere('D-740 · nem o comentário da ação', '0', (SELECT count(*)::text FROM central.acao_comentario));
 SELECT pg_temp.confere('D-740 · nem os nomes da equipe da fazenda', '0', (SELECT count(*)::text FROM central.pessoas_da_fazenda(:'faz_a')));
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-625 · gestor da região lê o contrato com o valor das duas versões', '1|1|1|1|1|2', pg_temp.o_que_le());
@@ -163,8 +189,10 @@ SELECT pg_temp.confere('dono lê ações e pedidos, sem agenda, alerta nem contr
 SELECT pg_temp.confere('dono vê os nomes da equipe e do consultor', '4', (SELECT count(*)::text FROM central.pessoas_da_fazenda(:'faz_a')));
 SELECT pg_temp.como(:'vaq');
 SELECT pg_temp.confere('vaqueiro lê ações e não lê pedido dos outros', '0|1|0|0|0|0', pg_temp.o_que_le());
+SELECT pg_temp.confere('D-184 · o responsável lê o comentário da sua ação', '1', (SELECT count(*)::text FROM central.acao_comentario));
 SELECT pg_temp.como(:'adm_b');
 SELECT pg_temp.confere('D-066 · dono de outra fazenda não lê nada', '0|0|0|0|0|0', pg_temp.o_que_le());
+SELECT pg_temp.confere('D-184 · nem o comentário da ação', '0', (SELECT count(*)::text FROM central.acao_comentario));
 SELECT pg_temp.confere('D-066 · nem os nomes', '0', (SELECT count(*)::text FROM central.pessoas_da_fazenda(:'faz_a')));
 SELECT pg_temp.confere('D-825 · ninguém escreve direto na tabela', '42501', pg_temp.tenta('UPDATE central.acao_do_plano SET titulo = ''x'''));
 SELECT pg_temp.confere('D-825 · nem chama a função de gravar', '42501', pg_temp.tenta(format(
@@ -202,6 +230,15 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cons_o', 'gc4@g
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES (:'cons_o', 'Consultor de outra região', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg_o', 'Outra região');
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES (gen_random_uuid(), :'cons_o', 'consultor', :'reg_o');
+SELECT pg_temp.confere('D-184 · consultor de outra região não comenta a ação', '23503', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k8', :'cons_o', '{"tipo":"criar"}',
+  jsonb_build_object('id', gen_random_uuid(), 'acao_id', :'acao', 'versao', 1, 'texto', 'De outra região')::text)));
+SELECT pg_temp.confere('D-184 · o responsável com vínculo ativo comenta a ação', 'ok', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 0, %L, %L)', :'k9', :'vaq', '{"tipo":"criar"}',
+  jsonb_build_object('id', 'a9600000-0000-0000-0000-000000000008', 'acao_id', :'acao', 'versao', 1, 'texto', 'Feito')::text)));
+SELECT pg_temp.confere('ENG-090 · reenvio do comentário com a mesma chave devolve sucesso', 'ok', pg_temp.tenta(format(
+  'SELECT central.guardar_comentario_da_acao(%L, %L, 1, %L, %L)', :'k6', :'cons', '{"tipo":"criar"}',
+  pg_temp.linha_do_comentario('Combinado com o capataz.')::text)));
 CREATE FUNCTION pg_temp.equipe_que_le() RETURNS text LANGUAGE sql AS $$
   WITH do_teste(id) AS (VALUES ('a9000000-0000-0000-0000-0000000000c1'::uuid), ('a9000000-0000-0000-0000-0000000000c2'),
     ('a9000000-0000-0000-0000-0000000000c3'), ('a9000000-0000-0000-0000-0000000000c4'))

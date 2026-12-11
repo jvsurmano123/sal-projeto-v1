@@ -7,8 +7,10 @@ import type {
   ComandoDaEquipe,
   ComandoDaVisita,
   ComandoDoAlerta,
+  ComandoDoComentario,
   ComandoDoContrato,
   ComandoDoPedido,
+  ComentarioDaAcao,
   Contrato,
   PedidoDeAprovacao,
   PessoaDaFazenda,
@@ -65,6 +67,7 @@ export type CanalDaGestao = {
   readonly guardarGeometria?: (pedido: ComAlvo<ComandoDeGuardarGeometria>) => EnvioDaGestao;
   readonly gerirEstrutura?: (pedido: ComAlvo<ComandoDaEstrutura>) => EnvioDaGestao;
   readonly definirCapatazes?: (pedido: ComAlvo<ComandoDeCapatazes>) => EnvioDaGestao;
+  readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
 };
 
 export type ComandoDeGerirRetiro =
@@ -160,6 +163,7 @@ export type LeitorDaGestao = {
   readonly lerNomes: (fazendaId: string) => Leitura<ReadonlyArray<NomeNaFazenda>>;
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;
   readonly lerContratos: () => Leitura<ReadonlyArray<ContratoLido>>;
+  readonly lerComentarios?: (acaoId: string) => Leitura<ReadonlyArray<ComentarioDaAcao>>;
 };
 
 export type FiltroDaFazenda = { readonly fazendaId: string | null };

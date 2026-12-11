@@ -43,6 +43,49 @@ export type Database = {
           },
         ];
       };
+      acao_comentario: {
+        Row: {
+          acao_id: string;
+          autor_id: string;
+          criado_em: string;
+          id: string;
+          texto: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          acao_id: string;
+          autor_id: string;
+          criado_em?: string;
+          id: string;
+          texto: string;
+          versao?: number;
+        };
+        Update: {
+          acao_id?: string;
+          autor_id?: string;
+          criado_em?: string;
+          id?: string;
+          texto?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'acao_comentario_acao_id_fk';
+            columns: ['acao_id'];
+            isOneToOne: false;
+            referencedRelation: 'acao_do_plano';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_comentario_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       acao_do_plano: {
         Row: {
           area: string;
@@ -6270,6 +6313,10 @@ export type Database = {
           p_principal: boolean;
         };
         Returns: string;
+      };
+      guardar_comentario_da_acao: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
       };
       guardar_configuracao_da_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
