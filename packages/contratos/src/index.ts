@@ -128,17 +128,7 @@ export {
   type PastosInativados,
 } from './cadastroDosPastos.ts';
 export { esquemaDoRelatorioDaImportacao, type RelatorioLidoDaImportacao } from './migracao.ts';
-export {
-  esquemaDaAcaoDoConsultorNaSugestao,
-  esquemaDeDecidirSugestao,
-  esquemaDeDecidirSugestaoPelaFazenda,
-  esquemaDaSugestaoDecidida,
-  type AcaoDoConsultorNaSugestao,
-  type DecidirSugestao,
-  type DecidirSugestaoPelaFazenda,
-  type SugestaoDecidida,
-} from './sugestoes.ts';
-
+export * from './sugestoes.ts';
 export { esquemaDoPedidoDoRetiro, esquemaDoRetiroGravado, type PedidoDoRetiro, type RetiroGravado } from './retiro.ts';
 export {
   esquemaDoCapatazesGravados,
@@ -249,18 +239,7 @@ export {
   type RegistrarChuva,
   type VedacaoPlanejadaGravada,
 } from './pastagemExtra.ts';
-export {
-  esquemaDaNotaDoPbcRegistrada,
-  esquemaDeRegistrarNotaDoPbc,
-  esquemaDoPbcEmPdf,
-  esquemaDoPbcParaPdf,
-  esquemaDoPedidoDoPbcEmPdf,
-  type NotaDoPbcRegistrada,
-  type PbcEmPdf,
-  type PbcParaPdf,
-  type PedidoDoPbcEmPdf,
-  type RegistrarNotaDoPbc,
-} from './pbc.ts';
-export { esquemaDaLinhaDaBuscaNaCentral, type LinhaDaBuscaNaCentral } from './buscaNaCentral.ts';
+export * from './pbc.ts';
+export * from './buscaNaCentral.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';
