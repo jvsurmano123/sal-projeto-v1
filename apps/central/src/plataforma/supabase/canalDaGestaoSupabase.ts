@@ -109,5 +109,6 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
     gerirEquipeMaxima: (pedido) => gerirEquipeMaximaPelaFuncao(cliente, pedido),
+    enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
   };
 }

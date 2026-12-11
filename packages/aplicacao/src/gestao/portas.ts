@@ -8,8 +8,10 @@ import type {
   ComandoDaEquipeMaxima,
   ComandoDaVisita,
   ComandoDoAlerta,
+  ComandoDoComentario,
   ComandoDoContrato,
   ComandoDoPedido,
+  ComentarioDaAcao,
   Contrato,
   PedidoDeAprovacao,
   PessoaDaFazenda,
@@ -70,6 +72,7 @@ export type CanalDaGestao = {
   readonly gerirEstrutura?: (pedido: ComAlvo<ComandoDaEstrutura>) => EnvioDaGestao;
   readonly definirCapatazes?: (pedido: ComAlvo<ComandoDeCapatazes>) => EnvioDaGestao;
   readonly gerirEquipeMaxima?: (pedido: ComAlvo<ComandoDaEquipeMaxima>) => EnvioDaEquipeMaxima;
+  readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
 };
 
 export type ComandoDeGerirRetiro =
@@ -165,6 +168,7 @@ export type LeitorDaGestao = {
   readonly lerNomes: (fazendaId: string) => Leitura<ReadonlyArray<NomeNaFazenda>>;
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;
   readonly lerContratos: () => Leitura<ReadonlyArray<ContratoLido>>;
+  readonly lerComentarios?: (acaoId: string) => Leitura<ReadonlyArray<ComentarioDaAcao>>;
 };
 
 export type FiltroDaFazenda = { readonly fazendaId: string | null };

@@ -4,6 +4,7 @@ import {
   esquemaDaLinhaDaEquipe,
   esquemaDaLinhaDaVisita,
   esquemaDaLinhaDoAlerta,
+  esquemaDaLinhaDoComentario,
   esquemaDaLinhaDoContrato,
   esquemaDaLinhaDoPedido,
   linhaDoRegistro,
@@ -14,6 +15,7 @@ import {
   sucesso,
   type AcaoDoPlano,
   type AlertaDaFazenda,
+  type ComentarioDaAcao,
   type Contrato,
   type PedidoDeAprovacao,
   type PessoaDaFazenda,
@@ -154,5 +156,19 @@ export function criarRepositorioDosContratosSupabase(cliente: ClienteDoServidor)
     },
     jaGravou: criarConsultaDaChave(cliente),
     guardar: async (gravacao) => resultadoDaGravacao(await cliente.rpc('guardar_contrato', argumentos(gravacao))),
+  };
+}
+
+export function criarRepositorioDosComentariosSupabase(
+  cliente: ClienteDoServidor,
+): RepositorioDaGestao<ComentarioDaAcao> {
+  return {
+    ler: async (id) => {
+      const lida = await cliente.from('acao_comentario').select().eq('id', id).maybeSingle();
+      return converter(lida, (linha) => esquemaDaLinhaDoComentario.parse(linha));
+    },
+    jaGravou: criarConsultaDaChave(cliente),
+    guardar: async (gravacao) =>
+      resultadoDaGravacao(await cliente.rpc('guardar_comentario_da_acao', argumentos(gravacao))),
   };
 }

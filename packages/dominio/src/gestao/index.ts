@@ -3,6 +3,7 @@ export * from './acao.ts';
 export * from './alerta.ts';
 export * from './aprovacao.ts';
 export * from './contrato.ts';
+export * from './frequencia.ts';
 export * from './equipe.ts';
 export * from './equipeMaxima.ts';
 export * from './excecoesParaAutorizar.ts';

@@ -16,8 +16,11 @@ const FORMULAS: ReadonlyArray<LinhaDaFormulaDaPagina> = [
         vigente_desde: '2026-10-12',
         motivo: 'ajuste aceito',
         formula_ingrediente: [
-          { inclusao: 0.1, insumo_fazenda: { nome: 'Núcleo Recria 40', insumo_catalogo_id: 'catalogo-1' } },
-          { inclusao: 0.9, insumo_fazenda: { nome: 'Milho moído', insumo_catalogo_id: null } },
+          {
+            inclusao: 0.1,
+            insumo_fazenda: { id: 'insumo-1', nome: 'Núcleo Recria 40', insumo_catalogo_id: 'catalogo-1' },
+          },
+          { inclusao: 0.9, insumo_fazenda: { id: 'insumo-2', nome: 'Milho moído', insumo_catalogo_id: null } },
         ],
       },
       {
@@ -31,8 +34,8 @@ const FORMULAS: ReadonlyArray<LinhaDaFormulaDaPagina> = [
 ];
 
 const LOTES = [
-  { codigo: 'L-0007', nome: 'Garrotes Mata', lote_cocho: [{ suplemento_id: 'sup-1' }] },
-  { codigo: 'L-0011', nome: 'Novilhas', lote_cocho: [{ suplemento_id: 'sup-2' }] },
+  { id: 'lote-1', codigo: 'L-0007', nome: 'Garrotes Mata', lote_cocho: [{ suplemento_id: 'sup-1' }] },
+  { id: 'lote-2', codigo: 'L-0011', nome: 'Novilhas', lote_cocho: [{ suplemento_id: 'sup-2' }] },
 ];
 
 const CABECAS = criarCabecas(100);
@@ -72,10 +75,14 @@ describe('T-222 · fórmulas e versões lidas do banco', () => {
       usadoEmPanPublicado: 'sim',
     });
     expect(resultado.suplementos[0]?.ingredientes).toEqual([
-      { nome: 'Núcleo Recria 40', origem: 'catalogo', kgPorT: 100 },
-      { nome: 'Milho moído', origem: 'estoque', kgPorT: 900 },
+      { insumoFazendaId: 'insumo-1', nome: 'Núcleo Recria 40', origem: 'catalogo', kgPorT: 100 },
+      { insumoFazendaId: 'insumo-2', nome: 'Milho moído', origem: 'estoque', kgPorT: 900 },
     ]);
     expect(resultado.suplementos[1]).toMatchObject({ versao: 1, usadoEmPanPublicado: 'nao', ingredientes: [] });
     expect(resultado.consumoPadraoGramas).toBe(200);
+    expect(resultado.lotesDaFazenda).toEqual([
+      { id: 'lote-1', nome: 'L-0007 Garrotes Mata' },
+      { id: 'lote-2', nome: 'L-0011 Novilhas' },
+    ]);
   });
 });

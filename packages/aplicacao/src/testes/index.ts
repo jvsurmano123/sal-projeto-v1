@@ -128,6 +128,16 @@ export {
   type GeradorDoPdfEmMemoria,
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
+export {
+  criarArquivoDosRelatoriosEmMemoria,
+  criarGeradorDoPdfDoRelatorioEmMemoria,
+  criarLeitorDaVisitaParaEntregaEmMemoria,
+  resumoDoPdfEmMemoria,
+  VISITA_CONCLUIDA,
+  type ArquivoDosRelatoriosEmMemoria,
+  type GeradorDoPdfDoRelatorioEmMemoria,
+  type VisitaGuardadaParaEntrega,
+} from './relatorioDaVisitaEmMemoria.ts';
 export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
 export { criarAutoresDoCampoEmMemoria, type AutorEmMemoria, type ParEmMemoria } from './autoresEmMemoria.ts';
 export {
@@ -135,6 +145,15 @@ export {
   type CasoDoContratoDeAutores,
   type CenarioDoContratoDeAutores,
 } from './contratoDeAutoresDoCampo.ts';
+export {
+  casosDoContratoDoRepositorioDasFormulas,
+  type CasoDoContratoDasFormulas,
+  type CenarioDoContratoDasFormulas,
+} from './contratoDoRepositorioDasFormulas.ts';
+export {
+  criarRepositorioDasFormulasEmMemoria,
+  type RepositorioDasFormulasEmMemoria,
+} from './repositorioDasFormulasEmMemoria.ts';
 export { criarCofreDeFotosEmMemoria, criarServidorDeFotosEmMemoria } from './fotosEmMemoria.ts';
 export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';
 export {

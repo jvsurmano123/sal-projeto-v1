@@ -49,7 +49,7 @@ async function lerLinhaDaVersao(cliente: ClienteDoServidor, chave: ChaveDaVersao
   return versao.data ?? undefined;
 }
 
-async function lerFazendaDaEntrega(cliente: ClienteDoServidor, fazendaId: string): Promise<FazendaDaEntrega> {
+export async function lerFazendaDaEntrega(cliente: ClienteDoServidor, fazendaId: string): Promise<FazendaDaEntrega> {
   const fazenda = await exigirLeitura(
     cliente
       .from('fazenda')
@@ -166,6 +166,8 @@ function lerConteudo(cliente: ClienteDoServidor, chave: ChaveDaVersaoParaEntrega
       return lerPlanejamento(cliente, versao, exigirAno());
     case 'pan':
       return lerPan(cliente, versao.id, exigirAno());
+    case 'fechamento_consumo':
+      throw new ErroInterno('o fechamento ainda não tem PDF de entrega');
   }
 }
 

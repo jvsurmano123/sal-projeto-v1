@@ -9,51 +9,50 @@ export type EtapaDoDocumento = 'nenhuma' | 'publicar' | 'aprovacao' | 'entregar'
 export function DialogosDoDocumento(props: {
   readonly etapa: EtapaDoDocumento;
   readonly documento: DocumentoDoFechamentoDaTelaDeNutricao;
+  readonly gravando: 'sim' | 'nao';
+  readonly erro: string | null;
   readonly aoIrPara: (etapa: EtapaDoDocumento) => void;
-  readonly aoSimular: () => void;
+  readonly aoPublicar: () => Promise<boolean>;
+  readonly aoConcluirEntrega: () => void;
 }) {
   const { etapa, documento } = props;
   const fechar = () => {
-    props.aoIrPara('nenhuma');
-  };
-  const concluir = () => {
-    props.aoSimular();
     props.aoIrPara('nenhuma');
   };
   if (etapa === 'publicar') {
     return (
       <DialogoPublicar
         documento={documento}
+        gravando={props.gravando}
+        erro={props.erro}
         aoVoltar={fechar}
         aoPublicar={() => {
-          props.aoSimular();
-          props.aoIrPara(documento.consultorMarcado === 'sim' ? 'aprovacao' : 'entregar');
+          void props.aoPublicar().then((publicou) => {
+            if (publicou) {
+              props.aoIrPara(documento.consultorMarcado === 'sim' ? 'aprovacao' : 'entregar');
+            }
+          });
         }}
       />
     );
   }
   if (etapa === 'aprovacao') {
-    return (
-      <DialogoAprovacao
-        documento={documento}
-        aoFechar={fechar}
-        aoEnviar={concluir}
-        aoDecidirComoGestor={props.aoSimular}
-      />
-    );
+    return <DialogoAprovacao documento={documento} aoFechar={fechar} />;
   }
   if (etapa === 'entregar') {
     return (
       <DialogoEntregar
         documento={documento}
         comentario={documento.comentarioInicial}
-        aoFechar={fechar}
-        aoSimular={props.aoSimular}
+        aoFechar={() => {
+          fechar();
+          props.aoConcluirEntrega();
+        }}
       />
     );
   }
   if (etapa === 'historico') {
-    return <DialogoHistorico documento={documento} aoFechar={fechar} aoEmitirRevisao={props.aoSimular} />;
+    return <DialogoHistorico documento={documento} aoFechar={fechar} />;
   }
   return null;
 }
