@@ -1,8 +1,8 @@
 import type { Relogio } from '@central/aplicacao';
 import { esquemaDaLinhaDaDespesa } from '@central/contratos';
-import { falha, sucesso, type Resultado } from '@central/dominio';
+import { falha, sucesso, type DespesaDoConsultor, type Resultado } from '@central/dominio';
 import type { ConsultorReal } from '../../funcionalidades/consultor/portas.ts';
-import type { BuscaDoConsultor, PedidoDaBusca } from '../../funcionalidades/consultor/tipos.ts';
+import type { BuscaDoConsultor, DespesasDoMes, PedidoDaBusca } from '../../funcionalidades/consultor/tipos.ts';
 import { buscarNaCentralSupabase } from './buscaNaCentralSupabase.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { lerLinhas } from './leitorDaGestaoSupabase.ts';
@@ -27,31 +27,125 @@ export async function quemSou(cliente: ClienteSupabase): Promise<Resultado<strin
   return eu === undefined ? falha({ codigo: 'sem_sessao' }) : sucesso(eu);
 }
 
-async function lerDespesas(cliente: ClienteSupabase, hoje: string) {
-  const eu = await quemSou(cliente);
-  if (!eu.ok) return eu;
+async function lerFotosDoOdometro(
+  cliente: ClienteSupabase,
+  mes: { readonly autor: string; readonly inicio: string; readonly hoje: string },
+) {
+  const eventos = await cliente
+    .from('evento')
+    .select('id, payload')
+    .eq('autor_id', mes.autor)
+    .eq('tipo', 'odometro_final')
+    .gte('dia_fato', mes.inicio)
+    .lte('dia_fato', mes.hoje);
+  const lidos = linhasOuFalha(eventos);
+  if (!lidos.ok) return lidos;
+  const daVisita = lidos.valor.flatMap((evento) => {
+    const visitaId = visitaDoPayload(evento.payload);
+    return visitaId === null ? [] : [{ evento_id: evento.id, visita_id: visitaId }];
+  });
+  if (daVisita.length === 0) return sucesso([]);
+  const fotos = await cliente
+    .from('evento_foto')
+    .select('evento_id, caminho')
+    .in(
+      'evento_id',
+      daVisita.map(({ evento_id }) => evento_id),
+    );
+  const lidas = linhasOuFalha(fotos);
+  if (!lidas.ok) return lidas;
+  return sucesso(
+    daVisita.flatMap(({ evento_id, visita_id }) => {
+      const caminho = lidas.valor.find((foto) => foto.evento_id === evento_id)?.caminho;
+      return caminho === undefined ? [] : [{ visita_id, caminho }];
+    }),
+  );
+}
+
+function visitaDoPayload(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null || !('visitaId' in payload)) return null;
+  const visitaId = payload.visitaId;
+  return typeof visitaId === 'string' && visitaId !== '' ? visitaId : null;
+}
+
+type RespostaDoMes<T> = { readonly data: T | null; readonly error: unknown };
+
+function valorDoKmPadrao(resposta: { readonly data: { readonly valor: number } | null; readonly error: unknown }) {
+  return resposta.error === null ? (resposta.data?.valor ?? null) : null;
+}
+
+function enviadoEmDoMes(resposta: RespostaDoMes<{ readonly enviado_em: string | null }>) {
+  return resposta.error === null ? (resposta.data?.enviado_em ?? null) : null;
+}
+
+async function lerMesDaPessoa(
+  cliente: ClienteSupabase,
+  consultorId: string,
+  hoje: string,
+): Promise<Resultado<DespesasDoMes, Falha>> {
   const inicio = `${hoje.slice(0, 7)}-01`;
-  const [despesas, visitas, fazendas] = await Promise.all([
-    cliente.from('despesa_do_consultor').select().eq('consultor_id', eu.valor).gte('dia', inicio).lte('dia', hoje),
+  const [despesas, visitas, fazendas, clientes, kmPadrao, envio, fotosDoOdometro] = await Promise.all([
+    cliente.from('despesa_do_consultor').select().eq('consultor_id', consultorId).gte('dia', inicio).lte('dia', hoje),
     cliente
       .from('visita')
       .select('id, fazenda_id, dia, km_inicial, km_final, situacao')
-      .eq('consultor_id', eu.valor)
+      .eq('consultor_id', consultorId)
       .gte('dia', inicio)
       .lte('dia', hoje)
       .neq('situacao', 'cancelada')
       .order('dia', { ascending: false }),
-    cliente.from('fazenda').select('id, nome'),
+    cliente.from('fazenda').select('id, nome, cliente_id'),
+    cliente.from('cliente').select('id, nome'),
+    cliente.from('km_padrao_vigente').select('valor').maybeSingle(),
+    cliente
+      .from('despesa_envio_do_mes')
+      .select('enviado_em')
+      .eq('consultor_id', consultorId)
+      .eq('mes', inicio)
+      .maybeSingle(),
+    lerFotosDoOdometro(cliente, { autor: consultorId, inicio, hoje }),
   ]);
+  if (kmPadrao.error !== null) return falha(falhaDaConsulta(kmPadrao.status));
   const lidas = lerLinhas(despesas, esquemaDaLinhaDaDespesa);
   if (!lidas.ok) return lidas;
   const visitasLidas = linhasOuFalha(visitas);
   if (!visitasLidas.ok) return visitasLidas;
   const fazendasLidas = linhasOuFalha(fazendas);
   if (!fazendasLidas.ok) return fazendasLidas;
+  const clientesLidos = linhasOuFalha(clientes);
+  if (!clientesLidos.ok) return clientesLidos;
+  if (!fotosDoOdometro.ok) return fotosDoOdometro;
+  const partes = await lerPartes(cliente, lidas.valor);
+  if (!partes.ok) return partes;
   return sucesso(
-    despesasDoMes({ hoje, despesas: lidas.valor, visitas: visitasLidas.valor, fazendas: fazendasLidas.valor }),
+    despesasDoMes({
+      hoje,
+      despesas: lidas.valor,
+      partes: partes.valor,
+      visitas: visitasLidas.valor,
+      fazendas: fazendasLidas.valor,
+      clientes: clientesLidos.valor,
+      kmPadrao: valorDoKmPadrao(kmPadrao),
+      fotosDoOdometro: fotosDoOdometro.valor,
+      envioDoMes: enviadoEmDoMes(envio),
+    }),
   );
+}
+
+async function lerDespesas(cliente: ClienteSupabase, hoje: string) {
+  const eu = await quemSou(cliente);
+  if (!eu.ok) return eu;
+  return lerMesDaPessoa(cliente, eu.valor, hoje);
+}
+
+async function lerPartes(cliente: ClienteSupabase, despesas: ReadonlyArray<DespesaDoConsultor>) {
+  const ids = despesas.map(({ id }) => id);
+  if (ids.length === 0) return sucesso([]);
+  const resposta = await cliente
+    .from('despesa_parte')
+    .select('id, despesa_id, cliente_id, valor, repassar')
+    .in('despesa_id', ids);
+  return linhasOuFalha(resposta);
 }
 
 async function lerNotificacoes(cliente: ClienteSupabase) {

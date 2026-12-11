@@ -245,6 +245,21 @@ verify_jwt = false
 [functions.gerar-nova-senha-provisoria]
 import_map = "./functions/deno.json"
 
+[functions.guardar-anexo]
+import_map = "./functions/deno.json"
+
+[functions.enviar-despesas]
+import_map = "./functions/deno.json"
+
+[functions.decidir-despesa]
+import_map = "./functions/deno.json"
+
+[functions.gerar-documento-de-despesas]
+import_map = "./functions/deno.json"
+
+[functions.extrato-de-despesas]
+import_map = "./functions/deno.json"
+
 [functions.salvar-formula]
 import_map = "./functions/deno.json"
 

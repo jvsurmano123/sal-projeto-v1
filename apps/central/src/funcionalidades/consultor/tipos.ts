@@ -1,32 +1,77 @@
+import type { CategoriaDaDespesa, SituacaoDaDespesa } from '@central/dominio';
 import type { TipoDaBuscaNaCentral } from '@central/dominio';
 
 export type OrigemDosDados = 'banco' | 'exemplo';
 
 export type OpcaoComId = { readonly id: string; readonly nome: string };
 
+export type TipoDeDespesa = 'Km (odômetro)' | 'Pedágio' | 'Hospedagem' | 'Alimentação' | 'Outra';
+
+export type ClienteDaDespesa = { readonly id: string; readonly nome: string };
+
+export type ParteDaDespesa = {
+  readonly id: string | null;
+  readonly clienteId: string;
+  readonly cliente: string;
+  readonly valor: number;
+  readonly repassar: boolean;
+};
+
 export type LancamentoDeDespesa = {
   readonly id: string;
   readonly dia: string;
+  readonly diaIso: string;
+  readonly visitaId: string | null;
   readonly visita: string;
-  readonly tipo: 'Km (odômetro)' | 'Pedágio' | 'Hospedagem' | 'Alimentação' | 'Outra';
+  readonly tipo: TipoDeDespesa;
+  readonly categoria: CategoriaDaDespesa;
   readonly detalhe: string;
   readonly km: number;
   readonly fotos: number;
   readonly valor: number | null;
+  readonly situacao: SituacaoDaDespesa;
+  readonly motivo: string | null;
+  readonly fotoRef: string | null;
+  readonly semComprovante: boolean;
+  readonly motivoSemComprovante: string | null;
+  readonly repassar: boolean;
+  readonly valorPorKm: number | null;
+  readonly motivoDoAjuste: string | null;
+  readonly partes: ReadonlyArray<ParteDaDespesa>;
 };
 
-export type EnvioDoMes = { readonly prazo: string; readonly aprovador: string; readonly mesAnterior: string };
+export type EnvioDoMes = { readonly situacao: 'aberto' | 'enviado'; readonly enviadoEm: string | null };
 
-export type VisitaDaDespesa = { readonly id: string; readonly rotulo: string };
+export type VisitaDaDespesa = {
+  readonly id: string;
+  readonly rotulo: string;
+  readonly dia: string;
+  readonly clienteId: string | null;
+  readonly cliente: string;
+  readonly km: number | null;
+  readonly fotoCaminho: string | null;
+};
+
+export type TotaisDasDespesas = {
+  readonly km: number;
+  readonly valor: number;
+  readonly semComprovante: number;
+  readonly repassado: number;
+  readonly absorvido: number;
+  readonly aprovado: number;
+};
 
 export type DespesasDoMes = {
   readonly origem: OrigemDosDados;
   readonly mes: string;
+  readonly mesIso: string;
   readonly hoje: string;
-  readonly envio: EnvioDoMes | null;
+  readonly envio: EnvioDoMes;
   readonly valorPorKm: number | null;
   readonly visitas: ReadonlyArray<VisitaDaDespesa>;
+  readonly clientes: ReadonlyArray<ClienteDaDespesa>;
   readonly lancamentos: ReadonlyArray<LancamentoDeDespesa>;
+  readonly totais: TotaisDasDespesas;
 };
 
 export type ModuloDaTrilha = {

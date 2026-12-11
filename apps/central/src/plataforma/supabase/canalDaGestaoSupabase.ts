@@ -9,6 +9,7 @@ import { esquemaDeRespostaDaFuncao, esquemaDoRegistroGravado } from '@central/co
 import { falha, sucesso } from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { chamarFuncao } from './nucleo/chamarFuncao.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
 const SEM_PERMISSAO = new Set(['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil', 'nao_autenticado']);
@@ -84,6 +85,14 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     agirNaSugestao: ({ id, comando }) =>
       enviarParaFuncao(cliente, 'enviar-sugestao', corpoDaAcaoNaSugestao(id, comando)),
 
+    decidirDespesa: async ({ chave, despesaId, tipo, motivo }) => {
+      const chamada = await chamarFuncao(cliente, 'decidir-despesa', {
+        chave,
+        id: despesaId,
+        comando: tipo === 'aprovar' ? { tipo: 'aprovar' } : { tipo: 'recusar', motivo: motivo ?? '' },
+      });
+      return chamada.ok ? sucesso(null) : falha(falhaDoCodigoDaGestao(chamada.erro.codigo));
+    },
     gerirRetiro: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-retiro', { chave, id, comando }),
     enviarPasto: async ({ id, comando, chave }) =>
       invocar(cliente, 'guardar-pasto', {

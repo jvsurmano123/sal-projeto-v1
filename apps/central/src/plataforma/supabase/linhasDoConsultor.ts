@@ -1,12 +1,15 @@
 import type { LinhaDaBuscaNaCentral } from '@central/contratos';
-import type { CategoriaDaDespesa, DespesaDoConsultor } from '@central/dominio';
+import { totaisDasDespesas, type CategoriaDaDespesa, type DespesaDoConsultor } from '@central/dominio';
 import type {
   AvisoDaCentral,
+  ClienteDaDespesa,
   DespesasDoMes,
   LancamentoDeDespesa,
   NotificacoesDoConsultor,
+  ParteDaDespesa,
   PerfilDoConsultor,
   ResultadoDeBusca,
+  VisitaDaDespesa,
 } from '../../funcionalidades/consultor/tipos.ts';
 
 const FUSO_DA_MAXIMA = 'America/Cuiaba';
@@ -37,12 +40,29 @@ export type VisitaDoMes = {
   readonly situacao: string;
 };
 
+export type LinhaDaParteDaDespesa = {
+  readonly id: string;
+  readonly despesa_id: string;
+  readonly cliente_id: string | null;
+  readonly valor: number;
+  readonly repassar: boolean;
+};
+
+export type FotoDoOdometro = { readonly visita_id: string; readonly caminho: string };
+
 export type LinhasDasDespesas = {
   readonly hoje: string;
   readonly despesas: ReadonlyArray<DespesaDoConsultor>;
+  readonly partes: ReadonlyArray<LinhaDaParteDaDespesa>;
   readonly visitas: ReadonlyArray<VisitaDoMes>;
-  readonly fazendas: ReadonlyArray<Nomeado>;
+  readonly fazendas: ReadonlyArray<Nomeado & { readonly cliente_id: string }>;
+  readonly clientes: ReadonlyArray<Nomeado>;
+  readonly kmPadrao: number | null;
+  readonly fotosDoOdometro: ReadonlyArray<FotoDoOdometro>;
+  readonly envioDoMes: string | null;
 };
+
+const CLIENTE_ABSORVIDO = 'Absorvido pela Máxima';
 
 export function diaCurto(dia: string): string {
   return `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
@@ -53,52 +73,114 @@ export function nomeDoMes(dia: string): string {
   return formato.format(Date.parse(`${dia.slice(0, 7)}-01T12:00:00Z`));
 }
 
-function nomeDe(lista: ReadonlyArray<Nomeado>, id: string): string {
+function nomeDe(lista: ReadonlyArray<Nomeado>, id: string | null): string {
   return lista.find((item) => item.id === id)?.nome ?? 'fazenda sem acesso';
 }
 
-function kmDaVisita(visita: VisitaDoMes, rotulo: string): LancamentoDeDespesa | null {
+function kmDaVisita(visita: VisitaDoMes): number | null {
   if (visita.situacao !== 'concluida' || visita.km_inicial === null || visita.km_final === null) return null;
-  const km = visita.km_final - visita.km_inicial;
-  return {
-    id: `visita-${visita.id}`,
-    dia: diaCurto(visita.dia),
-    visita: rotulo,
-    tipo: 'Km (odômetro)',
-    detalhe: `${String(visita.km_inicial)} → ${String(visita.km_final)} · ${String(km)} km`,
-    km,
-    fotos: 0,
-    valor: null,
-  };
+  return visita.km_final - visita.km_inicial;
 }
 
-export function despesasDoMes(linhas: LinhasDasDespesas): DespesasDoMes {
-  const visitas = linhas.visitas.map((visita) => ({
-    id: visita.id,
-    rotulo: `${nomeDe(linhas.fazendas, visita.fazenda_id)} · ${diaCurto(visita.dia)}`,
-  }));
+function partesDaDespesa(
+  partes: ReadonlyArray<LinhaDaParteDaDespesa>,
+  clientes: ReadonlyArray<Nomeado>,
+  despesaId: string,
+): ReadonlyArray<ParteDaDespesa> {
+  return partes
+    .filter((parte) => parte.despesa_id === despesaId)
+    .map((parte) => ({
+      id: parte.id,
+      clienteId: parte.cliente_id ?? '',
+      cliente: parte.cliente_id === null ? CLIENTE_ABSORVIDO : nomeDe(clientes, parte.cliente_id),
+      valor: parte.valor,
+      repassar: parte.repassar,
+    }));
+}
+
+function visitasDaDespesa(linhas: LinhasDasDespesas): ReadonlyArray<VisitaDaDespesa> {
+  const clienteDaVisita = (fazendaId: string) => {
+    const fazenda = linhas.fazendas.find(({ id }) => id === fazendaId);
+    if (fazenda === undefined) return null;
+    return linhas.clientes.find(({ id }) => id === fazenda.cliente_id) ?? null;
+  };
+  return linhas.visitas.map((visita) => {
+    const cliente = clienteDaVisita(visita.fazenda_id);
+    return {
+      id: visita.id,
+      rotulo: `${nomeDe(linhas.fazendas, visita.fazenda_id)} · ${diaCurto(visita.dia)}`,
+      dia: visita.dia,
+      clienteId: cliente?.id ?? null,
+      cliente: cliente?.nome ?? 'cliente sem acesso',
+      km: kmDaVisita(visita),
+      fotoCaminho: linhas.fotosDoOdometro.find(({ visita_id }) => visita_id === visita.id)?.caminho ?? null,
+    };
+  });
+}
+
+function lancamentosDaDespesa(
+  linhas: LinhasDasDespesas,
+  visitas: ReadonlyArray<VisitaDaDespesa>,
+): ReadonlyArray<LancamentoDeDespesa> {
   const rotuloDa = (id: string | null) => visitas.find((visita) => visita.id === id)?.rotulo ?? 'Sem visita';
-  const lancadas: ReadonlyArray<LancamentoDeDespesa> = linhas.despesas
-    .filter((despesa) => despesa.situacao === 'lancada')
+  return linhas.despesas
+    .filter((despesa) => despesa.situacao !== 'anulada')
     .map((despesa) => ({
       id: despesa.id,
       dia: diaCurto(despesa.dia),
+      diaIso: despesa.dia,
+      visitaId: despesa.visitaId,
       visita: rotuloDa(despesa.visitaId),
       tipo: ROTULO_DA_CATEGORIA[despesa.categoria],
+      categoria: despesa.categoria,
       detalhe: despesa.detalhe,
       km: despesa.km ?? 0,
       fotos: despesa.fotoRef === null ? 0 : 1,
       valor: despesa.valor,
-    }));
-  const doOdometro = linhas.visitas.flatMap((visita) => kmDaVisita(visita, rotuloDa(visita.id)) ?? []);
+      situacao: despesa.situacao,
+      motivo: despesa.motivo,
+      fotoRef: despesa.fotoRef,
+      semComprovante: despesa.semComprovante,
+      motivoSemComprovante: despesa.motivoSemComprovante,
+      repassar: despesa.repassar,
+      valorPorKm: despesa.valorPorKm,
+      motivoDoAjuste: despesa.motivoDoAjuste,
+      partes: partesDaDespesa(linhas.partes, linhas.clientes, despesa.id),
+    }))
+    .toSorted((a, b) => b.diaIso.localeCompare(a.diaIso));
+}
+
+function despesasComPartes(linhas: LinhasDasDespesas): ReadonlyArray<DespesaDoConsultor> {
+  return linhas.despesas.map((despesa) => ({
+    ...despesa,
+    partes: linhas.partes
+      .filter((parte) => parte.despesa_id === despesa.id)
+      .map((parte) => ({
+        id: parte.id,
+        clienteId: parte.cliente_id ?? '',
+        valor: parte.valor,
+        repassar: parte.repassar,
+      })),
+  }));
+}
+
+export function despesasDoMes(linhas: LinhasDasDespesas): DespesasDoMes {
+  const visitas = visitasDaDespesa(linhas);
+  const clientes: ReadonlyArray<ClienteDaDespesa> = linhas.clientes.map(({ id, nome }) => ({ id, nome }));
   return {
     origem: 'banco',
     mes: nomeDoMes(linhas.hoje),
+    mesIso: `${linhas.hoje.slice(0, 7)}-01`,
     hoje: linhas.hoje,
-    envio: null,
-    valorPorKm: null,
+    envio:
+      linhas.envioDoMes === null
+        ? { situacao: 'aberto', enviadoEm: null }
+        : { situacao: 'enviado', enviadoEm: linhas.envioDoMes },
+    valorPorKm: linhas.kmPadrao,
     visitas,
-    lancamentos: [...doOdometro, ...lancadas].toSorted((a, b) => b.dia.localeCompare(a.dia)),
+    clientes,
+    lancamentos: lancamentosDaDespesa(linhas, visitas),
+    totais: totaisDasDespesas(despesasComPartes(linhas)),
   };
 }
 

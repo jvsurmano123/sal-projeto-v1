@@ -19,6 +19,7 @@ import type {
   RebanhoDaFazenda,
   RevisaoDeSincronizacao,
 } from './tipos.ts';
+import type { ExtratoDeDespesas } from './tiposDasDespesas.ts';
 
 export type ErroDeExemplo = { readonly codigo: string };
 
@@ -72,6 +73,10 @@ export type ExemplosDaFazenda = {
   readonly lerEntregas: Leitura<ReadonlyArray<EntregaRecebida>>;
   readonly lerRevisoes: Leitura<ReadonlyArray<RevisaoDeSincronizacao>>;
   readonly lerDocumentos: Leitura<DocumentosDaFazenda>;
+  readonly lerExtratoDeDespesas: (
+    fazendaId: string,
+    competencia: string,
+  ) => Promise<Resultado<LidoDaFazenda<ExtratoDeDespesas>, ErroDeExemplo>>;
   readonly lerLinhaDoTempo: Leitura<ReadonlyArray<EventoDaLinhaDoTempo>>;
   readonly lerDistribuicoes: Leitura<HistoricoDeDistribuicoes>;
   readonly lerAjuda: Leitura<AjudaDaFazenda>;
