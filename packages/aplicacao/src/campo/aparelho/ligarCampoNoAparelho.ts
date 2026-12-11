@@ -82,6 +82,7 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     lerGuiasDoCampo: guias.lerGuias,
     conexao,
     agora: () => relogio.agora(),
+    gerarId: () => ids.gerar(),
   };
 }
 

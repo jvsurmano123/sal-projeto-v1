@@ -326,7 +326,7 @@ describe('T-303 e T-308 · aprovações e relatório', () => {
           solicitante_id: PAULA,
         },
       ],
-      { despesas: [], partes: [], visitas: [], fazendas: [] },
+      { despesas: [], partes: [], visitas: [], fazendas: [], fotos: [] },
     );
     expect(tela.entregas.map(({ id, quando }) => [id, quando])).toEqual([
       ['p1', 'há 3 dias'],
@@ -372,6 +372,7 @@ describe('T-303 e T-308 · aprovações e relatório', () => {
       partes: [{ despesa_id: 'd2', cliente_id: 'c1', valor: 20, repassar: true }],
       visitas: [{ id: 'visita-1', fazenda_id: 'f1' }],
       fazendas: [{ id: 'f1', nome: 'Fazenda Boa Vista' }],
+      fotos: [],
     });
     expect(tela.despesas).toHaveLength(1);
     const grupo = tela.despesas[0];
@@ -385,6 +386,34 @@ describe('T-303 e T-308 · aprovações e relatório', () => {
     ]);
     expect(grupo?.itens[0]?.origemDoKm).toBe('estimado');
     expect(grupo?.itens[1]?.partes).toEqual([{ cliente: 'Agropecuária Boa Vista', valor: 20, repassar: true }]);
+  });
+
+  it('o recibo com foto assinada ganha o link e o sem foto fica sem link', () => {
+    const recibo = {
+      id: 'd3',
+      consultor_id: RENATA,
+      dia: '2026-12-02',
+      categoria: 'hospedagem',
+      km: null,
+      valor: 280,
+      detalhe: 'Hotel',
+      foto_ref: 'despesa/d3/recibo.jpg',
+      visita_id: null,
+      sem_comprovante: false,
+      motivo_sem_comprovante: null,
+      valor_por_km: null,
+    };
+    const tela = aprovacoesDaRegiao(LINHAS, [], {
+      despesas: [recibo, { ...recibo, id: 'd4', foto_ref: 'despesa/d4/sumiu.jpg' }],
+      partes: [],
+      visitas: [],
+      fazendas: [],
+      fotos: [{ despesa_id: 'd3', url: 'https://central.test/assinada/d3.jpg' }],
+    });
+    expect(tela.despesas[0]?.itens.map(({ id, comprovante, fotoUrl }) => [id, comprovante, fotoUrl])).toEqual([
+      ['d3', 'recibo', 'https://central.test/assinada/d3.jpg'],
+      ['d4', 'recibo', null],
+    ]);
   });
 
   it('o relatório usa só o que tem base e escreve "sem base" no resto', () => {

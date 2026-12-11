@@ -50,6 +50,15 @@ function Rateio({ item }: { readonly item: ItemDaDespesa }) {
   );
 }
 
+function FotoDoComprovante({ item }: { readonly item: ItemDaDespesa }) {
+  if (item.fotoUrl === null) return null;
+  return (
+    <a href={item.fotoUrl} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-primary underline">
+      {item.comprovante === 'odometro' ? 'Ver foto do odômetro' : 'Ver recibo'}
+    </a>
+  );
+}
+
 function LinhaDoItem(props: {
   readonly item: ItemDaDespesa;
   readonly aoAprovar: () => void;
@@ -77,6 +86,7 @@ function LinhaDoItem(props: {
         </span>
         <span className="flex flex-wrap items-center gap-3">
           <SeloDeStatus estado={comprovante.estado} palavra={comprovante.palavra} />
+          <FotoDoComprovante item={item} />
           <span className="font-semibold tabular-nums">
             {item.valor === null ? <span className="text-muted-foreground">sem base</span> : textoEmReais(item.valor)}
           </span>

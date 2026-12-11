@@ -1,11 +1,11 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { AvisoDoEnvio } from '../../comum';
+import { AvisoDoEnvio, type SituacaoDoEnvio } from '../../comum';
 import { faltamComprovantes, ResumoDasDespesas, TabelaDasDespesas } from '../componentes/DespesasDoMes.tsx';
 import { GavetaDeDespesa, type DespesaDoFormulario } from '../componentes/GavetaDeDespesa.tsx';
 import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
-import type { DespesasDoMes } from '../tipos.ts';
+import type { DespesasDoMes, LancamentoDeDespesa } from '../tipos.ts';
 import {
   textoDoMes,
   useEnvioDoMes,
@@ -85,16 +85,45 @@ function AcoesDoMes(props: {
   );
 }
 
+type EstadoDaGaveta =
+  { readonly tipo: 'fechada' } | { readonly tipo: 'aberta'; readonly corrigindo: LancamentoDeDespesa | null };
+
+function AvisoDoLancamento(props: { readonly situacao: SituacaoDoEnvio; readonly ultimo: 'lancada' | 'reenviada' }) {
+  if (props.ultimo === 'reenviada' && props.situacao.tipo === 'gravado') {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Reenviada para aprovação.
+      </p>
+    );
+  }
+  return <AvisoDoEnvio situacao={props.situacao} />;
+}
+
+function NotaDoMes({ envio }: { readonly envio: DespesasDoMes['envio']['situacao'] }) {
+  return (
+    <p className="text-[13px] text-muted-foreground">
+      {envio === 'enviado'
+        ? 'O mês enviado fica travado. Uma despesa recusada volta com o motivo e fica fora do reembolso e do extrato até você corrigir e reenviar.'
+        : 'Depois de enviado, o mês fica travado. Se o gestor devolver uma despesa, você vê o motivo na lista e pode corrigir e reenviar.'}
+    </p>
+  );
+}
+
 function CorpoDasDespesas(props: { readonly despesas: DespesasDoMes; readonly atualizar: () => void }) {
   const { despesas } = props;
-  const [gaveta, setGaveta] = useState<'fechada' | 'aberta'>('fechada');
+  const [gaveta, setGaveta] = useState<EstadoDaGaveta>({ tipo: 'fechada' });
   const lancamento = useLancamentoDeDespesa(despesas, props.atualizar);
   const envio = useEnvioDoMes(despesas, props.atualizar);
   const relatorio = useRelatorioDeReembolso(despesas);
-  const travado = despesas.envio.situacao === 'enviado';
-  const salvar = async (despesa: DespesaDoFormulario) => {
-    const gravou = await lancamento.lancar(despesa);
-    if (gravou) setGaveta('fechada');
+  const abrir = (corrigindo: LancamentoDeDespesa | null) => {
+    lancamento.limpar();
+    setGaveta({ tipo: 'aberta', corrigindo });
+  };
+  const fechar = () => {
+    setGaveta({ tipo: 'fechada' });
+  };
+  const salvar = async (despesa: DespesaDoFormulario, corrigindo: LancamentoDeDespesa | null) => {
+    if (await lancamento.lancar(despesa, corrigindo)) fechar();
   };
   return (
     <>
@@ -103,32 +132,27 @@ function CorpoDasDespesas(props: { readonly despesas: DespesasDoMes; readonly at
         despesas={despesas}
         estado={envio.situacao.tipo === 'enviando' ? 'enviando' : 'parado'}
         aoLancar={() => {
-          lancamento.limpar();
-          setGaveta('aberta');
+          abrir(null);
         }}
         aoEnviar={() => void envio.enviar()}
       />
-      <AvisoDoEnvio situacao={lancamento.situacao} />
+      <AvisoDoLancamento situacao={lancamento.situacao} ultimo={lancamento.ultimo} />
       <AvisoDoEnvio situacao={envio.situacao} />
       <ResumoDasDespesas despesas={despesas} />
-      <TabelaDasDespesas lancamentos={despesas.lancamentos} mes={despesas.mes} />
-      <p className="text-[13px] text-muted-foreground">
-        {travado
-          ? 'O mês enviado fica travado. Uma despesa recusada volta com o motivo e fica fora do reembolso e do extrato.'
-          : 'Depois de enviado, o mês fica travado. Se o gestor devolver uma despesa, você vê o motivo na lista e pode corrigir.'}
-      </p>
-      {gaveta === 'aberta' ? (
+      <TabelaDasDespesas lancamentos={despesas.lancamentos} mes={despesas.mes} aoCorrigir={abrir} />
+      <NotaDoMes envio={despesas.envio.situacao} />
+      {gaveta.tipo === 'aberta' ? (
         <GavetaDeDespesa
+          key={gaveta.corrigindo?.id ?? 'nova'}
           visitas={despesas.visitas}
           clientes={despesas.clientes}
           hoje={despesas.hoje}
           valorPorKm={despesas.valorPorKm}
+          corrigindo={gaveta.corrigindo}
           situacao={lancamento.situacao}
-          aoFechar={() => {
-            setGaveta('fechada');
-          }}
+          aoFechar={fechar}
           aoSalvar={(despesa) => {
-            void salvar(despesa);
+            void salvar(despesa, gaveta.corrigindo);
           }}
         />
       ) : null}

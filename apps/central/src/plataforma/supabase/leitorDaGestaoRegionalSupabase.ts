@@ -26,6 +26,9 @@ import { lerCustoDoMes } from './custoDoMesSupabase.ts';
 import { todas, type FalhaDaConsultaDaGestao as Falha } from './consultaDaGestao.ts';
 import { satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
 
+const BUCKET_DOS_ANEXOS = 'anexos';
+const VALIDADE_DA_URL_EM_SEGUNDOS = 3600;
+
 async function lerCarga(cliente: ClienteSupabase): Promise<Resultado<LinhasDaCarga, Falha>> {
   const [visitas, capacidades, contratos, valores] = await Promise.all([
     todas(cliente.from('visita').select('consultor_id, fazenda_id, dia, situacao, checkin_em, checkout_em')),
@@ -123,12 +126,30 @@ function consultoresDaMinhaRegiao(linhas: LinhasDaRegiao): ReadonlyArray<string>
     .map(({ usuario_id }) => usuario_id);
 }
 
+async function urlDaFoto(cliente: ClienteSupabase, caminho: string): Promise<string | null> {
+  const resposta = await cliente.storage.from(BUCKET_DOS_ANEXOS).createSignedUrl(caminho, VALIDADE_DA_URL_EM_SEGUNDOS);
+  return resposta.error === null ? resposta.data.signedUrl : null;
+}
+
+async function fotosDasDespesas(
+  cliente: ClienteSupabase,
+  despesas: ReadonlyArray<{ readonly id: string; readonly foto_ref: string | null }>,
+): Promise<LinhasDasDespesasDaRegiao['fotos']> {
+  const fotos = await Promise.all(
+    despesas.map(async ({ id, foto_ref }) => ({
+      despesa_id: id,
+      url: foto_ref === null ? null : await urlDaFoto(cliente, foto_ref),
+    })),
+  );
+  return fotos.flatMap(({ despesa_id, url }) => (url === null ? [] : [{ despesa_id, url }]));
+}
+
 async function lerDespesasEnviadas(
   cliente: ClienteSupabase,
   linhas: LinhasDaRegiao,
 ): Promise<Resultado<LinhasDasDespesasDaRegiao, Falha>> {
   const consultores = consultoresDaMinhaRegiao(linhas);
-  if (consultores.length === 0) return sucesso({ despesas: [], partes: [], visitas: [], fazendas: [] });
+  if (consultores.length === 0) return sucesso({ despesas: [], partes: [], visitas: [], fazendas: [], fotos: [] });
   const despesas = await todas(
     cliente
       .from('despesa_do_consultor')
@@ -148,9 +169,10 @@ async function lerDespesasEnviadas(
           cliente.from('despesa_parte').select('despesa_id, cliente_id, valor, repassar').in('despesa_id', ids),
         );
   if (!partes.ok) return partes;
-  const [visitas, fazendas] = await Promise.all([
+  const [visitas, fazendas, fotos] = await Promise.all([
     todas(cliente.from('visita').select('id, fazenda_id')),
     todas(cliente.from('fazenda').select('id, nome')),
+    fotosDasDespesas(cliente, despesas.valor),
   ]);
   if (!visitas.ok) return visitas;
   if (!fazendas.ok) return fazendas;
@@ -159,6 +181,7 @@ async function lerDespesasEnviadas(
     partes: partes.valor,
     visitas: visitas.valor,
     fazendas: fazendas.valor,
+    fotos,
   });
 }
 

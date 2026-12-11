@@ -43,6 +43,7 @@ export type ItemDaDespesa = {
   readonly km: number | null;
   readonly valorPorKm: number | null;
   readonly origemDoKm: 'foto' | 'estimado' | null;
+  readonly fotoUrl: string | null;
   readonly partes: ReadonlyArray<ParteDaDespesaEnviada>;
 };
 

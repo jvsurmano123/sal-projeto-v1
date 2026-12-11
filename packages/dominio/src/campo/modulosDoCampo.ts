@@ -1,7 +1,7 @@
 import { autorizar, type AcaoNaFazenda, type UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 
 export type ModuloDoCampo =
-  'distribuicao' | 'batida' | 'estoque' | 'rebanho' | 'pasto' | 'sanitario' | 'tratos' | 'acoes';
+  'distribuicao' | 'batida' | 'estoque' | 'rebanho' | 'pasto' | 'sanitario' | 'tratos' | 'acoes' | 'visita';
 
 export const MODULOS_DO_CAMPO: ReadonlyArray<ModuloDoCampo> = [
   'distribuicao',
@@ -12,6 +12,7 @@ export const MODULOS_DO_CAMPO: ReadonlyArray<ModuloDoCampo> = [
   'sanitario',
   'tratos',
   'acoes',
+  'visita',
 ];
 
 type AcoesDoModulo = (retiroId: string, usuarioId: string) => ReadonlyArray<AcaoNaFazenda>;
@@ -25,6 +26,7 @@ const ACOES_DO_MODULO: Readonly<Record<ModuloDoCampo, AcoesDoModulo>> = {
   sanitario: (retiroId) => [{ tipo: 'dar_baixa_sanitaria', retiroId }],
   tratos: (retiroId) => [{ tipo: 'dar_baixa_de_tratos', retiroId }],
   acoes: (_retiroId, usuarioId) => [{ tipo: 'marcar_acao_como_feita', responsavelId: usuarioId }],
+  visita: () => [{ tipo: 'visitar_fazenda' }],
 };
 
 export function modulosDoCampo(
