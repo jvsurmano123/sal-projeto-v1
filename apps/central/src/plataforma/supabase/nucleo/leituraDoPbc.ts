@@ -4,7 +4,20 @@ import type {
   PastoDaTelaDePastagem,
   TomDaTelaDeVisao,
 } from '@central/aplicacao';
-import type { LinhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
+import type { PeriodoDaLinhaDeBaseDoPbc } from '@central/dominio';
+
+export type ComparacaoDoPbc = {
+  readonly rotulo: string;
+  readonly antes: number;
+  readonly agora: number;
+  readonly unidade: string;
+  readonly casas: number;
+};
+
+export type LinhaDeBaseDoPbc = {
+  readonly periodo: PeriodoDaLinhaDeBaseDoPbc;
+  readonly comparacoes: ReadonlyArray<ComparacaoDoPbc>;
+};
 
 export type CategoriaDoPbc = { readonly nome: string; readonly cabecas: number };
 

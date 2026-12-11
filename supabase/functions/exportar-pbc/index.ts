@@ -1,4 +1,4 @@
-import { comporPbcEmPdf } from '../_compartilhado/adaptadores/pbcDoServidor.ts';
+import { comporPbcEmPdf } from '../_compartilhado/composicao.ts';
 import { servirFuncao } from '../_compartilhado/servir.ts';
 import { definirExportarPbc } from './exportarPbc.ts';
 

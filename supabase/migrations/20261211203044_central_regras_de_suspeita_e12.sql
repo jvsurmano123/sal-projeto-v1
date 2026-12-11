@@ -12,7 +12,7 @@ BEGIN
     RAISE EXCEPTION 'regra_desconhecida: a regra de suspeita não existe' USING ERRCODE = 'check_violation';
   END IF;
   PERFORM central.confere_distribuicao_da_sugestao(p_fazenda_id, p_evento_id);
-  PERFORM set_config('central.via', 'api', true);
+  PERFORM set_config('central.via', 'sistema', true);
   INSERT INTO central.sugestao_de_correcao (fazenda_id, regra, evento_id, titulo, descricao, destaque, sugestao)
   VALUES (p_fazenda_id, p_regra, p_evento_id, p_titulo, p_descricao, coalesce(p_destaque, ''), p_sugestao)
   ON CONFLICT (fazenda_id, regra, evento_id) WHERE situacao = 'aberta' DO NOTHING

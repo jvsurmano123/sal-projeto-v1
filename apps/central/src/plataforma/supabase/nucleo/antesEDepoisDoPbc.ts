@@ -2,21 +2,11 @@ import type { DadosDoPbcDaTelaDeVisao, FalhaDeConexao } from '@central/aplicacao
 import { periodoDaLinhaDeBaseDoPbc, sucesso, type PeriodoDaLinhaDeBaseDoPbc, type Resultado } from '@central/dominio';
 import { abatesEARROBAS, gmdDasPesagens, textoDoPayload, type EventoBruto } from './agregadosDoPbc.ts';
 import { diasAntes } from './auxiliaresDoPbc.ts';
+import type { LinhaDeBaseDoPbc } from './leituraDoPbc.ts';
 
 const DIAS_DO_PERIODO_ATUAL = 90;
 
-export type ComparacaoDoPbc = {
-  readonly rotulo: string;
-  readonly antes: number;
-  readonly agora: number;
-  readonly unidade: string;
-  readonly casas: number;
-};
-
-export type LinhaDeBaseDoPbc = {
-  readonly periodo: PeriodoDaLinhaDeBaseDoPbc;
-  readonly comparacoes: ReadonlyArray<ComparacaoDoPbc>;
-};
+export type { ComparacaoDoPbc, LinhaDeBaseDoPbc } from './leituraDoPbc.ts';
 
 function noIntervalo(eventos: ReadonlyArray<EventoBruto>, inicio: string, fim: string) {
   return eventos.filter((evento) => evento.dia_fato >= inicio && evento.dia_fato <= fim);

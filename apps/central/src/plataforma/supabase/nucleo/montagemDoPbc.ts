@@ -1,5 +1,5 @@
 import type { NotaDoIndicadorDaTelaDeVisao } from '@central/aplicacao';
-import type { LinhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
+import type { LinhaDeBaseDoPbc } from './leituraDoPbc.ts';
 import { linhaDaComposicaoDaLinha } from '../linhasDoRebanho.ts';
 import {
   abatesEARROBAS,
