@@ -2,8 +2,12 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { sucesso } from '@central/dominio';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
-import { carteiraDaRegiao, type LinhasDaRegiao } from '../../../plataforma/supabase/regiaoDaGestao.ts';
-import type { PessoaDaEquipeMaxima, PessoasDaEquipeMaximaDeExemplo } from '../tipos.ts';
+import type {
+  CarteiraDaRegiaoDeExemplo,
+  ClienteDaRegiao,
+  PessoaDaEquipeMaxima,
+  PessoasDaEquipeMaximaDeExemplo,
+} from '../tipos.ts';
 
 const CO = 'centro-oeste';
 
@@ -157,55 +161,40 @@ describe('B2 · quem vê quais ações na equipe Máxima', () => {
   });
 });
 
-const LINHAS_COM_CONSULTORA_DESATIVADA: LinhasDaRegiao = {
-  eu: 'marcos',
-  hoje: '2026-12-10',
-  equipe: [
-    { usuario_id: 'marcos', papel: 'gestor', regiao_id: CO, ativo: true },
-    { usuario_id: 'renata', papel: 'consultor', regiao_id: CO, ativo: true },
-    { usuario_id: 'paula', papel: 'consultor', regiao_id: CO, ativo: true },
-  ],
-  usuarios: [
-    { id: 'marcos', nome: 'Marcos Coelho', ativo: true },
-    { id: 'renata', nome: 'Renata Alves', ativo: false },
-    { id: 'paula', nome: 'Paula Menezes', ativo: true },
-  ],
-  regioes: [{ id: CO, nome: 'Centro-Oeste' }],
-  fazendas: [
-    { id: 'f1', cliente_id: 'c1' },
-    { id: 'f2', cliente_id: 'c2' },
-  ],
+function clienteDaCarteira(parte: Pick<ClienteDaRegiao, 'id' | 'nome' | 'responsavel' | 'semConsultor'>) {
+  return {
+    fazendas: 1,
+    cabecas: 0,
+    saude: null,
+    faixa: 'sem_base',
+    foraDaMeta: [],
+    nps: null,
+    renovacaoDia: null,
+    renovacaoNota: 'sem contrato',
+    renovacaoTom: 'neutro',
+    implantacao: 'concluída',
+    ...parte,
+  } satisfies ClienteDaRegiao;
+}
+
+const CARTEIRA_COM_CONSULTORA_DESATIVADA: CarteiraDaRegiaoDeExemplo = {
+  origem: 'banco',
+  regiao: 'Centro-Oeste',
+  totalDeClientes: 2,
+  notaMedia: null,
+  naMeta: 0,
+  atencao: 0,
+  critico: 0,
+  emImplantacao: 0,
   clientes: [
-    { id: 'c1', nome: 'Agropecuária Boa Vista' },
-    { id: 'c2', nome: 'Fazenda Aurora' },
+    clienteDaCarteira({ id: 'c1', nome: 'Agropecuária Boa Vista', responsavel: 'Sem consultor', semConsultor: true }),
+    clienteDaCarteira({ id: 'c2', nome: 'Fazenda Aurora', responsavel: 'Paula Menezes', semConsultor: false }),
   ],
-  atribuicoes: [
-    {
-      cliente_id: 'c1',
-      consultor_id: 'renata',
-      tipo: 'responsavel',
-      inicio: '2026-01-01',
-      fim: null,
-      temporaria: false,
-    },
-    {
-      cliente_id: 'c2',
-      consultor_id: 'paula',
-      tipo: 'responsavel',
-      inicio: '2026-01-01',
-      fim: null,
-      temporaria: false,
-    },
-  ],
-  contratos: [],
-  visitas: [],
-  composicoes: [],
-  saudes: [],
 };
 
 describe('B2 · "Sem consultor" em destaque na carteira da região', () => {
   it('cliente de consultora desativada mostra o selo de atenção no lugar do nome, e o filtro isola o caso', async () => {
-    const carteira = carteiraDaRegiao(LINHAS_COM_CONSULTORA_DESATIVADA);
+    const carteira = CARTEIRA_COM_CONSULTORA_DESATIVADA;
     abrirComoPapel('gestor', '/gestao/carteira', {
       flags: CENTRAL_COMPLETA,
       regiao: { lerCarteiraDaRegiao: () => Promise.resolve(sucesso(carteira)) },

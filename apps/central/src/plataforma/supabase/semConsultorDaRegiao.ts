@@ -1,10 +1,13 @@
-import type { LinhasDaRegiao } from './regiaoDaGestao.ts';
+type LinhasDaEquipeDaRegiao = {
+  readonly equipe: ReadonlyArray<{ readonly usuario_id: string; readonly papel: string; readonly ativo: boolean }>;
+  readonly usuarios: ReadonlyArray<{ readonly id: string; readonly ativo: boolean }>;
+};
 
-export function usuarioDaEquipeDesativado(linhas: LinhasDaRegiao, id: string) {
+export function usuarioDaEquipeDesativado(linhas: LinhasDaEquipeDaRegiao, id: string) {
   return linhas.usuarios.some((usuario) => usuario.id === id && !usuario.ativo);
 }
 
-function consultorSemAcesso(linhas: LinhasDaRegiao, id: string) {
+function consultorSemAcesso(linhas: LinhasDaEquipeDaRegiao, id: string) {
   const lugares = linhas.equipe.filter(({ usuario_id }) => usuario_id === id);
   const visivel = lugares.length > 0 || linhas.usuarios.some((usuario) => usuario.id === id);
   if (!visivel) return false;
@@ -12,6 +15,6 @@ function consultorSemAcesso(linhas: LinhasDaRegiao, id: string) {
   return lugares.length > 0 && !lugares.some(({ papel, ativo }) => ativo && papel === 'consultor');
 }
 
-export function clienteSemConsultor(linhas: LinhasDaRegiao, consultorId: string | undefined) {
+export function clienteSemConsultor(linhas: LinhasDaEquipeDaRegiao, consultorId: string | undefined) {
   return consultorId === undefined || consultorSemAcesso(linhas, consultorId);
 }
