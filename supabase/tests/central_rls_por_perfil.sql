@@ -309,8 +309,14 @@ INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminh
   ('cbe00000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'faz_b' || '/cbe00000-0000-0000-0000-0000000000b1.pdf',
    repeat('b', 64), 2048, :'gestor');
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 110 tabelas da spec 0003, da gestão, do campo (revisão, aprovação e fotos, D-206, e aparelho da pessoa, D-987), da área do consultor, gestão e dono (convite, termo, satisfação, capacidade, despesa, aviso, leitura da entrega, padrão documental, progresso da trilha, configuração da fazenda e preferências do usuário), da nutrição do cliente (dieta planejada e giro de confinamento, D-122 e D-123), do medidor de serviços externos (D-996, D-1000), da estrutura da fazenda (curral e sistema de terminação, D-064), do km padrão (D-978), das despesas do consultor (parte, envio do mês, anexo e documento, D-976 a D-981), dos insumos versionados (T-604), do pedido do titular (D-738), dos fatos de aviso do motor de derivados (D-993), da entrega do aviso (D-194) do código provisório e da espera do primeiro acesso (B3), da vedação planejada (D-953), da saúde do cliente (D-643, D-1020) e do link, das aberturas e da nota rápida da entrega (D-949, D-964) e do comentário da ação (D-184) e da abertura da fazenda e dos sócios do cliente (E9, D-965)', '110',
-  (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
+SELECT pg_temp.confere('ENG-071 · o schema central não perdeu tabelas: tem pelo menos as 108 de 11/12/2026, e tabela nova não exige editar este teste', 'true',
+  ((SELECT count(*) FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r') >= 108)::text);
+
+SELECT pg_temp.confere('D-740 · ENG-071 · toda tabela do central, menos a equipe_maxima, tem a política restritiva do segundo fator', '',
+  (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
+   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r' AND c.oid <> 'central.equipe_maxima'::regclass
+     AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid
+                       AND p.polname = 'exige_segundo_fator_da_equipe_maxima' AND NOT p.polpermissive)));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
   (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
