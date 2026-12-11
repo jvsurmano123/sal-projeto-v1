@@ -14,9 +14,8 @@ function membro(
   usuarioId: string,
   papel: MembroDaEquipeMaxima['lugares'][number]['papel'],
   regiaoId: string | null = null,
-  ativo = true,
 ): MembroDaEquipeMaxima {
-  return { usuarioId, ativo, lugares: [{ papel, regiaoId, ativo }] };
+  return { usuarioId, ativo: true, lugares: [{ papel, regiaoId, ativo: true }] };
 }
 
 const DIRETORIA = membro('diretoria-1', 'diretoria');
@@ -86,9 +85,7 @@ describe('D-942 · desativar e trocar papel na equipe Máxima', () => {
   });
 
   it('ninguém desativa a si mesmo', () => {
-    expect(codigo(decidirGestaoDaEquipeMaxima(DIRETORIA, DESATIVAR, por(DIRETORIA)))).toBe(
-      'nao_muda_o_proprio_acesso',
-    );
+    expect(codigo(decidirGestaoDaEquipeMaxima(DIRETORIA, DESATIVAR, por(DIRETORIA)))).toBe('nao_muda_o_proprio_acesso');
   });
 
   it('a última diretoria ativa não é desativada nem troca de papel', () => {
@@ -151,7 +148,9 @@ describe('D-942 · desativar e trocar papel na equipe Máxima', () => {
 
   it('a região tem de combinar com o papel', () => {
     const papel = (p: 'gestor' | 'diretoria', regiaoId: string | null) =>
-      codigo(decidirGestaoDaEquipeMaxima(CONSULTOR_NORTE, { tipo: 'trocar_papel', papel: p, regiaoId }, por(DIRETORIA)));
+      codigo(
+        decidirGestaoDaEquipeMaxima(CONSULTOR_NORTE, { tipo: 'trocar_papel', papel: p, regiaoId }, por(DIRETORIA)),
+      );
     expect(papel('gestor', null)).toBe('regiao_nao_combina_com_o_papel');
     expect(papel('diretoria', NORTE)).toBe('regiao_nao_combina_com_o_papel');
     expect(

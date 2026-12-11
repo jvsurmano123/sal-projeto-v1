@@ -46,24 +46,28 @@ async function desfazerAsSessoes(sessoes: SessoesDoAuth, efeito: EfeitoNasSessoe
   if (efeito.devolveOAcesso) await sessoes.cortar(usuarioId);
 }
 
+async function lerContexto(equipe: RepositorioDaEquipeMaxima, autorId: string, usuarioId: string) {
+  const [autor, alvo, diretorias] = await Promise.all([
+    equipe.lerMembro(autorId),
+    equipe.lerMembro(usuarioId),
+    equipe.contarDiretoriasAtivas(),
+  ]);
+  if (!autor.ok) return autor;
+  if (!alvo.ok) return alvo;
+  if (!diretorias.ok) return diretorias;
+  if (autor.valor === null) return falha<ErroDaGestaoDaEquipeMaxima>({ codigo: 'fora_do_alcance_na_equipe_maxima' });
+  return sucesso({ autor: autor.valor, alvo: alvo.valor, diretoriasAtivas: diretorias.valor });
+}
+
 export function criarGerirEquipeMaxima(dependencias: DependenciasDaEquipeMaxima) {
   return async (
     autorId: string,
     pedido: PedidoDaGestaoDaEquipeMaxima,
   ): Promise<Resultado<CarteiraLiberada, ErroDaGestaoDaEquipeMaxima>> => {
-    const [autor, alvo, diretorias] = await Promise.all([
-      dependencias.equipe.lerMembro(autorId),
-      dependencias.equipe.lerMembro(pedido.usuarioId),
-      dependencias.equipe.contarDiretoriasAtivas(),
-    ]);
-    if (!autor.ok) return autor;
-    if (!alvo.ok) return alvo;
-    if (!diretorias.ok) return diretorias;
-    if (autor.valor === null) return falha({ codigo: 'fora_do_alcance_na_equipe_maxima' });
-    const decidido = decidirGestaoDaEquipeMaxima(alvo.valor, pedido.comando, {
-      autor: autor.valor,
-      diretoriasAtivas: diretorias.valor,
-    });
+    const lido = await lerContexto(dependencias.equipe, autorId, pedido.usuarioId);
+    if (!lido.ok) return lido;
+    const { autor, alvo, diretoriasAtivas } = lido.valor;
+    const decidido = decidirGestaoDaEquipeMaxima(alvo, pedido.comando, { autor, diretoriasAtivas });
     if (!decidido.ok) return decidido;
     const antes = await prepararAsSessoes(dependencias.sessoes, decidido.valor, pedido.usuarioId);
     if (!antes.ok) return antes;

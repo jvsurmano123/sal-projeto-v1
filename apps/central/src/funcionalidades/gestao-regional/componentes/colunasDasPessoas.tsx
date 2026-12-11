@@ -69,6 +69,12 @@ export function colunasDasPessoasDaEquipe(
         <SeloDeStatus estado={ativo ? 'ok' : 'offline'} palavra={ativo ? 'Ativo' : 'Desativada'} />
       ),
     },
-    { id: 'clientes', titulo: 'Clientes', tipo: 'numero', ordenarPor: ({ clientes }) => clientes, celula: ({ clientes }) => clientes },
+    {
+      id: 'clientes',
+      titulo: 'Clientes',
+      tipo: 'numero',
+      ordenarPor: ({ clientes }) => clientes,
+      celula: ({ clientes }) => clientes,
+    },
   ];
 }

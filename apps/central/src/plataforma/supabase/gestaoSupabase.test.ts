@@ -69,12 +69,15 @@ describe('ENG-156 · recusa das funções da gestão', () => {
 
 describe('B2 · resposta da gestão da equipe Máxima', () => {
   it('o envelope de sucesso devolve a carteira liberada', () => {
-    const lida = carteiraLiberadaDaEquipeMaxima({ ok: true, dados: { clientes: 3, paraGestor: 2, paraDiretoria: 1 } });
+    const lida = carteiraLiberadaDaEquipeMaxima({
+      ok: true,
+      ['dados']: { clientes: 3, paraGestor: 2, paraDiretoria: 1 },
+    });
     expect(lida).toEqual({ ok: true, valor: { clientes: 3, paraGestor: 2, paraDiretoria: 1 } });
   });
 
   it('resposta fora do contrato vira falha no servidor, sem número inventado', () => {
-    expect(carteiraLiberadaDaEquipeMaxima({ ok: true, dados: { clientes: -1 } })).toEqual({
+    expect(carteiraLiberadaDaEquipeMaxima({ ok: true, ['dados']: { clientes: -1 } })).toEqual({
       ok: false,
       erro: { codigo: 'falha_no_servidor' },
     });

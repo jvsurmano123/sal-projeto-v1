@@ -80,10 +80,7 @@ function alcancaOAlvo(
   return true;
 }
 
-function regioesPermitidas(
-  comando: { readonly regiaoId: string | null },
-  regioes: ReadonlyArray<string>,
-): boolean {
+function regioesPermitidas(comando: { readonly regiaoId: string | null }, regioes: ReadonlyArray<string>): boolean {
   return comando.regiaoId !== null && regioes.includes(comando.regiaoId);
 }
 
@@ -132,18 +129,32 @@ function papelEDestino(comando: ComandoDaEquipeMaxima, alvo: MembroDaEquipeMaxim
   return null;
 }
 
+function destinoInvalido(comando: ComandoDaEquipeMaxima, alvo: MembroDaEquipeMaxima): boolean {
+  const destino = papelEDestino(comando, alvo);
+  if (destino === null) return false;
+  return destino.papel === null || !regiaoCombinaComOPapel(destino.papel, destino.regiaoId);
+}
+
+function recusaAntesDeAplicar(
+  alvo: MembroDaEquipeMaxima,
+  comando: ComandoDaEquipeMaxima,
+  { autor, diretoriasAtivas }: ContextoDaEquipeMaxima,
+): RecusaDaEquipeMaxima | null {
+  if (alvo.usuarioId === autor.usuarioId) return { codigo: 'nao_muda_o_proprio_acesso' };
+  if (!alcancaOAlvo(autor, alvo, comando)) return { codigo: 'fora_do_alcance_na_equipe_maxima' };
+  if (destinoInvalido(comando, alvo)) return { codigo: 'regiao_nao_combina_com_o_papel' };
+  if (tiraAUltimaDiretoria(alvo, comando, diretoriasAtivas)) return { codigo: 'ultima_diretoria_ativa' };
+  return null;
+}
+
 export function decidirGestaoDaEquipeMaxima(
   alvo: MembroDaEquipeMaxima | null,
   comando: ComandoDaEquipeMaxima,
-  { autor, diretoriasAtivas }: ContextoDaEquipeMaxima,
+  contexto: ContextoDaEquipeMaxima,
 ): Resultado<DecisaoDaEquipeMaxima, RecusaDaEquipeMaxima> {
   if (alvo === null) return falha({ codigo: 'registro_nao_encontrado' });
-  if (alvo.usuarioId === autor.usuarioId) return falha({ codigo: 'nao_muda_o_proprio_acesso' });
-  if (!alcancaOAlvo(autor, alvo, comando)) return falha({ codigo: 'fora_do_alcance_na_equipe_maxima' });
-  const destino = papelEDestino(comando, alvo);
-  if (destino !== null && (destino.papel === null || !regiaoCombinaComOPapel(destino.papel, destino.regiaoId)))
-    return falha({ codigo: 'regiao_nao_combina_com_o_papel' });
-  if (tiraAUltimaDiretoria(alvo, comando, diretoriasAtivas)) return falha({ codigo: 'ultima_diretoria_ativa' });
+  const recusa = recusaAntesDeAplicar(alvo, comando, contexto);
+  if (recusa !== null) return falha(recusa);
   const membro = aplicar(alvo, comando);
   if (membro === null) return falha({ codigo: 'situacao_nao_permite' });
   return sucesso({

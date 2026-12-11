@@ -4,7 +4,8 @@ import type {
   PessoaDaEquipeMaxima,
   PessoasDaEquipeMaximaDeExemplo,
 } from '../../funcionalidades/gestao-regional/portas.ts';
-import { nomeDaRegiao, usuarioDaEquipeDesativado, type LinhasDaRegiao } from './regiaoDaGestao.ts';
+import { nomeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
+import { usuarioDaEquipeDesativado } from './semConsultorDaRegiao.ts';
 
 type LugarDaLinha = LinhasDaRegiao['equipe'][number];
 

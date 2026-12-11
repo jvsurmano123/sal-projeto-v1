@@ -47,18 +47,23 @@ function comandoEmJson(comando: object): Json {
   return ehJson(json) ? json : null;
 }
 
+async function lerMembroDaEquipe(
+  cliente: ClienteDoServidor,
+  usuarioId: string,
+): Promise<Resultado<MembroDaEquipeMaxima | null, FalhaDeConexao>> {
+  const [usuario, equipe] = await Promise.all([
+    cliente.from('usuario').select('ativo').eq('id', usuarioId).eq('tipo', 'maxima').maybeSingle(),
+    cliente.from('equipe_maxima').select('papel, regiao_id, ativo').eq('usuario_id', usuarioId),
+  ]);
+  if (usuario.error !== null) return falha(falhaDoSupabase(usuario.status));
+  if (equipe.error !== null) return falha(falhaDoSupabase(equipe.status));
+  if (usuario.data === null || equipe.data.length === 0) return sucesso(null);
+  return sucesso({ usuarioId, ativo: usuario.data.ativo, lugares: lugares(equipe.data) });
+}
+
 export function criarRepositorioDaEquipeMaximaSupabase(cliente: ClienteDoServidor): RepositorioDaEquipeMaxima {
   return {
-    lerMembro: async (usuarioId): Promise<Resultado<MembroDaEquipeMaxima | null, FalhaDeConexao>> => {
-      const [usuario, equipe] = await Promise.all([
-        cliente.from('usuario').select('ativo').eq('id', usuarioId).eq('tipo', 'maxima').maybeSingle(),
-        cliente.from('equipe_maxima').select('papel, regiao_id, ativo').eq('usuario_id', usuarioId),
-      ]);
-      if (usuario.error !== null) return falha(falhaDoSupabase(usuario.status));
-      if (equipe.error !== null) return falha(falhaDoSupabase(equipe.status));
-      if (usuario.data === null || equipe.data.length === 0) return sucesso(null);
-      return sucesso({ usuarioId, ativo: usuario.data.ativo, lugares: lugares(equipe.data) });
-    },
+    lerMembro: (usuarioId) => lerMembroDaEquipe(cliente, usuarioId),
     contarDiretoriasAtivas: async () => {
       const diretorias = await cliente
         .from('equipe_maxima')

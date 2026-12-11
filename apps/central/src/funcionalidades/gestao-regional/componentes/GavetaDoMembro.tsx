@@ -2,7 +2,7 @@ import type { ComandoDaEquipeMaxima, PapelNaEquipeMaxima } from '@central/domini
 import { Botao, SeloDeStatus } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { AvisoDoEnvio, Escolha, Gaveta, useEnvio } from '../../comum';
+import { AvisoDoEnvio, Escolha, Gaveta, useEnvio, type SituacaoDoEnvio } from '../../comum';
 import type { PessoaDaEquipeMaxima, PessoasDaEquipeMaximaDeExemplo, RegiaoDaEquipeMaxima } from '../tipos.ts';
 import {
   acoesDoMembroDaEquipeMaxima,
@@ -47,7 +47,12 @@ function TrocarPapel(props: {
         }}
       />
       {pedeRegiao ? (
-        <Escolha rotulo="Região do papel" valor={regiaoId} opcoes={opcoesDasRegioes(props.regioes)} aoMudar={setRegiaoId} />
+        <Escolha
+          rotulo="Região do papel"
+          valor={regiaoId}
+          opcoes={opcoesDasRegioes(props.regioes)}
+          aoMudar={setRegiaoId}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">Diretoria e suporte ficam sem região.</p>
       )}
@@ -103,88 +108,132 @@ function ResumoDoMembro({ pessoa }: { readonly pessoa: PessoaDaEquipeMaxima }) {
   );
 }
 
-function usePedidoDoMembro(dados: PessoasDaEquipeMaximaDeExemplo, pessoa: PessoaDaEquipeMaxima, aoGravar: () => void) {
+function usePedidoDoMembro(equipe: PessoasDaEquipeMaximaDeExemplo, pessoa: PessoaDaEquipeMaxima, aoGravar: () => void) {
   const { gestao } = useCasosDeUso();
   const { situacao, enviar } = useEnvio(aoGravar);
   const aviso = useNadaGravado();
   const gerir = gestao.gerirEquipeMaxima;
   const pedir = (comando: ComandoDaEquipeMaxima, resumo: string) => {
-    if (dados.origem === 'exemplo') {
+    if (equipe.origem === 'exemplo') {
       aviso.registrar(resumo);
       return;
     }
     if (gerir !== undefined) enviar(gerir, { id: pessoa.usuarioId, comando });
   };
-  return { situacao, aviso, pedir, disponivel: dados.origem === 'exemplo' || gerir !== undefined };
+  return { situacao, aviso, pedir, disponivel: equipe.origem === 'exemplo' || gerir !== undefined };
 }
 
-export function GavetaDoMembro(props: {
-  readonly dados: PessoasDaEquipeMaximaDeExemplo;
-  readonly pessoa: PessoaDaEquipeMaxima;
-  readonly aoFechar: () => void;
-  readonly aoGravar: () => void;
+type AcoesDoMembro = ReturnType<typeof acoesDoMembroDaEquipeMaxima>;
+
+function semAcao(acoes: AcoesDoMembro) {
+  return !acoes.trocarPapel && !acoes.trocarRegiao && !acoes.desativar && !acoes.reativar;
+}
+
+function RodapeDoMembro(props: {
+  readonly acoes: AcoesDoMembro;
+  readonly situacao: SituacaoDoEnvio;
+  readonly aoDesativar: () => void;
+  readonly aoReativar: () => void;
 }) {
-  const { dados, pessoa } = props;
-  const [confirmando, setConfirmando] = useState<'nao' | 'sim'>('nao');
-  const { situacao, aviso, pedir, disponivel } = usePedidoDoMembro(dados, pessoa, props.aoGravar);
-  const acoes = acoesDoMembroDaEquipeMaxima(dados, pessoa);
-  const nenhuma = !acoes.trocarPapel && !acoes.trocarRegiao && !acoes.desativar && !acoes.reativar;
   return (
     <>
-    <Gaveta
-      titulo={pessoa.nome}
-      aoFechar={props.aoFechar}
-      rodape={
-        nenhuma || !disponivel ? undefined : (
-          <>
-            {acoes.desativar ? (
-              <Botao
-                variante="secundario"
-                onClick={() => {
-                  setConfirmando('sim');
-                }}
-              >
-                Desativar
-              </Botao>
-            ) : null}
-            {acoes.reativar ? (
-              <Botao
-                carregando={situacao.tipo === 'enviando'}
-                onClick={() => {
-                  pedir({ tipo: 'reativar' }, `${pessoa.nome} reativada`);
-                }}
-              >
-                Reativar
-              </Botao>
-            ) : null}
-          </>
-        )
-      }
-    >
-      <ResumoDoMembro pessoa={pessoa} />
-      {nenhuma ? (
-        <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
-          Você só vê esta pessoa. Só a diretoria muda papel e acesso fora dos consultores da sua região, e ninguém muda
-          o próprio acesso.
-        </p>
+      {props.acoes.desativar ? (
+        <Botao variante="secundario" onClick={props.aoDesativar}>
+          Desativar
+        </Botao>
       ) : null}
-      {!nenhuma && !disponivel ? (
-        <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
-          Mudar a equipe ainda não está disponível neste ambiente. Nada é simulado.
-        </p>
+      {props.acoes.reativar ? (
+        <Botao carregando={props.situacao.tipo === 'enviando'} onClick={props.aoReativar}>
+          Reativar
+        </Botao>
       ) : null}
-      {acoes.trocarPapel && disponivel ? <TrocarPapel pessoa={pessoa} regioes={dados.regioes} aoPedir={pedir} /> : null}
-      {acoes.trocarRegiao && disponivel ? (
-        <TrocarRegiao pessoa={pessoa} regioes={regioesDeDestinoNaEquipeMaxima(dados, pessoa)} aoPedir={pedir} />
+    </>
+  );
+}
+
+function AvisoDoAlcance(props: {
+  readonly acoes: AcoesDoMembro;
+  readonly disponibilidade: 'disponivel' | 'indisponivel';
+}) {
+  if (semAcao(props.acoes)) {
+    return (
+      <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
+        Você só vê esta pessoa. Só a diretoria muda papel e acesso fora dos consultores da sua região, e ninguém muda o
+        próprio acesso.
+      </p>
+    );
+  }
+  if (props.disponibilidade === 'disponivel') return null;
+  return (
+    <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
+      Mudar a equipe ainda não está disponível neste ambiente. Nada é simulado.
+    </p>
+  );
+}
+
+function TrocasDoMembro(props: {
+  readonly equipe: PessoasDaEquipeMaximaDeExemplo;
+  readonly pessoa: PessoaDaEquipeMaxima;
+  readonly acoes: AcoesDoMembro;
+  readonly aoPedir: Pedir;
+}) {
+  const { equipe, pessoa, acoes } = props;
+  return (
+    <>
+      {acoes.trocarPapel ? <TrocarPapel pessoa={pessoa} regioes={equipe.regioes} aoPedir={props.aoPedir} /> : null}
+      {acoes.trocarRegiao ? (
+        <TrocarRegiao
+          pessoa={pessoa}
+          regioes={regioesDeDestinoNaEquipeMaxima(equipe, pessoa)}
+          aoPedir={props.aoPedir}
+        />
       ) : null}
       {pessoa.ativo ? null : (
         <p className="text-sm leading-5 text-muted-foreground">
           Reativar devolve o acesso sem clientes. A carteira é redistribuída em "Distribuir carteira".
         </p>
       )}
-      <AvisoNadaGravado acao={aviso.acao} />
-      {confirmando === 'sim' ? null : <AvisoDoEnvio situacao={situacao} />}
-    </Gaveta>
+    </>
+  );
+}
+
+export function GavetaDoMembro(props: {
+  readonly equipe: PessoasDaEquipeMaximaDeExemplo;
+  readonly pessoa: PessoaDaEquipeMaxima;
+  readonly aoFechar: () => void;
+  readonly aoGravar: () => void;
+}) {
+  const { equipe, pessoa } = props;
+  const [confirmando, setConfirmando] = useState<'nao' | 'sim'>('nao');
+  const { situacao, aviso, pedir, disponivel } = usePedidoDoMembro(equipe, pessoa, props.aoGravar);
+  const acoes = acoesDoMembroDaEquipeMaxima(equipe, pessoa);
+  const liberadas = disponivel ? acoes : acoesDoMembroDaEquipeMaxima({ ...equipe, alcance: 'leitura' }, pessoa);
+  return (
+    <>
+      <Gaveta
+        titulo={pessoa.nome}
+        aoFechar={props.aoFechar}
+        rodape={
+          semAcao(liberadas) ? undefined : (
+            <RodapeDoMembro
+              acoes={liberadas}
+              situacao={situacao}
+              aoDesativar={() => {
+                setConfirmando('sim');
+              }}
+              aoReativar={() => {
+                pedir({ tipo: 'reativar' }, `${pessoa.nome} reativada`);
+              }}
+            />
+          )
+        }
+      >
+        <ResumoDoMembro pessoa={pessoa} />
+        <AvisoDoAlcance acoes={acoes} disponibilidade={disponivel ? 'disponivel' : 'indisponivel'} />
+        <TrocasDoMembro equipe={equipe} pessoa={pessoa} acoes={liberadas} aoPedir={pedir} />
+        <AvisoNadaGravado acao={aviso.acao} />
+        {confirmando === 'sim' ? null : <AvisoDoEnvio situacao={situacao} />}
+      </Gaveta>
       {confirmando === 'sim' ? (
         <ModalDeDesativarMembro
           pessoa={pessoa}
@@ -193,7 +242,7 @@ export function GavetaDoMembro(props: {
             setConfirmando('nao');
           }}
           aoConfirmar={() => {
-            if (dados.origem === 'exemplo') setConfirmando('nao');
+            if (equipe.origem === 'exemplo') setConfirmando('nao');
             pedir({ tipo: 'desativar' }, `${pessoa.nome} desativada`);
           }}
         />

@@ -99,7 +99,8 @@ Deno.test('D-942 · o adaptador da equipe Máxima lê, grava e corta as sessões
     ] as const) {
       await comRepositorio(
         {
-          'rpc/gerir_membro_da_equipe_maxima': () => Response.json({ code: codigo, message: 'recusa' }, { status: 400 }),
+          'rpc/gerir_membro_da_equipe_maxima': () =>
+            Response.json({ code: codigo, message: 'recusa' }, { status: 400 }),
         },
         async (repositorio) => {
           const gravado = await repositorio.gravar({

@@ -187,4 +187,8 @@ export {
   type ServicoEmMemoria,
   type TipoDeLimite,
 } from './medidorEmMemoria.ts';
-export { criarEquipeMaximaEmMemoria, type AtribuicaoEmMemoria, type EquipeMaximaEmMemoria } from './equipeMaximaEmMemoria.ts';
+export {
+  criarEquipeMaximaEmMemoria,
+  type AtribuicaoEmMemoria,
+  type EquipeMaximaEmMemoria,
+} from './equipeMaximaEmMemoria.ts';

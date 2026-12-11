@@ -49,9 +49,7 @@ async function invocar(cliente: ClienteSupabase, funcao: string, corpo: object):
   return chamada.error === null ? sucesso(null) : falha(await falhaDaChamada(chamada.error));
 }
 
-export function carteiraLiberadaDaEquipeMaxima(
-  resposta: unknown,
-): Resultado<CarteiraLiberada, FalhaDoPedidoDeGestao> {
+export function carteiraLiberadaDaEquipeMaxima(resposta: unknown): Resultado<CarteiraLiberada, FalhaDoPedidoDeGestao> {
   const lida = esquemaDaRespostaDaEquipeMaxima.safeParse(resposta);
   return lida.success && lida.data.ok ? sucesso(lida.data.dados) : falha({ codigo: 'falha_no_servidor' });
 }

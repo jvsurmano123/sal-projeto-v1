@@ -34,7 +34,11 @@ function montar() {
 describe('D-942 · D-986 · gerir a equipe Máxima', () => {
   it('desativar corta as sessões no Auth e passa os clientes ao gestor ou à diretoria', async () => {
     const { memoria, gerir } = montar();
-    const feito = await gerir('gestor-norte', { chave: 'k1', usuarioId: 'consultor-norte', comando: { tipo: 'desativar' } });
+    const feito = await gerir('gestor-norte', {
+      chave: 'k1',
+      usuarioId: 'consultor-norte',
+      comando: { tipo: 'desativar' },
+    });
     expect(feito).toEqual({ ok: true, valor: { clientes: 2, paraGestor: 1, paraDiretoria: 1 } });
     expect(memoria.sessoesCortadas.has('consultor-norte')).toBe(true);
     expect(memoria.membros.get('consultor-norte')?.ativo).toBe(false);
@@ -43,7 +47,11 @@ describe('D-942 · D-986 · gerir a equipe Máxima', () => {
   it('reativar devolve a sessão sem devolver clientes', async () => {
     const { memoria, gerir } = montar();
     await gerir('diretoria', { chave: 'k1', usuarioId: 'consultor-norte', comando: { tipo: 'desativar' } });
-    const feito = await gerir('diretoria', { chave: 'k2', usuarioId: 'consultor-norte', comando: { tipo: 'reativar' } });
+    const feito = await gerir('diretoria', {
+      chave: 'k2',
+      usuarioId: 'consultor-norte',
+      comando: { tipo: 'reativar' },
+    });
     expect(feito).toEqual({ ok: true, valor: { clientes: 0, paraGestor: 0, paraDiretoria: 0 } });
     expect(memoria.sessoesCortadas.has('consultor-norte')).toBe(false);
     expect(memoria.atribuicoes.filter((a) => a.consultorId === 'consultor-norte')).toEqual([]);
@@ -51,7 +59,11 @@ describe('D-942 · D-986 · gerir a equipe Máxima', () => {
 
   it('recusa sem gravar nem cortar sessão quando o gestor sai do alcance', async () => {
     const { memoria, gerir } = montar();
-    const feito = await gerir('gestor-norte', { chave: 'k1', usuarioId: 'consultor-sul', comando: { tipo: 'desativar' } });
+    const feito = await gerir('gestor-norte', {
+      chave: 'k1',
+      usuarioId: 'consultor-sul',
+      comando: { tipo: 'desativar' },
+    });
     expect(feito).toEqual(falha({ codigo: 'fora_do_alcance_na_equipe_maxima' }));
     expect(memoria.gravados).toEqual([]);
     expect(memoria.sessoesCortadas.size).toBe(0);

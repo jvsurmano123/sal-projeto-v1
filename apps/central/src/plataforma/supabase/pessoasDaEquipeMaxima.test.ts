@@ -55,15 +55,15 @@ function linhas(parte: Partial<LinhasDaRegiao> = {}): LinhasDaRegiao {
 describe('B2 · pessoas da equipe Máxima lidas do banco', () => {
   it('lista só quem tem lugar na equipe, com papel, região, situação e clientes em aberto', () => {
     const lidas = pessoasDaEquipeMaxima(linhas());
-    expect(lidas.pessoas.map(({ nome, papel, regiao, ativo, clientes }) => [nome, papel, regiao, ativo, clientes])).toEqual(
-      [
-        ['Bruno Sales', 'consultor', 'Norte', true, 1],
-        ['Caio Duarte', 'consultor', 'Centro-Oeste', false, 0],
-        ['Diretora Lima', 'diretoria', null, true, 0],
-        ['Marcos Coelho', 'gestor', 'Centro-Oeste', true, 0],
-        ['Renata Alves', 'consultor', 'Centro-Oeste', true, 2],
-      ],
-    );
+    expect(
+      lidas.pessoas.map(({ nome, papel, regiao, ativo, clientes }) => [nome, papel, regiao, ativo, clientes]),
+    ).toEqual([
+      ['Bruno Sales', 'consultor', 'Norte', true, 1],
+      ['Caio Duarte', 'consultor', 'Centro-Oeste', false, 0],
+      ['Diretora Lima', 'diretoria', null, true, 0],
+      ['Marcos Coelho', 'gestor', 'Centro-Oeste', true, 0],
+      ['Renata Alves', 'consultor', 'Centro-Oeste', true, 2],
+    ]);
   });
 
   it('diz se a região da pessoa tem gestor ativo, para mostrar o destino dos clientes', () => {

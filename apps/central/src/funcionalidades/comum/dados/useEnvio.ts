@@ -55,9 +55,7 @@ export function textoDaFalha(falha: FalhaDoPedidoDeGestao): string {
 }
 
 type Alvo<C> = { readonly id: string; readonly comando: C };
-type Canal<C> = (
-  pedido: Alvo<C> & { readonly chave: string },
-) => Promise<Resultado<unknown, FalhaDoPedidoDeGestao>>;
+type Canal<C> = (pedido: Alvo<C> & { readonly chave: string }) => Promise<Resultado<unknown, FalhaDoPedidoDeGestao>>;
 
 export function useEnvio(aoGravar: () => void) {
   const { gestao } = useCasosDeUso();

@@ -13,7 +13,11 @@ const CONSULTOR_SUL = '0190f3a2-7c4e-7a10-9b1d-0000000000c2';
 const OUTRA_DIRETORIA = '0190f3a2-7c4e-7a10-9b1d-0000000000d2';
 const CHAVE = '0190f3a2-7c4e-7a10-9b1d-0000000000e1';
 
-const lugar = (usuarioId: string, papel: MembroDaEquipeMaxima['lugares'][number]['papel'], regiaoId: string | null) => ({
+const lugar = (
+  usuarioId: string,
+  papel: MembroDaEquipeMaxima['lugares'][number]['papel'],
+  regiaoId: string | null,
+) => ({
   usuarioId,
   ativo: true,
   lugares: [{ papel, regiaoId, ativo: true }],

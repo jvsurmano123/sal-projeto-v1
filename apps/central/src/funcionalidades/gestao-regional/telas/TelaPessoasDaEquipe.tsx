@@ -11,16 +11,16 @@ import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { PessoaDaEquipeMaxima, PessoasDaEquipeMaximaDeExemplo } from '../tipos.ts';
 
-function ConteudoDasPessoas(props: { readonly dados: PessoasDaEquipeMaximaDeExemplo; readonly aoGravar: () => void }) {
-  const { dados } = props;
+function ConteudoDasPessoas(props: { readonly equipe: PessoasDaEquipeMaximaDeExemplo; readonly aoGravar: () => void }) {
+  const { equipe } = props;
   const [aberta, setAberta] = useState<PessoaDaEquipeMaxima | null>(null);
-  const ativas = dados.pessoas.filter(({ ativo }) => ativo).length;
+  const ativas = equipe.pessoas.filter(({ ativo }) => ativo).length;
   return (
     <>
       <TabelaDensa
         rotulo="Pessoas da equipe"
-        colunas={colunasDasPessoasDaEquipe(dados.eu, setAberta)}
-        linhas={dados.pessoas}
+        colunas={colunasDasPessoasDaEquipe(equipe.eu, setAberta)}
+        linhas={equipe.pessoas}
         chaveDaLinha={({ usuarioId }) => usuarioId}
         busca={{
           rotulo: 'Buscar pessoa',
@@ -37,7 +37,7 @@ function ConteudoDasPessoas(props: { readonly dados: PessoasDaEquipeMaximaDeExem
       {aberta === null ? null : (
         <GavetaDoMembro
           key={aberta.usuarioId}
-          dados={dados}
+          equipe={equipe}
           pessoa={aberta}
           aoFechar={() => {
             setAberta(null);
@@ -61,7 +61,7 @@ export function TelaPessoasDaEquipe() {
       <TopoDaTela sobretitulo={topo.sobretitulo} origem={topo.origem} titulo="Pessoas da equipe" />
       <AbasDaHome />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo as pessoas da equipe…">
-        {(dados) => <ConteudoDasPessoas dados={dados} aoGravar={leitura.atualizar} />}
+        {(equipe) => <ConteudoDasPessoas equipe={equipe} aoGravar={leitura.atualizar} />}
       </ConteudoDaLeitura>
     </MolduraDaPagina>
   );

@@ -7,15 +7,14 @@ import type {
 } from '../../funcionalidades/gestao-regional/portas.ts';
 import {
   atribuicoesVigentes,
-  clienteSemConsultor,
   clientesVisiveis,
   contratoVigente,
   nomeDaRegiao,
   nomeDoUsuario,
   periodoDe,
-  usuarioDaEquipeDesativado,
   type LinhasDaRegiao,
 } from './regiaoDaGestao.ts';
+import { clienteSemConsultor, usuarioDaEquipeDesativado } from './semConsultorDaRegiao.ts';
 
 export type LinhasDaCarga = {
   readonly visitas: ReadonlyArray<{

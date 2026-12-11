@@ -19,7 +19,7 @@ function pessoa(parte: Partial<PessoaDaEquipeMaxima> & Pick<PessoaDaEquipeMaxima
   } satisfies PessoaDaEquipeMaxima;
 }
 
-function equipe(parte: Partial<PessoasDaEquipeMaximaDeExemplo> = {}): PessoasDaEquipeMaximaDeExemplo {
+function equipeDeTeste(parte: Partial<PessoasDaEquipeMaximaDeExemplo> = {}): PessoasDaEquipeMaximaDeExemplo {
   return {
     origem: 'banco',
     regiao: 'Centro-Oeste',
@@ -39,8 +39,8 @@ function equipe(parte: Partial<PessoasDaEquipeMaximaDeExemplo> = {}): PessoasDaE
   };
 }
 
-function abrirPessoas(papel: 'gestor' | 'diretoria', dados: PessoasDaEquipeMaximaDeExemplo) {
-  const lerPessoasDaEquipeMaxima = vi.fn(() => Promise.resolve(sucesso(dados)));
+function abrirPessoas(papel: 'gestor' | 'diretoria', equipe: PessoasDaEquipeMaximaDeExemplo) {
+  const lerPessoasDaEquipeMaxima = vi.fn(() => Promise.resolve(sucesso(equipe)));
   const gerirEquipeMaxima = vi.fn(() => Promise.resolve(sucesso({ clientes: 3, paraGestor: 3, paraDiretoria: 0 })));
   abrirComoPapel(papel, '/gestao/pessoas', {
     flags: CENTRAL_COMPLETA,
@@ -52,7 +52,7 @@ function abrirPessoas(papel: 'gestor' | 'diretoria', dados: PessoasDaEquipeMaxim
 
 describe('B2 · desativar membro da equipe Máxima', () => {
   it('a confirmação mostra quantos clientes saem e para onde vão; confirmar desativa e relê a lista', async () => {
-    const { gerirEquipeMaxima, lerPessoasDaEquipeMaxima } = abrirPessoas('gestor', equipe());
+    const { gerirEquipeMaxima, lerPessoasDaEquipeMaxima } = abrirPessoas('gestor', equipeDeTeste());
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Renata Alves' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }));
     const confirmacao = await screen.findByRole('dialog', { name: 'Desativar Renata Alves?' });
@@ -72,30 +72,28 @@ describe('B2 · desativar membro da equipe Máxima', () => {
   });
 
   it('sem gestor ativo na região, os clientes vão para a diretoria', async () => {
-    const dados = equipe({
+    const equipe = equipeDeTeste({
       alcance: 'diretoria',
       regioesQueGerencio: [],
       eu: 'diretora',
       pessoas: [pessoa({ usuarioId: 'renata', nome: 'Renata Alves', clientes: 2, regiaoTemGestor: false })],
     });
-    abrirPessoas('diretoria', dados);
+    abrirPessoas('diretoria', equipe);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Renata Alves' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }));
-    expect(
-      await screen.findByText('O acesso é cortado agora. Os 2 clientes vão para a diretoria.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('O acesso é cortado agora. Os 2 clientes vão para a diretoria.')).toBeTruthy();
   });
 
   it('sem clientes na carteira, a confirmação diz que nenhum cliente sai', async () => {
-    const dados = equipe({ pessoas: [pessoa({ usuarioId: 'lucia', nome: 'Lúcia Prado' })] });
-    abrirPessoas('gestor', dados);
+    const equipe = equipeDeTeste({ pessoas: [pessoa({ usuarioId: 'lucia', nome: 'Lúcia Prado' })] });
+    abrirPessoas('gestor', equipe);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Lúcia Prado' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Desativar' }));
     expect(await screen.findByText('O acesso é cortado agora. Nenhum cliente na carteira.')).toBeTruthy();
   });
 
   it('reativar pede a volta do acesso para quem está desativado', async () => {
-    const { gerirEquipeMaxima } = abrirPessoas('gestor', equipe());
+    const { gerirEquipeMaxima } = abrirPessoas('gestor', equipeDeTeste());
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Bruno Sales' }));
     expect(screen.queryByRole('button', { name: 'Desativar' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reativar' }));
@@ -109,7 +107,7 @@ describe('B2 · desativar membro da equipe Máxima', () => {
 
 describe('B2 · quem vê quais ações na equipe Máxima', () => {
   it('o gestor não vê "Trocar papel"; troca a região só entre as que gere', async () => {
-    const { gerirEquipeMaxima } = abrirPessoas('gestor', equipe({ regioesQueGerencio: [CO, 'norte'] }));
+    const { gerirEquipeMaxima } = abrirPessoas('gestor', equipeDeTeste({ regioesQueGerencio: [CO, 'norte'] }));
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Renata Alves' }));
     expect(await screen.findByRole('button', { name: 'Trocar região' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Trocar papel' })).toBeNull();
@@ -126,7 +124,7 @@ describe('B2 · quem vê quais ações na equipe Máxima', () => {
   it('a diretoria troca o papel e escolhe a região quando o papel pede', async () => {
     const { gerirEquipeMaxima } = abrirPessoas(
       'diretoria',
-      equipe({ alcance: 'diretoria', regioesQueGerencio: [], eu: 'diretora' }),
+      equipeDeTeste({ alcance: 'diretoria', regioesQueGerencio: [], eu: 'diretora' }),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Renata Alves' }));
     fireEvent.change(await screen.findByLabelText('Novo papel'), { target: { value: 'gestor' } });
@@ -143,16 +141,16 @@ describe('B2 · quem vê quais ações na equipe Máxima', () => {
   });
 
   it('ninguém abre ações sobre si mesmo', async () => {
-    abrirPessoas('gestor', equipe());
+    abrirPessoas('gestor', equipeDeTeste());
     expect(await screen.findByText('(você)')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Abrir Marcos Coelho' })).toBeNull();
   });
 
   it('o gestor só vê, sem ações, quem não é consultor da região dele', async () => {
-    const dados = equipe({
+    const equipe = equipeDeTeste({
       pessoas: [pessoa({ usuarioId: 'ana', nome: 'Ana Gestora', papel: 'gestor', regiaoTemGestor: false })],
     });
-    abrirPessoas('gestor', dados);
+    abrirPessoas('gestor', equipe);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir Ana Gestora' }));
     expect(await screen.findByText(/Você só vê esta pessoa/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Desativar' })).toBeNull();
@@ -182,8 +180,22 @@ const LINHAS_COM_CONSULTORA_DESATIVADA: LinhasDaRegiao = {
     { id: 'c2', nome: 'Fazenda Aurora' },
   ],
   atribuicoes: [
-    { cliente_id: 'c1', consultor_id: 'renata', tipo: 'responsavel', inicio: '2026-01-01', fim: null, temporaria: false },
-    { cliente_id: 'c2', consultor_id: 'paula', tipo: 'responsavel', inicio: '2026-01-01', fim: null, temporaria: false },
+    {
+      cliente_id: 'c1',
+      consultor_id: 'renata',
+      tipo: 'responsavel',
+      inicio: '2026-01-01',
+      fim: null,
+      temporaria: false,
+    },
+    {
+      cliente_id: 'c2',
+      consultor_id: 'paula',
+      tipo: 'responsavel',
+      inicio: '2026-01-01',
+      fim: null,
+      temporaria: false,
+    },
   ],
   contratos: [],
   visitas: [],

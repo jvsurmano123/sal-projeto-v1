@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 
-const SEM_USUARIO_LOGADO = ['aceitar-convite', 'primeiro-acesso', 'distribuir-avisos', 'recalcular-derivados'];
+const SEM_USUARIO_LOGADO = [
+  'abrir-entrega',
+  'aceitar-convite',
+  'primeiro-acesso',
+  'distribuir-avisos',
+  'recalcular-derivados',
+];
 const PASSA_PELO_MANIPULADOR = /\bservirFuncao\(|\bcriarManipulador\(/;
 
 async function funcoes(): Promise<ReadonlyArray<string>> {

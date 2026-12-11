@@ -1,6 +1,13 @@
-import { decidirGestaoDaEquipeMaxima, falha, sucesso, type MembroDaEquipeMaxima } from '@central/dominio';
+import {
+  decidirGestaoDaEquipeMaxima,
+  falha,
+  sucesso,
+  type MembroDaEquipeMaxima,
+  type Resultado,
+} from '@central/dominio';
 import type {
   CarteiraLiberada,
+  FalhaDaGravacaoDaEquipeMaxima,
   PedidoGravadoDaEquipeMaxima,
   RepositorioDaEquipeMaxima,
   SessoesDoAuth,
@@ -18,7 +25,7 @@ export type EquipeMaximaEmMemoria = {
   readonly membros: Map<string, MembroDaEquipeMaxima>;
   readonly sessoesCortadas: Set<string>;
   readonly gravados: PedidoGravadoDaEquipeMaxima[];
-  atribuicoes: AtribuicaoEmMemoria[];
+  readonly atribuicoes: AtribuicaoEmMemoria[];
 };
 
 function ehDiretoriaAtiva(membro: MembroDaEquipeMaxima): boolean {
@@ -27,9 +34,30 @@ function ehDiretoriaAtiva(membro: MembroDaEquipeMaxima): boolean {
 
 function regiaoTemGestor(membros: Iterable<MembroDaEquipeMaxima>, regiaoId: string | null): boolean {
   return [...membros].some(
-    (membro) =>
-      membro.ativo && membro.lugares.some((l) => l.ativo && l.papel === 'gestor' && l.regiaoId === regiaoId),
+    (membro) => membro.ativo && membro.lugares.some((l) => l.ativo && l.papel === 'gestor' && l.regiaoId === regiaoId),
   );
+}
+
+function gravarEmMemoria(
+  estado: EquipeMaximaEmMemoria,
+  pedido: PedidoGravadoDaEquipeMaxima,
+): Resultado<CarteiraLiberada, FalhaDaGravacaoDaEquipeMaxima> {
+  const autor = estado.membros.get(pedido.autorId);
+  if (autor === undefined) return falha({ codigo: 'fora_do_alcance_na_equipe_maxima' });
+  const decidido = decidirGestaoDaEquipeMaxima(estado.membros.get(pedido.usuarioId) ?? null, pedido.comando, {
+    autor,
+    diretoriasAtivas: [...estado.membros.values()].filter(ehDiretoriaAtiva).length,
+  });
+  if (!decidido.ok) return falha({ codigo: 'registro_recusado' });
+  estado.gravados.push(pedido);
+  estado.membros.set(pedido.usuarioId, decidido.valor.membro);
+  if (!decidido.valor.liberaACarteira) return sucesso({ clientes: 0, paraGestor: 0, paraDiretoria: 0 });
+  const saem = estado.atribuicoes.filter((a) => a.consultorId === pedido.usuarioId);
+  const ficam = estado.atribuicoes.filter((a) => a.consultorId !== pedido.usuarioId);
+  estado.atribuicoes.splice(0, estado.atribuicoes.length, ...ficam);
+  const clientes = new Map(saem.map((a) => [a.clienteId, a.regiaoDoCliente]));
+  const paraGestor = [...clientes.values()].filter((r) => regiaoTemGestor(estado.membros.values(), r)).length;
+  return sucesso({ clientes: clientes.size, paraGestor, paraDiretoria: clientes.size - paraGestor });
 }
 
 export function criarEquipeMaximaEmMemoria(
@@ -45,26 +73,7 @@ export function criarEquipeMaximaEmMemoria(
       lerMembro: (usuarioId) => Promise.resolve(sucesso(estado.membros.get(usuarioId) ?? null)),
       contarDiretoriasAtivas: () =>
         Promise.resolve(sucesso([...estado.membros.values()].filter(ehDiretoriaAtiva).length)),
-      gravar: (pedido) => {
-        const autor = estado.membros.get(pedido.autorId);
-        if (autor === undefined) return Promise.resolve(falha({ codigo: 'fora_do_alcance_na_equipe_maxima' }));
-        const decidido = decidirGestaoDaEquipeMaxima(estado.membros.get(pedido.usuarioId) ?? null, pedido.comando, {
-          autor,
-          diretoriasAtivas: [...estado.membros.values()].filter(ehDiretoriaAtiva).length,
-        });
-        if (!decidido.ok) return Promise.resolve(falha({ codigo: 'registro_recusado' }));
-        estado.gravados.push(pedido);
-        estado.membros.set(pedido.usuarioId, decidido.valor.membro);
-        if (!decidido.valor.liberaACarteira)
-          return Promise.resolve(sucesso<CarteiraLiberada>({ clientes: 0, paraGestor: 0, paraDiretoria: 0 }));
-        const saem = estado.atribuicoes.filter((a) => a.consultorId === pedido.usuarioId);
-        estado.atribuicoes = estado.atribuicoes.filter((a) => a.consultorId !== pedido.usuarioId);
-        const clientes = new Map(saem.map((a) => [a.clienteId, a.regiaoDoCliente]));
-        const paraGestor = [...clientes.values()].filter((r) => regiaoTemGestor(estado.membros.values(), r)).length;
-        return Promise.resolve(
-          sucesso({ clientes: clientes.size, paraGestor, paraDiretoria: clientes.size - paraGestor }),
-        );
-      },
+      gravar: (pedido) => Promise.resolve(gravarEmMemoria(estado, pedido)),
     },
     sessoes: {
       cortar: (usuarioId) => {

@@ -35,35 +35,35 @@ export function papelDaEquipeMaximaPedeRegiao(papel: PapelNaEquipeMaxima): boole
   return papel === 'consultor' || papel === 'gestor';
 }
 
-function alcancaOMembro(dados: PessoasDaEquipeMaximaDeExemplo, pessoa: PessoaDaEquipeMaxima): boolean {
-  if (pessoa.usuarioId === dados.eu) return false;
-  if (dados.alcance === 'diretoria') return true;
-  if (dados.alcance !== 'gestor' || pessoa.papel !== 'consultor' || pessoa.regiaoId === null) return false;
-  return dados.regioesQueGerencio.includes(pessoa.regiaoId);
+function alcancaOMembro(equipe: PessoasDaEquipeMaximaDeExemplo, pessoa: PessoaDaEquipeMaxima): boolean {
+  if (pessoa.usuarioId === equipe.eu) return false;
+  if (equipe.alcance === 'diretoria') return true;
+  if (equipe.alcance !== 'gestor' || pessoa.papel !== 'consultor' || pessoa.regiaoId === null) return false;
+  return equipe.regioesQueGerencio.includes(pessoa.regiaoId);
 }
 
 export function regioesDeDestinoNaEquipeMaxima(
-  dados: PessoasDaEquipeMaximaDeExemplo,
+  equipe: PessoasDaEquipeMaximaDeExemplo,
   pessoa: PessoaDaEquipeMaxima,
 ): ReadonlyArray<RegiaoDaEquipeMaxima> {
   const permitidas =
-    dados.alcance === 'diretoria'
-      ? dados.regioes
-      : dados.regioes.filter(({ id }) => dados.regioesQueGerencio.includes(id));
+    equipe.alcance === 'diretoria'
+      ? equipe.regioes
+      : equipe.regioes.filter(({ id }) => equipe.regioesQueGerencio.includes(id));
   return permitidas.filter(({ id }) => id !== pessoa.regiaoId);
 }
 
 export function acoesDoMembroDaEquipeMaxima(
-  dados: PessoasDaEquipeMaximaDeExemplo,
+  equipe: PessoasDaEquipeMaximaDeExemplo,
   pessoa: PessoaDaEquipeMaxima,
 ): AcoesDoMembroDaEquipeMaxima {
-  if (!alcancaOMembro(dados, pessoa)) return NENHUMA_ACAO;
+  if (!alcancaOMembro(equipe, pessoa)) return NENHUMA_ACAO;
   return {
-    trocarPapel: dados.alcance === 'diretoria' && pessoa.ativo,
+    trocarPapel: equipe.alcance === 'diretoria' && pessoa.ativo,
     trocarRegiao:
       pessoa.ativo &&
       papelDaEquipeMaximaPedeRegiao(pessoa.papel) &&
-      regioesDeDestinoNaEquipeMaxima(dados, pessoa).length > 0,
+      regioesDeDestinoNaEquipeMaxima(equipe, pessoa).length > 0,
     desativar: pessoa.ativo,
     reativar: !pessoa.ativo,
   };
