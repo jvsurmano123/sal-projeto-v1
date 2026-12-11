@@ -49,7 +49,6 @@ import './telasDeTeste.ts';
 import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
 import {
   consultorDeExemplo,
-  exemplosDaCentral,
   ligarPadroesEmMemoria,
   paginaDoClienteDeExemplo,
   padroesDeTabelaDeExemplo,
@@ -58,7 +57,7 @@ import {
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
-import type { ExemplosDaFazenda } from '../funcionalidades/fazenda-do-dono/portas.ts';
+import { exemplosDoCenario, type ExemplosDoCenario } from './exemplosDoCenario.ts';
 import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
 import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
@@ -90,7 +89,8 @@ export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
 } as const;
 
 export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
-  PortasDaEntrega & {
+  PortasDaEntrega &
+  ExemplosDoCenario & {
     readonly caminho?: string;
     readonly flags?: Flags;
     readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
@@ -116,7 +116,6 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
     readonly acesso?: OpcoesDoAcessoEmMemoria;
     readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
     readonly consultor?: ConsultorReal;
-    readonly fazenda?: Partial<ExemplosDaFazenda>;
   };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -189,10 +188,7 @@ function gestaoDo(cenario: CenarioDaCentral) {
 
 function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
   return {
-    exemplos:
-      cenario.fazenda === undefined
-        ? exemplosDaCentral
-        : { ...exemplosDaCentral, fazenda: { ...exemplosDaCentral.fazenda, ...cenario.fazenda } },
+    exemplos: exemplosDoCenario(cenario),
     consultor: cenario.consultor ?? consultorDeExemplo,
     padroesDeTabela: padroesDeTabelaDeExemplo,
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
