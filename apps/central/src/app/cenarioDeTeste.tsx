@@ -52,6 +52,7 @@ import { composicaoDeExemploDoCenario } from './composicaoDoCenario.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
+import type { ExemplosDoCenario } from './exemplosDoCenario.ts';
 import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
 import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
@@ -85,6 +86,7 @@ export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
 
 export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
   PortasDaEntrega &
+  ExemplosDoCenario &
   PortasDoEstoque & {
     readonly caminho?: string;
     readonly flags?: Flags;

@@ -2,73 +2,8 @@ import type {
   ConhecimentoDoConsultor,
   ConversaDoAssistente,
   TrilhaDoConsultor,
-  DespesasDoMes,
   BuscaDoConsultor,
 } from '../../../funcionalidades/consultor/tipos.ts';
-
-export const DESPESAS: DespesasDoMes = {
-  origem: 'exemplo',
-  mes: 'novembro 2026',
-  hoje: '2026-11-30',
-  envio: { prazo: '05/12', aprovador: 'Paulo Mendes', mesAnterior: 'aprovado em 06/11 e pago no reembolso' },
-  valorPorKm: 1.1,
-  visitas: [
-    { id: 'Santa Luzia · Boa Vista', rotulo: 'Santa Luzia · Boa Vista' },
-    { id: 'Rio Manso · Pecuária Rio Manso', rotulo: 'Rio Manso · Pecuária Rio Manso' },
-  ],
-  lancamentos: [
-    {
-      id: 'd1',
-      dia: '27/11',
-      visita: 'Santa Luzia · Boa Vista',
-      tipo: 'Km (odômetro)',
-      detalhe: '84.212 → 84.384 · 172 km',
-      km: 172,
-      fotos: 2,
-      valor: 189.2,
-    },
-    {
-      id: 'd2',
-      dia: '27/11',
-      visita: 'Santa Luzia · Boa Vista',
-      tipo: 'Pedágio',
-      detalhe: 'BR-158 · ida e volta',
-      km: 0,
-      fotos: 1,
-      valor: 23.4,
-    },
-    {
-      id: 'd3',
-      dia: '24/11',
-      visita: 'Rio Manso · Pecuária Rio Manso',
-      tipo: 'Hospedagem',
-      detalhe: 'Hotel em Água Boa · 1 diária',
-      km: 0,
-      fotos: 0,
-      valor: 210,
-    },
-    {
-      id: 'd4',
-      dia: '24/11',
-      visita: 'Rio Manso · Pecuária Rio Manso',
-      tipo: 'Alimentação',
-      detalhe: 'Almoço e jantar',
-      km: 0,
-      fotos: 0,
-      valor: 86.5,
-    },
-    {
-      id: 'd5',
-      dia: '17/11',
-      visita: 'Primavera · Agropec. Primavera',
-      tipo: 'Km (odômetro)',
-      detalhe: '83.610 → 83.846 · 236 km',
-      km: 236,
-      fotos: 2,
-      valor: 259.6,
-    },
-  ],
-};
 
 export const TRILHA: TrilhaDoConsultor = {
   origem: 'exemplo',

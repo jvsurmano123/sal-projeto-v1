@@ -3,6 +3,7 @@ import { esquemaDeRespostaDaFuncao, esquemaDoRegistroGravado } from '@central/co
 import { falha, sucesso } from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { chamarFuncao } from './nucleo/chamarFuncao.ts';
 import { criarPdfDoContratoSupabase } from './pdfDoContratoSupabase.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
@@ -62,6 +63,14 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
         decisao: comando.decisao,
         motivo: comando.motivo,
       }),
+    decidirDespesa: async ({ chave, despesaId, tipo, motivo }) => {
+      const chamada = await chamarFuncao(cliente, 'decidir-despesa', {
+        chave,
+        id: despesaId,
+        comando: tipo === 'aprovar' ? { tipo: 'aprovar' } : { tipo: 'recusar', motivo: motivo ?? '' },
+      });
+      return chamada.ok ? sucesso(null) : falha(falhaDoCodigoDaGestao(chamada.erro.codigo));
+    },
     gerirRetiro: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-retiro', { chave, id, comando }),
     enviarPasto: async ({ id, comando, chave }) =>
       invocar(cliente, 'guardar-pasto', {

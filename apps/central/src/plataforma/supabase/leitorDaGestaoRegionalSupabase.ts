@@ -7,7 +7,13 @@ import {
   type TempoPadraoDaEntrega,
 } from '@central/dominio';
 import type { ExemplosDaGestao, RecorteDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
-import { aprovacoesDaRegiao, relatorioDaRegiao, type LinhaDoPedido } from './aprovacoesERelatorioDaRegiao.ts';
+import {
+  aprovacoesDaRegiao,
+  relatorioDaRegiao,
+  type LinhaDaParteEnviada,
+  type LinhaDoPedido,
+  type LinhasDasDespesasDaRegiao,
+} from './aprovacoesERelatorioDaRegiao.ts';
 import {
   basesDasEntregasDaRegiao,
   lerLinhasDaBaseDasEntregas,
@@ -97,13 +103,30 @@ function inicioDoMes(hoje: string) {
 async function lerCustoDoMes(cliente: ClienteSupabase, hoje: string): Promise<Resultado<LinhasDoCustoDoMes, Falha>> {
   const tempos = await lerTemposDoPadrao(cliente);
   if (!tempos.ok) return tempos;
-  const horas = await cliente.rpc('custo_das_horas_por_cliente', {
-    p_inicio: inicioDoMes(hoje),
-    p_fim: hoje,
-    p_horas_por_tipo: Object.fromEntries(tempos.valor),
-  });
+  const [horas, despesas] = await Promise.all([
+    cliente.rpc('custo_das_horas_por_cliente', {
+      p_inicio: inicioDoMes(hoje),
+      p_fim: hoje,
+      p_horas_por_tipo: Object.fromEntries(tempos.valor),
+    }),
+    todas(
+      cliente
+        .from('despesa_custo_da_maxima_por_cliente')
+        .select('cliente_id, repassado, absorvido')
+        .eq('competencia', inicioDoMes(hoje)),
+    ),
+  ]);
   if (horas.error !== null) return falha(falhaDaConsulta(horas.status));
-  return sucesso({ comPadraoDeTempo: tempos.valor.size > 0, horasValoradas: horas.data, despesas: null });
+  if (!despesas.ok) return despesas;
+  return sucesso({
+    comPadraoDeTempo: tempos.valor.size > 0,
+    horasValoradas: horas.data,
+    despesas: despesas.valor.map((linha) => ({
+      cliente_id: linha.cliente_id,
+      repassado: linha.repassado ?? 0,
+      absorvido: linha.absorvido ?? 0,
+    })),
+  });
 }
 
 async function lerCargaComCusto(cliente: ClienteSupabase, hoje: string) {
@@ -168,6 +191,61 @@ async function lerPedidos(cliente: ClienteSupabase): Promise<Resultado<PedidosDa
   return sucesso({ pedidos: pedidos.valor, bases: basesDasEntregasDaRegiao(pedidos.valor, linhas.valor) });
 }
 
+function consultoresDaMinhaRegiao(linhas: LinhasDaRegiao): ReadonlyArray<string> {
+  const minhas = new Set(
+    linhas.equipe
+      .filter((linha) => linha.usuario_id === linhas.eu && linha.ativo && linha.papel === 'gestor')
+      .map(({ regiao_id }) => regiao_id),
+  );
+  return linhas.equipe
+    .filter(
+      (linha) =>
+        linha.ativo &&
+        linha.papel === 'consultor' &&
+        (minhas.size === 0 || (linha.regiao_id !== null && minhas.has(linha.regiao_id))),
+    )
+    .map(({ usuario_id }) => usuario_id);
+}
+
+async function lerDespesasEnviadas(
+  cliente: ClienteSupabase,
+  linhas: LinhasDaRegiao,
+): Promise<Resultado<LinhasDasDespesasDaRegiao, Falha>> {
+  const consultores = consultoresDaMinhaRegiao(linhas);
+  if (consultores.length === 0) return sucesso({ despesas: [], partes: [], visitas: [], fazendas: [] });
+  const despesas = await todas(
+    cliente
+      .from('despesa_do_consultor')
+      .select(
+        'id, consultor_id, dia, categoria, km, valor, detalhe, foto_ref, visita_id, sem_comprovante, motivo_sem_comprovante, valor_por_km',
+      )
+      .in('consultor_id', consultores)
+      .eq('situacao', 'enviada')
+      .order('dia', { ascending: true }),
+  );
+  if (!despesas.ok) return despesas;
+  const ids = despesas.valor.map(({ id }) => id);
+  const partes =
+    ids.length === 0
+      ? sucesso<ReadonlyArray<LinhaDaParteEnviada>>([])
+      : await todas<LinhaDaParteEnviada>(
+          cliente.from('despesa_parte').select('despesa_id, cliente_id, valor, repassar').in('despesa_id', ids),
+        );
+  if (!partes.ok) return partes;
+  const [visitas, fazendas] = await Promise.all([
+    todas(cliente.from('visita').select('id, fazenda_id')),
+    todas(cliente.from('fazenda').select('id, nome')),
+  ]);
+  if (!visitas.ok) return visitas;
+  if (!fazendas.ok) return fazendas;
+  return sucesso({
+    despesas: despesas.valor,
+    partes: partes.valor,
+    visitas: visitas.valor,
+    fazendas: fazendas.valor,
+  });
+}
+
 function leitorComLinhas(cliente: ClienteSupabase, relogio: Relogio) {
   return async <E, T>(
     extra: () => Promise<Resultado<E, Falha>>,
@@ -213,12 +291,14 @@ export function criarLeitorDaGestaoRegionalSupabase(
         recorte,
       ),
     lerNucleoDaRegiao: (recorte) => comLinhas(() => lerNucleo(cliente), nucleoDaRegiao, recorte),
-    lerAprovacoes: (recorte) =>
-      comLinhas(
-        () => lerPedidos(cliente),
-        (linhas, { pedidos, bases }) => aprovacoesDaRegiao(linhas, pedidos, bases),
-        recorte,
-      ),
+    lerAprovacoes: async (recorte) => {
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio), recorte);
+      if (!linhas.ok) return linhas;
+      const [despesas, pedidos] = await Promise.all([lerDespesasEnviadas(cliente, linhas.valor), lerPedidos(cliente)]);
+      if (!despesas.ok) return despesas;
+      if (!pedidos.ok) return pedidos;
+      return sucesso(aprovacoesDaRegiao(linhas.valor, pedidos.valor.pedidos, despesas.valor, pedidos.valor.bases));
+    },
     lerCapacidadeEMargem: (recorte) =>
       comLinhas(() => lerCargaComCusto(cliente, diaDeHoje(relogio)), capacidadeEMargemDaRegiao, recorte),
     lerSatisfacao: (recorte) => comLinhas(() => lerRespostas(cliente), satisfacaoDaRegiao, recorte),
