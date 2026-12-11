@@ -6,5 +6,6 @@ export { TelaCustoDeIa } from './telas/TelaCustoDeIa.tsx';
 export { TelaDistribuirCarteira } from './telas/TelaDistribuirCarteira.tsx';
 export { TelaEquipe } from './telas/TelaEquipe.tsx';
 export { TelaNucleoDaRegiao } from './telas/TelaNucleoDaRegiao.tsx';
+export { TelaPessoasDaEquipe } from './telas/TelaPessoasDaEquipe.tsx';
 export { TelaRelatorioGerencial } from './telas/TelaRelatorioGerencial.tsx';
 export { TelaSatisfacao } from './telas/TelaSatisfacao.tsx';

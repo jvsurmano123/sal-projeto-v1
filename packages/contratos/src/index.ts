@@ -241,3 +241,4 @@ export {
 } from './pastagemExtra.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';
+export * from './equipeMaxima.ts';
