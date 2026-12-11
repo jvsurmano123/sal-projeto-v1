@@ -69,7 +69,11 @@ describe('T-303 · base da entrega pedida pelo documento (D-171, D-724)', () => 
 
   it('a fila da T-303 mostra o pedido do documento com a versão real e quem pediu', () => {
     const bases = basesDasEntregasDaRegiao([PEDIDO_DO_PAN], LINHAS);
-    const tela = aprovacoesDaRegiao(LINHAS_DA_REGIAO, [PEDIDO_DO_PAN], bases);
+    const tela = aprovacoesDaRegiao(
+      LINHAS_DA_REGIAO,
+      { pedidos: [PEDIDO_DO_PAN], bases },
+      { despesas: [], partes: [], visitas: [], fazendas: [] },
+    );
     expect(tela.entregas).toEqual([
       expect.objectContaining({
         id: 'p1',

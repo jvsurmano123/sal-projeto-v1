@@ -100,12 +100,18 @@ function entregaDoPedido(
   };
 }
 
+export type EntregasDaRegiaoComBase = {
+  readonly pedidos: ReadonlyArray<LinhaDoPedido>;
+  readonly bases: ReadonlyMap<string, BaseDaEntregaDaRegiao>;
+};
+
 export function aprovacoesDaRegiao(
   linhas: LinhasDaRegiao,
-  pedidos: ReadonlyArray<LinhaDoPedido>,
+  entregas: ReadonlyArray<LinhaDoPedido> | EntregasDaRegiaoComBase,
   despesas: LinhasDasDespesasDaRegiao,
-  bases: ReadonlyMap<string, BaseDaEntregaDaRegiao> = new Map(),
 ): AprovacoesDeExemplo {
+  const { pedidos, bases } =
+    'pedidos' in entregas ? entregas : { pedidos: entregas, bases: new Map<string, BaseDaEntregaDaRegiao>() };
   return {
     origem: 'banco',
     regiao: nomeDaRegiao(linhas),

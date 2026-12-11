@@ -2,14 +2,7 @@ import { Abas } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import {
-  AvisoDoEnvio,
-  ConteudoDaLeitura,
-  textoDaFalha,
-  useEnvio,
-  Vazio,
-  type SituacaoDoEnvio,
-} from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, textoDaFalha, useEnvio, Vazio, type SituacaoDoEnvio } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { DetalheDaEntrega, type DecisaoDaEntrega } from '../componentes/DetalheDaEntrega.tsx';
 import { PainelDeDespesas } from '../componentes/PainelDeDespesas.tsx';

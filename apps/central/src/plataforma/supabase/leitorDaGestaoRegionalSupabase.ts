@@ -1,11 +1,5 @@
 import type { Relogio } from '@central/aplicacao';
-import {
-  falha,
-  sucesso,
-  tempoPadraoPorTipoDeEntrega,
-  type Resultado,
-  type TempoPadraoDaEntrega,
-} from '@central/dominio';
+import { sucesso, type Resultado } from '@central/dominio';
 import type { ExemplosDaGestao, RecorteDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
 import {
   aprovacoesDaRegiao,
@@ -20,12 +14,7 @@ import {
   type BaseDaEntregaDaRegiao,
   type PedidoDaEntregaComDocumento,
 } from './baseDasEntregasDaRegiao.ts';
-import {
-  capacidadeEMargemDaRegiao,
-  cargaDaRegiao,
-  type LinhasDaCarga,
-  type LinhasDoCustoDoMes,
-} from './cargaDaRegiao.ts';
+import { capacidadeEMargemDaRegiao, cargaDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
 import { distribuicaoDaRegiao } from './distribuicaoDaRegiao.ts';
 import { equipeComCarga } from './equipeComCarga.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
@@ -33,20 +22,9 @@ import { diaDeHoje, lerLinhasDaRegiao } from './leitorDaRegiaoSupabase.ts';
 import type { LinhasDoNucleo } from './consumoDoPan.ts';
 import { nucleoDaRegiao } from './nucleoDaRegiao.ts';
 import { equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
-import { falhaDaConsulta } from './respostaDaLeitura.ts';
+import { lerCustoDoMes } from './custoDoMesSupabase.ts';
+import { todas, type FalhaDaConsultaDaGestao as Falha } from './consultaDaGestao.ts';
 import { satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
-
-type Falha = { readonly codigo: string };
-type Consulta<T> = PromiseLike<{
-  readonly data: ReadonlyArray<T> | null;
-  readonly error: unknown;
-  readonly status: number;
-}>;
-
-async function todas<T>(consulta: Consulta<T>): Promise<Resultado<ReadonlyArray<T>, Falha>> {
-  const resposta = await consulta;
-  return resposta.error === null ? sucesso(resposta.data ?? []) : falha(falhaDaConsulta(resposta.status));
-}
 
 async function lerCarga(cliente: ClienteSupabase): Promise<Resultado<LinhasDaCarga, Falha>> {
   const [visitas, capacidades, contratos, valores] = await Promise.all([
@@ -64,68 +42,6 @@ async function lerCarga(cliente: ClienteSupabase): Promise<Resultado<LinhasDaCar
     capacidades: capacidades.valor,
     contratos: contratos.valor,
     valores: valores.valor,
-  });
-}
-
-function ehTempoPadrao(valor: unknown): valor is TempoPadraoDaEntrega {
-  return (
-    typeof valor === 'object' &&
-    valor !== null &&
-    typeof Reflect.get(valor, 'rotulo') === 'string' &&
-    typeof Reflect.get(valor, 'horas') === 'string'
-  );
-}
-
-function temposDoConteudo(conteudo: unknown): ReadonlyArray<TempoPadraoDaEntrega> {
-  if (typeof conteudo !== 'object' || conteudo === null) return [];
-  const tempos: unknown = Reflect.get(conteudo, 'tempos');
-  return Array.isArray(tempos) ? tempos.filter(ehTempoPadrao) : [];
-}
-
-async function lerTemposDoPadrao(cliente: ClienteSupabase): Promise<Resultado<ReadonlyMap<string, number>, Falha>> {
-  const versao = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'saude').maybeSingle();
-  if (versao.error !== null) return falha(falhaDaConsulta(versao.status));
-  if (versao.data === null) return sucesso(new Map());
-  const documento = await cliente
-    .from('padrao_documento')
-    .select('conteudo')
-    .eq('padrao_versao_id', versao.data.id)
-    .eq('padrao_tipo', 'saude')
-    .maybeSingle();
-  if (documento.error !== null) return falha(falhaDaConsulta(documento.status));
-  return sucesso(tempoPadraoPorTipoDeEntrega(temposDoConteudo(documento.data?.conteudo)));
-}
-
-function inicioDoMes(hoje: string) {
-  return `${hoje.slice(0, 7)}-01`;
-}
-
-async function lerCustoDoMes(cliente: ClienteSupabase, hoje: string): Promise<Resultado<LinhasDoCustoDoMes, Falha>> {
-  const tempos = await lerTemposDoPadrao(cliente);
-  if (!tempos.ok) return tempos;
-  const [horas, despesas] = await Promise.all([
-    cliente.rpc('custo_das_horas_por_cliente', {
-      p_inicio: inicioDoMes(hoje),
-      p_fim: hoje,
-      p_horas_por_tipo: Object.fromEntries(tempos.valor),
-    }),
-    todas(
-      cliente
-        .from('despesa_custo_da_maxima_por_cliente')
-        .select('cliente_id, repassado, absorvido')
-        .eq('competencia', inicioDoMes(hoje)),
-    ),
-  ]);
-  if (horas.error !== null) return falha(falhaDaConsulta(horas.status));
-  if (!despesas.ok) return despesas;
-  return sucesso({
-    comPadraoDeTempo: tempos.valor.size > 0,
-    horasValoradas: horas.data,
-    despesas: despesas.valor.map((linha) => ({
-      cliente_id: linha.cliente_id,
-      repassado: linha.repassado ?? 0,
-      absorvido: linha.absorvido ?? 0,
-    })),
   });
 }
 
@@ -297,7 +213,7 @@ export function criarLeitorDaGestaoRegionalSupabase(
       const [despesas, pedidos] = await Promise.all([lerDespesasEnviadas(cliente, linhas.valor), lerPedidos(cliente)]);
       if (!despesas.ok) return despesas;
       if (!pedidos.ok) return pedidos;
-      return sucesso(aprovacoesDaRegiao(linhas.valor, pedidos.valor.pedidos, despesas.valor, pedidos.valor.bases));
+      return sucesso(aprovacoesDaRegiao(linhas.valor, pedidos.valor, despesas.valor));
     },
     lerCapacidadeEMargem: (recorte) =>
       comLinhas(() => lerCargaComCusto(cliente, diaDeHoje(relogio)), capacidadeEMargemDaRegiao, recorte),
