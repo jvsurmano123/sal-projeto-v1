@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 const raiz = resolve(__dirname, '../..');
 const pastaDosTestes = join(raiz, 'supabase/tests');
 const pastaDaReplica = join(pastaDosTestes, 'replica_local');
-const NOMES_DAS_LISTAS = ['testes_estado_final', 'testes_com_dados'] as const;
+const NOMES_DAS_LISTAS = ['testes_com_dados'] as const;
 const ENTRADA = /^[a-z0-9_]+$/;
 
 type LinhaDaLista = { readonly numero: number; readonly entrada: string };
@@ -75,14 +75,6 @@ function problemasDasListas(): string[] {
       }
     }
   }
-  const arquivos = readdirSync(pastaDosTestes)
-    .filter((arquivo) => arquivo.endsWith('.sql'))
-    .map((arquivo) => arquivo.slice(0, -4));
-  for (const arquivo of arquivos) {
-    if (!donoDaEntrada.has(arquivo)) {
-      problemas.push(`${arquivo}.sql não está em testes_estado_final.txt nem em testes_com_dados.txt`);
-    }
-  }
   return problemas;
 }
 
@@ -111,24 +103,68 @@ function problemasDoTeste(arquivo: string, conteudo: string): string[] {
   return problemas;
 }
 
+function estadoFinalNoBash(pasta: string, lista: string): { readonly status: number | null; readonly saida: string; readonly erro: string } {
+  const script = `set -euo pipefail; source "${join(pastaDaReplica, 'lerListas.sh')}"; testes_do_estado_final "${pasta}" "${lista}"`;
+  const resultado = spawnSync('bash', ['--noprofile', '--norc', '-c', script], { encoding: 'utf8' });
+  return { status: resultado.status, saida: resultado.stdout, erro: resultado.stderr };
+}
+
 describe('A1.6.1 · as listas do montar.sh não conflitam entre PRs', () => {
-  it('tem uma entrada por linha, em ordem alfabética, sem espaço nem CR, cobrem todos os .sql', () => {
+  it('a lista dos testes com dados tem uma entrada por linha, em ordem alfabética, sem espaço nem CR, e todo .sql existe', () => {
     const problemas = problemasDasListas();
     expect(problemas, problemas.join('\n')).toEqual([]);
   });
 
   it('recusa lista fora de ordem, entrada com espaço e linha com CR, indicando a linha', () => {
-    const foraDeOrdem = problemasDaLista('testes_estado_final', 'b\na\n').problemas.join('\n');
-    expect(foraDeOrdem).toContain('testes_estado_final.txt:2');
+    const foraDeOrdem = problemasDaLista('testes_com_dados', 'b\na\n').problemas.join('\n');
+    expect(foraDeOrdem).toContain('testes_com_dados.txt:2');
     expect(foraDeOrdem).toContain('fora de ordem alfabética');
 
     const comEspaco = problemasDaLista('testes_com_dados', 'a \n').problemas.join('\n');
     expect(comEspaco).toContain('testes_com_dados.txt:1');
     expect(comEspaco).toContain('espaço');
 
-    const comCr = problemasDaLista('testes_estado_final', 'a\r\nb\n').problemas.join('\n');
-    expect(comCr).toContain('testes_estado_final.txt:1');
+    const comCr = problemasDaLista('testes_com_dados', 'a\r\nb\n').problemas.join('\n');
+    expect(comCr).toContain('testes_com_dados.txt:1');
     expect(comCr).toContain('\\r');
+  });
+
+  it('todo .sql de supabase/tests roda uma vez: os da lista com dados lá, e todos os outros no estado final, sem lista para editar', () => {
+    const lista = join(pastaDaReplica, 'testes_com_dados.txt');
+    const comDados = lerLista('testes_com_dados').entradas.map(({ entrada }) => entrada);
+    const todos = readdirSync(pastaDosTestes)
+      .filter((arquivo) => arquivo.endsWith('.sql'))
+      .map((arquivo) => arquivo.slice(0, -4))
+      .sort();
+    const resultado = estadoFinalNoBash(pastaDosTestes, lista);
+    expect(resultado.status, resultado.erro).toBe(0);
+    const estadoFinal = resultado.saida.split('\n').filter((linha) => linha !== '');
+    expect(estadoFinal).toEqual(todos.filter((nome) => !comDados.includes(nome)));
+    expect([...estadoFinal, ...comDados].sort()).toEqual(todos);
+    expect(existsSync(join(pastaDaReplica, 'testes_estado_final.txt'))).toBe(false);
+  });
+
+  it('um .sql novo entra no estado final sozinho, e um da lista com dados fica de fora', () => {
+    const pasta = mkdtempSync(join(tmpdir(), 'estado-final-'));
+    try {
+      for (const nome of ['b_novo', 'a_com_dados', 'c_outro']) writeFileSync(join(pasta, `${nome}.sql`), 'BEGIN;\nROLLBACK;\n');
+      writeFileSync(join(pasta, 'nao_e_teste.txt'), '');
+      const lista = join(pasta, 'com_dados.txt');
+      writeFileSync(lista, 'a_com_dados\n');
+      const resultado = estadoFinalNoBash(pasta, lista);
+      expect(resultado.status, resultado.erro).toBe(0);
+      expect(resultado.saida).toBe('b_novo\nc_outro\n');
+    } finally {
+      rmSync(pasta, { recursive: true, force: true });
+    }
+  });
+
+  it('o montar.sh roda o estado final pela descoberta e falha se ela vier vazia', () => {
+    const montar = readFileSync(join(pastaDaReplica, 'montar.sh'), 'utf8');
+    expect(montar).toContain('testes_do_estado_final "$TESTES" "$AQUI/testes_com_dados.txt"');
+    expect(montar).toContain('for t in "${TESTES_ESTADO_FINAL[@]}"; do');
+    expect(montar).toContain('for t in "${TESTES_COM_DADOS[@]}"; do');
+    expect(montar).toMatch(/\[ "\$\{#TESTES_ESTADO_FINAL\[@\]\}" -gt 0 \] \|\| \{ echo "FALHOU/);
   });
 
   it('todo teste começa com BEGIN, termina com fim.sql/ROLLBACK e não tem COMMIT', () => {
