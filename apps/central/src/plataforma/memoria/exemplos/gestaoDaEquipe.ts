@@ -134,6 +134,7 @@ export const carteiraDaRegiaoDeExemplo: CarteiraDaRegiaoDeExemplo = {
       fazendas: 2,
       cabecas: 6800,
       responsavel: 'Diego Furtado',
+      semConsultor: false,
       saude: 38,
       faixa: 'danger',
       foraDaMeta: [
@@ -153,6 +154,7 @@ export const carteiraDaRegiaoDeExemplo: CarteiraDaRegiaoDeExemplo = {
       fazendas: 1,
       cabecas: 3250,
       responsavel: 'Diego Furtado',
+      semConsultor: false,
       saude: 44,
       faixa: 'danger',
       foraDaMeta: [
@@ -171,6 +173,7 @@ export const carteiraDaRegiaoDeExemplo: CarteiraDaRegiaoDeExemplo = {
       fazendas: 3,
       cabecas: 9400,
       responsavel: 'Renata Alves',
+      semConsultor: false,
       saude: 58,
       faixa: 'warning',
       foraDaMeta: [
@@ -189,6 +192,7 @@ export const carteiraDaRegiaoDeExemplo: CarteiraDaRegiaoDeExemplo = {
       fazendas: 1,
       cabecas: 2100,
       responsavel: 'Paula Menezes',
+      semConsultor: false,
       saude: 63,
       faixa: 'warning',
       foraDaMeta: [{ area: 'Nutrição', faixa: 'warning' }],
@@ -204,6 +208,7 @@ export const carteiraDaRegiaoDeExemplo: CarteiraDaRegiaoDeExemplo = {
       fazendas: 1,
       cabecas: 4020,
       responsavel: 'Lúcia Prado',
+      semConsultor: false,
       saude: null,
       faixa: 'sem_base',
       foraDaMeta: [],

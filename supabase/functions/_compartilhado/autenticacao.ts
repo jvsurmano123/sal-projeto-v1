@@ -8,6 +8,8 @@ export type VerificadorDeSessao = (token: string) => Promise<UsuarioAutenticado 
 
 export type ConsultaDoSegundoFator = (usuarioId: string) => Promise<boolean>;
 
+export type ConsultaDaPessoaAtiva = (usuarioId: string) => Promise<boolean>;
+
 export type LeitorDoUsuarioParaAutorizar = (usuarioId: string) => Promise<UsuarioParaAutorizar>;
 
 const PREFIXO_BEARER = /^bearer\s+(\S+)$/i;

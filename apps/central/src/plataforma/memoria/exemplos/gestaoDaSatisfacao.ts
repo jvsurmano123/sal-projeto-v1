@@ -82,6 +82,7 @@ export const distribuicaoDeExemplo: DistribuicaoDeExemplo = {
       responsavel: 'diego',
       secundario: 'lucia',
       trocaAte: null,
+      semConsultor: false,
     },
     {
       id: 'agua-limpa',
@@ -91,6 +92,7 @@ export const distribuicaoDeExemplo: DistribuicaoDeExemplo = {
       responsavel: 'diego',
       secundario: '',
       trocaAte: null,
+      semConsultor: false,
     },
     {
       id: 'boa-vista',
@@ -100,6 +102,7 @@ export const distribuicaoDeExemplo: DistribuicaoDeExemplo = {
       responsavel: 'diego',
       secundario: 'renata',
       trocaAte: null,
+      semConsultor: false,
     },
     {
       id: 'bom-retiro',
@@ -109,6 +112,7 @@ export const distribuicaoDeExemplo: DistribuicaoDeExemplo = {
       responsavel: 'diego',
       secundario: '',
       trocaAte: null,
+      semConsultor: false,
     },
   ],
 };

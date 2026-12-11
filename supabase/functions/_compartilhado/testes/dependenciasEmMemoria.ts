@@ -28,6 +28,7 @@ export type DependenciasEmMemoria = DependenciasDaFuncao & {
 
 export type OpcoesDasDependenciasEmMemoria = {
   readonly exigeSegundoFator?: DependenciasDaFuncao['exigeSegundoFator'];
+  readonly pessoaAtiva?: DependenciasDaFuncao['pessoaAtiva'];
 };
 
 const SESSOES: Readonly<Record<string, UsuarioAutenticado>> = {
@@ -51,6 +52,7 @@ export function criarDependenciasEmMemoria(opcoes: OpcoesDasDependenciasEmMemori
     rastrearErro,
     verificarSessao: (token) => Promise.resolve(SESSOES[token]),
     exigeSegundoFator: opcoes.exigeSegundoFator ?? (() => Promise.resolve(true)),
+    pessoaAtiva: opcoes.pessoaAtiva ?? (() => Promise.resolve(true)),
     escreverLog: (linha) => {
       linhas.push(linha);
     },
