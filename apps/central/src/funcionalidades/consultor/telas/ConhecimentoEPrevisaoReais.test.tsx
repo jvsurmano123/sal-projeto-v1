@@ -46,6 +46,9 @@ function consultorReal(concluir: (artigo: ArtigoConcluido) => void): ConsultorRe
     },
     comandos: {
       enviarDespesa: naoUsado,
+      enviarAnexoDaDespesa: naoUsado,
+      enviarMesDasDespesas: naoUsado,
+      gerarRelatorioDeReembolso: naoUsado,
       enviarClienteNovo: naoUsado,
       enviarImplantacao: naoUsado,
       enviarPasto: naoUsado,

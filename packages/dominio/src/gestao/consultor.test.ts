@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
-import { decidirDespesa, totaisDasDespesas, type DadosDaDespesa, type DespesaDoConsultor } from './despesa.ts';
+import {
+  decidirDespesa,
+  decidirSobreDespesaEnviada,
+  partesEmIgualdade,
+  totaisDasDespesas,
+  type DadosDaDespesa,
+  type DespesaDoConsultor,
+} from './despesa.ts';
 import { decidirClienteNovo, decidirImplantacao, documentoValido, type ComandoDoClienteNovo } from './implantacao.ts';
 
 const AGORA = '2026-12-03T12:00:00.000Z';
@@ -28,18 +35,38 @@ const PEDAGIO: DadosDaDespesa = {
   km: null,
   valor: 18.4,
   detalhe: ' Praça BR-158 ',
-  fotoRef: null,
+  fotoRef: 'despesa/d1/recibo.jpg',
   visitaId: null,
 };
 
-const LANCADA: DespesaDoConsultor = {
-  ...PEDAGIO,
-  detalhe: 'Praça BR-158',
-  consultorId: 'bruno',
-  versao: 1,
-  situacao: 'lancada',
-  motivo: null,
-};
+function despesa(mudancas: Partial<DespesaDoConsultor> = {}): DespesaDoConsultor {
+  return {
+    id: PEDAGIO.id,
+    consultorId: 'bruno',
+    versao: 1,
+    dia: PEDAGIO.dia,
+    categoria: PEDAGIO.categoria,
+    km: PEDAGIO.km,
+    valor: PEDAGIO.valor,
+    detalhe: 'Praça BR-158',
+    fotoRef: PEDAGIO.fotoRef,
+    visitaId: null,
+    situacao: 'lancada',
+    motivo: null,
+    repassar: true,
+    semComprovante: false,
+    motivoSemComprovante: null,
+    valorPorKm: null,
+    motivoDoAjuste: null,
+    enviadaEm: null,
+    decididaEm: null,
+    decididaPor: null,
+    partes: [],
+    ...mudancas,
+  };
+}
+
+const LANCADA: DespesaDoConsultor = despesa();
 
 describe('T-108 · despesa do consultor: cada um lança e corrige só as suas', () => {
   it('o consultor lança a despesa com o texto aparado', () => {
@@ -50,16 +77,75 @@ describe('T-108 · despesa do consultor: cada um lança e corrige só as suas', 
   it.each([
     ['quem não é da Máxima', DONO, PEDAGIO, 'acao_fora_do_perfil'],
     ['despesa no futuro', CONSULTOR, { ...PEDAGIO, dia: '2026-12-04' }, 'despesa_no_futuro'],
-    ['km sem quilômetros', CONSULTOR, { ...PEDAGIO, categoria: 'km' as const }, 'km_obrigatorio'],
+    ['km sem quilômetros', CONSULTOR, { ...PEDAGIO, categoria: 'km' as const, valorPorKm: 1.35 }, 'km_obrigatorio'],
     ['pedágio sem valor', CONSULTOR, { ...PEDAGIO, valor: 0 }, 'valor_obrigatorio'],
-  ])('recusa %s', (...[, autor, despesa, esperado]) => {
-    expect(codigo(decidirDespesa(null, { tipo: 'lancar', despesa }, por(autor)))).toBe(esperado);
+    ['despesa sem recibo e sem motivo', CONSULTOR, { ...PEDAGIO, fotoRef: null }, 'comprovante_obrigatorio'],
+    [
+      'sem comprovante sem motivo',
+      CONSULTOR,
+      { ...PEDAGIO, fotoRef: null, semComprovante: true, motivoSemComprovante: ' ' },
+      'motivo_sem_comprovante_obrigatorio',
+    ],
+  ])('recusa %s', (...[, autor, entrada, esperado]) => {
+    expect(codigo(decidirDespesa(null, { tipo: 'lancar', despesa: entrada }, por(autor)))).toBe(esperado);
+  });
+
+  it('sem comprovante grava com o motivo (D-976)', () => {
+    const sem = { ...PEDAGIO, fotoRef: null, semComprovante: true, motivoSemComprovante: ' Praça sem nota ' };
+    const lancada = decidirDespesa(null, { tipo: 'lancar', despesa: sem }, por(CONSULTOR));
+    expect(lancada.ok && lancada.valor).toMatchObject({
+      semComprovante: true,
+      motivoSemComprovante: 'Praça sem nota',
+      fotoRef: null,
+    });
+  });
+
+  it('km vale km × valor por km vigente e o ajuste exige motivo (D-978)', () => {
+    const km = { ...PEDAGIO, categoria: 'km' as const, km: 132, valor: null, valorPorKm: 1.35, valorPadraoPorKm: 1.35 };
+    const lancada = decidirDespesa(null, { tipo: 'lancar', despesa: km }, por(CONSULTOR));
+    expect(lancada.ok && lancada.valor).toMatchObject({ categoria: 'km', km: 132, valor: 178.2, valorPorKm: 1.35 });
+    const ajuste = { ...km, valorPorKm: 1.5, valorPadraoPorKm: 1.35 };
+    expect(codigo(decidirDespesa(null, { tipo: 'lancar', despesa: ajuste }, por(CONSULTOR)))).toBe(
+      'motivo_do_ajuste_obrigatorio',
+    );
+    const comMotivo = decidirDespesa(
+      null,
+      { tipo: 'lancar', despesa: { ...ajuste, motivoDoAjuste: 'Estrada de chão' } },
+      por(CONSULTOR),
+    );
+    expect(comMotivo.ok && comMotivo.valor).toMatchObject({
+      valor: 198,
+      valorPorKm: 1.5,
+      motivoDoAjuste: 'Estrada de chão',
+    });
+  });
+
+  it('o rateio em partes iguais fecha com o valor e o ajuste manual também (D-979)', () => {
+    const partes = partesEmIgualdade(18.4, ['c1', 'c2', 'c3']);
+    expect(partes.map(({ valor }) => valor)).toEqual([6.13, 6.13, 6.14]);
+    const rateada = decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes } }, por(CONSULTOR));
+    expect(rateada.ok && rateada.valor.partes).toHaveLength(3);
+    const torta = partes.map((parte, indice) => (indice === 0 ? { ...parte, valor: 1 } : parte));
+    expect(
+      codigo(decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes: torta } }, por(CONSULTOR))),
+    ).toBe('rateio_nao_fecha');
+    const repetida = partes.map((parte) => ({ ...parte, clienteId: 'c1' }));
+    expect(
+      codigo(decidirDespesa(null, { tipo: 'lancar', despesa: { ...PEDAGIO, partes: repetida } }, por(CONSULTOR))),
+    ).toBe('rateio_com_cliente_repetido');
   });
 
   it('km guarda os quilômetros e sobe a versão ao corrigir', () => {
-    const km = { ...PEDAGIO, categoria: 'km' as const, km: 132, valor: null };
+    const km = {
+      ...PEDAGIO,
+      categoria: 'km' as const,
+      km: 132,
+      valor: null,
+      valorPorKm: 1.2,
+      valorPadraoPorKm: 1.2,
+    };
     const corrigida = decidirDespesa(LANCADA, { tipo: 'corrigir', despesa: km }, por(CONSULTOR));
-    expect(corrigida.ok && corrigida.valor).toMatchObject({ versao: 2, categoria: 'km', km: 132, valor: null });
+    expect(corrigida.ok && corrigida.valor).toMatchObject({ versao: 2, categoria: 'km', km: 132, valor: 158.4 });
   });
 
   it('outra pessoa não corrige nem anula; anular pede motivo', () => {
@@ -74,10 +160,42 @@ describe('T-108 · despesa do consultor: cada um lança e corrige só as suas', 
     );
   });
 
-  it('o total ignora as anuladas e conta o que falta de comprovante (km não precisa de foto)', () => {
-    const km: DespesaDoConsultor = { ...LANCADA, id: 'd2', categoria: 'km', km: 100, valor: null };
-    const anulada: DespesaDoConsultor = { ...LANCADA, id: 'd3', situacao: 'anulada', valor: 500 };
-    expect(totaisDasDespesas([LANCADA, km, anulada])).toEqual({ km: 100, valor: 18.4, semComprovante: 1 });
+  it('o total ignora anuladas e recusadas e separa repassado de absorvido (D-981)', () => {
+    const km = despesa({ id: 'd2', categoria: 'km', km: 100, valor: 120, fotoRef: null, valorPorKm: 1.2 });
+    const anulada = despesa({ id: 'd3', situacao: 'anulada', valor: 500 });
+    const recusada = despesa({ id: 'd4', situacao: 'recusada', valor: 900 });
+    const absorvida = despesa({ id: 'd5', valor: 50, repassar: false });
+    expect(totaisDasDespesas([LANCADA, km, anulada, recusada, absorvida])).toEqual({
+      km: 100,
+      valor: 188.4,
+      semComprovante: 0,
+      repassado: 138.4,
+      absorvido: 50,
+      aprovado: 0,
+    });
+  });
+});
+
+const GESTOR: UsuarioParaAutorizar = {
+  id: 'gestor',
+  equipeMaxima: ['gestor'],
+  vinculos: [],
+};
+
+describe('T-303 · aprovação item a item (D-636)', () => {
+  const ENVIADA = despesa({ situacao: 'enviada' });
+  it('só o gestor decide e a recusa exige motivo', () => {
+    expect(codigo(decidirSobreDespesaEnviada(ENVIADA, { tipo: 'aprovar' }, por(CONSULTOR)))).toBe(
+      'acao_fora_do_perfil',
+    );
+    expect(codigo(decidirSobreDespesaEnviada(ENVIADA, { tipo: 'recusar', motivo: ' ' }, por(GESTOR)))).toBe(
+      'motivo_obrigatorio',
+    );
+    const aprovada = decidirSobreDespesaEnviada(ENVIADA, { tipo: 'aprovar' }, por(GESTOR));
+    expect(aprovada.ok && aprovada.valor).toMatchObject({ situacao: 'aprovada', decididaPor: 'gestor', versao: 2 });
+    const recusada = decidirSobreDespesaEnviada(ENVIADA, { tipo: 'recusar', motivo: 'Falta a nota' }, por(GESTOR));
+    expect(recusada.ok && recusada.valor).toMatchObject({ situacao: 'recusada', motivo: 'Falta a nota' });
+    expect(codigo(decidirSobreDespesaEnviada(LANCADA, { tipo: 'aprovar' }, por(GESTOR)))).toBe('situacao_nao_permite');
   });
 });
 

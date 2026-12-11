@@ -13,20 +13,43 @@ import {
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import { argumentos, converter, criarConsultaDaChave, resultadoDaGravacao } from './repositoriosDaGestaoSupabase.ts';
+import { paraJson } from '../paraJson.ts';
 
 export type ItemDaImplantacao = RetiroDaImplantacao | LoteDaImplantacao;
+
+async function lerDespesa(cliente: ClienteDoServidor, id: string): Leitura<DespesaDoConsultor | null> {
+  const [lida, partes] = await Promise.all([
+    cliente.from('despesa_do_consultor').select().eq('id', id).maybeSingle(),
+    cliente.from('despesa_parte').select('id, cliente_id, valor, repassar').eq('despesa_id', id),
+  ]);
+  if (lida.error !== null) return falha(falhaDoSupabase(lida.status));
+  if (lida.data === null) return sucesso(null);
+  const base = esquemaDaLinhaDaDespesa.parse(lida.data);
+  if (partes.error !== null) return falha(falhaDoSupabase(partes.status));
+  return sucesso({
+    ...base,
+    partes: partes.data.map((parte) => ({
+      id: parte.id,
+      clienteId: parte.cliente_id ?? '',
+      valor: parte.valor,
+      repassar: parte.repassar,
+    })),
+  });
+}
 
 export function criarRepositorioDasDespesasSupabase(
   cliente: ClienteDoServidor,
 ): RepositorioDaGestao<DespesaDoConsultor> {
   return {
-    ler: async (id) => {
-      const lida = await cliente.from('despesa_do_consultor').select().eq('id', id).maybeSingle();
-      return converter(lida, (linha) => esquemaDaLinhaDaDespesa.parse(linha));
-    },
+    ler: (id) => lerDespesa(cliente, id),
     jaGravou: criarConsultaDaChave(cliente),
     guardar: async (gravacao) =>
-      resultadoDaGravacao(await cliente.rpc('guardar_despesa_do_consultor', argumentos(gravacao))),
+      resultadoDaGravacao(
+        await cliente.rpc('gravar_despesa_com_partes', {
+          ...argumentos(gravacao),
+          p_partes: paraJson(gravacao.registro.partes),
+        }),
+      ),
   };
 }
 

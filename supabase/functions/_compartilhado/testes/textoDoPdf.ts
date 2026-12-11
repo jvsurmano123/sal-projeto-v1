@@ -91,21 +91,28 @@ function fluxosDa(pagina: PDFPage): PDFRawStream[] {
   });
 }
 
+function textoDosGlifos(mapa: MapaDeGlifos, hexadecimal: string): string {
+  const glifos = hexadecimal.toUpperCase().match(/.{4}/g) ?? [];
+  return glifos
+    .map((codigo) => mapa.get(codigo) ?? '')
+    .join('')
+    .trim();
+}
+
+function textoWinAnsi(hexadecimal: string): string {
+  const bytes = new Uint8Array((hexadecimal.match(/.{2}/g) ?? []).map((par) => parseInt(par, BASE_HEXADECIMAL)));
+  return new TextDecoder('windows-1252').decode(bytes).trim();
+}
+
 function textosDaPagina(pagina: PDFPage): string[] {
   const mapas = mapasDasFontes(pagina);
-  let mapa: MapaDeGlifos = new Map();
+  let mapa: MapaDeGlifos | undefined;
   const textos: string[] = [];
   for (const operadores of fluxosDa(pagina).map(textoDoFluxo)) {
     for (const [, fonte, hexadecimal] of operadores.matchAll(OPERADORES_DE_TEXTO)) {
-      if (fonte !== undefined) mapa = mapas.get(fonte) ?? new Map();
+      if (fonte !== undefined) mapa = mapas.get(fonte);
       if (hexadecimal !== undefined) {
-        const glifos = hexadecimal.toUpperCase().match(/.{4}/g) ?? [];
-        textos.push(
-          glifos
-            .map((codigo) => mapa.get(codigo) ?? '')
-            .join('')
-            .trim(),
-        );
+        textos.push(mapa === undefined ? textoWinAnsi(hexadecimal) : textoDosGlifos(mapa, hexadecimal));
       }
     }
   }

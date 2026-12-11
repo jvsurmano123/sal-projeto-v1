@@ -1,4 +1,4 @@
-import type { EnvioDaGestao, PortaDoConviteDeAdmin } from '@central/aplicacao';
+import type { EnvioDaGestao, FalhaDoPedidoDeGestao, PortaDoConviteDeAdmin } from '@central/aplicacao';
 import type { ComandoDaDespesa, ComandoDaImplantacao, ComandoDoClienteNovo, Resultado } from '@central/dominio';
 import type {
   AgenteConectado,
@@ -43,6 +43,16 @@ export type PastoNovo = {
   readonly areaHa: number;
 };
 
+export type AnexoDaDespesa = { readonly despesaId: string; readonly jpegBase64: string };
+
+export type AnexoGuardado = { readonly caminho: string; readonly repeticao: 'primeira_vez' | 'ja_guardada' };
+
+export type EnvioDasDespesas = { readonly chave: string; readonly mes: string };
+
+export type DocumentoDeReembolso = { readonly url: string; readonly competencia: string };
+
+export type ResultadoDoConsultor<T> = Promise<Resultado<T, FalhaDoPedidoDeGestao>>;
+
 export type ComandosDoConsultor = {
   readonly enviarDespesa: (pedido: Pedido<ComandoDaDespesa>) => EnvioDaGestao;
   readonly enviarClienteNovo: (pedido: Pedido<ComandoDoClienteNovo>) => EnvioDaGestao;
@@ -52,6 +62,11 @@ export type ComandosDoConsultor = {
   readonly concluirArtigoDaTrilha: (artigo: ArtigoConcluido) => EnvioDaGestao;
   readonly abrirFazenda: (pedido: { readonly chave: string; readonly fazendaId: string }) => EnvioDaGestao;
   readonly conviteDeAdmin: PortaDoConviteDeAdmin;
+  readonly enviarAnexoDaDespesa: (anexo: AnexoDaDespesa) => ResultadoDoConsultor<AnexoGuardado>;
+  readonly enviarMesDasDespesas: (pedido: EnvioDasDespesas) => EnvioDaGestao;
+  readonly gerarRelatorioDeReembolso: (pedido: {
+    readonly competencia: string;
+  }) => ResultadoDoConsultor<DocumentoDeReembolso>;
 };
 
 export type ArtigoConcluido = { readonly versaoId: string; readonly artigoId: string };

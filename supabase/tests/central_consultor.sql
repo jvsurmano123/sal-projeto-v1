@@ -48,7 +48,8 @@ $$;
 CREATE FUNCTION pg_temp.despesa(p_id text, p_consultor text, p_versao int, p_visita text, p_situacao text) RETURNS jsonb
 LANGUAGE sql AS $$
   SELECT jsonb_build_object('id', p_id, 'consultor_id', p_consultor, 'versao', p_versao, 'dia', '2026-12-02',
-    'categoria', 'pedagio', 'km', NULL, 'valor', 18.4, 'detalhe', 'Praça BR-158', 'foto_ref', NULL,
+    'categoria', 'pedagio', 'km', NULL, 'valor', 18.4, 'detalhe', 'Praça BR-158',
+    'foto_ref', 'despesa/' || p_id || '/recibo.jpg',
     'visita_id', p_visita, 'situacao', p_situacao,
     'motivo', CASE WHEN p_situacao = 'anulada' THEN 'Lancei duas vezes' END)
 $$;

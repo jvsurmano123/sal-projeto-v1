@@ -1,43 +1,128 @@
 import type { DespesaDoConsultor } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import { cadastroDaCarteira, implantacaoDaFazenda } from './implantacaoDoConsultor.ts';
-import { avisosDaPessoa, despesasDoMes, perfilDaPessoa, resultadosDaBusca } from './linhasDoConsultor.ts';
+import {
+  avisosDaPessoa,
+  despesasDoMes,
+  perfilDaPessoa,
+  resultadosDaBusca,
+  type LinhasDasDespesas,
+} from './linhasDoConsultor.ts';
 
-const DESPESA: DespesaDoConsultor = {
-  id: 'd1',
-  consultorId: 'cons',
-  versao: 1,
-  dia: '2026-12-02',
-  categoria: 'pedagio',
-  km: null,
-  valor: 12.5,
-  detalhe: '',
-  fotoRef: null,
-  visitaId: 'v1',
-  situacao: 'lancada',
-  motivo: '',
-};
+function despesa(
+  campos: Partial<DespesaDoConsultor> & Pick<DespesaDoConsultor, 'id' | 'categoria'>,
+): DespesaDoConsultor {
+  return {
+    consultorId: 'cons',
+    versao: 1,
+    dia: '2026-12-02',
+    km: null,
+    valor: 12.5,
+    detalhe: '',
+    fotoRef: null,
+    visitaId: 'v1',
+    situacao: 'lancada',
+    motivo: null,
+    repassar: true,
+    semComprovante: false,
+    motivoSemComprovante: null,
+    valorPorKm: null,
+    motivoDoAjuste: null,
+    enviadaEm: null,
+    decididaEm: null,
+    decididaPor: null,
+    partes: [],
+    ...campos,
+  };
+}
+
+function linhas(campos: Partial<LinhasDasDespesas> = {}): LinhasDasDespesas {
+  return {
+    hoje: '2026-12-03',
+    despesas: [],
+    partes: [],
+    visitas: [],
+    fazendas: [],
+    clientes: [],
+    kmPadrao: null,
+    fotosDoOdometro: [],
+    envioDoMes: null,
+    ...campos,
+  };
+}
 
 describe('T-108 · despesas do mês lidas do banco', () => {
-  const despesas = despesasDoMes({
-    hoje: '2026-12-03',
-    despesas: [DESPESA, { ...DESPESA, id: 'd2', situacao: 'anulada' }],
-    visitas: [{ id: 'v1', fazenda_id: 'f1', dia: '2026-12-01', km_inicial: 100, km_final: 160, situacao: 'concluida' }],
-    fazendas: [{ id: 'f1', nome: 'Santa Rita' }],
-  });
+  const visitas = [
+    { id: 'v1', fazenda_id: 'f1', dia: '2026-12-01', km_inicial: 100, km_final: 160, situacao: 'concluida' },
+  ];
+  const fazendas = [{ id: 'f1', nome: 'Santa Rita', cliente_id: 'c1' }];
+  const clientes = [
+    { id: 'c1', nome: 'Agropecuária Santa Rita' },
+    { id: 'c2', nome: 'Pecuária Aurora' },
+  ];
+  const despesas = despesasDoMes(
+    linhas({
+      despesas: [
+        despesa({ id: 'd1', categoria: 'pedagio', valor: 12.5, fotoRef: 'despesa/d1/foto.jpg' }),
+        despesa({ id: 'd2', categoria: 'hospedagem', situacao: 'anulada', motivo: 'duplicada' }),
+        despesa({
+          id: 'd3',
+          categoria: 'km',
+          km: 60,
+          valor: 81,
+          valorPorKm: 1.35,
+          motivoDoAjuste: null,
+        }),
+      ],
+      partes: [
+        { id: 'p1', despesa_id: 'd1', cliente_id: 'c1', valor: 6.25, repassar: true },
+        { id: 'p2', despesa_id: 'd1', cliente_id: 'c2', valor: 6.25, repassar: false },
+      ],
+      visitas,
+      fazendas,
+      clientes,
+      kmPadrao: 1.35,
+      fotosDoOdometro: [{ visita_id: 'v1', caminho: 'visita/f1/v1/odometro.jpg' }],
+    }),
+  );
 
-  it('esconde a despesa anulada e liga a despesa à visita', () => {
+  it('esconde a despesa anulada e liga a despesa à visita e ao cliente', () => {
     const pedagio = despesas.lancamentos.find((lancamento) => lancamento.id === 'd1');
     expect(pedagio?.visita).toBe('Santa Rita · 01/12');
     expect(despesas.lancamentos.some((lancamento) => lancamento.id === 'd2')).toBe(false);
+    expect(despesas.visitas[0]).toEqual({
+      id: 'v1',
+      rotulo: 'Santa Rita · 01/12',
+      dia: '2026-12-01',
+      clienteId: 'c1',
+      cliente: 'Agropecuária Santa Rita',
+      km: 60,
+      fotoCaminho: 'visita/f1/v1/odometro.jpg',
+    });
   });
 
-  it('km do odômetro entra sem valor, porque não há valor por km definido', () => {
-    const km = despesas.lancamentos.find((lancamento) => lancamento.tipo === 'Km (odômetro)');
+  it('o km padrão vigente alimenta o valor por km, e não um nulo', () => {
+    expect(despesas.valorPorKm).toBe(1.35);
+    const km = despesas.lancamentos.find((lancamento) => lancamento.id === 'd3');
     expect(km?.km).toBe(60);
-    expect(km?.valor).toBeNull();
-    expect(despesas.valorPorKm).toBeNull();
-    expect(despesas.origem).toBe('banco');
+    expect(km?.valorPorKm).toBe(1.35);
+    expect(km?.valor).toBe(81);
+  });
+
+  it('o rateio chega com o cliente de cada parte e os totais separam repassado de absorvido', () => {
+    const pedagio = despesas.lancamentos.find((lancamento) => lancamento.id === 'd1');
+    expect(pedagio?.partes.map(({ cliente, repassar }) => [cliente, repassar])).toEqual([
+      ['Agropecuária Santa Rita', true],
+      ['Pecuária Aurora', false],
+    ]);
+    expect(despesas.totais).toEqual({
+      km: 60,
+      valor: 93.5,
+      semComprovante: 0,
+      repassado: 87.25,
+      absorvido: 6.25,
+      aprovado: 0,
+    });
   });
 });
 
