@@ -208,6 +208,9 @@ import_map = "./functions/deno.json"
 [functions.guardar-giro-de-confinamento]
 import_map = "./functions/deno.json"
 
+[functions.gerir-estoque-da-fazenda]
+import_map = "./functions/deno.json"
+
 [functions.responder-satisfacao]
 import_map = "./functions/deno.json"
 
