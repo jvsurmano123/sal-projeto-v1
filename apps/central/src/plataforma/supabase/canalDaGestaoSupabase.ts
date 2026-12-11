@@ -81,6 +81,7 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     definirCapacidadeECustoHora: (pedido) => invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
+    enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
     ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
   };
 }

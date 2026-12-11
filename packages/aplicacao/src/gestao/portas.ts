@@ -7,8 +7,10 @@ import type {
   ComandoDaEquipe,
   ComandoDaVisita,
   ComandoDoAlerta,
+  ComandoDoComentario,
   ComandoDoContrato,
   ComandoDoPedido,
+  ComentarioDaAcao,
   Contrato,
   PedidoDeAprovacao,
   PessoaDaFazenda,
@@ -69,6 +71,7 @@ export type CanalDaGestao = {
   readonly definirCapacidadeECustoHora?: (pedido: ComAlvo<ComandoDeCapacidadeECustoHora>) => EnvioDaGestao;
   readonly enviarPdfDoContrato?: (pedido: PdfDoContratoParaEnviar) => EnvioDaGestao;
   readonly baixarPdfDoContrato?: (caminho: string) => Leitura<Uint8Array>;
+  readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
 };
 
 export type ComandoDeCapacidadeECustoHora = {
@@ -171,6 +174,7 @@ export type LeitorDaGestao = {
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;
   readonly lerContratos: () => Leitura<ReadonlyArray<ContratoLido>>;
   readonly lerHistoricoDoContrato?: (contratoId: string) => Leitura<HistoricoDoContrato>;
+  readonly lerComentarios?: (acaoId: string) => Leitura<ReadonlyArray<ComentarioDaAcao>>;
 };
 
 export type FiltroDaFazenda = { readonly fazendaId: string | null };

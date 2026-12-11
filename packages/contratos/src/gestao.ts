@@ -71,6 +71,17 @@ export const esquemaDoPedidoDaAcao = pedidoCom(
   ]),
 );
 
+export const esquemaDoPedidoDoComentario = pedidoCom(
+  z.strictObject({
+    tipo: z.literal('criar'),
+    comentario: z.strictObject({
+      id: z.uuid(),
+      acaoId: z.uuid(),
+      texto: z.string().trim().min(1).max(TAMANHO_DO_TEXTO),
+    }),
+  }),
+);
+
 export const esquemaDoPedidoDoAlerta = pedidoCom(z.strictObject({ tipo: z.literal('tratar'), justificativa: texto }));
 
 const camposDaVisita = { id: z.uuid(), fazendaId: z.uuid(), dia, hora, objetivo: titulo, roteiro: roteiroDaGestao };

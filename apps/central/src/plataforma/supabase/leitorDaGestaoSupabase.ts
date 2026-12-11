@@ -4,6 +4,7 @@ import {
   esquemaDaLinhaDaEquipe,
   esquemaDaLinhaDaVisita,
   esquemaDaLinhaDoAlerta,
+  esquemaDaLinhaDoComentario,
   esquemaDaLinhaDoContrato,
   esquemaDaLinhaDoContratoArquivo,
   esquemaDaLinhaDoContratoValor,
@@ -95,7 +96,7 @@ function lerHistoricoDoContrato(cliente: ClienteSupabase): NonNullable<LeitorDaG
   };
 }
 
-type DaAgenda = 'lerAcoes' | 'lerAlertas' | 'lerVisitas' | 'lerVisita';
+type DaAgenda = 'lerAcoes' | 'lerAlertas' | 'lerVisitas' | 'lerVisita' | 'lerComentarios';
 
 async function recorteDaHierarquia<Acao extends { readonly responsavelId: string }>(
   cliente: ClienteSupabase,
@@ -152,6 +153,11 @@ function leiturasDaAgenda(cliente: ClienteSupabase): Pick<LeitorDaGestao, DaAgen
       const lidas = lerLinhas(await cliente.from('visita').select().eq('id', id), esquemaDaLinhaDaVisita);
       return lidas.ok ? sucesso(lidas.valor[0] ?? null) : lidas;
     },
+    lerComentarios: async (acaoId) =>
+      lerLinhas(
+        await cliente.from('acao_comentario').select().eq('acao_id', acaoId).order('criado_em'),
+        esquemaDaLinhaDoComentario,
+      ),
   };
 }
 

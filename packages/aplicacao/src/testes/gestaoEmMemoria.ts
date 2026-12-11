@@ -2,6 +2,7 @@ import {
   decidirAcao,
   decidirAlerta,
   decidirCarteira,
+  decidirComentario,
   decidirContrato,
   decidirEquipe,
   decidirPedido,
@@ -12,6 +13,7 @@ import {
   type AcaoDoPlano,
   type AlertaDaFazenda,
   type CarteiraDoCliente,
+  type ComentarioDaAcao,
   type Contrato,
   type ContextoDoComando,
   type PedidoDeAprovacao,
@@ -33,6 +35,7 @@ export type GestaoEmMemoria = {
   readonly pedidos?: ReadonlyArray<PedidoDeAprovacao>;
   readonly equipe?: ReadonlyArray<PessoaDaFazenda>;
   readonly contratos?: ReadonlyArray<Contrato>;
+  readonly comentarios?: ReadonlyArray<ComentarioDaAcao>;
   readonly satisfacao?: ReadonlyArray<RespostaDeSatisfacao>;
   readonly carteiras?: ReadonlyArray<CarteiraDoCliente>;
   readonly nomes?: ReadonlyArray<NomeNaFazenda>;
@@ -82,6 +85,7 @@ function criarColecoes(gestao: GestaoEmMemoria) {
     pedidos: criarColecao(gestao.pedidos, decidirPedido, contexto),
     equipe: criarColecao(gestao.equipe, decidirEquipe, contexto),
     contratos: criarColecao(gestao.contratos, decidirContrato, contexto),
+    comentarios: criarColecao(gestao.comentarios, decidirComentario, contexto),
     satisfacao: criarColecao(gestao.satisfacao, decidirSatisfacao, contexto),
     carteiras: criarColecao(gestao.carteiras, decidirCarteira, contexto),
   };
@@ -101,6 +105,8 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
     lerNomes: () => pronto(gestao.nomes ?? []),
     lerRetiros: () => pronto(gestao.retiros ?? []),
     lerContratos: () => pronto(colecoes.contratos.todos()),
+    lerComentarios: (acaoId) =>
+      pronto(colecoes.comentarios.todos().filter((comentario) => comentario.acaoId === acaoId)),
   };
 }
 
@@ -129,6 +135,7 @@ export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
       enviarContrato: contratos.enviarContrato,
       enviarPdfDoContrato: contratos.enviarPdfDoContrato,
       baixarPdfDoContrato: contratos.baixarPdfDoContrato,
+      enviarComentario: colecoes.comentarios.enviar,
       enviarSatisfacao: colecoes.satisfacao.enviar,
       enviarCarteira: colecoes.carteiras.enviar,
     },

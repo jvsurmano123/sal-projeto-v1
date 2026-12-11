@@ -24,6 +24,7 @@ export async function lerLotes(
     .from('lote')
     .select(COLUNAS_DO_LOTE_DA_PAGINA)
     .eq('fazenda_id', fazendaId)
+    .eq('lote_cocho.ativo', true)
     .order('codigo');
   return lerResposta(resposta, (linhas) => sucesso(linhas));
 }
@@ -48,6 +49,7 @@ export async function lerLotesEncerrados(
     .from('lote')
     .select(COLUNAS_DO_LOTE_DA_PAGINA)
     .eq('fazenda_id', fazendaId)
+    .eq('lote_cocho.ativo', true)
     .eq('situacao', 'encerrado')
     .order('codigo');
   return lerResposta(resposta, (linhas) => sucesso(linhas));

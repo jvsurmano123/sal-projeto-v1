@@ -10,7 +10,7 @@ const CLASSE_DO_SELO = {
   entregue: 'bg-status-info-soft text-status-info',
 } as const;
 
-function Versao(props: { readonly versao: VersaoDoDocumentoDaTelaDeNutricao; readonly aoEmitir: () => void }) {
+function Versao(props: { readonly versao: VersaoDoDocumentoDaTelaDeNutricao }) {
   const { versao } = props;
   return (
     <li className="flex flex-col gap-1 border-t border-border py-3 first:border-t-0">
@@ -33,7 +33,7 @@ function Versao(props: { readonly versao: VersaoDoDocumentoDaTelaDeNutricao; rea
           <p>
             <strong className="text-status-warning">Mudou após a entrega:</strong> {versao.mudouAposEntrega}
           </p>
-          <Botao variante="texto" onClick={props.aoEmitir}>
+          <Botao variante="texto" disabled title="A revisão do fechamento ainda não tem função na Central.">
             Emitir revisão
           </Botao>
         </div>
@@ -45,7 +45,6 @@ function Versao(props: { readonly versao: VersaoDoDocumentoDaTelaDeNutricao; rea
 export function DialogoHistorico(props: {
   readonly documento: DocumentoDoFechamentoDaTelaDeNutricao;
   readonly aoFechar: () => void;
-  readonly aoEmitirRevisao: () => void;
 }) {
   return (
     <Dialogo
@@ -56,7 +55,7 @@ export function DialogoHistorico(props: {
     >
       <ul aria-label="Versões do documento">
         {props.documento.versoes.map((versao) => (
-          <Versao key={versao.versao} versao={versao} aoEmitir={props.aoEmitirRevisao} />
+          <Versao key={versao.versao} versao={versao} />
         ))}
       </ul>
     </Dialogo>

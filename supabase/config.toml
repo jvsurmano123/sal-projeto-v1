@@ -123,6 +123,9 @@ import_map = "./functions/deno.json"
 [functions.registrar-acao]
 import_map = "./functions/deno.json"
 
+[functions.comentar-acao]
+import_map = "./functions/deno.json"
+
 [functions.tratar-alerta]
 import_map = "./functions/deno.json"
 
@@ -233,6 +236,12 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 
 [functions.gerar-nova-senha-provisoria]
+import_map = "./functions/deno.json"
+
+[functions.salvar-formula]
+import_map = "./functions/deno.json"
+
+[functions.publicar-fechamento]
 import_map = "./functions/deno.json"
 
 [functions.abrir-entrega]

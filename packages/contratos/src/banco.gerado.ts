@@ -43,6 +43,49 @@ export type Database = {
           },
         ];
       };
+      acao_comentario: {
+        Row: {
+          acao_id: string;
+          autor_id: string;
+          criado_em: string;
+          id: string;
+          texto: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          acao_id: string;
+          autor_id: string;
+          criado_em?: string;
+          id: string;
+          texto: string;
+          versao?: number;
+        };
+        Update: {
+          acao_id?: string;
+          autor_id?: string;
+          criado_em?: string;
+          id?: string;
+          texto?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'acao_comentario_acao_id_fk';
+            columns: ['acao_id'];
+            isOneToOne: false;
+            referencedRelation: 'acao_do_plano';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_comentario_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       acao_do_plano: {
         Row: {
           area: string;
@@ -3528,6 +3571,7 @@ export type Database = {
       };
       lote_cocho: {
         Row: {
+          ativo: boolean;
           categorias_atendidas: string[];
           cocho_id: string;
           fazenda_id: string;
@@ -3537,6 +3581,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          ativo?: boolean;
           categorias_atendidas?: string[];
           cocho_id: string;
           fazenda_id: string;
@@ -3545,6 +3590,7 @@ export type Database = {
           suplemento_id: string;
         };
         Update: {
+          ativo?: boolean;
           categorias_atendidas?: string[];
           cocho_id?: string;
           fazenda_id?: string;
@@ -6094,6 +6140,8 @@ export type Database = {
       conferir_plano_tatico: { Args: { p_entrada: Json; p_fazenda_id: string }; Returns: undefined };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
+      consultor_grava_a_formula: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: undefined };
+      consultor_publica_o_fechamento: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: undefined };
       consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
       consumir_codigo_provisorio: { Args: { p_usuario_id: string }; Returns: undefined };
       consumo_de_suplementos_no_periodo: {
@@ -6303,6 +6351,20 @@ export type Database = {
         };
         Returns: undefined;
       };
+      gravar_formula: {
+        Args: {
+          p_acao: string;
+          p_autor_id: string;
+          p_fazenda_id: string;
+          p_ingredientes: Json;
+          p_lotes: string[];
+          p_motivo?: string;
+          p_suplemento: Json;
+          p_suplemento_id?: string;
+          p_versao_esperada?: number;
+        };
+        Returns: Json;
+      };
       gravar_lancamento_do_campo: {
         Args: {
           p_agregados: string[];
@@ -6376,6 +6438,10 @@ export type Database = {
           p_principal: boolean;
         };
         Returns: string;
+      };
+      guardar_comentario_da_acao: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
       };
       guardar_configuracao_da_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -6522,6 +6588,10 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_sistema_id: string };
         Returns: string;
       };
+      insumos_da_formula: {
+        Args: { p_fazenda_id: string; p_formula_versao_id: string; p_ingredientes: Json };
+        Returns: undefined;
+      };
       itens_sanitarios_aplicados: {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {
@@ -6549,6 +6619,10 @@ export type Database = {
         }[];
       };
       link_pelo_hash: { Args: { p_token_hash: string }; Returns: Json };
+      lotes_da_formula: {
+        Args: { p_fazenda_id: string; p_lotes: string[]; p_suplemento_id: string };
+        Returns: undefined;
+      };
       marcar_acao_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_fazenda_id: string; p_id: string };
         Returns: undefined;
@@ -6564,6 +6638,7 @@ export type Database = {
         Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
       };
+      mes_esta_fechado: { Args: { p_dia: string; p_fazenda_id: string }; Returns: boolean };
       mortes_por_dia_no_periodo: {
         Args: { p_desde: string; p_fazenda_id: string };
         Returns: {
@@ -6639,6 +6714,17 @@ export type Database = {
           p_vigente_desde: string;
         };
         Returns: string;
+      };
+      publicar_fechamento: {
+        Args: {
+          p_ano: number;
+          p_autor_id: string;
+          p_comentario?: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_mes: number;
+        };
+        Returns: Json;
       };
       publicar_padrao_de_manejo: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
