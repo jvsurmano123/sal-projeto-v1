@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   comporCadastroDosPastos,
   comporDocumentosDoNucleo,
+  comporEstoqueDaFazenda,
   comporPadroesMaxima,
   comporRevisaoDaImportacao,
   comporServidor,
@@ -66,6 +67,16 @@ Deno.test('ADR 0010 · ENG-214 · D-820 · a composição liga o cadastro dos pa
     'alterarCadastroDoPasto',
     'cadastrarPasto',
     'inativarPastos',
+    'lerUsuarioParaAutorizar',
+  ]);
+});
+
+Deno.test('ADR 0010 · ENG-214 · D-111 · a composição liga o estoque da fazenda', () => {
+  const servidor = comporEstoqueDaFazenda(AMBIENTE_DE_TESTE);
+
+  assert.deepEqual(Object.keys(servidor).sort(), [
+    'completarPrecoDaEntrada',
+    'criarInsumoDoCatalogo',
     'lerUsuarioParaAutorizar',
   ]);
 });

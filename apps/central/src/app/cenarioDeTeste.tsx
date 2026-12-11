@@ -47,14 +47,8 @@ import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
 import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
-import {
-  consultorDeExemplo,
-  exemplosDaCentral,
-  ligarPadroesEmMemoria,
-  paginaDoClienteDeExemplo,
-  padroesDeTabelaDeExemplo,
-  type PadroesEmMemoria,
-} from './composicaoDeExemplo';
+import { ligarPadroesEmMemoria, paginaDoClienteDeExemplo, type PadroesEmMemoria } from './composicaoDeExemplo';
+import { composicaoDeExemploDoCenario } from './composicaoDoCenario.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
@@ -63,7 +57,8 @@ import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoC
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
 import { padroesDocumentaisDoCenario } from './padroesDocumentaisDoCenario.ts';
-import { portasDaEntregaDoCenario, type PortasDaEntrega } from './portasDaEntregaDoCenario.ts';
+import type { PortasDaEntrega } from './portasDaEntregaDoCenario.ts';
+import type { PortasDoEstoque } from './portasDoEstoqueDoCenario.ts';
 
 export { criarPadroesEmMemoria } from './composicaoDeExemplo';
 
@@ -89,7 +84,8 @@ export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
 } as const;
 
 export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
-  PortasDaEntrega & {
+  PortasDaEntrega &
+  PortasDoEstoque & {
     readonly caminho?: string;
     readonly flags?: Flags;
     readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
@@ -183,16 +179,6 @@ function gestaoDo(cenario: CenarioDaCentral) {
   return cenario.canalDaGestao === undefined
     ? gestao
     : { ...gestao, canal: { ...gestao.canal, ...cenario.canalDaGestao } };
-}
-
-function composicaoDeExemploDoCenario(cenario: CenarioDaCentral) {
-  return {
-    exemplos: exemplosDaCentral,
-    consultor: cenario.consultor ?? consultorDeExemplo,
-    padroesDeTabela: padroesDeTabelaDeExemplo,
-    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
-    ...portasDaEntregaDoCenario(cenario),
-  };
 }
 
 function montarRoteiro(cenario: CenarioDaCentral, casosDeUso: ReturnType<typeof ligarCasosDeUso>) {

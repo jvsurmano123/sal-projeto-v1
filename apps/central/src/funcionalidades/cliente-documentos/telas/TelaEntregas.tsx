@@ -34,7 +34,7 @@ export function TelaEntregas() {
   const { paginaDoCliente, verPreviaDaEntrega } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.documentos.entregas);
   const [aviso, setAviso] = useState<string | null>(null);
-  const links = useLinksDasEntregas(leitura.tentarDeNovo);
+  const links = useLinksDasEntregas(leitura.fazendaId, leitura.tentarDeNovo);
   const gerarPdf = async (linha: EntregaDaTelaDeDocumentos) => {
     const pedido = pedidoDoPdf(leitura.fazendaId, linha);
     if (pedido === null) return;
