@@ -2,7 +2,8 @@ import type { DadosDasEntregasDaTelaDeDocumentos, PaginaDoCliente } from '@centr
 import { falha, sucesso } from '@central/dominio';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { abrirComoPapel } from '../../../app/cenarioDeTeste';
+import { criarLeitorDeVinculosEmMemoria } from '@central/aplicacao/testes';
+import { abrirComoPapel, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
 import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
 import type { LinksDaEntrega } from '../../entrega/portas.ts';
 
@@ -164,5 +165,22 @@ describe('T-270 · D-949 · entregas lidas do banco com aberturas e link', () =>
     fireEvent.click(await screen.findByRole('button', { name: 'Gerar link: Relatório de visita 2026' }));
     expect(await screen.findByText('O seu papel não mexe no link desta entrega.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Copiar link' })).toBeNull();
+  });
+});
+
+describe('D-949 · D-1009 · o consultor secundário vê o link mas não mexe nele', () => {
+  it('sem gerar, renovar nem revogar: a linha mostra só o estado do link', async () => {
+    const vinculos = criarLeitorDeVinculosEmMemoria({
+      [CONSULTOR_DE_TESTE.usuarioId]: {
+        id: CONSULTOR_DE_TESTE.usuarioId,
+        vinculos: [{ papel: 'consultor_secundario', fazendaId: 'fazenda-exemplo' }],
+        equipeMaxima: ['consultor'],
+      },
+    });
+    abrirComoPapel('consultor', BASE, { paginaDoCliente: PAGINA, linksDaEntrega: criarLinks(), vinculos });
+    const tabela = await screen.findByRole('table', { name: 'Entregas ao cliente' });
+    expect(within(tabela).getByText('Vence 10/12')).toBeTruthy();
+    expect(within(tabela).getByText('Sem link')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(Gerar link|Renovar|Revogar):/ })).toBeNull();
   });
 });

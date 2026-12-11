@@ -4,6 +4,7 @@ import { Ban, TriangleAlert } from 'lucide-react';
 import type { AcaoDoLink } from '../../entrega/index.ts';
 
 export type AcoesDoLink = {
+  readonly compartilha: boolean;
   readonly emAndamento: { readonly entregaId: string; readonly acao: AcaoDoLink } | null;
   readonly aoGerar: (linha: EntregaDaTelaDeDocumentos) => void;
   readonly aoRenovar: (linha: EntregaDaTelaDeDocumentos, linkId: string) => void;
@@ -32,6 +33,7 @@ function BotaoDoLink(props: {
 }
 
 function Gerar(props: { readonly linha: EntregaDaTelaDeDocumentos; readonly acoes: AcoesDoLink }) {
+  if (!props.acoes.compartilha) return null;
   return (
     <BotaoDoLink
       {...props}
@@ -50,6 +52,7 @@ function Manter(props: {
   readonly linkId: string;
 }) {
   const { linha, acoes, linkId } = props;
+  if (!acoes.compartilha) return null;
   return (
     <>
       <BotaoDoLink
@@ -78,7 +81,7 @@ export function CelulaDoLink(props: { readonly linha: EntregaDaTelaDeDocumentos;
   const { link } = props.linha;
   switch (link.situacao) {
     case 'sem_link':
-      return <Gerar {...props} />;
+      return props.acoes.compartilha ? <Gerar {...props} /> : <span className="text-muted-foreground">Sem link</span>;
     case 'ativo':
       return (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
