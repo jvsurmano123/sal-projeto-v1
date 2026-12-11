@@ -53,6 +53,7 @@ export type LinhasDasDespesasDaRegiao = {
   readonly partes: ReadonlyArray<LinhaDaParteEnviada>;
   readonly visitas: ReadonlyArray<{ readonly id: string; readonly fazenda_id: string }>;
   readonly fazendas: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly fotos: ReadonlyArray<{ readonly despesa_id: string; readonly url: string }>;
 };
 
 const ROTULO_DA_CATEGORIA: Readonly<Record<string, string>> = {
@@ -110,6 +111,11 @@ export function aprovacoesDaRegiao(
   };
 }
 
+function comprovanteDa(linha: LinhaDaDespesaEnviada): ItemDaDespesa['comprovante'] {
+  if (linha.categoria === 'km') return 'odometro';
+  return linha.sem_comprovante || linha.foto_ref === null ? 'sem_comprovante' : 'recibo';
+}
+
 function itemDaDespesa(
   linhas: LinhasDaRegiao,
   linhasDasDespesas: LinhasDasDespesasDaRegiao,
@@ -138,16 +144,12 @@ function itemDaDespesa(
     categoria,
     fazenda: fazenda?.nome ?? SEM_VISITA,
     valor: linha.valor,
-    comprovante:
-      linha.categoria === 'km'
-        ? 'odometro'
-        : linha.sem_comprovante || linha.foto_ref === null
-          ? 'sem_comprovante'
-          : 'recibo',
+    comprovante: comprovanteDa(linha),
     motivoSemComprovante: linha.motivo_sem_comprovante,
     km: linha.km,
     valorPorKm: linha.valor_por_km,
     origemDoKm: linha.categoria === 'km' ? (linha.foto_ref === null ? 'estimado' : 'foto') : null,
+    fotoUrl: linhasDasDespesas.fotos.find(({ despesa_id }) => despesa_id === linha.id)?.url ?? null,
     partes,
   };
 }

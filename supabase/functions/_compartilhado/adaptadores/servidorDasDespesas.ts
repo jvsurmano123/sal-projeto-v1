@@ -1,22 +1,14 @@
-import type { DocumentoDeDespesasGerado, ExtratoDeDespesas, GeracaoDoDocumentoDeDespesas } from '@central/contratos';
+import type { DocumentoDeDespesasGerado, ExtratoDeDespesas } from '@central/contratos';
 import type { GeradorDeId, Relogio } from '@central/aplicacao';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import { criarArmazenamentoDosAnexos } from './anexosDoServidor.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { mesNormalizado, rotuloDoMes } from './competencia.ts';
-import {
-  lerDocumentoDoExtrato,
-  subirDocumentoDeDespesas,
-  type PedidoDeDocumento,
-} from './documentosDaDespesaSupabase.ts';
-import { lerExtratoDoCliente, type ExtratoDaParte } from './extratoDoClienteSupabase.ts';
-import {
-  lerDespesasAprovadas,
-  lerNomeDoCliente,
-  lerNomeDoConsultor,
-  lerNomesDasVisitas,
-} from './leituraDasDespesasSupabase.ts';
-import { agoraLegivel, destinoDaDespesa, linhaDoExtrato, linhaDoReembolso, somar } from './linhasDaDespesa.ts';
+import { lerDocumentoDoExtrato, subirDocumentoDeDespesas } from './documentosDaDespesaSupabase.ts';
+import { gerarExtrato, gerarExtratosDaDespesaAprovada, nomesDoExtrato } from './extratoDasDespesas.ts';
+import { lerExtratoDoCliente } from './extratoDoClienteSupabase.ts';
+import { lerDespesasAprovadas, lerNomeDoConsultor, lerNomesDasVisitas } from './leituraDasDespesasSupabase.ts';
+import { agoraLegivel, destinoDaDespesa, linhaDoReembolso, somar } from './linhasDaDespesa.ts';
 import { gerarPdfDasDespesas, type DocumentoDeDespesas, type LinhaDoDocumentoDeDespesas } from './pdfDasDespesas.ts';
 
 import type {
@@ -55,29 +47,29 @@ async function enviarMes(
 }
 
 async function decidir(
-  cliente: ClienteDoServidor,
+  dependencias: DependenciasDasDespesas,
   entrada: EntradaDaDecisao,
 ): Promise<Resultado<{ readonly id: string }, FalhaDasDespesas>> {
-  const { error } = await cliente.rpc('decidir_despesa', {
+  const { error } = await dependencias.cliente.rpc('decidir_despesa', {
     p_chave: entrada.chave,
     p_decisor_id: entrada.usuarioId,
     p_despesa_id: entrada.despesaId,
     p_decisao: entrada.decisao,
     p_motivo: entrada.motivo ?? '',
   });
-  if (error === null) return sucesso({ id: entrada.despesaId });
+  if (error === null) {
+    if (entrada.decisao === 'aprovada') {
+      await gerarExtratosDaDespesaAprovada(dependencias, {
+        despesaId: entrada.despesaId,
+        decisorId: entrada.usuarioId,
+      });
+    }
+    return sucesso({ id: entrada.despesaId });
+  }
   if (error.code === CODIGO_SEM_PERMISSAO) return falha({ codigo: 'acao_fora_do_perfil' });
   if (error.code === CODIGO_SEM_REFERENCIA) return falha({ codigo: 'despesa_nao_encontrada' });
   if (error.code === CODIGO_DE_REGRA) return falha({ codigo: 'decisao_recusada' });
   return falha({ codigo: 'falha_no_servidor' });
-}
-
-async function nomesDoExtrato(
-  cliente: ClienteDoServidor,
-  partes: ReadonlyArray<ExtratoDaParte>,
-): Promise<ReadonlyMap<string, string>> {
-  const visitas = [...new Set(partes.flatMap((parte) => parte.visitaId ?? []))];
-  return lerNomesDasVisitas(cliente, visitas);
 }
 
 function documentoDoReembolso(campos: {
@@ -94,34 +86,6 @@ function documentoDoReembolso(campos: {
     total: somar(campos.linhas),
     rodape:
       'Todas as despesas aprovadas do mês, repassadas ou absorvidas pela Máxima (D-980).\nAs recusadas ficam fora do reembolso.',
-  };
-}
-
-function documentoDoExtrato(campos: {
-  readonly mes: string;
-  readonly cliente: string;
-  readonly linhas: ReadonlyArray<LinhaDoDocumentoDeDespesas>;
-  readonly geradoEm: string;
-}): DocumentoDeDespesas {
-  return {
-    titulo: 'Extrato de despesas repassadas',
-    subtitulo: `${campos.cliente} · competência ${rotuloDoMes(campos.mes)}`,
-    geradoEm: campos.geradoEm,
-    linhas: campos.linhas,
-    total: somar(campos.linhas),
-    rodape:
-      'Só as partes repassadas ao cliente e aprovadas pelo gestor entram neste extrato (D-980).\nCobrança e contestação ficam fora do sistema.',
-  };
-}
-
-function pedidoDeExtrato(mes: string, entrada: EntradaDoExtrato, pdf: Uint8Array): PedidoDeDocumento {
-  return {
-    tipo: 'extrato',
-    competencia: mes,
-    clienteId: entrada.clienteId,
-    consultorId: null,
-    geradoPor: entrada.usuarioId,
-    pdf,
   };
 }
 
@@ -147,51 +111,6 @@ async function gerarReembolso(
     geradoPor: entrada.usuarioId,
     pdf,
   });
-}
-
-async function avisarExtrato(
-  cliente: ClienteDoServidor,
-  entrada: { readonly clienteId: string; readonly documentoId: string; readonly competencia: string },
-): Promise<void> {
-  await cliente.rpc('avisar_extrato_disponivel', {
-    p_cliente_id: entrada.clienteId,
-    p_documento_id: entrada.documentoId,
-    p_competencia: entrada.competencia,
-  });
-}
-
-function linhasDoExtrato(
-  partes: ReadonlyArray<ExtratoDaParte>,
-  nomes: ReadonlyMap<string, string>,
-): ReadonlyArray<LinhaDoDocumentoDeDespesas> {
-  return partes.map((parte) => linhaDoExtrato(parte, nomes));
-}
-
-async function gerarExtrato(
-  dependencias: DependenciasDasDespesas,
-  entrada: EntradaDoExtrato,
-): Promise<Resultado<GeracaoDoDocumentoDeDespesas, FalhaDasDespesas>> {
-  const mes = mesNormalizado(entrada.competencia);
-  const itens = await lerExtratoDoCliente(dependencias.cliente, { ...entrada, competencia: mes });
-  if (!itens.ok) return itens;
-  if (itens.valor.length === 0) return sucesso({ itens: [], documentoId: null });
-  const cliente = await lerNomeDoCliente(dependencias.cliente, entrada.clienteId);
-  const nomes = await nomesDoExtrato(dependencias.cliente, itens.valor);
-  const linhas = linhasDoExtrato(itens.valor, nomes);
-  const documento = documentoDoExtrato({ mes, cliente, linhas, geradoEm: agoraLegivel(dependencias.relogio) });
-  const gerado = await subirDocumentoDeDespesas(
-    dependencias.cliente,
-    dependencias.ids,
-    pedidoDeExtrato(mes, entrada, await gerarPdfDasDespesas(documento)),
-  );
-  if (gerado.ok) {
-    await avisarExtrato(dependencias.cliente, {
-      clienteId: entrada.clienteId,
-      documentoId: gerado.valor.documentoId,
-      competencia: mes,
-    });
-  }
-  return gerado;
 }
 
 async function lerExtrato(
@@ -220,7 +139,7 @@ export function ligarDespesasDoServidor(dependencias: DependenciasDasDespesas): 
   return {
     guardarAnexo: criarArmazenamentoDosAnexos(dependencias.cliente),
     enviarMes: (entrada) => enviarMes(dependencias.cliente, entrada),
-    decidir: (entrada) => decidir(dependencias.cliente, entrada),
+    decidir: (entrada) => decidir(dependencias, entrada),
     gerarReembolso: (entrada) => gerarReembolso(dependencias, entrada),
     gerarExtrato: (entrada) => gerarExtrato(dependencias, entrada),
     lerExtrato: (entrada) => lerExtrato(dependencias.cliente, entrada),

@@ -1,7 +1,13 @@
 import type { CategoriaDaDespesa } from '@central/dominio';
 import { partesEmIgualdade } from '@central/dominio';
 import { lerDecimal } from '../../comum';
-import type { ClienteDaDespesa, ParteDaDespesa, TipoDeDespesa, VisitaDaDespesa } from '../tipos.ts';
+import type {
+  ClienteDaDespesa,
+  LancamentoDeDespesa,
+  ParteDaDespesa,
+  TipoDeDespesa,
+  VisitaDaDespesa,
+} from '../tipos.ts';
 
 export type ParteDoFormulario = {
   readonly clienteId: string;
@@ -78,6 +84,33 @@ export function formularioInicial(valorPorKm: number | null): Formulario {
     motivoSemComprovante: '',
     absorver: false,
     partes: [],
+  };
+}
+
+function textoDoDecimal(valor: number | null): string {
+  return valor === null ? '' : valor.toFixed(DOIS_DIGITOS).replace('.', ',');
+}
+
+export function formularioDoLancamento(lancamento: LancamentoDeDespesa, valorPorKm: number | null): Formulario {
+  const km = lancamento.categoria === 'km';
+  return {
+    tipo: lancamento.tipo,
+    visita: lancamento.visitaId ?? '',
+    dia: diaCurto(lancamento.diaIso),
+    detalhe: lancamento.detalhe,
+    valor: km ? '' : textoDoDecimal(lancamento.valor),
+    km: km ? String(lancamento.km).replace('.', ',') : '',
+    valorPorKm: textoDoDecimal(lancamento.valorPorKm ?? valorPorKm),
+    motivoDoAjuste: lancamento.motivoDoAjuste ?? '',
+    semComprovante: lancamento.semComprovante,
+    motivoSemComprovante: lancamento.motivoSemComprovante ?? '',
+    absorver: !lancamento.repassar,
+    partes: lancamento.partes.map(({ clienteId, cliente, valor, repassar }) => ({
+      clienteId,
+      cliente,
+      valor: textoDoDecimal(valor),
+      repassar,
+    })),
   };
 }
 
