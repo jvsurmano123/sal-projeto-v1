@@ -3,6 +3,46 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   central: {
     Tables: {
+      abertura_da_entrega: {
+        Row: {
+          aberta_em: string;
+          entrega_id: string;
+          fazenda_id: string;
+          id: string;
+          link_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aberta_em?: string;
+          entrega_id: string;
+          fazenda_id: string;
+          id?: string;
+          link_id: string;
+        };
+        Update: {
+          aberta_em?: string;
+          entrega_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          link_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'abertura_da_entrega_entrega_id_fk';
+            columns: ['entrega_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'entrega';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'abertura_da_entrega_link_id_fk';
+            columns: ['link_id'];
+            isOneToOne: false;
+            referencedRelation: 'link_da_entrega';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       acao_do_plano: {
         Row: {
           area: string;
@@ -1785,6 +1825,7 @@ export type Database = {
           travado_em: string | null;
           travado_por: string | null;
           versao_publicada_id: string | null;
+          visita_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1799,6 +1840,7 @@ export type Database = {
           travado_em?: string | null;
           travado_por?: string | null;
           versao_publicada_id?: string | null;
+          visita_id?: string | null;
         };
         Update: {
           ano?: number | null;
@@ -1812,6 +1854,7 @@ export type Database = {
           travado_em?: string | null;
           travado_por?: string | null;
           versao_publicada_id?: string | null;
+          visita_id?: string | null;
         };
         Relationships: [
           {
@@ -1834,6 +1877,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'documento_versao';
             referencedColumns: ['id', 'documento_id'];
+          },
+          {
+            foreignKeyName: 'documento_visita_id_fk';
+            columns: ['visita_id'];
+            isOneToOne: true;
+            referencedRelation: 'visita';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -3355,6 +3405,65 @@ export type Database = {
         };
         Relationships: [];
       };
+      link_da_entrega: {
+        Row: {
+          criado_em: string;
+          criado_por: string;
+          entrega_id: string;
+          fazenda_id: string;
+          id: string;
+          revogado_em: string | null;
+          revogado_por: string | null;
+          token_hash: string;
+          vence_em: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          criado_por: string;
+          entrega_id: string;
+          fazenda_id: string;
+          id?: string;
+          revogado_em?: string | null;
+          revogado_por?: string | null;
+          token_hash: string;
+          vence_em: string;
+        };
+        Update: {
+          criado_em?: string;
+          criado_por?: string;
+          entrega_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          revogado_em?: string | null;
+          revogado_por?: string | null;
+          token_hash?: string;
+          vence_em?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'link_da_entrega_criado_por_fk';
+            columns: ['criado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'link_da_entrega_entrega_id_fk';
+            columns: ['entrega_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'entrega';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'link_da_entrega_revogado_por_fk';
+            columns: ['revogado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       lote: {
         Row: {
           codigo: string;
@@ -3562,6 +3671,55 @@ export type Database = {
             columns: ['raca_id'];
             isOneToOne: false;
             referencedRelation: 'raca_vigente';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      nota_rapida: {
+        Row: {
+          dispensada: boolean;
+          evento_id: string;
+          evento_tipo: string;
+          fazenda_id: string;
+          id: string;
+          nota: number | null;
+          respondente_id: string;
+          respondido_em: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          dispensada?: boolean;
+          evento_id: string;
+          evento_tipo: string;
+          fazenda_id: string;
+          id: string;
+          nota?: number | null;
+          respondente_id: string;
+          respondido_em?: string;
+        };
+        Update: {
+          dispensada?: boolean;
+          evento_id?: string;
+          evento_tipo?: string;
+          fazenda_id?: string;
+          id?: string;
+          nota?: number | null;
+          respondente_id?: string;
+          respondido_em?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nota_rapida_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'nota_rapida_respondente_id_fk';
+            columns: ['respondente_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
             referencedColumns: ['id'];
           },
         ];
@@ -5932,6 +6090,7 @@ export type Database = {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
       };
+      conferir_link_que_vejo: { Args: { p_link_id: string }; Returns: boolean };
       conferir_plano_tatico: { Args: { p_entrada: Json; p_fazenda_id: string }; Returns: undefined };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
@@ -6061,9 +6220,29 @@ export type Database = {
       enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
+      entregar_relatorio_da_visita: {
+        Args: {
+          p_arquivo_bytes: number;
+          p_arquivo_caminho: string;
+          p_arquivo_sha256: string;
+          p_autor_id: string;
+          p_comentario?: string;
+          p_documento_id: string;
+          p_entrega_id: string;
+          p_entregue_em: string;
+          p_numero: number;
+          p_versao_id: string;
+          p_visita_id: string;
+        };
+        Returns: Json;
+      };
+      eventos_para_avaliar: { Args: { p_fazenda_id: string }; Returns: Json };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
+      exigir_entrega_que_compartilho: { Args: { p_entrega_id: string }; Returns: string };
       fechar_alertas_do_motor: { Args: { p_ids: string[] }; Returns: number };
+      gera_link_da_entrega: { Args: { p_fazenda_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
+      gerar_link_da_entrega: { Args: { p_entrega_id: string }; Returns: Json };
       giros_do_plano_tatico: {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {
@@ -6349,6 +6528,7 @@ export type Database = {
           item_id: string;
         }[];
       };
+      json_da_entrega_do_relatorio: { Args: { p_entrega_id: string }; Returns: Json };
       lancamento_na_janela_do_campo: {
         Args: { p_dia: string; p_fuso: string; p_registrado_em: string };
         Returns: boolean;
@@ -6368,6 +6548,7 @@ export type Database = {
           suplemento_id: string;
         }[];
       };
+      link_pelo_hash: { Args: { p_token_hash: string }; Returns: Json };
       marcar_acao_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_fazenda_id: string; p_id: string };
         Returns: undefined;
@@ -6500,6 +6681,7 @@ export type Database = {
       };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
       regioes_que_gerencio: { Args: Record<PropertyKey, never>; Returns: string[] };
+      registrar_abertura_do_link: { Args: { p_link_id: string }; Returns: string };
       registrar_agregados_do_campo: {
         Args: { p_agregados: string[]; p_aparelho_id: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -6583,6 +6765,7 @@ export type Database = {
         Returns: string;
       };
       renomear_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
+      renovar_link_da_entrega: { Args: { p_link_id: string }; Returns: Json };
       reservar_consumo: {
         Args: { p_pessoa_id?: string; p_quantidade_ou_custo: number; p_servico: string };
         Returns: {
@@ -6591,8 +6774,14 @@ export type Database = {
           reserva_id: string;
         }[];
       };
+      responde_nota_rapida: { Args: { p_fazenda_id: string }; Returns: boolean };
+      responder_nota_rapida: {
+        Args: { p_evento_id: string; p_evento_tipo: string; p_fazenda_id: string; p_id: string; p_nota?: number };
+        Returns: undefined;
+      };
       retiro_da_origem: { Args: { p_origem: string; p_origem_id: string }; Returns: string };
       revogar_convite: { Args: { p_autor_id: string; p_id: string; p_versao_esperada: number }; Returns: undefined };
+      revogar_link_da_entrega: { Args: { p_link_id: string }; Returns: undefined };
       salvar_minhas_preferencias: {
         Args: { p_canais: Json; p_fotos_so_no_wifi: boolean; p_tema: string; p_versao_esperada: number };
         Returns: number;
@@ -6647,6 +6836,7 @@ export type Database = {
         Args: { p_codigo_hash: string; p_expira_em: string; p_usuario_id: string };
         Returns: undefined;
       };
+      ultima_entrega_do_relatorio: { Args: { p_visita_id: string }; Returns: Json };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
       ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };

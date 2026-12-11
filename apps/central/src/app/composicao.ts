@@ -29,7 +29,12 @@ import {
 } from '@central/aplicacao';
 import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
-import { exemplosIndisponiveis, paginaDoClienteIndisponivel } from '../plataforma/indisponivel/index.ts';
+import {
+  exemplosIndisponiveis,
+  linksDaEntregaIndisponiveis,
+  paginaDoClienteIndisponivel,
+  relatorioDaVisitaIndisponivel,
+} from '../plataforma/indisponivel/index.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
 import { criarPadroesDeTabelaSupabase } from '../plataforma/supabase/padroesDeTabelaSupabase.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
@@ -46,10 +51,11 @@ import {
   type LeitoresDaGestaoRegional,
 } from '../plataforma/supabase/leitorDaGestaoRegionalSupabase.ts';
 import { criarLeitorDaRegiaoSupabase } from '../plataforma/supabase/leitorDaRegiaoSupabase.ts';
-import {
-  criarLeitorDaFazendaDoDonoSupabase,
-  type LeitoresDaFazendaDoDono,
-} from '../plataforma/supabase/fazendaDoDono/leitorDaFazendaDoDonoSupabase.ts';
+import { criarLeitorDaFazendaDoDonoSupabase } from '../plataforma/supabase/fazendaDoDono/leitorDaFazendaDoDonoSupabase.ts';
+import { criarLinksDaEntregaSupabase } from '../plataforma/supabase/linkDaEntregaSupabase.ts';
+import { criarEntregaDoRelatorioSupabase } from '../plataforma/supabase/relatorioDaVisitaSupabase.ts';
+import type { EntregaDoRelatorioDaVisita, LinksDaEntrega } from '../funcionalidades/entrega/portas.ts';
+import type { ExemplosDaFazenda } from '../funcionalidades/fazenda-do-dono/portas.ts';
 import { criarLeitorDasFazendasDaPessoaSupabase } from '../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
@@ -108,7 +114,9 @@ export type AdaptadoresDaCentral = {
   readonly padroesDocumentais: PadroesDocumentaisNaCentral;
   readonly regiao?: LeitoresDaRegiao;
   readonly consultor: ConsultorReal;
-  readonly fazendaDoDono?: LeitoresDaFazendaDoDono;
+  readonly fazendaDoDono?: Partial<ExemplosDaFazenda>;
+  readonly linksDaEntrega?: LinksDaEntrega;
+  readonly relatorioDaVisita?: EntregaDoRelatorioDaVisita;
   readonly exemplos: ExemplosDaCentral;
   readonly padroesDeTabela?: PadroesDeTabelaNaCentral;
 };
@@ -154,6 +162,8 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     entregarDocumento: entregas.entregar,
     baixarEntrega: entregas.baixar,
     novaChaveDeEntrega: ids.gerar,
+    linksDaEntrega: adaptadores.linksDaEntrega ?? linksDaEntregaIndisponiveis,
+    relatorioDaVisita: adaptadores.relatorioDaVisita ?? relatorioDaVisitaIndisponivel,
     padroesDeTabela: adaptadores.padroesDeTabela ?? padroesDeTabelaIndisponiveis,
     paginaDoCliente: adaptadores.paginaDoCliente,
     ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
@@ -204,7 +214,9 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
       ...criarLeitorDaGestaoRegionalSupabase(cliente, relogioDoAparelho),
     },
     consultor: criarConsultorSupabase(cliente, relogioDoAparelho),
-    fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho),
+    fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho, ambiente.supabase.url),
+    linksDaEntrega: criarLinksDaEntregaSupabase(cliente, ambiente.supabase.url),
+    relatorioDaVisita: criarEntregaDoRelatorioSupabase(cliente),
     exemplos: exemplosIndisponiveis,
     padroesDeTabela: criarPadroesDeTabelaSupabase(cliente),
   });
