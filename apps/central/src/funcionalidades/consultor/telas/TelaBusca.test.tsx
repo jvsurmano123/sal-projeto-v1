@@ -45,6 +45,9 @@ function consultorReal(lerBusca: ConsultorReal['leitores']['lerBusca']): Consult
     },
     comandos: {
       enviarDespesa: naoUsado,
+      enviarAnexoDaDespesa: naoUsado,
+      enviarMesDasDespesas: naoUsado,
+      gerarRelatorioDeReembolso: naoUsado,
       enviarClienteNovo: naoUsado,
       enviarImplantacao: naoUsado,
       enviarPasto: naoUsado,
