@@ -136,7 +136,7 @@ SELECT pg_temp.confere('D-999 · quem não é suporte não responde', '42501',
   pg_temp.responder(:'k_6', :'dt', :'ch_1', 'Vou ver.'));
 SELECT pg_temp.confere('D-999 · o suporte responde o chamado', 'ok',
   pg_temp.responder(:'k_7', :'sup', :'ch_1', 'Corrigimos. Atualize o app.'));
-SELECT pg_temp.confere('D-999 · o chamado fica respondido com quem e quando', 'respondido|Corrigimos. Atualize o app.|t',
+SELECT pg_temp.confere('D-999 · o chamado fica respondido com quem e quando', 'respondido|Corrigimos. Atualize o app.|true',
   (SELECT situacao || '|' || resposta || '|' || (respondido_por = :'sup' AND respondido_em IS NOT NULL)::text
    FROM central.chamado WHERE id = :'ch_1'));
 SELECT pg_temp.confere('D-999 · a resposta gera um aviso para o autor, que abre o chamado', '1|info|chamado:' || :'ch_1',
