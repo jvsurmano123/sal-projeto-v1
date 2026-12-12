@@ -28,7 +28,8 @@ BEGIN
       OR v_existente.tipo IS DISTINCT FROM 'estoque_ajuste'
       OR v_existente.payload ->> 'motivo' IS DISTINCT FROM 'Saldo inicial da implantação'
       OR v_existente.payload ->> 'insumoId' IS DISTINCT FROM p_insumo_id::text
-      OR (v_existente.payload ->> 'quilosContados')::numeric IS DISTINCT FROM p_quilos
+      OR (CASE WHEN jsonb_typeof(v_existente.payload -> 'quilosContados') = 'number'
+            THEN (v_existente.payload ->> 'quilosContados')::numeric END) IS DISTINCT FROM p_quilos
       OR v_existente.autor_id IS DISTINCT FROM p_autor_id THEN
       RAISE EXCEPTION 'central.saldo_inicial: a chave % já gravou outro conteúdo (ENG-090)', p_chave
         USING ERRCODE = 'unique_violation';

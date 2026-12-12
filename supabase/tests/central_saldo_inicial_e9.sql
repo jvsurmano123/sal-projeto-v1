@@ -13,6 +13,7 @@ BEGIN;
 \set k4     'af700000-0000-0000-0000-000000000004'
 \set k5     'af700000-0000-0000-0000-000000000005'
 \set k6     'af700000-0000-0000-0000-000000000006'
+\set k7     'af700000-0000-0000-0000-000000000007'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -84,13 +85,21 @@ VALUES
   (:'k5', :'faz', 'lote_criado', current_date, now(), :'cons', 'central', '{}'::jsonb, 1, 'aceito', '1.0.0'),
   (:'k6', :'faz', 'estoque_ajuste', current_date, now(), :'cons', 'central',
     jsonb_build_object('insumoId', :'ins_b', 'quilosContados', 300, 'saldoNaContagem', 0, 'motivo', 'Contagem do depósito'),
+    3, 'aceito', '2'),
+  (:'k7', :'faz', 'estoque_ajuste', current_date, now(), :'cons', 'central',
+    jsonb_build_object('insumoId', :'ins_a', 'quilosContados', 'trezentos', 'saldoNaContagem', 0,
+      'motivo', 'Saldo inicial da implantação'),
     3, 'aceito', '2');
 SET ROLE service_role;
 SELECT pg_temp.confere('ENG-090 · a chave de outro evento da fazenda, sem insumo, é recusada e nada é gravado', '23505',
   left(pg_temp.gravar(:'k5', :'ins_b', 300, :'cons'), 5));
 SELECT pg_temp.confere('ENG-090 · a chave de um ajuste com outro motivo é recusada, mesmo com o mesmo insumo e saldo', '23505',
   left(pg_temp.gravar(:'k6', :'ins_b', 300, :'cons'), 5));
+SELECT pg_temp.confere('ENG-090 · a chave de um evento com quilos que não são número dá 23505, não 22P02', '23505',
+  left(pg_temp.gravar(:'k7', :'ins_a', 300, :'cons'), 5));
 RESET ROLE;
+SELECT pg_temp.confere('ENG-090 · a chave recusada não muda o saldo já contado', '1250.500',
+  (SELECT quilos::text FROM central.estoque_saldo WHERE fazenda_id = :'faz' AND insumo_fazenda_id = :'ins_a'));
 SELECT pg_temp.confere('ENG-090 · as chaves recusadas não criam saldo nem saldo inicial do insumo', '0|0',
   concat_ws('|',
     (SELECT count(*) FROM central.estoque_saldo WHERE fazenda_id = :'faz' AND insumo_fazenda_id = :'ins_b'),
