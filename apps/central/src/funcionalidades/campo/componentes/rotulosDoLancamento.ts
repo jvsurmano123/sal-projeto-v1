@@ -28,4 +28,5 @@ export const NOME_DO_LANCAMENTO: Readonly<Record<TipoDeLancamento, string>> = {
   odometro_inicial: 'Odômetro inicial',
   odometro_final: 'Odômetro final',
   visita_encerrada: 'Encerramento da visita',
+  acao_gerada: 'Ação gerada na visita',
 };

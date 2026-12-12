@@ -32,6 +32,7 @@ function Resumo({ visita, minutos }: { readonly visita: VisitaNoAparelho; readon
     ['Roteiro', total === 0 ? String(respondidos) : `${String(respondidos)} de ${String(total)}`],
     ['Problemas · atenção', `${String(problemas)} · ${String(atencoes)}`],
     ['Observações', String(visita.observacoes.length)],
+    ['Ações geradas', String(visita.acoes.length)],
     ['Tempo na fazenda', duracao(minutos)],
   ] as const;
   return (

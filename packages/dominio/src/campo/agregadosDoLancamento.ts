@@ -73,6 +73,7 @@ const AGREGADOS: Agregados = {
   odometro_inicial: () => [],
   odometro_final: () => [],
   visita_encerrada: () => [],
+  acao_gerada: () => [],
 };
 
 function agregadosDoFato<T extends TipoDeLancamento>(pacote: PacoteDoCampo, fato: FatoDoTipo<T>) {

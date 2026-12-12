@@ -11,6 +11,7 @@ export type ProntidaoDoCampo = {
 };
 
 function horaCurta(iso: string): string {
+  if (iso === '') return '—';
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
@@ -25,6 +26,7 @@ function diaAnterior(dia: string): string {
 }
 
 export function diaDoPacote(campo: CampoNoAparelho): string {
+  if (campo.baixadoEm === '') return '';
   return diaNaFazenda(paraInstante(Date.parse(campo.baixadoEm)), campo.foto.fuso);
 }
 
@@ -36,6 +38,11 @@ function deQuando(campo: CampoNoAparelho): string {
   return `de ${data}/${mes}`;
 }
 
+function faltaDoPacote(campo: CampoNoAparelho): string {
+  if (campo.baixadoEm === '') return 'Baixar os dados da fazenda (ainda não baixados)';
+  return `Baixar os dados de hoje (último pacote é ${deQuando(campo)})`;
+}
+
 export function prontidaoDoCampo(campo: CampoNoAparelho, quem: QuemEstaNoCampo): ProntidaoDoCampo {
   const meus = campo.fila.filter(({ autorId }) => autorId === quem.usuarioId);
   const pendentes = meus.filter(({ situacao }) => situacao === 'aguardando_envio').length;
@@ -43,12 +50,12 @@ export function prontidaoDoCampo(campo: CampoNoAparelho, quem: QuemEstaNoCampo):
   const pacoteDeHoje = diaDoPacote(campo) === campo.hoje;
   return {
     faltas: [
-      ...(pacoteDeHoje ? [] : [`Baixar os dados de hoje (último pacote é ${deQuando(campo)})`]),
+      ...(pacoteDeHoje ? [] : [faltaDoPacote(campo)]),
       ...(quem.protegido === 'nao' ? ['Proteger os dados no aparelho'] : []),
       ...(quem.retiroId === null ? ['Escolher o retiro onde você vai trabalhar'] : []),
     ],
     pacoteDeHoje,
-    deQuando: deQuando(campo),
+    deQuando: campo.baixadoEm === '' ? 'ainda não baixado' : deQuando(campo),
     horaDoPacote: horaCurta(campo.baixadoEm),
     pendentes,
     problemas,

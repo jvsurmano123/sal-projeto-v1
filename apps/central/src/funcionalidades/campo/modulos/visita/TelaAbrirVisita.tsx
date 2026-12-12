@@ -81,6 +81,12 @@ export function TelaAbrirVisita() {
         </p>
         <p className="text-base leading-6">Passou na fazenda fora da agenda? Abra aqui. Conta na frequência igual.</p>
         <Link
+          to="/campo/semana"
+          className="text-base font-semibold text-primary underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        >
+          Outra fazenda? Fazendas da semana
+        </Link>
+        <Link
           to={`/campo/${fazendaId}/visita/nova`}
           className="flex h-14 items-center justify-center border-2 border-foreground bg-card text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary"
         >
