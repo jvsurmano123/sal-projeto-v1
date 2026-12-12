@@ -1,6 +1,7 @@
 import type { EnviadorDePush, ErroDeEnvioDePush, InscricaoDePush } from '@central/aplicacao';
-import { falha, sucesso, type MensagemDePush } from '@central/dominio';
+import { falha, sucesso, type MensagemDePush, type Resultado } from '@central/dominio';
 import type { LerVariavel } from './ambiente.ts';
+import { relogioDoServidor } from './relogio.ts';
 import { assinaturaVapid, cifrarParaWebPush, deBase64Url, type ChavesVapid } from './cifraDoWebPush.ts';
 
 const PRAZO_PADRAO_MS = 5000;
@@ -59,26 +60,41 @@ function corpoDaMensagem(mensagem: MensagemDePush): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(mensagem));
 }
 
-async function pedirAoServico(
-  buscar: Buscar,
-  inscricao: InscricaoDePush,
-  corpo: Uint8Array,
-  autorizacao: string,
-  prazoMs: number,
-): Promise<Response | ErroDeEnvioDePush> {
+type PedidoAoServico = {
+  readonly buscar: Buscar;
+  readonly endpoint: string;
+  readonly corpo: Uint8Array;
+  readonly autorizacao: string;
+  readonly prazoMs: number;
+};
+
+type Envio = {
+  readonly inscricao: InscricaoDePush;
+  readonly mensagem: MensagemDePush;
+  readonly configuracao: Configuracao;
+  readonly audiencia: string;
+};
+
+type Ambiente = {
+  readonly prazoMs: number;
+  readonly agoraEmSegundos: () => number;
+  readonly buscar: Buscar;
+};
+
+async function pedirAoServico(pedido: PedidoAoServico): Promise<Response | ErroDeEnvioDePush> {
   try {
-    return await buscar(inscricao.endpoint, {
+    return await pedido.buscar(pedido.endpoint, {
       method: 'POST',
       redirect: 'manual',
       headers: {
-        authorization: autorizacao,
+        authorization: pedido.autorizacao,
         'content-encoding': 'aes128gcm',
         'content-type': 'application/octet-stream',
         ttl: String(VIDA_DO_AVISO_SEGUNDOS),
         urgency: 'normal',
       },
-      body: corpo,
-      signal: AbortSignal.timeout(prazoMs),
+      body: pedido.corpo,
+      signal: AbortSignal.timeout(pedido.prazoMs),
     });
   } catch (erro) {
     return nomeDoErro(erro) === 'TimeoutError'
@@ -87,40 +103,63 @@ async function pedirAoServico(
   }
 }
 
+async function corpoCifrado(inscricao: InscricaoDePush, mensagem: MensagemDePush): Promise<Uint8Array | undefined> {
+  try {
+    return await cifrarParaWebPush({
+      chavePublicaDoAparelho: deBase64Url(inscricao.chaveP256dh),
+      segredoDoAparelho: deBase64Url(inscricao.chaveAuth),
+      conteudo: corpoDaMensagem(mensagem),
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function resultadoDa(resposta: Response | ErroDeEnvioDePush): Resultado<null, ErroDeEnvioDePush> {
+  if (!(resposta instanceof Response)) return falha(resposta);
+  if (resposta.status >= 200 && resposta.status < 300) return sucesso(null);
+  if (SITUACOES_DE_INSCRICAO_EXPIRADA.has(resposta.status)) return falha({ codigo: 'inscricao_expirada' });
+  return falha({ codigo: 'falha_do_fornecedor', situacao: resposta.status });
+}
+
+async function enviarAoServico(ambiente: Ambiente, envio: Envio): Promise<Resultado<null, ErroDeEnvioDePush>> {
+  const corpo = await corpoCifrado(envio.inscricao, envio.mensagem);
+  if (corpo === undefined) return falha({ codigo: 'inscricao_expirada' });
+  const autorizacao = await assinaturaVapid({
+    chaves: envio.configuracao.chaves,
+    audiencia: envio.audiencia,
+    contato: envio.configuracao.contato,
+    expiraEmSegundos: ambiente.agoraEmSegundos() + VALIDADE_DO_TOKEN_SEGUNDOS,
+  });
+  const resposta = await pedirAoServico({
+    buscar: ambiente.buscar,
+    endpoint: envio.inscricao.endpoint,
+    corpo,
+    autorizacao,
+    prazoMs: ambiente.prazoMs,
+  });
+  if (resposta instanceof Response) await resposta.body?.cancel().catch(() => undefined);
+  return resultadoDa(resposta);
+}
+
+function agoraDoServidorEmSegundos(): number {
+  return Math.floor(Number(relogioDoServidor.agora()) / 1000);
+}
+
 export function criarEnviadorDePushWeb(opcoes: OpcoesDoEnviadorDePushWeb = {}): EnviadorDePush {
   const lerVariavel = opcoes.lerVariavel ?? ((nome: string) => Deno.env.get(nome));
-  const prazoMs = opcoes.prazoMs ?? PRAZO_PADRAO_MS;
-  const agoraEmSegundos = opcoes.agoraEmSegundos ?? (() => Math.floor(Date.now() / 1000));
-  const buscar: Buscar = opcoes.buscar ?? ((endereco, pedido) => fetch(endereco, pedido));
-
+  const ambiente: Ambiente = {
+    prazoMs: opcoes.prazoMs ?? PRAZO_PADRAO_MS,
+    agoraEmSegundos: opcoes.agoraEmSegundos ?? agoraDoServidorEmSegundos,
+    buscar: opcoes.buscar ?? ((endereco, pedido) => fetch(endereco, pedido)),
+  };
   return {
     enviar: async (inscricao, mensagem) => {
       const configuracao = configuracaoDe(lerVariavel);
       if (configuracao === undefined) return falha({ codigo: 'push_nao_configurado' });
       const audiencia = audienciaDe(inscricao.endpoint);
       if (audiencia === undefined) return falha({ codigo: 'inscricao_expirada' });
-      let corpo: Uint8Array;
-      try {
-        corpo = await cifrarParaWebPush({
-          chavePublicaDoAparelho: deBase64Url(inscricao.chaveP256dh),
-          segredoDoAparelho: deBase64Url(inscricao.chaveAuth),
-          conteudo: corpoDaMensagem(mensagem),
-        });
-      } catch {
-        return falha({ codigo: 'inscricao_expirada' });
-      }
-      const autorizacao = await assinaturaVapid({
-        chaves: configuracao.chaves,
-        audiencia,
-        contato: configuracao.contato,
-        expiraEmSegundos: agoraEmSegundos() + VALIDADE_DO_TOKEN_SEGUNDOS,
-      });
-      const resposta = await pedirAoServico(buscar, inscricao, corpo, autorizacao, prazoMs);
-      if (!(resposta instanceof Response)) return falha(resposta);
-      await resposta.body?.cancel().catch(() => undefined);
-      if (resposta.status >= 200 && resposta.status < 300) return sucesso(null);
-      if (SITUACOES_DE_INSCRICAO_EXPIRADA.has(resposta.status)) return falha({ codigo: 'inscricao_expirada' });
-      return falha({ codigo: 'falha_do_fornecedor', situacao: resposta.status });
+      return enviarAoServico(ambiente, { inscricao, mensagem, configuracao, audiencia });
     },
   };
 }

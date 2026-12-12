@@ -30,50 +30,52 @@ export type DependenciasDoPush = {
   readonly inscricoes: RepositorioDasInscricoesDePush;
 };
 
-type Contagem = { enviados: number; expirados: number; falhas: number; recusa: ErroDeEnviarPush | null };
+type Desfecho =
+  | { readonly tipo: 'enviado' }
+  | { readonly tipo: 'expirado' }
+  | { readonly tipo: 'falhou' }
+  | { readonly tipo: 'recusado'; readonly erro: ErroDeEnviarPush };
+
+type EnvioParaUma = {
+  readonly dependencias: DependenciasDoPush;
+  readonly inscricao: InscricaoDePush;
+  readonly mensagem: MensagemDePush;
+};
 
 const QUANTIDADE_DO_ENVIO = 1;
 
-async function enviarParaUma(
-  dependencias: DependenciasDoPush,
-  inscricao: InscricaoDePush,
-  mensagem: MensagemDePush,
-  contagem: Contagem,
-): Promise<void> {
-  const reserva = await dependencias.medidor.reservar({ servico: 'push', quantidadeOuCusto: QUANTIDADE_DO_ENVIO });
-  if (!reserva.ok) {
-    contagem.recusa = reserva.erro;
-    return;
-  }
+async function reservar(medidor: MedidorDeUso): Promise<string | Desfecho> {
+  const reserva = await medidor.reservar({ servico: 'push', quantidadeOuCusto: QUANTIDADE_DO_ENVIO });
+  if (!reserva.ok) return { tipo: 'recusado', erro: reserva.erro };
   if (!reserva.valor.liberado) {
-    contagem.recusa =
-      reserva.valor.motivo === 'servico_desligado' ? { codigo: 'servico_desligado' } : { codigo: 'sem_cota' };
-    return;
+    const codigo = reserva.valor.motivo === 'servico_desligado' ? 'servico_desligado' : 'sem_cota';
+    return { tipo: 'recusado', erro: { codigo } };
   }
   const reservaId = reserva.valor.reservaId;
   if (reservaId === undefined) throw new ErroInterno('o push não abriu reserva no medidor');
-  const envio = await dependencias.enviador.enviar(inscricao, mensagem);
-  await dependencias.medidor.confirmar({ reservaId, quantidadeOuCusto: envio.ok ? QUANTIDADE_DO_ENVIO : 0 });
-  if (envio.ok) {
-    contagem.enviados += 1;
-    return;
-  }
-  if (envio.erro.codigo === 'inscricao_expirada') {
-    contagem.expirados += 1;
-    await dependencias.inscricoes.apagar(inscricao.id);
-    return;
-  }
-  if (envio.erro.codigo === 'push_nao_configurado') {
-    contagem.recusa = { codigo: 'servico_desligado' };
-    return;
-  }
-  contagem.falhas += 1;
+  return reservaId;
 }
 
-function resultadoDa(contagem: Contagem, total: number): Resultado<EnvioDePush, ErroDeEnviarPush> {
-  if (contagem.enviados > 0) return sucesso({ situacao: 'enviado', aparelhos: contagem.enviados });
-  if (contagem.recusa !== null) return falha(contagem.recusa);
-  if (contagem.expirados === total) return sucesso({ situacao: 'sem_inscricao' });
+async function enviarParaUma({ dependencias, inscricao, mensagem }: EnvioParaUma): Promise<Desfecho> {
+  const reservaId = await reservar(dependencias.medidor);
+  if (typeof reservaId !== 'string') return reservaId;
+  const envio = await dependencias.enviador.enviar(inscricao, mensagem);
+  await dependencias.medidor.confirmar({ reservaId, quantidadeOuCusto: envio.ok ? QUANTIDADE_DO_ENVIO : 0 });
+  if (envio.ok) return { tipo: 'enviado' };
+  if (envio.erro.codigo === 'inscricao_expirada') {
+    await dependencias.inscricoes.apagar(inscricao.id);
+    return { tipo: 'expirado' };
+  }
+  if (envio.erro.codigo === 'push_nao_configurado') return { tipo: 'recusado', erro: { codigo: 'servico_desligado' } };
+  return { tipo: 'falhou' };
+}
+
+function resultadoDos(desfechos: ReadonlyArray<Desfecho>): Resultado<EnvioDePush, ErroDeEnviarPush> {
+  const enviados = desfechos.filter((desfecho) => desfecho.tipo === 'enviado').length;
+  if (enviados > 0) return sucesso({ situacao: 'enviado', aparelhos: enviados });
+  const recusa = desfechos.find((desfecho) => desfecho.tipo === 'recusado');
+  if (recusa !== undefined) return falha(recusa.erro);
+  if (desfechos.every((desfecho) => desfecho.tipo === 'expirado')) return sucesso({ situacao: 'sem_inscricao' });
   return falha({ codigo: 'falha_no_envio' });
 }
 
@@ -83,8 +85,9 @@ export function criarEnviarPush(dependencias: DependenciasDoPush) {
     if (!inscricoes.ok) return inscricoes;
     if (inscricoes.valor.length === 0) return sucesso({ situacao: 'sem_inscricao' });
     const mensagem = montarMensagemDePush(pedido.mensagem);
-    const contagem: Contagem = { enviados: 0, expirados: 0, falhas: 0, recusa: null };
-    await Promise.all(inscricoes.valor.map((inscricao) => enviarParaUma(dependencias, inscricao, mensagem, contagem)));
-    return resultadoDa(contagem, inscricoes.valor.length);
+    const desfechos = await Promise.all(
+      inscricoes.valor.map((inscricao) => enviarParaUma({ dependencias, inscricao, mensagem })),
+    );
+    return resultadoDos(desfechos);
   };
 }

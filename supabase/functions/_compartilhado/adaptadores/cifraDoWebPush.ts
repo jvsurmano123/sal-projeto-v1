@@ -1,7 +1,9 @@
 type Bytes = Uint8Array;
 
+export type ChaveDeCifra = Awaited<ReturnType<typeof crypto.subtle.importKey>>;
+
 export type ParDoServidor = {
-  readonly privada: CryptoKey;
+  readonly privada: ChaveDeCifra;
   readonly publica: Bytes;
 };
 
@@ -65,9 +67,9 @@ function texto(valor: string): Bytes {
   return juntar(codificador.encode(valor));
 }
 
-async function hmac(chave: Bytes, dados: Bytes): Promise<Bytes> {
+async function hmac(chave: Bytes, entrada: Bytes): Promise<Bytes> {
   const importada = await crypto.subtle.importKey('raw', chave, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return new Uint8Array(await crypto.subtle.sign('HMAC', importada, dados));
+  return new Uint8Array(await crypto.subtle.sign('HMAC', importada, entrada));
 }
 
 function jwkDaChavePublica(publica: Bytes): { readonly x: string; readonly y: string } {
@@ -81,7 +83,7 @@ export async function importarChavePrivada(
   privada: string,
   publica: Bytes,
   algoritmo: 'ECDH' | 'ECDSA',
-): Promise<CryptoKey> {
+): Promise<ChaveDeCifra> {
   const usos: KeyUsage[] = algoritmo === 'ECDH' ? ['deriveBits'] : ['sign'];
   return await crypto.subtle.importKey(
     'jwk',
@@ -103,10 +105,13 @@ function cabecalho(sal: Bytes, publica: Bytes): Bytes {
   return juntar(sal, tamanho, new Uint8Array([publica.length]), publica);
 }
 
-export async function cifrarParaWebPush(pedido: PedidoDeCifra): Promise<Bytes> {
-  if (pedido.segredoDoAparelho.length !== 16) throw new Error('segredo de autenticação do aparelho inválido');
-  const sal = pedido.sal ?? crypto.getRandomValues(new Uint8Array(TAMANHO_DO_SAL));
-  const servidor = pedido.parDoServidor ?? (await parNovo());
+type Derivacao = {
+  readonly pedido: PedidoDeCifra;
+  readonly servidor: ParDoServidor;
+  readonly sal: Bytes;
+};
+
+async function segredoCompartilhado(pedido: PedidoDeCifra, servidor: ParDoServidor): Promise<Bytes> {
   const publicaDoAparelho = await crypto.subtle.importKey(
     'raw',
     pedido.chavePublicaDoAparelho,
@@ -114,10 +119,17 @@ export async function cifrarParaWebPush(pedido: PedidoDeCifra): Promise<Bytes> {
     false,
     [],
   );
-  const segredoEcdh = new Uint8Array(
+  return new Uint8Array(
     await crypto.subtle.deriveBits({ name: 'ECDH', public: publicaDoAparelho }, servidor.privada, 256),
   );
-  const prkDaChave = await hmac(pedido.segredoDoAparelho, segredoEcdh);
+}
+
+async function derivar(prk: Bytes, rotulo: string, tamanho: number): Promise<Bytes> {
+  return (await hmac(prk, juntar(texto(rotulo), new Uint8Array([0, 1])))).slice(0, tamanho);
+}
+
+async function chaveENonce({ pedido, servidor, sal }: Derivacao): Promise<{ cek: Bytes; nonce: Bytes }> {
+  const prkDaChave = await hmac(pedido.segredoDoAparelho, await segredoCompartilhado(pedido, servidor));
   const infoDaChave = juntar(
     texto('WebPush: info'),
     new Uint8Array([0]),
@@ -126,14 +138,17 @@ export async function cifrarParaWebPush(pedido: PedidoDeCifra): Promise<Bytes> {
   );
   const ikm = await hmac(prkDaChave, juntar(infoDaChave, new Uint8Array([1])));
   const prk = await hmac(sal, ikm);
-  const cek = (await hmac(prk, juntar(texto('Content-Encoding: aes128gcm'), new Uint8Array([0, 1])))).slice(
-    0,
-    TAMANHO_DA_CEK,
-  );
-  const nonce = (await hmac(prk, juntar(texto('Content-Encoding: nonce'), new Uint8Array([0, 1])))).slice(
-    0,
-    TAMANHO_DO_NONCE,
-  );
+  return {
+    cek: await derivar(prk, 'Content-Encoding: aes128gcm', TAMANHO_DA_CEK),
+    nonce: await derivar(prk, 'Content-Encoding: nonce', TAMANHO_DO_NONCE),
+  };
+}
+
+export async function cifrarParaWebPush(pedido: PedidoDeCifra): Promise<Bytes> {
+  if (pedido.segredoDoAparelho.length !== 16) throw new Error('segredo de autenticação do aparelho inválido');
+  const sal = pedido.sal ?? crypto.getRandomValues(new Uint8Array(TAMANHO_DO_SAL));
+  const servidor = pedido.parDoServidor ?? (await parNovo());
+  const { cek, nonce } = await chaveENonce({ pedido, servidor, sal });
   const chaveDoConteudo = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
   const cifrado = new Uint8Array(
     await crypto.subtle.encrypt(
