@@ -3,6 +3,8 @@ import { excecoesDaLinha } from '@central/contratos';
 import {
   decidirPedido,
   excecoesParaAutorizar,
+  permissoesEfetivas,
+  PERMISSOES_DA_FAZENDA,
   TIPOS_DO_PEDIDO,
   type PedidoDeAprovacao,
   type PerfilDaFazenda,
@@ -12,7 +14,6 @@ import {
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
-import { fazendasDosVinculos } from '../../../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { porQueNaoDecide } from '../porQueNaoDecide.ts';
 
 const EU = ADMIN_DA_FAZENDA_DE_TESTE.usuarioId;
@@ -38,17 +39,14 @@ function pedido(tipo: TipoDoPedido, solicitanteId = 'capataz'): PedidoDeAprovaca
 
 type Dono = 'sem_dono' | 'tambem_dono';
 
-const SERRA = { id: FAZENDA, nome: 'Serra Dourada', ativa: true, cliente: { nome: 'Agropecuária' } };
+const SERRA = { fazendaId: FAZENDA, nome: 'Serra Dourada', clienteNome: 'Agropecuária' };
 
 function fazendaLidaDoBanco(perfil: PerfilDaFazenda, excecoes: unknown, dono: Dono = 'sem_dono'): FazendaDaPessoa {
-  const vinculos = [{ papel_vinculo: 'usuario_fazenda', fazenda: SERRA }];
-  const lidas = fazendasDosVinculos(
-    dono === 'tambem_dono' ? [...vinculos, { papel_vinculo: 'dono_cliente', fazenda: SERRA }] : vinculos,
-    [{ fazenda_id: FAZENDA, perfil, excecoes }],
-  );
-  const fazenda = lidas.find(({ papel }) => papel === 'dono_cliente') ?? lidas[0];
-  if (fazenda === undefined) throw new Error('fazenda não lida');
-  return fazenda;
+  const lidas = excecoesDaLinha(excecoes);
+  const base = { ...SERRA, perfil, excecoes: excecoesParaAutorizar(lidas) };
+  return dono === 'tambem_dono'
+    ? { ...base, papel: 'dono_cliente', permissoes: PERMISSOES_DA_FAZENDA }
+    : { ...base, papel: perfil, permissoes: permissoesEfetivas(perfil, lidas) };
 }
 
 function abrirAprovacoes(fazenda: FazendaDaPessoa, pedidos: ReadonlyArray<PedidoDeAprovacao>) {
