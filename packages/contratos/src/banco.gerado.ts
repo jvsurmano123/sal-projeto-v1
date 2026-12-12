@@ -1092,7 +1092,7 @@ export type Database = {
           autor_id: string;
           autor_nome: string;
           criado_em: string;
-          dados_tecnicos: Json;
+          dados_tecnicos: NonNullable<Json>;
           descricao: string;
           id: string;
           respondido_em: string | null;
@@ -1106,7 +1106,7 @@ export type Database = {
           autor_id: string;
           autor_nome: string;
           criado_em?: string;
-          dados_tecnicos: Json;
+          dados_tecnicos: NonNullable<Json>;
           descricao: string;
           id: string;
           respondido_em?: string | null;
@@ -1119,7 +1119,7 @@ export type Database = {
           autor_id?: string;
           autor_nome?: string;
           criado_em?: string;
-          dados_tecnicos?: Json;
+          dados_tecnicos?: NonNullable<Json>;
           descricao?: string;
           id?: string;
           respondido_em?: string | null;
