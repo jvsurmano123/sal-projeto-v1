@@ -44,6 +44,7 @@ jobs:
       e2e_acesso: ${{ steps.filtro.outputs.e2e_acesso }}
       e2e_campo: ${{ steps.filtro.outputs.e2e_campo }}
       ci: ${{ steps.filtro.outputs.ci }}
+      backup: ${{ steps.filtro.outputs.backup }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
@@ -105,6 +106,9 @@ jobs:
               - 'tsconfig*.json'
             functions:
               - 'supabase/functions/**'
+            backup:
+              - 'scripts/backup/**'
+              - '.github/workflows/backup-*.yml'
             ci:
               - '.github/workflows/**'
               - '.github/actions/**'
@@ -392,6 +396,43 @@ jobs:
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
+
+  backup:
+    needs: mudancas
+    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.backup == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.7-bookworm@sha256:86e0b703649d7a792bd9243ee28afc9d8f7c6b2b5638077c9d6882d4d472bbfd
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: actionlint 1.7.12 verificado pelo SHA-256
+        run: |
+          curl -sSLo "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+      - name: Lint dos workflows do backup (A4)
+        run: '"$RUNNER_TEMP/actionlint" .github/workflows/backup-diario.yml .github/workflows/backup-restauracao.yml'
+      - name: shellcheck dos scripts do backup
+        run: shellcheck scripts/backup/*.sh
+      - name: Instalar o age e o cliente do Postgres 17
+        run: bash scripts/backup/instalar-ferramentas.sh
+      - name: Backup, guarda na VPS, rotação e restauração com dados falsos (A4, D-1005, D-1034)
+        env:
+          BANCO_DE_TESTE_URL: postgresql://postgres:postgres@127.0.0.1:54329
+        run: bash scripts/backup/testar-backup.sh
 
   central-acesso:
     needs: mudancas
