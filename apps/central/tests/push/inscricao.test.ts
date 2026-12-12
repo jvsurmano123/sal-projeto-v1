@@ -73,5 +73,6 @@ test.describe('D5 · D-956 · push no aparelho', () => {
     await page.getByRole('button', { name: 'Sair' }).first().click();
     await expect(page).toHaveURL(/\/entrar/);
     expect(inscricoesDaPessoa(inscricao.endpoint)).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('teste:push:inscrito'))).toBeNull();
   });
 });

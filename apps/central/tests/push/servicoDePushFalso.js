@@ -1,6 +1,8 @@
 (function () {
   const falsa = globalThis.inscricaoDePushFalsa;
   if (falsa === undefined) return;
+  const CHAVE_DA_INSCRICAO = 'teste:push:inscrito';
+  const CHAVE_DA_PERMISSAO = 'teste:push:permissao';
   let atual = null;
 
   function criar() {
@@ -16,12 +18,14 @@
       },
       unsubscribe: function () {
         atual = null;
+        localStorage.removeItem(CHAVE_DA_INSCRICAO);
         return Promise.resolve(true);
       },
     };
   }
 
-  let permissao = 'default';
+  let permissao = localStorage.getItem(CHAVE_DA_PERMISSAO) ?? 'default';
+  if (localStorage.getItem(CHAVE_DA_INSCRICAO) !== null) atual = criar();
   globalThis.pedidosDePermissaoDePush = 0;
   Object.defineProperty(Notification, 'permission', {
     configurable: true,
@@ -32,6 +36,7 @@
   Notification.requestPermission = function () {
     globalThis.pedidosDePermissaoDePush += 1;
     permissao = 'granted';
+    localStorage.setItem(CHAVE_DA_PERMISSAO, permissao);
     return Promise.resolve(permissao);
   };
   PushManager.prototype.permissionState = function () {
@@ -40,6 +45,7 @@
 
   PushManager.prototype.subscribe = function () {
     atual = criar();
+    localStorage.setItem(CHAVE_DA_INSCRICAO, '1');
     return Promise.resolve(atual);
   };
   PushManager.prototype.getSubscription = function () {
