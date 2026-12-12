@@ -30,6 +30,7 @@ export {
 } from './tabelaDeForrageiras.ts';
 export * from './padroesDocumentais.ts';
 export {
+  caminhoDeTelaValido,
   editarPadraoDocumental,
   publicarPadraoDocumental,
   validarPadraoDocumental,

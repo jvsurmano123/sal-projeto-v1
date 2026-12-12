@@ -16,7 +16,7 @@ import {
   CAMINHO_DOS_PARAMETROS_DE_MANEJO,
   CAMINHOS_DA_MAXIMA,
   CascaDoPc,
-  PortaoDaArea,
+  PortaoDaCascaDaMaxima,
 } from '../funcionalidades/casca';
 import { DOCUMENTOS_ENTREGAVEIS, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
 import { CAMINHO_DA_REVISAO } from '../funcionalidades/revisao-da-importacao';
@@ -25,6 +25,8 @@ import { rotasPublicasDoAcesso } from './rotasDoAcesso.tsx';
 import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
 import { rotasDoCliente } from './rotasDoCliente.tsx';
+import { daArea } from './rotasPorPapel.tsx';
+import { rotasDoSuporte } from './rotasDoSuporte.tsx';
 import { Carregando } from './carregando.tsx';
 import { ErroDaRota } from './erroDaRota.tsx';
 import { LimiteDeErro } from './limiteDeErro.tsx';
@@ -77,12 +79,19 @@ function rotasDosPadroesDaCentral(): RouteObject[] {
   ];
 }
 
-function rotasDaMaxima(): RouteObject[] {
-  return [
-    ...rotasDaMaximaCompleta(),
+function rotasDaRotinaDoNucleo(): RouteObject {
+  return daArea('rotina', [
     { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
     paginaDaFazenda(),
     ...rotasDosPadroesDaCentral(),
+  ]);
+}
+
+function rotasDaMaxima(): RouteObject[] {
+  return [
+    ...rotasDaMaximaCompleta(),
+    rotasDaRotinaDoNucleo(),
+    ...rotasDoSuporte(),
     { path: '*', element: <PaginaNaoEncontrada /> },
   ];
 }
@@ -91,11 +100,11 @@ function cascaDoPc(variante: 'completo' | 'nucleo', rotas: RouteObject[]): Route
   return {
     handle: { prancheta: 'S-01' },
     element: (
-      <PortaoDaArea area="rotina">
+      <PortaoDaCascaDaMaxima>
         <ProvedorDaCarteira>
           <CascaDoPc contadorDaCarteira={<ContadorDaCarteira />} variante={variante} />
         </ProvedorDaCarteira>
-      </PortaoDaArea>
+      </PortaoDaCascaDaMaxima>
     ),
     children: rotas,
   };
@@ -106,12 +115,7 @@ function rotasDaCascaCompleta(): RouteObject[] {
 }
 
 function rotasDaCascaDoNucleo(): RouteObject[] {
-  const rotas = [
-    { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
-    paginaDaFazenda(),
-    ...rotasDosPadroesDaCentral(),
-    { path: '*', element: <PaginaNaoEncontrada /> },
-  ];
+  const rotas = [rotasDaRotinaDoNucleo(), ...rotasDoSuporte(), { path: '*', element: <PaginaNaoEncontrada /> }];
   return [cascaDoPc('nucleo', rotas)];
 }
 
