@@ -4,7 +4,13 @@ import type { ServidorDeConvites } from '../_compartilhado/convites.ts';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 
-type Resposta = { readonly id: string; readonly versao?: number; readonly token?: string; readonly expiraEm?: string };
+type Resposta = {
+  readonly id: string;
+  readonly versao?: number;
+  readonly token?: string;
+  readonly expiraEm?: string;
+  readonly emailEnviado?: boolean | undefined;
+};
 
 export function definirGerirConvite(servidor: ServidorDeConvites): DefinicaoDaFuncao<PedidoDoConvite, Resposta> {
   return {

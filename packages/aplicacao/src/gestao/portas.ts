@@ -80,8 +80,11 @@ export type CanalDaGestao = {
   readonly gerirEstrutura?: (pedido: ComAlvo<ComandoDaEstrutura>) => EnvioDaGestao;
   readonly definirCapatazes?: (pedido: ComAlvo<ComandoDeCapatazes>) => EnvioDaGestao;
   readonly gerirEquipeMaxima?: (pedido: ComAlvo<ComandoDaEquipeMaxima>) => EnvioDaEquipeMaxima;
+  readonly gerirRegiao?: (pedido: ComAlvo<ComandoDaRegiao>) => EnvioDaGestao;
   readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
 };
+
+export type ComandoDaRegiao = { readonly tipo: 'criar' | 'renomear'; readonly nome: string };
 
 export type ComandoDeGerirRetiro =
   | { readonly tipo: 'criar'; readonly fazendaId: string; readonly nome: string }

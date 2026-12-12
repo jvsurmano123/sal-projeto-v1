@@ -246,6 +246,7 @@ export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporCadastroDosPastos, comporPastagemExtra } from './adaptadores/pastagemDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporEquipeMaxima } from './adaptadores/equipeMaximaDoServidor.ts';
+export { comporRegioes } from './adaptadores/regioesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';
 export { comporDespesas } from './adaptadores/despesasDoServidor.ts';
 export { comporConfiguracaoDaFazenda } from './adaptadores/configuracaoDaFazendaSupabase.ts';
