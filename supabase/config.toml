@@ -159,6 +159,12 @@ import_map = "./functions/deno.json"
 [functions.implantar-fazenda]
 import_map = "./functions/deno.json"
 
+[functions.abrir-fazenda]
+import_map = "./functions/deno.json"
+
+[functions.gravar-saldo-inicial]
+import_map = "./functions/deno.json"
+
 [functions.salvar-configuracao-fazenda]
 import_map = "./functions/deno.json"
 

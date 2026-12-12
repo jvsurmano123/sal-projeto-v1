@@ -1,0 +1,84 @@
+name: Teste de restauração do backup
+
+on:
+  schedule:
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup-restauracao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  restaurar:
+    if: ${{ vars.BACKUP_DIARIO_LIGADO == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: backup-restauracao
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.178@sha256:c282d393ae56fd165b7ada2ddbac55e582a601b86f3840aa2bbc112e43d3a570
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 60
+    steps:
+      - name: Definir as pastas temporárias do runner
+        run: |
+          echo "PASTA_BAIXADA=$RUNNER_TEMP/baixada" >>"$GITHUB_ENV"
+          echo "CHAVE_DO_DONO=$RUNNER_TEMP/chave-do-dono.txt" >>"$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Conferir os segredos do environment backup-restauracao
+        env:
+          BACKUP_AGE_IDENTIDADE: ${{ secrets.BACKUP_AGE_IDENTIDADE }}
+          BACKUP_SSH_CHAVE_LEITURA: ${{ secrets.BACKUP_SSH_CHAVE_LEITURA }}
+          BACKUP_SSH_USUARIO_LEITURA: ${{ secrets.BACKUP_SSH_USUARIO_LEITURA }}
+          BACKUP_SSH_HOST: ${{ secrets.BACKUP_SSH_HOST }}
+          BACKUP_SSH_HOSTS_CONHECIDOS: ${{ secrets.BACKUP_SSH_HOSTS_CONHECIDOS }}
+        run: |
+          faltando=()
+          for nome in BACKUP_AGE_IDENTIDADE BACKUP_SSH_CHAVE_LEITURA BACKUP_SSH_USUARIO_LEITURA BACKUP_SSH_HOST \
+            BACKUP_SSH_HOSTS_CONHECIDOS; do
+            [ -n "${!nome}" ] || faltando+=("$nome")
+          done
+          if [ "${#faltando[@]}" -gt 0 ]; then
+            echo "::error::Faltam no environment backup-restauracao: ${faltando[*]}. Veja docs/backup-diario.md."
+            exit 1
+          fi
+          echo "ok: segredos da restauração presentes."
+      - name: Instalar o age e o cliente do Postgres 17
+        run: bash scripts/backup/instalar-ferramentas.sh
+      - name: Baixar a cópia mais recente da VPS
+        env:
+          VPS_SSH_CHAVE: ${{ secrets.BACKUP_SSH_CHAVE_LEITURA }}
+          VPS_SSH_USUARIO: ${{ secrets.BACKUP_SSH_USUARIO_LEITURA }}
+          VPS_SSH_HOST: ${{ secrets.BACKUP_SSH_HOST }}
+          VPS_SSH_PORTA: ${{ secrets.BACKUP_SSH_PORTA }}
+          VPS_SSH_HOSTS_CONHECIDOS: ${{ secrets.BACKUP_SSH_HOSTS_CONHECIDOS }}
+        run: bash scripts/backup/transferir-vps.sh baixar-a-mais-recente "$PASTA_BAIXADA"
+      - name: Decifrar, restaurar no Postgres temporário e conferir as contagens por tabela
+        env:
+          BACKUP_AGE_IDENTIDADE: ${{ secrets.BACKUP_AGE_IDENTIDADE }}
+          DESTINO_URL: postgresql://postgres:postgres@127.0.0.1:54329/postgres
+        run: |
+          umask 077
+          printf '%s\n' "$BACKUP_AGE_IDENTIDADE" >"$CHAVE_DO_DONO"
+          PASTA_DA_COPIA="$PASTA_BAIXADA/$(cat "$PASTA_BAIXADA/MAIS_RECENTE")" AGE_IDENTIDADE_ARQUIVO="$CHAVE_DO_DONO" \
+            bash scripts/backup/restaurar-e-conferir.sh
+      - name: Apagar a chave e a cópia do runner
+        if: ${{ always() }}
+        run: rm -rf "$CHAVE_DO_DONO" "$PASTA_BAIXADA"

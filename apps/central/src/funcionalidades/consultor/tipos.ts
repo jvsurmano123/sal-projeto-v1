@@ -1,4 +1,4 @@
-import type { CategoriaDaDespesa, SituacaoDaDespesa } from '@central/dominio';
+import type { CategoriaDaDespesa, ItemDoMinimoParaAbrirFazenda, SituacaoDaDespesa } from '@central/dominio';
 import type { TipoDaBuscaNaCentral } from '@central/dominio';
 
 export type OrigemDosDados = 'banco' | 'exemplo';
@@ -197,15 +197,43 @@ export type PastoDaImplantacao = {
   readonly capacidadeUa: number | null;
 };
 
+export type LinhaDaComposicaoNaImplantacao = {
+  readonly id: string;
+  readonly categoria: string;
+  readonly cabecas: number;
+  readonly era: string;
+  readonly eraEstimada: boolean;
+  readonly raca: string;
+};
+
 export type LoteDaImplantacao = {
   readonly id: string;
   readonly nome: string;
-  readonly cabecas: number;
   readonly pasto: string;
-  readonly categoria: string;
+  readonly composicao: ReadonlyArray<LinhaDaComposicaoNaImplantacao>;
 };
 
 export type ItemDoMinimo = { readonly id: string; readonly rotulo: string; readonly feito: 'sim' | 'nao' | 'pulado' };
+
+export type CochoDaImplantacao = {
+  readonly id: string;
+  readonly nome: string;
+  readonly pasto: string;
+  readonly principal: boolean;
+};
+
+export type DonoDaImplantacao = {
+  readonly nome: string;
+  readonly situacao: 'convidado' | 'ativo';
+};
+
+export type InsumoDaImplantacao = {
+  readonly id: string;
+  readonly nome: string;
+  readonly saldoInicial: number | null;
+};
+
+export type AberturaDaImplantacao = { readonly abertaEm: string; readonly abertaPor: string };
 
 export type ImplantacaoDaFazenda = {
   readonly origem: OrigemDosDados;
@@ -215,7 +243,14 @@ export type ImplantacaoDaFazenda = {
   readonly pastos: ReadonlyArray<PastoDaImplantacao>;
   readonly lotes: ReadonlyArray<LoteDaImplantacao>;
   readonly categorias: ReadonlyArray<OpcaoComId>;
+  readonly racas: ReadonlyArray<OpcaoComId>;
+  readonly cochos: ReadonlyArray<CochoDaImplantacao>;
+  readonly insumos: ReadonlyArray<InsumoDaImplantacao>;
   readonly convidados: ReadonlyArray<string>;
+  readonly donos: ReadonlyArray<DonoDaImplantacao>;
+  readonly fuso: string;
+  readonly abertura: AberturaDaImplantacao | null;
+  readonly faltas: ReadonlyArray<ItemDoMinimoParaAbrirFazenda>;
   readonly minimo: ReadonlyArray<ItemDoMinimo>;
 };
 

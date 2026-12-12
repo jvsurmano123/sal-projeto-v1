@@ -181,30 +181,101 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
     expect(cadastro.jaCadastrados).toEqual([{ documento: '12345678901', cliente: 'B', consultor: 'da sua carteira' }]);
   });
 
-  it('soma as cabeças do lote e marca o que falta no mínimo para abrir', () => {
-    const implantacao = implantacaoDaFazenda({
-      fazenda: { id: 'f1', nome: 'Santa Rita' },
-      retiros: [{ id: 'r1', nome: 'Sede' }],
-      pastos: [
-        {
-          id: 'p1',
-          nome: 'Pasto 1',
-          retiro_id: 'r1',
-          area_oficial_ha: null,
-          area_calculada_ha: null,
-          vale_a_calculada: false,
-        },
-      ],
-      lotes: [{ id: 'l1', nome: 'Garrotes', local_id: 'p1' }],
-      composicoes: [
-        { lote_id: 'l1', categoria_id: 'c1', cabecas: 30 },
-        { lote_id: 'l1', categoria_id: 'c1', cabecas: 12 },
-      ],
-      categorias: [{ id: 'c1', nome: 'Garrote' }],
-      pessoas: [],
-    });
-    expect(implantacao.lotes[0]?.cabecas).toBe(42);
+  const LINHAS = {
+    fazenda: { id: 'f1', nome: 'Santa Rita', fuso: 'America/Rio_Branco' },
+    retiros: [{ id: 'r1', nome: 'Sede' }],
+    pastos: [
+      {
+        id: 'p1',
+        nome: 'Pasto 1',
+        retiro_id: 'r1',
+        area_oficial_ha: null,
+        area_calculada_ha: null,
+        vale_a_calculada: false,
+      },
+    ],
+    lotes: [{ id: 'l1', nome: 'Garrotes', local_id: 'p1' }],
+    composicoes: [
+      {
+        id: 'c1',
+        lote_id: 'l1',
+        categoria_id: 'k1',
+        cabecas: 30,
+        era: '2025-03-01',
+        era_estimada: false,
+        raca_id: 'n1',
+      },
+      {
+        id: 'c2',
+        lote_id: 'l1',
+        categoria_id: 'k2',
+        cabecas: 12,
+        era: '2024-10-01',
+        era_estimada: true,
+        raca_id: null,
+      },
+    ],
+    categorias: [{ id: 'k1', nome: 'Garrote' }],
+    racas: [{ id: 'n1', nome: 'Nelore' }],
+    cochos: [],
+    pessoas: [],
+    convitesDeAdmin: [],
+    abertura: null,
+    insumos: [
+      { id: 'i1', nome: 'Núcleo recria' },
+      { id: 'i2', nome: 'Milho' },
+    ],
+    ajustesDeEstoque: [
+      {
+        payload: { insumoId: 'i1', quilosContados: 1250.5, saldoNaContagem: 0, motivo: 'Saldo inicial da implantação' },
+      },
+      { payload: { insumoId: 'i2', quilosContados: 90, saldoNaContagem: 100, motivo: 'Contagem do depósito' } },
+    ],
+    agora: '2026-12-10T12:00:00.000Z',
+  };
+
+  it('D-312 · lê a composição do lote com era e raça e marca o dono que falta (D-965)', () => {
+    const implantacao = implantacaoDaFazenda(LINHAS);
+    expect(implantacao.lotes[0]?.composicao).toEqual([
+      { id: 'c1', categoria: 'k1', cabecas: 30, era: '2025-03', eraEstimada: false, raca: 'n1' },
+      { id: 'c2', categoria: 'k2', cabecas: 12, era: '2024-10', eraEstimada: true, raca: '' },
+    ]);
+    expect(implantacao.fuso).toBe('America/Rio_Branco');
     expect(implantacao.pastos[0]?.areaHa).toBeNull();
-    expect(implantacao.minimo.find(({ id }) => id === 'usuarios')?.feito).toBe('nao');
+    expect(implantacao.faltas).toEqual(['dono']);
+    expect(implantacao.minimo.find(({ id }) => id === 'dono')?.feito).toBe('nao');
+    expect(implantacao.minimo.find(({ id }) => id === 'cochos')?.feito).toBe('pulado');
+  });
+
+  it('D-965 · convite de admin pendente e no prazo conta como dono convidado; vencido não', () => {
+    const convidado = implantacaoDaFazenda({
+      ...LINHAS,
+      convitesDeAdmin: [{ nome: 'Dono', situacao: 'pendente', expira_em: '2026-12-15T00:00:00.000Z' }],
+    });
+    expect(convidado.faltas).toEqual([]);
+    expect(convidado.donos).toEqual([{ nome: 'Dono', situacao: 'convidado' }]);
+    const vencido = implantacaoDaFazenda({
+      ...LINHAS,
+      convitesDeAdmin: [{ nome: 'Dono', situacao: 'pendente', expira_em: '2026-12-01T00:00:00.000Z' }],
+    });
+    expect(vencido.faltas).toEqual(['dono']);
+  });
+
+  it('D-313 · lê o saldo inicial de cada insumo só pelo motivo fixo da implantação', () => {
+    const implantacao = implantacaoDaFazenda(LINHAS);
+    expect(implantacao.insumos).toEqual([
+      { id: 'i1', nome: 'Núcleo recria', saldoInicial: 1250.5 },
+      { id: 'i2', nome: 'Milho', saldoInicial: null },
+    ]);
+    expect(implantacao.minimo.find(({ id }) => id === 'estoque')?.feito).toBe('sim');
+  });
+
+  it('lote sem cabeças impede abrir', () => {
+    const implantacao = implantacaoDaFazenda({
+      ...LINHAS,
+      composicoes: [],
+      pessoas: [{ nome: 'Dono', papel: 'admin' }],
+    });
+    expect(implantacao.faltas).toEqual(['lote', 'lote_sem_cabecas']);
   });
 });

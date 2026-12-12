@@ -8,7 +8,7 @@ import type {
 import {
   falha,
   PAPEIS_DA_MAXIMA_CONVIDAVEIS,
-  PERFIS_CONVIDAVEIS,
+  PERFIS_DO_CONVITE_DA_FAZENDA,
   sucesso,
   type AlvoDoConvite,
   type Convite,
@@ -35,7 +35,7 @@ const esquemaDaLinha = z.object({
   versao: z.number(),
   alvo: z.enum(['fazenda', 'maxima']),
   fazenda_id: z.string().nullable(),
-  perfil: z.enum(PERFIS_CONVIDAVEIS).nullable(),
+  perfil: z.enum(PERFIS_DO_CONVITE_DA_FAZENDA).nullable(),
   retiros: z.array(z.string()),
   regiao_id: z.string().nullable(),
   papel_maxima: z.enum(PAPEIS_DA_MAXIMA_CONVIDAVEIS).nullable(),

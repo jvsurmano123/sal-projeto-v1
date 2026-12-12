@@ -1,9 +1,13 @@
-import { Botao, SeloDeStatus } from '@central/ui';
-import { useState } from 'react';
-import { caminhoNaFazenda, LinkComoBotao } from '../../casca';
+import { Botao } from '@central/ui';
+import { lazy, Suspense, useState } from 'react';
 import { Entrada, Escolha, lerDecimal } from '../../comum';
 import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
-import { LinhasDosLotes, LinhasDosPastos } from './LinhasDaImplantacao.tsx';
+import { LinhasDosPastos } from './LinhasDaImplantacao.tsx';
+import { LinhasDosLotes, type MudarLinhaDaComposicao } from './LinhasDosLotes.tsx';
+
+const ImportadorDePastos = lazy(() =>
+  import('../../cliente-cadastro/importadorDePastos.ts').then((modulo) => ({ default: modulo.ImportadorDePastos })),
+);
 
 export const NOMES_DAS_ETAPAS = [
   'Fazenda',
@@ -82,16 +86,16 @@ function NovoPasto(props: {
   );
 }
 
-export function EtapaDosPastos(props: {
+function ImportacaoDosPastos(props: {
+  readonly implantacao: ImplantacaoDaFazenda;
   readonly pastos: ReadonlyArray<PastoDaImplantacao>;
   readonly retiros: ReadonlyArray<OpcaoComId>;
-  readonly aoMudar: (id: string, parte: Partial<PastoDaImplantacao>) => void;
-  readonly aoAdicionar: (pasto: PastoDigitado) => void;
   readonly avisar: Aviso;
+  readonly aoImportar: () => void;
 }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+  if (props.implantacao.origem === 'exemplo') {
+    return (
+      <div>
         <Botao
           variante="secundario"
           onClick={() => {
@@ -100,10 +104,48 @@ export function EtapaDosPastos(props: {
         >
           Importar KML, KMZ ou GeoJSON
         </Botao>
-        <span className="text-[13px] text-muted-foreground">
-          Pastos que já existem são pulados. A importação precisa de internet.
-        </span>
       </div>
+    );
+  }
+  if (props.retiros.length === 0) {
+    return <p className="text-sm text-muted-foreground">Cadastre um retiro antes de importar os pastos.</p>;
+  }
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Abrindo a importação…</p>}>
+      <ImportadorDePastos
+        fazendaId={props.implantacao.fazendaId}
+        estrutura={{
+          retiros: props.retiros,
+          pastos: props.pastos.map(({ id, nome, retiro }) => ({ id, nome, retiroId: retiro })),
+        }}
+        aoGravar={props.aoImportar}
+      />
+    </Suspense>
+  );
+}
+
+export function EtapaDosPastos(props: {
+  readonly implantacao: ImplantacaoDaFazenda;
+  readonly pastos: ReadonlyArray<PastoDaImplantacao>;
+  readonly retiros: ReadonlyArray<OpcaoComId>;
+  readonly aoMudar: (id: string, parte: Partial<PastoDaImplantacao>) => void;
+  readonly aoAdicionar: (pasto: PastoDigitado) => void;
+  readonly aoImportar: () => void;
+  readonly avisar: Aviso;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[13px] text-muted-foreground">
+        Importe o mapa da fazenda: cada polígono vira um pasto com a área calculada. Pastos que já existem no retiro são
+        pulados. O assistente precisa de internet para salvar.
+      </p>
+      <ImportacaoDosPastos
+        implantacao={props.implantacao}
+        pastos={props.pastos}
+        retiros={props.retiros}
+        avisar={props.avisar}
+        aoImportar={props.aoImportar}
+      />
       <LinhasDosPastos pastos={props.pastos} retiros={props.retiros} aoMudar={props.aoMudar} />
       <NovoPasto retiros={props.retiros} aoAdicionar={props.aoAdicionar} />
     </div>
@@ -114,6 +156,9 @@ export function EtapaDosLotes(props: {
   readonly lotes: ReadonlyArray<LoteDaImplantacao>;
   readonly implantacao: ImplantacaoDaFazenda;
   readonly aoMudar: (id: string, parte: Partial<LoteDaImplantacao>) => void;
+  readonly aoMudarLinha: MudarLinhaDaComposicao;
+  readonly aoSomarLinha: (loteId: string) => void;
+  readonly aoTirarLinha: (loteId: string, linhaId: string) => void;
   readonly aoRemover: (id: string) => void;
   readonly aoAdicionar: () => void;
 }) {
@@ -121,11 +166,18 @@ export function EtapaDosLotes(props: {
   const repetido = nomes.length !== new Set(nomes).size;
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-[13px] text-muted-foreground">
+        Informe a era (mês de nascimento) quando souber; sem ela, a era fica estimada pela categoria (D-312).
+      </p>
       <LinhasDosLotes
         lotes={props.lotes}
         pastos={props.implantacao.pastos.map(({ id, nome }) => ({ id, nome }))}
         categorias={props.implantacao.categorias}
+        racas={props.implantacao.racas}
         aoMudar={props.aoMudar}
+        aoMudarLinha={props.aoMudarLinha}
+        aoSomarLinha={props.aoSomarLinha}
+        aoTirarLinha={props.aoTirarLinha}
         aoRemover={props.aoRemover}
       />
       {repetido ? (
@@ -149,36 +201,5 @@ export function EtapaDeResumo(props: { readonly linhas: ReadonlyArray<string> })
         <li key={linha}>{linha}</li>
       ))}
     </ul>
-  );
-}
-
-export function EtapaDeAbrir(props: { readonly implantacao: ImplantacaoDaFazenda; readonly avisar: Aviso }) {
-  return (
-    <div className="flex max-w-[560px] flex-col gap-3">
-      <ul className="flex flex-col gap-2 text-sm">
-        {props.implantacao.minimo.map((item) => (
-          <li key={item.id} className="flex items-center gap-2">
-            {item.feito === 'sim' ? <SeloDeStatus estado="ok" palavra="Feito" /> : null}
-            {item.feito === 'pulado' ? <SeloDeStatus estado="estimated" palavra="Pulado" /> : null}
-            {item.feito === 'nao' ? <SeloDeStatus estado="warning" palavra="Falta" /> : null}
-            {item.rotulo}
-          </li>
-        ))}
-      </ul>
-      <p className="text-[13px] text-muted-foreground">Abrir a fazenda e enviar o cadastro precisa de internet.</p>
-      <div>
-        {props.implantacao.origem === 'banco' ? (
-          <LinkComoBotao para={caminhoNaFazenda(props.implantacao.fazendaId, 'inicio')}>Abrir a fazenda</LinkComoBotao>
-        ) : (
-          <Botao
-            onClick={() => {
-              props.avisar('A fazenda não foi aberta.');
-            }}
-          >
-            Abrir a fazenda
-          </Botao>
-        )}
-      </div>
-    </div>
   );
 }

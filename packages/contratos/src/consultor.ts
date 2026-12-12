@@ -1,4 +1,4 @@
-import { CATEGORIAS_DA_DESPESA, SITUACOES_DA_DESPESA, TIPOS_DE_PESSOA } from '@central/dominio';
+import { CATEGORIAS_DA_DESPESA, FUSOS_DO_BRASIL, SITUACOES_DA_DESPESA, TIPOS_DE_PESSOA } from '@central/dominio';
 import { z } from 'zod';
 import { decimal } from './decimal.ts';
 
@@ -7,6 +7,8 @@ const TAMANHO_DO_TEXTO = 2000;
 const TAMANHO_DA_REFERENCIA = 500;
 const FAZENDAS_POR_CLIENTE = 50;
 const CABECAS_POR_LOTE = 100_000;
+const SOCIOS_POR_CLIENTE = 50;
+const LINHAS_DA_COMPOSICAO = 20;
 
 const nome = z.string().trim().min(1).max(TAMANHO_DO_NOME);
 const texto = z.string().max(TAMANHO_DO_TEXTO);
@@ -156,7 +158,10 @@ export const esquemaDoPedidoDoClienteNovo = pedidoCom(
       nome,
       tipoPessoa: z.enum(TIPOS_DE_PESSOA),
       documento: z.string().max(32),
-      fazendas: z.array(z.strictObject({ fazendaId: z.uuid(), nome })).max(FAZENDAS_POR_CLIENTE),
+      fazendas: z
+        .array(z.strictObject({ fazendaId: z.uuid(), nome, fuso: z.enum(FUSOS_DO_BRASIL) }))
+        .max(FAZENDAS_POR_CLIENTE),
+      socios: z.array(nome).max(SOCIOS_POR_CLIENTE).default([]),
     }),
   }),
 );
@@ -176,12 +181,55 @@ export const esquemaDoPedidoDaImplantacao = pedidoCom(
         pastoId: z.uuid(),
         categoriaId: z.uuid(),
         cabecas: z.number().int().min(1).max(CABECAS_POR_LOTE),
+        composicao: z
+          .array(
+            z.strictObject({
+              categoriaId: z.uuid(),
+              cabecas: z.number().int().min(1).max(CABECAS_POR_LOTE),
+              era: z.iso.date().nullable(),
+              eraEstimada: z.boolean(),
+              racaId: z.uuid().nullable(),
+            }),
+          )
+          .min(1)
+          .max(LINHAS_DA_COMPOSICAO)
+          .optional(),
       }),
     }),
   ]),
 );
 
 const comPadrao = <T>(valor: T | null | undefined, padrao: T): T => valor ?? padrao;
+
+export const esquemaDoPedidoDeAbrirFazenda = z.strictObject({ chave: z.uuid(), fazendaId: z.uuid() });
+
+export type PedidoDeAbrirFazenda = z.infer<typeof esquemaDoPedidoDeAbrirFazenda>;
+
+export const esquemaDaFazendaAberta = z.strictObject({
+  fazendaId: z.uuid(),
+  abertaEm: z.string(),
+  abertaPor: z.uuid(),
+});
+
+export type FazendaAberta = z.infer<typeof esquemaDaFazendaAberta>;
+
+export const esquemaDoPedidoDoSaldoInicial = z.strictObject({
+  chave: z.uuid(),
+  fazendaId: z.uuid(),
+  insumoId: z.uuid(),
+  quilos: decimal(3, 10_000_000),
+});
+
+export type PedidoDoSaldoInicialDaImplantacao = z.infer<typeof esquemaDoPedidoDoSaldoInicial>;
+
+export const esquemaDoSaldoInicialGravado = z.strictObject({
+  fazendaId: z.uuid(),
+  insumoId: z.uuid(),
+  quilos: z.number(),
+  gravadoEm: z.string(),
+});
+
+export type SaldoInicialGravadoNaImplantacao = z.infer<typeof esquemaDoSaldoInicialGravado>;
 
 export const esquemaDaLinhaDaDespesa = z
   .object({

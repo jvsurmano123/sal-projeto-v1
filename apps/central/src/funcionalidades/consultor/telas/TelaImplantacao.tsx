@@ -5,16 +5,20 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import {
-  EtapaDeAbrir,
   EtapaDeResumo,
-  EtapaDosLotes,
   EtapaDosPastos,
   EtapaDosRetiros,
   NOMES_DAS_ETAPAS,
 } from '../componentes/EtapasDaImplantacao.tsx';
 import { EtapasDoAssistente } from '../componentes/EtapasDoAssistente.tsx';
 import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
-import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
+import type { ImplantacaoDaFazenda, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
+import {
+  EtapaDeAbrirComEstado,
+  EtapaDosLotesComEstado,
+  EtapaDosUsuariosComEstado,
+  EtapaOpcional,
+} from './EtapasDaImplantacaoComEstado.tsx';
 import { useComandosDaImplantacao } from './useComandosDaImplantacao.ts';
 
 export const prancheta = 'T-121' as const;
@@ -22,47 +26,8 @@ export const prancheta = 'T-121' as const;
 type Aviso = (mensagem: string) => void;
 type Comandos = ReturnType<typeof useComandosDaImplantacao>;
 
-function resumoDaEtapa(implantacao: ImplantacaoDaFazenda, etapa: number): ReadonlyArray<string> {
-  if (etapa === 0) return [`Fazenda: ${implantacao.fazenda}`, `${String(implantacao.retiros.length)} retiros`];
-  if (etapa === 4) return implantacao.pastos.map((pasto) => `${pasto.nome}: cocho a cadastrar`);
-  if (etapa === 5) return ['Estoque inicial é opcional.', 'Pulado: saldo inicial desconhecido.'];
-  return implantacao.convidados;
-}
-
-function novoLote(id: string, implantacao: ImplantacaoDaFazenda): LoteDaImplantacao {
-  return { id, nome: '', cabecas: 0, pasto: '', categoria: implantacao.categorias[0]?.id ?? '' };
-}
-
-function EtapaDosLotesComEstado(props: { readonly implantacao: ImplantacaoDaFazenda; readonly comandos: Comandos }) {
-  const { implantacao } = props;
-  const [lotes, setLotes] = useState<ReadonlyArray<LoteDaImplantacao>>(implantacao.lotes);
-  return (
-    <>
-      <EtapaDosLotes
-        lotes={lotes}
-        implantacao={implantacao}
-        aoMudar={(id, parte) => {
-          setLotes((atual) => atual.map((lote) => (lote.id === id ? { ...lote, ...parte } : lote)));
-        }}
-        aoRemover={(id) => {
-          setLotes((atual) => atual.filter((lote) => lote.id !== id));
-        }}
-        aoAdicionar={() => {
-          setLotes((atual) => [...atual, novoLote(props.comandos.novoId(), implantacao)]);
-        }}
-      />
-      <div>
-        <Botao
-          variante="secundario"
-          onClick={() => {
-            void props.comandos.salvarLotes(lotes);
-          }}
-        >
-          Salvar todos os lotes ({lotes.length})
-        </Botao>
-      </div>
-    </>
-  );
+function linhasDaFazenda(implantacao: ImplantacaoDaFazenda, retiros: number): ReadonlyArray<string> {
+  return [`Fazenda: ${implantacao.fazenda}`, `Fuso: ${implantacao.fuso}`, `${String(retiros)} retiros`];
 }
 
 function EtapaAtual(props: {
@@ -70,10 +35,12 @@ function EtapaAtual(props: {
   readonly implantacao: ImplantacaoDaFazenda;
   readonly avisar: Aviso;
   readonly comandos: Comandos;
+  readonly atualizar: () => void;
 }) {
   const { etapa, implantacao, comandos } = props;
   const [retiros, setRetiros] = useState<ReadonlyArray<OpcaoComId>>(implantacao.retiros);
   const [pastos, setPastos] = useState<ReadonlyArray<PastoDaImplantacao>>(implantacao.pastos);
+  if (etapa === 0) return <EtapaDeResumo linhas={linhasDaFazenda(implantacao, retiros.length)} />;
   if (etapa === 1)
     return (
       <EtapaDosRetiros
@@ -88,9 +55,11 @@ function EtapaAtual(props: {
   if (etapa === 2) {
     return (
       <EtapaDosPastos
+        implantacao={implantacao}
         pastos={pastos}
         retiros={retiros}
         avisar={props.avisar}
+        aoImportar={props.atualizar}
         aoAdicionar={(pasto) => {
           void comandos.adicionarPasto(pasto).then((novo) => {
             if (novo !== null) setPastos((atual) => [...atual, novo]);
@@ -103,8 +72,11 @@ function EtapaAtual(props: {
     );
   }
   if (etapa === 3) return <EtapaDosLotesComEstado implantacao={{ ...implantacao, pastos }} comandos={comandos} />;
-  if (etapa === 7) return <EtapaDeAbrir implantacao={implantacao} avisar={props.avisar} />;
-  return <EtapaDeResumo linhas={resumoDaEtapa(implantacao, etapa)} />;
+  if (etapa === 4 || etapa === 5) {
+    return <EtapaOpcional etapa={etapa === 4 ? 'cochos' : 'estoque'} implantacao={implantacao} comandos={comandos} />;
+  }
+  if (etapa === 6) return <EtapaDosUsuariosComEstado implantacao={implantacao} comandos={comandos} />;
+  return <EtapaDeAbrirComEstado implantacao={implantacao} comandos={comandos} />;
 }
 
 function CorpoDaImplantacao(props: { readonly implantacao: ImplantacaoDaFazenda; readonly atualizar: () => void }) {
@@ -115,7 +87,14 @@ function CorpoDaImplantacao(props: { readonly implantacao: ImplantacaoDaFazenda;
   return (
     <>
       <EtapasDoAssistente etapas={NOMES_DAS_ETAPAS} atual={etapa} />
-      <EtapaAtual etapa={etapa} implantacao={implantacao} avisar={setAviso} comandos={comandos} />
+      <EtapaAtual
+        key={`${String(implantacao.retiros.length)}:${String(implantacao.pastos.length)}`}
+        etapa={etapa}
+        implantacao={implantacao}
+        avisar={setAviso}
+        comandos={comandos}
+        atualizar={props.atualizar}
+      />
       <AvisoDeExemplo mensagem={aviso} origem={implantacao.origem} />
       <AvisoDoEnvio situacao={comandos.situacao} />
       <div className="flex flex-wrap gap-3">
