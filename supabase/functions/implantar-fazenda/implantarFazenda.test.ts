@@ -13,6 +13,8 @@ const RETIRO = '0190f3a2-7c4e-7a10-9b1d-0000000000d7';
 const LOTE = '0190f3a2-7c4e-7a10-9b1d-0000000000d8';
 const PASTO = '0190f3a2-7c4e-7a10-9b1d-0000000000d9';
 const CATEGORIA = '0190f3a2-7c4e-7a10-9b1d-0000000000da';
+const RACA = '0190f3a2-7c4e-7a10-9b1d-0000000000db';
+const OUTRA_CATEGORIA = '0190f3a2-7c4e-7a10-9b1d-0000000000dc';
 const CHAVE = '0190f3a2-7c4e-7a10-9b1d-00000000d0a1';
 const OUTRA_CHAVE = '0190f3a2-7c4e-7a10-9b1d-00000000d0a2';
 
@@ -60,6 +62,27 @@ Deno.test('T-121 · implantar-fazenda cria retiro e lote na fazenda do consultor
 
   await t.step('lote com cabeças fora do formato: 400', async () => {
     assert.equal((await chamarFuncao(montar().funcao, lote(0))).status, 400);
+  });
+
+  await t.step('D-312 · lote com composição, era estimada e raça: 200 e grava cada linha', async () => {
+    const { funcao, repositorios } = montar();
+    const composicao = [
+      { categoriaId: CATEGORIA, cabecas: 80, era: '2025-03-01', eraEstimada: true, racaId: RACA },
+      { categoriaId: OUTRA_CATEGORIA, cabecas: 40, era: null, eraEstimada: true, racaId: null },
+    ];
+    const pedido = lote();
+    const corpo = { ...pedido, comando: { ...pedido.comando, lote: { ...pedido.comando.lote, composicao } } };
+    assert.equal((await chamarFuncao(funcao, corpo)).status, 200);
+    const lido = await repositorios.implantacao.ler(LOTE);
+    assert.ok(lido.ok && lido.valor !== null && 'composicao' in lido.valor);
+    assert.deepEqual(lido.valor.composicao, composicao);
+  });
+
+  await t.step('composição que não soma as cabeças do lote: 422', async () => {
+    const composicao = [{ categoriaId: CATEGORIA, cabecas: 10, era: null, eraEstimada: true, racaId: null }];
+    const pedido = lote();
+    const corpo = { ...pedido, comando: { ...pedido.comando, lote: { ...pedido.comando.lote, composicao } } };
+    assert.equal((await chamarFuncao(montar().funcao, corpo)).status, 422);
   });
 
   await t.step('ENG-090 · repetir a chave não recria', async () => {

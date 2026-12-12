@@ -20,4 +20,3 @@ export { useFazendaDaSessao } from './fazendaDaSessao.tsx';
 export { CascaDaFazenda, PortaoDaFazenda, TelaMaisDaFazenda } from './telas/CascaDaFazenda.tsx';
 export { CascaDoPc } from './telas/CascaDoPc.tsx';
 export { PortaoDaArea, PortaoDaCascaDaMaxima } from './telas/PortaoDaArea.tsx';
-export { TelaMais } from './telas/TelaMais.tsx';
