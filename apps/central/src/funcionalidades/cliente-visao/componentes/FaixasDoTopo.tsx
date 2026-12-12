@@ -1,5 +1,5 @@
 import type { DadosDoPbcDaTelaDeVisao } from '@central/aplicacao';
-import { Botao } from '@central/ui';
+import { cn } from '@central/ui';
 import { Cartao } from '../../cliente/index.ts';
 
 export function IndiceDeExecucao({ indice }: { readonly indice: DadosDoPbcDaTelaDeVisao['indiceDeExecucao'] }) {
@@ -22,32 +22,36 @@ export function IndiceDeExecucao({ indice }: { readonly indice: DadosDoPbcDaTela
   );
 }
 
-export function AntesEDepois(props: {
-  readonly comparacao: DadosDoPbcDaTelaDeVisao['antesEDepois'];
-  readonly aoExplicar: () => void;
-}) {
+const TOM_DA_VARIACAO = {
+  ok: 'text-status-ok',
+  danger: 'text-status-danger',
+  neutro: 'text-muted-foreground',
+} as const;
+
+export function AntesEDepois(props: { readonly comparacao: DadosDoPbcDaTelaDeVisao['antesEDepois'] }) {
   return (
-    <Cartao
-      titulo={`Antes × depois · linha de base ${props.comparacao.linhaDeBase}`}
-      acao={
-        <Botao variante="texto" onClick={props.aoExplicar}>
-          Como é calculado →
-        </Botao>
-      }
-    >
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {props.comparacao.itens.map((item) => (
-          <li key={item.rotulo} className="flex flex-col gap-0.5">
-            <span className="text-[13px] leading-[18px] text-muted-foreground">{item.rotulo}</span>
-            <span className="flex items-baseline gap-1.5">
-              <span className="text-sm text-muted-foreground tabular-nums line-through">{item.antes}</span>
-              <span className="text-2xl leading-7 font-semibold text-foreground tabular-nums">{item.agora}</span>
-              <span className="text-xs text-muted-foreground">{item.unidade}</span>
-            </span>
-            <span className="text-xs font-semibold text-status-ok">{item.variacao}</span>
-          </li>
-        ))}
-      </ul>
+    <Cartao titulo={`Antes × depois · linha de base ${props.comparacao.linhaDeBase}`}>
+      <p className="text-[13px] leading-5 text-muted-foreground">
+        A linha de base são os 3 primeiros meses depois da implantação da fazenda na Central. Só entra o indicador que
+        tem número nesse período.
+      </p>
+      {props.comparacao.itens.length === 0 ? (
+        <p className="text-sm leading-5 font-medium text-muted-foreground">sem base para comparar</p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {props.comparacao.itens.map((item) => (
+            <li key={item.rotulo} className="flex flex-col gap-0.5">
+              <span className="text-[13px] leading-[18px] text-muted-foreground">{item.rotulo}</span>
+              <span className="flex items-baseline gap-1.5">
+                <span className="text-sm text-muted-foreground tabular-nums line-through">{item.antes}</span>
+                <span className="text-2xl leading-7 font-semibold text-foreground tabular-nums">{item.agora}</span>
+                <span className="text-xs text-muted-foreground">{item.unidade}</span>
+              </span>
+              <span className={cn('text-xs font-semibold', TOM_DA_VARIACAO[item.tom ?? 'ok'])}>{item.variacao}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Cartao>
   );
 }

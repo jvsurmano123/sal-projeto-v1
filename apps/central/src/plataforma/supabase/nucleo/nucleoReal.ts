@@ -29,6 +29,8 @@ import { criarLeitorDasMetas } from './leitorDasMetas.ts';
 import { criarLeitorDoPlanoTatico } from './leitorDoPlanoTatico.ts';
 import { criarLeitorDaLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
 import { criarLeitorDoMapa } from './leitorDoMapa.ts';
+import { criarLeitorDoConsolidadoDoCliente } from './consolidadoDoCliente.ts';
+import { criarGravadorDoPbc } from './gravadorDoPbc.ts';
 import { criarLeitorDoPbc } from './leitorDoPbc.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarLeitorDoCatalogoDeInsumos } from './leitorDoCatalogoDeInsumos.ts';
@@ -67,6 +69,8 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
   return {
     visao: {
       pbc: criarLeitorDoPbc({ cliente, relogio: relogioDoAparelho }),
+      consolidado: criarLeitorDoConsolidadoDoCliente({ cliente, relogio: relogioDoAparelho }),
+      gravacaoDoPbc: criarGravadorDoPbc(cliente),
       linhaDoTempo: criarLeitorDaLinhaDoTempo({ cliente, relogio: relogioDoAparelho }),
     },
     estoque: {

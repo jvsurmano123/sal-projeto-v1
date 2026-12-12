@@ -14,6 +14,7 @@ export * from './totaisDaDespesa.ts';
 export * from './hierarquiaDasAcoes.ts';
 export * from './implantacao.ts';
 export * from './aberturaDaFazenda.ts';
+export * from './saldoInicialDaImplantacao.ts';
 export * from './carteira.ts';
 export * from './renovacao.ts';
 export * from './satisfacao.ts';

@@ -5,7 +5,7 @@ import {
   avisosDaPessoa,
   despesasDoMes,
   perfilDaPessoa,
-  resultadosDaBusca,
+  resultadosDaBuscaNaCentral,
   type LinhasDasDespesas,
 } from './linhasDoConsultor.ts';
 
@@ -143,16 +143,32 @@ describe('T-112 · avisos e perfil', () => {
   });
 });
 
-describe('T-111 · busca', () => {
-  it('mostra a fazenda de cada lote e pasto', () => {
-    const resultados = resultadosDaBusca({
-      clientes: [],
-      fazendas: [{ id: 'f1', nome: 'Santa Rita', cliente_id: 'c1', municipio: null, uf: null }],
-      lotes: [{ id: 'l1', nome: 'Garrotes', codigo: 'L-0001', fazenda_id: 'f1' }],
-      pastos: [{ id: 'p1', nome: 'Pasto 1', fazenda_id: 'f9' }],
-    });
-    expect(resultados.map(({ id }) => id)).toEqual(expect.arrayContaining(['f1', 'l1', 'p1']));
-    expect(JSON.stringify(resultados)).toContain('fazenda sem acesso');
+describe('T-111 · busca no servidor', () => {
+  it('leva a fazenda de cada resultado para abrir a página dela, e o subtítulo vira o contexto', () => {
+    const resultados = resultadosDaBuscaNaCentral([
+      {
+        tipo: 'lote',
+        id: 'l1',
+        titulo: 'Lote Garrotes',
+        subtitulo: 'Santa Rita · L-0001',
+        fazendaId: 'f1',
+        clienteId: 'c1',
+        total: 2,
+      },
+      {
+        tipo: 'cliente',
+        id: 'c2',
+        titulo: 'Rita',
+        subtitulo: 'Cliente · 0 fazenda(s)',
+        fazendaId: null,
+        clienteId: 'c2',
+        total: 2,
+      },
+    ]);
+    expect(resultados).toEqual([
+      { id: 'l1', tipo: 'lote', titulo: 'Lote Garrotes', contexto: 'Santa Rita · L-0001', fazendaId: 'f1' },
+      { id: 'c2', tipo: 'cliente', titulo: 'Rita', contexto: 'Cliente · 0 fazenda(s)', fazendaId: null },
+    ]);
   });
 });
 
@@ -205,6 +221,16 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
     pessoas: [],
     convitesDeAdmin: [],
     abertura: null,
+    insumos: [
+      { id: 'i1', nome: 'Núcleo recria' },
+      { id: 'i2', nome: 'Milho' },
+    ],
+    ajustesDeEstoque: [
+      {
+        payload: { insumoId: 'i1', quilosContados: 1250.5, saldoNaContagem: 0, motivo: 'Saldo inicial da implantação' },
+      },
+      { payload: { insumoId: 'i2', quilosContados: 90, saldoNaContagem: 100, motivo: 'Contagem do depósito' } },
+    ],
     agora: '2026-12-10T12:00:00.000Z',
   };
 
@@ -233,6 +259,15 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
       convitesDeAdmin: [{ nome: 'Dono', situacao: 'pendente', expira_em: '2026-12-01T00:00:00.000Z' }],
     });
     expect(vencido.faltas).toEqual(['dono']);
+  });
+
+  it('D-313 · lê o saldo inicial de cada insumo só pelo motivo fixo da implantação', () => {
+    const implantacao = implantacaoDaFazenda(LINHAS);
+    expect(implantacao.insumos).toEqual([
+      { id: 'i1', nome: 'Núcleo recria', saldoInicial: 1250.5 },
+      { id: 'i2', nome: 'Milho', saldoInicial: null },
+    ]);
+    expect(implantacao.minimo.find(({ id }) => id === 'estoque')?.feito).toBe('sim');
   });
 
   it('lote sem cabeças impede abrir', () => {

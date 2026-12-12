@@ -1,4 +1,6 @@
+import type { SugestaoParaAFazenda } from '@central/aplicacao';
 import type { PedidoDeAprovacao } from '@central/dominio';
+
 import { sucesso } from '@central/dominio';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -56,5 +58,23 @@ export function useContratos() {
       if (!carteira.ok) return carteira;
       return sucesso({ contratos: contratos.valor, fazendas: carteira.valor.fazendas });
     }, [gestao, consultarCarteira]),
+  );
+}
+
+export function useSugestoesDaFazenda(fazendaId: string) {
+  const { gestao } = useCasosDeUso();
+  return useLeitura(
+    useCallback(async () => {
+      const lerSugestoes = gestao.lerSugestoesDaFazenda;
+      const [sugestoes, nomes] = await Promise.all([
+        lerSugestoes === undefined
+          ? Promise.resolve(sucesso<ReadonlyArray<SugestaoParaAFazenda>>([]))
+          : lerSugestoes(fazendaId),
+        gestao.lerNomes(fazendaId),
+      ]);
+      if (!sugestoes.ok) return sugestoes;
+      if (!nomes.ok) return nomes;
+      return sucesso({ sugestoes: sugestoes.valor, nomes: nomes.valor });
+    }, [gestao, fazendaId]),
   );
 }

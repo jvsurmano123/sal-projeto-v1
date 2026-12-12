@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { AvisoDoEnvio, useEnvio } from '../../comum';
-import { DetalheDaRevisao, type ResultadoDaDecisao } from '../componentes/DetalheDaRevisao.tsx';
+import { DetalheDaRevisao, type AoDecidirARevisao } from '../componentes/DetalheDaRevisao.tsx';
 
 export const prancheta = 'T-263' as const;
 
@@ -38,7 +38,7 @@ function ConteudoDaFila(props: {
   readonly escolhido: string | undefined;
   readonly situacao: ReturnType<typeof useEnvio>['situacao'];
   readonly aoEscolher: (id: string) => void;
-  readonly aoDecidir: (item: ItemDeRevisaoDaTelaDeRotina, resultado: ResultadoDaDecisao, motivo: string) => void;
+  readonly aoDecidir: (item: ItemDeRevisaoDaTelaDeRotina, ...decisao: Parameters<AoDecidirARevisao>) => void;
 }) {
   const atual = props.conteudo.itens.find((item) => item.id === props.escolhido) ?? props.conteudo.itens[0];
   return (
@@ -66,8 +66,8 @@ function ConteudoDaFila(props: {
             key={atual.id}
             fazendaId={props.fazendaId}
             item={atual}
-            aoDecidir={(resultado, motivo) => {
-              props.aoDecidir(atual, resultado, motivo);
+            aoDecidir={(resultado, motivo, payloadAjustado) => {
+              props.aoDecidir(atual, resultado, motivo, payloadAjustado);
             }}
           />
         )}
@@ -85,11 +85,19 @@ export function TelaRevisoes() {
     setEscolhido(undefined);
     leitura.tentarDeNovo();
   });
-  const decidir = (item: ItemDeRevisaoDaTelaDeRotina, resultado: ResultadoDaDecisao, motivo: string) => {
+  const decidir = (
+    item: ItemDeRevisaoDaTelaDeRotina,
+    ...[resultado, motivo, payloadAjustado]: Parameters<AoDecidirARevisao>
+  ) => {
     if (gestao.decidirLancamento === undefined) return;
     enviar(gestao.decidirLancamento, {
       id: item.id,
-      comando: { fazendaId: leitura.fazendaId, decisao: resultado, motivo: motivo.trim() === '' ? null : motivo },
+      comando: {
+        fazendaId: leitura.fazendaId,
+        decisao: resultado,
+        motivo: motivo.trim() === '' ? null : motivo,
+        payloadAjustado,
+      },
     });
   };
   return (

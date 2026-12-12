@@ -213,6 +213,24 @@ export const esquemaDaFazendaAberta = z.strictObject({
 
 export type FazendaAberta = z.infer<typeof esquemaDaFazendaAberta>;
 
+export const esquemaDoPedidoDoSaldoInicial = z.strictObject({
+  chave: z.uuid(),
+  fazendaId: z.uuid(),
+  insumoId: z.uuid(),
+  quilos: decimal(3, 10_000_000),
+});
+
+export type PedidoDoSaldoInicialDaImplantacao = z.infer<typeof esquemaDoPedidoDoSaldoInicial>;
+
+export const esquemaDoSaldoInicialGravado = z.strictObject({
+  fazendaId: z.uuid(),
+  insumoId: z.uuid(),
+  quilos: z.number(),
+  gravadoEm: z.string(),
+});
+
+export type SaldoInicialGravadoNaImplantacao = z.infer<typeof esquemaDoSaldoInicialGravado>;
+
 export const esquemaDaLinhaDaDespesa = z
   .object({
     id: z.string(),

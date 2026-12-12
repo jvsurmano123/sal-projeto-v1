@@ -70,17 +70,49 @@ export const CONVERSA: ConversaDoAssistente = {
 
 export const BUSCA: BuscaDoConsultor = {
   origem: 'exemplo',
+  total: 6,
   resultados: [
-    { id: 'b1', tipo: 'cliente', titulo: 'Agropecuária Santa Luzia', contexto: 'Cliente · 2 fazendas' },
-    { id: 'b2', tipo: 'fazenda', titulo: 'Fazenda Boa Vista', contexto: 'Santa Luzia · Nova Xavantina, MT' },
-    { id: 'b3', tipo: 'lote', titulo: 'Lote Garrote 07', contexto: 'Fazenda Boa Vista · Pasto Aroeira 1' },
-    { id: 'b4', tipo: 'pasto', titulo: 'Pasto Aroeira 3', contexto: 'Fazenda Rio Manso · Retiro Sede' },
+    {
+      id: 'b1',
+      tipo: 'cliente',
+      titulo: 'Agropecuária Santa Luzia',
+      contexto: 'Cliente · 2 fazendas',
+      fazendaId: 'f1',
+    },
+    {
+      id: 'b2',
+      tipo: 'fazenda',
+      titulo: 'Fazenda Boa Vista',
+      contexto: 'Santa Luzia · Nova Xavantina, MT',
+      fazendaId: 'f1',
+    },
+    {
+      id: 'b3',
+      tipo: 'lote',
+      titulo: 'Lote Garrote 07',
+      contexto: 'Fazenda Boa Vista · Pasto Aroeira 1',
+      fazendaId: 'f1',
+    },
+    {
+      id: 'b4',
+      tipo: 'pasto',
+      titulo: 'Pasto Aroeira 3',
+      contexto: 'Fazenda Rio Manso · Retiro Sede',
+      fazendaId: 'f2',
+    },
     {
       id: 'b5',
       tipo: 'entrega',
       titulo: 'Fechamento de consumo · out/2026',
       contexto: 'Fazenda Boa Vista · entregue 08/11',
+      fazendaId: 'f1',
     },
-    { id: 'b6', tipo: 'documento', titulo: 'Contrato de consultoria', contexto: 'Pecuária Rio Manso · vence em 2027' },
+    {
+      id: 'b6',
+      tipo: 'documento',
+      titulo: 'Contrato de consultoria',
+      contexto: 'Pecuária Rio Manso · vence em 2027',
+      fazendaId: 'f2',
+    },
   ],
 };

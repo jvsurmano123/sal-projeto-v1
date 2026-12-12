@@ -1,4 +1,4 @@
-import type { CategoriaDoPbc } from './pbcDaFazenda.ts';
+import type { CategoriaDoPbc } from './leituraDoPbc.ts';
 
 const KG_POR_ARROBA = 15;
 const DIAS_DA_JANELA_DA_CONSUMO = 30;

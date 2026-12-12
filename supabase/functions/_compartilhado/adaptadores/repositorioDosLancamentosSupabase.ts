@@ -1,4 +1,5 @@
 import type {
+  FalhaDaDecisaoNoBanco,
   FalhaDaGravacaoDoLancamento,
   GravacaoDoLancamento,
   LancamentoGravado,
@@ -53,7 +54,7 @@ const linhaDoEvento = z.object({
   regra_versao: z.string(),
 });
 
-const COLUNAS_DO_EVENTO =
+export const COLUNAS_DO_EVENTO =
   'id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, versoes_conhecidas, payload, payload_versao, situacao, regra_versao';
 
 function emJson(valor: unknown): Json {
@@ -61,7 +62,7 @@ function emJson(valor: unknown): Json {
   return z.json().parse(JSON.parse(texto));
 }
 
-function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
+export function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
   const linha = linhaDoEvento.parse(valor);
   const lido = esquemaDoLancamentoDoCampo.safeParse({
     id: linha.id,
@@ -172,8 +173,38 @@ function registrarNegativa(cliente: ClienteDoServidor): RepositorioDosLancamento
   };
 }
 
-function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
+const SEM_PERMISSAO_NO_BANCO = '42501';
+const REGRA_DO_BANCO = '23514';
+
+function falhaDoAjuste(codigo: string | undefined, status: number): FalhaDaDecisaoNoBanco {
+  if (codigo === SEM_PERMISSAO_NO_BANCO) return { codigo: 'sem_permissao' };
+  if (codigo === REGRA_DO_BANCO) return { codigo: 'decisao_recusada_pelo_banco' };
+  return falhaDoSupabase(status);
+}
+
+function ajustar(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
   return async (decisao) => {
+    if (decisao.correcaoId === undefined) return falha({ codigo: 'falha_no_servidor' });
+    const { data, error, status } = await cliente.rpc('ajustar_lancamento_do_campo', {
+      p_evento_id: decisao.eventoId,
+      p_fazenda_id: decisao.fazendaId,
+      p_decisor_id: decisao.decisorId,
+      p_motivo: decisao.motivo ?? '',
+      p_payload_ajustado: emJson(decisao.payloadAjustado ?? {}),
+      p_correcao_id: decisao.correcaoId,
+      p_agregados: [...decisao.agregados],
+      p_efeitos: emJson(decisao.efeitos ?? {}),
+      p_sequencia: decisao.sequencia,
+      p_decidido_em: decisao.decididoEm,
+    });
+    return error === null ? sucesso(respostaDaGravacao.parse(data).situacao) : falha(falhaDoAjuste(error.code, status));
+  };
+}
+
+function decidir(cliente: ClienteDoServidor): RepositorioDosLancamentos['decidir'] {
+  const ajustarNoBanco = ajustar(cliente);
+  return async (decisao) => {
+    if (decisao.decisao === 'ajustado') return ajustarNoBanco(decisao);
     const { data, error, status } = await cliente.rpc('decidir_lancamento_do_campo', {
       p_evento_id: decisao.eventoId,
       p_fazenda_id: decisao.fazendaId,

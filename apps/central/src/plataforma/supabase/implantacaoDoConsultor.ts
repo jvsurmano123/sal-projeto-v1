@@ -1,5 +1,6 @@
 import {
   areaVigenteEmHa,
+  MOTIVO_DO_SALDO_INICIAL_DA_IMPLANTACAO,
   faltasParaAbrirFazenda,
   FREQUENCIAS_DE_VISITA,
   type ItemDoMinimoParaAbrirFazenda,
@@ -11,6 +12,13 @@ import type {
   ItemDoMinimo,
   LoteDaImplantacao,
 } from '../../funcionalidades/consultor/tipos.ts';
+import { z } from 'zod';
+
+const esquemaDoSaldoInicialNoEvento = z.object({
+  insumoId: z.string(),
+  quilosContados: z.number(),
+  motivo: z.string(),
+});
 
 type Nomeado = { readonly id: string; readonly nome: string };
 
@@ -38,6 +46,8 @@ export type LinhasDaImplantacao = {
   readonly categorias: ReadonlyArray<Nomeado>;
   readonly racas: ReadonlyArray<Nomeado>;
   readonly cochos: ReadonlyArray<Nomeado & { readonly pasto_id: string; readonly principal: boolean }>;
+  readonly insumos: ReadonlyArray<Nomeado>;
+  readonly ajustesDeEstoque: ReadonlyArray<{ readonly payload: unknown }>;
   readonly pessoas: ReadonlyArray<{ readonly nome: string; readonly papel: string }>;
   readonly convitesDeAdmin: ReadonlyArray<{
     readonly nome: string;
@@ -62,6 +72,22 @@ const ROTULO_DO_MINIMO: Readonly<Record<ItemDoMinimoParaAbrirFazenda, string>> =
   lote_sem_cabecas: 'Todo lote com cabeças',
   dono: 'Dono convidado',
 };
+
+function saldosIniciais(linhas: LinhasDaImplantacao): ReadonlyMap<string, number> {
+  const saldos = new Map<string, number>();
+  for (const { payload } of linhas.ajustesDeEstoque) {
+    const lido = esquemaDoSaldoInicialNoEvento.safeParse(payload);
+    if (lido.success && lido.data.motivo === MOTIVO_DO_SALDO_INICIAL_DA_IMPLANTACAO) {
+      saldos.set(lido.data.insumoId, lido.data.quilosContados);
+    }
+  }
+  return saldos;
+}
+
+function insumosLidos(linhas: LinhasDaImplantacao): ImplantacaoDaFazenda['insumos'] {
+  const saldos = saldosIniciais(linhas);
+  return linhas.insumos.map(({ id, nome }) => ({ id, nome, saldoInicial: saldos.get(id) ?? null }));
+}
 
 function lotesLidos(linhas: LinhasDaImplantacao): ReadonlyArray<LoteDaImplantacao> {
   return linhas.lotes.map((lote) => ({
@@ -107,6 +133,7 @@ function faltasDaImplantacao(linhas: LinhasDaImplantacao, lotes: ReadonlyArray<L
 function minimoDaFazenda(
   faltas: ReadonlyArray<ItemDoMinimoParaAbrirFazenda>,
   cochos: number,
+  contados: number,
 ): ReadonlyArray<ItemDoMinimo> {
   const obrigatorios = (['retiro', 'pasto', 'lote', 'dono'] as const).map((item): ItemDoMinimo => ({
     id: item,
@@ -116,7 +143,9 @@ function minimoDaFazenda(
   return [
     ...obrigatorios,
     { id: 'cochos', rotulo: cochos > 0 ? 'Cochos' : 'Cochos · podem vir depois', feito: cochos > 0 ? 'sim' : 'pulado' },
-    { id: 'estoque', rotulo: 'Estoque inicial · saldo inicial desconhecido', feito: 'pulado' },
+    contados > 0
+      ? { id: 'estoque', rotulo: 'Estoque inicial contado', feito: 'sim' }
+      : { id: 'estoque', rotulo: 'Estoque inicial · saldo inicial desconhecido', feito: 'pulado' },
   ];
 }
 
@@ -124,6 +153,7 @@ export function implantacaoDaFazenda(linhas: LinhasDaImplantacao): ImplantacaoDa
   const lotes = lotesLidos(linhas);
   const donos = donosLidos(linhas);
   const faltas = faltasDaImplantacao(linhas, lotes, donos.length);
+  const insumos = insumosLidos(linhas);
   return {
     origem: 'banco',
     fazendaId: linhas.fazenda.id,
@@ -150,7 +180,12 @@ export function implantacaoDaFazenda(linhas: LinhasDaImplantacao): ImplantacaoDa
     abertura:
       linhas.abertura === null ? null : { abertaEm: linhas.abertura.aberta_em, abertaPor: linhas.abertura.aberta_por },
     faltas,
-    minimo: minimoDaFazenda(faltas, linhas.cochos.length),
+    insumos,
+    minimo: minimoDaFazenda(
+      faltas,
+      linhas.cochos.length,
+      insumos.filter(({ saldoInicial }) => saldoInicial !== null).length,
+    ),
   };
 }
 

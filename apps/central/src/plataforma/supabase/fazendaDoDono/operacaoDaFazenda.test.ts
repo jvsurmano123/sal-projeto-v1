@@ -4,7 +4,7 @@ import { pastagemDaFazenda, type LinhaDoPastoDaPastagem } from './pastagemDaFaze
 import { rebanhoDaFazenda } from './rebanhoDaFazenda.ts';
 import { nutricaoDaFazenda, type EntradaDaNutricao } from './nutricaoDaFazenda.ts';
 import { planoTaticoDaFazenda } from './planoTaticoDaFazenda.ts';
-import { buscaDaFazenda } from './buscaDaFazenda.ts';
+import { resultadosDaBuscaNaFazenda } from './buscaDaFazenda.ts';
 
 const LOTE_DA_TELA = {
   id: 'L-0001',
@@ -234,21 +234,38 @@ describe('T-240 · plano tático do dono usa o que foi planejado e realizado', (
   });
 });
 
-describe('T-111 · busca do dono só devolve o que veio da própria fazenda', () => {
-  const resultados = buscaDaFazenda({
-    lotes: [{ id: 'l1', codigo: 'L-0001', nome: 'Vacas paridas do Brejão', pasto: { nome: 'Pasto do Brejão' } }],
-    pastos: [{ id: 'p1', nome: 'Pasto do Brejão', retiro: { nome: 'Retiro do Brejão' }, area_oficial_ha: 349.6 }],
-    documentos: [{ id: 'd1', tipo: 'pan', ano: 2026 }],
-    entregas: [{ id: 'en1', titulo: 'Fechamento de consumo 2026', detalhe: 'v2 · entregue 08/11' }],
+describe('T-111 · D-863 · busca do dono só devolve o que veio da própria fazenda', () => {
+  const linha = (
+    tipo: 'cliente' | 'lote' | 'pasto' | 'entrega' | 'documento',
+    id: string,
+    fazendaId: string | null,
+  ) => ({
+    tipo,
+    id,
+    titulo: `Título ${id}`,
+    subtitulo: `Contexto ${id}`,
+    fazendaId,
+    clienteId: 'c1',
+    total: 6,
   });
+  const resultados = resultadosDaBuscaNaFazenda(
+    [
+      linha('lote', 'l1', 'f1'),
+      linha('pasto', 'p1', 'f1'),
+      linha('entrega', 'en1', 'f1'),
+      linha('documento', 'd1', 'f1'),
+      linha('pasto', 'p9', 'f9'),
+      linha('cliente', 'c1', 'f1'),
+    ],
+    'f1',
+  );
 
-  it('lista lote, pasto, entrega e documento com o contexto certo', () => {
+  it('lista lote, pasto, entrega e documento da fazenda, com o subtítulo do servidor como contexto', () => {
     expect(resultados.map((resultado) => resultado.tipo)).toEqual(['lote', 'pasto', 'entrega', 'documento']);
-    expect(resultados[1]?.contexto).toBe('Retiro do Brejão · 349,6 ha');
-    expect(resultados[3]?.titulo).toBe('PAN 2026');
+    expect(resultados[1]?.contexto).toBe('Contexto p1');
   });
 
   it('cada resultado carrega o id com o tipo, para não colidir entre tabelas', () => {
-    expect(new Set(resultados.map((resultado) => resultado.id)).size).toBe(resultados.length);
+    expect(resultados.map((resultado) => resultado.id)).toEqual(['lote:l1', 'pasto:p1', 'entrega:en1', 'documento:d1']);
   });
 });

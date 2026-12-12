@@ -89,6 +89,8 @@ function lerComplementos(cliente: ClienteSupabase, fazendaId: string) {
       .eq('perfil', 'admin')
       .eq('situacao', 'pendente'),
     cliente.from('abertura_da_fazenda').select('aberta_em, aberta_por').eq('fazenda_id', fazendaId).maybeSingle(),
+    cliente.from('insumo_fazenda').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+    cliente.from('evento').select('payload').eq('fazenda_id', fazendaId).eq('tipo', 'estoque_ajuste'),
   ]);
 }
 
@@ -117,7 +119,7 @@ function linhasDaBase([, retiros, pastos, lotes, composicoes, categorias]: Await
   };
 }
 
-function linhasDosComplementos([pessoas, racas, cochos, convites, abertura]: Awaited<
+function linhasDosComplementos([pessoas, racas, cochos, convites, abertura, insumos, ajustes]: Awaited<
   ReturnType<typeof lerComplementos>
 >) {
   return {
@@ -126,5 +128,7 @@ function linhasDosComplementos([pessoas, racas, cochos, convites, abertura]: Awa
     pessoas: (pessoas.data ?? []).filter(({ papel }) => !papel.startsWith('consultor')),
     convitesDeAdmin: convites.data ?? [],
     abertura: abertura.data,
+    insumos: insumos.data ?? [],
+    ajustesDeEstoque: ajustes.data ?? [],
   };
 }
