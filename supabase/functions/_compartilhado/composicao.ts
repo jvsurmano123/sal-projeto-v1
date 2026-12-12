@@ -43,7 +43,8 @@ import { comporGeometriaDoPasto } from './adaptadores/geometriaDoPastoDoServidor
 import { criarGeradorDoRelatorio } from './adaptadores/relatorioDoHistoricoSupabase.ts';
 import { ligarRelatoriosDoHistorico, type ServidorDosRelatorios } from './relatoriosDoHistorico.ts';
 import { comporRetiros } from './adaptadores/retirosDoServidor.ts';
-import { comporSugestoes } from './adaptadores/sugestoesDoServidor.ts';
+import { comporSugestoes, criarRepositorioDasSugestoesSupabase } from './adaptadores/sugestoesDoServidor.ts';
+
 import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
 import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
@@ -177,6 +178,8 @@ export function comporLancamentosDoCampo(
   return ligarLancamentosDoCampo(criarLeitorDoUsuarioSupabase(cliente), {
     lancamentos: criarRepositorioDosLancamentosSupabase(cliente),
     autores: criarAutoresDoCampoSupabase(cliente),
+    suspeitas: criarRepositorioDasSugestoesSupabase(cliente),
+
     relogio: relogioDoServidor,
     ids: geradorDeIdDoServidor,
   });
@@ -244,6 +247,7 @@ export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/pr
 export { comporEstoqueDaFazenda } from './adaptadores/estoqueDaFazendaSupabase.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporCadastroDosPastos, comporPastagemExtra } from './adaptadores/pastagemDoServidor.ts';
+export { comporNotasDoPbc, comporPbcEmPdf } from './adaptadores/pbcDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporEquipeMaxima } from './adaptadores/equipeMaximaDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';

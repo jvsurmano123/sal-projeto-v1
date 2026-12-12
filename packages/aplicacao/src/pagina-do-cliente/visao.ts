@@ -1,3 +1,5 @@
+import type { Resultado } from '@central/dominio';
+import type { FalhaDaGravacaoDaTela } from './planos.ts';
 import type { LeitorDaTela } from './portas.ts';
 
 export type TomDaTelaDeVisao = 'neutro' | 'ok' | 'warning' | 'danger' | 'estimado';
@@ -80,6 +82,7 @@ export type ItemDoAntesEDepoisDaTelaDeVisao = {
   readonly agora: string;
   readonly unidade: string;
   readonly variacao: string;
+  readonly tom?: 'ok' | 'danger' | 'neutro';
 };
 
 export type LinhaDoDetalheDaTelaDeVisao = {
@@ -152,7 +155,57 @@ export type DadosDaLinhaDoTempoDaTelaDeVisao = {
   readonly regra: string;
 };
 
+export type PedidoDaNotaDoPbcDaTelaDeVisao = {
+  readonly fazendaId: string;
+  readonly indicador: string | null;
+  readonly texto: string;
+  readonly visibilidade: 'publica' | 'privada';
+};
+
+export type PedidoDoPbcEmPdfDaTelaDeVisao = {
+  readonly fazendaId: string;
+  readonly visao: 'equipe' | 'cliente';
+  readonly pbc: DadosDoPbcDaTelaDeVisao;
+};
+
+export type PbcEmPdfDaTelaDeVisao = { readonly nome: string; readonly pdfEmBase64: string };
+
+export type GravadorDoPbc = {
+  readonly registrarNota: (
+    pedido: PedidoDaNotaDoPbcDaTelaDeVisao,
+  ) => Promise<Resultado<NotaDoIndicadorDaTelaDeVisao, FalhaDaGravacaoDaTela>>;
+  readonly exportarPdf: (
+    pedido: PedidoDoPbcEmPdfDaTelaDeVisao,
+  ) => Promise<Resultado<PbcEmPdfDaTelaDeVisao, FalhaDaGravacaoDaTela>>;
+};
+
+export type TotalDoConsolidadoDaTelaDeVisao = {
+  readonly rotulo: string;
+  readonly valor: string;
+  readonly unidade: string | null;
+  readonly detalhe: string | null;
+  readonly tom: TomDaTelaDeVisao;
+};
+
+export type FazendaDoConsolidadoDaTelaDeVisao = {
+  readonly fazendaId: string;
+  readonly nome: string;
+  readonly indice: { readonly valor: string; readonly tom: TomDaTelaDeVisao };
+  readonly alertasCriticos: { readonly valor: string; readonly tom: TomDaTelaDeVisao };
+  readonly linhaDeBase: string;
+  readonly naLotacao: 'sim' | 'nao';
+};
+
+export type DadosDoConsolidadoDaTelaDeVisao = {
+  readonly cliente: string;
+  readonly fazendas: number;
+  readonly totais: readonly TotalDoConsolidadoDaTelaDeVisao[];
+  readonly porFazenda: readonly FazendaDoConsolidadoDaTelaDeVisao[];
+};
+
 export type LeitorVisao = {
   readonly pbc: LeitorDaTela<DadosDoPbcDaTelaDeVisao>;
   readonly linhaDoTempo: LeitorDaTela<DadosDaLinhaDoTempoDaTelaDeVisao>;
+  readonly consolidado?: LeitorDaTela<DadosDoConsolidadoDaTelaDeVisao>;
+  readonly gravacaoDoPbc?: GravadorDoPbc;
 };

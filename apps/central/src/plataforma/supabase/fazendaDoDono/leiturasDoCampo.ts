@@ -42,7 +42,7 @@ export function lerEventosPaginados(
   return paginar(async (de, ate) =>
     linhasDa(
       await cliente
-        .from('evento')
+        .from('distribuicao_valendo')
         .select(COLUNAS_DO_EVENTO)
         .eq('fazenda_id', fazendaId)
         .eq('tipo', 'distribuicao')

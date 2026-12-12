@@ -1,31 +1,25 @@
 import {
   esquemaDaSugestaoDecidida,
-  esquemaDeDecidirSugestao,
-  type DecidirSugestao,
+  esquemaDeDecidirSugestaoPelaFazenda,
+  type DecidirSugestaoPelaFazenda,
   type SugestaoDecidida,
 } from '@central/contratos';
 import { falha, sucesso } from '@central/dominio';
-import type { ServidorDasSugestoes } from '../_compartilhado/sugestoes.ts';
+import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
+import type { ServidorDasSugestoes } from '../_compartilhado/sugestoes.ts';
 
 export function definirDecidirSugestao(
   servidor: ServidorDasSugestoes,
-): DefinicaoDaFuncao<DecidirSugestao, SugestaoDecidida> {
+): DefinicaoDaFuncao<DecidirSugestaoPelaFazenda, SugestaoDecidida> {
   return {
     nome: 'decidir-sugestao',
-    entrada: esquemaDeDecidirSugestao,
+    entrada: esquemaDeDecidirSugestaoPelaFazenda,
     executar: async (comando, { usuario }) => {
-      const decidida = await servidor.decidir({ ...comando, autorId: usuario.id });
-      if (!decidida.ok) {
-        return falha(
-          decidida.erro.codigo === 'sem_permissao'
-            ? falhaNaFuncao('sem_permissao', { codigo: 'sem_permissao' })
-            : falhaNaFuncao('regra', {
-                codigo: decidida.erro.codigo === 'recusado' ? decidida.erro.motivo : decidida.erro.codigo,
-              }),
-        );
-      }
+      const decisor = await servidor.lerUsuarioParaAutorizar(usuario.id);
+      const decidida = await servidor.decidirPelaFazenda({ ...comando, usuario: decisor });
+      if (!decidida.ok) return falha(falhaDoCasoDeUso(decidida.erro));
       const validada = esquemaDaSugestaoDecidida.safeParse(decidida.valor);
       return validada.success
         ? sucesso(validada.data)

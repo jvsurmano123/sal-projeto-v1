@@ -215,7 +215,7 @@ export function criarLeitorDaNutricaoDaFazenda(cliente: ClienteSupabase, relogio
         .eq('ativo', true)
         .order('nome'),
       cliente
-        .from('evento')
+        .from('distribuicao_valendo')
         .select('payload')
         .eq('fazenda_id', fazendaId)
         .eq('tipo', 'distribuicao')

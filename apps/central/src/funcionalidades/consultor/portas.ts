@@ -10,6 +10,7 @@ import type {
   DespesasDoMes,
   ImplantacaoDaFazenda,
   NotificacoesDoConsultor,
+  PedidoDaBusca,
   PerfilDoConsultor,
   PrevisaoDeNucleoDaCarteira,
   TrilhaDoConsultor,
@@ -24,7 +25,7 @@ export type ExemplosDoConsultor = {
   readonly lerConhecimento: Leitura<ConhecimentoDoConsultor>;
   readonly lerTrilha: Leitura<TrilhaDoConsultor>;
   readonly lerConversa: Leitura<ConversaDoAssistente>;
-  readonly lerBusca: Leitura<BuscaDoConsultor>;
+  readonly lerBusca: (pedido: PedidoDaBusca) => Promise<Resultado<BuscaDoConsultor, ErroDeExemplo>>;
   readonly lerNotificacoes: Leitura<NotificacoesDoConsultor>;
   readonly lerPrevisaoDeNucleo: Leitura<PrevisaoDeNucleoDaCarteira>;
   readonly lerCadastroDeClientes: Leitura<CadastroDeClientes>;

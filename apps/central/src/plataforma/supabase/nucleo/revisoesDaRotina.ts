@@ -1,4 +1,9 @@
-import type { DadosDasRevisoesDaTelaDeRotina, ItemDeRevisaoDaTelaDeRotina } from '@central/aplicacao';
+import type {
+  AjusteDaRevisaoDaTelaDeRotina,
+  DadosDasRevisoesDaTelaDeRotina,
+  ItemDeRevisaoDaTelaDeRotina,
+} from '@central/aplicacao';
+
 import type { Nome } from '../fazendaDoDono/entregasDaFazenda.ts';
 import { diaCurto, diaNoFuso, horaNoFuso } from '../fazendaDoDono/formatos.ts';
 import { nomeDoLancamento, resumoDoLancamento } from '../fazendaDoDono/lancamentosDoCampo.ts';
@@ -83,6 +88,13 @@ function avisoDaRevisao(entrada: AvisoDaRevisao): string | null {
     : 'O servidor não aceitou este lançamento quando ele chegou. Nada foi perdido: corrija o que faltou e decida.';
 }
 
+export function ajusteDoEvento(evento: LinhaDoEvento): AjusteDaRevisaoDaTelaDeRotina | null {
+  if (evento.tipo !== 'distribuicao' || typeof evento.payload !== 'object' || evento.payload === null) return null;
+  const payload: Readonly<Record<string, unknown>> = { ...evento.payload };
+  const sacos = payload['sacos'];
+  return typeof sacos === 'number' ? { sacos, payload } : null;
+}
+
 function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRevisaoDaTelaDeRotina | undefined {
   const evento = linhas.eventos.find((linha) => linha.id === revisao.evento_id);
   if (evento === undefined) return undefined;
@@ -103,6 +115,7 @@ function itemDaLinha(linhas: LidoDasRevisoes, revisao: LinhaDaRevisao): ItemDeRe
     comparacao: null,
     aviso: avisoDaRevisao({ caso, horaDoCheckout, kmFinal: kmFinalDaRevisao(revisao), autor }),
     acoesDoAviso: [],
+    ajuste: ajusteDoEvento(evento),
   };
 }
 

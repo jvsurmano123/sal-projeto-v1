@@ -59,6 +59,19 @@ describe('T-263 · revisões', () => {
     expect(aceitar.hasAttribute('disabled')).toBe(false);
   });
 
+  it('D-206 · ajustar pede os sacos corretos e o motivo', async () => {
+    await abrir('revisoes', 'Revisões de sincronização');
+    const painel = screen.getByRole('region', { name: 'Comparação do conflito' });
+    fireEvent.click(within(painel).getByRole('button', { name: 'Ajustar valor…' }));
+    const dialogo = screen.getByRole('dialog');
+    fireEvent.change(within(dialogo).getByLabelText('Sacos corretos'), { target: { value: '7' } });
+    expect(within(dialogo).getByRole('button', { name: 'Escreva o motivo' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(within(dialogo).getByLabelText('Motivo do ajuste (fica no histórico)'), {
+      target: { value: 'Contei de novo no cocho' },
+    });
+    expect(within(dialogo).getByRole('button', { name: 'Ajustar e aceitar' }).hasAttribute('disabled')).toBe(false);
+  });
+
   it('permite escolher um conflito sem comparação e leva o aviso de estoque ao saldo', async () => {
     await abrir('revisoes', 'Revisões de sincronização');
     fireEvent.click(screen.getByRole('button', { name: /Não registrada · Batida/ }));
@@ -68,15 +81,24 @@ describe('T-263 · revisões', () => {
   });
 });
 
-describe('T-264 · sugestões', () => {
-  it('pede motivo para "Está certo" e abre o histórico em "Ver os dois"', async () => {
+describe('T-264 · D-1029 · sugestões do consultor', () => {
+  it('descartar a marca pede motivo e o histórico abre em "Ver os dois"', async () => {
     await abrir('sugestoes', 'Sugestões de correção');
     expect(screen.getByRole('link', { name: 'Ver os dois' }).getAttribute('href')).toBe(`${BASE}/distribuicoes`);
-    fireEvent.click(screen.getByRole('button', { name: 'Está certo · S-2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar · S-2' }));
     const dialogo = screen.getByRole('dialog');
     expect(within(dialogo).getByRole('button', { name: 'Escreva o motivo' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('button', { name: 'Aceitar sugestão' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aceitar sugestão' })).toBeNull();
+  });
+
+  it('sugerir a correção pede os sacos corretos antes de enviar à fazenda', async () => {
+    await abrir('sugestoes', 'Sugestões de correção');
+    fireEvent.click(screen.getByRole('button', { name: 'Sugerir correção' }));
+    const dialogo = screen.getByRole('dialog');
+    expect(within(dialogo).getByRole('button', { name: 'Informe os sacos' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(within(dialogo).getByLabelText('Sacos corretos'), { target: { value: '4' } });
+    expect(within(dialogo).getByRole('button', { name: 'Enviar à fazenda' }).hasAttribute('disabled')).toBe(false);
   });
 });
 

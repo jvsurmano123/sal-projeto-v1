@@ -2,6 +2,7 @@ import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
 import { falha, sucesso } from '@central/dominio';
 import type { ComandosDoConsultor, ExemplosDoConsultor } from '../../../funcionalidades/consultor/portas.ts';
 import { AJUDA, AGENTES, CADASTRO, IMPLANTACAO, NOTIFICACOES, PERFIL, PREVISAO } from './consultorDeCarteira.ts';
+import { paginaDaBuscaDeExemplo } from './buscaDeExemplo.ts';
 import { DESPESAS } from './consultorDasDespesas.ts';
 import { BUSCA, CONHECIMENTO, CONVERSA, TRILHA } from './consultorDeRotina.ts';
 
@@ -14,7 +15,7 @@ export const exemplosDoConsultor: ExemplosDoConsultor = {
   lerConhecimento: pronto(CONHECIMENTO),
   lerTrilha: pronto(TRILHA),
   lerConversa: pronto(CONVERSA),
-  lerBusca: pronto(BUSCA),
+  lerBusca: (pedido) => Promise.resolve(sucesso({ ...BUSCA, ...paginaDaBuscaDeExemplo(BUSCA.resultados, pedido) })),
   lerNotificacoes: pronto(NOTIFICACOES),
   lerPrevisaoDeNucleo: pronto(PREVISAO),
   lerCadastroDeClientes: pronto(CADASTRO),
