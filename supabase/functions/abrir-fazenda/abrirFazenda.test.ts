@@ -61,6 +61,16 @@ Deno.test('D-965 · D-311 · abrir-fazenda grava a fazenda aberta só com o mín
     });
   }
 
+  await t.step('D-1032 · consultor secundário não abre: 403', async () => {
+    const secundario: PerfilDeTeste = {
+      equipeMaxima: ['consultor'],
+      vinculos: [{ papel: 'consultor_secundario', fazendaId: FAZENDA_DA_CARTEIRA }],
+    };
+    const { funcao, abertas } = montar(secundario);
+    assert.equal((await chamarFuncao(funcao, { chave: CHAVE, fazendaId: FAZENDA_DA_CARTEIRA })).status, 403);
+    assert.equal(abertas.length, 0);
+  });
+
   await t.step('gerente da fazenda não abre: 403', async () => {
     const { funcao } = montar(GERENTE_DA_FAZENDA);
     const { status } = await chamarFuncao(funcao, { chave: CHAVE, fazendaId: FAZENDA_DA_CARTEIRA });

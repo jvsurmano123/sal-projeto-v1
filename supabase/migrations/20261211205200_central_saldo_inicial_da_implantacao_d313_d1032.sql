@@ -99,3 +99,41 @@ $$;
 REVOKE ALL ON FUNCTION central.gravar_saldo_inicial_da_implantacao(uuid, uuid, uuid, numeric, uuid)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.gravar_saldo_inicial_da_implantacao(uuid, uuid, uuid, numeric, uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION central.abrir_fazenda(p_chave uuid, p_fazenda_id uuid, p_autor_id uuid)
+RETURNS timestamptz
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_existente central.abertura_da_fazenda;
+  v_faltas text[];
+  v_aberta_em timestamptz := now();
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM central.fazenda f WHERE f.id = p_fazenda_id) THEN
+    RAISE EXCEPTION 'central.abrir_fazenda: fazenda não encontrada' USING ERRCODE = 'no_data_found';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM central.vinculo_fazenda vf
+    WHERE vf.fazenda_id = p_fazenda_id AND vf.usuario_id = p_autor_id AND vf.papel_vinculo = 'consultor_responsavel'
+  ) THEN
+    RAISE EXCEPTION 'central.abrir_fazenda: sem permissão para abrir esta fazenda' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.abertura_da_fazenda:' || p_fazenda_id::text, 0));
+  SELECT * INTO v_existente FROM central.abertura_da_fazenda a WHERE a.fazenda_id = p_fazenda_id;
+  IF FOUND THEN
+    RETURN v_existente.aberta_em;
+  END IF;
+  v_faltas := central.faltas_para_abrir_fazenda(p_fazenda_id);
+  IF cardinality(v_faltas) > 0 THEN
+    RAISE EXCEPTION 'central.abrir_fazenda: falta %', array_to_string(v_faltas, ',') USING ERRCODE = 'check_violation';
+  END IF;
+  PERFORM set_config('central.autor_id', p_autor_id::text, true);
+  PERFORM set_config('central.via', 'api', true);
+  INSERT INTO central.abertura_da_fazenda (id, fazenda_id, aberta_em, aberta_por)
+  VALUES (p_chave, p_fazenda_id, v_aberta_em, p_autor_id);
+  RETURN v_aberta_em;
+END
+$$;
+REVOKE ALL ON FUNCTION central.abrir_fazenda(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.abrir_fazenda(uuid, uuid, uuid) TO service_role;

@@ -76,6 +76,13 @@ SELECT pg_temp.confere('D-1032 · o autor fica na auditoria do saldo', '1|insert
   (SELECT concat_ws('|', count(*), min(a.operacao), min(a.depois ->> 'quilos')) FROM central.auditoria a
    WHERE a.tabela = 'estoque_saldo' AND a.autor_id = :'cons'));
 
+SET ROLE service_role;
+SELECT pg_temp.confere('D-1032 · o consultor secundário não abre a fazenda', '42501',
+  left(pg_temp.mensagem(format('SELECT central.abrir_fazenda(%L, %L, %L)', :'k4', :'faz', :'cons_s')), 5));
+SELECT pg_temp.confere('D-1032 · o consultor responsável passa da permissão e para no mínimo da D-965', '23514',
+  left(pg_temp.mensagem(format('SELECT central.abrir_fazenda(%L, %L, %L)', :'k4', :'faz', :'cons')), 5));
+RESET ROLE;
+
 INSERT INTO central.abertura_da_fazenda (id, fazenda_id, aberta_por) VALUES (:'k4', :'faz', :'cons');
 SET ROLE service_role;
 SELECT pg_temp.confere('D-1032 · depois da abertura o consultor responsável é recusado', '23514:central.saldo_inicial: fazenda_ja_aberta',
