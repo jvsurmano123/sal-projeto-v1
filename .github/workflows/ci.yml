@@ -229,7 +229,7 @@ jobs:
 
   edge-functions:
     needs: mudancas
-    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
+    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -247,7 +247,7 @@ jobs:
 
   banco:
     needs: mudancas
-    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
+    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
