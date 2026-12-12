@@ -191,7 +191,6 @@ function consultorComLeitor(despesas: DespesasDoMes, comandos: Partial<Consultor
 const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['/despesas', 'Despesas e km'],
   ['/conhecimento', 'Conhecimento'],
-  ['/busca', 'Busca'],
   ['/notificacoes', 'Notificações'],
   ['/previsao-de-nucleo', 'Previsão de núcleo'],
   ['/clientes/novo', 'Novo cliente'],
@@ -236,8 +235,10 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
 
   it('T-111 · a busca filtra por texto e mostra o vazio', async () => {
     await abrir('/busca');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Busca' })).toBeTruthy();
     digitar('Buscar cliente, fazenda, lote, pasto, entrega ou documento', 'aroeira 3');
     expect(await screen.findByText('Pasto Aroeira 3')).toBeTruthy();
+    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
     expect(screen.queryByText('Fazenda Boa Vista')).toBeNull();
     digitar('Buscar cliente, fazenda, lote, pasto, entrega ou documento', 'zzz');
     expect(await screen.findByRole('heading', { name: 'Nada encontrado' })).toBeTruthy();

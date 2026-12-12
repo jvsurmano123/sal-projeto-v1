@@ -32,6 +32,10 @@ const COMPLETA: ImplantacaoDaFazenda = {
   ],
   racas: [{ id: 'n1', nome: 'Nelore' }],
   cochos: [],
+  insumos: [
+    { id: 'i1', nome: 'Núcleo recria', saldoInicial: null },
+    { id: 'i2', nome: 'Milho', saldoInicial: 800 },
+  ],
   convidados: [],
   donos: [{ nome: 'Dono da Fazenda', situacao: 'convidado' }],
   abertura: null,
@@ -53,6 +57,7 @@ function naoUsado() {
 
 type Espioes = {
   readonly abrirFazenda: Array<Parameters<ConsultorReal['comandos']['abrirFazenda']>[0]>;
+  readonly gravarSaldoInicial: Array<Parameters<ConsultorReal['comandos']['gravarSaldoInicial']>[0]>;
   readonly enviarImplantacao: Array<Parameters<ConsultorReal['comandos']['enviarImplantacao']>[0]>;
   readonly convidarPorEmail: Array<Parameters<ConsultorReal['comandos']['conviteDeAdmin']['convidarPorEmail']>[0]>;
 };
@@ -88,6 +93,10 @@ function consultorReal(leituras: ReadonlyArray<ImplantacaoDaFazenda>, espioes: E
         espioes.abrirFazenda.push(pedido);
         return Promise.resolve(sucesso(null));
       },
+      gravarSaldoInicial: (pedido) => {
+        espioes.gravarSaldoInicial.push(pedido);
+        return Promise.resolve(sucesso(null));
+      },
       enviarAnexoDaDespesa: naoUsado,
       enviarMesDasDespesas: naoUsado,
       gerarRelatorioDeReembolso: naoUsado,
@@ -103,7 +112,7 @@ function consultorReal(leituras: ReadonlyArray<ImplantacaoDaFazenda>, espioes: E
 }
 
 function espioes(): Espioes {
-  return { abrirFazenda: [], enviarImplantacao: [], convidarPorEmail: [] };
+  return { abrirFazenda: [], gravarSaldoInicial: [], enviarImplantacao: [], convidarPorEmail: [] };
 }
 
 async function abrir(
@@ -226,6 +235,26 @@ describe('E9 · T-121 · implantação completa e "Abrir fazenda"', () => {
       nome: 'Seu Joaquim',
       email: 'joaquim@fazenda.test',
     });
+  });
+
+  it('D-313 · D-1032 · antes de abrir, o consultor grava o saldo contado de cada insumo uma vez', async () => {
+    const espiao = await abrir([COMPLETA]);
+    await irParaEtapa(5);
+    expect(screen.getByText('800')).toBeTruthy();
+    expect(screen.queryByLabelText('Saldo contado de Milho (kg)')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Saldo contado de Núcleo recria (kg)'), { target: { value: '1.250,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gravar saldo inicial' }));
+    await waitFor(() => {
+      expect(espiao.gravarSaldoInicial).toHaveLength(1);
+    });
+    expect(espiao.gravarSaldoInicial[0]).toMatchObject({ fazendaId: FAZENDA, insumoId: 'i1', quilos: 1250.5 });
+  });
+
+  it('D-1032 · depois de abrir, a etapa Estoque não grava mais saldo inicial', async () => {
+    await abrir([ABERTA]);
+    await irParaEtapa(5);
+    expect(screen.queryByRole('button', { name: 'Gravar saldo inicial' })).toBeNull();
+    expect(screen.getByText(/daqui em diante o saldo é contado pelo dono ou pelo gerente/)).toBeTruthy();
   });
 
   it('D-963 · nenhuma etapa promete funcionar sem sinal nem guardar no aparelho', async () => {

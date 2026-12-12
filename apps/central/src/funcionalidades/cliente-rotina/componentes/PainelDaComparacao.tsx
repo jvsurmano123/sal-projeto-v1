@@ -28,18 +28,16 @@ function BotoesDaDecisao(props: {
   readonly motivo: string;
   readonly podeDecidir: 'sim' | 'nao';
   readonly aoDecidir: (decisao: 'aprovado' | 'rejeitado', motivo: string) => void;
+  readonly aoAjustar: (() => void) | undefined;
 }) {
+  const aoAjustar = props.aoAjustar;
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <Botao
-        variante="secundario"
-        disabled={props.podeDecidir !== 'sim'}
-        onClick={() => {
-          props.aoDecidir('rejeitado', props.motivo);
-        }}
-      >
-        Ajustar valor…
-      </Botao>
+      {aoAjustar === undefined ? null : (
+        <Botao variante="secundario" onClick={aoAjustar}>
+          Ajustar valor…
+        </Botao>
+      )}
       <Botao
         variante="secundario"
         disabled={props.podeDecidir !== 'sim'}
@@ -64,6 +62,7 @@ function BotoesDaDecisao(props: {
 export function PainelDaComparacao(props: {
   readonly comparacao: ComparacaoDaTelaDeRotina;
   readonly aoDecidir: (decisao: 'aprovado' | 'rejeitado', motivo: string) => void;
+  readonly aoAjustar?: (() => void) | undefined;
 }) {
   const { comparacao } = props;
   const [motivo, setMotivo] = useState('');
@@ -104,6 +103,7 @@ export function PainelDaComparacao(props: {
           motivo={motivo}
           podeDecidir={faltaMotivo ? 'nao' : 'sim'}
           aoDecidir={props.aoDecidir}
+          aoAjustar={props.aoAjustar}
         />
         {faltaMotivo ? (
           <p className="text-[13px] leading-[18px] text-muted-foreground">Escreva o motivo para liberar a decisão.</p>

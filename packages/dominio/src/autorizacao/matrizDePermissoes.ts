@@ -40,6 +40,7 @@ export type TipoDeAcao =
   | 'lancar_entrada_e_baixa_de_insumo'
   | 'completar_preco_da_entrada'
   | 'ajustar_estoque'
+  | 'gravar_saldo_inicial_da_implantacao'
   | 'aprovar'
   | 'ver_pbc_e_entregas'
   | 'compartilhar_entrega'
@@ -230,6 +231,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   lancar_entrada_e_baixa_de_insumo: SUPLEMENTO_E_INSUMO,
   completar_preco_da_entrada: { ...SUPLEMENTO_E_INSUMO, suplementador: 'nao_pode' },
   ajustar_estoque: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode_com_aprovacao' },
+  gravar_saldo_inicial_da_implantacao: { ...SO_A_FAZENDA, dono_cliente: 'nao_pode', consultor_responsavel: 'pode' },
   aprovar: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode' },
   ver_pbc_e_entregas: { ...SO_A_FAZENDA, ...TODA_A_MAXIMA, admin: 'pode', gerente: 'pode', leitura: 'pode' },
   compartilhar_entrega: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode', consultor_responsavel: 'pode' },

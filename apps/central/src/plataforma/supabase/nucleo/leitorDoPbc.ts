@@ -6,7 +6,10 @@ import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { lerComplementosDoPbc } from './consultasDoPbc.ts';
 import { lerHojeDaFazenda } from './leituraDoDia.ts';
 import { lerPastosDaFazenda } from './lerPastosDaFazenda.ts';
-import { montarPbc } from './montagemDoPbc.ts';
+import { montarLeituraDoPbc, type RegistrosDoPbc } from './montagemDoPbc.ts';
+import { pbcDaFazenda, type LeituraDoPbc } from './pbcDaFazenda.ts';
+import { lerLinhaDeBaseDoPbc } from './antesEDepoisDoPbc.ts';
+import { criarConsultaDaJanelaDaLinhaDeBase, lerRegistrosDoPbc } from './registrosDoPbc.ts';
 
 type Dependencias = DependenciasDoPbc & { readonly lerFuso: ReturnType<typeof criarLeitorDoFuso> };
 
@@ -58,14 +61,33 @@ async function carregarBase(
   });
 }
 
-export function criarLeitorDoPbc({ cliente, relogio }: DependenciasDoPbc) {
+async function lerRegistrosComLinhaDeBase(
+  cliente: DependenciasDoPbc['cliente'],
+  fazendaId: string,
+  base: BaseDoPbc,
+): Promise<Resultado<RegistrosDoPbc, FalhaDeConexao>> {
+  const registros = await lerRegistrosDoPbc(cliente, fazendaId);
+  if (!registros.ok) return registros;
+  const linhaDeBase = await lerLinhaDeBaseDoPbc(
+    { implantadaEm: registros.valor.implantadaEm, hojeIso: base.hojeIso, eventosRecentes: base.rebanhoEventos },
+    criarConsultaDaJanelaDaLinhaDeBase(cliente, fazendaId),
+  );
+  if (!linhaDeBase.ok) return linhaDeBase;
+  return sucesso({ notas: registros.valor.notas, linhaDeBase: linhaDeBase.valor });
+}
+
+export function criarLeitorDaLeituraDoPbc({ cliente, relogio }: DependenciasDoPbc) {
   const lerFuso = criarLeitorDoFuso(cliente);
   const dependencias: Dependencias = { cliente, relogio, lerFuso };
-  return async (fazendaId: string): Leitura<DadosDaTela<DadosDoPbcDaTelaDeVisao>> => {
+  return async (fazendaId: string): Promise<Resultado<LeituraDoPbc, FalhaDeConexao>> => {
     const base = await carregarBase(dependencias, fazendaId);
     if (!base.ok) return falha(base.erro);
-    const pastagem = await lerPastosDaFazenda(dependencias, fazendaId);
+    const [pastagem, registros] = await Promise.all([
+      lerPastosDaFazenda(dependencias, fazendaId),
+      lerRegistrosComLinhaDeBase(cliente, fazendaId, base.valor),
+    ]);
     if (!pastagem.ok) return falha(pastagem.erro);
+    if (!registros.ok) return falha(registros.erro);
     const complementos = await lerComplementosDoPbc(dependencias, {
       fazendaId,
       versaoDoPan: base.valor.versaoDoPan,
@@ -73,6 +95,17 @@ export function criarLeitorDoPbc({ cliente, relogio }: DependenciasDoPbc) {
       modoDosReais: base.valor.reais ? 'ver' : 'nao_ver',
     });
     if (!complementos.ok) return falha(complementos.erro);
-    return sucesso({ origem: 'real', conteudo: montarPbc(base.valor, pastagem, complementos.valor) });
+    return sucesso(
+      montarLeituraDoPbc(base.valor, pastagem, { complementos: complementos.valor, registros: registros.valor }),
+    );
+  };
+}
+
+export function criarLeitorDoPbc(dependencias: DependenciasDoPbc) {
+  const lerLeitura = criarLeitorDaLeituraDoPbc(dependencias);
+  return async (fazendaId: string): Leitura<DadosDaTela<DadosDoPbcDaTelaDeVisao>> => {
+    const leitura = await lerLeitura(fazendaId);
+    if (!leitura.ok) return falha(leitura.erro);
+    return sucesso({ origem: 'real', conteudo: pbcDaFazenda(leitura.valor) });
   };
 }

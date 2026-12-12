@@ -1,4 +1,4 @@
-import { Botao, SeloDeStatus } from '@central/ui';
+import { Botao } from '@central/ui';
 import { lazy, Suspense, useState } from 'react';
 import { Entrada, Escolha, lerDecimal } from '../../comum';
 import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
@@ -201,17 +201,5 @@ export function EtapaDeResumo(props: { readonly linhas: ReadonlyArray<string> })
         <li key={linha}>{linha}</li>
       ))}
     </ul>
-  );
-}
-
-export function EtapaDoEstoque() {
-  return (
-    <div className="flex max-w-[560px] flex-col gap-2 text-sm">
-      <p>Estoque inicial é opcional.</p>
-      <p className="flex items-center gap-2">
-        <SeloDeStatus estado="estimated" palavra="Pulado" />
-        Saldo inicial desconhecido até alguém contar (D-313).
-      </p>
-    </div>
   );
 }
