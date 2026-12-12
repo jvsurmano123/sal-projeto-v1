@@ -50,6 +50,32 @@ describe('D-151 · linhas da gestão', () => {
     expect(lidas.ok && lidas.valor[0]?.fazendaId).toBe('fazenda-1');
   });
 
+  it('D-624 · D-1035 · os alertas de renovação e de frequência chegam à T-106 com a origem e o limite', () => {
+    const linhas = [
+      {
+        ...LINHA_DO_ALERTA,
+        tipo: 'renovacao_proxima',
+        titulo: 'Renovação de contrato próxima',
+        detalhe: 'Fim do contrato em 31/01/2027; o aviso começa 90 dias antes do fim',
+      },
+      {
+        ...LINHA_DO_ALERTA,
+        id: 'alerta-2',
+        tipo: 'visita_fora_da_frequencia',
+        titulo: 'Visita fora da frequência contratada',
+        detalhe: 'Última visita concluída em 01/11/2026; a frequência mensal pede uma visita a cada 30 dias',
+      },
+    ];
+    const lidas = lerLinhas({ data: linhas, error: null, status: 200 }, esquemaDaLinhaDoAlerta);
+    expect(lidas.ok && lidas.valor.map(({ tipo, detalhe }) => [tipo, detalhe])).toEqual([
+      ['renovacao_proxima', 'Fim do contrato em 31/01/2027; o aviso começa 90 dias antes do fim'],
+      [
+        'visita_fora_da_frequencia',
+        'Última visita concluída em 01/11/2026; a frequência mensal pede uma visita a cada 30 dias',
+      ],
+    ]);
+  });
+
   it('linha fora do contrato falha em vez de aparecer pela metade', () => {
     const resposta = { data: [{ ...LINHA_DO_ALERTA, tipo: 'inventado' }], error: null, status: 200 };
     expect(lerLinhas(resposta, esquemaDaLinhaDoAlerta)).toEqual({ ok: false, erro: { codigo: 'falha_no_servidor' } });

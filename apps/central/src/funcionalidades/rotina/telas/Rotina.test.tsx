@@ -242,6 +242,32 @@ describe('T-106 · D-193 · alertas', () => {
     fireEvent.click(confirmar);
     expect(await screen.findByText('Nenhum alerta aqui')).toBeTruthy();
   });
+
+  it('D-624 · D-1035 · mostra a renovação e a visita fora da frequência com a origem e o limite', async () => {
+    const renovacao: AlertaDaFazenda = {
+      ...ALERTA,
+      id: 'alerta-renovacao',
+      tipo: 'renovacao_proxima',
+      gravidade: 'atencao',
+      titulo: 'Renovação de contrato próxima',
+      detalhe: 'Fim do contrato em 31/01/2027; o aviso começa 90 dias antes do fim',
+    };
+    const frequencia: AlertaDaFazenda = {
+      ...ALERTA,
+      id: 'alerta-frequencia',
+      tipo: 'visita_fora_da_frequencia',
+      gravidade: 'atencao',
+      titulo: 'Visita fora da frequência contratada',
+      detalhe: 'Última visita concluída em 01/11/2026; a frequência mensal pede uma visita a cada 30 dias',
+    };
+    abrir('/alertas', { gestao: { visitas: [VISITA], alertas: [renovacao, frequencia], acoes: [ACAO] } });
+    expect(await screen.findByText('Renovação de contrato próxima')).toBeTruthy();
+    expect(screen.getByText('Fim do contrato em 31/01/2027; o aviso começa 90 dias antes do fim')).toBeTruthy();
+    expect(screen.getByText('Visita fora da frequência contratada')).toBeTruthy();
+    expect(
+      screen.getByText('Última visita concluída em 01/11/2026; a frequência mensal pede uma visita a cada 30 dias'),
+    ).toBeTruthy();
+  });
 });
 
 describe('T-107 · D-184 · ações', () => {

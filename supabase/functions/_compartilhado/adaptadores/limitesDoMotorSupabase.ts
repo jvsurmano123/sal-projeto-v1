@@ -1,9 +1,13 @@
 import type { FalhaDeConexao } from '@central/aplicacao';
 import {
+  aplicarAjustesDaRotina,
   aplicarAjustesDosLimites,
   falha,
+  limitesDaRotinaDoPadrao,
   limitesDoPadraoDeAlertas,
+  SEM_LIMITES_DA_ROTINA,
   sucesso,
+  type LimitesDaRotina,
   type LimitesDosAlertas,
   type Resultado,
 } from '@central/dominio';
@@ -26,19 +30,30 @@ async function lerAjustes(
   return sucesso(valores);
 }
 
+export type LimitesLidos = {
+  readonly alertas: LimitesDosAlertas | null;
+  readonly rotina: LimitesDaRotina;
+};
+
+const SEM_LIMITES: LimitesLidos = { alertas: null, rotina: SEM_LIMITES_DA_ROTINA };
+
 export async function lerLimites(
   cliente: ClienteDoServidor,
   fazendaId: string,
-): Promise<Resultado<LimitesDosAlertas | null, FalhaDeConexao>> {
+): Promise<Resultado<LimitesLidos, FalhaDeConexao>> {
   const versao = await cliente.from('padrao_versao_vigente').select('id').eq('tipo', 'alertas').maybeSingle();
   if (versao.error !== null) return falha(falhaDoSupabase(versao.status));
-  if (versao.data === null) return sucesso(null);
+  if (versao.data === null) return sucesso(SEM_LIMITES);
   const [documento, ajustes] = await Promise.all([
     cliente.from('padrao_documento').select('conteudo').eq('padrao_versao_id', versao.data.id).maybeSingle(),
     lerAjustes(cliente, fazendaId),
   ]);
   if (documento.error !== null) return falha(falhaDoSupabase(documento.status));
   if (!ajustes.ok) return ajustes;
-  const base = limitesDoPadraoDeAlertas(documento.data?.conteudo);
-  return sucesso(base === null ? null : aplicarAjustesDosLimites(base, ajustes.valor));
+  const conteudo = documento.data?.conteudo;
+  const base = limitesDoPadraoDeAlertas(conteudo);
+  return sucesso({
+    alertas: base === null ? null : aplicarAjustesDosLimites(base, ajustes.valor),
+    rotina: aplicarAjustesDaRotina(limitesDaRotinaDoPadrao(conteudo), ajustes.valor),
+  });
 }

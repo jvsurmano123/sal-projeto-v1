@@ -16,6 +16,8 @@ export const TIPOS_DO_ALERTA = [
   'estoque_acabando',
   'sanitario_atrasado',
   'categoria_sem_plano_no_pan',
+  'renovacao_proxima',
+  'visita_fora_da_frequencia',
 ] as const;
 
 export type AlertaDaFazenda = {

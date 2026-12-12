@@ -1,5 +1,6 @@
 import type { DiaDaFazenda, Instante } from '../compartilhado/datas.ts';
 import type { AlertaDaFazenda } from '../gestao/alerta.ts';
+import type { FrequenciaDeVisita } from '../gestao/frequencia.ts';
 
 export const TIPOS_DO_FATO_DE_AVISO = ['transferencia_sem_resposta', 'nps_sem_resposta'] as const;
 
@@ -91,6 +92,24 @@ export type LimitesDosAlertas = {
   readonly estoque: { readonly dias: number };
 };
 
+export type LimitesDaRotina = {
+  readonly renovacao: { readonly dias: number } | null;
+  readonly frequencia: { readonly toleranciaDias: number } | null;
+};
+
+export type ContratoParaAlerta = {
+  readonly contratoId: string;
+  readonly inicio: DiaDaFazenda;
+  readonly fim: DiaDaFazenda;
+  readonly frequencia: FrequenciaDeVisita;
+};
+
+export type RotinaParaAlerta = {
+  readonly contrato: ContratoParaAlerta | null;
+  readonly ultimaVisitaConcluida: DiaDaFazenda | null;
+  readonly limites: LimitesDaRotina;
+};
+
 export type EntradaDosAlertasDaFazenda = {
   readonly ativa: boolean;
   readonly ultimoLancamentoEm: Instante | null;
@@ -105,6 +124,7 @@ export type EntradaDosAlertasDaFazenda = {
   readonly sanidades?: ReadonlyArray<SanidadeParaAlerta>;
   readonly categoriasSemPlanoNoPan?: ReadonlyArray<CategoriaSemPlanoNoPan>;
   readonly limites?: LimitesDosAlertas | null;
+  readonly rotina?: RotinaParaAlerta | null;
 };
 
 export type ReconciliacaoDeAlertas = {
