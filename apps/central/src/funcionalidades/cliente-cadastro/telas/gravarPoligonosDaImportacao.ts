@@ -1,11 +1,12 @@
-import type {
-  DadosDaImportacaoDaTelaDeCadastro,
-  DadosDaEstruturaDaTelaDeCadastro,
-  PoligonoDaTelaDeCadastro,
-} from '@central/aplicacao';
+import type { DadosDaImportacaoDaTelaDeCadastro, PoligonoDaTelaDeCadastro } from '@central/aplicacao';
 import type { GeometriaDoPasto } from '@central/contratos';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { pastoExistente } from '../componentes/importacaoDePastos.ts';
+
+export type EstruturaParaImportarPastos = {
+  readonly retiros: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly pastos: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly retiroId: string }>;
+};
 
 export type Importacao = {
   readonly conteudo: DadosDaImportacaoDaTelaDeCadastro;
@@ -22,7 +23,7 @@ type DependenciasDaGravacao = {
 
 type PedidoDeGravacao = DependenciasDaGravacao & {
   readonly fazendaId: string;
-  readonly estrutura: DadosDaEstruturaDaTelaDeCadastro;
+  readonly estrutura: EstruturaParaImportarPastos;
   readonly importacao: Importacao;
   readonly escolhidos: ReadonlyArray<PoligonoDaTelaDeCadastro>;
 };

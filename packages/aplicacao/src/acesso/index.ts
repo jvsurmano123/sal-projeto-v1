@@ -20,3 +20,4 @@ export type {
 } from './casos-de-uso/pessoasSemEmail.ts';
 export type * from './pessoasSemEmail.ts';
 export type * from './portas.ts';
+export type * from './conviteDeAdmin.ts';

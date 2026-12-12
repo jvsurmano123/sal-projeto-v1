@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router';
-import { CAMINHOS_DA_MAXIMA as C, TelaMais } from '../funcionalidades/casca';
+import { CAMINHOS_DA_MAXIMA as C } from '../funcionalidades/casca';
 import { daArea } from './rotasPorPapel.tsx';
 import { telaSobDemanda } from './telasSobDemanda.ts';
 
@@ -26,7 +26,7 @@ function rotasDaRotinaDoConsultor(): RouteObject[] {
     { path: C.ajuda, ...telaSobDemanda(CONSULTOR, 'TelaAjuda') },
     { path: C.perfil, ...telaSobDemanda(CONSULTOR, 'TelaPerfil') },
     { path: C.agentes, ...telaSobDemanda(CONSULTOR, 'TelaAgentes') },
-    { path: C.mais, element: <TelaMais /> },
+    { path: C.mais, ...telaSobDemanda('/src/funcionalidades/casca/telas/TelaMais.tsx', 'TelaMais') },
   ];
 }
 

@@ -1,5 +1,13 @@
-import type { EnvioDaGestao, FalhaDoPedidoDeGestao, Relogio } from '@central/aplicacao';
-import { esquemaDaGeracaoDoDocumentoDeDespesas, esquemaDoAnexoGuardado } from '@central/contratos';
+import type { EnvioDaGestao, FalhaDoPedidoDeGestao, PortaDoConviteDeAdmin, Relogio } from '@central/aplicacao';
+import {
+  esquemaDaFazendaAberta,
+  esquemaDaGeracaoDoDocumentoDeDespesas,
+  esquemaDaPessoaSemEmailCriada,
+  esquemaDeRespostaDaFuncao,
+  esquemaDoAnexoGuardado,
+  esquemaDoConviteCriado,
+  type EsquemaDeEntrada,
+} from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type {
   AnexoGuardado,
@@ -52,6 +60,46 @@ async function marcarComoLidos(cliente: ClienteSupabase, ids: ReadonlyArray<stri
   return resposta.error === null ? sucesso(null) : falha(falhaDaConsulta(resposta.status));
 }
 
+async function chamarFuncaoDoConsultor<T>(
+  cliente: ClienteSupabase,
+  chamada: { readonly funcao: string; readonly corpo: object },
+  esquema: EsquemaDeEntrada<T>,
+): Promise<Resultado<T, FalhaDoPedidoDeGestao>> {
+  const resposta = await cliente.functions.invoke<unknown>(chamada.funcao, { body: chamada.corpo });
+  if (resposta.error !== null) return falha(await falhaDaChamada(resposta.error));
+  const lida = esquemaDeRespostaDaFuncao(esquema).safeParse(resposta.data);
+  return lida.success && lida.data.ok ? sucesso(lida.data.dados) : falha({ codigo: 'falha_no_servidor' });
+}
+
+async function abrirFazenda(cliente: ClienteSupabase, pedido: { readonly chave: string; readonly fazendaId: string }) {
+  const feito = await chamarFuncaoDoConsultor(
+    cliente,
+    { funcao: 'abrir-fazenda', corpo: pedido },
+    esquemaDaFazendaAberta,
+  );
+  return feito.ok ? sucesso(null) : feito;
+}
+
+function criarConviteDeAdminSupabase(cliente: ClienteSupabase): PortaDoConviteDeAdmin {
+  return {
+    convidarPorEmail: async ({ id, fazendaId, nome, email }) => {
+      const alvo = { tipo: 'fazenda', fazendaId, perfil: 'admin', retiros: [] };
+      const corpo = { tipo: 'criar', id, nome, email, alvo };
+      const feito = await chamarFuncaoDoConsultor(cliente, { funcao: 'gerir-convite', corpo }, esquemaDoConviteCriado);
+      return feito.ok ? sucesso(null) : feito;
+    },
+    criarSemEmail: async (pedido) => {
+      const corpo = { ...pedido, perfil: 'admin', retiros: [] };
+      const feito = await chamarFuncaoDoConsultor(
+        cliente,
+        { funcao: 'criar-pessoa-sem-email', corpo },
+        esquemaDaPessoaSemEmailCriada,
+      );
+      return feito.ok ? sucesso({ nomeDeUsuario: feito.valor.nomeDeUsuario, codigo: feito.valor.codigo }) : feito;
+    },
+  };
+}
+
 async function guardarAnexo(
   cliente: ClienteSupabase,
   anexo: Parameters<ComandosDoConsultor['enviarAnexoDaDespesa']>[0],
@@ -94,6 +142,8 @@ export function criarComandosDoConsultorSupabase(cliente: ClienteSupabase): Coma
     enviarPasto: (pedido) => enviarPasto(cliente, pedido),
     marcarAvisosComoLidos: (ids) => marcarComoLidos(cliente, ids),
     concluirArtigoDaTrilha: (artigo) => concluirArtigoSupabase(cliente, artigo),
+    abrirFazenda: (pedido) => abrirFazenda(cliente, pedido),
+    conviteDeAdmin: criarConviteDeAdminSupabase(cliente),
     enviarAnexoDaDespesa: (anexo) => guardarAnexo(cliente, anexo),
     enviarMesDasDespesas: (pedido) => enviarMes(cliente, pedido),
     gerarRelatorioDeReembolso: ({ competencia }) => gerarRelatorio(cliente, competencia),
