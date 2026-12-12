@@ -234,6 +234,8 @@ export {
   type RegistrarChuva,
   type VedacaoPlanejadaGravada,
 } from './pastagemExtra.ts';
+export * from './capacidadeECustoHora.ts';
+export * from './contratoArquivo.ts';
 export * from './pbc.ts';
 export * from './buscaNaCentral.ts';
 export * from './lgpd/index.ts';

@@ -7,6 +7,7 @@ import { CAMINHO_DA_CARTEIRA, CAMINHO_DOS_PADROES, PADROES_DO_MENU, PADROES_DO_N
 import { gruposDoMenu, menuDoNucleo } from '../menusDaMaxima.ts';
 import { ItemDoMenu, type ModoDoMenu } from './ItemDoMenu.tsx';
 import { SubitensDosPadroes } from './SubitensDosPadroes.tsx';
+import { SeletorDeRegiao } from './SeletorDeRegiao.tsx';
 import { SimboloDaMaxima } from './SimboloDaMaxima.tsx';
 
 export const NOME_DO_PAPEL: Record<PapelNaEquipeMaxima, string> = {
@@ -137,6 +138,7 @@ export function MenuLateral({ modo, aoAlternar, contadorDaCarteira, variante }: 
       className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-sidebar md:flex ${modo === 'recolhido' ? 'w-18' : 'w-66'}`}
     >
       <MarcaDoMenu modo={modo} aoAlternar={aoAlternar} />
+      {modo === 'aberto' && variante === 'completo' ? <SeletorDeRegiao /> : null}
       <nav
         aria-label="Navegação principal"
         className={`flex grow flex-col gap-0.5 overflow-y-auto py-4 ${modo === 'recolhido' ? 'items-center' : 'px-3'}`}

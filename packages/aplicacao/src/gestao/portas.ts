@@ -20,6 +20,7 @@ import type {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
+import type { HistoricoDoContrato, PdfDoContratoParaEnviar } from './arquivoDoContrato.ts';
 import type { CarteiraLiberada } from '../equipe-maxima/portas.ts';
 
 export type FalhaDaGravacaoDaGestao =
@@ -81,8 +82,17 @@ export type CanalDaGestao = {
   readonly guardarGeometria?: (pedido: ComAlvo<ComandoDeGuardarGeometria>) => EnvioDaGestao;
   readonly gerirEstrutura?: (pedido: ComAlvo<ComandoDaEstrutura>) => EnvioDaGestao;
   readonly definirCapatazes?: (pedido: ComAlvo<ComandoDeCapatazes>) => EnvioDaGestao;
+  readonly definirCapacidadeECustoHora?: (pedido: ComAlvo<ComandoDeCapacidadeECustoHora>) => EnvioDaGestao;
+  readonly enviarPdfDoContrato?: (pedido: PdfDoContratoParaEnviar) => EnvioDaGestao;
+  readonly baixarPdfDoContrato?: (caminho: string) => Leitura<Uint8Array>;
   readonly gerirEquipeMaxima?: (pedido: ComAlvo<ComandoDaEquipeMaxima>) => EnvioDaEquipeMaxima;
   readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
+};
+
+export type ComandoDeCapacidadeECustoHora = {
+  readonly tipo: 'capacidade' | 'custo_hora';
+  readonly valor: number;
+  readonly vigenteDesde: string;
 };
 
 export type ComandoDeGerirRetiro =
@@ -199,6 +209,7 @@ export type LeitorDaGestao = {
   readonly lerNomes: (fazendaId: string) => Leitura<ReadonlyArray<NomeNaFazenda>>;
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;
   readonly lerContratos: () => Leitura<ReadonlyArray<ContratoLido>>;
+  readonly lerHistoricoDoContrato?: (contratoId: string) => Leitura<HistoricoDoContrato>;
   readonly lerComentarios?: (acaoId: string) => Leitura<ReadonlyArray<ComentarioDaAcao>>;
 };
 
