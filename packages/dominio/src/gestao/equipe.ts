@@ -76,6 +76,14 @@ function soAsExcecoesDeVerdade(
   return excecoes.filter(({ permissao, estado }) => ehPermissaoPadrao(perfil, permissao) !== (estado === 'liga'));
 }
 
+function recusaDoAjusteDaEquipe(
+  comando: Extract<ComandoDaEquipe, { readonly tipo: 'ajustar' }>,
+): RecusaDaEquipe | null {
+  if (comando.perfil === 'capataz' && comando.retiros.length === 0) return { codigo: 'capataz_sem_retiro' };
+  if (comando.perfil === 'admin' && comando.retiros.length > 0) return { codigo: 'admin_sem_retiro' };
+  return null;
+}
+
 export function decidirEquipe(
   atual: PessoaDaFazenda | null,
   comando: ComandoDaEquipe,
@@ -87,8 +95,8 @@ export function decidirEquipe(
   if (atual.usuarioId === autor.id) return falha({ codigo: 'nao_muda_o_proprio_acesso' });
   const versao = atual.versao + 1;
   if (comando.tipo !== 'ajustar') return sucesso({ ...atual, versao, ativo: comando.tipo === 'reativar' });
-  if (comando.perfil === 'capataz' && comando.retiros.length === 0) return falha({ codigo: 'capataz_sem_retiro' });
-  if (comando.perfil === 'admin' && comando.retiros.length > 0) return falha({ codigo: 'admin_sem_retiro' });
+  const recusa = recusaDoAjusteDaEquipe(comando);
+  if (recusa !== null) return falha(recusa);
   const { perfil, retiros, excecoes } = comando;
   return sucesso({ ...atual, versao, perfil, retiros, excecoes: soAsExcecoesDeVerdade(perfil, excecoes) });
 }

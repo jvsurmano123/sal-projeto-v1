@@ -77,6 +77,11 @@ function resumoDoAcesso(acesso: Acesso, retiros: ReadonlyArray<Retiro>) {
   return `${retiro} · padrão do papel + ${total === 1 ? '1 exceção' : `${String(total)} exceções`}`;
 }
 
+function mudancaDoPerfil(valor: string, atual: PerfilDaFazenda): Partial<Acesso> {
+  const perfil = perfilEscolhido(valor, atual);
+  return { perfil, excecoes: [], ...(perfil === 'admin' ? { retiros: [] } : {}) };
+}
+
 function perfilEscolhido(valor: string, atual: PerfilDaFazenda) {
   return PERFIS.find((perfil) => perfil === valor) ?? atual;
 }
@@ -132,8 +137,7 @@ export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Pr
         valor={acesso.perfil}
         opcoes={PERFIS.map((perfil) => ({ valor: perfil, rotulo: ROTULO_DO_PERFIL[perfil] }))}
         aoMudar={(valor) => {
-          const perfil = perfilEscolhido(valor, acesso.perfil);
-          aoMudar({ perfil, excecoes: [], ...(perfil === 'admin' ? { retiros: [] } : {}) });
+          aoMudar(mudancaDoPerfil(valor, acesso.perfil));
         }}
       />
       {acesso.perfil === 'admin' ? (
