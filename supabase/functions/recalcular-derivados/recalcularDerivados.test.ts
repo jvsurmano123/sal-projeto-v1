@@ -3,6 +3,7 @@ import { esquemaDeRespostaDaFuncao } from '@central/contratos';
 import { criarRecalcularDerivados } from '@central/aplicacao';
 import { criarMotorDeDerivadosEmMemoria } from '@central/aplicacao/testes';
 import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '@central/dominio/testes';
+import { SEM_LIMITES_DA_ROTINA } from '@central/dominio';
 import {
   criarManipuladorSemUsuario,
   type DependenciasDaFuncaoSemUsuario,
@@ -127,6 +128,7 @@ Deno.test('D-993 · recalcular-derivados · contrato da função de serviço', a
         sanidades: [{ itemId: 'item-1', nome: 'Raiva', ano: 2026, mes: 10, aplicada: false }],
         categoriasSemPlanoNoPan: [{ categoriaId: 'categoria-1', nome: 'Garrotes', comPlano: false }],
         limites: { mortalidade: { percentual: 2, janelaDias: 365 }, estoque: { dias: 10 } },
+        rotina: { contrato: null, ultimaVisitaConcluida: null, limites: SEM_LIMITES_DA_ROTINA },
       },
     });
 
@@ -148,6 +150,7 @@ Deno.test('D-993 · recalcular-derivados · contrato da função de serviço', a
         sanidades: [],
         categoriasSemPlanoNoPan: [],
         limites: null,
+        rotina: { contrato: null, ultimaVisitaConcluida: null, limites: SEM_LIMITES_DA_ROTINA },
       },
     });
     const segunda = await c.chamar(pedido());

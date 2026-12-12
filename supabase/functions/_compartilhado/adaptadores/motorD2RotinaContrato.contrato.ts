@@ -33,15 +33,9 @@ function exigir(error: { readonly message: string } | null): void {
 }
 
 async function proximoNumeroDeAlertas(cliente: ClienteDoServidor): Promise<number> {
-  const { data, error } = await cliente
-    .from('padrao_versao')
-    .select('numero')
-    .eq('tipo', 'alertas')
-    .order('numero', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  exigir(error);
-  return (data?.numero ?? 0) + 1;
+  const { data, error } = await cliente.from('padrao_versao').select('numero').eq('tipo', 'alertas');
+  assert.equal(error, null);
+  return Math.max(0, ...data.map((versao) => versao.numero)) + 1;
 }
 
 async function publicarAlertasDeHoje(cliente: ClienteDoServidor, autor: string, hoje: string): Promise<void> {
