@@ -1,10 +1,12 @@
-import type { DadosDoPbcDaTelaDeVisao, FalhaDeConexao } from '@central/aplicacao';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
+import type { DadosDoPbcDaTelaDeVisao } from '../pagina-do-cliente/index.ts';
 import { periodoDaLinhaDeBaseDoPbc, sucesso, type PeriodoDaLinhaDeBaseDoPbc, type Resultado } from '@central/dominio';
 import { abatesEARROBAS, gmdDasPesagens, textoDoPayload, type EventoBruto } from './agregadosDoPbc.ts';
 import { diasAntes } from './auxiliaresDoPbc.ts';
 import type { LinhaDeBaseDoPbc } from './leituraDoPbc.ts';
 
 const DIAS_DO_PERIODO_ATUAL = 90;
+const PERCENTUAL = 100;
 
 export type { ComparacaoDoPbc, LinhaDeBaseDoPbc } from './leituraDoPbc.ts';
 
@@ -70,7 +72,7 @@ function formatar(valor: number, casas: number): string {
 }
 
 function variacao(antes: number, agora: number): { readonly texto: string; readonly tom: 'ok' | 'danger' | 'neutro' } {
-  const percentual = Math.round(((agora - antes) / antes) * 100);
+  const percentual = Math.round(((agora - antes) / antes) * PERCENTUAL);
   if (percentual > 0) return { texto: `▲ +${String(percentual)}%`, tom: 'ok' };
   if (percentual < 0) return { texto: `▼ −${String(Math.abs(percentual))}%`, tom: 'danger' };
   return { texto: '= 0%', tom: 'neutro' };

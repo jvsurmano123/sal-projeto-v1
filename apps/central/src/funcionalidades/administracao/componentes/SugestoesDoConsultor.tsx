@@ -4,7 +4,15 @@ import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { useFazendaDaSessao } from '../../casca';
-import { AvisoDoEnvio, ConteudoDaLeitura, diaEHora, MotivoDaDecisao, useEnvio } from '../../comum';
+import {
+  AvisoDeJaDecidida,
+  AvisoDoEnvio,
+  ConteudoDaLeitura,
+  diaEHora,
+  MotivoDaDecisao,
+  useEnvio,
+  useSugestaoJaDecidida,
+} from '../../comum';
 import { useSugestoesDaFazenda } from '../dados/leituras.ts';
 
 const SELO = {
@@ -83,66 +91,70 @@ function useRespostaDaSugestao(aoGravar: () => void) {
   const { gestao } = useCasosDeUso();
   const { fazendaId } = useFazendaDaSessao();
   const { situacao, enviar } = useEnvio(aoGravar);
+  const { jaDecidida, comJaDecidida } = useSugestaoJaDecidida();
   const decidir = gestao.decidirSugestao;
   const responder = (id: string, decisao: 'aceita' | 'recusada', motivo: string | null) => {
     if (decidir === undefined) return;
-    enviar(decidir, { id, comando: { fazendaId, decisao, motivo } });
+    enviar(comJaDecidida(decidir), { id, comando: { fazendaId, decisao, motivo } });
   };
-  return { situacao, responder };
+  return { situacao, responder, jaDecidida };
 }
 
 export function SugestoesDoConsultor(props: { readonly pendentes: 'sim' | 'nao' }) {
   const { fazendaId, papel } = useFazendaDaSessao();
   const leitura = useSugestoesDaFazenda(fazendaId);
   const [recusando, setRecusando] = useState<SugestaoParaAFazenda | null>(null);
-  const { situacao, responder } = useRespostaDaSugestao(() => {
+  const { situacao, responder, jaDecidida } = useRespostaDaSugestao(() => {
     setRecusando(null);
     leitura.atualizar();
   });
   return (
-    <ConteudoDaLeitura leitura={leitura} rotulo="Carregando as sugestões do consultor">
-      {({ sugestoes, nomes }) => {
-        const visiveis = sugestoes.filter(
-          (sugestao) => (sugestao.situacao === 'sugerida') === (props.pendentes === 'sim'),
-        );
-        if (visiveis.length === 0) return null;
-        return (
-          <section aria-label="Sugestões do consultor" className="flex flex-col gap-3">
-            <CabecalhoDasSugestoes />
-            <AvisoDoEnvio situacao={situacao} />
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {visiveis.map((sugestao) => (
-                <CartaoDaSugestao
-                  key={sugestao.id}
-                  sugestao={sugestao}
-                  nomes={nomes}
-                  impedimento={quemDecideASugestao(papel)}
-                  aoAceitar={() => {
-                    responder(sugestao.id, 'aceita', null);
+    <>
+      {jaDecidida ? <AvisoDeJaDecidida /> : null}
+      <ConteudoDaLeitura leitura={leitura} rotulo="Carregando as sugestões do consultor">
+        {({ sugestoes, nomes }) => {
+          const visiveis = sugestoes.filter(
+            (sugestao) => (sugestao.situacao === 'sugerida') === (props.pendentes === 'sim'),
+          );
+          if (visiveis.length === 0) return null;
+          return (
+            <section aria-label="Sugestões do consultor" className="flex flex-col gap-3">
+              <CabecalhoDasSugestoes />
+              {jaDecidida ? null : <AvisoDoEnvio situacao={situacao} />}
+              <ul className="grid gap-4 lg:grid-cols-2">
+                {visiveis.map((sugestao) => (
+                  <CartaoDaSugestao
+                    key={sugestao.id}
+                    sugestao={sugestao}
+                    nomes={nomes}
+                    impedimento={quemDecideASugestao(papel)}
+                    aoAceitar={() => {
+                      responder(sugestao.id, 'aceita', null);
+                    }}
+                    aoRecusar={() => {
+                      setRecusando(sugestao);
+                    }}
+                  />
+                ))}
+              </ul>
+              {recusando === null ? null : (
+                <MotivoDaDecisao
+                  titulo={recusando.titulo}
+                  rotulo="Motivo da recusa (volta ao consultor)"
+                  confirmar="Confirmar recusa"
+                  situacao={situacao}
+                  aoFechar={() => {
+                    setRecusando(null);
                   }}
-                  aoRecusar={() => {
-                    setRecusando(sugestao);
+                  aoConfirmar={(motivo) => {
+                    responder(recusando.id, 'recusada', motivo);
                   }}
                 />
-              ))}
-            </ul>
-            {recusando === null ? null : (
-              <MotivoDaDecisao
-                titulo={recusando.titulo}
-                rotulo="Motivo da recusa (volta ao consultor)"
-                confirmar="Confirmar recusa"
-                situacao={situacao}
-                aoFechar={() => {
-                  setRecusando(null);
-                }}
-                aoConfirmar={(motivo) => {
-                  responder(recusando.id, 'recusada', motivo);
-                }}
-              />
-            )}
-          </section>
-        );
-      }}
-    </ConteudoDaLeitura>
+              )}
+            </section>
+          );
+        }}
+      </ConteudoDaLeitura>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PastoDaTelaDePastagem } from '@central/aplicacao';
+import type { PastoDaTelaDePastagem } from '../pagina-do-cliente/index.ts';
 import { pbcDaFazenda, type LeituraDoPbc } from './pbcDaFazenda.ts';
 
 function pasto(ajustes: Partial<PastoDaTelaDePastagem> = {}): PastoDaTelaDePastagem {
