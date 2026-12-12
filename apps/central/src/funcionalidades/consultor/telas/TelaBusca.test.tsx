@@ -53,6 +53,8 @@ function consultorReal(lerBusca: ConsultorReal['leitores']['lerBusca']): Consult
       enviarPasto: naoUsado,
       marcarAvisosComoLidos: naoUsado,
       concluirArtigoDaTrilha: naoUsado,
+      abrirFazenda: naoUsado,
+      conviteDeAdmin: { convidarPorEmail: naoUsado, criarSemEmail: naoUsado },
     },
   };
 }
