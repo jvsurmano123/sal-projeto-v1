@@ -190,7 +190,7 @@ describe('D-714 · D-715 · ADR 0009 · escopo por vínculo explícito', () => {
   });
 });
 
-describe('B4.1 · D-716 · D-1037 · "ver valores" desligado vale também sobre o vínculo de dono do admin', () => {
+describe('B4.1 · D-716 · D-1037 · a exceção desligada da pessoa vence o vínculo de dono do admin', () => {
   const VER_REAIS: AcaoNaFazenda = { tipo: 'ver_valores_em_reais' };
 
   function adminDono(excecoes: ExcecoesDoUsuario) {
@@ -213,6 +213,18 @@ describe('B4.1 · D-716 · D-1037 · "ver valores" desligado vale também sobre 
 
   it('a exceção de R$ não tira do dono as outras ações', () => {
     expect(autorizar(adminDono({ ver_valores_em_reais: 'desliga' }), VER_A_FAZENDA, FAZENDA_BOA_VISTA).ok).toBe(true);
+  });
+
+  it.each([
+    ['ver o PBC', { tipo: 'ver_pbc_e_entregas' }],
+    ['aprovar', { tipo: 'aprovar' }],
+    ['lançar distribuição', { tipo: 'lancar_distribuicao', retiroId: RETIRO_NORTE }],
+  ] as const)('a exceção desligada de %s também vence o vínculo de dono', (_nome, acao) => {
+    expect(autorizar(adminDono({}), acao, FAZENDA_BOA_VISTA).ok).toBe(true);
+    expect(autorizar(adminDono({ [acao.tipo]: 'desliga' }), acao, FAZENDA_BOA_VISTA)).toEqual({
+      ok: false,
+      erro: { codigo: 'acao_desligada_para_o_usuario', acao: acao.tipo, fazendaId: FAZENDA_BOA_VISTA.id },
+    });
   });
 
   it('o sócio dono sem usuário na fazenda e a equipe Máxima continuam vendo R$', () => {

@@ -205,15 +205,11 @@ function faltaJustificativa(acao: AcaoNaFazenda): boolean {
   return 'justificativa' in acao && acao.justificativa.trim() === '';
 }
 
-const ACOES_EM_QUE_O_DESLIGADO_VALE_SOBRE_O_DONO: ReadonlySet<TipoDeAcao> = new Set(['ver_valores_em_reais']);
-
 function vinculosQueValem(
   vinculosNaFazenda: ReadonlyArray<VinculoComAFazenda>,
   acao: AcaoNaFazenda,
 ): ReadonlyArray<VinculoComAFazenda> {
-  const desligadaParaAPessoa =
-    ACOES_EM_QUE_O_DESLIGADO_VALE_SOBRE_O_DONO.has(acao.tipo) &&
-    vinculosNaFazenda.some((vinculo) => excecaoDoVinculo(vinculo, acao) === 'desliga');
+  const desligadaParaAPessoa = vinculosNaFazenda.some((vinculo) => excecaoDoVinculo(vinculo, acao) === 'desliga');
   return desligadaParaAPessoa
     ? vinculosNaFazenda.filter((vinculo) => vinculo.papel !== 'dono_cliente')
     : vinculosNaFazenda;

@@ -10,6 +10,7 @@ BEGIN;
 \set insumo  'b4140000-0000-0000-0000-000000000001'
 \set docPre  'b4150000-0000-0000-0000-000000000001'
 \set verPre  'b4150000-0000-0000-0000-000000000002'
+\set ped     'b4160000-0000-0000-0000-000000000001'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -36,6 +37,13 @@ CREATE FUNCTION pg_temp.o_que_le_pela_api() RETURNS text LANGUAGE sql AS $$
      WHERE id = 'b4140000-0000-0000-0000-000000000001'),
     (SELECT count(*) FROM central.documento_versao WHERE id = 'b4150000-0000-0000-0000-000000000002'),
     coalesce(central.pbc_da_fazenda('b4130000-0000-0000-0000-000000000001') ->> 'reais', 'sem pbc'))
+$$;
+CREATE FUNCTION pg_temp.pbc_e_fila() RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws('|',
+    central.ve_pbc_e_entregas('b4130000-0000-0000-0000-000000000001')::text,
+    (central.pbc_da_fazenda('b4130000-0000-0000-0000-000000000001') IS NOT NULL)::text,
+    (SELECT count(*) FROM central.pedido_de_aprovacao WHERE id = 'b4160000-0000-0000-0000-000000000001'),
+    central.ve_valores_em_reais('b4130000-0000-0000-0000-000000000001')::text)
 $$;
 CREATE FUNCTION pg_temp.o_que_o_servidor_le(p_usuario text) RETURNS text LANGUAGE sql AS $$
   SELECT concat_ws('|',
@@ -76,6 +84,8 @@ INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES (:'docPre', :'f
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, entrada) VALUES
   (:'verPre', :'faz', :'docPre', 1,
    '{"precos":[{"id":"ins-1","insumo":"Ureia pecuária","unidade":"t","preco":3020,"valeDesdeIso":"2026-11-01","historico":[]}]}'::jsonb);
+INSERT INTO central.pedido_de_aprovacao (id, fazenda_id, versao, tipo, titulo, detalhe, solicitante_id, solicitado_em, situacao)
+VALUES (:'ped', :'faz', 1, 'compra_venda', 'Compra de sal', 'Pedido do outro admin', :'adm2', now(), 'pendente');
 
 SELECT pg_temp.confere('B4.1 · D-1037 · o admin é dono do cliente pelos dois vínculos', '2',
   (SELECT count(*)::text FROM central.vinculo_fazenda
@@ -128,9 +138,39 @@ SELECT pg_temp.confere('B4.1 · D-716 · religando "ver valores", o admin volta 
   pg_temp.o_que_le_pela_api());
 RESET ROLE;
 
-SELECT pg_temp.confere('B4.1 · a regra de R$ segue com search_path vazio', 'true|true',
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'adm');
+SELECT pg_temp.confere('B4.1 · D-716 · antes das exceções, o admin dono vê o PBC, o pedido da fila e R$', 'true|true|1|true',
+  pg_temp.pbc_e_fila());
+RESET ROLE;
+
+UPDATE central.usuario_fazenda
+SET excecoes = '[{"permissao":"ver_pbc","estado":"desliga"},{"permissao":"aprovar","estado":"desliga"}]'::jsonb
+WHERE usuario_id = :'adm' AND fazenda_id = :'faz';
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'adm');
+SELECT pg_temp.confere('B4.1 · D-716 · com "ver PBC" e "aprovar" desligados, o admin dono não vê o PBC nem o pedido, e segue com R$',
+  'false|false|0|true', pg_temp.pbc_e_fila());
+SELECT pg_temp.como(:'adm2');
+SELECT pg_temp.confere('B4.1 · D-716 · o outro admin, sem as exceções, segue vendo o PBC e o pedido', 'true|true|1|true',
+  pg_temp.pbc_e_fila());
+SELECT pg_temp.como(:'socio');
+SELECT pg_temp.confere('B4.1 · o sócio dono sem usuário na fazenda segue vendo o PBC e o pedido', 'true|true|1|true',
+  pg_temp.pbc_e_fila());
+RESET ROLE;
+
+UPDATE central.usuario_fazenda SET excecoes = '[]'::jsonb WHERE usuario_id = :'adm' AND fazenda_id = :'faz';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'adm');
+SELECT pg_temp.confere('B4.1 · D-716 · religando as permissões, o admin volta a ver o PBC e o pedido', 'true|true|1|true',
+  pg_temp.pbc_e_fila());
+RESET ROLE;
+
+SELECT pg_temp.confere('B4.1 · as regras de exceção seguem com search_path vazio', 'true|true|true|true',
   (SELECT string_agg((p.proconfig @> ARRAY['search_path=""'])::text, '|' ORDER BY p.proname)
    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-   WHERE n.nspname = 'central' AND p.proname IN ('ve_valores_em_reais', 've_valores_em_reais_da_pessoa')));
+   WHERE n.nspname = 'central'
+     AND p.proname IN ('pessoa_desligou_na_fazenda', 've_pbc_e_entregas', 've_valores_em_reais', 've_valores_em_reais_da_pessoa')));
 
 \ir replica_local/fim.sql
