@@ -1,4 +1,8 @@
-import { criarRegistrarNotaDoPbc, type RepositorioDasNotasDoPbc } from '@central/aplicacao';
+import {
+  criarRegistrarNotaDoPbc,
+  type DadosDoPbcDaTelaDeVisao,
+  type RepositorioDasNotasDoPbc,
+} from '@central/aplicacao';
 import type { Resultado, VisibilidadeDaNotaDoPbc } from '@central/dominio';
 import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
 import type { ErroDoCasoDeUso } from './falhaDoCasoDeUso.ts';
@@ -22,17 +26,10 @@ export function ligarNotasDoPbc(
   };
 }
 
-export type CabecalhoDoPbcEmPdf = {
-  readonly fazenda: string;
-  readonly cliente: string;
-  readonly consultora: string;
-  readonly alertasCriticos: number;
-};
-
-export type NotaDoPbcLida = {
+export type NotaDoPbcEmPdf = {
   readonly texto: string;
   readonly autor: string;
-  readonly criadaEm: string;
+  readonly data: string;
   readonly visibilidade: VisibilidadeDaNotaDoPbc;
 };
 
@@ -61,17 +58,13 @@ export type ConteudoDoPbcEmPdf = {
     }>;
   };
   readonly blocos: ReadonlyArray<{ readonly titulo: string; readonly numeros: ReadonlyArray<NumeroDoPbcEmPdf> }>;
-  readonly notas: ReadonlyArray<NotaDoPbcLida>;
+  readonly notas: ReadonlyArray<NotaDoPbcEmPdf>;
   readonly visoesInternas: ReadonlyArray<{ readonly rotulo: string; readonly valor: string }>;
 };
 
 export type ServidorDoPbcEmPdf = {
   readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
-  readonly lerCabecalho: (fazendaId: string, token: string) => Promise<Resultado<CabecalhoDoPbcEmPdf, ErroDoCasoDeUso>>;
-  readonly lerNotas: (
-    fazendaId: string,
-    token: string,
-  ) => Promise<Resultado<ReadonlyArray<NotaDoPbcLida>, ErroDoCasoDeUso>>;
+  readonly lerPbc: (fazendaId: string, token: string) => Promise<Resultado<DadosDoPbcDaTelaDeVisao, ErroDoCasoDeUso>>;
   readonly gerarPdf: (conteudo: ConteudoDoPbcEmPdf) => Promise<Uint8Array>;
   readonly agora: () => Date;
 };

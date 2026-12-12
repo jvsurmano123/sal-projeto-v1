@@ -1,6 +1,10 @@
 import type { CategoriaDoPbc } from './leituraDoPbc.ts';
 
 const KG_POR_ARROBA = 15;
+const KG_POR_UA = 450;
+const GRAMAS_POR_KG = 1000;
+const PERCENTUAL = 100;
+const MS_POR_DIA = 86_400_000;
 const DIAS_DA_JANELA_DA_CONSUMO = 30;
 
 export type EventoBruto = { readonly tipo: string; readonly dia_fato: string; readonly payload: unknown };
@@ -56,7 +60,7 @@ function somarLote(lote: LoteParaAgregar, porCategoria: Map<string, number>): So
       semPeso = true;
       continue;
     }
-    ua += (linha.cabecas * linha.pesoMedio.quilos) / 450;
+    ua += (linha.cabecas * linha.pesoMedio.quilos) / KG_POR_UA;
     if (linha.pesoMedio.origem === 'estimado') semPeso = true;
   }
   return { cabecas, ua, semPeso };
@@ -95,12 +99,11 @@ type LeituraDoConsumo = {
   readonly pesoPadraoDoSaco: number;
 };
 
-export function consumoDasDistribuicoes({
+function kgPorLoteDasDistribuicoes({
   eventos,
   pesoDoSacoPorSuplemento,
-  cabecasPorLote,
   pesoPadraoDoSaco,
-}: LeituraDoConsumo): ConsumoAgregado {
+}: Omit<LeituraDoConsumo, 'cabecasPorLote'>): ReadonlyMap<string, number> {
   const kgPorLote = new Map<string, number>();
   for (const evento of eventos) {
     const loteId = textoDoPayload(evento.payload, 'loteId');
@@ -111,6 +114,16 @@ export function consumoDasDistribuicoes({
       (suplementoId === undefined ? undefined : pesoDoSacoPorSuplemento.get(suplementoId)) ?? pesoPadraoDoSaco;
     kgPorLote.set(loteId, (kgPorLote.get(loteId) ?? 0) + sacos * peso);
   }
+  return kgPorLote;
+}
+
+export function consumoDasDistribuicoes({
+  eventos,
+  pesoDoSacoPorSuplemento,
+  cabecasPorLote,
+  pesoPadraoDoSaco,
+}: LeituraDoConsumo): ConsumoAgregado {
+  const kgPorLote = kgPorLoteDasDistribuicoes({ eventos, pesoDoSacoPorSuplemento, pesoPadraoDoSaco });
   let kg = 0;
   let cabecasDia = 0;
   for (const [loteId, quilos] of kgPorLote) {
@@ -119,7 +132,7 @@ export function consumoDasDistribuicoes({
     cabecasDia += cabecas * DIAS_DA_JANELA_DA_CONSUMO;
   }
   if (cabecasDia === 0) return null;
-  return { kg, cabecasDia, gramasPorCabecaDia: (kg * 1000) / cabecasDia };
+  return { kg, cabecasDia, gramasPorCabecaDia: (kg * GRAMAS_POR_KG) / cabecasDia };
 }
 
 export type AlvoDoPan = { readonly gramasPorCabecaDia: number; readonly cabecas: number } | null;
@@ -149,7 +162,7 @@ export function mortalidadeDosEventos(
   if (doRebanho.length === 0) return null;
   const mortes = eventos.reduce((soma, evento) => soma + (numeroDoPayload(evento.payload, 'cabecas') ?? 0), 0);
   const base = cabecasHoje + mortes;
-  return base === 0 ? null : { valor: (mortes / base) * 100, base };
+  return base === 0 ? null : { valor: (mortes / base) * PERCENTUAL, base };
 }
 
 type PesagemDoLote = { readonly dia: string; readonly quilos: number; readonly animais: number };
@@ -190,7 +203,7 @@ function ganhoDaLista(
   const dias = Math.max(
     1,
     Math.round(
-      (new Date(`${ultima.dia}T12:00:00Z`).getTime() - new Date(`${primeira.dia}T12:00:00Z`).getTime()) / 86_400_000,
+      (new Date(`${ultima.dia}T12:00:00Z`).getTime() - new Date(`${primeira.dia}T12:00:00Z`).getTime()) / MS_POR_DIA,
     ),
   );
   return { ganho: ((ultima.quilos - primeira.quilos) / dias) * ultima.animais, animais: ultima.animais };
@@ -236,7 +249,7 @@ export function chuvaDosEventos(
       (soma, leitura) => soma + (numeroDoPayload(leitura, 'milimetros') ?? 0),
       0,
     );
-    const anoDoEvento = Number(evento.dia_fato.slice(0, 4));
+    const anoDoEvento = Number(evento.dia_fato.split('-')[0]);
     if (!Number.isInteger(anoDoEvento)) continue;
     porAno.set(anoDoEvento, (porAno.get(anoDoEvento) ?? 0) + milimetros);
   }

@@ -165,7 +165,6 @@ export type PedidoDaNotaDoPbcDaTelaDeVisao = {
 export type PedidoDoPbcEmPdfDaTelaDeVisao = {
   readonly fazendaId: string;
   readonly visao: 'equipe' | 'cliente';
-  readonly pbc: DadosDoPbcDaTelaDeVisao;
 };
 
 export type PbcEmPdfDaTelaDeVisao = { readonly nome: string; readonly pdfEmBase64: string };
@@ -199,6 +198,7 @@ export type FazendaDoConsolidadoDaTelaDeVisao = {
 export type DadosDoConsolidadoDaTelaDeVisao = {
   readonly cliente: string;
   readonly fazendas: number;
+  readonly foraDoConsolidado: string | null;
   readonly totais: readonly TotalDoConsolidadoDaTelaDeVisao[];
   readonly porFazenda: readonly FazendaDoConsolidadoDaTelaDeVisao[];
 };

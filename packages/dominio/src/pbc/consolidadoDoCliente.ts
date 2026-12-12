@@ -23,6 +23,7 @@ export type FazendaNoConsolidadoDoCliente = {
 
 export type ConsolidadoDoCliente = {
   readonly fazendas: number;
+  readonly fazendasSemAcessoAoPbc: number;
   readonly cabecas: number;
   readonly ua: number;
   readonly areaEfetivaHa: number;
@@ -48,12 +49,14 @@ function somar(
 
 export function consolidarFazendasDoCliente(
   fazendas: ReadonlyArray<FazendaParaConsolidarDoCliente>,
+  fazendasSemAcessoAoPbc = 0,
 ): ConsolidadoDoCliente {
   const comArea = fazendas.filter(temArea);
   const areaEfetivaHa = somar(comArea, (fazenda) => fazenda.areaEfetivaHa);
   const uaComArea = somar(comArea, (fazenda) => fazenda.ua);
   return {
     fazendas: fazendas.length,
+    fazendasSemAcessoAoPbc: Number.isInteger(fazendasSemAcessoAoPbc) ? Math.max(0, fazendasSemAcessoAoPbc) : 0,
     cabecas: somar(fazendas, (fazenda) => fazenda.cabecas),
     ua: somar(fazendas, (fazenda) => fazenda.ua),
     areaEfetivaHa,

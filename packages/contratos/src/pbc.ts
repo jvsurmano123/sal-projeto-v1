@@ -53,7 +53,7 @@ export const esquemaDoPbcParaPdf = z.strictObject({
 export const esquemaDoPedidoDoPbcEmPdf = z.strictObject({
   fazendaId: z.uuid(),
   visao: z.enum(['equipe', 'cliente']),
-  pbc: esquemaDoPbcParaPdf,
+  pbc: esquemaDoPbcParaPdf.optional(),
 });
 
 export const esquemaDoPbcEmPdf = z.strictObject({

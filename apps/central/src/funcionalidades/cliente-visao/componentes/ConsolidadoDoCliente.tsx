@@ -102,9 +102,13 @@ export function ConsolidadoDoCliente(props: {
     );
   }
   const consolidado = estado.conteudo;
-  if (consolidado.fazendas < 2) return null;
+  if (consolidado.fazendas === 0) return null;
+  if (consolidado.fazendas < 2 && consolidado.foraDoConsolidado === null) return null;
   return (
     <Cartao titulo={`Consolidado do cliente · ${consolidado.cliente} · ${String(consolidado.fazendas)} fazendas`}>
+      {consolidado.foraDoConsolidado === null ? null : (
+        <p className="text-sm leading-5 text-muted-foreground">{consolidado.foraDoConsolidado}</p>
+      )}
       <Totais totais={consolidado.totais} />
       <TabelaPorFazenda fazendas={consolidado.porFazenda} visao={props.visao} />
     </Cartao>

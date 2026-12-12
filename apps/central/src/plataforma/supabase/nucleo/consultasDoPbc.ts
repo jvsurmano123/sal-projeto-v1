@@ -1,4 +1,11 @@
-import type { FalhaDeConexao, Relogio } from '@central/aplicacao';
+import {
+  areasDosTratosDoMes,
+  type ComplementosDoPbc,
+  type FalhaDeConexao,
+  type MetaDoPbc,
+  type PedidoDosComplementosDoPbc,
+  type Relogio,
+} from '@central/aplicacao';
 import { falha, sucesso, type Fuso, type Resultado } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaPrimeiraResposta } from './auxiliaresDoPbc.ts';
@@ -10,7 +17,7 @@ const COLUNAS_DO_EVENTO = 'tipo, dia_fato, payload';
 type Leitura = Awaited<ReturnType<ReturnType<typeof criarLeitorDosTratos>>>;
 type LeituraDasMetas = Awaited<ReturnType<ReturnType<typeof criarLeitorDasMetas>>>;
 
-export type ComplementosDoPbc = {
+type ComplementosLidos = {
   readonly itensDoPan: ReadonlyArray<{ readonly categoria_id: string; readonly g_cab_dia: number | null }>;
   readonly rebanhoPlanejado: ReadonlyArray<{ readonly categoria_id: string; readonly cabecas: number }>;
   readonly suplementosDoPan: ReadonlyArray<{ readonly suplemento_id: string; readonly peso_saco_kg: number | null }>;
@@ -20,12 +27,28 @@ export type ComplementosDoPbc = {
   readonly chuvas: ReadonlyArray<{ readonly tipo: string; readonly dia_fato: string; readonly payload: unknown }>;
 };
 
-export type PedidoDeComplementos = {
-  readonly fazendaId: string;
-  readonly versaoDoPan: string | null;
-  readonly mes: number;
-  readonly modoDosReais: 'ver' | 'nao_ver';
-};
+type PedidoDeComplementos = PedidoDosComplementosDoPbc;
+
+function metasDoPbc(metas: LeituraDasMetas): ReadonlyArray<MetaDoPbc> {
+  if (!metas.ok) return [];
+  return metas.valor.conteudo.indicadores.slice(0, 3).map((indicador) => ({
+    rotulo: `${indicador.nome} · acordado ${indicador.acordado ?? indicador.sugestao}`,
+    valor: indicador.situacao.palavra,
+    tom: indicador.situacao.estado === 'estimated' ? 'estimado' : indicador.situacao.estado,
+  }));
+}
+
+function tratosDoMes(tratos: Leitura, mes: number) {
+  if (!tratos.ok) return { planejada: 0, executada: 0 };
+  return areasDosTratosDoMes(
+    tratos.valor.conteudo.operacoes.map((operacao) => ({
+      mes: operacao.mesNumero,
+      areaPlanejadaHa: operacao.areaPlanejadaHa,
+      areaFeitaHa: operacao.execucoes.reduce((total, execucao) => total + execucao.areaFeitaHa, 0),
+    })),
+    mes,
+  );
+}
 
 type Dependencias = {
   readonly cliente: ClienteSupabase;
@@ -37,7 +60,7 @@ async function lerDoPan(
   cliente: ClienteSupabase,
   pedido: PedidoDeComplementos,
 ): Promise<
-  Resultado<Pick<ComplementosDoPbc, 'itensDoPan' | 'rebanhoPlanejado' | 'suplementosDoPan' | 'custos'>, FalhaDeConexao>
+  Resultado<Pick<ComplementosLidos, 'itensDoPan' | 'rebanhoPlanejado' | 'suplementosDoPan' | 'custos'>, FalhaDeConexao>
 > {
   const { versaoDoPan, mes } = pedido;
   if (versaoDoPan === null) return sucesso({ itensDoPan: [], rebanhoPlanejado: [], suplementosDoPan: [], custos: [] });
@@ -66,7 +89,7 @@ async function lerDoPan(
 async function lerDoPeriodo(
   { cliente, relogio, lerFuso }: Dependencias,
   pedido: PedidoDeComplementos,
-): Promise<Resultado<Pick<ComplementosDoPbc, 'tratos' | 'metas' | 'chuvas'>, FalhaDeConexao>> {
+): Promise<Resultado<Pick<ComplementosLidos, 'tratos' | 'metas' | 'chuvas'>, FalhaDeConexao>> {
   const [tratos, metas, chuvas] = await Promise.all([
     criarLeitorDosTratos({ cliente, relogio, lerFuso })(pedido.fazendaId),
     criarLeitorDasMetas({ cliente, relogio })(pedido.fazendaId),
@@ -93,5 +116,10 @@ export async function lerComplementosDoPbc(
   ]);
   if (!painel.ok) return painel;
   if (!periodo.ok) return periodo;
-  return sucesso({ ...painel.valor, ...periodo.valor });
+  return sucesso({
+    ...painel.valor,
+    chuvas: periodo.valor.chuvas,
+    tratosDoMes: tratosDoMes(periodo.valor.tratos, pedido.mes),
+    metas: metasDoPbc(periodo.valor.metas),
+  });
 }

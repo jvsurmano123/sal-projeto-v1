@@ -114,6 +114,8 @@ Deno.test('D-951 · D-1029 · decidir-sugestao pela fazenda', async (t) => {
 
   await t.step('sugestão já decidida volta como conflito', async () => {
     const { funcao } = montar(usuarioDoCampo('admin'), [sugestao({ situacao: 'aceita' })]);
-    assert.equal((await chamarFuncao(funcao, ACEITE)).status, 409);
+    const { status, corpo } = await chamarFuncao(funcao, ACEITE);
+    assert.equal(status, 409);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'sugestao_ja_decidida' }] });
   });
 });

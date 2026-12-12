@@ -196,6 +196,7 @@ describe('D-1029 · consolidado do cliente com várias fazendas', () => {
   const CONSOLIDADO: DadosDoConsolidadoDaTelaDeVisao = {
     cliente: 'Agropecuária Exemplo',
     fazendas: 3,
+    foraDoConsolidado: null,
     totais: [
       { rotulo: 'Cabeças', valor: '1.800', unidade: 'cab', detalhe: null, tom: 'neutro' },
       {
@@ -237,6 +238,13 @@ describe('D-1029 · consolidado do cliente com várias fazendas', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver como o cliente' }));
     expect(within(tabela).queryByRole('columnheader', { name: 'Índice de execução' })).toBeNull();
+  });
+
+  it('fazenda sem acesso ao PBC fica fora e a seção diz quantas', async () => {
+    abrirPbcComGravador({
+      consolidado: { ...CONSOLIDADO, fazendas: 2, foraDoConsolidado: '1 fazenda sem acesso ao PBC fica fora' },
+    });
+    expect(await screen.findByText('1 fazenda sem acesso ao PBC fica fora')).toBeTruthy();
   });
 
   it('cliente com uma fazenda só não mostra o consolidado', async () => {

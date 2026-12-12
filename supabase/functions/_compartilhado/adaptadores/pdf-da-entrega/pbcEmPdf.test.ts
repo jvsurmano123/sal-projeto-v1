@@ -24,7 +24,7 @@ const CONTEUDO: ConteudoDoPbcEmPdf = {
     {
       texto: 'Lotação voltou para a meta.',
       autor: 'Consultora de Teste',
-      criadaEm: '2026-12-01T10:00:00Z',
+      data: '01/12/2026',
       visibilidade: 'publica',
     },
   ],

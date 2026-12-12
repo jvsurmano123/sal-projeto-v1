@@ -220,7 +220,7 @@ export function TelaPbc() {
       ? {}
       : {
           aoExportar: () => {
-            void exportar({ fazendaId: leitura.fazendaId, visao, pbc: pronto });
+            void exportar({ fazendaId: leitura.fazendaId, visao });
           },
         };
   return (
