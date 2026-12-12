@@ -481,9 +481,11 @@ describe('D-622 · D-625 · contrato do cliente', () => {
     expect(decidirContrato(CONTRATO, { tipo: 'encerrar' }, gestor)).toMatchObject({ valor: { situacao: 'encerrado' } });
   });
 
-  it('avisa a renovação a 90 dias do fim', () => {
+  it('D-624 · D-1035 · avisa a renovação no prazo do padrão de alertas, e sem prazo não avisa', () => {
     expect(diasAteRenovar('2027-01-15', '2026-12-03')).toBe(43);
-    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03')).toBe(true);
-    expect(estaPertoDeRenovar('2027-12-15', '2026-12-03')).toBe(false);
+    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03', 90)).toBe(true);
+    expect(estaPertoDeRenovar('2027-12-15', '2026-12-03', 90)).toBe(false);
+    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03', 30)).toBe(false);
+    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03', null)).toBe(false);
   });
 });

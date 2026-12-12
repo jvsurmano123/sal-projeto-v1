@@ -50,13 +50,19 @@ export function useContratos() {
   const { gestao, consultarCarteira } = useCasosDeUso();
   return useLeitura(
     useCallback(async () => {
-      const [contratos, carteira] = await Promise.all([
+      const [contratos, carteira, diasDoAviso] = await Promise.all([
         gestao.lerContratos(),
         consultarCarteira({ hoje: diaDaGestao(gestao.hoje()) }),
+        gestao.lerDiasDoAvisoDeRenovacao?.() ?? sucesso(null),
       ]);
       if (!contratos.ok) return contratos;
       if (!carteira.ok) return carteira;
-      return sucesso({ contratos: contratos.valor, fazendas: carteira.valor.fazendas });
+      if (!diasDoAviso.ok) return diasDoAviso;
+      return sucesso({
+        contratos: contratos.valor,
+        fazendas: carteira.valor.fazendas,
+        diasDoAviso: diasDoAviso.valor,
+      });
     }, [gestao, consultarCarteira]),
   );
 }
