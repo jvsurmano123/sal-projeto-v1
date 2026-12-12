@@ -1,43 +1,62 @@
 import assert from 'node:assert/strict';
 import { AMBIENTE_DO_POSTGREST_FALSO, comPostgrestFalso } from '../testes/postgrestFalso.ts';
-import { comporSugestoes } from './sugestoesDoServidor.ts';
+import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import { criarRepositorioDasSugestoesSupabase } from './sugestoesDoServidor.ts';
 
 const SUGESTAO = '0190f3a2-7c4e-7a10-9b1d-00000000e101';
 const AUTOR = '0190f3a2-7c4e-7a10-9b1d-00000000e102';
-
-const LINHA_DA_RPC = {
-  criado_em: '2026-12-07T12:00:00Z',
-  decidido_em: '2026-12-07T12:30:00Z',
-  decidido_por: AUTOR,
-  descricao: 'Ajustar a categoria do lote 7',
-  destaque: 'nao',
-  evento_id: null,
-  fazenda_id: '0190f3a2-7c4e-7a10-9b1d-00000000e103',
-  id: SUGESTAO,
-  motivo: null,
-  regra: 'categoria',
-  situacao: 'aceita',
-  sugestao: 'mudar_categoria',
-  titulo: 'Corrigir categoria',
-  versao: 7,
-};
+const FAZENDA = '0190f3a2-7c4e-7a10-9b1d-00000000e103';
+const CORRECAO = '0190f3a2-7c4e-7a10-9b1d-00000000e104';
 
 function ambiente(url: string) {
   return { urlDoSupabase: url, chaveAnonima: 'chave-anonima-de-teste', ...AMBIENTE_DO_POSTGREST_FALSO };
 }
 
-Deno.test('T-264 · adaptador das sugestões no Supabase', async (t) => {
-  await t.step('a RPC devolve a linha inteira e o adaptador projeta id e versão', async () => {
-    await comPostgrestFalso({ 'rpc/decidir_sugestao': () => Response.json(LINHA_DA_RPC) }, async (url) => {
-      const servidor = comporSugestoes(ambiente(url));
-      const decidida = await servidor.decidir({
-        sugestaoId: SUGESTAO,
-        decisao: 'aceita',
-        motivo: null,
-        autorId: AUTOR,
-      });
+const DECISAO = {
+  fazendaId: FAZENDA,
+  sugestaoId: SUGESTAO,
+  decisao: 'aceita' as const,
+  motivo: null,
+  autorId: AUTOR,
+  correcaoId: CORRECAO,
+  efeitos: null,
+  agregados: [],
+  sequencia: 3,
+  decididoEm: '2026-12-10T12:00:00.000Z',
+};
 
-      assert.deepEqual(decidida, { ok: true, valor: { id: SUGESTAO, versao: 7 } });
-    });
+Deno.test('D-951 · adaptador das sugestões no Supabase', async (t) => {
+  await t.step('a decisão aceita devolve id e versão; refazer volta como refazer', async () => {
+    let respostas = [
+      { situacao: 'aceita', id: SUGESTAO, versao: 4, correcaoEventoId: CORRECAO },
+      { situacao: 'refazer' },
+    ];
+    await comPostgrestFalso(
+      {
+        'rpc/decidir_sugestao_pela_fazenda': () => {
+          const [primeira, ...resto] = respostas;
+          respostas = resto;
+          return Response.json(primeira);
+        },
+      },
+      async (url) => {
+        const repositorio = criarRepositorioDasSugestoesSupabase(criarClienteDoServidor(ambiente(url)));
+        assert.deepEqual(await repositorio.decidir(DECISAO), { ok: true, valor: { id: SUGESTAO, versao: 4 } });
+        assert.deepEqual(await repositorio.decidir(DECISAO), { ok: true, valor: 'refazer' });
+      },
+    );
+  });
+
+  await t.step('sem permissão no banco vira sem_permissao', async () => {
+    await comPostgrestFalso(
+      {
+        'rpc/decidir_sugestao_pela_fazenda': () =>
+          Response.json({ code: '42501', message: 'sugestao_so_admin_ou_gerente' }, { status: 403 }),
+      },
+      async (url) => {
+        const repositorio = criarRepositorioDasSugestoesSupabase(criarClienteDoServidor(ambiente(url)));
+        assert.deepEqual(await repositorio.decidir(DECISAO), { ok: false, erro: { codigo: 'sem_permissao' } });
+      },
+    );
   });
 });

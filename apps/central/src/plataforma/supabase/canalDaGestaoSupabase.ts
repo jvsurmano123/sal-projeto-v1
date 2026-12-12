@@ -1,6 +1,7 @@
 import type {
   CanalDaGestao,
   CarteiraLiberada,
+  ComandoDaSugestaoDoConsultor,
   EnvioDaEquipeMaxima,
   EnvioDaGestao,
   FalhaDoPedidoDeGestao,
@@ -51,6 +52,16 @@ async function invocar(cliente: ClienteSupabase, funcao: string, corpo: object):
   return chamada.error === null ? sucesso(null) : falha(await falhaDaChamada(chamada.error));
 }
 
+export function corpoDaAcaoNaSugestao(id: string, comando: ComandoDaSugestaoDoConsultor): object {
+  if (comando.tipo === 'marcar') {
+    return { acao: 'marcar', fazendaId: comando.fazendaId, eventoId: id, sacos: comando.sacos, motivo: comando.motivo };
+  }
+  if (comando.tipo === 'descartar') {
+    return { acao: 'descartar', fazendaId: comando.fazendaId, sugestaoId: id, motivo: comando.motivo };
+  }
+  return { acao: 'sugerir', fazendaId: comando.fazendaId, sugestaoId: id, sacos: comando.sacos };
+}
+
 export function carteiraLiberadaDaEquipeMaxima(resposta: unknown): Resultado<CarteiraLiberada, FalhaDoPedidoDeGestao> {
   const lida = esquemaDaRespostaDaEquipeMaxima.safeParse(resposta);
   return lida.success && lida.data.ok ? sucesso(lida.data.dados) : falha({ codigo: 'falha_no_servidor' });
@@ -78,18 +89,25 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     enviarSatisfacao: (pedido) => enviarParaFuncao(cliente, 'responder-satisfacao', pedido),
     enviarCarteira: (pedido) => enviarParaFuncao(cliente, 'distribuir-carteira', pedido),
     decidirLancamento: ({ id, comando }) =>
-      enviarParaFuncao(cliente, 'decidir-lancamento', {
+      invocar(cliente, 'decidir-lancamento', {
         fazendaId: comando.fazendaId,
         eventoId: id,
         decisao: comando.decisao,
         motivo: comando.motivo,
+        ...(comando.decisao === 'ajustado' && comando.payloadAjustado !== undefined
+          ? { ajuste: { payload: comando.payloadAjustado } }
+          : {}),
       }),
     decidirSugestao: ({ id, comando }) =>
       enviarParaFuncao(cliente, 'decidir-sugestao', {
+        fazendaId: comando.fazendaId,
         sugestaoId: id,
         decisao: comando.decisao,
         motivo: comando.motivo,
       }),
+    agirNaSugestao: ({ id, comando }) =>
+      enviarParaFuncao(cliente, 'enviar-sugestao', corpoDaAcaoNaSugestao(id, comando)),
+
     decidirDespesa: async ({ chave, despesaId, tipo, motivo }) => {
       const chamada = await chamarFuncao(cliente, 'decidir-despesa', {
         chave,

@@ -1,14 +1,22 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Entrada, Filtros, Vazio } from '../../comum';
-import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
+import { CabecalhoDaPagina, caminhoNaFazenda, MolduraDaPagina } from '../../casca';
+import { Entrada, Filtros } from '../../comum';
+import { ResultadosDaBusca } from '../../comum/componentes/ResultadosDaBusca.tsx';
+import { useBuscaNoServidor, type BuscarPagina } from '../../comum/dados/useBuscaNoServidor.ts';
+import { usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 import type { ResultadoDeBusca } from '../tipos.ts';
 
 export const prancheta = 'T-111' as const;
 
-type Filtro = 'todos' | ResultadoDeBusca['tipo'];
+type Tipo = ResultadoDeBusca['tipo'];
 
-const TIPOS: ReadonlyArray<{ readonly valor: Filtro; readonly rotulo: string }> = [
+type Filtro = 'todos' | Tipo;
+
+const TIPOS_DA_FAZENDA: ReadonlyArray<Tipo> = ['lote', 'pasto', 'entrega', 'documento'];
+
+const FILTROS: ReadonlyArray<{ readonly valor: Filtro; readonly rotulo: string }> = [
   { valor: 'todos', rotulo: 'Tudo' },
   { valor: 'lote', rotulo: 'Lotes' },
   { valor: 'pasto', rotulo: 'Pastos' },
@@ -16,49 +24,67 @@ const TIPOS: ReadonlyArray<{ readonly valor: Filtro; readonly rotulo: string }> 
   { valor: 'documento', rotulo: 'Documentos' },
 ];
 
-function CorpoDaBusca({ resultados }: { readonly resultados: ReadonlyArray<ResultadoDeBusca> }) {
-  const { fazenda } = usePermissoes();
-  const [termo, setTermo] = useState('');
-  const [tipo, setTipo] = useState<Filtro>('todos');
-  const busca = termo.trim().toLowerCase();
-  const achados = resultados.filter(
-    (resultado) =>
-      (tipo === 'todos' || resultado.tipo === tipo) &&
-      `${resultado.titulo} ${resultado.contexto}`.toLowerCase().includes(busca),
-  );
+const TRECHO_DO_TIPO: Readonly<Record<Tipo, string>> = {
+  lote: 'rebanho',
+  pasto: 'pastagem',
+  entrega: 'entregas',
+  documento: 'documentos',
+};
+
+function ListaDaFazenda(props: { readonly fazendaId: string; readonly resultados: ReadonlyArray<ResultadoDeBusca> }) {
   return (
-    <>
-      <Entrada
-        rotulo={`Buscar em ${fazenda.nome}: lote, pasto, entrega…`}
-        type="search"
-        valor={termo}
-        aoMudar={setTermo}
-      />
-      <Filtros rotulo="Tipo de resultado" opcoes={TIPOS} ativo={tipo} aoMudar={setTipo} />
-      <p role="status" className="text-[13px] text-muted-foreground">
-        {achados.length} resultado(s) · a busca só funciona com internet
-      </p>
-      {achados.length === 0 ? (
-        <Vazio titulo="Nada encontrado">Tente outro nome ou tire o filtro de tipo.</Vazio>
-      ) : (
-        <ul className="flex flex-col divide-y divide-border border border-border bg-card">
-          {achados.map((resultado) => (
-            <li key={resultado.id} className="flex flex-col gap-0.5 px-4 py-3 text-sm">
-              <span className="font-medium">{resultado.titulo}</span>
-              <span className="text-[13px] text-muted-foreground">{resultado.contexto}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+    <ul className="flex flex-col divide-y divide-border border border-border bg-card">
+      {props.resultados.map((resultado) => (
+        <li key={resultado.id}>
+          <Link
+            to={caminhoNaFazenda(props.fazendaId, TRECHO_DO_TIPO[resultado.tipo])}
+            className="flex min-h-11 flex-col gap-0.5 px-4 py-3 text-sm hover:bg-secondary"
+          >
+            <span className="font-medium">{resultado.titulo}</span>
+            <span className="text-[13px] text-muted-foreground">{resultado.contexto}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export function TelaBusca() {
   const { exemplos } = useCasosDeUso();
+  const { lerBusca } = exemplos.fazenda;
+  const { fazenda } = usePermissoes();
+  const { fazendaId } = fazenda;
+  const [texto, setTexto] = useState('');
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const buscar = useCallback<BuscarPagina<ResultadoDeBusca>>(
+    async (termo, deslocamento) => {
+      const lido = await lerBusca({
+        fazendaId,
+        termo,
+        tipos: filtro === 'todos' ? TIPOS_DA_FAZENDA : [filtro],
+        deslocamento,
+      });
+      if (!lido.ok) return lido;
+      const { conteudo, origem } = lido.valor;
+      return { ok: true, valor: { ...conteudo, exemplo: origem === 'exemplo' } };
+    },
+    [lerBusca, fazendaId, filtro],
+  );
+  const busca = useBuscaNoServidor(buscar, texto);
   return (
-    <TelaDaFazenda ler={exemplos.fazenda.lerBusca} area="Só online" titulo="Busca">
-      {(resultados) => <CorpoDaBusca resultados={resultados} />}
-    </TelaDaFazenda>
+    <MolduraDaPagina>
+      <CabecalhoDaPagina sobretitulo={`${fazenda.nome} · Só online`} titulo="Busca" />
+      <Entrada
+        rotulo={`Buscar em ${fazenda.nome}: lote, pasto, entrega…`}
+        type="search"
+        valor={texto}
+        aoMudar={setTexto}
+      />
+      <Filtros rotulo="Tipo de resultado" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
+      <ResultadosDaBusca busca={busca} vazio="Tente outro nome ou tire o filtro de tipo.">
+        {(resultados) => <ListaDaFazenda fazendaId={fazendaId} resultados={resultados} />}
+      </ResultadosDaBusca>
+      <p className="text-[13px] text-muted-foreground">Só online · só o que é de {fazenda.nome}</p>
+    </MolduraDaPagina>
   );
 }

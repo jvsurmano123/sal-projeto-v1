@@ -1,14 +1,21 @@
-import type { ItemDeRevisaoDaTelaDeRotina } from '@central/aplicacao';
+import type { AjusteDaRevisaoDaTelaDeRotina, ItemDeRevisaoDaTelaDeRotina } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { destinoDaAcao } from './destinos.ts';
+import { DialogoDeSacos } from './DialogoDeSacos.tsx';
 import { DialogoComMotivo } from './DialogoSimples.tsx';
 import { LinkDeTexto } from './LinkDeTexto.tsx';
 import { PainelDaComparacao } from './PainelDaComparacao.tsx';
 
 const TENTAR_DE_NOVO = 'Tentar de novo';
 
-export type ResultadoDaDecisao = 'aprovado' | 'rejeitado';
+export type ResultadoDaDecisao = 'aprovado' | 'rejeitado' | 'ajustado';
+
+export type AoDecidirARevisao = (
+  resultado: ResultadoDaDecisao,
+  motivo: string,
+  payloadAjustado?: Readonly<Record<string, unknown>>,
+) => void;
 
 type Decisao = {
   readonly titulo: string;
@@ -89,20 +96,92 @@ function SemComparacao(props: {
   );
 }
 
+function BotaoDeAjustar(props: { readonly ajuste: AjusteDaRevisaoDaTelaDeRotina; readonly aoAjustar: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-4 text-sm leading-5">
+      <p className="min-w-0 flex-1 text-foreground">
+        O aparelho mandou <strong className="tabular-nums">{props.ajuste.sacos}</strong> sacos. Se o valor certo for
+        outro, ajuste: o original fica no histórico com o seu motivo.
+      </p>
+      <Botao variante="secundario" onClick={props.aoAjustar}>
+        Ajustar os sacos…
+      </Botao>
+    </div>
+  );
+}
+
+function DialogoDoAjuste(props: {
+  readonly item: ItemDeRevisaoDaTelaDeRotina;
+  readonly ajuste: AjusteDaRevisaoDaTelaDeRotina;
+  readonly aoFechar: () => void;
+  readonly aoAjustar: (motivo: string, payload: Readonly<Record<string, unknown>>) => void;
+}) {
+  return (
+    <DialogoDeSacos
+      titulo="Ajustar os sacos"
+      rotuloDosSacos="Sacos corretos"
+      rotuloDoMotivo="Motivo do ajuste (fica no histórico)"
+      textoDoBotao="Ajustar e aceitar"
+      aoFechar={props.aoFechar}
+      aoConfirmar={(sacos, motivo) => {
+        props.aoAjustar(motivo, { ...props.ajuste.payload, sacos });
+      }}
+    >
+      <p className="text-sm leading-5 text-foreground">
+        {props.item.titulo}. O aparelho mandou {props.ajuste.sacos} sacos.
+      </p>
+    </DialogoDeSacos>
+  );
+}
+
+function useAjuste(item: ItemDeRevisaoDaTelaDeRotina, aoDecidir: AoDecidirARevisao) {
+  const [ajustando, setAjustando] = useState(false);
+  const ajuste = item.ajuste ?? null;
+  const dialogoDoAjuste =
+    ajuste === null || !ajustando ? null : (
+      <DialogoDoAjuste
+        item={item}
+        ajuste={ajuste}
+        aoFechar={() => {
+          setAjustando(false);
+        }}
+        aoAjustar={(motivo, payload) => {
+          setAjustando(false);
+          aoDecidir('ajustado', motivo, payload);
+        }}
+      />
+    );
+  return {
+    abrirAjuste: () => {
+      setAjustando(true);
+    },
+    dialogoDoAjuste,
+  };
+}
+
 export function DetalheDaRevisao(props: {
   readonly fazendaId: string;
   readonly item: ItemDeRevisaoDaTelaDeRotina;
-  readonly aoDecidir: (resultado: ResultadoDaDecisao, motivo: string) => void;
+  readonly aoDecidir: AoDecidirARevisao;
 }) {
   const { item } = props;
+  const ajuste = item.ajuste ?? null;
   const [decisao, setDecisao] = useState<Decisao>();
+  const { abrirAjuste, dialogoDoAjuste } = useAjuste(item, props.aoDecidir);
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       {item.comparacao === null ? (
         <SemComparacao item={item} aoEscolher={setDecisao} />
       ) : (
-        <PainelDaComparacao key={item.id} comparacao={item.comparacao} aoDecidir={props.aoDecidir} />
+        <PainelDaComparacao
+          key={item.id}
+          comparacao={item.comparacao}
+          aoDecidir={props.aoDecidir}
+          aoAjustar={ajuste === null ? undefined : abrirAjuste}
+        />
       )}
+      {ajuste === null || item.comparacao !== null ? null : <BotaoDeAjustar ajuste={ajuste} aoAjustar={abrirAjuste} />}
+      {dialogoDoAjuste}
       {item.aviso === null ? null : (
         <AvisoDaRevisao
           fazendaId={props.fazendaId}

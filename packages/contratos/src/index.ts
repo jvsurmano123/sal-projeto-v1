@@ -128,12 +128,7 @@ export {
   type PastosInativados,
 } from './cadastroDosPastos.ts';
 export { esquemaDoRelatorioDaImportacao, type RelatorioLidoDaImportacao } from './migracao.ts';
-export {
-  esquemaDeDecidirSugestao,
-  esquemaDaSugestaoDecidida,
-  type DecidirSugestao,
-  type SugestaoDecidida,
-} from './sugestoes.ts';
+export * from './sugestoes.ts';
 export { esquemaDoPedidoDoRetiro, esquemaDoRetiroGravado, type PedidoDoRetiro, type RetiroGravado } from './retiro.ts';
 export {
   esquemaDoCapatazesGravados,
@@ -241,6 +236,8 @@ export {
 } from './pastagemExtra.ts';
 export * from './capacidadeECustoHora.ts';
 export * from './contratoArquivo.ts';
+export * from './pbc.ts';
+export * from './buscaNaCentral.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';
 export * from './equipeMaxima.ts';

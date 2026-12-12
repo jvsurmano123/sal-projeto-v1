@@ -65,6 +65,12 @@ export type ItemDeRevisaoDaTelaDeRotina = {
   readonly comparacao: ComparacaoDaTelaDeRotina | null;
   readonly aviso: string | null;
   readonly acoesDoAviso: readonly string[];
+  readonly ajuste?: AjusteDaRevisaoDaTelaDeRotina | null;
+};
+
+export type AjusteDaRevisaoDaTelaDeRotina = {
+  readonly sacos: number;
+  readonly payload: Readonly<Record<string, unknown>>;
 };
 
 export type DadosDasRevisoesDaTelaDeRotina = {
@@ -83,9 +89,20 @@ export type SugestaoDaTelaDeRotina = {
   readonly sugestaoTexto: string;
   readonly acaoPrincipal: string;
   readonly acoesSecundarias: readonly string[];
+  readonly situacao?: 'aberta' | 'sugerida' | 'recusada';
+  readonly pedeValor?: 'sim' | 'nao';
+  readonly motivoDaFazenda?: string | null;
 };
 
-export type DadosDasSugestoesDaTelaDeRotina = { readonly sugestoes: readonly SugestaoDaTelaDeRotina[] };
+export type LancamentoParaMarcarDaTelaDeRotina = {
+  readonly id: string;
+  readonly rotulo: string;
+};
+
+export type DadosDasSugestoesDaTelaDeRotina = {
+  readonly sugestoes: readonly SugestaoDaTelaDeRotina[];
+  readonly lancamentosParaMarcar?: readonly LancamentoParaMarcarDaTelaDeRotina[];
+};
 
 export type LancamentoDeDistribuicaoDaTelaDeRotina = {
   readonly id: string;

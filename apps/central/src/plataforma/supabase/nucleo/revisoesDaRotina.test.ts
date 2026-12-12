@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinhaDoEvento, LinhaDaRevisao } from '../fazendaDoDono/revisoesDaFazenda.ts';
-import { revisoesDaRotina, type LidoDasRevisoes } from './revisoesDaRotina.ts';
+import { ajusteDoEvento, revisoesDaRotina, type LidoDasRevisoes } from './revisoesDaRotina.ts';
 import { idsDosEventosDasRevisoes } from './leitorDasRevisoes.ts';
 
 const CONFLITO: LinhaDaRevisao = {
@@ -132,5 +132,23 @@ describe('T-263 · ids dos eventos a ler para a fila de revisão', () => {
         { evento_id: 'e1', motivo: 'conflito_versao', detalhe: {}, criado_em: '2026-11-29T18:00:00Z' },
       ]),
     ).toEqual(['e2', 'e1']);
+  });
+});
+
+describe('D-206 · o ajuste da revisão parte da distribuição do aparelho', () => {
+  it('só a distribuição com sacos pode ser ajustada', () => {
+    const evento = {
+      id: 'e9',
+      tipo: 'distribuicao',
+      dia_fato: '2026-12-08',
+      registrado_em: '2026-12-08T10:00:00Z',
+      autor_id: 'a',
+    };
+    expect(ajusteDoEvento({ ...evento, payload: { sacos: 9, cochoId: 'c' } })).toEqual({
+      sacos: 9,
+      payload: { sacos: 9, cochoId: 'c' },
+    });
+    expect(ajusteDoEvento({ ...evento, tipo: 'morte', payload: { cabecas: 1 } })).toBeNull();
+    expect(ajusteDoEvento({ ...evento, payload: null })).toBeNull();
   });
 });
