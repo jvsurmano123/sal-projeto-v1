@@ -1,4 +1,3 @@
-import { falha } from '@central/dominio';
 import {
   criarAbrirFazendaDaCarteira,
   type AdaptadoresDoAcesso,
@@ -33,9 +32,13 @@ import { idDoAparelho } from '../plataforma/campo/idDoAparelho.ts';
 import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
 import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
+import { criarAvisoNoAparelhoDoNavegador } from '../plataforma/push/avisoNoAparelhoDoNavegador.ts';
+import { ligarSaidaDaCentral } from './saidaDaCentral.ts';
+import type { AvisoNoAparelho } from '../funcionalidades/acesso/portas.ts';
 import {
   exemplosIndisponiveis,
   linksDaEntregaIndisponiveis,
+  padroesDeTabelaIndisponiveis,
   paginaDoClienteIndisponivel,
   relatorioDaVisitaIndisponivel,
 } from '../plataforma/indisponivel/index.ts';
@@ -125,6 +128,7 @@ export type AdaptadoresDaCentral = {
   readonly relatorioDaVisita?: EntregaDoRelatorioDaVisita;
   readonly exemplos: ExemplosDaCentral;
   readonly padroesDeTabela?: PadroesDeTabelaNaCentral;
+  readonly avisoNoAparelho?: AvisoNoAparelho;
 };
 
 export type LeitoresDaRegiao = Partial<
@@ -142,7 +146,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     confirmarSegundoFator: criarConfirmarSegundoFator(adaptadores),
     usarCodigoDeReserva: criarUsarCodigoDeReserva({ autenticador, segundoFator }),
     acesso: adaptadores.acesso,
-    sairDaCentral: autenticador.sair,
+    ...ligarSaidaDaCentral(autenticador, adaptadores.avisoNoAparelho),
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
@@ -231,15 +235,10 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     relatorioDaVisita: criarEntregaDoRelatorioSupabase(cliente),
     exemplos: exemplosIndisponiveis,
     padroesDeTabela: criarPadroesDeTabelaSupabase(cliente),
+    avisoNoAparelho: criarAvisoNoAparelhoDoNavegador(window, cliente, ambiente.chavePublicaDoPush),
   });
   return { ...casosDeUso, ...real.comandos };
 }
-
-export const padroesDeTabelaIndisponiveis: PadroesDeTabelaNaCentral = {
-  lerResumo: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
-  lerConteudo: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
-  publicar: () => Promise.resolve(falha({ codigo: 'indisponivel' })),
-};
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 

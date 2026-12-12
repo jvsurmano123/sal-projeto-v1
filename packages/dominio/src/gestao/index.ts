@@ -18,3 +18,4 @@ export * from './satisfacao.ts';
 export * from './configuracaoDaFazenda.ts';
 export * from './metas.ts';
 export * from './preferencias.ts';
+export * from './push.ts';

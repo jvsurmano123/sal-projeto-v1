@@ -11,9 +11,11 @@ export const PORTA_DA_PREVIA = Number(process.env['CENTRAL_PORTA_PREVIA'] ?? 518
 export const opcoesDoPwa = {
   registerType: 'autoUpdate',
   injectRegister: 'script-defer',
-  workbox: {
+  strategies: 'injectManifest',
+  srcDir: 'src',
+  filename: 'sw.ts',
+  injectManifest: {
     globPatterns: ['**/*.{js,css,html}'],
-    navigateFallback: 'index.html',
   },
   manifest: {
     id: '/',

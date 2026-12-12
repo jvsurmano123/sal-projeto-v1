@@ -28,6 +28,7 @@ export type * from './documento-versionado/entrega.ts';
 export type * from './documento-versionado/portas.ts';
 export * from './avisos/index.ts';
 export * from './email/index.ts';
+export * from './push/index.ts';
 export { REVISAO_DE_DOCUMENTO_NOVO } from './documento-versionado/portas.ts';
 export * from './planejamento/index.ts';
 export type { LeitorDeRebanho, LocalDoLote, LoteAtivo } from './rebanho/portas.ts';

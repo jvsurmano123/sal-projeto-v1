@@ -1,24 +1,31 @@
 import type { AvisoPendente, RepositorioDosAvisos } from '@central/aplicacao';
-import { CANAIS_DO_AVISO, ErroInterno, TIPOS_DE_AVISO, type CanalDoAviso, type TipoDeAviso } from '@central/dominio';
+import {
+  CANAIS_DO_AVISO,
+  ehTipoDePessoaDoAviso,
+  ErroInterno,
+  TIPOS_DE_AVISO,
+  type CanalDoAviso,
+  type TipoDeAviso,
+  type TipoDePessoaDoAviso,
+} from '@central/dominio';
 import { z } from 'zod';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import { relogioDoServidor } from './relogio.ts';
 
 const COLUNAS_DO_RESUMO =
-  'id, usuario_id, origem, origem_id, ocorrencia, assunto, titulo, texto, usuario:usuario_id!inner(email, tipo, preferencia:preferencia_do_usuario(canais)), entrega:entrega_do_aviso(canal, situacao)';
+  'id, usuario_id, fazenda_id, origem, origem_id, ocorrencia, assunto, titulo, texto, usuario:usuario_id!inner(email, tipo, preferencia:preferencia_do_usuario(canais)), entrega:entrega_do_aviso(canal, situacao)';
 
 const esquemaDeCanais = z.record(z.enum(TIPOS_DE_AVISO), z.array(z.enum(CANAIS_DO_AVISO)));
 
-const pessoa = z.union([
-  z.object({ email: z.string().nullable(), preferencia: z.unknown() }),
-  z.array(z.object({ email: z.string().nullable(), preferencia: z.unknown() })),
-  z.null(),
-]);
+const dadosDaPessoa = z.object({ email: z.string().nullable(), tipo: z.unknown(), preferencia: z.unknown() });
+
+const pessoa = z.union([dadosDaPessoa, z.array(dadosDaPessoa), z.null()]);
 
 const linhaDoAviso = z.object({
   id: z.string(),
   usuario_id: z.string(),
+  fazenda_id: z.string().nullable(),
   origem: z.string(),
   origem_id: z.string().nullable(),
   ocorrencia: z.string(),
@@ -39,6 +46,8 @@ const avisoPendente = z.object({
   titulo: z.string(),
   texto: z.string(),
   email: z.string().nullable(),
+  fazenda_id: z.string().nullable().optional(),
+  tipo_da_pessoa: z.unknown(),
   canais: z.unknown(),
   entregues: z.array(z.string()),
 });
@@ -59,13 +68,17 @@ function canaisDe(valor: unknown) {
   return canais.success ? canais.data : {};
 }
 
-function primeiroPessoa(
-  valor: z.infer<typeof pessoa>,
-): { readonly email: string | null; readonly preferencia: unknown } | null {
+type DadosDaPessoa = z.infer<typeof dadosDaPessoa>;
+
+function primeiroPessoa(valor: z.infer<typeof pessoa>): DadosDaPessoa | null {
   if (valor === null) return null;
   if (!Array.isArray(valor)) return valor;
-  const lista: ReadonlyArray<{ readonly email: string | null; readonly preferencia: unknown }> = valor;
+  const lista: ReadonlyArray<DadosDaPessoa> = valor;
   return lista[0] ?? null;
+}
+
+function tipoDaPessoaDe(valor: unknown): TipoDePessoaDoAviso | null {
+  return ehTipoDePessoaDoAviso(valor) ? valor : null;
 }
 
 function tipoDe(origem: string): TipoDeAviso {
@@ -91,6 +104,8 @@ function avisoDaLinha(linha: LinhaDoAviso): AvisoPendente {
     texto: linha.texto,
     canais: canaisDaPessoa(usuario),
     email: usuario?.email ?? null,
+    fazendaId: linha.fazenda_id,
+    tipoDaPessoa: tipoDaPessoaDe(usuario?.tipo),
     entregues: (linha.entrega ?? []).map(({ canal }) => canal).filter(ehCanal),
   };
 }
@@ -106,6 +121,8 @@ function avisoDoPendente(linha: LinhaDoPendente): AvisoPendente {
     texto: linha.texto,
     canais: canaisDe(linha.canais),
     email: linha.email,
+    fazendaId: linha.fazenda_id ?? null,
+    tipoDaPessoa: tipoDaPessoaDe(linha.tipo_da_pessoa),
     entregues: linha.entregues.filter(ehCanal),
   };
 }

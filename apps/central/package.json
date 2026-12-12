@@ -14,6 +14,7 @@
     "test:e2e:nucleo": "playwright test -c playwright.nucleo.config.ts",
     "test:e2e:passeio": "playwright test -c playwright.passeio.config.ts",
     "test:e2e:campo": "playwright test -c playwright.campo.config.ts",
+    "test:e2e:push": "playwright test -c playwright.push.config.ts",
     "test:e2e:campo-grande": "playwright test -c playwright.campo-grande.config.ts",
     "test:fumaca": "playwright test -c playwright.fumaca.config.ts"
   },
@@ -48,6 +49,9 @@
     "tailwindcss": "4.3.0",
     "vite": "8.0.8",
     "vite-plugin-pwa": "1.2.0",
-    "vitest": "4.1.4"
+    "vitest": "4.1.4",
+    "workbox-core": "7.4.0",
+    "workbox-precaching": "7.4.0",
+    "workbox-routing": "7.4.0"
   }
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   criarDistribuirAvisos,
   criarEnviarEmail,
+  criarEnviarPush,
   type AvisoPendente,
   type RepositorioDosAvisos,
   type SituacaoDaEntrega,
@@ -39,6 +40,8 @@ function aviso(mudancas: Partial<AvisoPendente> = {}): AvisoPendente {
     texto: '6 mortes em 10 dias',
     canais: { alerta: ['central', 'email'] },
     email: 'pessoa@fazenda.com.br',
+    fazendaId: 'f1',
+    tipoDaPessoa: 'maxima',
     entregues: [],
     ...mudancas,
   };
@@ -60,6 +63,19 @@ function enviador(
   };
 }
 
+function push(resultado: 'enviado' | 'sem_inscricao', chamadas: string[]): ReturnType<typeof criarEnviarPush> {
+  return (pedido) => {
+    chamadas.push(pedido.mensagem.destino);
+    return Promise.resolve(
+      sucesso(
+        resultado === 'enviado'
+          ? { situacao: 'enviado' as const, aparelhos: 1 }
+          : { situacao: 'sem_inscricao' as const },
+      ),
+    );
+  };
+}
+
 function estado(avisos: ReadonlyArray<AvisoPendente>, mudancas: Partial<Estado> = {}): Estado {
   return { avisos, emailLigado: true, falharCentral: false, entregas: new Map(), ...mudancas };
 }
@@ -71,6 +87,7 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     const resultado = await criarDistribuirAvisos({
       avisos: repositorio(e),
       enviarEmail: enviador('enviado', chamadas),
+      enviarPush: push('enviado', []),
     })();
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 1);
@@ -87,6 +104,7 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     const resultado = await criarDistribuirAvisos({
       avisos: repositorio(e),
       enviarEmail: enviador('enviado', chamadas),
+      enviarPush: push('enviado', []),
     })();
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 0);
@@ -100,6 +118,7 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     const resultado = await criarDistribuirAvisos({
       avisos: repositorio(e),
       enviarEmail: enviador('enviado', chamadas),
+      enviarPush: push('enviado', []),
     })();
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 1);
@@ -114,6 +133,7 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     const resultado = await criarDistribuirAvisos({
       avisos: repositorio(e),
       enviarEmail: enviador('sem_cota', chamadas),
+      enviarPush: push('enviado', []),
     })();
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 1);
@@ -128,6 +148,7 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     const resultado = await criarDistribuirAvisos({
       avisos: repositorio(e),
       enviarEmail: enviador('enviado', chamadas),
+      enviarPush: push('enviado', []),
     })();
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 0);
@@ -141,10 +162,55 @@ Deno.test('D-194 · D-195 · distribuidor de avisos', async (t) => {
     const resultado = await criarDistribuirAvisos({
       avisos: repositorio(e),
       enviarEmail: enviador('descartado', chamadas),
+      enviarPush: push('enviado', []),
     })();
     assert.ok(resultado.ok);
     assert.equal(chamadas.length, 1);
     assert.equal(resultado.valor.descartados, 1);
     assert.equal(e.entregas.get('a1|email'), 'descartado');
+  });
+  await t.step('D-1036 · inscrição ativa: vai só o push, para a tela do assunto', async () => {
+    const emails: Chamada[] = [];
+    const pushes: string[] = [];
+    const e = estado([aviso({ canais: { alerta: ['central', 'push'] } })]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', emails),
+      enviarPush: push('enviado', pushes),
+    })();
+    assert.ok(resultado.ok);
+    assert.deepEqual(pushes, ['/alertas']);
+    assert.equal(emails.length, 0);
+    assert.equal(resultado.valor.pushes, 1);
+    assert.equal(e.entregas.get('a1|push'), 'entregue');
+    assert.equal(e.entregas.get('a1|email'), 'descartado');
+  });
+
+  await t.step('D-1036 · push marcado sem inscrição ativa: o e-mail vai como reserva', async () => {
+    const emails: Chamada[] = [];
+    const e = estado([aviso({ canais: { alerta: ['central', 'push'] } })]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', emails),
+      enviarPush: push('sem_inscricao', []),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(emails.length, 1);
+    assert.equal(e.entregas.get('a1|push'), 'descartado');
+    assert.equal(e.entregas.get('a1|email'), 'entregue');
+  });
+
+  await t.step('D-1036 · tipo de aviso desligado: não recebe nada', async () => {
+    const emails: Chamada[] = [];
+    const pushes: string[] = [];
+    const e = estado([aviso({ canais: { alerta: [] } })]);
+    const resultado = await criarDistribuirAvisos({
+      avisos: repositorio(e),
+      enviarEmail: enviador('enviado', emails),
+      enviarPush: push('sem_inscricao', pushes),
+    })();
+    assert.ok(resultado.ok);
+    assert.equal(emails.length, 0);
+    assert.equal(pushes.length, 0);
   });
 });

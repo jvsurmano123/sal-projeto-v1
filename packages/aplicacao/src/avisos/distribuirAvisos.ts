@@ -1,5 +1,6 @@
 import {
   canaisDoAviso,
+  destinoDoAvisoNoPush,
   ehEmailDoDominioInterno,
   sucesso,
   type CanalDoAviso,
@@ -8,11 +9,13 @@ import {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import { criarEnviarEmail } from '../email/casos-de-uso/enviarEmail.ts';
+import { criarEnviarPush } from '../push/enviarPush.ts';
 import type { AvisoPendente, RepositorioDosAvisos, SituacaoDaEntrega } from './portas.ts';
 
 export type ResumoDaDistribuicao = {
   readonly avisos: number;
   readonly emails: number;
+  readonly pushes: number;
   readonly semCota: number;
   readonly descartados: number;
   readonly falhas: number;
@@ -21,7 +24,10 @@ export type ResumoDaDistribuicao = {
 export type DependenciasDoDistribuidor = {
   readonly avisos: RepositorioDosAvisos;
   readonly enviarEmail: ReturnType<typeof criarEnviarEmail>;
+  readonly enviarPush: ReturnType<typeof criarEnviarPush>;
 };
+
+export type DependenciasDoResumo = Omit<DependenciasDoDistribuidor, 'enviarPush'>;
 
 type Grupo = {
   readonly usuarioId: string;
@@ -37,16 +43,37 @@ type Marcacao = {
   readonly situacao: SituacaoDaEntrega;
 };
 
-type ResultadoDoEmail = {
+type Contas = {
   readonly emails: number;
+  readonly pushes: number;
   readonly semCota: number;
   readonly descartados: number;
   readonly falhas: number;
 };
 
-const ZERO: ResultadoDoEmail = { emails: 0, semCota: 0, descartados: 0, falhas: 0 };
+type ResultadoDoPush = {
+  readonly contas: Contas;
+  readonly reservaPorEmail: ReadonlySet<string>;
+};
+
+const ZERO: Contas = { emails: 0, pushes: 0, semCota: 0, descartados: 0, falhas: 0 };
+const SEM_RESERVA: ReadonlySet<string> = new Set();
 const LIMITE_DE_AVISOS = 200;
-const CANAIS_DESTA_CAMADA: ReadonlyArray<CanalDoAviso> = ['central', 'email'];
+const CANAIS_DESTA_CAMADA: ReadonlyArray<CanalDoAviso> = ['central', 'push', 'email'];
+
+function somar(a: Contas, b: Contas): Contas {
+  return {
+    emails: a.emails + b.emails,
+    pushes: a.pushes + b.pushes,
+    semCota: a.semCota + b.semCota,
+    descartados: a.descartados + b.descartados,
+    falhas: a.falhas + b.falhas,
+  };
+}
+
+function contas(mudancas: Partial<Contas>): Contas {
+  return { ...ZERO, ...mudancas };
+}
 
 function grupoDe(aviso: AvisoPendente): string {
   return `${aviso.usuarioId}|${aviso.assunto === '' ? aviso.tipo : aviso.assunto}`;
@@ -75,25 +102,39 @@ function agrupar(avisos: ReadonlyArray<AvisoPendente>): ReadonlyArray<Grupo> {
   return [...grupos.values()];
 }
 
+function canaisLigados(aviso: AvisoPendente): ReadonlyArray<CanalDoAviso> {
+  return canaisDoAviso(aviso.canais, aviso.tipo, CANAIS_DESTA_CAMADA);
+}
+
 function emailUtilizavel(aviso: AvisoPendente): boolean {
   return aviso.email !== null && aviso.email !== '' && !ehEmailDoDominioInterno(aviso.email);
 }
 
-function podeReceberEmail(aviso: AvisoPendente): boolean {
+function podeReceberEmail(aviso: AvisoPendente, reserva: ReadonlySet<string>): boolean {
   return (
     !aviso.entregues.includes('email') &&
     emailUtilizavel(aviso) &&
-    canaisDoAviso(aviso.canais, aviso.tipo, CANAIS_DESTA_CAMADA).includes('email')
+    (canaisLigados(aviso).includes('email') || reserva.has(aviso.id))
   );
 }
 
-function assuntoDoGrupo(grupo: Grupo): string {
-  if (grupo.avisos.length === 1) return grupo.avisos[0]?.titulo ?? 'Central Máxima';
-  return `Central Máxima · ${grupo.assunto}`;
+function querPush(aviso: AvisoPendente): boolean {
+  return canaisLigados(aviso).includes('push');
+}
+
+function assuntoDe(assunto: string, avisos: ReadonlyArray<AvisoPendente>): string {
+  if (avisos.length === 1) return avisos[0]?.titulo ?? 'Central Máxima';
+  return `Central Máxima · ${assunto}`;
 }
 
 function textoDoGrupo(grupo: Grupo): string {
   return grupo.avisos.map((aviso) => `${aviso.titulo}\n${aviso.texto}`).join('\n\n');
+}
+
+function textoDoPush(avisos: ReadonlyArray<AvisoPendente>): string {
+  const [unico] = avisos;
+  if (avisos.length === 1 && unico !== undefined) return unico.texto;
+  return avisos.map((aviso) => aviso.titulo).join('\n');
 }
 
 async function marcar(repositorio: RepositorioDosAvisos, { avisoId, canal, situacao }: Marcacao): Promise<boolean> {
@@ -113,50 +154,91 @@ async function entregarCentral(repositorio: RepositorioDosAvisos, grupo: Grupo):
 async function marcarCandidatos(
   repositorio: RepositorioDosAvisos,
   candidatos: ReadonlyArray<AvisoPendente>,
+  canal: CanalDoAviso,
   situacao: SituacaoDaEntrega,
 ): Promise<void> {
   for (const aviso of candidatos) {
-    await marcar(repositorio, { avisoId: aviso.id, canal: 'email', situacao });
+    await marcar(repositorio, { avisoId: aviso.id, canal, situacao });
   }
 }
 
-async function dispensarEmail(repositorio: RepositorioDosAvisos, grupo: Grupo): Promise<ResultadoDoEmail> {
+async function entregarPush(dependencias: DependenciasDoDistribuidor, grupo: Grupo): Promise<ResultadoDoPush> {
+  const semDecisao = grupo.avisos.filter((aviso) => !aviso.entregues.includes('push'));
+  const candidatos = semDecisao.filter(querPush);
+  const dispensados = semDecisao.filter((aviso) => !querPush(aviso));
+  await marcarCandidatos(dependencias.avisos, dispensados, 'push', 'descartado');
+  const [primeiro] = candidatos;
+  if (primeiro === undefined) return { contas: ZERO, reservaPorEmail: SEM_RESERVA };
+  const envio = await dependencias.enviarPush({
+    usuarioId: grupo.usuarioId,
+    mensagem: {
+      titulo: assuntoDe(grupo.assunto, candidatos),
+      texto: textoDoPush(candidatos),
+      destino: destinoDoAvisoNoPush({
+        tipo: primeiro.tipo,
+        tipoDaPessoa: primeiro.tipoDaPessoa,
+        fazendaId: primeiro.fazendaId,
+      }),
+      etiqueta: `aviso:${grupo.assunto}`,
+    },
+  });
+  if (envio.ok && envio.valor.situacao === 'enviado') {
+    await marcarCandidatos(dependencias.avisos, candidatos, 'push', 'entregue');
+    return { contas: contas({ pushes: 1 }), reservaPorEmail: SEM_RESERVA };
+  }
+  if (envio.ok || envio.erro.codigo === 'servico_desligado') {
+    await marcarCandidatos(dependencias.avisos, candidatos, 'push', 'descartado');
+    return {
+      contas: contas({ descartados: candidatos.length }),
+      reservaPorEmail: new Set(candidatos.map((aviso) => aviso.id)),
+    };
+  }
+  if (envio.erro.codigo === 'sem_cota') {
+    await marcarCandidatos(dependencias.avisos, candidatos, 'push', 'sem_cota');
+    return { contas: contas({ semCota: candidatos.length }), reservaPorEmail: SEM_RESERVA };
+  }
+  await marcarCandidatos(dependencias.avisos, candidatos, 'push', 'falhou');
+  return { contas: contas({ falhas: candidatos.length }), reservaPorEmail: SEM_RESERVA };
+}
+
+async function dispensarEmail(repositorio: RepositorioDosAvisos, grupo: Grupo): Promise<Contas> {
   const semDecisao = grupo.avisos.filter((aviso) => !aviso.entregues.includes('email'));
-  await marcarCandidatos(repositorio, semDecisao, 'descartado');
-  return { emails: 0, semCota: 0, descartados: semDecisao.length, falhas: 0 };
+  await marcarCandidatos(repositorio, semDecisao, 'email', 'descartado');
+  return contas({ descartados: semDecisao.length });
 }
 
 async function entregarEmail(
   dependencias: DependenciasDoDistribuidor,
   grupo: Grupo,
   email: 'ligado' | 'desligado',
-): Promise<ResultadoDoEmail> {
-  const candidatos = grupo.avisos.filter(podeReceberEmail);
+  reserva: ReadonlySet<string>,
+): Promise<Contas> {
+  const candidatos = grupo.avisos.filter((aviso) => podeReceberEmail(aviso, reserva));
   if (email === 'desligado' || candidatos.length === 0 || grupo.email === null) {
     return dispensarEmail(dependencias.avisos, grupo);
   }
   const envio = await dependencias.enviarEmail({
     para: grupo.email,
-    assunto: assuntoDoGrupo(grupo),
-    texto: textoDoGrupo(grupo),
+    assunto: assuntoDe(grupo.assunto, candidatos),
+    texto: textoDoGrupo({ ...grupo, avisos: candidatos }),
     tipo: 'aviso',
   });
+  const dispensados = grupo.avisos.filter((aviso) => !aviso.entregues.includes('email') && !candidatos.includes(aviso));
+  await marcarCandidatos(dependencias.avisos, dispensados, 'email', 'descartado');
   if (!envio.ok) {
     const situacao: SituacaoDaEntrega = envio.erro.codigo === 'sem_cota' ? 'sem_cota' : 'falhou';
-    await marcarCandidatos(dependencias.avisos, candidatos, situacao);
-    return situacao === 'sem_cota'
-      ? { emails: 0, semCota: candidatos.length, descartados: 0, falhas: 0 }
-      : { emails: 0, semCota: 0, descartados: 0, falhas: candidatos.length };
+    await marcarCandidatos(dependencias.avisos, candidatos, 'email', situacao);
+    return situacao === 'sem_cota' ? contas({ semCota: candidatos.length }) : contas({ falhas: candidatos.length });
   }
   if (envio.valor.situacao === 'descartado') {
-    await marcarCandidatos(dependencias.avisos, candidatos, 'descartado');
-    return { emails: 0, semCota: 0, descartados: candidatos.length, falhas: 0 };
+    await marcarCandidatos(dependencias.avisos, candidatos, 'email', 'descartado');
+    return contas({ descartados: candidatos.length });
   }
-  await marcarCandidatos(dependencias.avisos, candidatos, 'entregue');
-  return { emails: 1, semCota: 0, descartados: 0, falhas: 0 };
+  await marcarCandidatos(dependencias.avisos, candidatos, 'email', 'entregue');
+  return contas({ emails: 1 });
 }
 
-async function enviarResumo(dependencias: DependenciasDoDistribuidor, grupo: Grupo): Promise<ResultadoDoEmail> {
+async function enviarResumo(dependencias: DependenciasDoResumo, grupo: Grupo): Promise<Contas> {
   const primeiro = grupo.avisos[0];
   if (primeiro === undefined || !emailUtilizavel(primeiro) || grupo.email === null) return ZERO;
   const envio = await dependencias.enviarEmail({
@@ -165,11 +247,9 @@ async function enviarResumo(dependencias: DependenciasDoDistribuidor, grupo: Gru
     texto: textoDoGrupo(grupo),
     tipo: 'resumo',
   });
-  if (envio.ok && envio.valor.situacao === 'enviado') return { emails: 1, semCota: 0, descartados: 0, falhas: 0 };
-  if (envio.ok) {
-    return { emails: 0, semCota: 0, descartados: grupo.avisos.length, falhas: 0 };
-  }
-  return { emails: 0, semCota: 0, descartados: 0, falhas: grupo.avisos.length };
+  if (envio.ok && envio.valor.situacao === 'enviado') return contas({ emails: 1 });
+  if (envio.ok) return contas({ descartados: grupo.avisos.length });
+  return contas({ falhas: grupo.avisos.length });
 }
 
 export function criarDistribuirAvisos(dependencias: DependenciasDoDistribuidor) {
@@ -181,24 +261,22 @@ export function criarDistribuirAvisos(dependencias: DependenciasDoDistribuidor) 
     if (!pendentes.ok) return pendentes;
     if (!ligado.ok) return ligado;
     let avisos = 0;
-    let emails = 0;
-    let semCota = 0;
-    let descartados = 0;
-    let falhas = 0;
+    let total = ZERO;
     for (const grupo of agrupar(pendentes.valor)) {
       avisos += grupo.avisos.length;
-      falhas += await entregarCentral(dependencias.avisos, grupo);
-      const resultado = await entregarEmail(dependencias, grupo, ligado.valor ? 'ligado' : 'desligado');
-      emails += resultado.emails;
-      semCota += resultado.semCota;
-      descartados += resultado.descartados;
-      falhas += resultado.falhas;
+      total = somar(total, contas({ falhas: await entregarCentral(dependencias.avisos, grupo) }));
+      const push = await entregarPush(dependencias, grupo);
+      total = somar(total, push.contas);
+      total = somar(
+        total,
+        await entregarEmail(dependencias, grupo, ligado.valor ? 'ligado' : 'desligado', push.reservaPorEmail),
+      );
     }
-    return sucesso({ avisos, emails, semCota, descartados, falhas });
+    return sucesso({ avisos, ...total });
   };
 }
 
-export function criarResumirAvisos(dependencias: DependenciasDoDistribuidor) {
+export function criarResumirAvisos(dependencias: DependenciasDoResumo) {
   return async (): Promise<Resultado<ResumoDaDistribuicao, FalhaDeConexao>> => {
     const [avisos, ligado] = await Promise.all([
       dependencias.avisos.lerParaResumo(),
@@ -206,19 +284,12 @@ export function criarResumirAvisos(dependencias: DependenciasDoDistribuidor) {
     ]);
     if (!avisos.ok) return avisos;
     if (!ligado.ok) return ligado;
-    let emails = 0;
-    let semCota = 0;
-    let descartados = 0;
-    let falhas = 0;
+    let total = ZERO;
     if (ligado.valor) {
       for (const grupo of agrupar(avisos.valor)) {
-        const resultado = await enviarResumo(dependencias, grupo);
-        emails += resultado.emails;
-        semCota += resultado.semCota;
-        descartados += resultado.descartados;
-        falhas += resultado.falhas;
+        total = somar(total, await enviarResumo(dependencias, grupo));
       }
     }
-    return sucesso({ avisos: avisos.valor.length, emails, semCota, descartados, falhas });
+    return sucesso({ avisos: avisos.valor.length, ...total });
   };
 }
