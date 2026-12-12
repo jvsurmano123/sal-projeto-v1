@@ -5,7 +5,7 @@ import {
   avisosDaPessoa,
   despesasDoMes,
   perfilDaPessoa,
-  resultadosDaBusca,
+  resultadosDaBuscaNaCentral,
   type LinhasDasDespesas,
 } from './linhasDoConsultor.ts';
 
@@ -143,16 +143,32 @@ describe('T-112 · avisos e perfil', () => {
   });
 });
 
-describe('T-111 · busca', () => {
-  it('mostra a fazenda de cada lote e pasto', () => {
-    const resultados = resultadosDaBusca({
-      clientes: [],
-      fazendas: [{ id: 'f1', nome: 'Santa Rita', cliente_id: 'c1', municipio: null, uf: null }],
-      lotes: [{ id: 'l1', nome: 'Garrotes', codigo: 'L-0001', fazenda_id: 'f1' }],
-      pastos: [{ id: 'p1', nome: 'Pasto 1', fazenda_id: 'f9' }],
-    });
-    expect(resultados.map(({ id }) => id)).toEqual(expect.arrayContaining(['f1', 'l1', 'p1']));
-    expect(JSON.stringify(resultados)).toContain('fazenda sem acesso');
+describe('T-111 · busca no servidor', () => {
+  it('leva a fazenda de cada resultado para abrir a página dela, e o subtítulo vira o contexto', () => {
+    const resultados = resultadosDaBuscaNaCentral([
+      {
+        tipo: 'lote',
+        id: 'l1',
+        titulo: 'Lote Garrotes',
+        subtitulo: 'Santa Rita · L-0001',
+        fazendaId: 'f1',
+        clienteId: 'c1',
+        total: 2,
+      },
+      {
+        tipo: 'cliente',
+        id: 'c2',
+        titulo: 'Rita',
+        subtitulo: 'Cliente · 0 fazenda(s)',
+        fazendaId: null,
+        clienteId: 'c2',
+        total: 2,
+      },
+    ]);
+    expect(resultados).toEqual([
+      { id: 'l1', tipo: 'lote', titulo: 'Lote Garrotes', contexto: 'Santa Rita · L-0001', fazendaId: 'f1' },
+      { id: 'c2', tipo: 'cliente', titulo: 'Rita', contexto: 'Cliente · 0 fazenda(s)', fazendaId: null },
+    ]);
   });
 });
 

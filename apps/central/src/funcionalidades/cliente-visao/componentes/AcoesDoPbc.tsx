@@ -9,8 +9,10 @@ export function AcoesDoPbc(props: {
   readonly aoPeriodo: () => void;
   readonly aoComparar: () => void;
   readonly aoVisao: () => void;
-  readonly aoExportar: () => void;
+  readonly aoExportar?: () => void;
+  readonly exportando: 'sim' | 'nao';
 }) {
+  const rotuloDoPdf = props.visao === 'cliente' ? 'Baixar PDF' : 'Exportar PDF';
   const ComparaIcone = props.comparar === 'sim' ? Check : Square;
   return (
     <>
@@ -26,10 +28,12 @@ export function AcoesDoPbc(props: {
         <Eye aria-hidden="true" className="size-4" />
         {props.visao === 'cliente' ? 'Voltar à visão da equipe' : 'Ver como o cliente'}
       </Botao>
-      <Botao onClick={props.aoExportar}>
-        <Download aria-hidden="true" className="size-4" />
-        {props.visao === 'cliente' ? 'Baixar PDF' : 'Exportar PDF'}
-      </Botao>
+      {props.aoExportar === undefined ? null : (
+        <Botao onClick={props.aoExportar} disabled={props.exportando === 'sim'}>
+          <Download aria-hidden="true" className="size-4" />
+          {props.exportando === 'sim' ? 'Gerando PDF…' : rotuloDoPdf}
+        </Botao>
+      )}
     </>
   );
 }

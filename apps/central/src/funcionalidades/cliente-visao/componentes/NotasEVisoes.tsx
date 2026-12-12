@@ -29,17 +29,20 @@ function Nota({ nota }: { readonly nota: NotaDoIndicadorDaTelaDeVisao }) {
 
 export function NotasNosIndicadores(props: {
   readonly notas: readonly NotaDoIndicadorDaTelaDeVisao[];
-  readonly aoCriar: () => void;
+  readonly aoCriar?: () => void;
 }) {
   return (
     <Cartao
       titulo={`Notas nos indicadores · ${String(props.notas.length)}`}
       acao={
-        <Botao variante="texto" onClick={props.aoCriar}>
-          + Nova nota
-        </Botao>
+        props.aoCriar === undefined ? undefined : (
+          <Botao variante="texto" onClick={props.aoCriar}>
+            + Nova nota
+          </Botao>
+        )
       }
     >
+      {props.notas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma nota ainda.</p> : null}
       <ul className="flex flex-col gap-3">
         {props.notas.map((nota) => (
           <Nota key={nota.id} nota={nota} />
@@ -81,6 +84,7 @@ export function VisoesInternas({ linhas }: { readonly linhas: DadosDoPbcDaTelaDe
 export function ComentariosDaConsultora(props: { readonly notas: readonly NotaDoIndicadorDaTelaDeVisao[] }) {
   return (
     <Cartao titulo="Comentários da consultora">
+      {props.notas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum comentário ainda.</p> : null}
       <ul className="flex flex-col gap-3">
         {props.notas
           .filter((nota) => nota.visibilidade === 'publica')

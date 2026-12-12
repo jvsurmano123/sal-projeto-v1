@@ -1,20 +1,23 @@
-import type { SugestaoDecidida } from '@central/contratos';
-import type { Resultado } from '@central/dominio';
-
-export type ErroDaSugestao =
-  | { readonly codigo: 'sem_permissao' }
-  | { readonly codigo: 'recusado'; readonly motivo: string }
-  | { readonly codigo: 'falha_no_servidor' };
-
-export type ComandoDeDecidirSugestaoNoServidor = {
-  readonly sugestaoId: string;
-  readonly decisao: 'aceita' | 'recusada';
-  readonly motivo: string | null;
-  readonly autorId: string;
-};
+import {
+  criarAcaoDoConsultorNaSugestao,
+  criarDecidirSugestaoPelaFazenda,
+  type DependenciasDasSugestoes,
+} from '@central/aplicacao';
+import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
 
 export type ServidorDasSugestoes = {
-  readonly decidir: (
-    comando: ComandoDeDecidirSugestaoNoServidor,
-  ) => Promise<Resultado<SugestaoDecidida, ErroDaSugestao>>;
+  readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
+  readonly decidirPelaFazenda: ReturnType<typeof criarDecidirSugestaoPelaFazenda>;
+  readonly agirComoConsultor: ReturnType<typeof criarAcaoDoConsultorNaSugestao>;
 };
+
+export function ligarSugestoes(
+  lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar,
+  dependencias: DependenciasDasSugestoes,
+): ServidorDasSugestoes {
+  return {
+    lerUsuarioParaAutorizar,
+    decidirPelaFazenda: criarDecidirSugestaoPelaFazenda(dependencias),
+    agirComoConsultor: criarAcaoDoConsultorNaSugestao(dependencias.sugestoes),
+  };
+}

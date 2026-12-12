@@ -11,6 +11,8 @@ export const REVISOES_DE_EXEMPLO: DadosDasRevisoesDaTelaDeRotina = {
       apoio: 'Zé Luiz (celular) × Marcos (PC) · há 2 dias',
       aviso: null,
       acoesDoAviso: [],
+      ajuste: { sacos: 9, payload: { sacos: 9 } },
+
       comparacao: {
         sobretitulo: 'Distribuição · Dia da fazenda 28/11/2026',
         titulo: 'Pasto 12 · Lote 07 (Garrotes 12–18 m · 214 cab)',
@@ -73,10 +75,13 @@ export const SUGESTOES_DE_EXEMPLO: DadosDasSugestoesDaTelaDeRotina = {
       descricao:
         'Lançou 3.120 kg de peso médio. A faixa da categoria é 280–380 kg e a pesagem anterior foi 312 kg. Parece uma vírgula esquecida.',
       destaque: '3.120 kg',
-      sugestaoRotulo: 'Valor sugerido',
+      sugestaoRotulo: 'Marca da regra',
       sugestaoTexto: '≈ 312,0 kg',
-      acaoPrincipal: 'Aceitar sugestão',
-      acoesSecundarias: ['Corrigir outro valor', 'Está certo'],
+      acaoPrincipal: 'Sugerir correção',
+      acoesSecundarias: ['Descartar'],
+      situacao: 'aberta',
+      pedeValor: 'sim',
+      motivoDaFazenda: null,
     },
     {
       id: 'S-2',
@@ -85,10 +90,13 @@ export const SUGESTOES_DE_EXEMPLO: DadosDasSugestoesDaTelaDeRotina = {
       titulo: 'Distribuição no Pasto Aroeira · 25/11 · lançada 2× com 2 min de diferença',
       descricao: 'Mesmo capataz, mesmo cocho, 8 sacos cada. O consumo do lote no dia ficaria em 410 g/cab (PAN 200).',
       destaque: '',
-      sugestaoRotulo: 'Sugestão',
+      sugestaoRotulo: 'Marca da regra',
       sugestaoTexto: 'Apagar o 2º lançamento',
       acaoPrincipal: 'Ver os dois',
-      acoesSecundarias: ['Aceitar', 'Está certo'],
+      acoesSecundarias: ['Sugerir anular o repetido', 'Descartar'],
+      situacao: 'aberta',
+      pedeValor: 'nao',
+      motivoDaFazenda: null,
     },
   ],
 };

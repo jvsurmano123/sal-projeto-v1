@@ -184,6 +184,10 @@ import_map = "./functions/deno.json"
 [functions.decidir-sugestao]
 import_map = "./functions/deno.json"
 
+[functions.enviar-sugestao]
+import_map = "./functions/deno.json"
+
+
 [functions.distribuir-carteira]
 import_map = "./functions/deno.json"
 
@@ -191,6 +195,12 @@ import_map = "./functions/deno.json"
 import_map = "./functions/deno.json"
 
 [functions.exportar-relatorio]
+import_map = "./functions/deno.json"
+
+[functions.exportar-pbc]
+import_map = "./functions/deno.json"
+
+[functions.registrar-nota-do-pbc]
 import_map = "./functions/deno.json"
 
 [functions.atender-pedido-lgpd]

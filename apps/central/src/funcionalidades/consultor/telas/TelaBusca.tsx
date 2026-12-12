@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { TAMANHO_DA_PAGINA_DA_BUSCA, TIPOS_DA_BUSCA_NA_CENTRAL } from '@central/dominio';
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Entrada, Filtros, Vazio } from '../../comum';
-import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import { CabecalhoDaPagina, MolduraDaPagina } from '../../casca';
+import { Entrada, Filtros } from '../../comum';
+import { ResultadosDaBusca } from '../../comum/componentes/ResultadosDaBusca.tsx';
+import { useBuscaNoServidor, type BuscarPagina } from '../../comum/dados/useBuscaNoServidor.ts';
+import { caminhoDoResultadoDaBusca } from '../caminhoDoResultado.ts';
 import type { ResultadoDeBusca, TipoDeResultado } from '../tipos.ts';
 
 type Filtro = 'todos' | TipoDeResultado;
@@ -17,9 +22,30 @@ const TIPOS: ReadonlyArray<{ readonly valor: TipoDeResultado; readonly rotulo: s
   { valor: 'documento', rotulo: 'Documentos' },
 ];
 
-function doTermo(resultados: ReadonlyArray<ResultadoDeBusca>, termo: string) {
-  const busca = termo.trim().toLowerCase();
-  return resultados.filter((resultado) => `${resultado.titulo} ${resultado.contexto}`.toLowerCase().includes(busca));
+const FILTROS: ReadonlyArray<{ readonly valor: Filtro; readonly rotulo: string }> = [
+  { valor: 'todos', rotulo: 'Tudo' },
+  ...TIPOS,
+];
+
+function LinhaDoResultado({ resultado }: { readonly resultado: ResultadoDeBusca }) {
+  const caminho = caminhoDoResultadoDaBusca(resultado);
+  const conteudo = (
+    <>
+      <span className="text-base leading-5 font-semibold">{resultado.titulo}</span>
+      <span className="text-sm leading-[18px] text-muted-foreground">{resultado.contexto}</span>
+    </>
+  );
+  return (
+    <li>
+      {caminho === null ? (
+        <div className="flex flex-col gap-0.5 px-4 py-3">{conteudo}</div>
+      ) : (
+        <Link to={caminho} className="flex min-h-11 flex-col gap-0.5 px-4 py-3 hover:bg-secondary">
+          {conteudo}
+        </Link>
+      )}
+    </li>
+  );
 }
 
 function GrupoDeResultados(props: { readonly rotulo: string; readonly itens: ReadonlyArray<ResultadoDeBusca> }) {
@@ -30,67 +56,72 @@ function GrupoDeResultados(props: { readonly rotulo: string; readonly itens: Rea
       </h2>
       <ul className="flex flex-col divide-y divide-border border-b border-border">
         {props.itens.map((resultado) => (
-          <li key={resultado.id} className="flex flex-col gap-0.5 px-4 py-3">
-            <span className="text-base leading-5 font-semibold">{resultado.titulo}</span>
-            <span className="text-sm leading-[18px] text-muted-foreground">{resultado.contexto}</span>
-          </li>
+          <LinhaDoResultado key={`${resultado.tipo}:${resultado.id}`} resultado={resultado} />
         ))}
       </ul>
     </section>
   );
 }
 
-function CorpoDaBusca({ resultados }: { readonly resultados: ReadonlyArray<ResultadoDeBusca> }) {
-  const [termo, setTermo] = useState('');
-  const [escolhido, setEscolhido] = useState<Filtro>('todos');
-  const achados = doTermo(resultados, termo);
-  const contar = (tipo: TipoDeResultado) => achados.filter((achado) => achado.tipo === tipo).length;
-  const presentes = TIPOS.filter(({ valor }) => contar(valor) > 0);
-  const tipo = escolhido !== 'todos' && contar(escolhido) === 0 ? 'todos' : escolhido;
-  const opcoes = [
-    { valor: 'todos' as const, rotulo: `Tudo · ${String(achados.length)}` },
-    ...presentes.map(({ valor, rotulo }) => ({ valor, rotulo: `${rotulo} ${String(contar(valor))}` })),
-  ];
+function ListaPorTipo({ resultados }: { readonly resultados: ReadonlyArray<ResultadoDeBusca> }) {
   return (
-    <>
-      <Entrada
-        rotulo="Buscar cliente, fazenda, lote, pasto, entrega ou documento"
-        type="search"
-        valor={termo}
-        aoMudar={setTermo}
-      />
-      <Filtros rotulo="Tipo de resultado" opcoes={opcoes} ativo={tipo} aoMudar={setEscolhido} />
-      <p role="status" className="sr-only">
-        {achados.length} resultado(s)
-      </p>
-      {achados.length === 0 ? (
-        <Vazio titulo="Nada encontrado">
-          <p className="text-foreground">Nada encontrado para &quot;{termo.trim()}&quot; na sua carteira.</p>
-          <p>Dica: procure pelo nome do lote ou da fazenda. A busca só funciona com internet.</p>
-        </Vazio>
-      ) : (
-        <div className="flex flex-col border-t border-border bg-card">
-          {presentes
-            .filter(({ valor }) => tipo === 'todos' || tipo === valor)
-            .map(({ valor, rotulo }) => (
-              <GrupoDeResultados
-                key={valor}
-                rotulo={rotulo}
-                itens={achados.filter((achado) => achado.tipo === valor)}
-              />
-            ))}
-        </div>
+    <div className="flex flex-col border-t border-border bg-card">
+      {TIPOS.filter(({ valor }) => resultados.some((resultado) => resultado.tipo === valor)).map(
+        ({ valor, rotulo }) => (
+          <GrupoDeResultados
+            key={valor}
+            rotulo={rotulo}
+            itens={resultados.filter((resultado) => resultado.tipo === valor)}
+          />
+        ),
       )}
-      <p className="text-sm text-muted-foreground">Só online · mostra só o que você tem permissão de ver</p>
-    </>
+    </div>
   );
 }
 
 export function TelaBusca() {
   const { exemplos } = useCasosDeUso();
+  const { lerBusca } = exemplos.consultor;
+  const [texto, setTexto] = useState('');
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const buscar = useCallback<BuscarPagina<ResultadoDeBusca>>(
+    async (termo, deslocamento) => {
+      const lido = await lerBusca({
+        termo,
+        tipos: filtro === 'todos' ? TIPOS_DA_BUSCA_NA_CENTRAL : [filtro],
+        deslocamento,
+      });
+      if (!lido.ok) return lido;
+      const { resultados, total, origem } = lido.valor;
+      return { ok: true, valor: { resultados, total, exemplo: origem === 'exemplo' } };
+    },
+    [lerBusca, filtro],
+  );
+  const busca = useBuscaNoServidor(buscar, texto);
   return (
-    <TelaDeExemplo ler={exemplos.consultor.lerBusca} origemDe={origemDosDados} sobretitulo="Só online" titulo="Busca">
-      {(busca) => <CorpoDaBusca resultados={busca.resultados} />}
-    </TelaDeExemplo>
+    <MolduraDaPagina>
+      <CabecalhoDaPagina sobretitulo="Só online" titulo="Busca" />
+      <Entrada
+        rotulo="Buscar cliente, fazenda, lote, pasto, entrega ou documento"
+        type="search"
+        valor={texto}
+        aoMudar={setTexto}
+      />
+      <Filtros rotulo="Tipo de resultado" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
+      <ResultadosDaBusca
+        busca={busca}
+        vazio={
+          <>
+            <p className="text-foreground">Nada encontrado para &quot;{busca.termo}&quot; na sua carteira.</p>
+            <p>Dica: procure pelo nome do lote, do pasto ou da fazenda, ou tire o filtro de tipo.</p>
+          </>
+        }
+      >
+        {(resultados) => <ListaPorTipo resultados={resultados} />}
+      </ResultadosDaBusca>
+      <p className="text-sm text-muted-foreground">
+        Só online · mostra só o que você tem permissão de ver · {TAMANHO_DA_PAGINA_DA_BUSCA} por vez
+      </p>
+    </MolduraDaPagina>
   );
 }

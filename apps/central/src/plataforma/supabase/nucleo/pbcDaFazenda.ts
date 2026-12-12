@@ -1,4 +1,5 @@
 import type { DadosDoPbcDaTelaDeVisao, PastoDaTelaDePastagem, TomDaTelaDeVisao } from '@central/aplicacao';
+import { antesEDepoisDoPbc } from './antesEDepoisDoPbc.ts';
 import { blocoDaNutricao, blocoDaProducao } from './blocosDaNutricao.ts';
 import { areaEfetivaTotal, blocoDaArea, blocoDoRebanho, formatar, uaTotal } from './blocosDoPbc.ts';
 import type { LeituraDoPbc } from './leituraDoPbc.ts';
@@ -96,9 +97,9 @@ export function pbcDaFazenda(leitura: LeituraDoPbc): DadosDoPbcDaTelaDeVisao {
     clima: 'sem previsão',
     periodo: diasDoPeriodo(leitura.hojeIso),
     indiceDeExecucao: indiceDeExecucao(leitura.indice),
-    antesEDepois: { linhaDeBase: 'sem linha de base registrada', itens: [] },
+    antesEDepois: antesEDepoisDoPbc(leitura.linhaDeBase),
     blocos: [blocoDaArea(leitura), blocoDoRebanho(leitura), blocoDaNutricao(leitura), blocoDaProducao(leitura)],
-    notas: [],
+    notas: leitura.notas,
     visoesInternas:
       leitura.alertasCriticos === 0
         ? [{ rotulo: 'Alertas internos abertos', valor: 'nenhum crítico', tom: 'ok' }]
