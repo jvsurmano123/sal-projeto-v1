@@ -61,7 +61,7 @@ Deno.test('D-965 · D-311 · abrir-fazenda grava a fazenda aberta só com o mín
     });
   }
 
-  await t.step('D-1032 · consultor secundário não abre: 403', async () => {
+  await t.step('D-1033 · consultor secundário não abre: 403', async () => {
     const secundario: PerfilDeTeste = {
       equipeMaxima: ['consultor'],
       vinculos: [{ papel: 'consultor_secundario', fazendaId: FAZENDA_DA_CARTEIRA }],

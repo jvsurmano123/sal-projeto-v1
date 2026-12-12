@@ -77,9 +77,9 @@ SELECT pg_temp.confere('D-1032 · o autor fica na auditoria do saldo', '1|insert
    WHERE a.tabela = 'estoque_saldo' AND a.autor_id = :'cons'));
 
 SET ROLE service_role;
-SELECT pg_temp.confere('D-1032 · o consultor secundário não abre a fazenda', '42501',
+SELECT pg_temp.confere('D-1033 · o consultor secundário não abre a fazenda', '42501',
   left(pg_temp.mensagem(format('SELECT central.abrir_fazenda(%L, %L, %L)', :'k4', :'faz', :'cons_s')), 5));
-SELECT pg_temp.confere('D-1032 · o consultor responsável passa da permissão e para no mínimo da D-965', '23514',
+SELECT pg_temp.confere('D-1033 · o consultor responsável passa da permissão e para no mínimo da D-965', '23514',
   left(pg_temp.mensagem(format('SELECT central.abrir_fazenda(%L, %L, %L)', :'k4', :'faz', :'cons')), 5));
 RESET ROLE;
 
