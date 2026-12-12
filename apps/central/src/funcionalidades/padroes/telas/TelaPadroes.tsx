@@ -32,6 +32,8 @@ const RESUMO_POR_ITEM: Readonly<Record<ResumoDoCatalogo, (visao: VisaoGeralDosPa
   causas_morte: ({ tabelas }) => tabelas?.causas ?? null,
   metas: ({ tabelas }) => tabelas?.metas ?? null,
   trilha: ({ tabelas }) => tabelas?.trilha ?? null,
+  insumos: ({ tabelas }) => tabelas?.insumos ?? null,
+  km_padrao: ({ tabelas }) => tabelas?.km ?? null,
   forrageiras: ({ forrageiras }) =>
     forrageiras === null ? null : { versao: forrageiras.versao, publicadaEm: forrageiras.vigenteDesde },
   parametros_manejo: ({ manejo }) => {

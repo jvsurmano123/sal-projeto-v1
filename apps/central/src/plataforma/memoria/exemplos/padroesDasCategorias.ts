@@ -111,7 +111,6 @@ export const categoriasDeExemplo: CategoriasDeExemplo = {
     { versao: 6, situacao: 'anterior', detalhe: '14/05/2026 · 12 planos ainda usam', quando: '' },
     { versao: 5, situacao: 'anterior', detalhe: '03/01/2026 · nenhum plano', quando: '' },
   ],
-  aoPublicar: { fazendasRecalculadas: 148, planosMantidos: 63, consultoresAvisados: 14, versaoAnterior: 7 },
 };
 
 export const fatoresDeExemplo: FatoresDeExemplo = {

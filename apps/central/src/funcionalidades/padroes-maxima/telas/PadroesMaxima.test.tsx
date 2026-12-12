@@ -52,9 +52,24 @@ describe('T-601, T-604 e T-612 · tabelas lidas e publicadas de verdade (D-929)'
     expect(await screen.findByText('Publicado v6')).toBeTruthy();
   });
 
-  it('T-604 · avisa que nenhum fluxo escolhe insumo pelo catálogo ainda', async () => {
+  it('T-612 · editar a causa de morte e publicar pede a próxima versão das causas', async () => {
+    abrir('/padroes/causas-e-racas');
+    fireEvent.change(await screen.findByLabelText('Causa de morte · aftosa'), { target: { value: 'Aftosa' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v5' }));
+    expect(await screen.findByText('Publicada a versão 5.')).toBeTruthy();
+  });
+
+  it('T-612 · editar a raça e publicar pede a próxima versão das raças', async () => {
+    abrir('/padroes/causas-e-racas');
+    fireEvent.change(await screen.findByLabelText('Raça · angus'), { target: { value: 'Aberdeen Angus' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v7' }));
+    expect(await screen.findByText('Publicada a versão 7.')).toBeTruthy();
+  });
+
+  it('T-604 · diz que o estoque cadastra insumo novo pelo catálogo publicado', async () => {
     abrir('/padroes/insumos');
-    expect(await screen.findByText(/E5 \(estoque\)/)).toBeTruthy();
+    expect(await screen.findByText(/o estoque cadastra insumo novo por este catálogo/)).toBeTruthy();
+    expect(screen.queryByText(/ainda não escolhem insumo/)).toBeNull();
   });
 
   it('T-604 · editar o insumo e publicar pede a próxima versão', async () => {
@@ -85,19 +100,20 @@ describe('D-963 · padrão documental sem módulo leitor fica indisponível', ()
     }
   });
 
-  it('T-600 marca o km padrão e os insumos como Indisponível, sem leitor (D-978, D-963)', async () => {
+  it('T-600 mostra o km padrão e os insumos com o leitor real e a versão em uso (D-978, D-963)', async () => {
     abrir('/padroes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Padrões e versões' })).toBeTruthy();
     const tabela = within(await screen.findByRole('table'));
-    const km =
-      tabela.getByRole('rowheader', { name: 'Valor do km' }).closest('tr') ?? (await screen.findByRole('table'));
-    expect(within(km).getByText('Indisponível')).toBeTruthy();
-    expect(within(km).getByText(/E3 \(despesas\)/)).toBeTruthy();
-    const insumos =
-      tabela.getByRole('rowheader', { name: 'Insumos e embalagens' }).closest('tr') ??
-      (await screen.findByRole('table'));
-    expect(within(insumos).getByText('Indisponível')).toBeTruthy();
-    expect(within(insumos).getByText(/E5 \(estoque\)/)).toBeTruthy();
+    const km = within(tabela.getByRole('rowheader', { name: 'Valor do km' }).closest('tr') ?? document.body);
+    expect(km.queryByText('Indisponível')).toBeNull();
+    expect(km.getByText('Consultor · Despesas e km da visita')).toBeTruthy();
+    expect(km.getByText('sem versão')).toBeTruthy();
+    const insumos = within(
+      tabela.getByRole('rowheader', { name: 'Insumos e embalagens' }).closest('tr') ?? document.body,
+    );
+    expect(insumos.queryByText('Indisponível')).toBeNull();
+    expect(insumos.getByText('Página do cliente · Estoque')).toBeTruthy();
+    expect(insumos.getByText('v1')).toBeTruthy();
   });
 
   it.each(TELAS_SEM_EFEITO)('%s abre com o título "%s" e o consumidor "%s"', async (caminho, titulo, consumidor) => {

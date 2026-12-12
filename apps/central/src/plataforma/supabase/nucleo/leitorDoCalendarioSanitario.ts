@@ -63,6 +63,24 @@ async function lerModelosVigentes(cliente: ClienteSupabase) {
   };
 }
 
+type DocumentoLido = { readonly documento_versao?: ReadonlyArray<LinhaDaVersaoDoCalendario> } | null;
+
+function idsForaDasConhecidas(documento: DocumentoLido, conhecidas: ReadonlyArray<{ readonly id: string }>) {
+  const ids = new Set(conhecidas.map((categoria) => categoria.id));
+  const itens = versoesDoDocumento(documento).itensDoRascunho ?? [];
+  return [...new Set(itens.map((item) => item.categoriaId))].filter((id) => !ids.has(id));
+}
+
+async function lerCategoriasAnteriores(
+  cliente: ClienteSupabase,
+  documento: DocumentoLido,
+  conhecidas: ReadonlyArray<{ readonly id: string }>,
+) {
+  const ids = idsForaDasConhecidas(documento, conhecidas);
+  if (ids.length === 0) return { error: null, status: 200, data: [] };
+  return cliente.from('categoria_animal').select('id, codigo, nome, tecnica').in('id', ids);
+}
+
 async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: number) {
   const documento = await cliente
     .from('documento')
@@ -95,7 +113,12 @@ async function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: numb
       .order('nome'),
     lerModelosVigentes(cliente),
   ]);
-  return { documento, vigentes, categoriasVigentes, categoriasPublicadas, produtos, modelos };
+  const conhecidas = [
+    ...(categoriasVigentes.data ?? []),
+    ...(categoriasPublicadas.ok ? categoriasPublicadas.valor : []),
+  ];
+  const categoriasAnteriores = await lerCategoriasAnteriores(cliente, documento.data, conhecidas);
+  return { documento, vigentes, categoriasVigentes, categoriasPublicadas, categoriasAnteriores, produtos, modelos };
 }
 
 type Lido = Awaited<ReturnType<typeof lerDoBanco>>;
@@ -118,9 +141,7 @@ type LinhaDaVersaoDoCalendario = {
   readonly entrada: unknown;
 };
 
-function versoesDoDocumento(
-  documento: { readonly documento_versao?: ReadonlyArray<LinhaDaVersaoDoCalendario> } | null,
-) {
+function versoesDoDocumento(documento: DocumentoLido) {
   const versoes = documento?.documento_versao ?? [];
   const publicada = versoes.filter((versao) => versao.estado === 'publicada').sort((a, b) => b.numero - a.numero)[0];
   const rascunho = versoes.find((versao) => versao.estado !== 'publicada');
@@ -153,6 +174,7 @@ function calendarioDoBanco(ano: number, lido: Lido) {
     revisao: lido.documento.data?.revisao ?? null,
     categorias: lido.categoriasVigentes.data ?? [],
     categoriasPublicadas: lido.categoriasPublicadas.valor,
+    categoriasAnteriores: lido.categoriasAnteriores.data ?? [],
     produtos: lido.produtos.data ?? [],
     modelos: modelosDaVersao(lido.modelos.data),
     publicada:
@@ -168,9 +190,14 @@ export function criarLeitorDoCalendarioSanitario(dependencias: Dependencias) {
     const ano = await anoDoProximoPlano(dependencias, fazendaId);
     if (ano === undefined) return falha(FALHA_NO_SERVIDOR);
     const lido = await lerDoBanco(dependencias.cliente, fazendaId, ano);
-    const comErro = [lido.documento, lido.vigentes, lido.categoriasVigentes, lido.produtos, lido.modelos].find(
-      (resposta) => resposta.error !== null,
-    );
+    const comErro = [
+      lido.documento,
+      lido.vigentes,
+      lido.categoriasVigentes,
+      lido.categoriasAnteriores,
+      lido.produtos,
+      lido.modelos,
+    ].find((resposta) => resposta.error !== null);
     if (comErro !== undefined) return falha(falhaDaConsulta(comErro.status));
     if (!lido.categoriasPublicadas.ok) return falha(falhaDaConsulta(lido.categoriasPublicadas.status));
     const conteudo = calendarioDoBanco(ano, lido);
