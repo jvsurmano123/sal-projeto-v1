@@ -11,6 +11,7 @@
   `gitleaks git --config .gitleaks.toml --redact --log-opts="origin/main..HEAD" .`
 - A chave `service_role` nunca vai para o front-end.
 - Toda tabela nova leva RLS e a política `exige_segundo_fator_da_equipe_maxima`.
+- Toda função `SECURITY DEFINER` que o app chama confere `central.sessao_cumpre_o_segundo_fator()` e o vínculo do autor com a fazenda.
 
 ## 2. Ambiente
 
@@ -20,7 +21,7 @@
 - **Antes do push:** o `tsc` do pacote e os testes mexidos ficam verdes. Faça um push só.
 - **Migration:**
   - só acrescenta: nada de `UPDATE`, `DELETE`, `DO`, `DROP` solto, `RENAME` ou `ALTER COLUMN TYPE`;
-  - a versão é `20261211` + o horário (`HHMMSS`) do último push.
+  - a versão é a data e a hora reais do push (`AAAAMMDDHHMMSS`), **acima** da última da `main` e sem repetir. Confira com `ls supabase/migrations | sort | tail`.
 - A publicação está parada até o dono mandar.
 
 ## 3. Padrões
