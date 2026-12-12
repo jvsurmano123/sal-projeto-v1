@@ -70,10 +70,14 @@ SELECT pg_temp.confere('D-151 · tipo fora da lista continua recusado', '23514',
     titulo, detalhe, aberto_em, situacao) VALUES (gen_random_uuid(), %L, 1, 'inventado', NULL, 'atencao', 't', 'd',
     now(), 'aberto')$q$, :'fazenda')));
 
-SELECT pg_temp.confere('D-193 · o consultor ajusta os prazos da rotina para o cliente, com auditoria', 'ok|2',
+SELECT pg_temp.confere('D-193 · o consultor ajusta os prazos da rotina para o cliente', 'ok',
   pg_temp.tenta(format($q$SELECT central.registrar_ajuste_dos_alertas_da_fazenda(%L,
     '{"renovacao.dias": 60, "frequencia.tolerancia_dias": 3}'::jsonb, 'Cliente renova com antecedência', %L)$q$,
-    :'fazenda', :'consultor')) || '|' ||
+    :'fazenda', :'consultor')));
+
+SELECT pg_temp.confere('D-193 · os dois ajustes ficam ativos e a auditoria guarda o autor', '2|2',
+  (SELECT count(*)::text FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'fazenda' AND padrao_tipo = 'alertas'
+    AND chave IN ('renovacao.dias', 'frequencia.tolerancia_dias') AND ativo) || '|' ||
   (SELECT count(*)::text FROM central.auditoria a JOIN central.padrao_ajuste_fazenda p ON p.id = a.registro_id
     WHERE a.tabela = 'padrao_ajuste_fazenda' AND p.fazenda_id = :'fazenda' AND a.operacao = 'insert'
       AND a.autor_id = :'consultor' AND p.chave IN ('renovacao.dias', 'frequencia.tolerancia_dias')));

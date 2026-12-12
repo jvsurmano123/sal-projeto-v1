@@ -101,7 +101,7 @@ export type ContratoParaAlerta = {
   readonly contratoId: string;
   readonly inicio: DiaDaFazenda;
   readonly fim: DiaDaFazenda;
-  readonly frequencia: FrequenciaDeVisita;
+  readonly frequencia: FrequenciaDeVisita | null;
 };
 
 export type RotinaParaAlerta = {

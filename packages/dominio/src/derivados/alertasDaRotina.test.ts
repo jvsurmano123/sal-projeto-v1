@@ -117,6 +117,11 @@ describe('D-191 · D-1035 · visita fora da frequência contratada', () => {
     );
   });
 
+  it('sem frequência da fazenda no contrato, só a frequência deixa de abrir', () => {
+    const semFrequencia = contrato({ frequencia: null, fim: diaDeTeste('2026-12-31') });
+    expect(tipos({ contrato: semFrequencia, ultimaVisitaConcluida: null })).toEqual(['renovacao_proxima']);
+  });
+
   it('respeita o ajuste do consultor e não abre sem o item no padrão', () => {
     const antiga = diaDeTeste('2026-11-01');
     const ajustados = aplicarAjustesDaRotina(LIMITES, { 'frequencia.tolerancia_dias': 10 });

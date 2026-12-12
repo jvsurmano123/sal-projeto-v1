@@ -23,8 +23,10 @@ export function visitaForaDaFrequencia({
   if (rotina === null) return [];
   const { contrato, ultimaVisitaConcluida } = rotina;
   const limite = rotina.limites.frequencia;
-  if (limite === null || contrato === null || contrato.inicio > hoje) return [];
-  const intervalo = diasEntreVisitas(contrato.frequencia);
+  if (limite === null || contrato === null) return [];
+  const { frequencia } = contrato;
+  if (frequencia === null || contrato.inicio > hoje) return [];
+  const intervalo = diasEntreVisitas(frequencia);
   const desde = referencia(contrato, ultimaVisitaConcluida);
   if (contarDiasEntre(desde, hoje) <= intervalo + limite.toleranciaDias) return [];
   return [
@@ -33,7 +35,7 @@ export function visitaForaDaFrequencia({
       origemId: contrato.contratoId,
       gravidade: 'atencao',
       titulo: 'Visita fora da frequência contratada',
-      detalhe: `${textoDaReferencia(contrato, ultimaVisitaConcluida)}; a frequência ${contrato.frequencia} pede uma visita a cada ${String(intervalo)} dias, com tolerância de ${String(limite.toleranciaDias)} dias`,
+      detalhe: `${textoDaReferencia(contrato, ultimaVisitaConcluida)}; a frequência ${frequencia} pede uma visita a cada ${String(intervalo)} dias, com tolerância de ${String(limite.toleranciaDias)} dias`,
     },
   ];
 }

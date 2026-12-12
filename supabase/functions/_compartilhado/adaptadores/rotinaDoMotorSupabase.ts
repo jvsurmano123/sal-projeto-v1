@@ -41,15 +41,18 @@ async function lerContrato(
     .from('contrato')
     .select('id, inicio, fim, fazendas')
     .eq('situacao', 'vigente')
-    .contains('fazendas', [{ fazendaId }])
+    .contains('fazendas', JSON.stringify([{ fazendaId }]))
     .order('inicio', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error !== null) return falha(falhaDoSupabase(status));
   if (data === null) return sucesso(null);
-  const frequencia = frequenciaDaFazenda(data.fazendas, fazendaId);
-  if (frequencia === null) return sucesso(null);
-  return sucesso({ contratoId: data.id, inicio: dia(data.inicio), fim: dia(data.fim), frequencia });
+  return sucesso({
+    contratoId: data.id,
+    inicio: dia(data.inicio),
+    fim: dia(data.fim),
+    frequencia: frequenciaDaFazenda(data.fazendas, fazendaId),
+  });
 }
 
 async function lerUltimaVisitaConcluida(

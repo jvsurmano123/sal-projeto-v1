@@ -56,8 +56,19 @@ GRANT EXECUTE ON FUNCTION central.enfileirar_recalculo_das_fazendas() TO service
 
 SELECT central.publicar_padrao_documental(
   'alertas',
-  (SELECT max(v.numero) + 1 FROM central.padrao_versao v WHERE v.tipo = 'alertas'),
-  '{"tipo": "alertas", "itens": [{"id": "consumo-abaixo", "alerta": "Consumo abaixo do PAN", "limite": "−20 % por 7 dias", "gravidade": "warning", "prazo": "7"}, {"id": "mortalidade", "alerta": "Mortalidade acima da meta", "limite": "> 2 % ao ano (12 meses)", "gravidade": "danger", "prazo": "3"}, {"id": "estoque", "alerta": "Estoque acaba antes da compra", "limite": "dura < 10 dias", "gravidade": "warning", "prazo": "5"}, {"id": "entrega-atrasada", "alerta": "Entrega do consultor atrasada", "limite": "passou da data combinada", "gravidade": "warning", "prazo": "PAN 15 · fechamento 10"}, {"id": "renovacao", "alerta": "Renovação de contrato próxima", "limite": "faltam 90 dias", "gravidade": "warning", "prazo": "até renovar ou encerrar"}, {"id": "visita-fora-da-frequencia", "alerta": "Visita fora da frequência contratada", "limite": "tolerância de 7 dias", "gravidade": "warning", "prazo": "até a próxima visita concluída"}]}'::jsonb,
-  DATE '2026-12-12',
+  (SELECT max(n.numero) + 1 FROM central.padrao_versao n WHERE n.tipo = 'alertas'),
+  jsonb_set(
+    d.conteudo,
+    '{itens}',
+    coalesce(
+      (SELECT jsonb_agg(i ORDER BY o) FROM jsonb_array_elements(d.conteudo -> 'itens') WITH ORDINALITY AS e(i, o)
+        WHERE i ->> 'id' NOT IN ('renovacao', 'visita-fora-da-frequencia')),
+      '[]'::jsonb
+    ) || '[{"id": "renovacao", "alerta": "Renovação de contrato próxima", "limite": "faltam 90 dias", "gravidade": "warning", "prazo": "até renovar ou encerrar"}, {"id": "visita-fora-da-frequencia", "alerta": "Visita fora da frequência contratada", "limite": "tolerância de 7 dias", "gravidade": "warning", "prazo": "até a próxima visita concluída"}]'::jsonb
+  ),
+  DATE '2026-12-11',
   NULL
-);
+)
+FROM central.padrao_versao_vigente v
+JOIN central.padrao_documento d ON d.padrao_versao_id = v.id
+WHERE v.tipo = 'alertas';
