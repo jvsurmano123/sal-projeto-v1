@@ -1,10 +1,36 @@
+import { FUSOS_DO_BRASIL, type FusoDoBrasil } from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { CAMINHO_DA_CARTEIRA, LinkComoBotao } from '../../casca';
 import { Entrada, Escolha } from '../../comum';
 import type { CadastroDeClientes, DocumentoJaCadastrado } from '../tipos.ts';
 
-export type FazendaDoRascunho = { readonly nome: string; readonly frequencia: string };
+export type FazendaDoRascunho = { readonly nome: string; readonly frequencia: string; readonly fuso: FusoDoBrasil };
+
+const ROTULO_DO_FUSO: Readonly<Record<FusoDoBrasil, string>> = {
+  'America/Noronha': 'Fernando de Noronha (UTC−2)',
+  'America/Belem': 'Pará e Amapá · Belém (UTC−3)',
+  'America/Fortaleza': 'Ceará, RN, PB e PI · Fortaleza (UTC−3)',
+  'America/Recife': 'Pernambuco · Recife (UTC−3)',
+  'America/Araguaina': 'Tocantins · Araguaína (UTC−3)',
+  'America/Maceio': 'Alagoas e Sergipe · Maceió (UTC−3)',
+  'America/Bahia': 'Bahia · Salvador (UTC−3)',
+  'America/Sao_Paulo': 'Brasília, Sudeste, Sul, GO e DF (UTC−3)',
+  'America/Campo_Grande': 'Mato Grosso do Sul · Campo Grande (UTC−4)',
+  'America/Cuiaba': 'Mato Grosso · Cuiabá (UTC−4)',
+  'America/Santarem': 'Oeste do Pará · Santarém (UTC−3)',
+  'America/Porto_Velho': 'Rondônia · Porto Velho (UTC−4)',
+  'America/Boa_Vista': 'Roraima · Boa Vista (UTC−4)',
+  'America/Manaus': 'Amazonas · Manaus (UTC−4)',
+  'America/Eirunepe': 'Oeste do Amazonas · Eirunepé (UTC−5)',
+  'America/Rio_Branco': 'Acre · Rio Branco (UTC−5)',
+};
+
+const OPCOES_DE_FUSO = FUSOS_DO_BRASIL.map((fuso) => ({ valor: fuso, rotulo: ROTULO_DO_FUSO[fuso] }));
+
+function fusoEscolhido(valor: string): FusoDoBrasil {
+  return FUSOS_DO_BRASIL.find((fuso) => fuso === valor) ?? 'America/Cuiaba';
+}
 
 export type RascunhoDeCliente = {
   readonly tipo: 'pf' | 'empresa';
@@ -115,12 +141,13 @@ export function EtapaDasFazendas(props: {
 }) {
   const [nome, setNome] = useState('');
   const [frequencia, setFrequencia] = useState(props.cadastro.frequencias[0]?.valor ?? '');
+  const [fuso, setFuso] = useState<FusoDoBrasil>('America/Cuiaba');
   return (
     <div className="flex max-w-[560px] flex-col gap-3">
       <ul className="flex flex-col gap-1 text-sm">
         {props.rascunho.fazendas.map((fazenda) => (
           <li key={fazenda.nome}>
-            {fazenda.nome} · visita {fazenda.frequencia}
+            {fazenda.nome} · visita {fazenda.frequencia} · fuso {ROTULO_DO_FUSO[fazenda.fuso]}
           </li>
         ))}
       </ul>
@@ -131,12 +158,20 @@ export function EtapaDasFazendas(props: {
         opcoes={props.cadastro.frequencias}
         aoMudar={setFrequencia}
       />
+      <Escolha
+        rotulo="Fuso da fazenda"
+        valor={fuso}
+        opcoes={OPCOES_DE_FUSO}
+        aoMudar={(valor) => {
+          setFuso(fusoEscolhido(valor));
+        }}
+      />
       <div>
         <Botao
           variante="secundario"
           disabled={nome.trim() === ''}
           onClick={() => {
-            props.mudar({ fazendas: [...props.rascunho.fazendas, { nome: nome.trim(), frequencia }] });
+            props.mudar({ fazendas: [...props.rascunho.fazendas, { nome: nome.trim(), frequencia, fuso }] });
             setNome('');
           }}
         >
