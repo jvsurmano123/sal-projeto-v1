@@ -27,6 +27,8 @@ import type {
   ResultadoDeUmLancamento,
 } from './portas.ts';
 import { TENTATIVAS_DE_GRAVACAO } from './tentativas.ts';
+import { marcarSuspeitasDoLancamento } from '../../sugestoes/marcarSuspeitas.ts';
+import type { MarcadorDeSuspeitas } from '../../sugestoes/portas.ts';
 
 export type {
   ComandoDeRegistrarLancamento,
@@ -43,7 +45,28 @@ export type DependenciasDosLancamentos = {
 
 export type DependenciasDeRegistrarLancamento = DependenciasDosLancamentos & {
   readonly autores: AutoresDoCampo;
+  readonly suspeitas?: MarcadorDeSuspeitas | undefined;
 };
+
+async function marcarSeSuspeito({
+  dependencias,
+  pacote,
+  lancamento,
+  resultado,
+}: {
+  readonly dependencias: DependenciasDeRegistrarLancamento;
+  readonly pacote: PacoteDoCampo;
+  readonly lancamento: LancamentoDoCampo;
+  readonly resultado: ResultadoDeUmLancamento;
+}): Promise<void> {
+  if (!resultado.ok || resultado.valor.situacao !== 'aceito' || resultado.valor.repeticao !== 'primeira_vez') return;
+  try {
+    await marcarSuspeitasDoLancamento(dependencias.suspeitas, pacote, lancamento);
+  } catch {
+    return;
+  }
+}
+
 type PedidoDeGravacao = {
   readonly dependencias: DependenciasDeRegistrarLancamento;
   readonly comando: ComandoDeRegistrarLancamento;
@@ -203,6 +226,7 @@ async function registrarUmEvento({
     recarregar: () => lerPacote({ dependencias, pacotes, fazendaId: lancamento.fazendaId, origem: 'servidor' }),
   });
   pacotes.set(lancamento.fazendaId, tentado.pacote);
+  await marcarSeSuspeito({ dependencias, pacote: lido.valor, lancamento, resultado: tentado.resultado });
   return tentado.resultado;
 }
 

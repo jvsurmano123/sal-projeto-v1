@@ -1,6 +1,12 @@
-import type { RepositorioDaAberturaDaFazenda } from '@central/aplicacao';
+import type { RepositorioDaAberturaDaFazenda, RepositorioDoSaldoInicial } from '@central/aplicacao';
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
-import { sucesso, type ClienteNovo, type DespesaDoConsultor, type ResumoParaAbrirFazenda } from '@central/dominio';
+import {
+  sucesso,
+  type ClienteNovo,
+  type DespesaDoConsultor,
+  type ResumoParaAbrirFazenda,
+  type SituacaoDoSaldoInicial,
+} from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { ligarConsultor, type RepositoriosDoConsultor } from '../consultor.ts';
 import { criarRepositorioEmMemoria } from './gestaoEmMemoria.ts';
@@ -31,21 +37,44 @@ function criarAberturasEmMemoria(resumos: Map<string, ResumoParaAbrirFazenda>) {
   return { repositorio, abertas };
 }
 
+export const INSUMO_DA_FAZENDA = '0190f3a2-7c4e-7a10-9b1d-0000000000e5';
+
+function criarSaldosIniciaisEmMemoria(aberturas: Map<string, ResumoParaAbrirFazenda>) {
+  const gravados: Array<{ readonly fazendaId: string; readonly insumoId: string; readonly quilos: number }> = [];
+  const situacao = (fazendaId: string, insumoId: string): SituacaoDoSaldoInicial => ({
+    fazendaId,
+    fazendaAberta: (aberturas.get(fazendaId)?.abertura ?? null) !== null,
+    insumoAtivo: insumoId === INSUMO_DA_FAZENDA,
+    jaTemSaldoInicial: gravados.some((gravado) => gravado.fazendaId === fazendaId && gravado.insumoId === insumoId),
+  });
+  const repositorio: RepositorioDoSaldoInicial = {
+    lerSituacao: (fazendaId, insumoId) => Promise.resolve(sucesso(situacao(fazendaId, insumoId))),
+    gravar: ({ fazendaId, insumoId, quilos }) => {
+      gravados.push({ fazendaId, insumoId, quilos });
+      return Promise.resolve(sucesso({ gravadoEm: new Date(AGORA).toISOString() }));
+    },
+  };
+  return { repositorio, gravados };
+}
+
 export function montarConsultorEmMemoria(
   perfil: PerfilDeTeste,
   resumos: ReadonlyArray<ResumoParaAbrirFazenda> = [RESUMO_COMPLETO_PARA_ABRIR],
 ) {
-  const aberturas = criarAberturasEmMemoria(new Map(resumos.map((resumo) => [resumo.fazendaId, resumo])));
+  const mapaDosResumos = new Map(resumos.map((resumo) => [resumo.fazendaId, resumo]));
+  const aberturas = criarAberturasEmMemoria(mapaDosResumos);
+  const saldosIniciais = criarSaldosIniciaisEmMemoria(mapaDosResumos);
   const repositorios: RepositoriosDoConsultor = {
     despesas: criarRepositorioEmMemoria<DespesaDoConsultor>(),
     clientes: criarRepositorioEmMemoria<ClienteNovo>(),
     implantacao: criarRepositorioEmMemoria(),
     aberturas: aberturas.repositorio,
+    saldosIniciais: saldosIniciais.repositorio,
   };
   const servidor = ligarConsultor({
     ...repositorios,
     lerUsuarioParaAutorizar: (id) => Promise.resolve({ id, ...perfil }),
     relogio: criarRelogioEmMemoria(instanteDeTeste(AGORA)),
   });
-  return { servidor, repositorios, abertas: aberturas.abertas };
+  return { servidor, repositorios, abertas: aberturas.abertas, saldosGravados: saldosIniciais.gravados };
 }

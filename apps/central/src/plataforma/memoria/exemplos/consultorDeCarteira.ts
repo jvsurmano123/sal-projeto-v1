@@ -123,6 +123,7 @@ export const IMPLANTACAO: ImplantacaoDaFazenda = {
   categorias: ['Bezerro', 'Garrote', 'Novilha', 'Vaca', 'Boi magro'].map((nome) => ({ id: nome, nome })),
   racas: ['Nelore', 'Angus', 'Cruzado'].map((nome) => ({ id: nome, nome })),
   cochos: [{ id: 'k1', nome: 'Cocho da sede', pasto: 'p1', principal: true }],
+  insumos: [{ id: 'i1', nome: 'Núcleo recria', saldoInicial: null }],
   convidados: ['Marcos (gerente)', 'Dona Lúcia (capataz)'],
   donos: [],
   fuso: 'America/Cuiaba',

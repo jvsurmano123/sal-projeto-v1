@@ -2,11 +2,12 @@ import type { Relogio } from '@central/aplicacao';
 import { esquemaDaLinhaDaDespesa } from '@central/contratos';
 import { falha, sucesso, type DespesaDoConsultor, type Resultado } from '@central/dominio';
 import type { ConsultorReal } from '../../funcionalidades/consultor/portas.ts';
-import type { BuscaDoConsultor, DespesasDoMes } from '../../funcionalidades/consultor/tipos.ts';
+import type { BuscaDoConsultor, DespesasDoMes, PedidoDaBusca } from '../../funcionalidades/consultor/tipos.ts';
+import { buscarNaCentralSupabase } from './buscaNaCentralSupabase.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { lerLinhas } from './leitorDaGestaoSupabase.ts';
 import { diaDeHoje } from './leitorDaRegiaoSupabase.ts';
-import { avisosDaPessoa, despesasDoMes, perfilDaPessoa, resultadosDaBusca } from './linhasDoConsultor.ts';
+import { avisosDaPessoa, despesasDoMes, perfilDaPessoa, resultadosDaBuscaNaCentral } from './linhasDoConsultor.ts';
 import { cadastroDaCarteira } from './implantacaoDoConsultor.ts';
 import { lerImplantacaoSupabase } from './implantacaoSupabase.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
@@ -15,7 +16,6 @@ type Falha = { readonly codigo: string };
 type Resposta<T> = { readonly data: T | null; readonly error: unknown; readonly status: number };
 
 const LIMITE_DE_AVISOS = 200;
-const LIMITE_DA_BUSCA = 1000;
 
 export function linhasOuFalha<T>(resposta: Resposta<ReadonlyArray<T>>): Resultado<ReadonlyArray<T>, Falha> {
   return resposta.error === null ? sucesso(resposta.data ?? []) : falha(falhaDaConsulta(resposta.status));
@@ -179,24 +179,13 @@ async function lerPerfil(cliente: ClienteSupabase) {
   );
 }
 
-async function lerBusca(cliente: ClienteSupabase) {
-  const respostas = await Promise.all([
-    cliente.from('cliente').select('id, nome').eq('ativo', true).limit(LIMITE_DA_BUSCA),
-    cliente.from('fazenda').select('id, nome, cliente_id, municipio, uf').eq('ativa', true).limit(LIMITE_DA_BUSCA),
-    cliente.from('lote').select('id, nome, codigo, fazenda_id').eq('situacao', 'ativo').limit(LIMITE_DA_BUSCA),
-    cliente.from('pasto').select('id, nome, fazenda_id').eq('ativo', true).limit(LIMITE_DA_BUSCA),
-  ]);
-  const falhou = respostas.find((resposta) => resposta.error !== null);
-  if (falhou !== undefined) return falha(falhaDaConsulta(falhou.status));
-  const [clientes, fazendas, lotes, pastos] = respostas;
+async function lerBusca(cliente: ClienteSupabase, pedido: PedidoDaBusca) {
+  const lida = await buscarNaCentralSupabase(cliente, pedido);
+  if (!lida.ok) return lida;
   const busca: BuscaDoConsultor = {
     origem: 'banco',
-    resultados: resultadosDaBusca({
-      clientes: clientes.data ?? [],
-      fazendas: fazendas.data ?? [],
-      lotes: lotes.data ?? [],
-      pastos: pastos.data ?? [],
-    }),
+    resultados: resultadosDaBuscaNaCentral(lida.valor.linhas),
+    total: lida.valor.total,
   };
   return sucesso(busca);
 }
@@ -214,7 +203,7 @@ export function criarLeitoresDoConsultorSupabase(
     lerDespesas: () => lerDespesas(cliente, diaDeHoje(relogio)),
     lerNotificacoes: () => lerNotificacoes(cliente),
     lerPerfil: () => lerPerfil(cliente),
-    lerBusca: () => lerBusca(cliente),
+    lerBusca: (pedido) => lerBusca(cliente, pedido),
     lerCadastroDeClientes: () => lerCadastro(cliente),
     lerImplantacao: (fazendaId) => lerImplantacaoSupabase(cliente, fazendaId, new Date(relogio.agora()).toISOString()),
   };

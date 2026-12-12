@@ -14,6 +14,7 @@ export {
 } from './compartilhado/datas.ts';
 export * from './acesso/index.ts';
 export * from './autorizacao/index.ts';
+export * from './busca/index.ts';
 export * from './campo/index.ts';
 export { type BaixaDeEstoque, type DestinoDaBaixa } from './compartilhado/baixaDeEstoque.ts';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas.ts';
@@ -35,7 +36,10 @@ export * from './estoque/index.ts';
 export * from './estrutura/index.ts';
 export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
+export * from './sugestoes/index.ts';
+
 export * from './nutricao/index.ts';
+export * from './pbc/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
 export * from './pastagem/exportsDoMapaEDaAnalise.ts';
 export {

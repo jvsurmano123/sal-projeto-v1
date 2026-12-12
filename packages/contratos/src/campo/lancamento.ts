@@ -97,12 +97,13 @@ export const esquemaDosEventosRegistrados = z.strictObject({ resultados: z.array
 export const esquemaDeDecidirLancamento = z.strictObject({
   fazendaId: z.uuid(),
   eventoId: z.uuid(),
-  decisao: z.enum(['aprovado', 'rejeitado']),
+  decisao: z.enum(['aprovado', 'rejeitado', 'ajustado']),
   motivo: z.string().trim().min(1).nullable(),
   alocacao: z
     .array(z.strictObject({ pastoId: z.uuid(), cabecas: z.number().int().positive() }))
     .min(1)
     .optional(),
+  ajuste: z.strictObject({ payload: z.record(z.string(), z.unknown()) }).optional(),
 });
 
 export const esquemaDoLancamentoDecidido = z.strictObject({

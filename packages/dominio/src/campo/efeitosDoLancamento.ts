@@ -47,11 +47,7 @@ function entradaSemPreco(
   });
 }
 
-export function efeitosDoLancamento(
-  antes: PacoteDoCampo,
-  depois: PacoteDoCampo,
-  lancamento: LancamentoDoCampo,
-): EfeitosDoLancamento {
+export function efeitosEntrePacotes(antes: PacoteDoCampo, depois: PacoteDoCampo): EfeitosDoLancamento {
   const lotes = mudados(antes.lotes, depois.lotes);
   return {
     lotes: lotes.map(({ id, nome, pastoId, ativo }) => ({ id, nome, pastoId, ativo })),
@@ -59,8 +55,16 @@ export function efeitosDoLancamento(
     insumos: mudados(antes.insumos, depois.insumos).map(({ id, quilos }) => ({ id, quilos })),
     suplementos: mudados(antes.suplementos, depois.suplementos).map(({ id, sacos }) => ({ id, sacos })),
     camadas: mudados(antes.camadas, depois.camadas),
-    entradasSemPreco: entradaSemPreco(antes, depois, lancamento),
+    entradasSemPreco: [],
     vedacoes: depois.vedacoes.filter((vedacao) => !antes.vedacoes.includes(vedacao)),
     acoesFeitas: mudados(antes.acoes, depois.acoes).map(({ id }) => ({ id })),
   };
+}
+
+export function efeitosDoLancamento(
+  antes: PacoteDoCampo,
+  depois: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+): EfeitosDoLancamento {
+  return { ...efeitosEntrePacotes(antes, depois), entradasSemPreco: entradaSemPreco(antes, depois, lancamento) };
 }

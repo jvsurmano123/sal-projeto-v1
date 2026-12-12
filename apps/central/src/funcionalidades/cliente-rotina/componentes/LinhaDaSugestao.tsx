@@ -14,6 +14,20 @@ function Descricao({ sugestao }: { readonly sugestao: SugestaoDaTelaDeRotina }) 
   );
 }
 
+function SituacaoNaFazenda({ sugestao }: { readonly sugestao: SugestaoDaTelaDeRotina }) {
+  if (sugestao.situacao === 'sugerida') {
+    return <SeloDeStatus estado="info" palavra="Aguardando a fazenda" />;
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <SeloDeStatus estado="danger" palavra="Recusada pela fazenda" />
+      {sugestao.motivoDaFazenda === null || sugestao.motivoDaFazenda === undefined ? null : (
+        <p className="text-sm leading-5 text-foreground">Motivo: {sugestao.motivoDaFazenda}</p>
+      )}
+    </div>
+  );
+}
+
 export function LinhaDaSugestao(props: {
   readonly fazendaId: string;
   readonly sugestao: SugestaoDaTelaDeRotina;
@@ -32,6 +46,25 @@ export function LinhaDaSugestao(props: {
         <span className="text-xs leading-4 text-muted-foreground">{sugestao.sugestaoRotulo}</span>
         <span className="text-xl leading-7 font-semibold text-foreground tabular-nums">{sugestao.sugestaoTexto}</span>
       </div>
+      {sugestao.situacao === 'sugerida' || sugestao.situacao === 'recusada' ? (
+        <div className="flex flex-col items-start gap-2 lg:w-52">
+          <SituacaoNaFazenda sugestao={sugestao} />
+        </div>
+      ) : (
+        <AcoesDaSugestao {...props} destinoPrincipal={destinoPrincipal} />
+      )}
+    </li>
+  );
+}
+
+function AcoesDaSugestao(props: {
+  readonly sugestao: SugestaoDaTelaDeRotina;
+  readonly destinoPrincipal: string | undefined;
+  readonly aoAgir: (acao: string) => void;
+}) {
+  const { sugestao, destinoPrincipal } = props;
+  return (
+    <>
       <div className="flex flex-col items-stretch gap-2 lg:w-52">
         {destinoPrincipal === undefined ? (
           <Botao
@@ -63,6 +96,6 @@ export function LinhaDaSugestao(props: {
           ))}
         </div>
       </div>
-    </li>
+    </>
   );
 }

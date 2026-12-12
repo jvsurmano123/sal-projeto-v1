@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../casca';
 import { AvisoDoEnvio, ConteudoDaLeitura, diaEHora, Filtros, MotivoDaDecisao, useEnvio, Vazio } from '../../comum';
+import { SugestoesDoConsultor } from '../componentes/SugestoesDoConsultor.tsx';
 import { usePedidos } from '../dados/leituras.ts';
 import { ROTULO_DO_PEDIDO } from '../textos.ts';
 
@@ -234,6 +235,7 @@ export function TelaAprovacoesDaFazenda() {
           Responder precisa de internet
         </p>
       </div>
+      <SugestoesDoConsultor pendentes={filtro === 'pendentes' ? 'sim' : 'nao'} />
       <ListaDePedidos leitura={leitura} filtro={filtro} />
     </MolduraDaPagina>
   );
