@@ -17,6 +17,7 @@ import {
   type EsquemaDeEntrada,
 } from '@central/contratos';
 import {
+  CONVITES_NA_LISTA,
   decidirSituacaoDoTermo,
   falha,
   sucesso,
@@ -30,8 +31,6 @@ import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
 const COLUNAS_DO_CONVITE =
   'id, versao, nome, email, alvo, fazenda_id, perfil, retiros, regiao_id, papel_maxima, expira_em, situacao';
-
-const LIMITE_DOS_CONVITES_DA_MAXIMA = 200;
 
 async function falhaDaChamada(erro: unknown): Promise<FalhaDoConvite> {
   if (erro instanceof FunctionsFetchError) return { codigo: 'sem_conexao' };
@@ -126,7 +125,7 @@ function criarCanalDosConvites(cliente: ClienteSupabase): CanalDosConvites {
         .select(COLUNAS_DO_CONVITE)
         .eq('alvo', 'maxima')
         .order('criado_em', { ascending: false })
-        .limit(LIMITE_DOS_CONVITES_DA_MAXIMA);
+        .limit(CONVITES_NA_LISTA + 1);
       if (error !== null) return falha(falhaDaConsulta(status));
       return sucesso(data.map(naLista).filter((convite) => convite !== null));
     },

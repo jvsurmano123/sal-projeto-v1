@@ -1,3 +1,4 @@
+import { CONVITES_NA_LISTA } from '@central/dominio';
 import { Botao, SeloDeStatus, TabelaDensa, type ColunaDaTabela, type EstadoDoSelo } from '@central/ui';
 import { useState } from 'react';
 import { ConteudoDaLeitura } from '../../comum';
@@ -181,19 +182,27 @@ export function ConvitesDaEquipeMaxima({ equipe }: { readonly equipe: PessoasDaE
       <AvisoDoConvite estado={estado} />
       <ConteudoDaLeitura leitura={convites.leitura} rotulo="Abrindo os convites…">
         {(lista) => (
-          <TabelaDensa
-            rotulo="Convites da equipe"
-            colunas={colunasDosConvites(equipe, convites, agora)}
-            linhas={lista.filter(ehConviteDaEquipeMaxima)}
-            chaveDaLinha={({ id }) => id}
-            busca={{
-              rotulo: 'Buscar convite',
-              textoDaLinha: ({ nome, email, alvo }) =>
-                `${nome} ${email} ${ROTULO_DO_PAPEL_NA_EQUIPE_MAXIMA[alvo.papel]}`,
-            }}
-            contador={(visiveis) => `${String(visiveis.length)} convites`}
-            vazio="Nenhum convite ainda. Use Convidar para chamar a primeira pessoa."
-          />
+          <>
+            {lista.length > CONVITES_NA_LISTA ? (
+              <p role="status" className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
+                Há mais de {String(CONVITES_NA_LISTA)} convites. A lista mostra os {String(CONVITES_NA_LISTA)} mais
+                recentes; use a busca para achar um convite.
+              </p>
+            ) : null}
+            <TabelaDensa
+              rotulo="Convites da equipe"
+              colunas={colunasDosConvites(equipe, convites, agora)}
+              linhas={lista.slice(0, CONVITES_NA_LISTA).filter(ehConviteDaEquipeMaxima)}
+              chaveDaLinha={({ id }) => id}
+              busca={{
+                rotulo: 'Buscar convite',
+                textoDaLinha: ({ nome, email, alvo }) =>
+                  `${nome} ${email} ${ROTULO_DO_PAPEL_NA_EQUIPE_MAXIMA[alvo.papel]}`,
+              }}
+              contador={(visiveis) => `${String(visiveis.length)} convites`}
+              vazio="Nenhum convite ainda. Use Convidar para chamar a primeira pessoa."
+            />
+          </>
         )}
       </ConteudoDaLeitura>
       {convidando ? (

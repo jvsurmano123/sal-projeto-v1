@@ -44,12 +44,10 @@ describe('B1 · D-950 · recusas na hora do convite da Máxima', () => {
   const MAXIMA: AlvoDoConvite = { tipo: 'maxima', papel: 'consultor', regiaoId: 'r1' };
   const FAZENDA: AlvoDoConvite = { tipo: 'fazenda', fazendaId: 'f1', perfil: 'vaqueiro', retiros: [] };
 
-  it('e-mail de quem já está ativo na equipe é recusado', () => {
-    expect(decidirEmailDoConvite(MAXIMA, 'na_equipe')).toEqual({ ok: false, erro: { codigo: 'ja_na_equipe' } });
-  });
-
-  it('e-mail de usuário de fazenda é recusado', () => {
-    expect(decidirEmailDoConvite(MAXIMA, 'fazenda')).toEqual({ ok: false, erro: { codigo: 'usuario_de_fazenda' } });
+  it('e-mail da equipe e e-mail de fazenda recebem o mesmo código, para não revelar a situação do e-mail', () => {
+    const indisponivel = { ok: false, erro: { codigo: 'email_indisponivel' } };
+    expect(decidirEmailDoConvite(MAXIMA, 'na_equipe')).toEqual(indisponivel);
+    expect(decidirEmailDoConvite(MAXIMA, 'fazenda')).toEqual(indisponivel);
   });
 
   it('e-mail livre passa, e o convite de fazenda não é afetado', () => {

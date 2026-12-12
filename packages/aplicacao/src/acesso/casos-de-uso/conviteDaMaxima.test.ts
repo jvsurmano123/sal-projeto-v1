@@ -40,15 +40,15 @@ describe('B1 · D-950 · recusas na hora do convite da Máxima', () => {
   it('e-mail de quem já está ativo na equipe é recusado sem sortear token nem gravar', async () => {
     const { convites, enviador, convidar } = montar({ 'nova@maxima.com': 'na_equipe' });
     expect(await convidar(DIRETORIA, { ...PEDIDO, email: ' Nova@Maxima.com ' })).toEqual(
-      falha({ codigo: 'ja_na_equipe' }),
+      falha({ codigo: 'email_indisponivel' }),
     );
     expect(convites.porResumo.size).toBe(0);
     expect(enviador.enviados).toEqual([]);
   });
 
-  it('e-mail de usuário de fazenda é recusado', async () => {
+  it('e-mail de usuário de fazenda recebe o mesmo código, sem revelar a situação do e-mail', async () => {
     const { convites, convidar } = montar({ 'nova@maxima.com': 'fazenda' });
-    expect(await convidar(DIRETORIA, PEDIDO)).toEqual(falha({ codigo: 'usuario_de_fazenda' }));
+    expect(await convidar(DIRETORIA, PEDIDO)).toEqual(falha({ codigo: 'email_indisponivel' }));
     expect(convites.porResumo.size).toBe(0);
   });
 

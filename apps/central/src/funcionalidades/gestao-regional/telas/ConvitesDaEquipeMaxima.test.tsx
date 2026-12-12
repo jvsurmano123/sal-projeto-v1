@@ -214,19 +214,33 @@ describe('T-310 · convites da equipe Máxima', () => {
     expect(screen.queryByRole('button', { name: 'Convidar' })).toBeNull();
   });
 
-  it.each([
-    ['ja_na_equipe', 'Esta pessoa já faz parte da equipe.'],
-    [
-      'usuario_de_fazenda',
-      'Este e-mail é de um usuário de fazenda. Use outro e-mail para a equipe Máxima ou fale com a diretoria.',
-    ],
-  ])('a recusa %s aparece na hora, sem fechar a gaveta', async (codigo, texto) => {
+  it('e-mail que já tem acesso é recusado na hora com uma frase só, sem fechar a gaveta', async () => {
     const { criar } = abrirEquipe('diretoria', equipe());
-    criar.mockResolvedValueOnce(falha({ codigo }));
+    const texto = 'Este e-mail já tem acesso à Central. Fale com a diretoria.';
+    criar.mockResolvedValueOnce(falha({ codigo: 'email_indisponivel' }));
     const gaveta = await preencherConvite('Rita Repetida', 'rita@exemplo.test');
     fireEvent.click(gaveta.getByRole('button', { name: 'Convidar' }));
     expect(await gaveta.findByRole('alert')).toHaveProperty('textContent', texto);
     expect(screen.getByRole('dialog', { name: 'Convidar para a equipe' })).toBeTruthy();
+  });
+});
+
+describe('T-310 · lista longa de convites', () => {
+  it('com mais de 200 convites, avisa que a lista mostra só os 200 mais recentes', async () => {
+    const muitos = Array.from({ length: 201 }, (_, indice) => convite(`c${String(indice)}`, {}));
+    abrirComoPapel('diretoria', '/gestao/pessoas', {
+      flags: CENTRAL_COMPLETA,
+      regiao: { lerPessoasDaEquipeMaxima: () => Promise.resolve(sucesso(equipe())) },
+      acesso: { convites: muitos },
+    });
+    expect(await screen.findByText(/Há mais de 200 convites/)).toBeTruthy();
+    expect(screen.getByText('200 convites')).toBeTruthy();
+  });
+
+  it('com até 200 convites, não há aviso', async () => {
+    abrirEquipe('diretoria', equipe());
+    await screen.findByText('Paula Pendente');
+    expect(screen.queryByText(/Há mais de 200 convites/)).toBeNull();
   });
 });
 

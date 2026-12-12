@@ -76,9 +76,7 @@ export function nomeDaRegiaoDoConvite(
 const TEXTO_DA_RECUSA_DO_CONVITE: Readonly<Record<string, string>> = {
   sem_conexao: 'Sem sinal: convidar precisa de internet. Nada foi enviado.',
   falha_no_servidor: 'O servidor não respondeu: nada foi enviado. Tente de novo.',
-  ja_na_equipe: 'Esta pessoa já faz parte da equipe.',
-  usuario_de_fazenda:
-    'Este e-mail é de um usuário de fazenda. Use outro e-mail para a equipe Máxima ou fale com a diretoria.',
+  email_indisponivel: 'Este e-mail já tem acesso à Central. Fale com a diretoria.',
   acao_fora_do_papel_na_equipe: 'O seu papel não convida para este papel. O gestor convida só consultores da região.',
   regiao_obrigatoria: 'Escolha a região do consultor ou do gestor.',
   email_invalido: 'Escreva um e-mail válido.',

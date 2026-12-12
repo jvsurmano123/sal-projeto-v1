@@ -97,20 +97,20 @@ const CONSULTOR_DA_MAXIMA = {
 };
 
 Deno.test('B1 · gerir-convite recusa na hora e envia o convite da Máxima por e-mail', async (t) => {
-  await t.step('e-mail de quem já está na equipe: 422 ja_na_equipe, nada gravado', async () => {
+  await t.step('e-mail de quem já está na equipe: 422 email_indisponivel, nada gravado', async () => {
     const { servidor, convites } = montarConvitesEmMemoria(DIRETORIA, {
       situacoesDosEmails: { 'nova@maxima.com': 'na_equipe' },
     });
     const { status, corpo } = await chamarFuncao(definirGerirConvite(servidor), CONSULTOR_DA_MAXIMA);
     assert.equal(status, 422);
-    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'ja_na_equipe' }] });
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'email_indisponivel' }] });
     assert.equal(convites.porResumo.size, 0);
   });
 
-  await t.step('e-mail de usuário de fazenda: 422 usuario_de_fazenda', async () => {
+  await t.step('e-mail de usuário de fazenda: o mesmo 422 email_indisponivel', async () => {
     const { servidor } = montarConvitesEmMemoria(DIRETORIA, { situacoesDosEmails: { 'nova@maxima.com': 'fazenda' } });
     const { corpo } = await chamarFuncao(definirGerirConvite(servidor), CONSULTOR_DA_MAXIMA);
-    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'usuario_de_fazenda' }] });
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'email_indisponivel' }] });
   });
 
   await t.step('convite da Máxima criado: e-mail com o link e emailEnviado na resposta', async () => {
