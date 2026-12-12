@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   autorizar,
   type AcaoNaFazenda,
+  type ExcecoesDoUsuario,
   type PapelDaMaxima,
   type PerfilDaFazenda,
   type UsuarioParaAutorizar,
@@ -186,5 +187,48 @@ describe('D-714 · D-715 · ADR 0009 · escopo por vínculo explícito', () => {
     );
 
     expect(autorizar(usuario, lancarDistribuicaoNo(RETIRO_SUL), FAZENDA_BOA_VISTA).ok).toBe(true);
+  });
+});
+
+describe('B4.1 · D-716 · D-1037 · a exceção desligada da pessoa vence o vínculo de dono do admin', () => {
+  const VER_REAIS: AcaoNaFazenda = { tipo: 'ver_valores_em_reais' };
+
+  function adminDono(excecoes: ExcecoesDoUsuario) {
+    return usuarioCom(
+      { papel: 'usuario_fazenda', fazendaId: FAZENDA_BOA_VISTA.id, perfil: 'admin', retiros: [], excecoes },
+      { papel: 'dono_cliente', fazendaId: FAZENDA_BOA_VISTA.id },
+    );
+  }
+
+  it('o admin dono sem a exceção vê R$', () => {
+    expect(autorizar(adminDono({}), VER_REAIS, FAZENDA_BOA_VISTA).ok).toBe(true);
+  });
+
+  it('o admin dono com "ver valores" desligado não vê R$', () => {
+    expect(autorizar(adminDono({ ver_valores_em_reais: 'desliga' }), VER_REAIS, FAZENDA_BOA_VISTA)).toEqual({
+      ok: false,
+      erro: { codigo: 'acao_desligada_para_o_usuario', acao: 'ver_valores_em_reais', fazendaId: FAZENDA_BOA_VISTA.id },
+    });
+  });
+
+  it('a exceção de R$ não tira do dono as outras ações', () => {
+    expect(autorizar(adminDono({ ver_valores_em_reais: 'desliga' }), VER_A_FAZENDA, FAZENDA_BOA_VISTA).ok).toBe(true);
+  });
+
+  it.each([
+    ['ver o PBC', { tipo: 'ver_pbc_e_entregas' }],
+    ['aprovar', { tipo: 'aprovar' }],
+    ['lançar distribuição', { tipo: 'lancar_distribuicao', retiroId: RETIRO_NORTE }],
+  ] as const)('a exceção desligada de %s também vence o vínculo de dono', (_nome, acao) => {
+    expect(autorizar(adminDono({}), acao, FAZENDA_BOA_VISTA).ok).toBe(true);
+    expect(autorizar(adminDono({ [acao.tipo]: 'desliga' }), acao, FAZENDA_BOA_VISTA)).toEqual({
+      ok: false,
+      erro: { codigo: 'acao_desligada_para_o_usuario', acao: acao.tipo, fazendaId: FAZENDA_BOA_VISTA.id },
+    });
+  });
+
+  it('o sócio dono sem usuário na fazenda e a equipe Máxima continuam vendo R$', () => {
+    expect(autorizar(DONO_DO_CLIENTE, VER_REAIS, FAZENDA_BOA_VISTA).ok).toBe(true);
+    expect(autorizar(daMaxima('consultor_responsavel'), VER_REAIS, FAZENDA_BOA_VISTA).ok).toBe(true);
   });
 });
