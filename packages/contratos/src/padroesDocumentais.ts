@@ -121,6 +121,7 @@ const pops = z.strictObject({
       quemVe: lista(texto),
       midia: texto,
       vinculo: texto,
+      telas: lista(z.string().trim().min(1).max(200)).optional(),
     }),
   ),
 });

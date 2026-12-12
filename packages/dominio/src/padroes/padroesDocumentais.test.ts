@@ -9,6 +9,7 @@ import {
   type ConteudoDosFatores,
 } from './padroesDocumentais.ts';
 import {
+  caminhoDeTelaValido,
   editarPadraoDocumental,
   publicarPadraoDocumental,
   validarPadraoDocumental,
@@ -124,6 +125,26 @@ describe('padrões documentais versionados (D-047)', () => {
       ok: false,
       erro: { codigo: 'indicador_sem_faixa_na_meta', id: 'gmd' },
     });
+  });
+
+  it('E15 · D-961 · POP com tela fora do formato de rota não publica; sem telas continua válido', () => {
+    const pop = {
+      codigo: 'POP-01',
+      titulo: 'Lançar despesa',
+      blocos: [{ tipo: 'texto' as const, texto: 'Abra Despesas.' }],
+      moduloDoCampo: 'Estoque',
+      quemVe: [],
+      midia: '',
+      vinculo: '',
+    };
+    expect(validarPadraoDocumental({ tipo: 'pops', pops: [pop] }).ok).toBe(true);
+    expect(validarPadraoDocumental({ tipo: 'pops', pops: [{ ...pop, telas: ['/despesas'] }] }).ok).toBe(true);
+    expect(validarPadraoDocumental({ tipo: 'pops', pops: [{ ...pop, telas: ['despesas'] }] })).toEqual({
+      ok: false,
+      erro: { codigo: 'tela_invalida', tela: 'despesas' },
+    });
+    expect(caminhoDeTelaValido('/fazenda/:fazendaId/ajuda')).toBe(true);
+    expect(caminhoDeTelaValido('/minha tela')).toBe(false);
   });
 
   it('linhas com id repetido ou texto vazio são recusadas', () => {

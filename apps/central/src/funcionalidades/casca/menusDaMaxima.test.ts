@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMINHO_DA_CARTEIRA, CAMINHOS_DA_MAXIMA as C } from './caminhos.ts';
-import { gruposDoMenu } from './menusDaMaxima.ts';
+import { atalhosDoCelular, gruposDoMenu, menuDoNucleo } from './menusDaMaxima.ts';
 
 function destinos(papel: Parameters<typeof gruposDoMenu>[0][number]): ReadonlyArray<string> {
   return gruposDoMenu([papel]).flatMap(({ itens }) => itens.map(({ para }) => para));
@@ -34,5 +34,15 @@ describe('S-01 · menu lateral por papel (inventário 1.2)', () => {
       'Satisfação',
       'Relatório gerencial',
     ]);
+  });
+
+  it('D-999 · só o papel suporte vê o Suporte, no menu completo, no núcleo e nos atalhos', () => {
+    expect(destinos('suporte')).toEqual([C.suporte]);
+    expect(destinos('diretoria')).not.toContain(C.suporte);
+    expect(menuDoNucleo(['suporte']).flatMap(({ itens }) => itens.map(({ para }) => para))).toEqual([C.suporte]);
+    expect(menuDoNucleo(['consultor']).flatMap(({ itens }) => itens.map(({ para }) => para))).toEqual([
+      CAMINHO_DA_CARTEIRA,
+    ]);
+    expect(atalhosDoCelular(['suporte']).map(({ rotulo }) => rotulo)).toEqual(['Suporte']);
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   criarPadroesDocumentaisEmMemoria,
@@ -139,6 +139,29 @@ describe('T-603 e T-605 a T-613 · padrões documentais lidos e gravados de verd
     abrir('/padroes/pops');
     fireEvent.click(await screen.findByRole('button', { name: 'Remover Capataz' }));
     expect(screen.queryByRole('button', { name: 'Remover Capataz' })).toBeNull();
+  });
+
+  it('T-611 · E15 · D-961 · o editor grava as telas onde o POP aparece no "?"', async () => {
+    const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
+      autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['diretoria_tecnica'] },
+      relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
+      iniciais: padroesDocumentaisNaVersao1(),
+    });
+    abrirComoPapel('diretoria_tecnica', '/padroes/pops', { flags: CENTRAL_COMPLETA, padroesDocumentais });
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
+    fireEvent.change(screen.getByLabelText('Caminho da tela'), { target: { value: 'batida' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tela' }));
+    expect(screen.getByText(/O caminho começa com “\/”/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Caminho da tela'), { target: { value: '/campo/:fazendaId/batida' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tela' }));
+    fireEvent.change(screen.getByLabelText('Caminho da tela'), { target: { value: '/despesas' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tela' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remover a tela /despesas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await waitFor(() => {
+      const conteudo = padroesDocumentais.documento('pops')?.rascunho?.conteudo;
+      expect(conteudo?.tipo === 'pops' ? conteudo.pops[0]?.telas : undefined).toEqual(['/campo/:fazendaId/batida']);
+    });
   });
 
   it('T-613 · subir um artigo muda a ordem da trilha', async () => {

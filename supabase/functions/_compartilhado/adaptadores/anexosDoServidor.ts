@@ -38,8 +38,29 @@ function recusaDoJpeg(jpeg: Uint8Array): FalhaDoAnexo | null {
   return assinatura ? null : { codigo: 'anexo_invalido' };
 }
 
+async function recusaDoChamado(cliente: ClienteDoServidor, pedido: PedidoDeAnexo): Promise<FalhaDoAnexo | null> {
+  const { data, error, status } = await cliente
+    .from('chamado')
+    .select('autor_id, situacao')
+    .eq('id', pedido.donoId)
+    .maybeSingle();
+  if (error !== null) return falhaDoSupabase(status);
+  if (data === null) return { codigo: 'chamado_nao_encontrado' };
+  if (data.autor_id !== pedido.usuarioId) return { codigo: 'chamado_de_outra_pessoa' };
+  if (data.situacao !== 'aberto') return { codigo: 'chamado_ja_respondido' };
+  const outra = await cliente
+    .from('anexo')
+    .select('id')
+    .eq('dono_tipo', 'chamado')
+    .eq('dono_id', pedido.donoId)
+    .neq('id', pedido.anexoId)
+    .limit(1);
+  if (outra.error !== null) return falhaDoSupabase(outra.status);
+  return outra.data.length > 0 ? { codigo: 'chamado_ja_tem_captura' } : null;
+}
+
 async function recusaDoDono(cliente: ClienteDoServidor, pedido: PedidoDeAnexo): Promise<FalhaDoAnexo | null> {
-  if (pedido.donoTipo === 'chamado') return { codigo: 'anexo_de_chamado_indisponivel' };
+  if (pedido.donoTipo === 'chamado') return recusaDoChamado(cliente, pedido);
   const { data, error, status } = await cliente
     .from('despesa_do_consultor')
     .select('consultor_id, situacao')

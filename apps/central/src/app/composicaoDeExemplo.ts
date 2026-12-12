@@ -8,6 +8,7 @@ import { comandosDoConsultorDeExemplo, exemplosDaCentral } from '../plataforma/m
 
 export { paginaDoClienteDeExemplo } from '../plataforma/exemplo';
 export { exemplosDaCentral } from '../plataforma/memoria/exemplos/index.ts';
+export { criarLeitorDaAjudaDosPadroes } from '../plataforma/memoria/ajudaDosPadroes.ts';
 
 const RESUMO_DE_EXEMPLO = {
   categorias: { versao: 8, publicadaEm: '2026-11-20' },

@@ -2,14 +2,14 @@ import type { PermissaoDaFazenda } from '../gestao/equipe.ts';
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 import type { PerfilDaFazenda } from './matrizDePermissoes.ts';
 
-export type AreaDaMaxima = 'rotina' | 'gestao' | 'diretoria' | 'padroes';
+export type AreaDaMaxima = 'rotina' | 'gestao' | 'diretoria' | 'padroes' | 'suporte';
 
 const AREAS_DO_PAPEL = {
   consultor: ['rotina'],
   gestor: ['rotina', 'gestao'],
   diretoria: ['rotina', 'gestao', 'diretoria'],
   diretoria_tecnica: ['rotina', 'gestao', 'diretoria', 'padroes'],
-  suporte: [],
+  suporte: ['suporte'],
 } as const satisfies Readonly<Record<PapelNaEquipeMaxima, ReadonlyArray<AreaDaMaxima>>>;
 
 export function podeAbrirArea(papeis: ReadonlyArray<PapelNaEquipeMaxima>, area: AreaDaMaxima): boolean {

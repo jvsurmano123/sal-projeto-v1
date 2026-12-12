@@ -1,5 +1,7 @@
 import { Botao } from '@central/ui';
 import { CircleX, GitMerge, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router';
+import { buscaDoChamado } from '../../reportar-problema';
 import type { AvisoDaCentral, NotificacoesDoConsultor } from '../tipos.ts';
 
 type Estilo = { readonly faixa: string; readonly cor: string; readonly palavra: string; readonly Icone: LucideIcon };
@@ -39,6 +41,15 @@ function Aviso(props: {
           {item.texto} · {item.quando}
         </span>
       </div>
+      {item.chamadoId === undefined ? null : (
+        <Link
+          to={{ search: buscaDoChamado(item.chamadoId) }}
+          aria-label={`Ver resposta: ${item.titulo}`}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+        >
+          Ver resposta
+        </Link>
+      )}
       {lida ? (
         <span className="text-sm text-muted-foreground">Lida</span>
       ) : (

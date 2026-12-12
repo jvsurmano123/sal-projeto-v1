@@ -36,6 +36,7 @@ export const CAMINHOS_DA_MAXIMA = {
   relatorio: '/gestao/relatorio-gerencial',
   margem: '/diretoria/margem',
   custoDeIa: '/diretoria/custo-de-ia',
+  suporte: '/suporte',
 } as const;
 
 export const PADROES_DO_MENU = [

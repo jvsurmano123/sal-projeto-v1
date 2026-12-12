@@ -22,7 +22,6 @@ export const exemplosDoConsultorIndisponiveis: ExemplosDoConsultor = {
   lerPrevisaoDeNucleo: leitura(),
   lerCadastroDeClientes: leitura(),
   lerImplantacao: leituraDaFazenda(),
-  lerAjuda: leitura(),
   lerPerfil: leitura(),
   lerAgentes: leitura(),
 };
