@@ -218,7 +218,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
       idDoAparelho(armazenamento),
       segredoDoAparelho(armazenamento),
     ),
-    gestao: criarAdaptadoresDaGestaoSupabase(cliente),
+    gestao: criarAdaptadoresDaGestaoSupabase(cliente, relogioDoAparelho),
     acesso: criarAcessoSupabase(cliente),
     padroesDocumentais: criarPadroesDocumentaisSupabase(cliente),
     regiao: {

@@ -24,6 +24,7 @@ import {
   type Visita,
 } from '@central/dominio';
 import type { CanalDaGestao, EnvioDaGestao, LeitorDaGestao, NomeNaFazenda } from '../gestao/portas.ts';
+import { criarContratosEmMemoria } from './contratosEmMemoria.ts';
 
 export type GestaoEmMemoria = {
   readonly autor: UsuarioParaAutorizar;
@@ -109,27 +110,45 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
   };
 }
 
+function canalEmMemoria(
+  colecoes: ReturnType<typeof criarColecoes>,
+  contratos: ReturnType<typeof criarContratosEmMemoria>,
+): CanalDaGestao {
+  return {
+    enviarAcao: colecoes.acoes.enviar,
+    enviarAlerta: colecoes.alertas.enviar,
+    enviarVisita: colecoes.visitas.enviar,
+    enviarAprovacao: colecoes.pedidos.enviar,
+    enviarEquipe: colecoes.equipe.enviar,
+    enviarContrato: contratos.enviarContrato,
+    enviarPdfDoContrato: contratos.enviarPdfDoContrato,
+    baixarPdfDoContrato: contratos.baixarPdfDoContrato,
+    enviarComentario: colecoes.comentarios.enviar,
+    enviarSatisfacao: colecoes.satisfacao.enviar,
+    enviarCarteira: colecoes.carteiras.enviar,
+    decidirDespesa: ({ tipo, motivo }) =>
+      tipo === 'recusar' && (motivo ?? '').trim() === ''
+        ? Promise.resolve(falha({ codigo: 'recusado', motivo: 'motivo_obrigatorio' }))
+        : Promise.resolve(sucesso(null)),
+  };
+}
+
 export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
   readonly leitor: LeitorDaGestao;
   readonly canal: CanalDaGestao;
 } {
   const colecoes = criarColecoes(gestao);
+  const contratos = criarContratosEmMemoria({
+    autor: gestao.autor,
+    agora: gestao.agora,
+    contratos: colecoes.contratos,
+  });
   return {
-    leitor: criarLeitor(colecoes, gestao),
-    canal: {
-      enviarAcao: colecoes.acoes.enviar,
-      enviarAlerta: colecoes.alertas.enviar,
-      enviarVisita: colecoes.visitas.enviar,
-      enviarAprovacao: colecoes.pedidos.enviar,
-      enviarEquipe: colecoes.equipe.enviar,
-      enviarContrato: colecoes.contratos.enviar,
-      enviarComentario: colecoes.comentarios.enviar,
-      enviarSatisfacao: colecoes.satisfacao.enviar,
-      enviarCarteira: colecoes.carteiras.enviar,
-      decidirDespesa: ({ tipo, motivo }) =>
-        tipo === 'recusar' && (motivo ?? '').trim() === ''
-          ? Promise.resolve(falha({ codigo: 'recusado', motivo: 'motivo_obrigatorio' }))
-          : Promise.resolve(sucesso(null)),
+    leitor: {
+      ...criarLeitor(colecoes, gestao),
+      lerContratos: contratos.lerContratos,
+      lerHistoricoDoContrato: contratos.lerHistoricoDoContrato,
     },
+    canal: canalEmMemoria(colecoes, contratos),
   };
 }
