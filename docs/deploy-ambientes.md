@@ -276,6 +276,22 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
 | Expor o `central` deixou a API pior | `PATCH` na Management API tirando o `central` da lista; a API deixa de servir o núcleo na hora, sem apagar dado |
 | Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos schemas expostos |
 
+### Backup diário cifrado (A4, D-1005, D-1034)
+
+O plano gratuito não tem backup. O workflow `Backup diário` copia todo dia o banco (`pg_dump`) e os buckets privados
+da produção, cifra com a chave pública `age` do dono e grava na VPS; um cron do dono na VPS guarda e rotaciona as
+cópias (30 diárias + 12 mensais). Todo dia 1, o `Teste de restauração do backup` decifra a cópia mais recente num
+Postgres temporário e confere as contagens por tabela, com aprovação do dono no environment `backup-restauracao`.
+Os dois nascem **desligados**: só rodam com a variável de repositório `BACKUP_DIARIO_LIGADO` = `true`.
+
+O passo a passo está em [`docs/backup-diario.md`](backup-diario.md):
+
+- **gerar e guardar o par de chaves `age`** (seção "1. Gerar o par de chaves `age`"): a chave privada fica fora da
+  VPS e do repositório, no cofre do dono e numa cópia offline;
+- preparar a VPS (usuários `backup-escrita` com `rrsync -wo -no-del` e `backup-leitura` com `rrsync -ro`, pastas e
+  cron), os segredos dos environments `producao` e `backup-restauracao`, e como ligar;
+- **restaurar a produção a partir do backup** (seção "Restaurar a produção a partir do backup").
+
 ### O que o dono faz uma vez
 
 1. Os três environments (`homologacao`, `producao`, `producao-destrutiva`) e os nomes da tabela acima — já feitos
