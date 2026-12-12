@@ -3,6 +3,11 @@ import type { PayloadsDaVisita } from './payloadsDaVisita.ts';
 
 export type RespostaDoRoteiro = PayloadsDaVisita['roteiro_item']['situacao'];
 
+export type AcaoDaVisita = Pick<
+  PayloadsDaVisita['acao_gerada'],
+  'acaoId' | 'itemId' | 'titulo' | 'responsavelId' | 'prazo'
+>;
+
 export type VisitaNoAparelho = {
   readonly visitaId: string;
   readonly objetivo: string;
@@ -13,6 +18,7 @@ export type VisitaNoAparelho = {
   readonly respostas: Readonly<Record<string, RespostaDoRoteiro>>;
   readonly observacoes: ReadonlyArray<string>;
   readonly encerradaEm: string | null;
+  readonly acoes: ReadonlyArray<AcaoDaVisita>;
 };
 
 export type ResumoDaVisita = {
@@ -38,6 +44,7 @@ function vazia(visitaId: string): VisitaNoAparelho {
     respostas: {},
     observacoes: [],
     encerradaEm: null,
+    acoes: [],
   };
 }
 
@@ -72,6 +79,22 @@ const APLICADORES: Readonly<Partial<Record<LancamentoNaFila['lancamento']['tipo'
   observacao: (visita, { payload }) =>
     'texto' in payload && typeof payload.texto === 'string'
       ? { ...visita, observacoes: [...visita.observacoes, payload.texto] }
+      : visita,
+  acao_gerada: (visita, { payload }) =>
+    'acaoId' in payload && 'responsavelId' in payload
+      ? {
+          ...visita,
+          acoes: [
+            ...visita.acoes,
+            {
+              acaoId: payload.acaoId,
+              itemId: payload.itemId,
+              titulo: payload.titulo,
+              responsavelId: payload.responsavelId,
+              prazo: payload.prazo,
+            },
+          ],
+        }
       : visita,
   visita_encerrada: (visita, { payload }) =>
     'tempoNaFazendaMinutos' in payload && visita.encerradaEm === null ? { ...visita, encerradaEm: payload.em } : visita,

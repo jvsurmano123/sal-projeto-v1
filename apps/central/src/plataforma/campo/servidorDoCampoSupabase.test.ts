@@ -48,7 +48,7 @@ describe('E1.2 · pacote do consultor no adaptador do campo', () => {
     });
     const pacote = await criarLeitorDePacote(rpc)(I.fazenda, CONSULTOR);
     expect(pacote.ok).toBe(true);
-    expect(pacote.ok ? pacote.valor.consultor : null).toEqual(CONSULTOR_PACOTE);
+    expect(pacote.ok ? pacote.valor.consultor : null).toEqual({ ...CONSULTOR_PACOTE, pessoas: [] });
     expect(rpc).toHaveBeenCalledTimes(2);
   });
 

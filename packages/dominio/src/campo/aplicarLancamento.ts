@@ -16,6 +16,7 @@ import {
   aplicarAcaoFeita,
   aplicarAvaliacao,
   aplicarChuva,
+  aplicarAcaoGerada,
   aplicarComentario,
   aplicarSanitario,
   aplicarTrato,
@@ -64,6 +65,7 @@ const REGRAS: Regras = {
   odometro_inicial: (pacote) => sucesso(pacote),
   odometro_final: (pacote) => sucesso(pacote),
   visita_encerrada: (pacote) => sucesso(pacote),
+  acao_gerada: aplicarAcaoGerada,
 };
 
 const PREFIXO_DO_AGREGADO_DO_LOTE = 'lote:';
