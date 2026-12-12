@@ -139,7 +139,8 @@ AS $$
     SELECT coalesce(d.finalizados, '{}'::text[])
       || CASE WHEN a.criado_em < now() - interval '1 hour' THEN ARRAY['push'] ELSE '{}'::text[] END AS finalizados
   ) f
-  WHERE NOT (f.finalizados @> ARRAY['central', 'email', 'push'])
+  WHERE u.ativo
+    AND NOT (f.finalizados @> ARRAY['central', 'email', 'push'])
   ORDER BY a.criado_em, a.id
   LIMIT greatest(p_limite, 0)
 $$;

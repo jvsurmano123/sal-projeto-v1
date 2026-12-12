@@ -42,6 +42,12 @@ describe('D5 · destino do aviso no push', () => {
     expect(ehDestinoInterno('//golpe.com')).toBe(false);
     expect(ehDestinoInterno('https://golpe.com')).toBe(false);
     expect(ehDestinoInterno('/\\golpe.com')).toBe(false);
+    expect(ehDestinoInterno('/\t/golpe.com')).toBe(false);
+    expect(ehDestinoInterno('/\n/golpe.com')).toBe(false);
+    expect(ehDestinoInterno('/\r/golpe.com')).toBe(false);
+    expect(ehDestinoInterno('/ /golpe.com')).toBe(false);
+    expect(ehDestinoInterno('/alertas\u007f')).toBe(false);
+    expect(ehDestinoInterno('/fazenda/f%201/notificacoes?aba=1')).toBe(true);
   });
 
   it('corta título e texto longos e troca destino de fora pelo início', () => {

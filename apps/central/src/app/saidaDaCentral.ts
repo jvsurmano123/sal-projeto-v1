@@ -7,6 +7,7 @@ export const avisoNoAparelhoIndisponivel: AvisoNoAparelho = {
   ligar: () => Promise.resolve(sucesso('indisponivel')),
   desligar: () => Promise.resolve(sucesso('indisponivel')),
   esquecerAoSair: () => Promise.resolve(),
+  retomarPendencias: () => Promise.resolve(),
 };
 
 export function sairEsquecendoOAparelho(autenticador: Autenticador, avisoNoAparelho: AvisoNoAparelho) {

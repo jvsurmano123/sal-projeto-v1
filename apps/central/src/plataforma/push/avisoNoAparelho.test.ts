@@ -186,4 +186,55 @@ describe('D5 · aviso no aparelho pelo navegador', () => {
 
     expect(atual.cancelar).toHaveBeenCalledOnce();
   });
+
+  it('sem sinal ao sair, guarda o endereço e apaga no servidor na próxima sessão', async () => {
+    const guardadas: string[][] = [];
+    let atuais: ReadonlyArray<string> = [];
+    const pendencias = {
+      ler: () => atuais,
+      guardar: (lista: ReadonlyArray<string>) => {
+        atuais = lista;
+        guardadas.push([...lista]);
+      },
+    };
+    const semSinal: ServidorDoPush = {
+      registrar: () => Promise.resolve(sucesso(null)),
+      apagar: vi.fn(() => Promise.resolve(falha({ codigo: 'sem_conexao' as const }))),
+    };
+    await criarAvisoNoAparelho({
+      navegador: navegador({ atual: inscricao() }).alvo,
+      servidor: semSinal,
+      pendencias,
+      chavePublica: CHAVE_PUBLICA,
+    }).esquecerAoSair();
+    expect(atuais).toEqual(['https://push.teste/1']);
+
+    const comSinal = servidor();
+    await criarAvisoNoAparelho({
+      navegador: navegador().alvo,
+      servidor: comSinal,
+      pendencias,
+      chavePublica: CHAVE_PUBLICA,
+    }).retomarPendencias();
+
+    expect(comSinal.apagar).toHaveBeenCalledWith('https://push.teste/1');
+    expect(atuais).toEqual([]);
+  });
+
+  it('a pendência que falha de novo continua guardada', async () => {
+    let atuais: ReadonlyArray<string> = ['https://push.teste/velho'];
+    const semSinal: ServidorDoPush = {
+      registrar: () => Promise.resolve(sucesso(null)),
+      apagar: () => Promise.reject(new Error('sem sinal')),
+    };
+
+    await criarAvisoNoAparelho({
+      navegador: navegador().alvo,
+      servidor: semSinal,
+      pendencias: { ler: () => atuais, guardar: (lista) => (atuais = lista) },
+      chavePublica: CHAVE_PUBLICA,
+    }).retomarPendencias();
+
+    expect(atuais).toEqual(['https://push.teste/velho']);
+  });
 });

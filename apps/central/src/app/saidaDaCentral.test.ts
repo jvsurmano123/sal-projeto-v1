@@ -10,6 +10,7 @@ function avisoNoAparelho(esquecerAoSair: AvisoNoAparelho['esquecerAoSair']): Avi
     ligar: () => Promise.resolve(sucesso('ligado')),
     desligar: () => Promise.resolve(sucesso('desligado')),
     esquecerAoSair,
+    retomarPendencias: () => Promise.resolve(),
   };
 }
 

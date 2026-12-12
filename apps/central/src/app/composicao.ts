@@ -32,7 +32,7 @@ import { idDoAparelho } from '../plataforma/campo/idDoAparelho.ts';
 import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
 import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
-import { criarAvisoNoAparelhoDoNavegador } from '../plataforma/push/avisoNoAparelhoDoNavegador.ts';
+import { criarAvisoNoAparelhoDoNavegador, vigiarASessaoDoPush } from '../plataforma/push/avisoNoAparelhoDoNavegador.ts';
 import { ligarSaidaDaCentral } from './saidaDaCentral.ts';
 import type { AvisoNoAparelho } from '../funcionalidades/acesso/portas.ts';
 import {
@@ -204,6 +204,8 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
   const papeis = criarLeitorDePapeisSupabase(cliente);
   const carteira = criarLeitorDaCarteiraSupabase(cliente);
   const real = criarNucleoReal(cliente);
+  const avisoNoAparelho = criarAvisoNoAparelhoDoNavegador(window, cliente, ambiente.chavePublicaDoPush);
+  vigiarASessaoDoPush(cliente.auth, avisoNoAparelho);
   const casosDeUso = ligarCasosDeUso({
     autenticador: criarAutenticadorSupabase(cliente, armazenamento),
     papeis,
@@ -235,7 +237,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     relatorioDaVisita: criarEntregaDoRelatorioSupabase(cliente),
     exemplos: exemplosIndisponiveis,
     padroesDeTabela: criarPadroesDeTabelaSupabase(cliente),
-    avisoNoAparelho: criarAvisoNoAparelhoDoNavegador(window, cliente, ambiente.chavePublicaDoPush),
+    avisoNoAparelho,
   });
   return { ...casosDeUso, ...real.comandos };
 }
@@ -243,7 +245,9 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 
 export function comporCampo(ambiente: Ambiente, janela: Window) {
-  return comporCampoNoAparelho(clienteSupabaseCompartilhado(ambiente.supabase), janela);
+  const cliente = clienteSupabaseCompartilhado(ambiente.supabase);
+  const { esquecerAoSair } = criarAvisoNoAparelhoDoNavegador(window, cliente, ambiente.chavePublicaDoPush);
+  return comporCampoNoAparelho(cliente, janela, esquecerAoSair);
 }
 
 export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';

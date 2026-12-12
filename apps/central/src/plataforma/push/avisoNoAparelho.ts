@@ -30,9 +30,15 @@ export type ServidorDoPush = {
   readonly apagar: (endpoint: string) => Promise<Resultado<null, FalhaDoServidorDoPush>>;
 };
 
+export type PendenciasDoPush = {
+  readonly ler: () => ReadonlyArray<string>;
+  readonly guardar: (endpoints: ReadonlyArray<string>) => void;
+};
+
 export type DependenciasDoAvisoNoAparelho = {
   readonly navegador: NavegadorDoPush;
   readonly servidor: ServidorDoPush;
+  readonly pendencias?: PendenciasDoPush;
   readonly chavePublica: string | undefined;
   readonly prazoDaSaidaMs?: number;
 };
@@ -119,16 +125,40 @@ function esperar(prazoMs: number): Promise<void> {
   });
 }
 
+function lembrarDeApagar(dependencias: DependenciasDoAvisoNoAparelho, endpoint: string): void {
+  const pendencias = dependencias.pendencias;
+  if (pendencias === undefined) return;
+  const atuais = pendencias.ler();
+  if (!atuais.includes(endpoint)) pendencias.guardar([...atuais, endpoint]);
+}
+
+async function apagarNoServidor(dependencias: DependenciasDoAvisoNoAparelho, endpoint: string): Promise<void> {
+  const prazo = esperar(dependencias.prazoDaSaidaMs ?? PRAZO_DA_SAIDA_MS).then(() => false);
+  const apagada = dependencias.servidor
+    .apagar(endpoint)
+    .then((resultado) => resultado.ok)
+    .catch(() => false);
+  if (!(await Promise.race([apagada, prazo]))) lembrarDeApagar(dependencias, endpoint);
+}
+
 async function esquecerAoSair(dependencias: DependenciasDoAvisoNoAparelho): Promise<void> {
   const inscricao = await Promise.race([
     inscricaoSegura(dependencias.navegador),
     esperar(dependencias.prazoDaSaidaMs ?? PRAZO_DA_SAIDA_MS).then(() => null),
   ]);
   if (inscricao === null) return;
-  await Promise.race([
-    Promise.allSettled([dependencias.servidor.apagar(inscricao.endpoint), cancelarEmSilencio(inscricao)]),
-    esperar(dependencias.prazoDaSaidaMs ?? PRAZO_DA_SAIDA_MS),
-  ]);
+  await Promise.allSettled([apagarNoServidor(dependencias, inscricao.endpoint), cancelarEmSilencio(inscricao)]);
+}
+
+async function retomarPendencias(dependencias: DependenciasDoAvisoNoAparelho): Promise<void> {
+  const pendencias = dependencias.pendencias;
+  if (pendencias === undefined) return;
+  const restantes: string[] = [];
+  for (const endpoint of pendencias.ler()) {
+    const apagada = await dependencias.servidor.apagar(endpoint).catch(() => null);
+    if (apagada === null || !apagada.ok) restantes.push(endpoint);
+  }
+  pendencias.guardar(restantes);
 }
 
 export function criarAvisoNoAparelho(dependencias: DependenciasDoAvisoNoAparelho): AvisoNoAparelho {
@@ -137,5 +167,6 @@ export function criarAvisoNoAparelho(dependencias: DependenciasDoAvisoNoAparelho
     ligar: () => ligar(dependencias),
     desligar: () => desligar(dependencias),
     esquecerAoSair: () => esquecerAoSair(dependencias),
+    retomarPendencias: () => retomarPendencias(dependencias),
   };
 }

@@ -10,6 +10,7 @@ function aviso(situacao: SituacaoDoAvisoNoAparelho, mudancas: Partial<AvisoNoApa
     ligar: vi.fn(() => Promise.resolve(sucesso<SituacaoDoAvisoNoAparelho>('ligado'))),
     desligar: vi.fn(() => Promise.resolve(sucesso<SituacaoDoAvisoNoAparelho>('desligado'))),
     esquecerAoSair: vi.fn(() => Promise.resolve()),
+    retomarPendencias: vi.fn(() => Promise.resolve()),
     ...mudancas,
   };
 }

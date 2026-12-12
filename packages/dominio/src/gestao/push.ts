@@ -62,6 +62,14 @@ export function montarMensagemDePush(mensagem: MensagemDePush): MensagemDePush {
   };
 }
 
+const PRIMEIRO_CARACTERE_VISIVEL = 33;
+const CARACTERE_DE_APAGAR = 127;
+
+function caractereSeguroNoDestino(caractere: string): boolean {
+  const codigo = caractere.codePointAt(0) ?? 0;
+  return codigo >= PRIMEIRO_CARACTERE_VISIVEL && codigo !== CARACTERE_DE_APAGAR && caractere !== '\\';
+}
+
 export function ehDestinoInterno(destino: string): boolean {
-  return destino.startsWith('/') && !destino.startsWith('//') && !destino.includes('\\');
+  return destino.startsWith('/') && !destino.startsWith('//') && Array.from(destino).every(caractereSeguroNoDestino);
 }

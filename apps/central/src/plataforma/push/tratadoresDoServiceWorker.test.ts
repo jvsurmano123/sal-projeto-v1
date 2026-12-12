@@ -100,6 +100,15 @@ describe('D5 · service worker do push', () => {
     expect(abertas).toEqual([`${ORIGEM}/fazenda/f1/notificacoes`]);
   });
 
+  it('destino com tab ou quebra de linha não leva a outro site', async () => {
+    const { abertas, servico } = clientes([]);
+
+    await abrirDestinoDaNotificacao({ data: { destino: '/\t/golpe.test/x' }, close: vi.fn() }, servico, ORIGEM);
+    await abrirDestinoDaNotificacao({ data: { destino: '/\n/golpe.test/x' }, close: vi.fn() }, servico, ORIGEM);
+
+    expect(abertas).toEqual([`${ORIGEM}/`, `${ORIGEM}/`]);
+  });
+
   it('notificação sem destino abre o início', async () => {
     const { abertas, servico } = clientes([]);
 

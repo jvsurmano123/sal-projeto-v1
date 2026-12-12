@@ -3,10 +3,12 @@ BEGIN;
 \set ana    'ad500000-0000-0000-0000-0000000000a1'
 \set beto   'ad500000-0000-0000-0000-0000000000b1'
 \set cons   'ad500000-0000-0000-0000-0000000000c1'
+\set ina    'ad500000-0000-0000-0000-0000000000d1'
 \set av_novo  'ad510000-0000-0000-0000-000000000001'
 \set av_velho 'ad510000-0000-0000-0000-000000000002'
 \set av_push  'ad510000-0000-0000-0000-000000000003'
 \set av_res   'ad510000-0000-0000-0000-000000000004'
+\set av_ina   'ad510000-0000-0000-0000-000000000005'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -38,9 +40,10 @@ END $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'p' || right(u, 4) || '@push.teste', now()
-FROM unnest(ARRAY[:'ana', :'beto', :'cons']) AS u;
+FROM unnest(ARRAY[:'ana', :'beto', :'cons', :'ina']) AS u;
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
-  (:'ana', 'Ana', 'fazenda', false), (:'beto', 'Beto', 'fazenda', false), (:'cons', 'Consultora', 'maxima', true);
+  (:'ana', 'Ana', 'fazenda', false), (:'beto', 'Beto', 'fazenda', false), (:'cons', 'Consultora', 'maxima', true),
+  (:'ina', 'Inativa', 'fazenda', false);
 
 SET LOCAL ROLE authenticated;
 
@@ -137,6 +140,12 @@ SELECT pg_temp.confere('D5 · aviso com push resolvido sai da fila', 'false',
   (SELECT EXISTS (SELECT 1 FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_push'))::text);
 SELECT pg_temp.confere('D5 · aviso de mais de uma hora não ganha push atrasado', 'false',
   (SELECT EXISTS (SELECT 1 FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_velho'))::text);
+
+INSERT INTO central.aviso_do_usuario (id, usuario_id, origem, origem_id, gravidade, titulo, texto, criado_em)
+VALUES (:'av_ina', :'ina', 'alerta', :'av_ina', 'danger', 'Para inativa', 'i', now());
+UPDATE central.usuario SET ativo = false WHERE id = :'ina';
+SELECT pg_temp.confere('D-1036 · pessoa desativada não recebe push nem e-mail de reserva: o aviso sai da fila', 'false',
+  (SELECT EXISTS (SELECT 1 FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_ina'))::text);
 
 SELECT pg_temp.confere('D5 · o distribuidor (service_role) lê e apaga inscrição expirada, e o app não', 'true|true|false|false',
   has_table_privilege('service_role', 'central.inscricao_de_push', 'SELECT')::text || '|'

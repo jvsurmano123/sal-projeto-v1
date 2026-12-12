@@ -1,3 +1,4 @@
+import { ehDestinoInterno } from '@central/dominio';
 export const TITULO_PADRAO_DO_PUSH = 'Central Máxima';
 export const DESTINO_PADRAO_DO_PUSH = '/';
 
@@ -38,10 +39,6 @@ export type ClientesDoServiceWorker = {
   }) => Promise<ReadonlyArray<JanelaDoApp>>;
   readonly openWindow: (url: string) => Promise<unknown>;
 };
-
-export function ehDestinoInterno(destino: string): boolean {
-  return destino.startsWith('/') && !destino.startsWith('//') && !destino.includes('\\');
-}
 
 function texto(valor: unknown): string | null {
   return typeof valor === 'string' && valor.trim() !== '' ? valor.trim() : null;
@@ -102,7 +99,8 @@ export async function abrirDestinoDaNotificacao(
   origem: string,
 ): Promise<void> {
   notificacao.close();
-  const endereco = new URL(destinoDaNotificacao(notificacao.data), origem).href;
+  const resolvido = new URL(destinoDaNotificacao(notificacao.data), origem);
+  const endereco = resolvido.origin === origem ? resolvido.href : new URL(DESTINO_PADRAO_DO_PUSH, origem).href;
   const janelas = await clientes.matchAll({ type: 'window', includeUncontrolled: true });
   const aberta = janelas.find((janela) => mesmaOrigem(janela.url, origem));
   if (aberta === undefined) {

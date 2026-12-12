@@ -19,4 +19,5 @@ export type AvisoNoAparelho = {
   readonly ligar: () => Promise<Resultado<SituacaoDoAvisoNoAparelho, FalhaDoAvisoNoAparelho>>;
   readonly desligar: () => Promise<Resultado<SituacaoDoAvisoNoAparelho, FalhaDoAvisoNoAparelho>>;
   readonly esquecerAoSair: () => Promise<void>;
+  readonly retomarPendencias: () => Promise<void>;
 };
