@@ -91,6 +91,12 @@ describe('T-403 · D-716 · D-963 · o botão de decidir segue as exceções', (
     expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
   });
 
+  it('B4.1 · o admin que também é dono, com aprovar desligado, não vê o botão', async () => {
+    abrirAprovacoes(fazendaLidaDoBanco('admin', DESLIGA_APROVAR, 'tambem_dono'), [pedido('abate')]);
+    expect(await screen.findByText(DESLIGADO)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
+  });
+
   it('o gerente sem exceção decide a transferência', async () => {
     abrirAprovacoes(fazendaLidaDoBanco('gerente', []), [pedido('transferencia')]);
     expect(await screen.findByRole('button', { name: 'Aprovar' })).toBeTruthy();
