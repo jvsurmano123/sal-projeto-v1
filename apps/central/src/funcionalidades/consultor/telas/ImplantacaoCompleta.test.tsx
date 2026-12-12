@@ -60,6 +60,7 @@ type Espioes = {
   readonly gravarSaldoInicial: Array<Parameters<ConsultorReal['comandos']['gravarSaldoInicial']>[0]>;
   readonly enviarImplantacao: Array<Parameters<ConsultorReal['comandos']['enviarImplantacao']>[0]>;
   readonly convidarPorEmail: Array<Parameters<ConsultorReal['comandos']['conviteDeAdmin']['convidarPorEmail']>[0]>;
+  readonly criarSemEmail: Array<Parameters<ConsultorReal['comandos']['conviteDeAdmin']['criarSemEmail']>[0]>;
 };
 
 function consultorReal(leituras: ReadonlyArray<ImplantacaoDaFazenda>, espioes: Espioes): ConsultorReal {
@@ -105,14 +106,17 @@ function consultorReal(leituras: ReadonlyArray<ImplantacaoDaFazenda>, espioes: E
           espioes.convidarPorEmail.push(pedido);
           return Promise.resolve(sucesso(null));
         },
-        criarSemEmail: naoUsado,
+        criarSemEmail: (pedido) => {
+          espioes.criarSemEmail.push(pedido);
+          return Promise.resolve(sucesso({ nomeDeUsuario: 'joaquim.socio', codigo: '482913' }));
+        },
       },
     },
   };
 }
 
 function espioes(): Espioes {
-  return { abrirFazenda: [], gravarSaldoInicial: [], enviarImplantacao: [], convidarPorEmail: [] };
+  return { abrirFazenda: [], gravarSaldoInicial: [], enviarImplantacao: [], convidarPorEmail: [], criarSemEmail: [] };
 }
 
 async function abrir(
@@ -255,6 +259,17 @@ describe('E9 · T-121 · implantação completa e "Abrir fazenda"', () => {
     await irParaEtapa(5);
     expect(screen.queryByRole('button', { name: 'Gravar saldo inicial' })).toBeNull();
     expect(screen.getByText(/daqui em diante o saldo é contado pelo dono ou pelo gerente/)).toBeTruthy();
+  });
+
+  it('B4 · D-1003 · com a fazenda já aberta, o consultor ainda cria outro admin sem e-mail e vê o código uma vez', async () => {
+    const espiao = await abrir([ABERTA]);
+    await irParaEtapa(6);
+    fireEvent.change(screen.getByLabelText('Nome do dono sem e-mail'), { target: { value: 'Joaquim Sócio' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar o dono sem e-mail' }));
+    expect(await screen.findByText(/482913/)).toBeTruthy();
+    expect(espiao.criarSemEmail).toEqual([{ fazendaId: FAZENDA, nome: 'Joaquim Sócio' }]);
+    expect(screen.getByText('Entregue o código ao dono agora: ele aparece só esta vez.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Criar o dono sem e-mail' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('D-963 · nenhuma etapa promete funcionar sem sinal nem guardar no aparelho', async () => {
