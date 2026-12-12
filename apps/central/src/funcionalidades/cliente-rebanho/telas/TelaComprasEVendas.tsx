@@ -4,7 +4,14 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Indisponivel } from '../../comum';
 import { FaixaDeNumeros, Numero, PaginaDaAba, Seletor, TabelaDeLeitura, useDadosDaTela } from '../../cliente/index.ts';
 import { inteiro, reais, somar } from '../componentes/formatar.ts';
+import { BotaoDeExportar, type OrigemDosDados } from '../componentes/BotaoDeExportar.tsx';
 import { GraficoDeVolume, GraficoDoPreco } from '../componentes/GraficosDeCompras.tsx';
+import {
+  abasDaPlanilhaDasComprasEVendas,
+  NOME_DA_PLANILHA_DAS_COMPRAS_E_VENDAS,
+  ordenarOperacoes,
+  situacaoDaOperacao,
+} from '../componentes/planilhaDasComprasEVendas.ts';
 
 export const prancheta = 'T-216' as const;
 
@@ -73,9 +80,7 @@ function Historico(props: {
   readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[];
   readonly meses: readonly string[];
 }) {
-  const ordenadas = [...props.operacoes].sort(
-    (a, b) => props.meses.indexOf(b.mes) - props.meses.indexOf(a.mes) || b.data.localeCompare(a.data),
-  );
+  const ordenadas = ordenarOperacoes(props.operacoes, props.meses);
   return (
     <TabelaDeLeitura
       rotulo="Histórico de compras e vendas"
@@ -112,14 +117,20 @@ function Historico(props: {
           id: 'situacao',
           titulo: 'Situação',
           tipo: 'texto',
-          celula: (operacao) => (operacao.aprovada === 'sim' ? '✓ Aprovada' : '⚠ Aguardando aprovação'),
+          celula: (operacao) => `${operacao.aprovada === 'sim' ? '✓' : '⚠'} ${situacaoDaOperacao(operacao)}`,
         },
       ]}
     />
   );
 }
 
-function Compras({ conjunto }: { readonly conjunto: DadosDeComprasEVendasDaTelaDeRebanho }) {
+function Compras({
+  conjunto,
+  origem,
+}: {
+  readonly conjunto: DadosDeComprasEVendasDaTelaDeRebanho;
+  readonly origem: OrigemDosDados;
+}) {
   const [periodo, setPeriodo] = useState(conjunto.periodos[0] ?? '');
   return (
     <>
@@ -127,14 +138,22 @@ function Compras({ conjunto }: { readonly conjunto: DadosDeComprasEVendasDaTelaD
         <p className="text-sm leading-5 text-muted-foreground">
           Calculado dos eventos de compra, venda e abate (D-073, D-074). Não existe mais lançamento mensal agregado.
         </p>
-        <Seletor
-          rotulo="Período"
-          valor={periodo}
-          opcoes={conjunto.periodos.map((item) => ({ valor: item, rotulo: item }))}
-          aoMudar={setPeriodo}
-        />
+        <div className="flex flex-wrap items-end gap-2">
+          <Seletor
+            rotulo="Período"
+            valor={periodo}
+            opcoes={conjunto.periodos.map((item) => ({ valor: item, rotulo: item }))}
+            aoMudar={setPeriodo}
+          />
+          <BotaoDeExportar
+            nome={NOME_DA_PLANILHA_DAS_COMPRAS_E_VENDAS}
+            origem={origem}
+            linhas={conjunto.operacoes.length}
+            abas={() => abasDaPlanilhaDasComprasEVendas(conjunto.operacoes, conjunto.meses)}
+          />
+        </div>
       </div>
-      <Indisponivel motivo="Registrar compra ou venda e exportar para Excel ainda não gravam no banco. Nada é simulado." />
+      <Indisponivel motivo="Registrar compra ou venda ainda não grava no banco. Nada é simulado." />
       <Indicadores operacoes={conjunto.operacoes} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <GraficoDeVolume meses={conjunto.meses} operacoes={conjunto.operacoes} />
@@ -151,9 +170,10 @@ function Compras({ conjunto }: { readonly conjunto: DadosDeComprasEVendasDaTelaD
 export function TelaComprasEVendas() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rebanho.comprasEVendas);
+  const origem = leitura.estado.tipo === 'pronta' ? leitura.estado.origem : 'exemplo';
   return (
     <PaginaDaAba titulo="Rebanho" leitura={leitura}>
-      {(conjunto) => <Compras conjunto={conjunto} />}
+      {(conjunto) => <Compras conjunto={conjunto} origem={origem} />}
     </PaginaDaAba>
   );
 }

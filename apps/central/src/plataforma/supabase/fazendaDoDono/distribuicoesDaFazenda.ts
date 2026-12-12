@@ -114,5 +114,6 @@ export function distribuicoesDaFazenda(linhas: LinhasDasDistribuicoes): Historic
     metasPorLote: metasDosLotes(linhas, lancamentos),
     animaisDiaPorLote: animaisDiaDosLotes(linhas),
     lancamentos,
+    anterioresDoReservatorio: (linhas.anterioresDoReservatorio ?? []).map((evento) => lancamentoDa(linhas, evento)),
   };
 }

@@ -108,5 +108,6 @@ export function distribuicoesDaRotina(linhas: LinhasDasDistribuicoes): DadosDoHi
     pastosSemDistribuicao: ativos.filter((pasto) => !atendidos.has(pasto.id)).map((pasto) => pasto.nome),
     atualizadoHaMinutos: 0,
     lancamentos,
+    anterioresDoReservatorio: (linhas.anterioresDoReservatorio ?? []).map((evento) => lancamentoDa(linhas, evento)),
   };
 }
