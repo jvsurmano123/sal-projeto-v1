@@ -3,7 +3,9 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, MolduraDaPagina } from '../../casca';
-import { Entrada, Filtros, ResultadosDaBusca, useBuscaNoServidor, type BuscarPagina } from '../../comum';
+import { Entrada, Filtros } from '../../comum';
+import { ResultadosDaBusca } from '../../comum/componentes/ResultadosDaBusca.tsx';
+import { useBuscaNoServidor, type BuscarPagina } from '../../comum/dados/useBuscaNoServidor.ts';
 import { caminhoDoResultadoDaBusca } from '../caminhoDoResultado.ts';
 import type { ResultadoDeBusca, TipoDeResultado } from '../tipos.ts';
 
