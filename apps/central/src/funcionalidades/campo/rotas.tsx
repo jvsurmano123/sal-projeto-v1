@@ -4,6 +4,7 @@ import { rotasDoDistribuicao } from './modulos/distribuicao/rotas.tsx';
 import { rotasDoEstoque } from './modulos/estoque/rotas.tsx';
 import { rotasDoRebanho } from './modulos/rebanho/rotas.tsx';
 import { rotasDoRotina } from './modulos/rotina/rotas.tsx';
+import { rotasDaVisita } from './modulos/visita/rotas.tsx';
 import { CascaDoCampo } from './telas/CascaDoCampo.tsx';
 import { PortaoDoCampo } from './telas/PortaoDoCampo.tsx';
 
@@ -18,6 +19,7 @@ export function rotasDoCampo(): RouteObject[] {
       element: <PortaoDoCampo />,
       children: [
         { index: true, ...telaSobDemanda(`${BASE}/TelaEscolherFazenda.tsx`, 'TelaEscolherFazenda') },
+        { path: 'semana', ...telaSobDemanda(`${BASE}/TelaFazendasDaSemana.tsx`, 'TelaFazendasDaSemana') },
         {
           path: ':fazendaId',
           element: <CascaDoCampo />,
@@ -34,6 +36,7 @@ export function rotasDoCampo(): RouteObject[] {
             ...rotasDoEstoque(),
             ...rotasDoRebanho(),
             ...rotasDoRotina(),
+            ...rotasDaVisita(),
           ],
         },
       ],

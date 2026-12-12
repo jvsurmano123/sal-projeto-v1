@@ -24,6 +24,7 @@ export type ErrosDoFormulario = {
 export type EntradaDaDespesa = {
   readonly formulario: Formulario;
   readonly foto: string | null;
+  readonly fotoRef: string | null;
   readonly padraoPorKm: number | null;
   readonly diaIso: string | null;
 };
@@ -44,8 +45,9 @@ function errosDoKm(entrada: EntradaDaDespesa, valores: ReturnType<typeof valorDo
   };
 }
 
-function errosDoComprovante(formulario: Formulario, foto: string | null): ErrosDoFormulario {
-  if (foto !== null) return {};
+function errosDoComprovante(entrada: EntradaDaDespesa): ErrosDoFormulario {
+  const { formulario } = entrada;
+  if (temFoto(entrada)) return {};
   if (!formulario.semComprovante) return { recibo: 'Anexe a foto do recibo ou marque "sem comprovante".' };
   return formulario.motivoSemComprovante.trim() === '' ? { comprovante: 'Explique por que não há comprovante.' } : {};
 }
@@ -60,6 +62,10 @@ function errosDoRateio(formulario: Formulario, valor: number | null): ErrosDoFor
   };
 }
 
+function temFoto(entrada: EntradaDaDespesa): boolean {
+  return entrada.foto !== null || entrada.fotoRef !== null;
+}
+
 export function errosDaDespesa(entrada: EntradaDaDespesa): ErrosDoFormulario {
   const valores = valorDoFormulario(entrada.formulario);
   const dia = entrada.diaIso === null ? 'Informe o dia como dd/mm.' : undefined;
@@ -67,7 +73,7 @@ export function errosDaDespesa(entrada: EntradaDaDespesa): ErrosDoFormulario {
   return {
     dia,
     valor: valores.valor === null || valores.valor <= 0 ? 'Informe um valor maior que zero.' : undefined,
-    ...errosDoComprovante(entrada.formulario, entrada.foto),
+    ...errosDoComprovante(entrada),
     ...errosDoRateio(entrada.formulario, valores.valor),
   };
 }
@@ -91,7 +97,7 @@ export function podeSalvarDespesa(entrada: EntradaDaDespesa): boolean {
   if (entrada.formulario.tipo === KM) return kmPodeSalvar(entrada, valores);
   if (entrada.diaIso === null) return false;
   if (valores.valor === null || valores.valor <= 0) return false;
-  if (entrada.foto === null && !entrada.formulario.semComprovante) return false;
+  if (!temFoto(entrada) && !entrada.formulario.semComprovante) return false;
   if (entrada.formulario.semComprovante && entrada.formulario.motivoSemComprovante.trim() === '') return false;
   return rateioPodeSalvar(entrada.formulario, valores.valor);
 }
@@ -144,7 +150,7 @@ function despesaComum(
     valorPorKm: null,
     motivoDoAjuste: null,
     foto,
-    fotoRef: null,
+    fotoRef: formulario.semComprovante ? null : entrada.fotoRef,
     semComprovante: formulario.semComprovante,
     motivoSemComprovante: formulario.semComprovante ? formulario.motivoSemComprovante.trim() : null,
     repassar: formulario.partes.length > 0 || !formulario.absorver,

@@ -6337,6 +6337,13 @@ export type Database = {
           produto_id: string;
         }[];
       };
+      clientes_do_extrato_da_despesa: {
+        Args: { p_despesa_id: string };
+        Returns: {
+          cliente_id: string;
+          competencia: string;
+        }[];
+      };
       completar_preco_da_entrada: {
         Args: { p_autor_id: string; p_entrada_evento_id: string; p_fazenda_id: string; p_preco_kg: number };
         Returns: undefined;
@@ -6848,6 +6855,16 @@ export type Database = {
           visita_id: string;
         }[];
       };
+      ler_extrato_para_o_documento: {
+        Args: { p_cliente_id: string; p_competencia: string };
+        Returns: {
+          categoria: string;
+          dia: string;
+          foto_ref: string;
+          valor: number;
+          visita_id: string;
+        }[];
+      };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
@@ -6900,6 +6917,8 @@ export type Database = {
       pbc_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       pendencia_da_visita: { Args: { p_autor_id: string; p_evento_id: string; p_fazenda_id: string }; Returns: string };
       pessoa_ativa: { Args: { p_usuario_id: string }; Returns: boolean };
+      pessoa_ativa_na_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
+      pessoas_ativas_para_o_consultor: { Args: { p_fazenda_id: string }; Returns: Json };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {

@@ -1,3 +1,4 @@
+import { criarPrepararVisitaSemDados } from './prepararVisitaSemDados.ts';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import { criarDescartarDoCampo } from './descartarDoCampo.ts';
 import { criarTentarDeNovoNoCampo } from './tentarDeNovoNoCampo.ts';
@@ -55,6 +56,10 @@ export type AdaptadoresDoCampoNoAparelho = {
   readonly conexao: ConexaoDoAparelho;
 };
 
+function casosDaVisita(cofre: CofreDoCampo, ids: GeradorDeId) {
+  return { prepararVisitaSemDados: criarPrepararVisitaSemDados({ cofre }), gerarId: () => ids.gerar() };
+}
+
 export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) {
   const { cofre, servidor, cofreFotos, servidorDeFotos, guarda, perfil, relogio, ids, voz, guias, conexao } =
     adaptadores;
@@ -82,6 +87,7 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     lerGuiasDoCampo: guias.lerGuias,
     conexao,
     agora: () => relogio.agora(),
+    ...casosDaVisita(cofre, ids),
   };
 }
 

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { ClienteDaDespesa, VisitaDaDespesa } from '../tipos.ts';
+import type { ClienteDaDespesa, LancamentoDeDespesa, VisitaDaDespesa } from '../tipos.ts';
 import {
   clientesDoDia,
   diaCurto,
   diaIsoDe,
+  formularioDoLancamento,
   formularioInicial,
   parteNova,
   partesSugeridas,
@@ -25,6 +26,7 @@ type PropsDaGaveta = {
   readonly clientes: ReadonlyArray<ClienteDaDespesa>;
   readonly hoje: string;
   readonly valorPorKm: number | null;
+  readonly corrigindo: LancamentoDeDespesa | null;
 };
 
 export type EstadoDaGaveta = {
@@ -62,9 +64,18 @@ function partesComClienteNovo(
   return [...formulario.partes, parteNova(cliente, formulario.partes, valor)];
 }
 
+function formularioDeInicio({ corrigindo, valorPorKm }: PropsDaGaveta): Formulario {
+  return corrigindo === null ? formularioInicial(valorPorKm) : formularioDoLancamento(corrigindo, valorPorKm);
+}
+
+function fotoGuardadaDe({ corrigindo }: PropsDaGaveta): string | null {
+  return corrigindo === null || corrigindo.categoria === 'km' ? null : corrigindo.fotoRef;
+}
+
 export function useFormularioDaDespesa(props: PropsDaGaveta) {
-  const [formulario, setFormulario] = useState<Formulario>(() => formularioInicial(props.valorPorKm));
+  const [formulario, setFormulario] = useState<Formulario>(() => formularioDeInicio(props));
   const [foto, setFoto] = useState<string | null>(null);
+  const fotoRef = fotoGuardadaDe(props);
   const [tentou, setTentou] = useState(false);
   const mudar = (parte: Partial<Formulario>) => {
     setFormulario((atual) => ({ ...atual, ...parte }));
@@ -72,7 +83,7 @@ export function useFormularioDaDespesa(props: PropsDaGaveta) {
   const diaIso = diaIsoDe(formulario.dia, props.hoje);
   const visita = visitasDoDia(props.visitas, diaIso).find(({ id }) => id === formulario.visita);
   const valores = valorDoFormulario(formulario);
-  const entrada = { formulario, foto, padraoPorKm: props.valorPorKm, diaIso };
+  const entrada = { formulario, foto, fotoRef, padraoPorKm: props.valorPorKm, diaIso };
   const erros = tentou ? errosDaDespesa(entrada) : {};
   const atualizarVisita = (visitaId: string) => {
     mudar(mudancaDeVisita(props.visitas, formulario, visitaId));
@@ -101,6 +112,7 @@ export function useFormularioDaDespesa(props: PropsDaGaveta) {
   return {
     formulario,
     foto,
+    reciboGuardado: foto === null && fotoRef !== null ? ('sim' as const) : ('nao' as const),
     trocarFoto: setFoto,
     visita,
     clientesDoDia: clientesDoDia(props.visitas, diaIso),

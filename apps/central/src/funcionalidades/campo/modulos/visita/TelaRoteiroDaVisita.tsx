@@ -1,0 +1,147 @@
+import { resumoDaVisita, type VisitaNoAparelho } from '@central/dominio';
+import { BotaoDeCampo } from '@central/ui';
+import { ClipboardList, SearchX } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { EstadoDoCampo } from '../../componentes/EstadoDoCampo.tsx';
+import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
+import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
+import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
+import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
+import { CaixaDeTexto } from '../rotina/compartilhado/CaixaDeTexto.tsx';
+import { useLancar } from '../rotina/compartilhado/useLancar.ts';
+import { useVisita } from './dadosDaVisita.ts';
+import { ItemDoRoteiro } from './ItemDoRoteiro.tsx';
+
+export const prancheta = 'T-104' as const;
+
+function Progresso({ feitos, total }: { readonly feitos: number; readonly total: number }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-display text-titulo-2 font-semibold">Roteiro</h2>
+        <p className="text-lg font-semibold tabular-nums">{`${String(feitos)} de ${String(total)}`}</p>
+      </div>
+      <progress
+        aria-label="Itens do roteiro respondidos"
+        value={feitos}
+        max={Math.max(total, 1)}
+        className="h-1.5 w-full appearance-none bg-secondary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
+      />
+    </div>
+  );
+}
+
+function Observacao({ visitaId }: { readonly visitaId: string }) {
+  const { agora } = useCasosDoCampo();
+  const { estado, enviar, reiniciar } = useLancar();
+  const [texto, setTexto] = useState('');
+  return (
+    <section aria-label="Observação" className="flex flex-col gap-3">
+      <CaixaDeTexto
+        rotulo="Observação"
+        placeholder="O que você viu na fazenda"
+        valor={texto}
+        aoMudar={(novo) => {
+          reiniciar();
+          setTexto(novo);
+        }}
+      />
+      <BotaoDeCampo
+        onClick={() => {
+          void enviar({
+            tipo: 'observacao',
+            payload: { visitaId, texto: texto.trim(), em: new Date(agora()).toISOString() },
+          }).then((id) => {
+            if (id !== null) setTexto('');
+          });
+        }}
+        {...(texto.trim() === '' ? { oQueFalta: 'Escreva a observação' } : {})}
+        {...(estado.tipo === 'salvando' ? { carregando: true } : {})}
+        {...(estado.tipo === 'salvo' ? { confirmacao: 'Observação salva' } : {})}
+      >
+        Salvar observação
+      </BotaoDeCampo>
+      <AvisoDeErro estado={estado} />
+    </section>
+  );
+}
+
+function Roteiro({ visita }: { readonly visita: VisitaNoAparelho }) {
+  const { campo } = useFazendaNoCampo();
+  const itens = (campo.foto.consultor?.roteiro.secoes ?? []).flatMap((secao) => secao.itens);
+  const [aberto, setAberto] = useState<string | null>(null);
+  if (itens.length === 0) {
+    return (
+      <EstadoDoCampo icone={ClipboardList} titulo="Roteiro ainda não baixado">
+        O roteiro aparece quando o celular sincronizar esta fazenda. GPS, fotos, observações e km já ficam no aparelho.
+      </EstadoDoCampo>
+    );
+  }
+  return (
+    <>
+      <Progresso feitos={resumoDaVisita(visita).respondidos} total={itens.length} />
+      <ul aria-label="Itens do roteiro" className="flex flex-col gap-2">
+        {itens.map((item) => (
+          <ItemDoRoteiro
+            key={item.id}
+            visitaId={visita.visitaId}
+            item={item}
+            resposta={visita.respostas[item.id]}
+            acoes={visita.acoes.filter(({ itemId }) => itemId === item.id)}
+            aberto={aberto === item.id}
+            aoAbrir={() => {
+              setAberto(aberto === item.id ? null : item.id);
+            }}
+            aoSalvar={() => {
+              setAberto(null);
+            }}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function TelaRoteiroDaVisita() {
+  const navegar = useNavigate();
+  const { visitaId } = useParams();
+  const { fazendaId, nomeDaFazenda } = useFazendaNoCampo();
+  const visita = useVisita(visitaId);
+  if (visita === null) {
+    return (
+      <TelaDoCampo titulo="Visita" voltarPara={`/campo/${fazendaId}/visita`}>
+        <EstadoDoCampo icone={SearchX} titulo="Visita não encontrada neste celular">
+          Abra a visita pela agenda de hoje ou como avulsa.
+        </EstadoDoCampo>
+      </TelaDoCampo>
+    );
+  }
+  return (
+    <TelaDoCampo
+      titulo={`Visita · ${nomeDaFazenda}`}
+      subtitulo={visita.objetivo}
+      voltarPara={`/campo/${fazendaId}/visita`}
+      rodape={
+        <div className="border-t border-border bg-card px-4 pt-3 pb-4">
+          <BotaoDeCampo
+            className="w-full"
+            onClick={() => {
+              void navegar(`/campo/${fazendaId}/visita/${visita.visitaId}/saida`);
+            }}
+          >
+            Ir para a saída
+          </BotaoDeCampo>
+        </div>
+      }
+    >
+      {visita.encerradaEm === null ? null : (
+        <p role="status" className="border-l-3 border-status-ok bg-status-ok-soft p-3 text-base leading-6">
+          Visita encerrada neste celular.
+        </p>
+      )}
+      <Roteiro visita={visita} />
+      <Observacao visitaId={visita.visitaId} />
+    </TelaDoCampo>
+  );
+}

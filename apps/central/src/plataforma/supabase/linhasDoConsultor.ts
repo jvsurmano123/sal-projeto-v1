@@ -1,4 +1,4 @@
-import { totaisDasDespesas, type CategoriaDaDespesa, type DespesaDoConsultor } from '@central/dominio';
+import { totaisDasDespesas, type DespesaDoConsultor } from '@central/dominio';
 import type {
   AvisoDaCentral,
   ClienteDaDespesa,
@@ -10,16 +10,9 @@ import type {
   ResultadoDeBusca,
   VisitaDaDespesa,
 } from '../../funcionalidades/consultor/tipos.ts';
+import { ROTULO_DA_CATEGORIA } from './rotulosDaDespesa.ts';
 
 const FUSO_DA_MAXIMA = 'America/Cuiaba';
-
-const ROTULO_DA_CATEGORIA: Readonly<Record<CategoriaDaDespesa, LancamentoDeDespesa['tipo']>> = {
-  km: 'Km (odômetro)',
-  pedagio: 'Pedágio',
-  hospedagem: 'Hospedagem',
-  alimentacao: 'Alimentação',
-  outra: 'Outra',
-};
 
 const FUNCAO_DO_PAPEL: Readonly<Record<string, string>> = {
   consultor: 'Consultor',

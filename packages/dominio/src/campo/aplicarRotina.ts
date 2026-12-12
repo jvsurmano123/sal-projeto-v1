@@ -111,3 +111,21 @@ export function aplicarComentario(
   if (!pacote.acoes.some(({ id }) => id === payload.acaoId)) return recusar('acao_nao_encontrada', 'acaoId');
   return payload.texto.trim() === '' ? recusar('texto_obrigatorio', 'texto') : sucesso(pacote);
 }
+
+export function aplicarAcaoGerada(pacote: PacoteDoCampo, payload: PayloadsDoCampo['acao_gerada']): AplicacaoNoPacote {
+  if (pacote.acoes.some(({ id }) => id === payload.acaoId)) return sucesso(pacote);
+  if (payload.titulo.trim() === '') return recusar('texto_obrigatorio', 'titulo');
+  const acao = {
+    id: payload.acaoId,
+    titulo: payload.titulo,
+    detalhe: payload.detalhe,
+    area: payload.area,
+    prioridade: payload.prioridade,
+    prazo: payload.prazo,
+    responsavelId: payload.responsavelId,
+    origem: 'visita',
+    situacao: 'aberta',
+    feitaEm: null,
+  } as const;
+  return sucesso({ ...pacote, acoes: [...pacote.acoes, acao] });
+}
