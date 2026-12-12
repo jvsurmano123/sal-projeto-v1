@@ -11,9 +11,11 @@ BEGIN
     RETURN;
   END IF;
   v_linha := jsonb_populate_record(NULL::central.usuario_fazenda, p_linha || jsonb_build_object('criado_em', now()));
-  PERFORM pg_advisory_xact_lock(hashtextextended('central.admins_da_fazenda:' || v_linha.fazenda_id::text, 0));
   SELECT * INTO v_atual FROM central.usuario_fazenda t WHERE t.id = v_linha.id;
-  IF v_atual.id IS NOT NULL AND v_atual.fazenda_id <> v_linha.fazenda_id THEN
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended('central.admins_da_fazenda:' || coalesce(v_atual.fazenda_id, v_linha.fazenda_id)::text, 0));
+  SELECT * INTO v_atual FROM central.usuario_fazenda t WHERE t.id = v_linha.id;
+  IF v_atual.id IS NOT NULL AND v_atual.fazenda_id IS DISTINCT FROM v_linha.fazenda_id THEN
     RAISE EXCEPTION 'central.usuario_fazenda: a fazenda da pessoa não muda' USING ERRCODE = 'check_violation';
   END IF;
   IF coalesce(v_atual.perfil = 'admin' AND v_atual.ativo, false) AND NOT (v_linha.perfil = 'admin' AND v_linha.ativo) THEN

@@ -67,6 +67,13 @@ SELECT pg_temp.confere('B4 · o gerente não desativa o admin (o banco confere q
   pg_temp.mudar(:'ger', :'adm2', 'admin', false));
 SELECT pg_temp.confere('B4 · a fazenda da pessoa não muda pela gestão da equipe', '23514',
   pg_temp.mudar(:'dire', :'adm1', 'gerente', true, :'faz_o'));
+SELECT pg_temp.confere('B4 · o pedido sem fazenda_id não escapa da fila nem da trava: recusado', '23514',
+  (SELECT pg_temp.tenta(format('SELECT central.guardar_usuario_fazenda(gen_random_uuid(), %L, %s, %L, %L)', :'dire', uf.versao,
+    '{"tipo":"ajustar"}',
+    (jsonb_build_object('id', uf.id, 'usuario_id', uf.usuario_id, 'versao', uf.versao + 1, 'perfil', 'gerente',
+      'retiros', '[]'::jsonb, 'excecoes', '[]'::jsonb, 'ativo', true))::text))
+   FROM central.usuario_fazenda uf WHERE uf.usuario_id = :'adm1' AND uf.fazenda_id = :'faz'));
+SELECT pg_temp.confere('B4 · o pedido sem fazenda_id não rebaixou ninguém', '2', pg_temp.admins_ativos());
 SELECT pg_temp.confere('B4 · com outro admin ativo, o primeiro rebaixamento passa', 'ok',
   pg_temp.mudar(:'dire', :'adm1', 'gerente', true));
 SELECT pg_temp.confere('B4 · o segundo rebaixamento em sequência deixaria a fazenda sem admin: recusado', '23514',
