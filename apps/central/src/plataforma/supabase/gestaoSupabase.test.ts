@@ -1,7 +1,7 @@
 import { esquemaDaLinhaDoAlerta } from '@central/contratos';
 import { describe, expect, it } from 'vitest';
 import { carteiraLiberadaDaEquipeMaxima, falhaDoCodigoDaGestao } from './canalDaGestaoSupabase.ts';
-import { contratosComValor, lerLinhas } from './leitorDaGestaoSupabase.ts';
+import { contratosComValor, lerLinhas, lerLinhasDosAlertas } from './leitorDaGestaoSupabase.ts';
 
 const LINHA_DO_ALERTA = {
   id: 'alerta-1',
@@ -76,8 +76,14 @@ describe('D-151 · linhas da gestão', () => {
     ]);
   });
 
+  it('alerta de tipo que esta versão não conhece sai da lista sem esconder os outros', () => {
+    const linhas = [{ ...LINHA_DO_ALERTA, id: 'alerta-novo', tipo: 'tipo_de_uma_versao_futura' }, LINHA_DO_ALERTA];
+    const lidas = lerLinhasDosAlertas({ data: linhas, error: null, status: 200 });
+    expect(lidas.ok && lidas.valor.map(({ id }) => id)).toEqual(['alerta-1']);
+  });
+
   it('linha fora do contrato falha em vez de aparecer pela metade', () => {
-    const resposta = { data: [{ ...LINHA_DO_ALERTA, tipo: 'inventado' }], error: null, status: 200 };
+    const resposta = { data: [{ ...LINHA_DO_ALERTA, gravidade: 'inventada' }], error: null, status: 200 };
     expect(lerLinhas(resposta, esquemaDaLinhaDoAlerta)).toEqual({ ok: false, erro: { codigo: 'falha_no_servidor' } });
   });
 });
