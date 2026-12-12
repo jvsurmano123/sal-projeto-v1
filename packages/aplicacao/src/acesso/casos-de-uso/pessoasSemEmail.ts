@@ -71,7 +71,7 @@ function conferirPedido(
   autor: UsuarioParaAutorizar,
   pedido: PedidoDeCriacaoDaPessoaSemEmail,
 ): Resultado<PessoaConferida, ErroDaCriacaoDaPessoaSemEmail> {
-  const permitido = podeCriarPessoaSemEmail(autor, pedido.fazendaId);
+  const permitido = podeCriarPessoaSemEmail(autor, pedido.fazendaId, pedido.perfil);
   if (!permitido.ok) return permitido;
   const nome = validarNomeDeUsuario(pedido.nomeDeUsuario ?? sugerirNomeDeUsuario(pedido.nome));
   if (!nome.ok) return nome;

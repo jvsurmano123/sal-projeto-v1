@@ -1,4 +1,10 @@
-import { criarExecutarComando, type Relogio, type RepositorioDaGestao } from '@central/aplicacao';
+import {
+  criarAbrirFazenda,
+  criarExecutarComando,
+  type Relogio,
+  type RepositorioDaAberturaDaFazenda,
+  type RepositorioDaGestao,
+} from '@central/aplicacao';
 import {
   decidirClienteNovo,
   decidirDespesa,
@@ -14,6 +20,7 @@ export type RepositoriosDoConsultor = {
   readonly despesas: RepositorioDaGestao<DespesaDoConsultor>;
   readonly clientes: RepositorioDaGestao<ClienteNovo>;
   readonly implantacao: RepositorioDaGestao<RetiroDaImplantacao | LoteDaImplantacao>;
+  readonly aberturas: RepositorioDaAberturaDaFazenda;
 };
 
 export type DependenciasDoConsultor = RepositoriosDoConsultor & {
@@ -36,6 +43,7 @@ export function ligarConsultor(dependencias: DependenciasDoConsultor) {
       decidir: decidirImplantacao,
       relogio,
     }),
+    abrirFazenda: criarAbrirFazenda({ repositorio: dependencias.aberturas }),
   };
 }
 
