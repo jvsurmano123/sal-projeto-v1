@@ -28,3 +28,4 @@ export const exemplosIndisponiveis = {
   gestao: exemplosDaGestaoIndisponiveis,
   padroes: exemplosDosPadroesIndisponiveis,
 };
+export { ajudaIndisponivel, padroesDeTabelaIndisponiveis } from './padroes.ts';
