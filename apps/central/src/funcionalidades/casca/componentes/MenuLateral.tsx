@@ -4,7 +4,7 @@ import { ChevronsLeft, ChevronsRight, Ruler } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BotaoSair, LogoDaMaxima, usePapeisDaSessao } from '../../acesso';
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DOS_PADROES, PADROES_DO_MENU, PADROES_DO_NUCLEO } from '../caminhos.ts';
-import { gruposDoMenu, MENU_DO_NUCLEO } from '../menusDaMaxima.ts';
+import { gruposDoMenu, menuDoNucleo } from '../menusDaMaxima.ts';
 import { ItemDoMenu, type ModoDoMenu } from './ItemDoMenu.tsx';
 import { SubitensDosPadroes } from './SubitensDosPadroes.tsx';
 import { SimboloDaMaxima } from './SimboloDaMaxima.tsx';
@@ -101,7 +101,7 @@ export type PropsDoMenuLateral = {
 
 function ItensDaMaxima({ modo, contadorDaCarteira, variante }: Omit<PropsDoMenuLateral, 'aoAlternar'>) {
   const papeis = usePapeisDaSessao();
-  const grupos = variante === 'completo' ? gruposDoMenu(papeis) : MENU_DO_NUCLEO;
+  const grupos = variante === 'completo' ? gruposDoMenu(papeis) : menuDoNucleo(papeis);
   return grupos.map(({ titulo, itens }, posicao) => (
     <div key={titulo} className="flex flex-col gap-0.5">
       <InicioDoGrupo modo={modo} titulo={titulo} posicao={posicao === 0 ? 'primeiro' : 'seguinte'} />

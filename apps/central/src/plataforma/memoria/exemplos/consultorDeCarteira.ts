@@ -1,6 +1,5 @@
 import type {
   AgenteConectado,
-  AjudaDoConsultor,
   CadastroDeClientes,
   ImplantacaoDaFazenda,
   NotificacoesDoConsultor,
@@ -118,45 +117,6 @@ export const IMPLANTACAO: ImplantacaoDaFazenda = {
     { id: 'i3', rotulo: 'Pelo menos 1 lote', feito: 'sim' },
     { id: 'i4', rotulo: 'Estoque inicial · saldo inicial desconhecido', feito: 'pulado' },
     { id: 'i5', rotulo: 'Usuários convidados', feito: 'nao' },
-  ],
-};
-
-export const AJUDA: AjudaDoConsultor = {
-  origem: 'exemplo',
-  contato: 'Fale com a coordenação da Máxima pelo WhatsApp da equipe.',
-  temas: [
-    {
-      id: 'visita',
-      titulo: 'Visita e relatório',
-      soOnline: 'nao',
-      perguntas: [
-        {
-          pergunta: 'Como faço check-in sem sinal?',
-          resposta: 'O check-in fica guardado no aparelho e sobe quando houver sinal.',
-        },
-        {
-          pergunta: 'Até quando entrego o relatório?',
-          resposta: 'Até o prazo do calendário Máxima, mostrado no topo do relatório.',
-        },
-      ],
-    },
-    {
-      id: 'despesas',
-      titulo: 'Despesas e km',
-      soOnline: 'nao',
-      perguntas: [
-        {
-          pergunta: 'Preciso de foto do recibo?',
-          resposta: 'Sim. Sem foto o lançamento aparece como "sem comprovante" e não deve ser enviado.',
-        },
-      ],
-    },
-    {
-      id: 'videos',
-      titulo: 'Vídeos de treinamento',
-      soOnline: 'sim',
-      perguntas: [{ pergunta: 'Onde ficam os vídeos?', resposta: 'Em Conhecimento. Os vídeos só abrem com internet.' }],
-    },
   ],
 };
 

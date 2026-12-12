@@ -5,6 +5,8 @@ import {
   type PadroesDocumentaisEmMemoria,
 } from '@central/aplicacao/testes';
 import type { PapelNaEquipeMaxima } from '@central/dominio';
+import type { LeitorDaAjuda } from '../funcionalidades/ajuda-da-tela/portas.ts';
+import { criarLeitorDaAjudaDosPadroes } from './composicaoDeExemplo';
 
 type Pedido = {
   readonly padroes: PadroesDocumentaisEmMemoria | undefined;
@@ -20,4 +22,9 @@ export function padroesDocumentaisDoCenario(pedido: Pedido): PadroesDocumentaisE
     relogio: pedido.relogio,
     iniciais: padroesDocumentaisNaVersao1(),
   });
+}
+
+export function padroesDocumentaisEAjudaDoCenario(pedido: Pedido & { readonly ajuda: LeitorDaAjuda | undefined }) {
+  const padroesDocumentais = padroesDocumentaisDoCenario(pedido);
+  return { padroesDocumentais, ajuda: pedido.ajuda ?? criarLeitorDaAjudaDosPadroes(padroesDocumentais) };
 }

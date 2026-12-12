@@ -8,6 +8,7 @@ import {
   Cpu,
   FileText,
   Gauge,
+  LifeBuoy,
   ListChecks,
   Percent,
   Receipt,
@@ -48,6 +49,7 @@ const ITEM = {
   equipe: { para: C.equipe, rotulo: 'Equipe', icone: UsersRound, ativoTambemEm: [C.distribuir] },
   aprovacoes: { para: C.aprovacoes, rotulo: 'Aprovações', icone: ShieldCheck },
   previsaoDeNucleo: { para: C.previsaoDeNucleo, rotulo: 'Previsão de núcleo', icone: TrendingUp },
+  suporte: { para: C.suporte, rotulo: 'Suporte', icone: LifeBuoy },
 } as const satisfies Readonly<Record<string, ItemDeMenu>>;
 
 const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
@@ -86,6 +88,7 @@ const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
       { para: C.ajuda, rotulo: 'Ajuda', icone: CircleHelp },
     ],
   },
+  { titulo: 'Suporte', area: 'suporte', itens: [ITEM.suporte] },
 ];
 
 const DA_REGIAO: ReadonlyArray<readonly [ItemDeMenu, ItemDeMenu]> = [
@@ -111,11 +114,17 @@ export function gruposDoMenu(papeis: ReadonlyArray<PapelNaEquipeMaxima>): Readon
 }
 
 export function atalhosDoCelular(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<ItemDeMenu> {
+  if (!podeAbrirArea(papeis, 'rotina')) return podeAbrirArea(papeis, 'suporte') ? [ITEM.suporte] : [];
   return podeAbrirArea(papeis, 'gestao')
     ? [ITEM.meuDia, ITEM.equipe, ITEM.aprovacoes, ITEM.alertas]
     : [ITEM.meuDia, ITEM.carteira, ITEM.agenda, ITEM.alertas];
 }
 
-export const MENU_DO_NUCLEO: ReadonlyArray<GrupoDeMenu> = [
+const MENU_DO_NUCLEO: ReadonlyArray<GrupoDeMenu> = [
   { titulo: 'Rotina', area: 'rotina', itens: [ITEM.carteira] },
+  { titulo: 'Suporte', area: 'suporte', itens: [ITEM.suporte] },
 ];
+
+export function menuDoNucleo(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<GrupoDeMenu> {
+  return MENU_DO_NUCLEO.filter(({ area }) => podeAbrirArea(papeis, area));
+}

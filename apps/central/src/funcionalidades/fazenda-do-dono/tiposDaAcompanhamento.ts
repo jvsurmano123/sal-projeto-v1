@@ -135,21 +135,6 @@ export type HistoricoDeDistribuicoes = {
   readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
 };
 
-export type PerguntaDeAjuda = { readonly pergunta: string; readonly resposta: string };
-
-export type CategoriaDeAjuda = {
-  readonly id: string;
-  readonly titulo: string;
-  readonly descricao: string;
-  readonly contagem: string;
-};
-
-export type AjudaDaFazenda = {
-  readonly categorias: ReadonlyArray<CategoriaDeAjuda>;
-  readonly perguntas: ReadonlyArray<PerguntaDeAjuda>;
-  readonly consultora: string;
-};
-
 export type ResultadoDeBusca = {
   readonly id: string;
   readonly tipo: 'lote' | 'pasto' | 'entrega' | 'documento';

@@ -1,7 +1,7 @@
 import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
 import { falha, sucesso } from '@central/dominio';
 import type { ComandosDoConsultor, ExemplosDoConsultor } from '../../../funcionalidades/consultor/portas.ts';
-import { AJUDA, AGENTES, CADASTRO, IMPLANTACAO, NOTIFICACOES, PERFIL, PREVISAO } from './consultorDeCarteira.ts';
+import { AGENTES, CADASTRO, IMPLANTACAO, NOTIFICACOES, PERFIL, PREVISAO } from './consultorDeCarteira.ts';
 import { DESPESAS } from './consultorDasDespesas.ts';
 import { BUSCA, CONHECIMENTO, CONVERSA, TRILHA } from './consultorDeRotina.ts';
 
@@ -19,7 +19,6 @@ export const exemplosDoConsultor: ExemplosDoConsultor = {
   lerPrevisaoDeNucleo: pronto(PREVISAO),
   lerCadastroDeClientes: pronto(CADASTRO),
   lerImplantacao: pronto(IMPLANTACAO),
-  lerAjuda: pronto(AJUDA),
   lerPerfil: pronto(PERFIL),
   lerAgentes: pronto(AGENTES),
 };

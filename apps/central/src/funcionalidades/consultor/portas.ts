@@ -2,7 +2,6 @@ import type { EnvioDaGestao, FalhaDoPedidoDeGestao } from '@central/aplicacao';
 import type { ComandoDaDespesa, ComandoDaImplantacao, ComandoDoClienteNovo, Resultado } from '@central/dominio';
 import type {
   AgenteConectado,
-  AjudaDoConsultor,
   BuscaDoConsultor,
   CadastroDeClientes,
   ConhecimentoDoConsultor,
@@ -29,7 +28,6 @@ export type ExemplosDoConsultor = {
   readonly lerPrevisaoDeNucleo: Leitura<PrevisaoDeNucleoDaCarteira>;
   readonly lerCadastroDeClientes: Leitura<CadastroDeClientes>;
   readonly lerImplantacao: (fazendaId: string) => Promise<Resultado<ImplantacaoDaFazenda, ErroDeExemplo>>;
-  readonly lerAjuda: Leitura<AjudaDoConsultor>;
   readonly lerPerfil: Leitura<PerfilDoConsultor>;
   readonly lerAgentes: Leitura<ReadonlyArray<AgenteConectado>>;
 };

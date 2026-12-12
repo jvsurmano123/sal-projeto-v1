@@ -22,6 +22,12 @@ describe('D-050 · D-046 · inventário 1.2 · áreas da Máxima por papel', () 
     expect(podeAbrirArea(['diretoria_tecnica'], 'padroes')).toBe(true);
   });
 
+  it('D-999 · só o papel suporte abre a fila do suporte, e o suporte não abre a rotina', () => {
+    expect(podeAbrirArea(['suporte'], 'suporte')).toBe(true);
+    expect(podeAbrirArea(['suporte'], 'rotina')).toBe(false);
+    expect(podeAbrirArea(['diretoria', 'diretoria_tecnica', 'gestor', 'consultor'], 'suporte')).toBe(false);
+  });
+
   it('quem tem dois papéis soma as áreas e quem não tem papel não abre nenhuma', () => {
     expect(podeAbrirArea(['consultor', 'diretoria_tecnica'], 'padroes')).toBe(true);
     expect(podeAbrirArea([], 'rotina')).toBe(false);

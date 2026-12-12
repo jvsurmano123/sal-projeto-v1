@@ -1,3 +1,4 @@
+import { podeAbrirArea } from '@central/dominio';
 import { Menu } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
@@ -46,7 +47,7 @@ export function CascaDoPc({
       />
       <div className="flex min-w-0 grow flex-col">
         <FaixaDoAmbienteDeValidacao />
-        {completo ? (
+        {completo && podeAbrirArea(papeis, 'rotina') ? (
           <BarraSuperior
             busca={CAMINHOS_DA_MAXIMA.busca}
             rotuloDaBusca="Buscar cliente, fazenda, lote, pasto, entrega…"

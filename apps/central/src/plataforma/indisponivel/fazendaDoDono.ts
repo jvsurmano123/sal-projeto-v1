@@ -37,7 +37,6 @@ export const exemplosDaFazendaIndisponiveis: ExemplosDaFazenda = {
   lerExtratoDeDespesas: leituraComCompetencia(),
   lerLinhaDoTempo: leitura(),
   lerDistribuicoes: leitura(),
-  lerAjuda: leitura(),
   lerBusca: leitura(),
   lerAvisos: leitura(),
   lerAjustes: leitura(),

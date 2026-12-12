@@ -27,6 +27,7 @@
     "dexie": "4.4.7",
     "fflate": "0.8.4",
     "lucide-react": "1.8.0",
+    "modern-screenshot": "4.7.0",
     "react": "19.2.5",
     "react-dom": "19.2.5",
     "react-router": "7.14.0",

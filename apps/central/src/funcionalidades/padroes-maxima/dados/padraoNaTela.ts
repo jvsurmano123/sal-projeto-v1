@@ -113,6 +113,8 @@ function textoDoErro(erro: ErroDoPadraoDocumental): string {
       return 'a soma dos pesos (precisa fechar 100%)';
     case 'indicador_sem_faixa_na_meta':
       return `o indicador ${erro.id} sem faixa "na meta"`;
+    case 'tela_invalida':
+      return `a tela "${erro.tela}" (o caminho começa com "/")`;
   }
 }
 

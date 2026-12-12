@@ -183,7 +183,17 @@ export type LinhaDoAviso = {
   readonly texto: string;
   readonly criado_em: string;
   readonly lida_em: string | null;
+  readonly origem?: string;
+  readonly origem_id?: string;
 };
+
+const ORIGEM_DA_RESPOSTA_DO_SUPORTE = 'resposta_do_suporte';
+
+function chamadoDoAviso(linha: LinhaDoAviso): { readonly chamadoId?: string } {
+  return linha.origem === ORIGEM_DA_RESPOSTA_DO_SUPORTE && linha.origem_id !== undefined
+    ? { chamadoId: linha.origem_id }
+    : {};
+}
 
 function gravidadeDoAviso(gravidade: string): AvisoDaCentral['gravidade'] {
   if (gravidade === 'danger' || gravidade === 'conflict' || gravidade === 'warning') return gravidade;
@@ -207,6 +217,7 @@ export function avisosDaPessoa(linhas: ReadonlyArray<LinhaDoAviso>): Notificacoe
       texto: linha.texto,
       quando: formato.format(Date.parse(linha.criado_em)),
       lida: linha.lida_em === null ? 'nao' : 'sim',
+      ...chamadoDoAviso(linha),
     })),
   };
 }

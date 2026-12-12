@@ -28,7 +28,8 @@ export type ErroDoPadraoDocumental =
   | { readonly codigo: 'componente_da_saude_faltando'; readonly id: string }
   | { readonly codigo: 'faixas_da_saude_invertidas' }
   | { readonly codigo: 'parametros_da_saude_invalidos' }
-  | { readonly codigo: 'indicador_sem_faixa_na_meta'; readonly id: string };
+  | { readonly codigo: 'indicador_sem_faixa_na_meta'; readonly id: string }
+  | { readonly codigo: 'tela_invalida'; readonly tela: string };
 
 type Erro = ErroDoPadraoDocumental | null;
 
@@ -155,12 +156,22 @@ function erroDoRoteiro({ secoes }: ConteudoDoRoteiroDeVisita): Erro {
   );
 }
 
+export function caminhoDeTelaValido(tela: string): boolean {
+  return tela.startsWith('/') && !/\s/u.test(tela);
+}
+
+function telaInvalida(telas: ReadonlyArray<string> | undefined): Erro {
+  const invalida = (telas ?? []).find((tela) => !caminhoDeTelaValido(tela));
+  return invalida === undefined ? null : { codigo: 'tela_invalida', tela: invalida };
+}
+
 function erroDosPops({ pops }: ConteudoDosPops): Erro {
   return primeiro(
     () => semItens(pops.length),
     () => idRepetido(pops.map(({ codigo }) => codigo)),
     () => cadaUm(pops, (pop) => semTexto({ codigo: pop.codigo, titulo: pop.titulo }) ?? semItens(pop.blocos.length)),
     () => cadaUm(pops, (pop) => cadaUm(pop.blocos, (bloco) => semTexto({ bloco: bloco.texto }))),
+    () => cadaUm(pops, (pop) => telaInvalida(pop.telas)),
   );
 }
 

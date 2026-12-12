@@ -127,11 +127,9 @@ export type EstoqueDaFazenda = {
 };
 
 export type {
-  AjudaDaFazenda,
   AjustesDaFazenda,
   AvisoDaFazenda,
   CategoriaDaLinha,
-  CategoriaDeAjuda,
   DecisaoDaRevisao,
   DistribuicaoLancada,
   DocumentoDaFazenda,
@@ -142,7 +140,6 @@ export type {
   LadoDoConflito,
   NumeroDaEntrega,
   OpcaoDaRevisao,
-  PerguntaDeAjuda,
   PreferenciasDaPessoa,
   ResultadoDeBusca,
   RevisaoDeSincronizacao,
