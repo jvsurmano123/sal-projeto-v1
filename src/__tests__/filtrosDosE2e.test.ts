@@ -99,9 +99,12 @@ describe('A1.7 · os E2E só rodam quando o PR mexe no que eles cobrem', () => {
     expect(job('mudancas')).toContain('e2e_campo: ${{ steps.filtro.outputs.e2e_campo }}');
   });
 
-  it('o job banco continua com o filtro de hoje', () => {
+  it('o banco e as Edge Functions rodam em todo push da main e, no PR, só quando a área muda', () => {
     expect(job('banco')).toContain(
-      "if: \${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}",
+      "if: \${{ github.event_name == 'push' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true' }}",
+    );
+    expect(job('edge-functions')).toContain(
+      "if: \${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true' }}",
     );
   });
 });

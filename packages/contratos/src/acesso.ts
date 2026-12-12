@@ -1,4 +1,4 @@
-import { PAPEIS_DA_MAXIMA_CONVIDAVEIS, PERFIS_CONVIDAVEIS, TAMANHO_MINIMO_DA_SENHA } from '@central/dominio';
+import { PAPEIS_DA_MAXIMA_CONVIDAVEIS, PERFIS_DO_CONVITE_DA_FAZENDA, TAMANHO_MINIMO_DA_SENHA } from '@central/dominio';
 import { z } from 'zod';
 
 const TAMANHO_DO_NOME = 120;
@@ -14,7 +14,7 @@ export const esquemaDoAlvoDoConvite = z.discriminatedUnion('tipo', [
   z.strictObject({
     tipo: z.literal('fazenda'),
     fazendaId: z.uuid(),
-    perfil: z.enum(PERFIS_CONVIDAVEIS),
+    perfil: z.enum(PERFIS_DO_CONVITE_DA_FAZENDA),
     retiros: z.array(z.uuid()).max(RETIROS_POR_CONVITE),
   }),
   z.strictObject({
@@ -69,7 +69,7 @@ export const esquemaDoPedidoDaPessoaSemEmail = z.strictObject({
   fazendaId: z.uuid(),
   nome,
   nomeDeUsuario: z.string().trim().min(1).max(32).optional(),
-  perfil: z.enum(PERFIS_CONVIDAVEIS),
+  perfil: z.enum(PERFIS_DO_CONVITE_DA_FAZENDA),
   retiros: z.array(z.uuid()).max(RETIROS_POR_CONVITE).default([]),
 });
 

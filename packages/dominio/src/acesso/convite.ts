@@ -1,6 +1,7 @@
 import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/registro.ts';
+import { PERFIL_DO_ADMIN_DA_FAZENDA, podeCriarAdminDaFazenda } from './conviteDeAdmin.ts';
 
 export const VALIDADE_DO_CONVITE_EM_DIAS = 7;
 export const TAMANHO_MINIMO_DA_SENHA = 8;
@@ -18,13 +19,15 @@ export const PAPEIS_DA_MAXIMA_CONVIDAVEIS = [
 ] as const;
 
 export type PerfilConvidavel = (typeof PERFIS_CONVIDAVEIS)[number] & PerfilDaFazenda;
+export type PerfilDoConviteDaFazenda = PerfilConvidavel | typeof PERFIL_DO_ADMIN_DA_FAZENDA;
+export const PERFIS_DO_CONVITE_DA_FAZENDA = [...PERFIS_CONVIDAVEIS, PERFIL_DO_ADMIN_DA_FAZENDA] as const;
 export type PapelDaMaximaConvidavel = (typeof PAPEIS_DA_MAXIMA_CONVIDAVEIS)[number];
 
 export type AlvoDoConvite =
   | {
       readonly tipo: 'fazenda';
       readonly fazendaId: string;
-      readonly perfil: PerfilConvidavel;
+      readonly perfil: PerfilDoConviteDaFazenda;
       readonly retiros: ReadonlyArray<string>;
     }
   | { readonly tipo: 'maxima'; readonly papel: PapelDaMaximaConvidavel; readonly regiaoId: string | null };
@@ -54,6 +57,7 @@ export type RecusaDoConvite =
   | { readonly codigo: 'email_invalido' }
   | { readonly codigo: 'nome_obrigatorio' }
   | { readonly codigo: 'capataz_sem_retiro' }
+  | { readonly codigo: 'admin_sem_retiro' }
   | { readonly codigo: 'regiao_obrigatoria' }
   | { readonly codigo: 'acao_fora_do_papel_na_equipe' }
   | { readonly codigo: 'ja_na_equipe' }
@@ -84,6 +88,7 @@ function exigirQuemConvida(autor: UsuarioParaAutorizar, alvo: AlvoDoConvite): Re
       ? sucesso(null)
       : falha({ codigo: 'acao_fora_do_papel_na_equipe' });
   }
+  if (alvo.perfil === PERFIL_DO_ADMIN_DA_FAZENDA) return podeCriarAdminDaFazenda(autor, alvo.fazendaId);
   const permitido = exigirPapel(autor, alvo.fazendaId, DONOS_DA_FAZENDA);
   return permitido.ok ? sucesso(null) : permitido;
 }
@@ -92,11 +97,15 @@ export function expiracaoDoConvite(agora: string): string {
   return new Date(Date.parse(agora) + VALIDADE_DO_CONVITE_EM_DIAS * MS_DO_DIA).toISOString();
 }
 
+function recusaDoAlvoDaFazenda(alvo: Extract<AlvoDoConvite, { readonly tipo: 'fazenda' }>): RecusaDoConvite | null {
+  if (alvo.perfil === 'capataz' && alvo.retiros.length === 0) return { codigo: 'capataz_sem_retiro' };
+  if (alvo.perfil === PERFIL_DO_ADMIN_DA_FAZENDA && alvo.retiros.length > 0) return { codigo: 'admin_sem_retiro' };
+  return null;
+}
+
 function recusaDoAlvo(alvo: AlvoDoConvite): RecusaDoConvite | null {
-  if (alvo.tipo === 'fazenda' && alvo.perfil === 'capataz' && alvo.retiros.length === 0) {
-    return { codigo: 'capataz_sem_retiro' };
-  }
-  if (alvo.tipo === 'maxima' && (alvo.papel === 'consultor' || alvo.papel === 'gestor') && alvo.regiaoId === null) {
+  if (alvo.tipo === 'fazenda') return recusaDoAlvoDaFazenda(alvo);
+  if ((alvo.papel === 'consultor' || alvo.papel === 'gestor') && alvo.regiaoId === null) {
     return { codigo: 'regiao_obrigatoria' };
   }
   return null;

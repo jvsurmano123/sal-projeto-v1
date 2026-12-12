@@ -53,6 +53,8 @@ function consultorReal(concluir: (artigo: ArtigoConcluido) => void): ConsultorRe
       enviarImplantacao: naoUsado,
       enviarPasto: naoUsado,
       marcarAvisosComoLidos: naoUsado,
+      abrirFazenda: naoUsado,
+      conviteDeAdmin: { convidarPorEmail: naoUsado, criarSemEmail: naoUsado },
       concluirArtigoDaTrilha: (artigo) => {
         concluir(artigo);
         return Promise.resolve(sucesso(null));

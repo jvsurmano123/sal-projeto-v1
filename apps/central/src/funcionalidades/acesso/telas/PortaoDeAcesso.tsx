@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { enderecoDeEntrar } from '../caminhos';
 import { AcessoPeloAppAtual } from '../componentes/AcessoPeloAppAtual';
@@ -7,10 +8,13 @@ import { MolduraDeAcesso } from '../componentes/MolduraDeAcesso';
 import { useAcessoACentral } from '../dados/useAcessoACentral';
 import { useSairDaCentral } from '../dados/useSairDaCentral';
 import { ProvedorDosPapeis } from '../papeisDaSessao.tsx';
-import { TelaSegundaConfirmacao } from './TelaSegundaConfirmacao';
 import { PortaoDoTermo } from './TelaTermoDeUso';
 
 export const prancheta = 'T-009' as const;
+
+const TelaSegundaConfirmacao = lazy(() =>
+  import('./TelaSegundaConfirmacao').then((modulo) => ({ default: modulo.TelaSegundaConfirmacao })),
+);
 
 function Conteudo({ fazendaNaCentral }: { readonly fazendaNaCentral: 'ligada' | 'desligada' }) {
   if (fazendaNaCentral === 'desligada') return <Outlet />;
@@ -49,13 +53,15 @@ export function PortaoDeAcesso({
       case 'segundo_fator':
         return (
           <MolduraDeAcesso>
-            <TelaSegundaConfirmacao
-              etapa={leitura.situacao.etapa}
-              aoConfirmar={tentarDeNovo}
-              aoPedirNovoLogin={() => {
-                void navegar(enderecoDeEntrar(aqui, 'codigos_errados'), { replace: true });
-              }}
-            />
+            <Suspense fallback={<EsperaDoAcesso />}>
+              <TelaSegundaConfirmacao
+                etapa={leitura.situacao.etapa}
+                aoConfirmar={tentarDeNovo}
+                aoPedirNovoLogin={() => {
+                  void navegar(enderecoDeEntrar(aqui, 'codigos_errados'), { replace: true });
+                }}
+              />
+            </Suspense>
           </MolduraDeAcesso>
         );
       case 'pelo_app_atual':
