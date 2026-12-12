@@ -55,6 +55,17 @@ describe('D-965 · D-311 · abrir a fazenda só com o mínimo completo', () => {
     });
   });
 
+  it('D-1033 · o consultor secundário não abre a fazenda; só o responsável', () => {
+    const secundario: UsuarioParaAutorizar = {
+      ...CONSULTOR,
+      vinculos: [{ papel: 'consultor_secundario', fazendaId: FAZENDA }],
+    };
+    expect(decidirAberturaDaFazenda(COMPLETO, secundario)).toEqual({
+      ok: false,
+      erro: { codigo: 'acao_fora_do_perfil' },
+    });
+  });
+
   it('só o consultor da fazenda abre', () => {
     expect(decidirAberturaDaFazenda(COMPLETO, GERENTE)).toEqual({ ok: false, erro: { codigo: 'acao_fora_do_perfil' } });
     expect(decidirAberturaDaFazenda({ ...COMPLETO, fazendaId: 'outra' }, CONSULTOR)).toEqual({
