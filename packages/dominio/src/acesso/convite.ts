@@ -5,6 +5,7 @@ import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/r
 import { PERFIL_DO_ADMIN_DA_FAZENDA, podeCriarAdminDaFazenda, QUEM_CRIA_ADMIN_DA_FAZENDA } from './conviteDeAdmin.ts';
 
 export const VALIDADE_DO_CONVITE_EM_DIAS = 7;
+export const CONVITES_NA_LISTA = 200;
 export const TAMANHO_MINIMO_DA_SENHA = 8;
 
 const MS_DO_DIA = 86_400_000;
@@ -60,7 +61,10 @@ export type RecusaDoConvite =
   | { readonly codigo: 'capataz_sem_retiro' }
   | { readonly codigo: 'admin_sem_retiro' }
   | { readonly codigo: 'regiao_obrigatoria' }
-  | { readonly codigo: 'acao_fora_do_papel_na_equipe' };
+  | { readonly codigo: 'acao_fora_do_papel_na_equipe' }
+  | { readonly codigo: 'email_indisponivel' };
+
+export type SituacaoDoEmail = 'na_equipe' | 'fazenda' | 'livre';
 
 export type RecusaDoAceite =
   | { readonly codigo: 'convite_invalido' }
@@ -137,6 +141,14 @@ export function decidirNovoConvite(
     expiraEm: expiracaoDoConvite(contexto.agora),
     situacao: 'pendente',
   });
+}
+
+export function decidirEmailDoConvite(
+  alvo: AlvoDoConvite,
+  situacao: SituacaoDoEmail,
+): Resultado<null, RecusaDoConvite> {
+  if (alvo.tipo !== 'maxima' || situacao === 'livre') return sucesso(null);
+  return falha({ codigo: 'email_indisponivel' });
 }
 
 export function decidirValidadeDoConvite(convite: Convite | null, agora: string): Resultado<Convite, RecusaDoAceite> {

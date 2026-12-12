@@ -8,6 +8,7 @@ import {
   validarNomeDeUsuario,
   type PreferenciasDoUsuario,
   type SituacaoDoConvite,
+  type SituacaoDoEmail,
   type SituacaoDoTermo,
   type TermoDeUso,
 } from '@central/dominio';
@@ -109,7 +110,10 @@ function gravacoesEmMemoria(
   };
 }
 
-export function criarRepositorioDeConvitesEmMemoria(iniciais: ReadonlyArray<[string, DetalhesDoConvite]> = []) {
+export function criarRepositorioDeConvitesEmMemoria(
+  iniciais: ReadonlyArray<[string, DetalhesDoConvite]> = [],
+  situacoesDosEmails: Readonly<Record<string, SituacaoDoEmail>> = {},
+) {
   const porResumo: ConvitesPorChave = new Map(iniciais);
   const aceites: Aceite[] = [];
   const repositorio: RepositorioDeConvites & {
@@ -120,6 +124,7 @@ export function criarRepositorioDeConvitesEmMemoria(iniciais: ReadonlyArray<[str
     aceites,
     lerPeloResumo: (resumo) => Promise.resolve(sucesso(porResumo.get(resumo) ?? null)),
     lerPeloId: (id) => Promise.resolve(sucesso(acharPeloId(porResumo, id))),
+    lerSituacaoDoEmail: (email) => Promise.resolve(sucesso(situacoesDosEmails[email] ?? 'livre')),
     ...gravacoesEmMemoria(porResumo, aceites),
   };
   return repositorio;
@@ -186,6 +191,10 @@ function criarCanalDosConvitesEmMemoria(convites: ConvitesPorChave): CanalDosCon
         ({ alvo }) => alvo.tipo === 'fazenda' && alvo.fazendaId === fazendaId,
       );
       return Promise.resolve(sucesso(daFazenda.map(paraLista)));
+    },
+    listarDaMaxima: () => {
+      const daMaxima = [...convites.values()].filter(({ alvo }) => alvo.tipo === 'maxima');
+      return Promise.resolve(sucesso(daMaxima.map(paraLista)));
     },
   };
 }

@@ -86,6 +86,13 @@ function canalDosCustosEContratos(cliente: ClienteSupabase) {
   };
 }
 
+function comandosDaEquipeMaxima(cliente: ClienteSupabase): Pick<CanalDaGestao, 'gerirEquipeMaxima' | 'gerirRegiao'> {
+  return {
+    gerirEquipeMaxima: (pedido) => gerirEquipeMaximaPelaFuncao(cliente, pedido),
+    gerirRegiao: ({ id, comando }) => invocar(cliente, 'gerir-regiao', { tipo: comando.tipo, id, nome: comando.nome }),
+  };
+}
+
 export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
   return {
     enviarAcao: (pedido) => enviarParaFuncao(cliente, 'registrar-acao', pedido),
@@ -142,7 +149,7 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     gerirEstrutura: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-estrutura', { chave, id, comando }),
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
-    gerirEquipeMaxima: (pedido) => gerirEquipeMaximaPelaFuncao(cliente, pedido),
+    ...comandosDaEquipeMaxima(cliente),
     enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
     ...canalDosCustosEContratos(cliente),
   };

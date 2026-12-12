@@ -399,6 +399,15 @@ describe('D-053 · D-716 · equipe da fazenda: perfil e exceções', () => {
     expect(codigo(decidirEquipe(PESSOA, admin, por(daFazenda('admin'))))).toBe('ok');
   });
 
+  it('B4 · a fazenda nunca fica sem admin ativo: rebaixar ou desativar o último é recusado', () => {
+    const ultimo = { ...PESSOA, perfil: 'admin', retiros: [], outrosAdminsAtivos: 0 } as const;
+    const dono = por(daFazenda('admin'));
+    expect(codigo(decidirEquipe(ultimo, ajustar, dono))).toBe('ultimo_admin_da_fazenda');
+    expect(codigo(decidirEquipe(ultimo, { tipo: 'desativar' }, dono))).toBe('ultimo_admin_da_fazenda');
+    expect(codigo(decidirEquipe({ ...ultimo, outrosAdminsAtivos: 1 }, ajustar, dono))).toBe('ok');
+    expect(codigo(decidirEquipe(ultimo, { ...ajustar, perfil: 'admin' }, dono))).toBe('ok');
+  });
+
   it('guarda só a exceção que muda o padrão do perfil', () => {
     const decidida = decidirEquipe(
       PESSOA,
@@ -481,9 +490,11 @@ describe('D-622 · D-625 · contrato do cliente', () => {
     expect(decidirContrato(CONTRATO, { tipo: 'encerrar' }, gestor)).toMatchObject({ valor: { situacao: 'encerrado' } });
   });
 
-  it('avisa a renovação a 90 dias do fim', () => {
+  it('D-624 · D-1035 · avisa a renovação no prazo do padrão de alertas, e sem prazo não avisa', () => {
     expect(diasAteRenovar('2027-01-15', '2026-12-03')).toBe(43);
-    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03')).toBe(true);
-    expect(estaPertoDeRenovar('2027-12-15', '2026-12-03')).toBe(false);
+    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03', 90)).toBe(true);
+    expect(estaPertoDeRenovar('2027-12-15', '2026-12-03', 90)).toBe(false);
+    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03', 30)).toBe(false);
+    expect(estaPertoDeRenovar('2027-01-15', '2026-12-03', null)).toBe(false);
   });
 });

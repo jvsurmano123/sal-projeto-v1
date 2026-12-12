@@ -151,6 +151,24 @@ SELECT pg_temp.confere('RLS · gestor vê o convite da própria região e não o
   || '');
 RESET ROLE;
 
+SELECT pg_temp.como(:'dire');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('RLS · a diretoria lê o convite da Máxima criado pelo gestor (política de quem convidou ou é diretoria)',
+  '1', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
+RESET ROLE;
+
+SELECT pg_temp.como(:'cons');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('RLS · o consultor não lê convite da Máxima de outra pessoa',
+  '0', (SELECT count(*) FROM central.convite WHERE alvo = 'maxima') || '');
+RESET ROLE;
+
+SELECT pg_temp.como(:'dire', 'aal1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('2º fator · sem aal2 a diretoria não lê convite',
+  '0', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
+RESET ROLE;
+
 SELECT pg_temp.como(:'gest', 'aal1');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('2º fator · sem aal2 o gestor não lê convite',

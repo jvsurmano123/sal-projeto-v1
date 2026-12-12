@@ -9,7 +9,7 @@ import { FormularioDoContrato } from '../componentes/FormularioDoContrato.tsx';
 import { ReajusteDoContrato } from '../componentes/ReajusteDoContrato.tsx';
 import { RenovacaoDoContrato } from '../componentes/RenovacaoDoContrato.tsx';
 import { TabelaDeContratos } from '../componentes/TabelaDeContratos.tsx';
-import { filtrarContratos, type FiltroDoContrato } from '../contratos.ts';
+import { filtrarContratos, rotuloDoPrazoDeRenovacao, type FiltroDoContrato } from '../contratos.ts';
 import { useContratos } from '../dados/leituras.ts';
 
 export const prancheta = 'T-304' as const;
@@ -19,22 +19,24 @@ type Janela =
   | { readonly tipo: 'detalhe' | 'editar' | 'renovar' | 'reajustar'; readonly contrato: ContratoLido }
   | { readonly tipo: 'novo' };
 
+type Prazo = { readonly hoje: string; readonly diasDoAviso: number | null };
+
 function NumerosDosContratos({
   contratos,
-  hoje,
+  prazo,
 }: {
   readonly contratos: ReadonlyArray<ContratoLido>;
-  readonly hoje: string;
+  readonly prazo: Prazo;
 }) {
-  const vigentes = filtrarContratos(contratos, 'vigentes', hoje);
-  const perto = filtrarContratos(contratos, 'perto', hoje).length;
+  const vigentes = filtrarContratos(contratos, 'vigentes', prazo);
+  const perto = filtrarContratos(contratos, 'perto', prazo).length;
   const soma = vigentes.reduce((total, { mensalidade }) => total + (mensalidade ?? 0), 0);
   const semValor = vigentes.filter(({ mensalidade }) => mensalidade === null).length;
   const aviso = 'Valor só para gestor e diretoria';
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <Numero
-        rotulo="Vencem em 90 dias"
+        rotulo={rotuloDoPrazoDeRenovacao(prazo.diasDoAviso)}
         valor={String(perto)}
         unidade={perto === 1 ? 'contrato' : 'contratos'}
         tom={perto > 0 ? 'warning' : 'ok'}
@@ -55,8 +57,8 @@ type Controle = {
   readonly abrir: (janela: Janela | null) => void;
 };
 
-function JanelaDoContrato(props: Fazendas & Controle & { readonly hoje: string; readonly aoGravar: () => void }) {
-  const { janela, abrir, fazendas, hoje, aoGravar } = props;
+function JanelaDoContrato(props: Fazendas & Controle & Prazo & { readonly aoGravar: () => void }) {
+  const { janela, abrir, fazendas, hoje, diasDoAviso, aoGravar } = props;
   const fechar = () => {
     abrir(null);
   };
@@ -65,7 +67,7 @@ function JanelaDoContrato(props: Fazendas & Controle & { readonly hoje: string; 
     const { contrato } = janela;
     return (
       <DetalheDoContrato
-        {...{ contrato, fazendas, hoje }}
+        {...{ contrato, fazendas, hoje, diasDoAviso }}
         aoFechar={fechar}
         aoEditar={() => {
           abrir({ tipo: 'editar', contrato });
@@ -92,13 +94,14 @@ function PainelDosContratos(props: Controle & { readonly leitura: ReturnType<typ
   const { leitura, janela, abrir } = props;
   return (
     <ConteudoDaLeitura leitura={leitura} rotulo="Carregando os contratos">
-      {({ contratos, fazendas }) => {
-        const exibidos = filtrarContratos(contratos, filtro, hoje);
+      {({ contratos, fazendas, diasDoAviso }) => {
+        const prazo = { hoje, diasDoAviso };
+        const exibidos = filtrarContratos(contratos, filtro, prazo);
         return (
           <>
-            <NumerosDosContratos contratos={contratos} hoje={hoje} />
+            <NumerosDosContratos contratos={contratos} prazo={prazo} />
             <TabelaDeContratos
-              {...{ fazendas, hoje, filtro }}
+              {...{ fazendas, hoje, diasDoAviso, filtro }}
               contratos={exibidos}
               aoFiltrar={setFiltro}
               aoAbrir={(contrato) => {
@@ -106,7 +109,7 @@ function PainelDosContratos(props: Controle & { readonly leitura: ReturnType<typ
               }}
             />
             <JanelaDoContrato
-              {...{ janela, abrir, fazendas, hoje }}
+              {...{ janela, abrir, fazendas, hoje, diasDoAviso }}
               aoGravar={() => {
                 abrir(null);
                 leitura.atualizar();

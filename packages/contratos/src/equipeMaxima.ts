@@ -1,4 +1,4 @@
-import { ehPapelNaEquipeMaxima, type PapelNaEquipeMaxima } from '@central/dominio';
+import { ehPapelNaEquipeMaxima, TAMANHO_MAXIMO_DO_NOME_DA_REGIAO, type PapelNaEquipeMaxima } from '@central/dominio';
 import { z } from 'zod';
 
 const papel = z.string().refine((valor): valor is PapelNaEquipeMaxima => ehPapelNaEquipeMaxima(valor));
@@ -23,3 +23,16 @@ export const esquemaDaCarteiraLiberadaDaEquipeMaxima = z.object({
 });
 
 export type CarteiraLiberadaDaEquipeMaxima = z.infer<typeof esquemaDaCarteiraLiberadaDaEquipeMaxima>;
+
+const nomeDaRegiao = z.string().trim().min(1).max(TAMANHO_MAXIMO_DO_NOME_DA_REGIAO);
+
+export const esquemaDoPedidoDaRegiao = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('criar'), id: z.uuid(), nome: nomeDaRegiao }),
+  z.strictObject({ tipo: z.literal('renomear'), id: z.uuid(), nome: nomeDaRegiao }),
+]);
+
+export type PedidoDaRegiao = z.infer<typeof esquemaDoPedidoDaRegiao>;
+
+export const esquemaDaRegiaoGravada = z.strictObject({ id: z.uuid() });
+
+export type RegiaoGravada = z.infer<typeof esquemaDaRegiaoGravada>;

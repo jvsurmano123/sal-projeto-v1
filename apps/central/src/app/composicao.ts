@@ -146,6 +146,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     confirmarSegundoFator: criarConfirmarSegundoFator(adaptadores),
     usarCodigoDeReserva: criarUsarCodigoDeReserva({ autenticador, segundoFator }),
     acesso: adaptadores.acesso,
+    agora: () => adaptadores.relogio.agora(),
     ...ligarSaidaDaCentral(autenticador, adaptadores.avisoNoAparelho),
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
