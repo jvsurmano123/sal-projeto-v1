@@ -1,5 +1,5 @@
 import { PDFDocument } from 'pdf-lib';
-import type { ConteudoDoPbcEmPdf, NotaDoPbcLida } from '../../pbc.ts';
+import type { ConteudoDoPbcEmPdf, NotaDoPbcEmPdf } from '../../pbc.ts';
 import {
   escreverCabecalhoDoConteudo,
   escreverParagrafo,
@@ -76,12 +76,12 @@ function escreverBlocos(folha: Folha, blocos: ConteudoDoPbcEmPdf['blocos']): voi
   }
 }
 
-function textoDaNota(nota: NotaDoPbcLida): string {
+function textoDaNota(nota: NotaDoPbcEmPdf): string {
   const marca = nota.visibilidade === 'privada' ? ' · privada, só Máxima' : '';
-  return limpo(`${nota.texto} (${nota.autor} · ${formatarDia(nota.criadaEm.slice(0, 10))}${marca})`);
+  return limpo(`${nota.texto} (${nota.autor} · ${nota.data}${marca})`);
 }
 
-function escreverNotas(folha: Folha, notas: ReadonlyArray<NotaDoPbcLida>): void {
+function escreverNotas(folha: Folha, notas: ReadonlyArray<NotaDoPbcEmPdf>): void {
   escreverSobretitulo(folha, 'Comentários da consultora');
   if (notas.length === 0) {
     escreverParagrafo(folha, 'Nenhum comentário no período.');

@@ -3,7 +3,7 @@ import type {
   NotaDoIndicadorDaTelaDeVisao,
   PastoDaTelaDePastagem,
   TomDaTelaDeVisao,
-} from '@central/aplicacao';
+} from '../pagina-do-cliente/index.ts';
 import type { PeriodoDaLinhaDeBaseDoPbc } from '@central/dominio';
 
 export type ComparacaoDoPbc = {

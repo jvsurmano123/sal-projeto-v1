@@ -1,4 +1,4 @@
-import type { DadosDoPbcDaTelaDeVisao, PastoDaTelaDePastagem, TomDaTelaDeVisao } from '@central/aplicacao';
+import type { DadosDoPbcDaTelaDeVisao, PastoDaTelaDePastagem, TomDaTelaDeVisao } from '../pagina-do-cliente/index.ts';
 import { antesEDepoisDoPbc } from './antesEDepoisDoPbc.ts';
 import { blocoDaNutricao, blocoDaProducao } from './blocosDaNutricao.ts';
 import { areaEfetivaTotal, blocoDaArea, blocoDoRebanho, formatar, uaTotal } from './blocosDoPbc.ts';
@@ -6,12 +6,18 @@ import type { LeituraDoPbc } from './leituraDoPbc.ts';
 
 export type { CategoriaDoPbc, LeituraDoPbc } from './leituraDoPbc.ts';
 
+const DIAS_DO_PERIODO = 90;
+const INDICE_NA_META = 85;
+const INDICE_EM_ATENCAO = 70;
+const LOTACAO_EM_ATENCAO = 0.9;
+const CASAS_DA_LOTACAO = 2;
+
 function diasDoPeriodo(hojeIso: string): string {
   const [ano, mes, dia] = hojeIso.split('-');
   if (ano === undefined || mes === undefined || dia === undefined) return hojeIso;
   const fim = `${dia}/${mes}/${ano}`;
   const inicio = new Date(`${hojeIso}T12:00:00Z`);
-  inicio.setUTCDate(inicio.getUTCDate() - 90);
+  inicio.setUTCDate(inicio.getUTCDate() - DIAS_DO_PERIODO);
   const rotulo = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(inicio);
   return `${rotulo} – ${fim}`;
 }
@@ -27,7 +33,7 @@ function indiceDeExecucao(componentes: LeituraDoPbc['indice']): DadosDoPbcDaTela
     };
   }
   const valor = Math.round(componentes.reduce((soma, item) => soma + item.percentual, 0) / componentes.length);
-  const tom: TomDaTelaDeVisao = valor >= 85 ? 'ok' : valor >= 70 ? 'warning' : 'danger';
+  const tom: TomDaTelaDeVisao = valor >= INDICE_NA_META ? 'ok' : valor >= INDICE_EM_ATENCAO ? 'warning' : 'danger';
   return {
     valor,
     escala: 100,
@@ -44,7 +50,7 @@ function tomDaLinha(pasto: PastoDaTelaDePastagem): TomDaLinha {
   if (pasto.lotacaoUaHa === null || pasto.suporteUaHa === 0) return 'estimado';
   const relacao = pasto.lotacaoUaHa / pasto.suporteUaHa;
   if (relacao > 1) return 'danger';
-  if (relacao > 0.9) return 'warning';
+  if (relacao > LOTACAO_EM_ATENCAO) return 'warning';
   return 'ok';
 }
 
@@ -59,7 +65,7 @@ function situacaoDaLinha(pasto: PastoDaTelaDePastagem): string {
 
 function uaDaLinha(pasto: PastoDaTelaDePastagem): string {
   if ((pasto.vedadoHaDias ?? 0) > 0) return '—';
-  return pasto.lotacaoUaHa === null ? 'sem base' : formatar(pasto.lotacaoUaHa, 2);
+  return pasto.lotacaoUaHa === null ? 'sem base' : formatar(pasto.lotacaoUaHa, CASAS_DA_LOTACAO);
 }
 
 function linhaDoDetalhe(pasto: PastoDaTelaDePastagem) {
@@ -82,7 +88,7 @@ function detalheDaLotacao(leitura: LeituraDoPbc): DadosDoPbcDaTelaDeVisao['detal
     linhas: leitura.pastos.map(linhaDoDetalhe),
     total: {
       rotulo: `Fazenda · ${formatar(area, 0)} ha efetivos`,
-      uaHa: area === 0 ? 'sem base' : formatar(ua / area, 2),
+      uaHa: area === 0 ? 'sem base' : formatar(ua / area, CASAS_DA_LOTACAO),
       nota: semPesagem === 0 ? 'todos com peso' : `${String(semPesagem)} sem pesagem`,
     },
     historico: 'Abrir Pastagem para o histórico do pasto →',

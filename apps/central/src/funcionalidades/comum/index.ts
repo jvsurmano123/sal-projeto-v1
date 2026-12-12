@@ -15,6 +15,9 @@ export { useLeitura, type ErroDaLeitura, type SituacaoDaLeitura } from './dados/
 export { textoDoDia, textoDoMes, textoDoNumero, textoEmReais } from './formatos.ts';
 export { AvisoDoEnvio } from './componentes/AvisoDoEnvio.tsx';
 export { useEnvio, textoDaFalha, type SituacaoDoEnvio } from './dados/useEnvio.ts';
+export { AvisoDeJaDecidida } from './componentes/AvisoDeJaDecidida.tsx';
+export { ehSugestaoJaDecidida, SUGESTAO_JA_DECIDIDA, useSugestaoJaDecidida } from './dados/useSugestaoJaDecidida.ts';
+
 export { useClientesDaCarteira } from './dados/useClientesDaCarteira.ts';
 export { useFazendasDaCarteira } from './dados/useFazendasDaCarteira.ts';
 export { diaEHora, diasDaSemanaDe, diasEntre, nomeDoDia, somarDias } from './dias.ts';
