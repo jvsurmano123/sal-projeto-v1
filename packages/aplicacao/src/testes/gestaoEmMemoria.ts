@@ -23,7 +23,13 @@ import {
   type UsuarioParaAutorizar,
   type Visita,
 } from '@central/dominio';
-import type { CanalDaGestao, EnvioDaGestao, LeitorDaGestao, NomeNaFazenda } from '../gestao/portas.ts';
+import type {
+  CanalDaGestao,
+  EnvioDaGestao,
+  LeitorDaGestao,
+  NomeNaFazenda,
+  SugestaoParaAFazenda,
+} from '../gestao/portas.ts';
 import { criarContratosEmMemoria } from './contratosEmMemoria.ts';
 
 export type GestaoEmMemoria = {
@@ -40,6 +46,7 @@ export type GestaoEmMemoria = {
   readonly carteiras?: ReadonlyArray<CarteiraDoCliente>;
   readonly nomes?: ReadonlyArray<NomeNaFazenda>;
   readonly retiros?: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+  readonly sugestoes?: ReadonlyArray<SugestaoParaAFazenda>;
 };
 
 type Decidir<T, C> = (
@@ -105,6 +112,7 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
     lerNomes: () => pronto(gestao.nomes ?? []),
     lerRetiros: () => pronto(gestao.retiros ?? []),
     lerContratos: () => pronto(colecoes.contratos.todos()),
+    ...(gestao.sugestoes === undefined ? {} : { lerSugestoesDaFazenda: () => pronto(gestao.sugestoes ?? []) }),
     lerComentarios: (acaoId) =>
       pronto(colecoes.comentarios.todos().filter((comentario) => comentario.acaoId === acaoId)),
   };

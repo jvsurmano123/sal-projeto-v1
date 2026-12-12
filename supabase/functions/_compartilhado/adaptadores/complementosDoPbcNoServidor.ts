@@ -1,0 +1,156 @@
+import {
+  areasDosTratosDoMes,
+  operacoesDosTratosNoPbc,
+  type AreasDosTratosDoPbc,
+  type ComplementosDoPbc,
+  type ExecucaoLidaDosTratosNoPbc,
+  type FalhaDeConexao,
+  type OperacaoLidaDosTratosNoPbc,
+  type PedidoDosComplementosDoPbc,
+} from '@central/aplicacao';
+import { esquemaDaEntradaDosTratos } from '@central/contratos';
+import { falha, sucesso, type Resultado } from '@central/dominio';
+import type { ClienteDoServidor } from './clienteDoServidor.ts';
+import { falhaDoSupabase } from './falhaDoSupabase.ts';
+
+const SEM_TRATOS: AreasDosTratosDoPbc = { planejada: 0, executada: 0 };
+const SITUACOES_DOS_TRATOS = ['aceito', 'em_revisao', 'aguardando_aprovacao'];
+const LIMITE_DE_CHUVAS = 2000;
+
+type RespostaLida = { readonly error: unknown; readonly status: number };
+
+function primeiraFalha(respostas: ReadonlyArray<RespostaLida>): FalhaDeConexao | undefined {
+  const comErro = respostas.find((resposta) => resposta.error !== null && resposta.error !== undefined);
+  return comErro === undefined ? undefined : falhaDoSupabase(comErro.status);
+}
+
+function campo(payload: unknown, chave: string): unknown {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return undefined;
+  return Reflect.get(payload, chave);
+}
+
+function execucaoDoEvento(payload: unknown): ExecucaoLidaDosTratosNoPbc | undefined {
+  const operacaoId = campo(payload, 'operacaoId');
+  const pastoId = campo(payload, 'pastoId');
+  const areaFeitaHa = campo(payload, 'areaFeitaHa');
+  const quantidadeKg = campo(payload, 'quantidadeKg');
+  if (typeof operacaoId !== 'string' || typeof pastoId !== 'string') return undefined;
+  if (typeof areaFeitaHa !== 'number' || !Number.isFinite(areaFeitaHa)) return undefined;
+  if (typeof quantidadeKg !== 'number' || !Number.isFinite(quantidadeKg)) return undefined;
+  return { operacaoId, pastoId, areaFeitaHa };
+}
+
+type LinhaDaOperacaoVigente = {
+  readonly operacao_id: string;
+  readonly mes: number;
+  readonly pasto_id: string;
+  readonly area_ha: number;
+};
+
+function operacoesDaView(linhas: ReadonlyArray<LinhaDaOperacaoVigente>): ReadonlyArray<OperacaoLidaDosTratosNoPbc> {
+  const porOperacao = new Map<string, { mes: number; pastos: { pastoId: string; areaHa: number }[] }>();
+  for (const linha of linhas) {
+    const atual = porOperacao.get(linha.operacao_id) ?? { mes: linha.mes, pastos: [] };
+    atual.pastos.push({ pastoId: linha.pasto_id, areaHa: linha.area_ha });
+    porOperacao.set(linha.operacao_id, atual);
+  }
+  return [...porOperacao].map(([id, { mes, pastos }]) => ({ id, mes, pastos }));
+}
+
+type VersaoDosTratos = { readonly estado: string; readonly entrada: unknown };
+
+function operacoesDoDocumento(
+  versoes: ReadonlyArray<VersaoDosTratos>,
+  vigentes: ReadonlyArray<LinhaDaOperacaoVigente>,
+): ReadonlyArray<OperacaoLidaDosTratosNoPbc> | undefined {
+  const rascunho = versoes.find((versao) => versao.estado !== 'publicada');
+  if (rascunho === undefined) return operacoesDaView(vigentes);
+  const lida = esquemaDaEntradaDosTratos.safeParse(rascunho.entrada);
+  return lida.success ? lida.data.operacoes : undefined;
+}
+
+type PedidoDosTratos = { readonly fazendaId: string; readonly ano: number; readonly mes: number };
+
+function consultarTratos(cliente: ClienteDoServidor, { fazendaId, ano }: PedidoDosTratos) {
+  return Promise.all([
+    cliente
+      .from('documento')
+      .select('id, documento_versao!documento_versao_documento_id_fk (estado, entrada)')
+      .eq('fazenda_id', fazendaId)
+      .eq('tipo', 'tratos')
+      .eq('ano', ano)
+      .maybeSingle(),
+    cliente
+      .from('trato_operacao_vigente')
+      .select('operacao_id, mes, pasto_id, area_ha')
+      .eq('fazenda_id', fazendaId)
+      .eq('ano', ano),
+    cliente
+      .from('evento')
+      .select('payload')
+      .eq('fazenda_id', fazendaId)
+      .eq('tipo', 'trato_executado')
+      .gte('dia_fato', `${String(ano - 1)}-10-01`)
+      .lte('dia_fato', `${String(ano)}-09-30`)
+      .in('situacao', SITUACOES_DOS_TRATOS),
+  ]);
+}
+
+async function lerTratosDoMes(cliente: ClienteDoServidor, pedido: PedidoDosTratos): Promise<AreasDosTratosDoPbc> {
+  const [documento, vigentes, eventos] = await consultarTratos(cliente, pedido);
+  if (primeiraFalha([documento, vigentes, eventos]) !== undefined) return SEM_TRATOS;
+  const operacoes = operacoesDoDocumento(documento.data?.documento_versao ?? [], vigentes.data ?? []);
+  if (operacoes === undefined) return SEM_TRATOS;
+  const execucoes = (eventos.data ?? []).flatMap((linha) => {
+    const execucao = execucaoDoEvento(linha.payload);
+    return execucao === undefined ? [] : [execucao];
+  });
+  return areasDosTratosDoMes(operacoesDosTratosNoPbc(operacoes, execucoes), pedido.mes);
+}
+
+async function lerDoPan(cliente: ClienteDoServidor, pedido: PedidoDosComplementosDoPbc) {
+  const { versaoDoPan, mes } = pedido;
+  if (versaoDoPan === null) {
+    return sucesso({ itensDoPan: [], rebanhoPlanejado: [], suplementosDoPan: [], custos: [] });
+  }
+  const [itensDoPan, rebanhoPlanejado, suplementosDoPan, custos] = await Promise.all([
+    cliente.from('pan_item').select('categoria_id, g_cab_dia').eq('documento_versao_id', versaoDoPan),
+    cliente
+      .from('pan_rebanho_planejado')
+      .select('categoria_id, cabecas')
+      .eq('documento_versao_id', versaoDoPan)
+      .eq('mes', mes),
+    cliente.from('pan_suplemento').select('suplemento_id, peso_saco_kg').eq('documento_versao_id', versaoDoPan),
+    pedido.modoDosReais === 'ver'
+      ? cliente.from('pan_suplemento_custo').select('suplemento_id, custo_kg').eq('documento_versao_id', versaoDoPan)
+      : Promise.resolve({ data: [], error: null, status: 200 }),
+  ]);
+  const falhou = primeiraFalha([itensDoPan, rebanhoPlanejado, suplementosDoPan, custos]);
+  if (falhou !== undefined) return falha(falhou);
+  return sucesso({
+    itensDoPan: itensDoPan.data ?? [],
+    rebanhoPlanejado: rebanhoPlanejado.data ?? [],
+    suplementosDoPan: suplementosDoPan.data ?? [],
+    custos: custos.data ?? [],
+  });
+}
+
+export async function lerComplementosDoPbcNoServidor(
+  cliente: ClienteDoServidor,
+  pedido: PedidoDosComplementosDoPbc & { readonly anoDoPlano: number },
+): Promise<Resultado<ComplementosDoPbc, FalhaDeConexao>> {
+  const [doPan, chuvas, tratosDoMes] = await Promise.all([
+    lerDoPan(cliente, pedido),
+    cliente
+      .from('evento')
+      .select('tipo, dia_fato, payload')
+      .eq('fazenda_id', pedido.fazendaId)
+      .eq('tipo', 'chuva')
+      .in('situacao', ['aceito', 'em_revisao'])
+      .limit(LIMITE_DE_CHUVAS),
+    lerTratosDoMes(cliente, { fazendaId: pedido.fazendaId, ano: pedido.anoDoPlano, mes: pedido.mes }),
+  ]);
+  if (!doPan.ok) return doPan;
+  if (chuvas.error !== null) return falha(falhaDoSupabase(chuvas.status));
+  return sucesso({ ...doPan.valor, chuvas: chuvas.data, tratosDoMes, metas: [] });
+}

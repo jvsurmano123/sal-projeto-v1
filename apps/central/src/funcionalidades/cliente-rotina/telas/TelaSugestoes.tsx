@@ -6,7 +6,7 @@ import type {
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { AvisoDeJaDecidida, AvisoDoEnvio, useEnvio, useSugestaoJaDecidida } from '../../comum';
 import {
   DESCARTAR,
   DialogoDaSugestao,
@@ -50,9 +50,10 @@ export function TelaSugestoes() {
   const { situacao, enviar } = useEnvio(() => {
     leitura.tentarDeNovo();
   });
+  const { jaDecidida, comJaDecidida } = useSugestaoJaDecidida();
   const agir = (id: string, comando: ComandoDaSugestaoDoConsultor) => {
     if (gestao.agirNaSugestao === undefined) return;
-    enviar(gestao.agirNaSugestao, { id, comando });
+    enviar(comJaDecidida(gestao.agirNaSugestao), { id, comando });
   };
   const fazendaId = leitura.fazendaId;
   return (
@@ -93,7 +94,7 @@ export function TelaSugestoes() {
               }}
             />
           )}
-          <AvisoDoEnvio situacao={situacao} />
+          {jaDecidida ? <AvisoDeJaDecidida /> : <AvisoDoEnvio situacao={situacao} />}
         </>
       )}
     </PaginaDaAba>

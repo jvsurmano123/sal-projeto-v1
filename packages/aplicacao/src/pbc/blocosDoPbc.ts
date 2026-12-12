@@ -3,10 +3,15 @@ import type {
   NumeroDoBlocoDaTelaDeVisao,
   PastoDaTelaDePastagem,
   TomDaTelaDeVisao,
-} from '@central/aplicacao';
+} from '../pagina-do-cliente/index.ts';
 import type { LeituraDoPbc } from './leituraDoPbc.ts';
 
 const META_DE_MORTALIDADE = 1.5;
+const LOTACAO_SOBRANDO = 0.9;
+const PERCENTUAL = 100;
+const FOLGA_DA_MORTALIDADE = 1.3;
+const CASAS_DA_LOTACAO = 2;
+const CATEGORIAS_NO_GRAFICO = 6;
 
 export function numero(
   base: Pick<NumeroDoBlocoDaTelaDeVisao, 'id' | 'rotulo' | 'valor'> & Partial<NumeroDoBlocoDaTelaDeVisao>,
@@ -51,7 +56,7 @@ function segmentosDaLotacao(pastos: ReadonlyArray<PastoDaTelaDePastagem>) {
     }
     if (pasto.lotacaoUaHa === null || pasto.suporteUaHa === 0) continue;
     const relacao = pasto.lotacaoUaHa / pasto.suporteUaHa;
-    if (relacao < 0.9) sobrando += 1;
+    if (relacao < LOTACAO_SOBRANDO) sobrando += 1;
     else if (relacao <= 1) naMeta += 1;
     else lotados += 1;
   }
@@ -70,7 +75,7 @@ function capimPredominante(pastos: ReadonlyArray<PastoDaTelaDePastagem>): string
   const topo = ordenado[0];
   if (topo === undefined) return 'sem base';
   const total = pastos.length === 0 ? 1 : pastos.length;
-  return `${topo[0]} ${String(Math.round((topo[1] / total) * 100))}%`;
+  return `${topo[0]} ${String(Math.round((topo[1] / total) * PERCENTUAL))}%`;
 }
 
 function infestacaoMedia(pastos: ReadonlyArray<PastoDaTelaDePastagem>): number {
@@ -81,7 +86,7 @@ function infestacaoMedia(pastos: ReadonlyArray<PastoDaTelaDePastagem>): number {
 
 function tomDaMortalidade(valor: number): TomDaTelaDeVisao {
   if (valor <= META_DE_MORTALIDADE) return 'ok';
-  if (valor <= META_DE_MORTALIDADE * 1.3) return 'warning';
+  if (valor <= META_DE_MORTALIDADE * FOLGA_DA_MORTALIDADE) return 'warning';
   return 'danger';
 }
 
@@ -94,7 +99,7 @@ function numeroDaLotacao(
   return numero({
     id: 'lotacao',
     rotulo: 'Lotação',
-    valor: area === 0 ? 'sem base' : formatar(ua / area, 2),
+    valor: area === 0 ? 'sem base' : formatar(ua / area, CASAS_DA_LOTACAO),
     unidade: area === 0 ? null : 'UA/ha',
     detalhe:
       semPesagem === 0
@@ -109,7 +114,7 @@ function numeroDaEficiencia(area: number, total: number): NumeroDoBlocoDaTelaDeV
   return numero({
     id: 'eficiencia',
     rotulo: 'Eficiência de área',
-    valor: total === 0 ? 'sem base' : String(Math.round((area / total) * 100)),
+    valor: total === 0 ? 'sem base' : String(Math.round((area / total) * PERCENTUAL)),
     unidade: total === 0 ? null : '% efetiva',
     detalhe: total === 0 ? null : `${formatar(area, 0)} de ${formatar(total, 0)} ha`,
     tom: 'neutro',
@@ -160,6 +165,31 @@ export function blocoDaArea(leitura: LeituraDoPbc): BlocoDaTelaDeVisao {
   };
 }
 
+function numeroDoGmd(gmd: LeituraDoPbc['gmd']): NumeroDoBlocoDaTelaDeVisao {
+  return numero({
+    id: 'gmd',
+    rotulo: 'GMD de período',
+    valor: gmd === null ? 'sem pesagem' : formatar(gmd, CASAS_DA_LOTACAO),
+    unidade: gmd === null ? null : 'kg/dia',
+    detalhe: gmd === null ? 'Nenhuma pesagem com histórico no período' : 'Pesagens do período',
+    tom: gmd === null ? 'estimado' : 'ok',
+    destaque: 'sim',
+  });
+}
+
+function numeroDaMortalidade(mortalidade: LeituraDoPbc['mortalidade']): NumeroDoBlocoDaTelaDeVisao {
+  return numero({
+    id: 'mortalidade',
+    rotulo: 'Mortalidade 12 m',
+    valor: mortalidade === null ? 'sem base' : formatar(mortalidade.valor, 1),
+    unidade: mortalidade === null ? null : '%',
+    detalhe:
+      mortalidade === null ? 'Nenhum evento do rebanho em 12 meses' : `meta ≤ ${formatar(META_DE_MORTALIDADE, 1)}%`,
+    tom: mortalidade === null ? 'estimado' : tomDaMortalidade(mortalidade.valor),
+    destaque: 'sim',
+  });
+}
+
 export function blocoDoRebanho(leitura: LeituraDoPbc): BlocoDaTelaDeVisao {
   const { rebanho, gmd, mortalidade } = leitura;
   return {
@@ -175,30 +205,13 @@ export function blocoDoRebanho(leitura: LeituraDoPbc): BlocoDaTelaDeVisao {
         unidade: 'cab',
         detalhe: `≈ ${formatar(rebanho.ua, 0)} UA · ${String(rebanho.lotes)} lotes`,
       }),
-      numero({
-        id: 'gmd',
-        rotulo: 'GMD de período',
-        valor: gmd === null ? 'sem pesagem' : formatar(gmd, 2),
-        unidade: gmd === null ? null : 'kg/dia',
-        detalhe: gmd === null ? 'Nenhuma pesagem com histórico no período' : 'Pesagens do período',
-        tom: gmd === null ? 'estimado' : 'ok',
-        destaque: 'sim',
-      }),
-      numero({
-        id: 'mortalidade',
-        rotulo: 'Mortalidade 12 m',
-        valor: mortalidade === null ? 'sem base' : formatar(mortalidade.valor, 1),
-        unidade: mortalidade === null ? null : '%',
-        detalhe:
-          mortalidade === null ? 'Nenhum evento do rebanho em 12 meses' : `meta ≤ ${formatar(META_DE_MORTALIDADE, 1)}%`,
-        tom: mortalidade === null ? 'estimado' : tomDaMortalidade(mortalidade.valor),
-        destaque: 'sim',
-      }),
+      numeroDoGmd(gmd),
+      numeroDaMortalidade(mortalidade),
     ],
     grafico: {
       tipo: 'barras',
       titulo: 'Cabeças por categoria',
-      barras: rebanho.categorias.slice(0, 6).map((categoria) => ({
+      barras: rebanho.categorias.slice(0, CATEGORIAS_NO_GRAFICO).map((categoria) => ({
         rotulo: categoria.nome,
         valor: categoria.cabecas,
       })),

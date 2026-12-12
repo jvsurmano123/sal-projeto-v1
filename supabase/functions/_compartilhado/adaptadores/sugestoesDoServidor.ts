@@ -42,11 +42,23 @@ const respostaDaDecisao = z.union([
   z.object({ situacao: z.enum(['aceita', 'recusada']), id: z.string(), versao: z.number() }),
 ]);
 
-function falhaDaRpc(erro: { readonly code?: string } | null, status: number): FalhaDaGravacaoDaSugestao {
-  if (erro?.code === SEM_PERMISSAO) return { codigo: 'sem_permissao' };
-  if (erro?.code === JA_ABERTA) return { codigo: 'sugestao_ja_aberta' };
-  if (erro?.code !== undefined && RECUSAS_DO_BANCO.has(erro.code)) return { codigo: 'sugestao_recusada_pelo_banco' };
-  return falhaDoSupabase(status);
+const JA_DECIDIDA = /^(sugestao_ja_decidida|sugestao_ja_tratada):/;
+
+type ErroDaRpc = { readonly code?: string; readonly message?: string };
+
+type CodigoDaRecusa = 'sem_permissao' | 'sugestao_ja_aberta' | 'sugestao_ja_decidida' | 'sugestao_recusada_pelo_banco';
+
+function codigoDaRecusa(erro: ErroDaRpc): CodigoDaRecusa | null {
+  if (erro.code === SEM_PERMISSAO) return 'sem_permissao';
+  if (erro.code === JA_ABERTA) return 'sugestao_ja_aberta';
+  if (JA_DECIDIDA.test(erro.message ?? '')) return 'sugestao_ja_decidida';
+  if (erro.code !== undefined && RECUSAS_DO_BANCO.has(erro.code)) return 'sugestao_recusada_pelo_banco';
+  return null;
+}
+
+function falhaDaRpc(erro: ErroDaRpc | null, status: number): FalhaDaGravacaoDaSugestao {
+  const codigo = erro === null ? null : codigoDaRecusa(erro);
+  return codigo === null ? falhaDoSupabase(status) : { codigo };
 }
 
 function lancamentoOuNada(linha: unknown) {
@@ -147,7 +159,7 @@ function decidir(cliente: ClienteDoServidor): RepositorioDasSugestoes['decidir']
 
 function gravada(resposta: {
   readonly data: unknown;
-  readonly error: { readonly code?: string } | null;
+  readonly error: { readonly code?: string; readonly message?: string } | null;
   readonly status: number;
 }): Resultado<SugestaoGravada, FalhaDaGravacaoDaSugestao> {
   if (resposta.error !== null) return falha(falhaDaRpc(resposta.error, resposta.status));

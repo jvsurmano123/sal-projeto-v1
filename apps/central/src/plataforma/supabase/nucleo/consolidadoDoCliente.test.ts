@@ -1,6 +1,6 @@
-import { consolidarFazendasDoCliente } from '@central/dominio';
+import { consolidarFazendasDoCliente, falha, sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
-import { consolidadoDaTela } from './consolidadoDoCliente.ts';
+import { consolidadoDaTela, separarPorAcesso } from './consolidadoDoCliente.ts';
 
 const SERRA = {
   fazendaId: 'serra',
@@ -64,5 +64,28 @@ describe('D-1029 · consolidado do cliente na tela', () => {
   it('sem nenhuma fazenda com área, a lotação consolidada é "sem base"', () => {
     const tela = consolidadoDaTela('Agropecuária', consolidarFazendasDoCliente([CONFINAMENTO]));
     expect(tela.totais[3]).toMatchObject({ valor: 'sem base', tom: 'estimado' });
+  });
+});
+
+describe('D-1029 · D-1009 · fazenda sem acesso ao PBC no consolidado', () => {
+  it('o leitor pula a fazenda sem ver_pbc e conta quantas ficaram fora', () => {
+    const separadas = separarPorAcesso([sucesso(SERRA), falha({ codigo: 'sem_acesso_ao_pbc' }), sucesso(CONFINAMENTO)]);
+    expect(separadas).toEqual({ ok: true, valor: { fazendas: [SERRA, CONFINAMENTO], semAcesso: 1 } });
+  });
+
+  it('falha de conexão de verdade continua falha do consolidado inteiro', () => {
+    expect(
+      separarPorAcesso([sucesso(SERRA), falha({ codigo: 'sem_acesso_ao_pbc' }), falha({ codigo: 'sem_conexao' })]),
+    ).toEqual({ ok: false, erro: { codigo: 'sem_conexao' } });
+  });
+
+  it('a tela diz quantas fazendas sem acesso ficaram fora', () => {
+    expect(consolidadoDaTela('Agro', consolidarFazendasDoCliente([SERRA], 1)).foraDoConsolidado).toBe(
+      '1 fazenda sem acesso ao PBC fica fora',
+    );
+    expect(consolidadoDaTela('Agro', consolidarFazendasDoCliente([SERRA], 2)).foraDoConsolidado).toBe(
+      '2 fazendas sem acesso ao PBC ficam fora',
+    );
+    expect(consolidadoDaTela('Agro', consolidarFazendasDoCliente([SERRA])).foraDoConsolidado).toBeNull();
   });
 });

@@ -113,6 +113,7 @@ describe('D-1029 · D-160 a D-169 · consolidado do cliente com várias fazendas
   it('sem fazendas o consolidado é vazio', () => {
     expect(consolidarFazendasDoCliente([])).toEqual({
       fazendas: 0,
+      fazendasSemAcessoAoPbc: 0,
       cabecas: 0,
       ua: 0,
       areaEfetivaHa: 0,
@@ -120,6 +121,19 @@ describe('D-1029 · D-160 a D-169 · consolidado do cliente com várias fazendas
       entregasRecebidas: 0,
       porFazenda: [],
     });
+  });
+
+  it('fazenda sem acesso ao PBC fica fora da soma e o consolidado diz quantas ficaram fora', () => {
+    const consolidado = consolidarFazendasDoCliente([SERRA, AURORA], 1);
+    expect(consolidado.fazendas).toBe(2);
+    expect(consolidado.fazendasSemAcessoAoPbc).toBe(1);
+    expect(consolidado.cabecas).toBe(1500);
+    expect(consolidado.lotacao).toEqual({ uaPorHa: 1200 / 1250, fazendasNaConta: 2 });
+  });
+
+  it('contagem inválida de fazendas sem acesso vira zero', () => {
+    expect(consolidarFazendasDoCliente([SERRA], -2).fazendasSemAcessoAoPbc).toBe(0);
+    expect(consolidarFazendasDoCliente([SERRA], 1.5).fazendasSemAcessoAoPbc).toBe(0);
   });
 
   it('área negativa ou inválida conta como sem área', () => {

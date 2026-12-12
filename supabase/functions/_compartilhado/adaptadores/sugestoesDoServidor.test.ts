@@ -60,3 +60,35 @@ Deno.test('D-951 · adaptador das sugestões no Supabase', async (t) => {
     );
   });
 });
+
+Deno.test('D-951 · reenvio de sugestão já fechada', async (t) => {
+  await t.step('decidir de novo ou mexer em marca já tratada volta como sugestao_ja_decidida', async () => {
+    const recusa = (mensagem: string) => () => Response.json({ code: '23514', message: mensagem }, { status: 400 });
+    await comPostgrestFalso(
+      {
+        'rpc/decidir_sugestao_pela_fazenda': recusa('sugestao_ja_decidida: a sugestão não está aguardando a fazenda'),
+        'rpc/descartar_marca_do_consultor': recusa('sugestao_ja_tratada: a marca já virou sugestão ou foi descartada'),
+        'rpc/enviar_sugestao_do_consultor': recusa('valor_sugerido_obrigatorio: informe os sacos corretos'),
+      },
+      async (url) => {
+        const repositorio = criarRepositorioDasSugestoesSupabase(criarClienteDoServidor(ambiente(url)));
+        assert.deepEqual(await repositorio.decidir(DECISAO), { ok: false, erro: { codigo: 'sugestao_ja_decidida' } });
+        assert.deepEqual(
+          await repositorio.descartar({ fazendaId: FAZENDA, sugestaoId: SUGESTAO, motivo: 'conferi', autorId: AUTOR }),
+          { ok: false, erro: { codigo: 'sugestao_ja_decidida' } },
+        );
+        assert.deepEqual(
+          await repositorio.enviarDoConsultor({
+            fazendaId: FAZENDA,
+            sugestaoId: SUGESTAO,
+            eventoId: null,
+            sacos: null,
+            motivo: null,
+            autorId: AUTOR,
+          }),
+          { ok: false, erro: { codigo: 'sugestao_recusada_pelo_banco' } },
+        );
+      },
+    );
+  });
+});

@@ -34,7 +34,8 @@ export type FalhaDaGravacaoDaSugestao =
   | FalhaDeConexao
   | { readonly codigo: 'sem_permissao' }
   | { readonly codigo: 'sugestao_recusada_pelo_banco' }
-  | { readonly codigo: 'sugestao_ja_aberta' };
+  | { readonly codigo: 'sugestao_ja_aberta' }
+  | { readonly codigo: 'sugestao_ja_decidida' };
 
 export type EnvioDoConsultorNoBanco = {
   readonly fazendaId: string;
