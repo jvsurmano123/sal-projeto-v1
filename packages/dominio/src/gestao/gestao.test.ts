@@ -399,6 +399,15 @@ describe('D-053 · D-716 · equipe da fazenda: perfil e exceções', () => {
     expect(codigo(decidirEquipe(PESSOA, admin, por(daFazenda('admin'))))).toBe('ok');
   });
 
+  it('B4 · a fazenda nunca fica sem admin ativo: rebaixar ou desativar o último é recusado', () => {
+    const ultimo = { ...PESSOA, perfil: 'admin', retiros: [], outrosAdminsAtivos: 0 } as const;
+    const dono = por(daFazenda('admin'));
+    expect(codigo(decidirEquipe(ultimo, ajustar, dono))).toBe('ultimo_admin_da_fazenda');
+    expect(codigo(decidirEquipe(ultimo, { tipo: 'desativar' }, dono))).toBe('ultimo_admin_da_fazenda');
+    expect(codigo(decidirEquipe({ ...ultimo, outrosAdminsAtivos: 1 }, ajustar, dono))).toBe('ok');
+    expect(codigo(decidirEquipe(ultimo, { ...ajustar, perfil: 'admin' }, dono))).toBe('ok');
+  });
+
   it('guarda só a exceção que muda o padrão do perfil', () => {
     const decidida = decidirEquipe(
       PESSOA,
