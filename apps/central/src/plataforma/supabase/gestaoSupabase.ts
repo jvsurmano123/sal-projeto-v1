@@ -1,6 +1,7 @@
 import type { CanalDaGestao, LeitorDaGestao, Relogio } from '@central/aplicacao';
 import { criarCanalDaGestaoSupabase } from './canalDaGestaoSupabase.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { lerDiasDoAvisoDeRenovacao } from './avisoDeRenovacaoSupabase.ts';
 import { criarLeitorDaGestaoSupabase } from './leitorDaGestaoSupabase.ts';
 
 export function criarAdaptadoresDaGestaoSupabase(
@@ -10,5 +11,11 @@ export function criarAdaptadoresDaGestaoSupabase(
   readonly leitor: LeitorDaGestao;
   readonly canal: CanalDaGestao;
 } {
-  return { leitor: criarLeitorDaGestaoSupabase(cliente, relogio), canal: criarCanalDaGestaoSupabase(cliente) };
+  return {
+    leitor: {
+      ...criarLeitorDaGestaoSupabase(cliente, relogio),
+      lerDiasDoAvisoDeRenovacao: lerDiasDoAvisoDeRenovacao(cliente),
+    },
+    canal: criarCanalDaGestaoSupabase(cliente),
+  };
 }
