@@ -30,7 +30,8 @@ describe('criação da pessoa sem e-mail (B3)', () => {
     expect(conferirPerfilERetiros('vaqueiro', []).ok).toBe(true);
   });
 
-  it('recusa perfil que não é de equipe da fazenda', () => {
-    expect(conferirPerfilERetiros('admin', []).ok).toBe(false);
+  it('B4 · aceita o admin (dono) sem retiro e recusa admin com retiro', () => {
+    expect(conferirPerfilERetiros('admin', []).ok).toBe(true);
+    expect(conferirPerfilERetiros('admin', ['retiro-1']).ok).toBe(false);
   });
 });

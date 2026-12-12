@@ -2,8 +2,9 @@ import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autor
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/registro.ts';
 import { PERFIS_CONVIDAVEIS } from './convite.ts';
+import { PERFIL_DO_ADMIN_DA_FAZENDA, podeCriarAdminDaFazenda } from './conviteDeAdmin.ts';
 
-const PERFIS_DA_PESSOA_SEM_EMAIL: ReadonlyArray<PerfilDaFazenda> = PERFIS_CONVIDAVEIS;
+const PERFIS_DA_PESSOA_SEM_EMAIL: ReadonlyArray<PerfilDaFazenda> = [...PERFIS_CONVIDAVEIS, PERFIL_DO_ADMIN_DA_FAZENDA];
 
 export type ErroDaPessoaSemEmail =
   | { readonly codigo: 'perfil_invalido' }
@@ -13,7 +14,9 @@ export type ErroDaPessoaSemEmail =
 export function podeCriarPessoaSemEmail(
   autor: UsuarioParaAutorizar,
   fazendaId: string,
+  perfil?: PerfilDaFazenda,
 ): Resultado<null, RecusaDoComando> {
+  if (perfil === PERFIL_DO_ADMIN_DA_FAZENDA) return podeCriarAdminDaFazenda(autor, fazendaId);
   const permitido = exigirPapel(autor, fazendaId, DONOS_DA_FAZENDA);
   return permitido.ok ? sucesso(null) : permitido;
 }
