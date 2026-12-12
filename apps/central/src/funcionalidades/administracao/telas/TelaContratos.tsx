@@ -6,6 +6,7 @@ import { CabecalhoDaPagina, MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Numero, textoEmReais } from '../../comum';
 import { DetalheDoContrato } from '../componentes/DetalheDoContrato.tsx';
 import { FormularioDoContrato } from '../componentes/FormularioDoContrato.tsx';
+import { ReajusteDoContrato } from '../componentes/ReajusteDoContrato.tsx';
 import { RenovacaoDoContrato } from '../componentes/RenovacaoDoContrato.tsx';
 import { TabelaDeContratos } from '../componentes/TabelaDeContratos.tsx';
 import { filtrarContratos, type FiltroDoContrato } from '../contratos.ts';
@@ -15,7 +16,8 @@ export const prancheta = 'T-304' as const;
 
 type Fazendas = { readonly fazendas: ReadonlyArray<FazendaDaCarteira> };
 type Janela =
-  { readonly tipo: 'detalhe' | 'editar' | 'renovar'; readonly contrato: ContratoLido } | { readonly tipo: 'novo' };
+  | { readonly tipo: 'detalhe' | 'editar' | 'renovar' | 'reajustar'; readonly contrato: ContratoLido }
+  | { readonly tipo: 'novo' };
 
 function NumerosDosContratos({
   contratos,
@@ -71,11 +73,15 @@ function JanelaDoContrato(props: Fazendas & Controle & { readonly hoje: string; 
         aoRenovar={() => {
           abrir({ tipo: 'renovar', contrato });
         }}
+        aoReajustar={() => {
+          abrir({ tipo: 'reajustar', contrato });
+        }}
       />
     );
   }
   const comum = { fazendas, aoFechar: fechar, aoGravar };
   if (janela.tipo === 'renovar') return <RenovacaoDoContrato {...comum} contrato={janela.contrato} />;
+  if (janela.tipo === 'reajustar') return <ReajusteDoContrato {...comum} contrato={janela.contrato} hoje={hoje} />;
   return <FormularioDoContrato {...comum} contrato={janela.tipo === 'novo' ? null : janela.contrato} />;
 }
 
@@ -132,9 +138,7 @@ export function TelaContratos() {
         </Botao>
       </div>
       <PainelDosContratos leitura={leitura} janela={janela} abrir={setJanela} />
-      <p className="text-sm text-muted-foreground">
-        O PDF assinado, o reajuste e a nota de saúde do cliente ainda não existem aqui.
-      </p>
+      <p className="text-sm text-muted-foreground">A nota de saúde do cliente ainda não existe aqui.</p>
     </MolduraDaPagina>
   );
 }

@@ -87,3 +87,43 @@ Deno.test('gerir-contrato grava o que o domínio permite e recusa o resto', asyn
     assert.deepEqual(corpo, { ok: true, dados: { id: ID, versao: 2 } });
   });
 });
+
+const CHAVE_DO_REAJUSTE = '0190f3a2-7c4e-7a10-9b1d-00000000c4a3';
+
+function reajuste(vigenteDesde: string) {
+  return { chave: CHAVE_DO_REAJUSTE, id: ID, comando: { tipo: 'reajustar', mensalidade: 10500, vigenteDesde } };
+}
+
+Deno.test('D-623 · T-304 · gerir-contrato reajusta o valor com data de vigência', async (t) => {
+  await t.step('o gestor reajusta: versão nova com o valor novo e a mesma vigência', async () => {
+    const { funcao, repositorios } = montar();
+    await chamarFuncao(funcao, pedido());
+    const { status, corpo } = await chamarFuncao(funcao, reajuste('2027-07-01'));
+    assert.equal(status, 200);
+    assert.deepEqual(corpo, { ok: true, dados: { id: ID, versao: 2 } });
+    const lido = await repositorios.contratos.ler(ID);
+    assert.ok(lido.ok && lido.valor !== null);
+    const { mensalidade, inicio, fim } = lido.valor;
+    assert.deepEqual({ mensalidade, inicio, fim }, { mensalidade: 10500, inicio: '2027-01-01', fim: '2028-01-01' });
+  });
+
+  await t.step('reajuste fora da vigência do contrato: 422', async () => {
+    const { funcao } = montar();
+    await chamarFuncao(funcao, pedido());
+    const { status, corpo } = await chamarFuncao(funcao, reajuste('2028-01-01'));
+    assert.equal(status, 422);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'contrato_com_reajuste_fora_da_vigencia' }] });
+  });
+
+  await t.step('consultor e gestor de outra região: 403', async () => {
+    const { funcao, trocarPerfil } = montar();
+    await chamarFuncao(funcao, pedido());
+    trocarPerfil(CONSULTOR_DA_FAZENDA);
+    assert.equal((await chamarFuncao(funcao, reajuste('2027-07-01'))).status, 403);
+    trocarPerfil({
+      equipeMaxima: ['gestor'],
+      vinculos: [{ papel: 'gestor_regiao', fazendaId: FAZENDA_DE_OUTRA_CARTEIRA }],
+    });
+    assert.equal((await chamarFuncao(funcao, reajuste('2027-07-01'))).status, 403);
+  });
+});

@@ -1,12 +1,16 @@
 import { Botao } from '@central/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, Entrada, Escolha, Marcador, useLeitura } from '../../comum';
+import { Cartao, ConteudoDaLeitura, Entrada, Escolha, Marcador } from '../../comum';
 import { useIndisponivel } from '../../comum';
+import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
+import { abasDaPlanilhaDoRelatorio } from '../componentes/planilhaDoRelatorio.ts';
 import { PreviaDoRelatorio } from '../componentes/PreviaDoRelatorio.tsx';
+import { useExportacaoDaGestao } from '../componentes/useExportacaoDaGestao.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { RelatorioGerencialDeExemplo } from '../tiposDosCustos.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-308' as const;
 
@@ -21,6 +25,8 @@ function Configuracao(props: {
   readonly secoes: ReadonlyArray<string>;
   readonly aoAlternar: (id: string) => void;
   readonly aoExportar: () => void;
+  readonly gerando: 'sim' | 'nao';
+  readonly aviso: ReactNode;
 }) {
   const [periodo, setPeriodo] = useState(props.relatorio.periodo);
   return (
@@ -46,9 +52,15 @@ function Configuracao(props: {
           />
         ))}
       </fieldset>
-      <Botao variante="secundario" onClick={props.aoExportar}>
+      <Botao
+        variante="secundario"
+        disabled={props.gerando === 'sim'}
+        aria-busy={props.gerando === 'sim'}
+        onClick={props.aoExportar}
+      >
         Exportar planilha (Excel)
       </Botao>
+      {props.aviso}
       <p className="text-xs text-muted-foreground">Uso interno. Não aparece para clientes.</p>
     </Cartao>
   );
@@ -58,7 +70,8 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
   const [secoes, setSecoes] = useState(() =>
     relatorio.secoes.filter(({ marcadaDeInicio }) => marcadaDeInicio === 'sim').map(({ id }) => id),
   );
-  const indisponivel = useIndisponivel('O PDF e a planilha do relatório ainda não estão disponíveis. Nada é simulado.');
+  const indisponivel = useIndisponivel('O PDF do relatório ainda não está disponível. Nada é simulado.');
+  const exportacao = useExportacaoDaGestao();
   return (
     <>
       <TopoDaTela
@@ -84,8 +97,14 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
             setSecoes((atuais) => (atuais.includes(id) ? atuais.filter((outro) => outro !== id) : [...atuais, id]));
           }}
           aoExportar={() => {
-            indisponivel.tentar();
+            exportacao.exportar({
+              origem: relatorio.origem,
+              nome: nomeDaPlanilhaDaGestao('relatorio-gerencial', relatorio.periodo),
+              abas: () => abasDaPlanilhaDoRelatorio(relatorio, secoes),
+            });
           }}
+          gerando={exportacao.gerando ? 'sim' : 'nao'}
+          aviso={exportacao.aviso}
         />
         <PreviaDoRelatorio relatorio={relatorio} secoes={secoes} />
       </div>
@@ -95,7 +114,7 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
 
 export function TelaRelatorioGerencial() {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerRelatorioGerencial);
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerRelatorioGerencial);
   return (
     <MolduraDaPagina>
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo o relatório…">

@@ -2,21 +2,14 @@ import { Abas } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import {
-  AvisoDoEnvio,
-  ConteudoDaLeitura,
-  textoDaFalha,
-  useEnvio,
-  useLeitura,
-  Vazio,
-  type SituacaoDoEnvio,
-} from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, textoDaFalha, useEnvio, Vazio, type SituacaoDoEnvio } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { DetalheDaEntrega, type DecisaoDaEntrega } from '../componentes/DetalheDaEntrega.tsx';
 import { PainelDeDespesas } from '../componentes/PainelDeDespesas.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { AprovacoesDeExemplo, ItemDaDespesa } from '../tiposDasAprovacoes.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-303' as const;
 
@@ -190,7 +183,7 @@ function ConteudoDasAprovacoes(props: { readonly aprovacoes: AprovacoesDeExemplo
 
 export function TelaAprovacoes() {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerAprovacoes);
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerAprovacoes);
   const topo = topoDaLeitura(
     leitura.situacao,
     ({ entregas, despesas }) => ` · ${String(entregas.length + despesas.length)} aguardando`,

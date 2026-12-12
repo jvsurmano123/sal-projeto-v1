@@ -21,44 +21,9 @@ import {
 } from './saudeDaRegiao.ts';
 import { clienteSemConsultor, usuarioDaEquipeDesativado } from './semConsultorDaRegiao.ts';
 
-export type LinhasDaRegiao = {
-  readonly eu: string;
-  readonly hoje: string;
-  readonly equipe: ReadonlyArray<{
-    readonly usuario_id: string;
-    readonly papel: string;
-    readonly regiao_id: string | null;
-    readonly ativo: boolean;
-  }>;
-  readonly usuarios: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly ativo: boolean }>;
-  readonly regioes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
-  readonly fazendas: ReadonlyArray<{ readonly id: string; readonly cliente_id: string }>;
-  readonly clientes: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
-  readonly atribuicoes: ReadonlyArray<{
-    readonly cliente_id: string;
-    readonly consultor_id: string;
-    readonly tipo: string;
-    readonly inicio: string;
-    readonly fim: string | null;
-    readonly temporaria: boolean;
-  }>;
-  readonly contratos: ReadonlyArray<{
-    readonly cliente_id: string;
-    readonly versao: number;
-    readonly fim: string;
-    readonly situacao: string;
-  }>;
-  readonly visitas: ReadonlyArray<{ readonly consultor_id: string; readonly dia: string; readonly situacao: string }>;
-  readonly composicoes: ReadonlyArray<{ readonly fazenda_id: string; readonly cabecas: number }>;
-  readonly saudes: ReadonlyArray<{
-    readonly fazenda_id: string;
-    readonly cliente_id: string;
-    readonly situacao: string;
-    readonly nota: number | null;
-    readonly faixa: string;
-    readonly areas: unknown;
-  }>;
-};
+import type { LinhasDaRegiao } from './linhasDaRegiao.ts';
+
+export type { LinhasDaRegiao };
 
 const MS_POR_DIA = 86_400_000;
 const DIAS_DA_SEMANA = 7;
@@ -96,6 +61,7 @@ function iniciaisDe(nome: string) {
 }
 
 export function nomeDaRegiao(linhas: LinhasDaRegiao) {
+  if (linhas.regiaoEscolhida !== undefined) return linhas.regiaoEscolhida;
   const minhas = linhas.equipe
     .filter((linha) => linha.usuario_id === linhas.eu && linha.ativo && linha.papel === 'gestor')
     .map(({ regiao_id }) => linhas.regioes.find(({ id }) => id === regiao_id)?.nome)
@@ -125,7 +91,7 @@ function renovacao(linhas: LinhasDaRegiao, clienteId: string) {
   if (contrato === undefined) {
     return {
       renovacaoDia: null,
-      renovacaoNota: 'sem contrato',
+      renovacaoNota: 'contrato não cadastrado',
       renovacaoTom: tomDaRenovacao(null),
     } as const;
   }

@@ -3,8 +3,13 @@ import type { ConsultorDaEquipe } from '../tipos.ts';
 import { BarraDeCarga, percentualDaCarga } from './BarraDeCarga.tsx';
 import { SeloDaCarga } from './SeloDaCarga.tsx';
 import { cargaConhecida, ouSemBase } from './SemBase.tsx';
+import { DefinicaoDaCapacidade } from './DefinicaoDaCapacidade.tsx';
 
-export function GavetaDoConsultor(props: { readonly consultor: ConsultorDaEquipe; readonly aoFechar: () => void }) {
+export function GavetaDoConsultor(props: {
+  readonly consultor: ConsultorDaEquipe;
+  readonly aoFechar: () => void;
+  readonly aoGravar?: (() => void) | undefined;
+}) {
   const { consultor } = props;
   const carga = cargaConhecida(consultor.horas, consultor.capacidade);
   return (
@@ -24,6 +29,9 @@ export function GavetaDoConsultor(props: { readonly consultor: ConsultorDaEquipe
         </dd>
       </dl>
       {carga === null ? null : <BarraDeCarga horas={carga.horas} capacidade={carga.capacidade} />}
+      {props.aoGravar === undefined ? null : (
+        <DefinicaoDaCapacidade consultorId={consultor.id} aoGravar={props.aoGravar} />
+      )}
     </Gaveta>
   );
 }

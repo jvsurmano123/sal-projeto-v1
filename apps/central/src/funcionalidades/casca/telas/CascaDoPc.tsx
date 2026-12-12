@@ -9,6 +9,7 @@ import { FaixaDoAmbienteDeValidacao } from '../componentes/FaixaDoAmbienteDeVali
 import type { ModoDoMenu } from '../componentes/ItemDoMenu.tsx';
 import { MenuLateral, type VarianteDoMenu } from '../componentes/MenuLateral.tsx';
 import { atalhosDoCelular } from '../menusDaMaxima.ts';
+import { ProvedorDaRegiaoDaDiretoria } from '../regiaoDaDiretoria.tsx';
 
 export const prancheta = 'S-01' as const;
 
@@ -34,39 +35,41 @@ export function CascaDoPc({
   const papeis = usePapeisDaSessao();
   const completo = variante === 'completo';
   return (
-    <div className="flex min-h-dvh bg-background font-body text-foreground">
-      <PularParaOConteudo />
-      <MenuLateral
-        modo={modo}
-        aoAlternar={() => {
-          setModo((anterior) => (anterior === 'aberto' ? 'recolhido' : 'aberto'));
-        }}
-        contadorDaCarteira={contadorDaCarteira}
-        variante={variante}
-      />
-      <div className="flex min-w-0 grow flex-col">
-        <FaixaDoAmbienteDeValidacao />
+    <ProvedorDaRegiaoDaDiretoria>
+      <div className="flex min-h-dvh bg-background font-body text-foreground">
+        <PularParaOConteudo />
+        <MenuLateral
+          modo={modo}
+          aoAlternar={() => {
+            setModo((anterior) => (anterior === 'aberto' ? 'recolhido' : 'aberto'));
+          }}
+          contadorDaCarteira={contadorDaCarteira}
+          variante={variante}
+        />
+        <div className="flex min-w-0 grow flex-col">
+          <FaixaDoAmbienteDeValidacao />
+          {completo ? (
+            <BarraSuperior
+              busca={CAMINHOS_DA_MAXIMA.busca}
+              rotuloDaBusca="Buscar cliente, fazenda, lote, pasto, entrega…"
+              assistente={CAMINHOS_DA_MAXIMA.assistente}
+              notificacoes={CAMINHOS_DA_MAXIMA.notificacoes}
+            />
+          ) : null}
+          <main
+            id="conteudo"
+            tabIndex={-1}
+            className={`min-w-0 grow focus-visible:outline-none ${completo ? 'pb-16 md:pb-0' : ''}`}
+          >
+            <Outlet />
+          </main>
+        </div>
         {completo ? (
-          <BarraSuperior
-            busca={CAMINHOS_DA_MAXIMA.busca}
-            rotuloDaBusca="Buscar cliente, fazenda, lote, pasto, entrega…"
-            assistente={CAMINHOS_DA_MAXIMA.assistente}
-            notificacoes={CAMINHOS_DA_MAXIMA.notificacoes}
+          <BarraInferior
+            itens={[...atalhosDoCelular(papeis), { para: CAMINHOS_DA_MAXIMA.mais, rotulo: 'Mais', icone: Menu }]}
           />
         ) : null}
-        <main
-          id="conteudo"
-          tabIndex={-1}
-          className={`min-w-0 grow focus-visible:outline-none ${completo ? 'pb-16 md:pb-0' : ''}`}
-        >
-          <Outlet />
-        </main>
       </div>
-      {completo ? (
-        <BarraInferior
-          itens={[...atalhosDoCelular(papeis), { para: CAMINHOS_DA_MAXIMA.mais, rotulo: 'Mais', icone: Menu }]}
-        />
-      ) : null}
-    </div>
+    </ProvedorDaRegiaoDaDiretoria>
   );
 }

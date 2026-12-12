@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
-import { decidirNovoConvite } from './convite.ts';
+import { decidirNovoConvite, PERFIS_CONVIDAVEIS, perfisQueOPapelConvidaNaFazenda } from './convite.ts';
 import { podeCriarAdminDaFazenda } from './conviteDeAdmin.ts';
 import { conferirPerfilERetiros, podeCriarPessoaSemEmail } from './pessoaSemEmail.ts';
 
@@ -60,6 +60,14 @@ describe('D-1003 · B4 · quem cria o admin (dono) da fazenda', () => {
       erro: { codigo: 'admin_sem_retiro' },
     });
     expect(conferirPerfilERetiros('admin', []).ok).toBe(true);
+  });
+
+  it('B4 · T-406 · só o admin e o dono oferecem o perfil de admin no convite da fazenda', () => {
+    expect(perfisQueOPapelConvidaNaFazenda('admin')).toEqual(['admin', ...PERFIS_CONVIDAVEIS]);
+    expect(perfisQueOPapelConvidaNaFazenda('dono_cliente')).toEqual(['admin', ...PERFIS_CONVIDAVEIS]);
+    for (const papel of ['gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'] as const) {
+      expect(perfisQueOPapelConvidaNaFazenda(papel)).toEqual([]);
+    }
   });
 
   it('o consultor continua sem convidar gerente (só o dono e o admin convidam a equipe)', () => {

@@ -15,6 +15,7 @@ import { falha, sucesso, type ComandoDaEquipeMaxima, type Resultado } from '@cen
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { chamarFuncao } from './nucleo/chamarFuncao.ts';
+import { criarPdfDoContratoSupabase } from './pdfDoContratoSupabase.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
 const esquemaDaRespostaDaEquipeMaxima = esquemaDeRespostaDaFuncao(esquemaDaCarteiraLiberadaDaEquipeMaxima);
@@ -77,6 +78,14 @@ async function gerirEquipeMaximaPelaFuncao(
   return carteiraLiberadaDaEquipeMaxima(chamada.data);
 }
 
+function canalDosCustosEContratos(cliente: ClienteSupabase) {
+  return {
+    definirCapacidadeECustoHora: (pedido: Parameters<NonNullable<CanalDaGestao['definirCapacidadeECustoHora']>>[0]) =>
+      invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
+    ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
+  };
+}
+
 export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
   return {
     enviarAcao: (pedido) => enviarParaFuncao(cliente, 'registrar-acao', pedido),
@@ -135,5 +144,6 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
     gerirEquipeMaxima: (pedido) => gerirEquipeMaximaPelaFuncao(cliente, pedido),
     enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
+    ...canalDosCustosEContratos(cliente),
   };
 }

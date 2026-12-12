@@ -1,5 +1,6 @@
 import type {
   AdaptadoresDoAcesso,
+  CanalDasPessoasSemEmail,
   CanalDosConvites,
   ContaDaSessao,
   ConviteDaLista,
@@ -8,6 +9,7 @@ import type {
   TermoDaCentral,
 } from '@central/aplicacao';
 import {
+  esquemaDaPessoaSemEmailCriada,
   esquemaDeRespostaDaFuncao,
   esquemaDoAlvoDoConvite,
   esquemaDoConviteAberto,
@@ -100,6 +102,23 @@ function criarCanalDosConvites(cliente: ClienteSupabase): CanalDosConvites {
         .order('criado_em', { ascending: false });
       if (error !== null) return falha(falhaDaConsulta(status));
       return sucesso(data.map(daLista).filter((convite) => convite !== null));
+    },
+  };
+}
+
+function criarCanalDasPessoasSemEmail(cliente: ClienteSupabase): CanalDasPessoasSemEmail {
+  return {
+    criar: async ({ fazendaId, nome, nomeDeUsuario, perfil, retiros }) => {
+      const usuario = nomeDeUsuario?.trim() ?? '';
+      const corpo = {
+        fazendaId,
+        nome,
+        perfil,
+        retiros: [...retiros],
+        ...(usuario === '' ? {} : { nomeDeUsuario: usuario }),
+      };
+      const feito = await chamar(cliente, { funcao: 'criar-pessoa-sem-email', corpo }, esquemaDaPessoaSemEmailCriada);
+      return feito.ok ? sucesso({ nomeDeUsuario: feito.valor.nomeDeUsuario, codigo: feito.valor.codigo }) : feito;
     },
   };
 }
@@ -207,6 +226,7 @@ function criarConta(cliente: ClienteSupabase): ContaDaSessao {
 export function criarAcessoSupabase(cliente: ClienteSupabase): AdaptadoresDoAcesso {
   return {
     convites: criarCanalDosConvites(cliente),
+    pessoasSemEmail: criarCanalDasPessoasSemEmail(cliente),
     termo: criarTermo(cliente),
     conta: criarConta(cliente),
     preferencias: criarPreferenciasDaContaSupabase(cliente),

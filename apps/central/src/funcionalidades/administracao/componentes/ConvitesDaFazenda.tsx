@@ -1,18 +1,27 @@
 import type { ConviteCriado, ConviteDaLista } from '@central/aplicacao';
-import { PERFIS_CONVIDAVEIS, type PerfilConvidavel } from '@central/dominio';
+import {
+  perfisQueOPapelConvidaNaFazenda,
+  PERFIL_DO_ADMIN_DA_FAZENDA,
+  type PapelDaPessoaNaFazenda,
+  type PerfilDoConviteDaFazenda,
+} from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useCallback, useState, type SyntheticEvent } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { ROTULO_DO_PERFIL_CONVIDAVEL, textoDaValidade } from '../../acesso';
+import { textoDaValidade } from '../../acesso';
 import { LinkDoConvite } from './LinkDoConvite.tsx';
-import { Cartao, Entrada, Escolha, Marcador, useLeitura } from '../../comum';
-
-type Retiro = { readonly id: string; readonly nome: string };
+import {
+  EscolhaDoPapelNaFazenda,
+  perfilInicialDaLista,
+  RetirosDaPessoa,
+  type RetiroDaFazenda,
+} from './PapelNaFazenda.tsx';
+import { Cartao, Entrada, useLeitura } from '../../comum';
 
 type Pedido = {
   readonly nome: string;
   readonly email: string;
-  readonly perfil: PerfilConvidavel;
+  readonly perfil: PerfilDoConviteDaFazenda;
   readonly retiros: ReadonlyArray<string>;
 };
 
@@ -22,15 +31,16 @@ type Envio =
   | { readonly tipo: 'criado'; readonly convite: ConviteCriado; readonly nome: string }
   | { readonly tipo: 'recusado'; readonly codigo: string };
 
-const VAZIO: Pedido = { nome: '', email: '', perfil: 'vaqueiro', retiros: [] };
-
-const OPCOES = PERFIS_CONVIDAVEIS.map((perfil) => ({ valor: perfil, rotulo: ROTULO_DO_PERFIL_CONVIDAVEL[perfil] }));
+function pedidoVazio(perfil: PerfilDoConviteDaFazenda): Pedido {
+  return { nome: '', email: '', perfil, retiros: [] };
+}
 
 const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   sem_conexao: 'Sem sinal: criar o convite precisa de internet.',
   acao_fora_do_perfil: 'Só o dono da fazenda convida a equipe.',
   acao_fora_do_papel_na_equipe: 'Só o dono da fazenda convida a equipe.',
   capataz_sem_retiro: 'O capataz precisa de pelo menos um retiro.',
+  admin_sem_retiro: 'O admin da fazenda vê todos os retiros: desmarque os retiros e tente de novo.',
   email_invalido: 'Escreva um e-mail válido.',
   registro_recusado: 'O convite foi recusado. Confira os dados e tente de novo.',
 };
@@ -46,32 +56,8 @@ function erroDoPedido(pedido: Pedido): string | undefined {
   return undefined;
 }
 
-function ehPerfil(valor: string): valor is PerfilConvidavel {
-  return PERFIS_CONVIDAVEIS.some((perfil) => perfil === valor);
-}
-
-function RetirosDoConvite(props: {
-  readonly retiros: ReadonlyArray<Retiro>;
-  readonly marcados: ReadonlyArray<string>;
-  readonly aoMudar: (marcados: ReadonlyArray<string>) => void;
-}) {
-  if (props.retiros.length === 0) return null;
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="pb-1 text-sm font-semibold">Retiros (vazio = todos)</legend>
-      {props.retiros.map(({ id, nome }) => (
-        <Marcador
-          key={id}
-          rotulo={nome}
-          checked={props.marcados.includes(id)}
-          aoMudar={(marcado) => {
-            const outros = props.marcados.filter((retiro) => retiro !== id);
-            props.aoMudar(marcado ? [...outros, id] : outros);
-          }}
-        />
-      ))}
-    </fieldset>
-  );
+function retirosDoPedido(pedido: Pedido): ReadonlyArray<string> {
+  return pedido.perfil === PERFIL_DO_ADMIN_DA_FAZENDA ? [] : pedido.retiros;
 }
 
 function useNovoConvite(fazendaId: string, aoCriar: () => void) {
@@ -83,7 +69,7 @@ function useNovoConvite(fazendaId: string, aoCriar: () => void) {
       id: gestao.novoId(),
       email: pedido.email.trim(),
       nome: pedido.nome.trim(),
-      alvo: { tipo: 'fazenda', fazendaId, perfil: pedido.perfil, retiros: pedido.retiros },
+      alvo: { tipo: 'fazenda', fazendaId, perfil: pedido.perfil, retiros: retirosDoPedido(pedido) },
     });
     if (!criado.ok) {
       setEnvio({ tipo: 'recusado', codigo: criado.erro.codigo });
@@ -97,11 +83,13 @@ function useNovoConvite(fazendaId: string, aoCriar: () => void) {
 
 function CamposDoConvite({
   pedido,
+  perfis,
   retiros,
   aoMudar,
 }: {
   readonly pedido: Pedido;
-  readonly retiros: ReadonlyArray<Retiro>;
+  readonly perfis: ReadonlyArray<PerfilDoConviteDaFazenda>;
+  readonly retiros: ReadonlyArray<RetiroDaFazenda>;
   readonly aoMudar: (mudanca: Partial<Pedido>) => void;
 }) {
   return (
@@ -121,34 +109,38 @@ function CamposDoConvite({
           aoMudar({ email });
         }}
       />
-      <Escolha
-        rotulo="Papel"
+      <EscolhaDoPapelNaFazenda
+        perfis={perfis}
         valor={pedido.perfil}
-        opcoes={OPCOES}
-        aoMudar={(valor) => {
-          if (ehPerfil(valor)) aoMudar({ perfil: valor });
+        aoMudar={(perfil) => {
+          aoMudar(perfil === PERFIL_DO_ADMIN_DA_FAZENDA ? { perfil, retiros: [] } : { perfil });
         }}
       />
-      <RetirosDoConvite
-        retiros={retiros}
-        marcados={pedido.retiros}
-        aoMudar={(retiros) => {
-          aoMudar({ retiros });
-        }}
-      />
+      {pedido.perfil === PERFIL_DO_ADMIN_DA_FAZENDA ? null : (
+        <RetirosDaPessoa
+          legenda="Retiros (vazio = todos)"
+          retiros={retiros}
+          marcados={pedido.retiros}
+          aoMudar={(retiros) => {
+            aoMudar({ retiros });
+          }}
+        />
+      )}
     </>
   );
 }
 
 function NovoConvite(props: {
   readonly fazendaId: string;
-  readonly retiros: ReadonlyArray<Retiro>;
+  readonly perfis: ReadonlyArray<PerfilDoConviteDaFazenda>;
+  readonly retiros: ReadonlyArray<RetiroDaFazenda>;
   readonly aoCriar: () => void;
 }) {
-  const [pedido, setPedido] = useState<Pedido>(VAZIO);
+  const vazio = pedidoVazio(perfilInicialDaLista(props.perfis));
+  const [pedido, setPedido] = useState<Pedido>(vazio);
   const [erro, setErro] = useState<string | undefined>(undefined);
   const { envio, criar } = useNovoConvite(props.fazendaId, () => {
-    setPedido(VAZIO);
+    setPedido(vazio);
     props.aoCriar();
   });
   const mudar = (mudanca: Partial<Pedido>) => {
@@ -162,7 +154,7 @@ function NovoConvite(props: {
   };
   return (
     <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
-      <CamposDoConvite pedido={pedido} retiros={props.retiros} aoMudar={mudar} />
+      <CamposDoConvite pedido={pedido} perfis={props.perfis} retiros={props.retiros} aoMudar={mudar} />
       {erro === undefined ? null : <p className="text-sm text-destructive">{erro}</p>}
       {envio.tipo === 'recusado' ? <p className="text-sm text-destructive">{textoDaRecusa(envio.codigo)}</p> : null}
       {envio.tipo === 'criado' ? <LinkDoConvite convite={envio.convite} nome={envio.nome} /> : null}
@@ -204,12 +196,14 @@ function ConvitePendente({ convite, aoRevogar }: { readonly convite: ConviteDaLi
   );
 }
 
-export function ConvitesDaFazenda({
+function CartaoDosConvites({
   fazendaId,
+  perfis,
   retiros,
 }: {
   readonly fazendaId: string;
-  readonly retiros: ReadonlyArray<Retiro>;
+  readonly perfis: ReadonlyArray<PerfilDoConviteDaFazenda>;
+  readonly retiros: ReadonlyArray<RetiroDaFazenda>;
 }) {
   const { acesso } = useCasosDeUso();
   const { situacao, atualizar } = useLeitura(
@@ -221,7 +215,7 @@ export function ConvitesDaFazenda({
       <p className="text-sm text-muted-foreground">
         A Central ainda não manda e-mail nem SMS: crie o convite e envie o link pelo WhatsApp.
       </p>
-      <NovoConvite fazendaId={fazendaId} retiros={retiros} aoCriar={atualizar} />
+      <NovoConvite fazendaId={fazendaId} perfis={perfis} retiros={retiros} aoCriar={atualizar} />
       {pendentes.length === 0 ? null : (
         <ul aria-label="Convites aguardando" className="border-t border-border">
           {pendentes.map((convite) => (
@@ -231,4 +225,14 @@ export function ConvitesDaFazenda({
       )}
     </Cartao>
   );
+}
+
+export function ConvitesDaFazenda(props: {
+  readonly fazendaId: string;
+  readonly papel: PapelDaPessoaNaFazenda;
+  readonly retiros: ReadonlyArray<RetiroDaFazenda>;
+}) {
+  const perfis = perfisQueOPapelConvidaNaFazenda(props.papel);
+  if (perfis.length === 0) return null;
+  return <CartaoDosConvites fazendaId={props.fazendaId} perfis={perfis} retiros={props.retiros} />;
 }

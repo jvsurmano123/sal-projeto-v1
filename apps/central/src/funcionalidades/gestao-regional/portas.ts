@@ -18,7 +18,11 @@ export type * from './tipos.ts';
 export type * from './tiposDasAprovacoes.ts';
 export type * from './tiposDosCustos.ts';
 
-export type LeituraDeExemplo<T> = () => Promise<Resultado<T, { readonly codigo: string }>>;
+export type RecorteDaGestao = { readonly regiaoId: string | null };
+
+export type RegiaoDaDiretoria = { readonly id: string; readonly nome: string };
+
+export type LeituraDeExemplo<T> = (recorte?: RecorteDaGestao) => Promise<Resultado<T, { readonly codigo: string }>>;
 
 export type ExemplosDaGestao = {
   readonly lerEquipe: LeituraDeExemplo<EquipeDeExemplo>;
@@ -30,5 +34,6 @@ export type ExemplosDaGestao = {
   readonly lerDistribuicao: LeituraDeExemplo<DistribuicaoDeExemplo>;
   readonly lerRelatorioGerencial: LeituraDeExemplo<RelatorioGerencialDeExemplo>;
   readonly lerCustoDeIa: LeituraDeExemplo<CustoDeIaDeExemplo>;
+  readonly lerRegioes: LeituraDeExemplo<ReadonlyArray<RegiaoDaDiretoria>>;
   readonly lerPessoasDaEquipeMaxima: LeituraDeExemplo<PessoasDaEquipeMaximaDeExemplo>;
 };

@@ -56,5 +56,11 @@ export {
   type EventoDoCampoParaUltimoLancamento,
   type UltimoLancamentoDoCampo,
 } from './lancamentosDoCampo.ts';
-export { aplicarAjustesDosLimites, limitesDoPadraoDeAlertas } from './limites.ts';
+export {
+  aplicarAjustesDaRotina,
+  aplicarAjustesDosLimites,
+  limitesDaRotinaDoPadrao,
+  limitesDoPadraoDeAlertas,
+  SEM_LIMITES_DA_ROTINA,
+} from './limites.ts';
 export * from './tipos.ts';
