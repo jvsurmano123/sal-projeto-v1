@@ -6,6 +6,7 @@ export * from './contrato.ts';
 export * from './frequencia.ts';
 export * from './equipe.ts';
 export * from './equipeMaxima.ts';
+export * from './regiao.ts';
 export * from './excecoesParaAutorizar.ts';
 export * from './visita.ts';
 export * from './despesa.ts';

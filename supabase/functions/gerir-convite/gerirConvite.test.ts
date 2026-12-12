@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { criarEnviarConvitePorEmail } from '@central/aplicacao';
+import { criarEnviadorDeEmailEmMemoria } from '@central/aplicacao/testes/enviadorDeEmailEmMemoria.ts';
 import { montarConvitesEmMemoria, TOKEN_DO_CONVITE } from '../_compartilhado/testes/convitesEmMemoria.ts';
 import {
   chamarFuncao,
   CONSULTOR_DA_FAZENDA,
   FAZENDA_DA_CARTEIRA,
   GERENTE_DA_FAZENDA,
+  DIRETORIA,
   GESTOR,
   type PerfilDeTeste,
 } from '../_compartilhado/testes/padroesEmMemoria.ts';
@@ -84,5 +87,60 @@ Deno.test('gerir-convite cria e revoga convites', async (t) => {
   await t.step('sem sessão: 401', async () => {
     const { servidor } = montarConvitesEmMemoria(DONO);
     assert.equal((await chamarFuncao(definirGerirConvite(servidor), CRIAR, '')).status, 401);
+  });
+});
+
+const CONSULTOR_DA_MAXIMA = {
+  ...CRIAR,
+  email: 'nova@maxima.com',
+  alvo: { tipo: 'maxima', papel: 'consultor', regiaoId: REGIAO },
+};
+
+Deno.test('B1 · gerir-convite recusa na hora e envia o convite da Máxima por e-mail', async (t) => {
+  await t.step('e-mail de quem já está na equipe: 422 ja_na_equipe, nada gravado', async () => {
+    const { servidor, convites } = montarConvitesEmMemoria(DIRETORIA, {
+      situacoesDosEmails: { 'nova@maxima.com': 'na_equipe' },
+    });
+    const { status, corpo } = await chamarFuncao(definirGerirConvite(servidor), CONSULTOR_DA_MAXIMA);
+    assert.equal(status, 422);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'ja_na_equipe' }] });
+    assert.equal(convites.porResumo.size, 0);
+  });
+
+  await t.step('e-mail de usuário de fazenda: 422 usuario_de_fazenda', async () => {
+    const { servidor } = montarConvitesEmMemoria(DIRETORIA, { situacoesDosEmails: { 'nova@maxima.com': 'fazenda' } });
+    const { corpo } = await chamarFuncao(definirGerirConvite(servidor), CONSULTOR_DA_MAXIMA);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'usuario_de_fazenda' }] });
+  });
+
+  await t.step('convite da Máxima criado: e-mail com o link e emailEnviado na resposta', async () => {
+    const enviador = criarEnviadorDeEmailEmMemoria();
+    const { servidor } = montarConvitesEmMemoria(DIRETORIA, {
+      envio: {
+        linkDoConvite: (token) => `https://central.maxima.test/convite/${token}`,
+        enviar: criarEnviarConvitePorEmail({ enviador }),
+      },
+    });
+    const { status, corpo } = await chamarFuncao(definirGerirConvite(servidor), CONSULTOR_DA_MAXIMA);
+    assert.equal(status, 200);
+    assert.deepEqual(corpo, {
+      ok: true,
+      dados: { id: ID, token: TOKEN_DO_CONVITE, expiraEm: '2027-01-17T16:00:00.000Z', emailEnviado: true },
+    });
+    assert.ok(enviador.enviados[0]?.texto.includes(`https://central.maxima.test/convite/${TOKEN_DO_CONVITE}`));
+  });
+
+  await t.step('falha do fornecedor não derruba: 200 com emailEnviado falso', async () => {
+    const enviador = criarEnviadorDeEmailEmMemoria({ falha: { codigo: 'tempo_esgotado' } });
+    const { servidor, convites } = montarConvitesEmMemoria(DIRETORIA, {
+      envio: {
+        linkDoConvite: (token) => `https://x.test/convite/${token}`,
+        enviar: criarEnviarConvitePorEmail({ enviador }),
+      },
+    });
+    const { status, corpo } = await chamarFuncao(definirGerirConvite(servidor), CONSULTOR_DA_MAXIMA);
+    assert.equal(status, 200);
+    assert.equal(Reflect.get(Reflect.get(Object(corpo), 'dados'), 'emailEnviado'), false);
+    assert.equal(convites.porResumo.size, 1);
   });
 });

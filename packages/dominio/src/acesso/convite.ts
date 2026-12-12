@@ -59,7 +59,11 @@ export type RecusaDoConvite =
   | { readonly codigo: 'capataz_sem_retiro' }
   | { readonly codigo: 'admin_sem_retiro' }
   | { readonly codigo: 'regiao_obrigatoria' }
-  | { readonly codigo: 'acao_fora_do_papel_na_equipe' };
+  | { readonly codigo: 'acao_fora_do_papel_na_equipe' }
+  | { readonly codigo: 'ja_na_equipe' }
+  | { readonly codigo: 'usuario_de_fazenda' };
+
+export type SituacaoDoEmail = 'na_equipe' | 'fazenda' | 'livre';
 
 export type RecusaDoAceite =
   | { readonly codigo: 'convite_invalido' }
@@ -128,6 +132,14 @@ export function decidirNovoConvite(
     expiraEm: expiracaoDoConvite(contexto.agora),
     situacao: 'pendente',
   });
+}
+
+export function decidirEmailDoConvite(
+  alvo: AlvoDoConvite,
+  situacao: SituacaoDoEmail,
+): Resultado<null, RecusaDoConvite> {
+  if (alvo.tipo !== 'maxima' || situacao === 'livre') return sucesso(null);
+  return falha(situacao === 'na_equipe' ? { codigo: 'ja_na_equipe' } : { codigo: 'usuario_de_fazenda' });
 }
 
 export function decidirValidadeDoConvite(convite: Convite | null, agora: string): Resultado<Convite, RecusaDoAceite> {

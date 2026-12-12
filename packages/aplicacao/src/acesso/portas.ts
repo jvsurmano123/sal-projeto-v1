@@ -4,10 +4,13 @@ import type {
   PreferenciasDoUsuario,
   Resultado,
   SituacaoDoConvite,
+  SituacaoDoEmail,
   SituacaoDoTermo,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
+import type { ConviteEnviado } from '../email/casos-de-uso/enviarConvitePorEmail.ts';
+import type { DadosDoEmailDeConvite } from '../email/modeloDoConvite.ts';
 import type { EstadoDosServicos } from '../servicos-externos/portas.ts';
 
 export type DetalhesDoConvite = Convite & {
@@ -30,6 +33,12 @@ export type RepositorioDeConvites = {
   readonly criar: (autorId: string, convite: Convite, resumo: string) => GravacaoDoConvite;
   readonly revogar: (autorId: string, id: string, versaoEsperada: number) => GravacaoDoConvite;
   readonly aceitar: (conviteId: string, usuarioId: string, nome: string) => GravacaoDoConvite;
+  readonly lerSituacaoDoEmail: (email: string) => Leitura<SituacaoDoEmail>;
+};
+
+export type EnvioDoConvite = {
+  readonly linkDoConvite: (token: string) => string | null;
+  readonly enviar: (convite: DadosDoEmailDeConvite) => Promise<ConviteEnviado>;
 };
 
 export type TokenSorteado = { readonly token: string; readonly resumo: string };
@@ -48,7 +57,12 @@ export type ContasDeAcesso = {
   readonly desfazerConta: (usuarioId: string) => Promise<void>;
 };
 
-export type ConviteCriado = { readonly id: string; readonly token: string; readonly expiraEm: string };
+export type ConviteCriado = {
+  readonly id: string;
+  readonly token: string;
+  readonly expiraEm: string;
+  readonly emailEnviado?: boolean | undefined;
+};
 
 export type ConviteAberto = {
   readonly quemConvidou: string;
@@ -89,6 +103,7 @@ export type CanalDosConvites = {
     readonly versao: number;
   }) => Promise<Resultado<null, FalhaDoConvite>>;
   readonly listarDaFazenda: (fazendaId: string) => Leitura<ReadonlyArray<ConviteDaLista>>;
+  readonly listarDaMaxima: () => Leitura<ReadonlyArray<ConviteDaLista>>;
 };
 
 export type TermoDaCentral = {

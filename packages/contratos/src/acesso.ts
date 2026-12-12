@@ -54,7 +54,12 @@ export const esquemaDoConviteAberto = z.strictObject({
   expiraEm: z.string(),
 });
 
-export const esquemaDoConviteCriado = z.strictObject({ id: z.uuid(), token, expiraEm: z.string() });
+export const esquemaDoConviteCriado = z.strictObject({
+  id: z.uuid(),
+  token,
+  expiraEm: z.string(),
+  emailEnviado: z.boolean().optional(),
+});
 
 export const esquemaDoConviteRevogado = z.strictObject({ id: z.uuid(), versao: z.int() });
 
