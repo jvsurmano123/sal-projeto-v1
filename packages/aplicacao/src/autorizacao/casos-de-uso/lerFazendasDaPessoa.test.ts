@@ -54,3 +54,18 @@ describe('D-716 · autor na fazenda da pessoa', () => {
     ]);
   });
 });
+
+describe('D-716 · o admin que também é dono leva os dois vínculos', () => {
+  it('o vínculo de perfil com as exceções vem junto do de dono, como no servidor', () => {
+    const fazenda: FazendaDaPessoa = {
+      ...BOA_VISTA,
+      papel: 'dono_cliente',
+      perfil: 'admin',
+      excecoes: { aprovar: 'desliga' },
+    };
+    expect(autorNaFazendaDaPessoa('eu', fazenda).vinculos).toEqual([
+      { papel: 'usuario_fazenda', fazendaId: 'b', perfil: 'admin', retiros: [], excecoes: { aprovar: 'desliga' } },
+      { papel: 'dono_cliente', fazendaId: 'b' },
+    ]);
+  });
+});

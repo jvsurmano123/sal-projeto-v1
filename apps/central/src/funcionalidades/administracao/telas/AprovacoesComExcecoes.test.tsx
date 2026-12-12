@@ -36,16 +36,17 @@ function pedido(tipo: TipoDoPedido, solicitanteId = 'capataz'): PedidoDeAprovaca
   };
 }
 
-function fazendaLidaDoBanco(perfil: PerfilDaFazenda, excecoes: unknown): FazendaDaPessoa {
-  const [fazenda] = fazendasDosVinculos(
-    [
-      {
-        papel_vinculo: 'usuario_fazenda',
-        fazenda: { id: FAZENDA, nome: 'Serra Dourada', ativa: true, cliente: { nome: 'Agropecuária' } },
-      },
-    ],
+type Dono = 'sem_dono' | 'tambem_dono';
+
+const SERRA = { id: FAZENDA, nome: 'Serra Dourada', ativa: true, cliente: { nome: 'Agropecuária' } };
+
+function fazendaLidaDoBanco(perfil: PerfilDaFazenda, excecoes: unknown, dono: Dono = 'sem_dono'): FazendaDaPessoa {
+  const vinculos = [{ papel_vinculo: 'usuario_fazenda', fazenda: SERRA }];
+  const lidas = fazendasDosVinculos(
+    dono === 'tambem_dono' ? [...vinculos, { papel_vinculo: 'dono_cliente', fazenda: SERRA }] : vinculos,
     [{ fazenda_id: FAZENDA, perfil, excecoes }],
   );
+  const fazenda = lidas.find(({ papel }) => papel === 'dono_cliente') ?? lidas[0];
   if (fazenda === undefined) throw new Error('fazenda não lida');
   return fazenda;
 }
@@ -66,7 +67,7 @@ function abrirAprovacoes(fazenda: FazendaDaPessoa, pedidos: ReadonlyArray<Pedido
   });
 }
 
-function autorDoServidor(perfil: PerfilDaFazenda, excecoes: unknown): UsuarioParaAutorizar {
+function autorDoServidor(perfil: PerfilDaFazenda, excecoes: unknown, dono: Dono): UsuarioParaAutorizar {
   const vinculo = {
     papel: 'usuario_fazenda' as const,
     fazendaId: FAZENDA,
@@ -74,7 +75,9 @@ function autorDoServidor(perfil: PerfilDaFazenda, excecoes: unknown): UsuarioPar
     retiros: [],
     excecoes: excecoesParaAutorizar(excecoesDaLinha(excecoes)),
   };
-  return { id: EU, equipeMaxima: [], vinculos: [vinculo] };
+  const vinculos =
+    dono === 'tambem_dono' ? [vinculo, { papel: 'dono_cliente' as const, fazendaId: FAZENDA }] : [vinculo];
+  return { id: EU, equipeMaxima: [], vinculos };
 }
 
 const DESLIGA_APROVAR = [{ permissao: 'aprovar', estado: 'desliga' }];
@@ -121,18 +124,23 @@ describe('T-403 · D-716 · D-963 · o botão de decidir segue as exceções', (
     'leitura',
   ];
   const EXCECOES: ReadonlyArray<unknown> = [[], DESLIGA_APROVAR, LIGA_APROVAR];
-  const CASOS = PERFIS.flatMap((perfil) =>
-    EXCECOES.flatMap((excecoes) => TIPOS_DO_PEDIDO.map((tipo) => ({ perfil, excecoes, tipo }))),
+  const CASOS = (['sem_dono', 'tambem_dono'] as const).flatMap((dono) =>
+    PERFIS.flatMap((perfil) =>
+      EXCECOES.flatMap((excecoes) => TIPOS_DO_PEDIDO.map((tipo) => ({ dono, perfil, excecoes, tipo }))),
+    ),
   );
 
-  it.each(CASOS)('ENG-114 · a tela e o servidor concordam: $perfil, $excecoes, $tipo', ({ perfil, excecoes, tipo }) => {
-    const fazenda = fazendaLidaDoBanco(perfil, excecoes);
-    const atual = pedido(tipo);
-    const servidor = decidirPedido(
-      atual,
-      { tipo: 'aprovar' },
-      { autor: autorDoServidor(perfil, excecoes), agora: '2026-12-02T12:00:00Z' },
-    );
-    expect(porQueNaoDecide({ origem: 'pedido', pedido: atual }, EU, fazenda) === null).toBe(servidor.ok);
-  });
+  it.each(CASOS)(
+    'ENG-114 · a tela e o servidor concordam: $dono, $perfil, $excecoes, $tipo',
+    ({ dono, perfil, excecoes, tipo }) => {
+      const fazenda = fazendaLidaDoBanco(perfil, excecoes, dono);
+      const atual = pedido(tipo);
+      const servidor = decidirPedido(
+        atual,
+        { tipo: 'aprovar' },
+        { autor: autorDoServidor(perfil, excecoes, dono), agora: '2026-12-02T12:00:00Z' },
+      );
+      expect(porQueNaoDecide({ origem: 'pedido', pedido: atual }, EU, fazenda) === null).toBe(servidor.ok);
+    },
+  );
 });

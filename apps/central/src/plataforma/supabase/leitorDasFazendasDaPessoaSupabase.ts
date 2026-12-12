@@ -45,21 +45,15 @@ export function fazendasDosVinculos(
     .filter(({ fazenda }) => fazenda.ativa)
     .flatMap(({ papel_vinculo: vinculo, fazenda }): ReadonlyArray<FazendaDaPessoa> => {
       const base = { fazendaId: fazenda.id, nome: fazenda.nome, clienteNome: fazenda.cliente.nome };
-      if (vinculo === 'dono_cliente') {
-        return [{ ...base, papel: 'dono_cliente', permissoes: PERMISSOES_DA_FAZENDA }];
-      }
       const linha = perfilDe.get(fazenda.id);
       const perfil = PERFIS_DA_FAZENDA.find((conhecido) => conhecido === linha?.perfil);
-      if (linha === undefined || perfil === undefined) return [];
-      const excecoes = excecoesDaLinha(linha.excecoes);
-      return [
-        {
-          ...base,
-          papel: perfil,
-          permissoes: permissoesEfetivas(perfil, excecoes),
-          excecoes: excecoesParaAutorizar(excecoes),
-        },
-      ];
+      const excecoes = excecoesDaLinha(linha?.excecoes);
+      const doPerfil = perfil === undefined ? {} : { perfil, excecoes: excecoesParaAutorizar(excecoes) };
+      if (vinculo === 'dono_cliente') {
+        return [{ ...base, papel: 'dono_cliente', permissoes: PERMISSOES_DA_FAZENDA, ...doPerfil }];
+      }
+      if (perfil === undefined) return [];
+      return [{ ...base, papel: perfil, permissoes: permissoesEfetivas(perfil, excecoes), ...doPerfil }];
     });
 }
 

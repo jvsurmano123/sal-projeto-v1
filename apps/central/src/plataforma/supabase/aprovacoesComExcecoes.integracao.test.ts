@@ -118,11 +118,12 @@ beforeAll(async () => {
 afterAll(async () => {
   const banco = servico();
   for (const { id, excecoesOriginais } of alteradas) {
-    await banco
+    const restaurada = await banco
       .from('usuario_fazenda')
       .update({ excecoes: excecoesOriginais })
       .eq('usuario_id', id)
       .eq('fazenda_id', SERRA);
+    if (restaurada.error !== null) throw new Error(`Seed não restaurado: ${restaurada.error.message}`);
   }
   await Promise.all(fatores.map(({ cliente, id }) => cliente.auth.mfa.unenroll({ factorId: id })));
 });
