@@ -67,7 +67,7 @@ for PASTA in "$ENTRADA"/*; do
     chown -R "root:$GRUPO_DE_LEITURA" "$COPIAS/.$NOME.novo"
   fi
   chmod 750 "$COPIAS/.$NOME.novo"
-  chmod 640 "$COPIAS/.$NOME.novo"/*
+  find "$COPIAS/.$NOME.novo" -mindepth 1 -maxdepth 1 -type f -exec chmod 640 {} +
   mv -T "$COPIAS/.$NOME.novo" "$COPIAS/$NOME"
   GUARDADAS=$((GUARDADAS + 1))
 done

@@ -157,7 +157,10 @@ e a variável `SUPABASE_PROJECT_REF`. Acrescente:
 
 A chave privada `age` **nunca** entra no `producao`.
 
-### 5. Criar o environment `backup-restauracao`, com aprovação
+### 5. Criar o environment `backup-restauracao`, com aprovação (antes de ligar)
+
+> **Faça este passo antes do passo 6.** Se a variável for ligada sem este environment, o GitHub cria o
+> `backup-restauracao` sozinho na primeira execução, **sem revisor e sem limite de ramo**.
 
 GitHub > Settings > Environments > New environment `backup-restauracao`:
 
@@ -179,7 +182,8 @@ fim, mesmo se o teste falhar.
 
 ### 6. Ligar e testar
 
-1. GitHub > Settings > Secrets and variables > Actions > **Variables** > New repository variable:
+1. Confira que o environment `backup-restauracao` já existe, com você como revisor e só a `main` (passo 5). Só
+   então: GitHub > Settings > Secrets and variables > Actions > **Variables** > New repository variable:
    `BACKUP_DIARIO_LIGADO` = `true`. Para desligar tudo, apague a variável ou troque para `false`.
 2. Actions > **Backup diário** > Run workflow, na `main`, com **completa** marcado (a primeira cópia leva todos os
    arquivos).
