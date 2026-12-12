@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Gaveta, textoDoDia, textoEmReais } from '../../comum';
 import { nomeDoCliente } from '../contratos.ts';
 import { ROTULO_DA_FREQUENCIA, ROTULO_DA_RENOVACAO } from '../textos.ts';
+import { HistoricoDoContrato } from './HistoricoDoContrato.tsx';
 import { SeloDaRenovacao } from './SeloDaRenovacao.tsx';
 
 function Item({ rotulo, children }: { readonly rotulo: string; readonly children: ReactNode }) {
@@ -22,6 +23,7 @@ export function DetalheDoContrato(props: {
   readonly aoFechar: () => void;
   readonly aoEditar: () => void;
   readonly aoRenovar: () => void;
+  readonly aoReajustar: () => void;
 }) {
   const { contrato, fazendas } = props;
   const aberto = contrato.situacao === 'vigente';
@@ -34,6 +36,9 @@ export function DetalheDoContrato(props: {
           <>
             <Botao variante="secundario" onClick={props.aoEditar}>
               Editar contrato
+            </Botao>
+            <Botao variante="secundario" onClick={props.aoReajustar}>
+              Reajustar valor
             </Botao>
             <Botao variante="secundario" onClick={props.aoRenovar}>
               Registrar renovação
@@ -51,7 +56,7 @@ export function DetalheDoContrato(props: {
           {textoDoDia(contrato.inicio)} a {textoDoDia(contrato.fim)} ·{' '}
           {ROTULO_DA_RENOVACAO[contrato.renovacao].toLowerCase()}
         </Item>
-        <Item rotulo="Mensalidade">
+        <Item rotulo="Mensalidade vigente">
           {contrato.mensalidade === null ? 'sem valor' : `${textoEmReais(contrato.mensalidade)} por mês`}
         </Item>
         <Item rotulo="Fazendas e visitas">
@@ -63,6 +68,7 @@ export function DetalheDoContrato(props: {
           ))}
         </Item>
       </dl>
+      <HistoricoDoContrato contrato={contrato} hoje={props.hoje} />
     </Gaveta>
   );
 }

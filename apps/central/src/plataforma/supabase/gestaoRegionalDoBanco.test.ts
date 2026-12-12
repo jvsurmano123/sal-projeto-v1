@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { aprovacoesDaRegiao, relatorioDaRegiao } from './aprovacoesERelatorioDaRegiao.ts';
-import { capacidadeEMargemDaRegiao, distribuicaoDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
+import {
+  capacidadeEMargemDaRegiao,
+  cargaDaRegiao,
+  type LinhasDaCarga,
+  type LinhasDaCargaComCusto,
+} from './cargaDaRegiao.ts';
+import { distribuicaoDaRegiao } from './distribuicaoDaRegiao.ts';
+import { equipeComCarga } from './equipeComCarga.ts';
 import type { LinhasDoNucleo } from './consumoDoPan.ts';
 import { nucleoDaRegiao } from './nucleoDaRegiao.ts';
-import type { LinhasDaRegiao } from './regiaoDaGestao.ts';
+import { equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
 import { rotuloDoTrimestre, satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
 
 const GESTOR = 'gestor';
@@ -97,6 +104,32 @@ const CARGA: LinhasDaCarga = {
   ],
 };
 
+const SEM_CUSTO: LinhasDaCargaComCusto = {
+  ...CARGA,
+  custo: { comPadraoDeTempo: false, custoPorCliente: [], escritorio: [], despesas: [] },
+};
+
+const COM_CUSTO: LinhasDaCargaComCusto = {
+  ...CARGA,
+  custo: {
+    comPadraoDeTempo: true,
+    custoPorCliente: [
+      { cliente_id: 'c1', custo_das_horas: 830 },
+      { cliente_id: 'c2', custo_das_horas: null },
+    ],
+    escritorio: [
+      { consultor_id: RENATA, fazenda_id: 'f1', horas: 4 },
+      { consultor_id: PAULA, fazenda_id: 'f1', horas: 1.5 },
+      { consultor_id: PAULA, fazenda_id: 'f2', horas: 3 },
+    ],
+    despesas: [
+      { cliente_id: 'c1', repassado: 300, absorvido: 120 },
+      { cliente_id: 'c1', repassado: 0, absorvido: 50 },
+      { cliente_id: null, repassado: 0, absorvido: 999 },
+    ],
+  },
+};
+
 function resposta(id: string, nota: number, cliente = 'c1'): LinhaDaResposta {
   return {
     id,
@@ -111,7 +144,7 @@ function resposta(id: string, nota: number, cliente = 'c1'): LinhaDaResposta {
 
 describe('T-305 · capacidade e custo vindos do banco', () => {
   it('soma as horas de check-in a check-out das visitas concluídas do mês e usa a capacidade vigente', () => {
-    const tela = capacidadeEMargemDaRegiao(LINHAS, CARGA);
+    const tela = capacidadeEMargemDaRegiao(LINHAS, SEM_CUSTO);
     expect(tela.origem).toBe('banco');
     expect(tela.carga).toEqual([
       { id: PAULA, nome: 'Paula Menezes', horas: 0, capacidade: null },
@@ -120,7 +153,7 @@ describe('T-305 · capacidade e custo vindos do banco', () => {
   });
 
   it('D-054 · a mensalidade vem do valor mais recente do contrato vigente e o total sem base fica nulo', () => {
-    const tela = capacidadeEMargemDaRegiao(LINHAS, CARGA);
+    const tela = capacidadeEMargemDaRegiao(LINHAS, SEM_CUSTO);
     expect(tela.clientes.map(({ cliente, mensalidade }) => [cliente, mensalidade])).toEqual([
       ['Agropecuária Boa Vista', 4800],
       ['Fazenda Aurora', null],
@@ -128,6 +161,73 @@ describe('T-305 · capacidade e custo vindos do banco', () => {
     expect(tela.clientes[0]?.consultor).toBe('Renata Alves');
     expect(tela.total.mensalidade).toBeNull();
     expect(tela.total.custoDoMes).toBeNull();
+  });
+});
+
+describe('E13 · custo e margem por cliente (D-637, D-639, D-640, D-981, D-1030)', () => {
+  it('custo = custo das horas do cliente no mês + despesas absorvidas; o repassado fica separado e fora do custo', () => {
+    const [boaVista] = capacidadeEMargemDaRegiao(LINHAS, COM_CUSTO).clientes;
+    expect(boaVista?.horasDeVisita).toBe(4.5);
+    expect(boaVista?.horasDeEscritorio).toBe(5.5);
+    expect(boaVista?.despesas).toBe(170);
+    expect(boaVista?.repassado).toBe(300);
+    expect(boaVista?.custoDoMes).toBe(1000);
+    expect(boaVista?.mensalidade).toBe(4800);
+    expect(boaVista?.contrato).toBe('cadastrado');
+  });
+
+  it('sem custo-hora vigente de quem trabalhou, o custo fica sem base e o total também', () => {
+    const tela = capacidadeEMargemDaRegiao(LINHAS, COM_CUSTO);
+    const aurora = tela.clientes.find(({ id }) => id === 'c2');
+    expect(aurora?.custoDoMes).toBeNull();
+    expect(aurora?.contrato).toBe('nao_cadastrado');
+    expect(tela.total.custoDoMes).toBeNull();
+    expect(tela.total.repassado).toBe(300);
+  });
+
+  it('D-623 · reajuste com vigência futura não entra na mensalidade antes da data', () => {
+    const comReajuste: LinhasDaCargaComCusto = {
+      ...COM_CUSTO,
+      valores: [
+        ...CARGA.valores,
+        { contrato_id: 'k2', contrato_versao: 3, mensalidade: 5100, vigente_desde: '2027-01-01' },
+      ],
+    };
+    expect(capacidadeEMargemDaRegiao(LINHAS, comReajuste).clientes[0]?.mensalidade).toBe(4800);
+    const depois = { ...LINHAS, hoje: '2027-01-02' };
+    expect(capacidadeEMargemDaRegiao(depois, comReajuste).clientes[0]?.mensalidade).toBe(5100);
+  });
+
+  it('D-981 · sem a leitura das despesas aprovadas, despesas, repassado e custo ficam sem base', () => {
+    const semDespesas: LinhasDaCargaComCusto = { ...COM_CUSTO, custo: { ...COM_CUSTO.custo, despesas: null } };
+    const [boaVista] = capacidadeEMargemDaRegiao(LINHAS, semDespesas).clientes;
+    expect(boaVista?.despesas).toBeNull();
+    expect(boaVista?.repassado).toBeNull();
+    expect(boaVista?.custoDoMes).toBeNull();
+  });
+
+  it('sem tempo-padrão publicado (T-608), horas de escritório e custo ficam sem base', () => {
+    const [boaVista] = capacidadeEMargemDaRegiao(LINHAS, SEM_CUSTO).clientes;
+    expect(boaVista?.horasDeEscritorio).toBeNull();
+    expect(boaVista?.custoDoMes).toBeNull();
+  });
+});
+
+describe('T-300 · D-638 e D-639 · carga da equipe com escritório estimado', () => {
+  it('horas = visitas do mês + escritório estimado; carga média e quem passa de 100% vêm da capacidade vigente', () => {
+    const carga = cargaDaRegiao(LINHAS, COM_CUSTO);
+    expect(carga.find(({ id }) => id === RENATA)).toMatchObject({ horas: 8.5, capacidade: 140 });
+    expect(carga.find(({ id }) => id === PAULA)).toMatchObject({ horas: 4.5, capacidade: null });
+    const equipe = equipeComCarga(equipeDaRegiao(LINHAS), carga);
+    expect(equipe.consultores.find(({ id }) => id === RENATA)).toMatchObject({ horas: 8.5, capacidade: 140 });
+    expect(equipe.cargaMedia).toBe(6);
+    expect(equipe.consultoresAcimaDaCapacidade).toBe(0);
+  });
+
+  it('sem capacidade de ninguém, a carga média fica sem base', () => {
+    const equipe = equipeComCarga(equipeDaRegiao(LINHAS), cargaDaRegiao(LINHAS, { ...SEM_CUSTO, capacidades: [] }));
+    expect(equipe.cargaMedia).toBeNull();
+    expect(equipe.consultoresAcimaDaCapacidade).toBeNull();
   });
 });
 

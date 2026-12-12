@@ -3,32 +3,28 @@ import { EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, Filtros, useLeitura } from '../../comum';
-import { useIndisponivel } from '../../comum';
+import { Cartao, ConteudoDaLeitura, Filtros } from '../../comum';
+import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
+import {
+  abasDaPlanilhaDaSatisfacao,
+  filtrarRespostas,
+  notaBaixa,
+  type FiltroDasRespostas,
+} from '../componentes/planilhaDaSatisfacao.ts';
 import { ouSemBase, SemBase } from '../componentes/SemBase.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
+import { useExportacaoDaGestao } from '../componentes/useExportacaoDaGestao.tsx';
 import type { RespostaDeSatisfacao, SatisfacaoDeExemplo, SatisfacaoDoConsultor } from '../tiposDosCustos.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-306' as const;
-
-type FiltroDasRespostas = 'todas' | 'com_comentario' | 'baixas';
 
 const FILTROS = [
   { valor: 'todas', rotulo: 'Todas' },
   { valor: 'com_comentario', rotulo: 'Com comentário' },
   { valor: 'baixas', rotulo: 'Notas baixas' },
 ] as const;
-
-function notaBaixa(resposta: RespostaDeSatisfacao): boolean {
-  return resposta.escala === '1 a 5' ? resposta.nota <= 2 : resposta.nota <= 6;
-}
-
-function filtrarRespostas(respostas: ReadonlyArray<RespostaDeSatisfacao>, filtro: FiltroDasRespostas) {
-  if (filtro === 'com_comentario') return respostas.filter(({ comentario }) => comentario !== '');
-  if (filtro === 'baixas') return respostas.filter(notaBaixa);
-  return respostas;
-}
 
 function NpsDoTrimestre({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) {
   return (
@@ -126,8 +122,12 @@ const COLUNAS: ColunaDaTabela<SatisfacaoDoConsultor>[] = [
   },
 ];
 
-function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) {
-  const [filtro, setFiltro] = useState<FiltroDasRespostas>('todas');
+function ConteudoDaSatisfacao(props: {
+  readonly exemplo: SatisfacaoDeExemplo;
+  readonly filtro: FiltroDasRespostas;
+  readonly aoFiltrar: (filtro: FiltroDasRespostas) => void;
+}) {
+  const { exemplo, filtro } = props;
   return (
     <>
       <p className="flex items-center gap-2 border-l-3 border-status-conflict bg-status-conflict-soft p-3 text-sm">
@@ -143,7 +143,7 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <Cartao titulo="Respostas recentes">
-          <Filtros rotulo="Filtrar respostas" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
+          <Filtros rotulo="Filtrar respostas" opcoes={FILTROS} ativo={filtro} aoMudar={props.aoFiltrar} />
           <ul aria-label="Respostas recentes">
             {filtrarRespostas(exemplo.respostas, filtro).map((resposta) => (
               <Resposta key={resposta.id} resposta={resposta} />
@@ -169,9 +169,11 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
 
 export function TelaSatisfacao() {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerSatisfacao);
-  const indisponivel = useIndisponivel('Exportar a satisfação ainda não está disponível. Nada é simulado.');
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerSatisfacao);
+  const [filtro, setFiltro] = useState<FiltroDasRespostas>('todas');
+  const exportacao = useExportacaoDaGestao();
   const topo = topoDaLeitura(leitura.situacao, ({ trimestre }) => ` · ${trimestre}`);
+  const pronta = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor : null;
   return (
     <MolduraDaPagina>
       <TopoDaTela
@@ -181,17 +183,23 @@ export function TelaSatisfacao() {
         acao={
           <Botao
             variante="secundario"
+            disabled={exportacao.gerando}
+            aria-busy={exportacao.gerando}
             onClick={() => {
-              indisponivel.tentar();
+              exportacao.exportar({
+                origem: pronta?.origem ?? null,
+                nome: nomeDaPlanilhaDaGestao('satisfacao', pronta?.trimestre ?? ''),
+                abas: () => (pronta === null ? [] : abasDaPlanilhaDaSatisfacao(pronta, filtro)),
+              });
             }}
           >
             Exportar
           </Botao>
         }
       />
-      {indisponivel.aviso}
+      {exportacao.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a satisfação…">
-        {(exemplo) => <ConteudoDaSatisfacao exemplo={exemplo} />}
+        {(exemplo) => <ConteudoDaSatisfacao exemplo={exemplo} filtro={filtro} aoFiltrar={setFiltro} />}
       </ConteudoDaLeitura>
     </MolduraDaPagina>
   );

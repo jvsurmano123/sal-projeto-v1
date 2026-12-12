@@ -156,7 +156,18 @@ export function FormularioDoContrato(props: Props) {
     >
       <EscolhaDoCliente {...edicao} fazendas={props.fazendas} contrato={props.contrato} />
       <Vigencia {...edicao} />
-      <Entrada rotulo="Mensalidade (R$)" inputMode="decimal" valor={texto} aoMudar={setTexto} />
+      <Entrada
+        rotulo="Mensalidade (R$)"
+        inputMode="decimal"
+        valor={texto}
+        aoMudar={setTexto}
+        disabled={props.contrato !== null}
+      />
+      {props.contrato === null ? null : (
+        <p className="text-[13px] leading-5 text-muted-foreground">
+          Para mudar o valor, use Reajustar valor: ele cria uma versão nova com data de vigência (D-623).
+        </p>
+      )}
       <FazendasCobertas {...edicao} fazendas={props.fazendas} />
       <AvisoDoEnvio situacao={situacao} />
     </Gaveta>

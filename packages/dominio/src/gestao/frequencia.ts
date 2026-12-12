@@ -9,6 +9,13 @@ export const VISITAS_CONTRATADAS_NO_MES: Readonly<Record<FrequenciaDeVisita, num
   bimestral: 0.5,
 };
 
+export const DIAS_ENTRE_VISITAS: Readonly<Record<FrequenciaDeVisita, number>> = {
+  semanal: 7,
+  quinzenal: 15,
+  mensal: 30,
+  bimestral: 60,
+};
+
 export type SituacaoDaFrequencia = 'abaixo' | 'dentro' | 'acima';
 
 export function visitasContratadasNoMes(frequencia: FrequenciaDeVisita): number {
@@ -18,4 +25,8 @@ export function visitasContratadasNoMes(frequencia: FrequenciaDeVisita): number 
 export function situacaoDaFrequencia(contratadas: number, realizadas: number): SituacaoDaFrequencia {
   if (realizadas < contratadas) return 'abaixo';
   return realizadas > contratadas ? 'acima' : 'dentro';
+}
+
+export function diasEntreVisitas(frequencia: FrequenciaDeVisita): number {
+  return DIAS_ENTRE_VISITAS[frequencia];
 }

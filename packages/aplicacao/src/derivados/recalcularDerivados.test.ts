@@ -7,6 +7,16 @@ import { criarRecalcularDerivados } from './recalcularDerivados.ts';
 const AGORA = instanteDeTeste('2026-12-09T12:00:00-04:00');
 const FAZENDA = 'fazenda-1';
 const CLIENTE = 'cliente-1';
+const ROTINA_ATRASADA = {
+  contrato: {
+    contratoId: 'contrato-1',
+    inicio: diaDeTeste('2026-01-01'),
+    fim: diaDeTeste('2027-01-31'),
+    frequencia: 'mensal',
+  },
+  ultimaVisitaConcluida: diaDeTeste('2026-10-01'),
+  limites: { renovacao: { dias: 90 }, frequencia: { toleranciaDias: 7 } },
+} as const;
 
 function conteudo(inicial: Partial<DadosDoMotorEmMemoria> = {}): DadosDoMotorEmMemoria {
   return {
@@ -58,12 +68,13 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
         sanidades: [{ itemId: 'item-1', nome: 'Raiva', ano: 2026, mes: 10, aplicada: false }],
         categoriasSemPlanoNoPan: [{ categoriaId: 'categoria-1', nome: 'Garrotes', comPlano: false }],
         limites: { mortalidade: { percentual: 2, janelaDias: 365 }, estoque: { dias: 10 } },
+        rotina: ROTINA_ATRASADA,
       },
     });
 
     expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({
       ok: true,
-      valor: { alertasAbertos: 6, alertasFechados: 0, fatosRegistrados: 2 },
+      valor: { alertasAbertos: 8, alertasFechados: 0, fatosRegistrados: 2 },
     });
     expect(c.alertas.map((alerta) => alerta.tipo).sort()).toEqual([
       'acao_vencida',
@@ -71,7 +82,9 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
       'estoque_acabando',
       'fazenda_sem_lancamentos',
       'mortalidade_anormal',
+      'renovacao_proxima',
       'sanitario_atrasado',
+      'visita_fora_da_frequencia',
     ]);
     expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({
       ok: true,
@@ -90,11 +103,12 @@ describe('D-993 · D-192 · recalcular os derivados de uma fazenda', () => {
         sanidades: [],
         categoriasSemPlanoNoPan: [],
         limites: null,
+        rotina: { ...ROTINA_ATRASADA, contrato: null, ultimaVisitaConcluida: null },
       },
     });
     expect(await c.recalcular({ fazendaId: FAZENDA })).toMatchObject({
       ok: true,
-      valor: { alertasAbertos: 0, alertasFechados: 6, fatosRegistrados: 0 },
+      valor: { alertasAbertos: 0, alertasFechados: 8, fatosRegistrados: 0 },
     });
   });
 

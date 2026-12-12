@@ -7,6 +7,7 @@ import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../ca
 import { ConteudoDaLeitura, Entrada } from '../../comum';
 import { ConvitesDaFazenda } from '../componentes/ConvitesDaFazenda.tsx';
 import { GavetaDaPessoa } from '../componentes/GavetaDaPessoa.tsx';
+import { PessoaSemEmailDaFazenda } from '../componentes/PessoaSemEmailDaFazenda.tsx';
 import { useEquipe } from '../dados/leituras.ts';
 import { ROTULO_DA_PERMISSAO, ROTULO_DO_PERFIL } from '../textos.ts';
 
@@ -171,7 +172,7 @@ function TabelaDaEquipe(props: {
 }
 
 export function TelaEquipeDaFazenda() {
-  const { fazendaId, nome } = useFazendaDaSessao();
+  const { fazendaId, nome, papel } = useFazendaDaSessao();
   const leitura = useEquipe(fazendaId);
   const [busca, setBusca] = useState('');
   const [aberta, setAberta] = useState<Linha | null>(null);
@@ -198,7 +199,13 @@ export function TelaEquipeDaFazenda() {
                   setAberta(linha);
                 }}
               />
-              <ConvitesDaFazenda fazendaId={fazendaId} retiros={retiros} />
+              <ConvitesDaFazenda fazendaId={fazendaId} papel={papel} retiros={retiros} />
+              <PessoaSemEmailDaFazenda
+                fazendaId={fazendaId}
+                papel={papel}
+                retiros={retiros}
+                aoCriar={leitura.atualizar}
+              />
               {aberta === null ? null : (
                 <GavetaDaPessoa
                   {...aberta}

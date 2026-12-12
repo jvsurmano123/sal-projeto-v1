@@ -1455,6 +1455,55 @@ export type Database = {
           },
         ];
       };
+      contrato_arquivo: {
+        Row: {
+          bytes: number;
+          caminho: string;
+          cliente_id: string;
+          contrato_id: string;
+          enviado_em: string;
+          enviado_por: string;
+          id: string;
+          sha256: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes: number;
+          caminho: string;
+          cliente_id: string;
+          contrato_id: string;
+          enviado_em?: string;
+          enviado_por: string;
+          id: string;
+          sha256: string;
+        };
+        Update: {
+          bytes?: number;
+          caminho?: string;
+          cliente_id?: string;
+          contrato_id?: string;
+          enviado_em?: string;
+          enviado_por?: string;
+          id?: string;
+          sha256?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contrato_arquivo_contrato_id_fk';
+            columns: ['contrato_id', 'cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'contrato';
+            referencedColumns: ['id', 'cliente_id'];
+          },
+          {
+            foreignKeyName: 'contrato_arquivo_enviado_por_fk';
+            columns: ['enviado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       contrato_valor: {
         Row: {
           autor_id: string;
@@ -1464,6 +1513,7 @@ export type Database = {
           criado_em: string;
           id: string;
           mensalidade: number;
+          vigente_desde: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1474,6 +1524,7 @@ export type Database = {
           criado_em?: string;
           id?: string;
           mensalidade: number;
+          vigente_desde?: string | null;
         };
         Update: {
           autor_id?: string;
@@ -1483,6 +1534,7 @@ export type Database = {
           criado_em?: string;
           id?: string;
           mensalidade?: number;
+          vigente_desde?: string | null;
         };
         Relationships: [
           {
@@ -1726,6 +1778,49 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'padrao_versao_vigente';
             referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
+      custo_hora_do_consultor: {
+        Row: {
+          autor_id: string;
+          criado_em: string;
+          id: string;
+          usuario_id: string;
+          valor_por_hora: number;
+          vigente_desde: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id: string;
+          criado_em?: string;
+          id?: string;
+          usuario_id: string;
+          valor_por_hora: number;
+          vigente_desde: string;
+        };
+        Update: {
+          autor_id?: string;
+          criado_em?: string;
+          id?: string;
+          usuario_id?: string;
+          valor_por_hora?: number;
+          vigente_desde?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'custo_hora_do_consultor_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'custo_hora_do_consultor_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -4628,6 +4723,7 @@ export type Database = {
       };
       pedido_de_aprovacao: {
         Row: {
+          aprovacao_do_documento_id: string | null;
           criado_em: string;
           decidido_em: string | null;
           decidido_por: string | null;
@@ -4644,6 +4740,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          aprovacao_do_documento_id?: string | null;
           criado_em?: string;
           decidido_em?: string | null;
           decidido_por?: string | null;
@@ -4659,6 +4756,7 @@ export type Database = {
           versao: number;
         };
         Update: {
+          aprovacao_do_documento_id?: string | null;
           criado_em?: string;
           decidido_em?: string | null;
           decidido_por?: string | null;
@@ -4674,6 +4772,13 @@ export type Database = {
           versao?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'pedido_de_aprovacao_aprovacao_do_documento_id_fk';
+            columns: ['aprovacao_do_documento_id'];
+            isOneToOne: false;
+            referencedRelation: 'aprovacao_do_documento';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'pedido_de_aprovacao_decidido_por_fk';
             columns: ['decidido_por'];
@@ -6209,6 +6314,33 @@ export type Database = {
           },
         ];
       };
+      despesa_custo_da_maxima_por_cliente: {
+        Row: {
+          absorvido: number | null;
+          cliente_id: string | null;
+          competencia: string | null;
+          consultor_id: string;
+          repassado: number | null;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'despesa_do_consultor_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'despesa_parte_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       distribuicao_valendo: {
         Row: {
           anula_evento_id: string | null;
@@ -6568,6 +6700,12 @@ export type Database = {
         Returns: undefined;
       };
       atualizar_alertas_da_fazenda: { Args: { p_agora?: string; p_dias_sem_lancamento?: number }; Returns: undefined };
+      autor_cuida_do_contrato: { Args: { p_autor_id: string; p_fazendas: Json }; Returns: boolean };
+      autor_define_a_capacidade_do_consultor: {
+        Args: { p_autor_id: string; p_consultor_id: string };
+        Returns: boolean;
+      };
+      autor_e_da_diretoria: { Args: { p_autor_id: string }; Returns: boolean };
       avisar: {
         Args: {
           p_fazenda_id: string;
@@ -6723,6 +6861,13 @@ export type Database = {
         Returns: undefined;
       };
       criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
+      custo_das_horas_por_cliente: {
+        Args: { p_competencia: string };
+        Returns: {
+          cliente_id: string;
+          custo_das_horas: number;
+        }[];
+      };
       custos_dos_insumos_que_posso_ver: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7018,6 +7163,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      guardar_capacidade_do_consultor: {
+        Args: { p_autor_id: string; p_chave: string; p_usuario_id: string; p_valor: number; p_vigente_desde: string };
+        Returns: undefined;
+      };
       guardar_carteira_do_cliente: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -7061,6 +7210,10 @@ export type Database = {
           p_sistema_id?: string;
         };
         Returns: string;
+      };
+      guardar_custo_hora_do_consultor: {
+        Args: { p_autor_id: string; p_chave: string; p_usuario_id: string; p_valor: number; p_vigente_desde: string };
+        Returns: undefined;
       };
       guardar_despesa_do_consultor: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -7423,6 +7576,32 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_dia: string; p_fazenda_id: string; p_leituras: Json };
         Returns: string;
       };
+      registrar_contrato_arquivo: {
+        Args: {
+          p_autor_id: string;
+          p_bytes: number;
+          p_caminho: string;
+          p_contrato_id: string;
+          p_id: string;
+          p_sha256: string;
+        };
+        Returns: {
+          bytes: number;
+          caminho: string;
+          cliente_id: string;
+          contrato_id: string;
+          enviado_em: string;
+          enviado_por: string;
+          id: string;
+          sha256: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'contrato_arquivo';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
@@ -7553,7 +7732,15 @@ export type Database = {
       };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
+      tempo_padrao_de_escritorio: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          horas: number;
+          tipo: string;
+        }[];
+      };
       texto_da_busca_na_central: { Args: { p_texto: string }; Returns: string };
+      titulo_do_pedido_de_entrega: { Args: { p_documento_versao_id: string; p_fazenda_id: string }; Returns: string };
       total_de_cabecas_ativas: { Args: { p_fazenda_id: string }; Returns: number };
       trocar_atribuicao_fixa: {
         Args: { p_cliente_id: string; p_consultor_id: string; p_inicio: string; p_tipo: string };

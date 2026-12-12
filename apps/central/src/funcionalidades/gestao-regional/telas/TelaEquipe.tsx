@@ -2,10 +2,12 @@ import { Botao, TabelaDensa } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, Filtros, GradeDeNumeros, Numero, useLeitura, type TomDoNumero } from '../../comum';
+import { ConteudoDaLeitura, Filtros, GradeDeNumeros, Numero, type TomDoNumero } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
-import { useIndisponivel } from '../../comum';
+import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
 import { GavetaDoConsultor } from '../componentes/GavetaDoConsultor.tsx';
+import { abasDaPlanilhaDaEquipe } from '../componentes/planilhaDaEquipe.ts';
+import { useExportacaoDaGestao } from '../componentes/useExportacaoDaGestao.tsx';
 import {
   colunasDaEquipe,
   filtrarEquipe,
@@ -18,6 +20,7 @@ import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { ConsultorDaEquipe, EquipeDeExemplo } from '../tipos.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-300' as const;
 
@@ -88,10 +91,10 @@ function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
   );
 }
 
-function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
+function ConteudoDaEquipe({ equipe, aoGravar }: { readonly equipe: EquipeDeExemplo; readonly aoGravar: () => void }) {
   const [filtro, setFiltro] = useState<FiltroDaEquipe>('todos');
   const [aberto, setAberto] = useState<ConsultorDaEquipe | null>(null);
-  const indisponivel = useIndisponivel('Exportar a equipe ainda não está disponível. Nada é simulado.');
+  const exportacao = useExportacaoDaGestao();
   const linhas = filtrarEquipe(equipe.consultores, filtro);
   return (
     <>
@@ -107,19 +110,23 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
         vazio="Nenhum consultor neste filtro."
         total={(visiveis) => totalDaEquipe(visiveis)}
         acoes={
-          equipe.origem === 'exemplo' ? (
-            <Botao
-              variante="secundario"
-              onClick={() => {
-                indisponivel.tentar();
-              }}
-            >
-              Exportar
-            </Botao>
-          ) : undefined
+          <Botao
+            variante="secundario"
+            disabled={exportacao.gerando}
+            aria-busy={exportacao.gerando}
+            onClick={() => {
+              exportacao.exportar({
+                origem: equipe.origem,
+                nome: nomeDaPlanilhaDaGestao('equipe', equipe.periodo),
+                abas: () => abasDaPlanilhaDaEquipe(equipe, filtro),
+              });
+            }}
+          >
+            Exportar
+          </Botao>
         }
       />
-      {indisponivel.aviso}
+      {exportacao.aviso}
       <p className="text-[13px] leading-5 text-muted-foreground">
         Clicar no nome abre a gaveta do consultor. Horas = visitas + escritório estimado. O gestor só vê, comenta e
         aprova: não edita planos dos clientes (D-338). Gestor vê só a região dele (D-050, D-867).
@@ -130,6 +137,7 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
           aoFechar={() => {
             setAberto(null);
           }}
+          aoGravar={equipe.origem === 'banco' ? aoGravar : undefined}
         />
       )}
     </>
@@ -138,7 +146,7 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
 
 export function TelaEquipe() {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerEquipe);
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerEquipe);
   const topo = topoDaLeitura(leitura.situacao, ({ periodo }) => ` · ${periodo}`);
   return (
     <MolduraDaPagina>
@@ -150,7 +158,7 @@ export function TelaEquipe() {
       />
       <AbasDaHome />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a equipe…">
-        {(equipe) => <ConteudoDaEquipe equipe={equipe} />}
+        {(equipe) => <ConteudoDaEquipe equipe={equipe} aoGravar={leitura.atualizar} />}
       </ConteudoDaLeitura>
     </MolduraDaPagina>
   );
