@@ -59,7 +59,8 @@ function montar(perfil: PerfilDeTeste) {
   const cofre: CofreDeCredenciais = {
     sortearSenha: () => Promise.resolve('senha-sorteada-no-servidor'),
     sortearCodigo: () => CODIGO_SORTEADO,
-    resumirCodigo: (codigo) => Promise.resolve(`resumo-${String(codigo.length)}-${[...codigo].reverse().join('')}`),
+    resumirCodigo: (codigo) =>
+      Promise.resolve(`resumo-${codigo.replace(/\d/g, (digito) => String(9 - Number(digito)))}`),
     resumirRede: (rede) => Promise.resolve(`rede-${String(rede.length)}`),
   };
   const relogio = { agora: () => paraInstante(Date.parse(AGORA)) };
@@ -79,9 +80,11 @@ Deno.test('D-1003 · D-986 · B4 · o consultor cria o dono sem e-mail e recebe 
     assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
     assert.deepEqual(corpo, { ok: true, dados: { nomeDeUsuario: 'joaquim.dono', codigo: CODIGO_SORTEADO } });
     assert.equal(gravadas.length, 1);
-    assert.equal(gravadas[0]?.pessoa.perfil, 'admin');
-    assert.deepEqual(gravadas[0]?.pessoa.retiros, []);
-    assert.notEqual(gravadas[0]?.codigoHash, CODIGO_SORTEADO);
+    const [gravada] = gravadas;
+    assert.ok(gravada);
+    assert.equal(gravada.pessoa.perfil, 'admin');
+    assert.deepEqual(gravada.pessoa.retiros, []);
+    assert.notEqual(gravada.codigoHash, CODIGO_SORTEADO);
     assert.equal(JSON.stringify(gravadas).includes(CODIGO_SORTEADO), false);
   });
 
