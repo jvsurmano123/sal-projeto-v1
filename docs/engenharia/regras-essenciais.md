@@ -35,6 +35,7 @@
 
 - Cada critério de aceite tem um teste que roda no CI.
 - O PR entra com o CI verde.
+- **O agente nunca faz merge na `main`.** O merge é do coordenador, que confere o SHA aprovado, o check de segredos e as versões de migration.
 - **Revisor:** só segura o PR que toca migration, RLS, auth ou Edge Function. Segura só por segurança ou perda de dado, numa rodada.
 - **Perguntas:** só ao coordenador, e só sobre regra de negócio.
 - **Relatório ao coordenador:**
