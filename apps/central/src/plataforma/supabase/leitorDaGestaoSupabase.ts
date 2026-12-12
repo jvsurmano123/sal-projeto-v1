@@ -1,10 +1,4 @@
-import type {
-  ContratoLido,
-  FalhaDeConexao,
-  LeitorDaGestao,
-  Relogio,
-  SugestaoParaAFazenda,
-} from '@central/aplicacao';
+import type { ContratoLido, FalhaDeConexao, LeitorDaGestao, Relogio, SugestaoParaAFazenda } from '@central/aplicacao';
 import {
   esquemaDaLinhaDaAcao,
   esquemaDaLinhaDaEquipe,

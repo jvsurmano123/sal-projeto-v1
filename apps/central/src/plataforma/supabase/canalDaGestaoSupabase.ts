@@ -78,6 +78,14 @@ async function gerirEquipeMaximaPelaFuncao(
   return carteiraLiberadaDaEquipeMaxima(chamada.data);
 }
 
+function canalDosCustosEContratos(cliente: ClienteSupabase) {
+  return {
+    definirCapacidadeECustoHora: (pedido: Parameters<NonNullable<CanalDaGestao['definirCapacidadeECustoHora']>>[0]) =>
+      invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
+    ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
+  };
+}
+
 export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
   return {
     enviarAcao: (pedido) => enviarParaFuncao(cliente, 'registrar-acao', pedido),
@@ -132,11 +140,10 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     inativarPastos: ({ comando, chave }) => invocar(cliente, 'inativar-pastos', { chave, ...comando }),
     guardarGeometria: ({ comando, chave }) => invocar(cliente, 'guardar-geometria-pasto', { chave, ...comando }),
     gerirEstrutura: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-estrutura', { chave, id, comando }),
-    definirCapacidadeECustoHora: (pedido) => invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
     definirCapatazes: ({ id, comando, chave }) =>
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
     gerirEquipeMaxima: (pedido) => gerirEquipeMaximaPelaFuncao(cliente, pedido),
     enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
-    ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
+    ...canalDosCustosEContratos(cliente),
   };
 }
