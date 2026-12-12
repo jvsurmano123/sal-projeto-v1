@@ -221,6 +221,16 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
     pessoas: [],
     convitesDeAdmin: [],
     abertura: null,
+    insumos: [
+      { id: 'i1', nome: 'Núcleo recria' },
+      { id: 'i2', nome: 'Milho' },
+    ],
+    ajustesDeEstoque: [
+      {
+        payload: { insumoId: 'i1', quilosContados: 1250.5, saldoNaContagem: 0, motivo: 'Saldo inicial da implantação' },
+      },
+      { payload: { insumoId: 'i2', quilosContados: 90, saldoNaContagem: 100, motivo: 'Contagem do depósito' } },
+    ],
     agora: '2026-12-10T12:00:00.000Z',
   };
 
@@ -249,6 +259,15 @@ describe('T-120 · T-121 · cadastro e implantação', () => {
       convitesDeAdmin: [{ nome: 'Dono', situacao: 'pendente', expira_em: '2026-12-01T00:00:00.000Z' }],
     });
     expect(vencido.faltas).toEqual(['dono']);
+  });
+
+  it('D-313 · lê o saldo inicial de cada insumo só pelo motivo fixo da implantação', () => {
+    const implantacao = implantacaoDaFazenda(LINHAS);
+    expect(implantacao.insumos).toEqual([
+      { id: 'i1', nome: 'Núcleo recria', saldoInicial: 1250.5 },
+      { id: 'i2', nome: 'Milho', saldoInicial: null },
+    ]);
+    expect(implantacao.minimo.find(({ id }) => id === 'estoque')?.feito).toBe('sim');
   });
 
   it('lote sem cabeças impede abrir', () => {

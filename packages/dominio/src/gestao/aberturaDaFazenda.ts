@@ -1,6 +1,8 @@
 import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
-import { CONSULTORES_DA_FAZENDA, exigirPapel, type RecusaDoComando } from './registro.ts';
+import { exigirPapel, type RecusaDoComando } from './registro.ts';
+
+const QUEM_ABRE_A_FAZENDA = ['consultor_responsavel'] as const;
 
 export const ITENS_DO_MINIMO_PARA_ABRIR_FAZENDA = ['retiro', 'pasto', 'lote', 'lote_sem_cabecas', 'dono'] as const;
 
@@ -53,7 +55,7 @@ export function decidirAberturaDaFazenda(
   resumo: ResumoParaAbrirFazenda,
   autor: UsuarioParaAutorizar,
 ): Resultado<DecisaoDaAberturaDaFazenda, RecusaDaAberturaDaFazenda> {
-  const permitido = exigirPapel(autor, resumo.fazendaId, CONSULTORES_DA_FAZENDA);
+  const permitido = exigirPapel(autor, resumo.fazendaId, QUEM_ABRE_A_FAZENDA);
   if (!permitido.ok) return permitido;
   if (resumo.abertura !== null) return sucesso({ tipo: 'ja_aberta', abertura: resumo.abertura });
   const recusa = recusaDoMinimoParaAbrirFazenda(faltasParaAbrirFazenda(resumo));

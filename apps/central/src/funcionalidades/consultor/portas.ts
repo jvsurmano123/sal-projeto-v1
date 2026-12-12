@@ -63,6 +63,12 @@ export type ComandosDoConsultor = {
   readonly concluirArtigoDaTrilha: (artigo: ArtigoConcluido) => EnvioDaGestao;
   readonly abrirFazenda: (pedido: { readonly chave: string; readonly fazendaId: string }) => EnvioDaGestao;
   readonly conviteDeAdmin: PortaDoConviteDeAdmin;
+  readonly gravarSaldoInicial: (pedido: {
+    readonly chave: string;
+    readonly fazendaId: string;
+    readonly insumoId: string;
+    readonly quilos: number;
+  }) => EnvioDaGestao;
   readonly enviarAnexoDaDespesa: (anexo: AnexoDaDespesa) => ResultadoDoConsultor<AnexoGuardado>;
   readonly enviarMesDasDespesas: (pedido: EnvioDasDespesas) => EnvioDaGestao;
   readonly gerarRelatorioDeReembolso: (pedido: {
