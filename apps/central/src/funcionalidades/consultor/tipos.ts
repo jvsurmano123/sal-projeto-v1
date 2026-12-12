@@ -218,6 +218,12 @@ export type DonoDaImplantacao = {
   readonly situacao: 'convidado' | 'ativo';
 };
 
+export type InsumoDaImplantacao = {
+  readonly id: string;
+  readonly nome: string;
+  readonly saldoInicial: number | null;
+};
+
 export type AberturaDaImplantacao = { readonly abertaEm: string; readonly abertaPor: string };
 
 export type ImplantacaoDaFazenda = {
@@ -230,6 +236,7 @@ export type ImplantacaoDaFazenda = {
   readonly categorias: ReadonlyArray<OpcaoComId>;
   readonly racas: ReadonlyArray<OpcaoComId>;
   readonly cochos: ReadonlyArray<CochoDaImplantacao>;
+  readonly insumos: ReadonlyArray<InsumoDaImplantacao>;
   readonly convidados: ReadonlyArray<string>;
   readonly donos: ReadonlyArray<DonoDaImplantacao>;
   readonly fuso: string;

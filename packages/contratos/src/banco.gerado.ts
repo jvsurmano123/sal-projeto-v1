@@ -6639,6 +6639,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      gravar_saldo_inicial_da_implantacao: {
+        Args: { p_autor_id: string; p_chave: string; p_fazenda_id: string; p_insumo_id: string; p_quilos: number };
+        Returns: string;
+      };
       guardar_acao_do_plano: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -7155,6 +7159,14 @@ export type Database = {
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       sessao_de_pessoa_ativa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      situacao_do_saldo_inicial: {
+        Args: { p_fazenda_id: string; p_insumo_id: string };
+        Returns: {
+          fazenda_aberta: boolean;
+          insumo_ativo: boolean;
+          ja_tem_saldo_inicial: boolean;
+        }[];
+      };
       situacao_dos_servicos: {
         Args: Record<PropertyKey, never>;
         Returns: {
