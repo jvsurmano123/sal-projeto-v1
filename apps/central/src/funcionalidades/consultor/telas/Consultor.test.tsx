@@ -195,7 +195,6 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['/previsao-de-nucleo', 'Previsão de núcleo'],
   ['/clientes/novo', 'Novo cliente'],
   ['/implantacao/f1', 'Assistente de implantação'],
-  ['/ajuda', 'Ajuda'],
   ['/perfil', 'Perfil e preferências'],
 ];
 
@@ -290,13 +289,6 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Avançar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar mais uma linha' }));
     expect(screen.getByRole('button', { name: 'Salvar todos os lotes (3)' })).toBeTruthy();
-  });
-
-  it('T-410 · a ajuda filtra as perguntas', async () => {
-    await abrir('/ajuda');
-    digitar('Buscar na ajuda', 'recibo');
-    expect(await screen.findByText('Preciso de foto do recibo?')).toBeTruthy();
-    expect(screen.queryByText('Como faço check-in sem sinal?')).toBeNull();
   });
 
   it('T-007 · salvar as preferências avisa que nada foi gravado', async () => {

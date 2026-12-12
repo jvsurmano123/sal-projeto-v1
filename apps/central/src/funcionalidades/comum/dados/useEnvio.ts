@@ -55,6 +55,8 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   decisao_recusada: 'O servidor recusou a decisão: confira se a despesa continua enviada.',
   sem_despesa_aprovada: 'Nenhuma despesa aprovada neste mês para o relatório de reembolso.',
   dados_de_exemplo: 'Dados de exemplo: nada foi gravado.',
+  chamado_ja_respondido: 'Este chamado já foi respondido. Atualize a fila.',
+  chamado_nao_encontrado: 'Este chamado não existe mais. Atualize a fila.',
 };
 
 export function textoDaFalha(falha: FalhaDoPedidoDeGestao): string {

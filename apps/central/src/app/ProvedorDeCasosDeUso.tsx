@@ -12,3 +12,7 @@ export function useCasosDeUso(): CasosDeUso {
   if (casosDeUso === null) throw new Error('useCasosDeUso precisa estar dentro do ProvedorDeCasosDeUso.');
   return casosDeUso;
 }
+
+export function useCasosDeUsoSeHouver(): CasosDeUso | null {
+  return use(ContextoDosCasosDeUso);
+}

@@ -1,7 +1,6 @@
 import type { Resultado } from '@central/dominio';
 import type { LinkGerado } from '../entrega/portas.ts';
 import type {
-  AjudaDaFazenda,
   AjustesDaFazenda,
   AvisoDaFazenda,
   DocumentosDaFazenda,
@@ -79,7 +78,6 @@ export type ExemplosDaFazenda = {
   ) => Promise<Resultado<LidoDaFazenda<ExtratoDeDespesas>, ErroDeExemplo>>;
   readonly lerLinhaDoTempo: Leitura<ReadonlyArray<EventoDaLinhaDoTempo>>;
   readonly lerDistribuicoes: Leitura<HistoricoDeDistribuicoes>;
-  readonly lerAjuda: Leitura<AjudaDaFazenda>;
   readonly lerBusca: (
     pedido: PedidoDaBuscaNaFazenda,
   ) => Promise<Resultado<LidoDaFazenda<PaginaDaBuscaNaFazenda>, ErroDeExemplo>>;

@@ -1,5 +1,5 @@
 import type { PapelDaPessoaNaFazenda } from '@central/dominio';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
@@ -139,5 +139,17 @@ describe('S-03 · D-052 · casca da fazenda', () => {
 
     expect(await screen.findByRole('heading', { name: 'Você ainda não está em nenhuma fazenda' })).toBeTruthy();
     expect(screen.queryByText(/número do seu celular/)).toBeNull();
+  });
+
+  it('D-961 · D-962 · o topo do consultor e o da fazenda têm o "?" e o "Reportar problema"', async () => {
+    abrirMaxima('consultor', '/');
+    await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(await screen.findByRole('button', { name: 'Ajuda desta tela' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reportar problema' })).toBeTruthy();
+    cleanup();
+    abrirFazenda('admin', '/');
+    await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(await screen.findByRole('button', { name: 'Ajuda desta tela' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reportar problema' })).toBeTruthy();
   });
 });

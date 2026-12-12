@@ -21,6 +21,7 @@ export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/
 export { criarDias, DIAS_DO_ANO, type Dias, type ErroDeDias } from './compartilhado/dias.ts';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro.ts';
 export * from './servicos-externos/index.ts';
+export * from './suporte/index.ts';
 export { ErroInterno } from './compartilhado/erroInterno.ts';
 export { criarFracao, type ErroDeFracao, type Fracao } from './compartilhado/fracao.ts';
 export { criarHectares, type ErroDeHectares, type Hectares } from './compartilhado/hectares.ts';

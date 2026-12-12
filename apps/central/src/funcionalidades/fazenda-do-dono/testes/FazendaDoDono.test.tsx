@@ -461,24 +461,10 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     expect(screen.getByRole('button', { name: 'Corrija os números' }).hasAttribute('disabled')).toBe(true);
   });
 
-  it('T-410 · a ajuda é conteúdo fixo e não leva o selo de exemplo', async () => {
-    await abrir('admin', 'ajuda');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Como podemos ajudar?' })).toBeTruthy();
-    expect(screen.queryByText('Dados de exemplo')).toBeNull();
-  });
-
   it('T-404 · o gerente vê o conflito mas quem decide é o dono', async () => {
     await abrir('gerente', 'revisoes');
     expect(await screen.findByText(/Quem decide é o dono/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confirmar decisão' })).toBeNull();
-  });
-
-  it('T-410 · a ajuda filtra as perguntas e diz que não há suporte no app', async () => {
-    await abrir('admin', 'ajuda');
-    fireEvent.change(await screen.findByLabelText('Buscar na ajuda'), { target: { value: 'capataz' } });
-    expect(await screen.findByText('O capataz só vê os retiros dele?')).toBeTruthy();
-    expect(screen.queryByText(/Como baixo uma entrega/)).toBeNull();
-    expect(screen.getByText(/Não há canal de suporte no app/)).toBeTruthy();
   });
 
   it('T-111 · D-658 · a busca da fazenda pede 2 letras, filtra por tipo e marca o exemplo', async () => {

@@ -46,20 +46,18 @@ import {
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import './telasDeTeste.ts';
-import { ligarCasosDeUso, type LeitoresDaRegiao } from './composicao';
+import { ligarCasosDeUso } from './composicao';
 import { ligarPadroesEmMemoria, paginaDoClienteDeExemplo, type PadroesEmMemoria } from './composicaoDeExemplo';
-import { composicaoDeExemploDoCenario } from './composicaoDoCenario.ts';
-import type { ConsultorReal } from './composicaoDoConsultor.ts';
+import type { LeitorDaAjuda } from '../funcionalidades/ajuda-da-tela/portas.ts';
+import { composicaoDeExemploDoCenario, type OpcoesDaComposicao } from './composicaoDoCenario.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
-import type { ExemplosDoCenario } from './exemplosDoCenario.ts';
 import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
 import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
-import { padroesDocumentaisDoCenario } from './padroesDocumentaisDoCenario.ts';
-import type { PortasDaEntrega } from './portasDaEntregaDoCenario.ts';
-import type { PortasDoEstoque } from './portasDoEstoqueDoCenario.ts';
+import { padroesDocumentaisEAjudaDoCenario } from './padroesDocumentaisDoCenario.ts';
+import type { AdaptadoresDoReportarProblema } from '../funcionalidades/reportar-problema/portas.ts';
 
 export { criarPadroesEmMemoria } from './composicaoDeExemplo';
 
@@ -85,9 +83,7 @@ export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
 } as const;
 
 export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
-  PortasDaEntrega &
-  ExemplosDoCenario &
-  PortasDoEstoque & {
+  OpcoesDaComposicao & {
     readonly caminho?: string;
     readonly flags?: Flags;
     readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
@@ -109,10 +105,10 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> &
     readonly gestao?: Partial<GestaoEmMemoria>;
     readonly canalDaGestao?: Partial<CanalDaGestao>;
     readonly paginaDoCliente?: PaginaDoCliente;
-    readonly regiao?: LeitoresDaRegiao;
     readonly acesso?: OpcoesDoAcessoEmMemoria;
     readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
-    readonly consultor?: ConsultorReal;
+    readonly ajuda?: LeitorDaAjuda;
+    readonly reportarProblema?: AdaptadoresDoReportarProblema;
   };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -231,8 +227,9 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     paginaDoCliente: cenario.paginaDoCliente ?? paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
     acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
-    padroesDocumentais: padroesDocumentaisDoCenario({
+    ...padroesDocumentaisEAjudaDoCenario({
       padroes: cenario.padroesDocumentais,
+      ajuda: cenario.ajuda,
       papeis: cenario.papeis?.[CONSULTOR_DE_TESTE.usuarioId] ?? ['consultor'],
       usuarioId: CONSULTOR_DE_TESTE.usuarioId,
       relogio,

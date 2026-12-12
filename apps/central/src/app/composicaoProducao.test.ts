@@ -64,7 +64,6 @@ describe('D-963 · D-982 · a composição de produção devolve Indisponível p
         'cadastro.importacao',
         'consultor.lerConhecimento',
         'consultor.lerConversa',
-        'consultor.lerAjuda',
         'consultor.lerAgentes',
       ]),
     );

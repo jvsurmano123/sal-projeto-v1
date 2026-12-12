@@ -263,6 +263,12 @@ import_map = "./functions/deno.json"
 [functions.guardar-anexo]
 import_map = "./functions/deno.json"
 
+[functions.abrir-chamado]
+import_map = "./functions/deno.json"
+
+[functions.responder-chamado]
+import_map = "./functions/deno.json"
+
 [functions.enviar-despesas]
 import_map = "./functions/deno.json"
 

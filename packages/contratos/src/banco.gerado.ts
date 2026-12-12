@@ -1087,6 +1087,64 @@ export type Database = {
           },
         ];
       };
+      chamado: {
+        Row: {
+          autor_id: string;
+          autor_nome: string;
+          criado_em: string;
+          dados_tecnicos: Json;
+          descricao: string;
+          id: string;
+          respondido_em: string | null;
+          respondido_por: string | null;
+          resposta: string | null;
+          rota: string;
+          situacao: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id: string;
+          autor_nome: string;
+          criado_em?: string;
+          dados_tecnicos: Json;
+          descricao: string;
+          id: string;
+          respondido_em?: string | null;
+          respondido_por?: string | null;
+          resposta?: string | null;
+          rota: string;
+          situacao?: string;
+        };
+        Update: {
+          autor_id?: string;
+          autor_nome?: string;
+          criado_em?: string;
+          dados_tecnicos?: Json;
+          descricao?: string;
+          id?: string;
+          respondido_em?: string | null;
+          respondido_por?: string | null;
+          resposta?: string | null;
+          rota?: string;
+          situacao?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'chamado_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'chamado_respondido_por_fk';
+            columns: ['respondido_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       cliente: {
         Row: {
           aceite_dados_anonimos_em: string | null;
@@ -6667,6 +6725,17 @@ export type Database = {
     };
     Functions: {
       abrir_alertas_do_motor: { Args: { p_aberto_em: string; p_alertas: Json; p_fazenda_id: string }; Returns: number };
+      abrir_chamado: {
+        Args: {
+          p_autor_id: string;
+          p_chamado_id: string;
+          p_chave: string;
+          p_dados_tecnicos: Json;
+          p_descricao: string;
+          p_rota: string;
+        };
+        Returns: undefined;
+      };
       abrir_comando_da_gestao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_registro_id: string; p_tabela: string };
         Returns: boolean;
@@ -6746,6 +6815,10 @@ export type Database = {
       };
       avisar_extrato_disponivel: {
         Args: { p_cliente_id: string; p_competencia: string; p_documento_id: string };
+        Returns: undefined;
+      };
+      avisar_resposta_do_suporte: {
+        Args: { p_autor_id: string; p_chamado_id: string; p_resposta: string };
         Returns: undefined;
       };
       avisos_pendentes: { Args: { p_limite: number }; Returns: Json[] };
@@ -7659,6 +7732,10 @@ export type Database = {
         }[];
       };
       responde_nota_rapida: { Args: { p_fazenda_id: string }; Returns: boolean };
+      responder_chamado: {
+        Args: { p_autor_id: string; p_chamado_id: string; p_chave: string; p_resposta: string };
+        Returns: undefined;
+      };
       responder_nota_rapida: {
         Args: { p_evento_id: string; p_evento_tipo: string; p_fazenda_id: string; p_id: string; p_nota?: number };
         Returns: undefined;
@@ -7731,6 +7808,7 @@ export type Database = {
         }[];
       };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sou_do_suporte: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
       tempo_padrao_de_escritorio: {
         Args: Record<PropertyKey, never>;

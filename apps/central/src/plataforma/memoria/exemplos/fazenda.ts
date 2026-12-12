@@ -8,7 +8,7 @@ import { LINHA_DO_TEMPO } from './fazendaDaLinhaDoTempo.ts';
 import { ENTREGAS } from './fazendaDeEntregas.ts';
 import { ESTOQUE } from './fazendaDoEstoque.ts';
 import { REVISOES } from './fazendaDeRevisoes.ts';
-import { AJUDA_DA_FAZENDA, AJUSTES, AVISOS_DA_FAZENDA, BUSCA_DA_FAZENDA, PREFERENCIAS } from './fazendaDeApoio.ts';
+import { AJUSTES, AVISOS_DA_FAZENDA, BUSCA_DA_FAZENDA, PREFERENCIAS } from './fazendaDeApoio.ts';
 import { INICIO, NUTRICAO, PASTAGEM, PLANO_TATICO, REBANHO } from './fazendaDeOperacao.ts';
 
 function pronto<T>(conteudo: T, origem: OrigemDaLeitura = 'exemplo') {
@@ -30,7 +30,6 @@ export const exemplosDaFazenda: ExemplosDaFazenda = {
   lerExtratoDeDespesas: pronto(EXTRATO_DE_DESPESAS),
   lerLinhaDoTempo: pronto(LINHA_DO_TEMPO),
   lerDistribuicoes: pronto(DISTRIBUICOES),
-  lerAjuda: pronto(AJUDA_DA_FAZENDA, 'estatico'),
   lerBusca: (pedido) =>
     Promise.resolve(
       sucesso({ origem: 'exemplo' as const, conteudo: paginaDaBuscaDeExemplo(BUSCA_DA_FAZENDA, pedido) }),

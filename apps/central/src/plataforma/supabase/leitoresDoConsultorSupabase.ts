@@ -153,7 +153,7 @@ async function lerNotificacoes(cliente: ClienteSupabase) {
   if (!eu.ok) return eu;
   const resposta = await cliente
     .from('aviso_do_usuario')
-    .select('id, gravidade, titulo, texto, criado_em, lida_em')
+    .select('id, gravidade, titulo, texto, criado_em, lida_em, origem, origem_id')
     .eq('usuario_id', eu.valor)
     .order('criado_em', { ascending: false })
     .limit(LIMITE_DE_AVISOS);

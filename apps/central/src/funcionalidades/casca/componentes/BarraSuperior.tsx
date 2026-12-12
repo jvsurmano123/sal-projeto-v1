@@ -1,4 +1,5 @@
 import { Bell, Search, Sparkles } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LogoDaMaxima } from '../../acesso';
 
@@ -7,12 +8,13 @@ export type LinksDaBarra = {
   readonly rotuloDaBusca: string;
   readonly notificacoes: string;
   readonly assistente?: string;
+  readonly apoio?: ReactNode;
 };
 
 const ICONE =
   'flex size-11 items-center justify-center text-foreground md:size-10 md:border md:border-input md:bg-card md:hover:bg-secondary';
 
-export function BarraSuperior({ busca, rotuloDaBusca, notificacoes, assistente }: LinksDaBarra) {
+export function BarraSuperior({ busca, rotuloDaBusca, notificacoes, assistente, apoio }: LinksDaBarra) {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-background px-4 md:gap-3 md:px-8">
       <LogoDaMaxima className="w-[98px] shrink-0 md:hidden" />
@@ -38,6 +40,7 @@ export function BarraSuperior({ busca, rotuloDaBusca, notificacoes, assistente }
           <span className="sr-only md:not-sr-only">Assistente</span>
         </Link>
       )}
+      {apoio}
       <Link to={notificacoes} aria-label="Notificações" className={ICONE}>
         <Bell aria-hidden="true" className="size-5" />
       </Link>
