@@ -23,6 +23,7 @@ export {
   type ErroDoEventoDeAplicacaoSanitaria,
   type EventoDeAplicacaoSanitaria,
 } from './eventoDaAplicacaoSanitaria.ts';
+export { remapearCategoriasPeloCodigo, type CategoriaComCodigo, type ItensRemapeados } from './categoriasPeloCodigo.ts';
 export { quantidadeDaDose, quantidadeEmEmbalagens, type DoseComEmbalagem, type DosePorCabeca } from './embalagem.ts';
 export {
   aplicarModeloSanitario,

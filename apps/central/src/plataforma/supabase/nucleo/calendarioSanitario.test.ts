@@ -1,6 +1,6 @@
 import type { ItemDoCalendarioDaTelaDePlanos } from '@central/aplicacao';
 import { describe, expect, it } from 'vitest';
-import { calendarioSanitarioDoLido, type LidoDoCalendario } from './calendarioSanitario.ts';
+import { calendarioSanitarioDoLido, CATEGORIA_RETIRADA, type LidoDoCalendario } from './calendarioSanitario.ts';
 import { itensDaEntradaDoCalendario } from './entradaDoCalendario.ts';
 
 const B19: ItemDoCalendarioDaTelaDePlanos = {
@@ -20,6 +20,7 @@ const BASE: LidoDoCalendario = {
   revisao: 4,
   categorias: [BEZERRAS],
   categoriasPublicadas: [BEZERRAS],
+  categoriasAnteriores: [],
   produtos: [
     { id: 'b19', nome: 'Brucelose B19' },
     { id: 'clostridiose', nome: 'Clostridiose' },
@@ -91,6 +92,63 @@ describe('calendário sanitário lido do banco (D-353, D-724)', () => {
       alterada: 'nao',
     });
     expect(lido.categoriasPublicadas?.[1]?.celulas.every((celula) => celula === null)).toBe(true);
+  });
+
+  describe('troca do padrão de categorias entre a publicação e a edição (E14.1.1, D-047, D-722)', () => {
+    const GARROTE_V91 = { id: 'garrote-v91', codigo: 'garrote', nome: 'Garrote da v91', tecnica: false };
+    const VACA_V91 = { id: 'vaca-v91', codigo: 'vaca', nome: 'Vaca da v91', tecnica: false };
+    const GARROTE_V92 = { id: 'garrote-v92', codigo: 'garrote', nome: 'Garrote da v92', tecnica: false };
+    const NA_V92 = { ...BASE, categorias: [GARROTE_V92], categoriasPublicadas: [GARROTE_V91, VACA_V91] };
+    const doGarroteV91 = { ...B19, categoriaId: GARROTE_V91.id };
+    const daVacaV91 = { ...CLOSTRIDIOSE, categoriaId: VACA_V91.id };
+    const itensDaGrade = (lido: ReturnType<typeof calendarioSanitarioDoLido>) =>
+      lido.categorias.flatMap((categoria) => categoria.celulas.flatMap((celula) => celula?.itens ?? []));
+
+    it('sem rascunho, a edição começa na v92 com os itens da v91 de mesmo código, sem alteração', () => {
+      const lido = calendarioSanitarioDoLido({
+        ...NA_V92,
+        publicada: { numero: 1, vigenteDesde: '2026-11-30', itens: [doGarroteV91] },
+        rascunho: null,
+      });
+      expect(lido.categorias.map(({ id, nome }) => `${id}|${nome}`)).toEqual(['garrote-v92|Garrote da v92']);
+      expect(lido.categorias[0]?.celulas[2]).toMatchObject({ texto: 'Brucelose B19 · obrig.', alterada: 'nao' });
+      expect(itensDaGrade(lido)).toEqual([{ ...B19, categoriaId: GARROTE_V92.id }]);
+    });
+
+    it('o rascunho salvo na v91 aparece inteiro na v92 e salvar de novo leva todos os itens (D-896)', () => {
+      const lido = calendarioSanitarioDoLido({
+        ...NA_V92,
+        categorias: [GARROTE_V92],
+        categoriasPublicadas: [GARROTE_V92],
+        categoriasAnteriores: [GARROTE_V91],
+        publicada: { numero: 2, vigenteDesde: '2026-12-02', itens: [] },
+        rascunho: [doGarroteV91, { ...CLOSTRIDIOSE, categoriaId: GARROTE_V91.id }],
+      });
+      expect(lido.categorias).toHaveLength(1);
+      expect(itensDaGrade(lido)).toEqual([
+        { ...B19, categoriaId: GARROTE_V92.id },
+        { ...CLOSTRIDIOSE, categoriaId: GARROTE_V92.id },
+      ]);
+    });
+
+    it('o item de categoria retirada na v92 aparece como retirada do padrão e não some (D-043)', () => {
+      const lido = calendarioSanitarioDoLido({
+        ...NA_V92,
+        publicada: { numero: 1, vigenteDesde: '2026-11-30', itens: [doGarroteV91, daVacaV91] },
+        rascunho: null,
+      });
+      expect(lido.categorias.map(({ nome, detalhe }) => `${nome}|${detalhe}`)).toEqual([
+        'Garrote da v92|',
+        `Vaca da v91|${CATEGORIA_RETIRADA}`,
+      ]);
+      expect(lido.categorias[1]?.celulas[4]).toMatchObject({
+        texto: 'Clostridiose',
+        alterada: 'nao',
+        erro: 'Categoria retirada do padrão: copie para outra categoria ou remova.',
+      });
+      expect(lido.categorias[0]?.celulas[2]?.erro).toBeNull();
+      expect(itensDaGrade(lido)).toContainEqual(daVacaV91);
+    });
   });
 
   it('a entrada do rascunho só é aceita no formato do contrato', () => {
