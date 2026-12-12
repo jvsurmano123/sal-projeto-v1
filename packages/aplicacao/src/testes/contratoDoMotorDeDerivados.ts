@@ -68,7 +68,8 @@ async function verificarFontes(portas: DependenciasDoMotorDeDerivados, cenario: 
     !Array.isArray(fontes.estoques) ||
     !Array.isArray(fontes.sanidades) ||
     !Array.isArray(fontes.categoriasSemPlanoNoPan) ||
-    typeof fontes.rebanho !== 'number'
+    typeof fontes.rebanho !== 'number' ||
+    typeof fontes.rotina !== 'object'
   ) {
     naoConforme('as fontes de alerta vieram fora da forma');
   }
