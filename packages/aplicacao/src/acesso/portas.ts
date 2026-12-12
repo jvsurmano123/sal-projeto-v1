@@ -1,6 +1,7 @@
 import type {
   AlvoDoConvite,
   Convite,
+  PerfilDoConviteDaFazenda,
   PreferenciasDoUsuario,
   Resultado,
   SituacaoDoConvite,
@@ -91,6 +92,22 @@ export type CanalDosConvites = {
   readonly listarDaFazenda: (fazendaId: string) => Leitura<ReadonlyArray<ConviteDaLista>>;
 };
 
+export type PedidoDaPessoaSemEmailNaFazenda = {
+  readonly fazendaId: string;
+  readonly nome: string;
+  readonly nomeDeUsuario?: string;
+  readonly perfil: PerfilDoConviteDaFazenda;
+  readonly retiros: ReadonlyArray<string>;
+};
+
+export type PessoaSemEmailComCodigo = { readonly nomeDeUsuario: string; readonly codigo: string };
+
+export type CanalDasPessoasSemEmail = {
+  readonly criar: (
+    pedido: PedidoDaPessoaSemEmailNaFazenda,
+  ) => Promise<Resultado<PessoaSemEmailComCodigo, FalhaDoConvite>>;
+};
+
 export type TermoDaCentral = {
   readonly lerSituacao: () => Leitura<SituacaoDoTermo>;
   readonly aceitar: (versao: number) => Promise<Resultado<null, FalhaDeConexao>>;
@@ -119,6 +136,7 @@ export type PreferenciasDaConta = {
 
 export type AdaptadoresDoAcesso = {
   readonly convites: CanalDosConvites;
+  readonly pessoasSemEmail: CanalDasPessoasSemEmail;
   readonly termo: TermoDaCentral;
   readonly conta: ContaDaSessao;
   readonly preferencias: PreferenciasDaConta;

@@ -5,10 +5,12 @@ import type {
   TipoDoPedido,
   UsuarioParaAutorizar,
 } from '@central/dominio';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
+import { ConvitesDaFazenda } from '../componentes/ConvitesDaFazenda.tsx';
+import { PessoaSemEmailDaFazenda } from '../componentes/PessoaSemEmailDaFazenda.tsx';
 import { porQueNaoDecide, type ItemDeAprovacao } from './TelaAprovacoesDaFazenda.tsx';
 
 const EU = ADMIN_DA_FAZENDA_DE_TESTE.usuarioId;
@@ -52,12 +54,20 @@ const CONTRATO: Contrato = {
   situacao: 'vigente',
 };
 
-function abrirFazenda(perfil: 'admin' | 'gerente', caminho: string) {
-  const autor: UsuarioParaAutorizar = {
-    id: EU,
-    equipeMaxima: [],
-    vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil, retiros: [] }],
-  };
+type PapelDeTeste = 'admin' | 'gerente' | 'dono_cliente';
+
+function vinculoDeTeste(papel: PapelDeTeste): UsuarioParaAutorizar['vinculos'][number] {
+  if (papel === 'dono_cliente') return { papel: 'dono_cliente', fazendaId: FAZENDA };
+  return { papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: papel, retiros: [] };
+}
+
+function equipeDeTeste(papel: PapelDeTeste): ReadonlyArray<PessoaDaFazenda> {
+  if (papel === 'dono_cliente') return [CAPATAZ];
+  return [CAPATAZ, { ...CAPATAZ, id: 'vinculo-2', usuarioId: EU, perfil: papel }];
+}
+
+function abrirFazenda(perfil: PapelDeTeste, caminho: string) {
+  const autor: UsuarioParaAutorizar = { id: EU, equipeMaxima: [], vinculos: [vinculoDeTeste(perfil)] };
   return abrirCentral({
     flags: CENTRAL_COMPLETA,
     caminho,
@@ -74,7 +84,7 @@ function abrirFazenda(perfil: 'admin' | 'gerente', caminho: string) {
     gestao: {
       autor,
       pedidos: [PEDIDO],
-      equipe: [CAPATAZ, { ...CAPATAZ, id: 'vinculo-2', usuarioId: EU, perfil }],
+      equipe: equipeDeTeste(perfil),
       nomes: [
         { usuarioId: 'capataz', nome: 'Zé Carlos', papel: 'capataz' },
         { usuarioId: EU, nome: 'João Ferraz', papel: perfil },
@@ -139,13 +149,32 @@ describe('T-406 · D-716 · equipe e permissões', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar acesso' }));
     expect(await screen.findByText('O capataz precisa de pelo menos um retiro.')).toBeTruthy();
   });
+
+  it('B4 · T-406 · promover a admin na gaveta avisa que vira dono e tira os retiros', async () => {
+    abrirFazenda('admin', '/fazenda/f1/equipe');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Zé Carlos' }));
+    const gaveta = screen.getByRole('dialog');
+    fireEvent.change(within(gaveta).getByLabelText('Papel'), { target: { value: 'admin' } });
+    expect(within(gaveta).getByText(/O admin vira dono da fazenda/)).toBeTruthy();
+    expect(within(gaveta).queryByLabelText('Barreiro')).toBeNull();
+  });
 });
 
-async function cartaoDosConvites(): Promise<HTMLElement> {
-  const titulo = await screen.findByRole('heading', { name: 'Convidar para a fazenda' });
+async function cartaoPeloTitulo(nome: string): Promise<HTMLElement> {
+  const titulo = await screen.findByRole('heading', { name: nome });
   const cartao = titulo.closest('section');
-  if (cartao === null) throw new Error('O cartão de convites sumiu.');
+  if (cartao === null) throw new Error(`O cartão "${nome}" sumiu.`);
   return cartao;
+}
+
+function cartaoDosConvites(): Promise<HTMLElement> {
+  return cartaoPeloTitulo('Convidar para a fazenda');
+}
+
+function opcoesDoPapel(cartao: HTMLElement): ReadonlyArray<string> {
+  return within(within(cartao).getByLabelText('Papel'))
+    .getAllByRole('option')
+    .map((opcao) => opcao.textContent);
 }
 
 describe('T-406 · D-053 · convite da equipe da fazenda', () => {
@@ -170,6 +199,77 @@ describe('T-406 · D-053 · convite da equipe da fazenda', () => {
     fireEvent.change(within(convites).getByLabelText('Papel'), { target: { value: 'capataz' } });
     fireEvent.click(within(convites).getByRole('button', { name: 'Criar convite' }));
     expect(await within(convites).findByText('Marque o retiro do capataz.')).toBeTruthy();
+  });
+});
+
+describe('B4 · T-406 · o dono convida o admin e cria a pessoa sem e-mail', () => {
+  it.each([['admin' as const], ['dono_cliente' as const]])(
+    'B4 · T-406 · %s vê a opção "Admin da fazenda (dono)" no convite e na pessoa sem e-mail',
+    async (papel) => {
+      abrirFazenda(papel, '/fazenda/f1/equipe');
+      expect(opcoesDoPapel(await cartaoDosConvites())).toContain('Admin da fazenda (dono)');
+      expect(opcoesDoPapel(await cartaoPeloTitulo('Pessoa sem e-mail'))).toContain('Admin da fazenda (dono)');
+    },
+  );
+
+  it('B4 · T-406 · o gerente não convida ninguém: sem opção de admin e sem os cartões', () => {
+    const { container } = render(
+      <>
+        <ConvitesDaFazenda fazendaId={FAZENDA} papel="gerente" retiros={[{ id: 'r1', nome: 'Barreiro' }]} />
+        <PessoaSemEmailDaFazenda
+          fazendaId={FAZENDA}
+          papel="gerente"
+          retiros={[{ id: 'r1', nome: 'Barreiro' }]}
+          aoCriar={() => undefined}
+        />
+      </>,
+    );
+    expect(container.textContent).toBe('');
+    expect(screen.queryByText('Admin da fazenda (dono)')).toBeNull();
+  });
+
+  it('B4 · T-406 · com Admin escolhido os retiros somem e o convite sai como admin, sem retiro', async () => {
+    const { casosDeUso } = abrirFazenda('admin', '/fazenda/f1/equipe');
+    const criar = vi.spyOn(casosDeUso.acesso.convites, 'criar');
+    const convites = await cartaoDosConvites();
+    fireEvent.click(within(convites).getByLabelText('Barreiro'));
+    fireEvent.change(within(convites).getByLabelText('Papel'), { target: { value: 'admin' } });
+    expect(within(convites).queryByLabelText('Barreiro')).toBeNull();
+    expect(within(convites).getByText(/O admin vira dono da fazenda/)).toBeTruthy();
+    fireEvent.change(within(convites).getByLabelText('Nome'), { target: { value: 'Ana Ferraz' } });
+    fireEvent.change(within(convites).getByLabelText('E-mail'), { target: { value: 'ana@fazenda.test' } });
+    fireEvent.click(within(convites).getByRole('button', { name: 'Criar convite' }));
+    expect(await within(convites).findByText(/\/convite\/token-/)).toBeTruthy();
+    expect(criar).toHaveBeenCalledWith(
+      expect.objectContaining({ alvo: { tipo: 'fazenda', fazendaId: FAZENDA, perfil: 'admin', retiros: [] } }),
+    );
+  });
+
+  it('B4 · T-406 · a pessoa sem e-mail criada mostra o usuário e o código uma vez só', async () => {
+    abrirFazenda('admin', '/fazenda/f1/equipe');
+    const cartao = await cartaoPeloTitulo('Pessoa sem e-mail');
+    expect(within(cartao).queryByLabelText('Barreiro')).toBeNull();
+    fireEvent.change(within(cartao).getByLabelText('Nome da pessoa sem e-mail'), {
+      target: { value: 'Tonho Vaqueiro' },
+    });
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Criar pessoa sem e-mail' }));
+    const aviso = await within(cartao).findByRole('status');
+    expect(aviso.textContent).toContain('tonho.vaqueiro');
+    expect(aviso.textContent).toContain('482913');
+    expect(aviso.textContent).toContain('Entregue o código agora: ele aparece só esta vez.');
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Já entreguei o código' }));
+    expect(within(cartao).queryByRole('status')).toBeNull();
+    expect(within(cartao).queryByText(/482913/)).toBeNull();
+  });
+
+  it('B4 · T-406 · o capataz sem e-mail precisa de retiro', async () => {
+    abrirFazenda('admin', '/fazenda/f1/equipe');
+    const cartao = await cartaoPeloTitulo('Pessoa sem e-mail');
+    fireEvent.change(within(cartao).getByLabelText('Nome da pessoa sem e-mail'), { target: { value: 'Zé Capataz' } });
+    fireEvent.change(within(cartao).getByLabelText('Papel'), { target: { value: 'capataz' } });
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Criar pessoa sem e-mail' }));
+    expect(await within(cartao).findByText('Marque o retiro do capataz.')).toBeTruthy();
+    expect(within(cartao).getByLabelText('Barreiro')).toBeTruthy();
   });
 });
 
