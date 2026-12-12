@@ -9,6 +9,7 @@
     { "path": "./packages/aplicacao" },
     { "path": "./packages/contratos" },
     { "path": "./packages/ui" },
-    { "path": "./apps/central" }
+    { "path": "./apps/central" },
+    { "path": "./apps/central/tsconfig.sw.json" }
   ]
 }

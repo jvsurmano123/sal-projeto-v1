@@ -1,6 +1,7 @@
 import {
   criarDistribuirAvisos,
   criarEnviarEmail,
+  criarEnviarPush,
   criarResumirAvisos,
   type RepositorioDosAvisos,
 } from '@central/aplicacao';
@@ -14,6 +15,7 @@ export type ServidorDosAvisos = {
 export type DependenciasDoDistribuidorDoServidor = {
   readonly avisos: RepositorioDosAvisos;
   readonly enviarEmail: ReturnType<typeof criarEnviarEmail>;
+  readonly enviarPush: ReturnType<typeof criarEnviarPush>;
 };
 
 export function ligarDistribuidor(

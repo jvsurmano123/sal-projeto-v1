@@ -486,7 +486,7 @@ jobs:
     needs: mudancas
     if: ${{ needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-campo
       CENTRAL_BANCO_DESLOCAMENTO: '3000'
@@ -519,6 +519,10 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo
+      - name: Push no aparelho, da permissão à saída da conta (D5, D-956)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:push
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

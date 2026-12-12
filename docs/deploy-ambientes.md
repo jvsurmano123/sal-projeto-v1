@@ -175,7 +175,7 @@ ambientes. Assim que o A3 criar a conta de teste, basta cadastrar os três segre
 
 Nenhuma função publicada usa segredo próprio hoje: `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são
 injetadas pelo runtime do Supabase. O adaptador de e-mail já lê `BREVO_API_KEY` e `EMAIL_REMETENTE` (seção
-"E-mail (Brevo)"); quando o B1 e o B4 ligarem o envio, os dois segredos entram nos environments e no passo de
+"E-mail (Brevo)"), e o de push lê `PUSH_VAPID_CHAVE_PUBLICA`, `PUSH_VAPID_CHAVE_PRIVADA` e `PUSH_VAPID_CONTATO` (D5); quando o B1 e o B4 ligarem o envio, os dois segredos entram nos environments e no passo de
 publicação das funções. Não há passo vazio esperando por isso.
 
 ### Lista de comandos permitidos nas migrations
@@ -320,6 +320,8 @@ eles, o envio é recusado com `email_nao_configurado` e a tela mantém o "Copiar
 | Brevo > SMTP & API > API keys | Chave de API transacional | É o valor de `BREVO_API_KEY`; **nunca** entra no repositório nem no front-end |
 | Segredos das Edge Functions (homologação e produção) | `BREVO_API_KEY` | Chave acima, uma por projeto |
 | Segredos das Edge Functions (homologação e produção) | `EMAIL_REMETENTE` | O remetente verificado, no formato `Nome da Máxima <endereco@dominio>` ou só o endereço |
+| Segredos das Edge Functions (homologação e produção) | `PUSH_VAPID_CHAVE_PUBLICA` e `PUSH_VAPID_CHAVE_PRIVADA` (D5) | Um par P-256 por projeto, gerado na máquina do dono (por exemplo `npx web-push generate-vapid-keys`); a pública em base64url também vai na Vercel como `VITE_PUSH_CHAVE_PUBLICA`; a privada **nunca** entra no repositório nem no front-end |
+| Segredos das Edge Functions (homologação e produção) | `PUSH_VAPID_CONTATO` (D5) | O e-mail de contato da Máxima para os serviços de push (Google, Apple, Mozilla) |
 | Supabase > Authentication > Emails > SMTP Settings (os dois projetos) | Host, porta, usuário e senha do SMTP do Brevo | Use as credenciais de SMTP do painel do Brevo, não a chave de API |
 | Supabase > Authentication > Rate Limits | Limite de e-mails por hora do Auth | O padrão é 30 por hora; aumente para o necessário à redefinição de senha, lembrando que o Brevo ainda limita a 100 por dia reservados ao Auth |
 

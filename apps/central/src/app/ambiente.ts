@@ -20,6 +20,7 @@ export type Ambiente = {
   readonly enderecoDoAppAtual: string;
   readonly nome: NomeDoAmbiente;
   readonly rastreio?: AmbienteDeRastreio;
+  readonly chavePublicaDoPush?: string;
 };
 
 const REGRAS_DA_CENTRAL = {
@@ -62,6 +63,19 @@ function lerRastreio(ambiente: Readonly<Record<string, unknown>>, nome: NomeDoAm
   };
 }
 
+const FORMATO_DA_CHAVE_PUBLICA_DO_PUSH = /^[A-Za-z0-9_-]{86,88}$/;
+
+function lerChavePublicaDoPush(ambiente: Readonly<Record<string, unknown>>): { readonly chavePublicaDoPush?: string } {
+  const chave = textoOpcional(ambiente, 'VITE_PUSH_CHAVE_PUBLICA');
+  if (chave === undefined) return {};
+  if (!FORMATO_DA_CHAVE_PUBLICA_DO_PUSH.test(chave)) {
+    throw new Error(
+      'VITE_PUSH_CHAVE_PUBLICA precisa ser a chave pública VAPID em base64url (65 bytes). Veja apps/central/.env.example.',
+    );
+  }
+  return { chavePublicaDoPush: chave };
+}
+
 export function lerAmbiente(ambiente: Readonly<Record<string, unknown>>): Ambiente {
   const leitura = lerVariaveisDeAmbiente(REGRAS_DA_CENTRAL, ambiente);
   if (!leitura.ok) {
@@ -78,6 +92,7 @@ export function lerAmbiente(ambiente: Readonly<Record<string, unknown>>): Ambien
     enderecoDoAppAtual: leitura.variaveis.VITE_ENDERECO_DO_APP_ATUAL,
     nome,
     rastreio: lerRastreio(ambiente, nome),
+    ...lerChavePublicaDoPush(ambiente),
   };
 }
 
