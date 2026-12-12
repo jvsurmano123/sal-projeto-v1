@@ -14,8 +14,10 @@ export type CustoDoCliente = {
   readonly horasDeVisita: number;
   readonly horasDeEscritorio: number | null;
   readonly despesas: number | null;
+  readonly repassado: number | null;
   readonly custoDoMes: number | null;
   readonly mensalidade: number | null;
+  readonly contrato: 'cadastrado' | 'nao_cadastrado';
 };
 
 export type TotalDoCusto = {
@@ -23,6 +25,7 @@ export type TotalDoCusto = {
   readonly horasDeVisita: number;
   readonly horasDeEscritorio: number | null;
   readonly despesas: number | null;
+  readonly repassado: number | null;
   readonly custoDoMes: number | null;
   readonly mensalidade: number | null;
 };

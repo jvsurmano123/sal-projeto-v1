@@ -2,7 +2,7 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { AvisoDoEnvio, ConteudoDaLeitura, Escolha, useLeitura } from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, Escolha } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import {
   foiAlterada,
@@ -19,6 +19,7 @@ import { TabelaDeDistribuicao, type EdicaoDaLinha } from '../componentes/TabelaD
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { useEnvioDaCarteira } from '../componentes/useEnvioDaCarteira.ts';
 import type { DistribuicaoDeExemplo } from '../tiposDosCustos.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-307' as const;
 
@@ -193,7 +194,7 @@ function versaoDaCarteira(exemplo: DistribuicaoDeExemplo) {
 
 export function TelaDistribuirCarteira() {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerDistribuicao);
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerDistribuicao);
   return (
     <MolduraDaPagina>
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a distribuição…">

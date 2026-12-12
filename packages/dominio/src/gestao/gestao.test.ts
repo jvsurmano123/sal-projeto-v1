@@ -457,7 +457,7 @@ describe('D-622 · D-625 · contrato do cliente', () => {
     );
   });
 
-  it('renovar começa no fim anterior; editar mantém o cliente; encerrar fecha', () => {
+  it('renovar começa no fim anterior; editar mantém o cliente e o valor (D-623: o valor só muda por reajuste); encerrar fecha', () => {
     expect(decidirContrato(CONTRATO, { tipo: 'renovar', fim: '2028-01-15', mensalidade: 10500 }, gestor)).toMatchObject(
       {
         valor: { inicio: '2027-01-15', fim: '2028-01-15', mensalidade: 10500, versao: 2 },
@@ -469,7 +469,7 @@ describe('D-622 · D-625 · contrato do cliente', () => {
         { tipo: 'editar', contrato: { ...CONTRATO, clienteId: 'outro', mensalidade: 1 } },
         gestor,
       ),
-    ).toMatchObject({ valor: { clienteId: 'cliente-1', mensalidade: 1 } });
+    ).toMatchObject({ valor: { clienteId: 'cliente-1', mensalidade: CONTRATO.mensalidade } });
     expect(decidirContrato(CONTRATO, { tipo: 'encerrar' }, gestor)).toMatchObject({ valor: { situacao: 'encerrado' } });
   });
 

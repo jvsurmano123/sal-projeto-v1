@@ -3,14 +3,17 @@ import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, Filtros, useLeitura } from '../../comum';
+import { Cartao, ConteudoDaLeitura, Filtros } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
-import { useIndisponivel } from '../../comum';
+import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
+import { abasDaPlanilhaDaCarteira } from '../componentes/planilhaDaCarteira.ts';
+import { useExportacaoDaGestao } from '../componentes/useExportacaoDaGestao.tsx';
 import { colunasDaCarteira, filtrarCarteira, type FiltroDaCarteira } from '../componentes/colunasDaCarteira.tsx';
 import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { CarteiraDaRegiaoDeExemplo } from '../tipos.ts';
+import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
 
 export const prancheta = 'T-301' as const;
 
@@ -83,7 +86,7 @@ function ResumoDaSaude({ carteira }: { readonly carteira: CarteiraDaRegiaoDeExem
 
 function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoDeExemplo }) {
   const [filtro, setFiltro] = useState<FiltroDaCarteira>('todos');
-  const indisponivel = useIndisponivel('Exportar a carteira da região ainda não está disponível. Nada é simulado.');
+  const exportacao = useExportacaoDaGestao();
   return (
     <>
       <ResumoDaSaude carteira={carteira} />
@@ -97,19 +100,23 @@ function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoD
         contador={(visiveis) => `${String(visiveis.length)} de ${String(carteira.totalDeClientes)} clientes`}
         vazio="Nenhum cliente neste filtro."
         acoes={
-          carteira.origem === 'exemplo' ? (
-            <Botao
-              variante="secundario"
-              onClick={() => {
-                indisponivel.tentar();
-              }}
-            >
-              Exportar
-            </Botao>
-          ) : undefined
+          <Botao
+            variante="secundario"
+            disabled={exportacao.gerando}
+            aria-busy={exportacao.gerando}
+            onClick={() => {
+              exportacao.exportar({
+                origem: carteira.origem,
+                nome: nomeDaPlanilhaDaGestao('carteira-da-regiao', carteira.regiao),
+                abas: () => abasDaPlanilhaDaCarteira(carteira, filtro),
+              });
+            }}
+          >
+            Exportar
+          </Botao>
         }
       />
-      {indisponivel.aviso}
+      {exportacao.aviso}
       <p className="text-[13px] leading-5 text-muted-foreground">
         Gestor e diretoria veem a nota completa, com satisfação (D-643); o consultor vê a mesma carteira sem a
         satisfação. "Cliente em risco" = saúde baixa + renovação próxima (D-624).
@@ -120,7 +127,7 @@ function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoD
 
 export function TelaCarteiraDaRegiao() {
   const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.gestao.lerCarteiraDaRegiao);
+  const leitura = useLeituraDaGestao(exemplos.gestao.lerCarteiraDaRegiao);
   const topo = topoDaLeitura(leitura.situacao);
   return (
     <MolduraDaPagina>

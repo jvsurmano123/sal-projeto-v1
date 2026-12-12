@@ -118,7 +118,11 @@ describe('T-301 · carteira da região lida do banco (D-050)', () => {
       renovacaoNota: 'em 48 dias',
       renovacaoTom: 'warning',
     });
-    expect(aurora).toMatchObject({ renovacaoDia: null, renovacaoNota: 'sem contrato', renovacaoTom: 'neutro' });
+    expect(aurora).toMatchObject({
+      renovacaoDia: null,
+      renovacaoNota: 'contrato não cadastrado',
+      renovacaoTom: 'neutro',
+    });
   });
 
   it('a diretoria, sem região própria, vê "todas as regiões"', () => {
