@@ -269,6 +269,9 @@ import_map = "./functions/deno.json"
 [functions.responder-chamado]
 import_map = "./functions/deno.json"
 
+[functions.ler-captura-do-chamado]
+import_map = "./functions/deno.json"
+
 [functions.enviar-despesas]
 import_map = "./functions/deno.json"
 

@@ -117,8 +117,10 @@ describe('D-962 · E15 · reportar problema com a captura da tela', () => {
   it('a captura pode ser removida e o chamado é enviado sem ela, sem guardar anexo', async () => {
     const { abertos, capturas } = montar();
     const painel = await abrirPainel();
+    expect(within(painel).getByText('O suporte da Máxima vai ver a captura da sua tela.')).toBeTruthy();
     fireEvent.click(within(painel).getByRole('button', { name: 'Remover captura' }));
     expect(within(painel).queryByRole('img')).toBeNull();
+    expect(within(painel).queryByText('O suporte da Máxima vai ver a captura da sua tela.')).toBeNull();
     descrever(painel, 'O botão de salvar não responde.');
     fireEvent.click(within(painel).getByRole('button', { name: 'Enviar' }));
     expect(await within(painel).findByText(TEXTO_DO_SUCESSO)).toBeTruthy();

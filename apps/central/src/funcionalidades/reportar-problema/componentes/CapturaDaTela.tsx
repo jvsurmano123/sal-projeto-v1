@@ -1,7 +1,7 @@
 import { CAMPOS_DOS_DADOS_TECNICOS, type DadosTecnicosDoChamado } from '@central/dominio';
 import { Botao } from '@central/ui';
 import type { CapturaDaTela } from '../portas.ts';
-import { ROTULO_DO_DADO_TECNICO } from '../textos.ts';
+import { ROTULO_DO_DADO_TECNICO, TEXTO_DO_SUPORTE_VE_A_CAPTURA } from '../textos.ts';
 
 export function PreviaDaCaptura(props: { readonly captura: CapturaDaTela | null; readonly aoRemover: () => void }) {
   return (
@@ -18,6 +18,9 @@ export function PreviaDaCaptura(props: { readonly captura: CapturaDaTela | null;
             alt="Captura da tela que vai junto com o chamado"
             className="max-h-64 w-full border border-border bg-secondary object-contain object-top"
           />
+          <p role="note" className="text-sm font-medium text-foreground">
+            {TEXTO_DO_SUPORTE_VE_A_CAPTURA}
+          </p>
           <div>
             <Botao variante="secundario" className="min-h-11" onClick={props.aoRemover}>
               Remover captura

@@ -45,3 +45,10 @@ export type ChamadoAbertoNaResposta = z.infer<typeof esquemaDoChamadoAberto>;
 export type ResponderChamado = z.infer<typeof esquemaDeResponderChamado>;
 export type ChamadoRespondidoNaResposta = z.infer<typeof esquemaDoChamadoRespondido>;
 export type DadosTecnicosNoPedido = z.infer<typeof esquemaDosDadosTecnicosDoChamado>;
+
+export const esquemaDeLerCapturaDoChamado = z.strictObject({ chamadoId: z.uuid() });
+
+export const esquemaDaCapturaDoChamado = z.strictObject({ url: z.url().nullable() });
+
+export type LerCapturaDoChamado = z.infer<typeof esquemaDeLerCapturaDoChamado>;
+export type CapturaDoChamadoNaResposta = z.infer<typeof esquemaDaCapturaDoChamado>;
