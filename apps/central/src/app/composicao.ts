@@ -33,18 +33,17 @@ import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
 import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import {
+  ajudaIndisponivel,
   exemplosIndisponiveis,
   linksDaEntregaIndisponiveis,
+  padroesDeTabelaIndisponiveis,
   paginaDoClienteIndisponivel,
   relatorioDaVisitaIndisponivel,
+  reportarProblemaIndisponivel,
   suporteIndisponivel,
 } from '../plataforma/indisponivel/index.ts';
-import {
-  criarReportarProblemaNoNavegador,
-  reportarProblemaIndisponivel,
-} from '../plataforma/reportarProblemaNoNavegador.ts';
+import { criarReportarProblemaNoNavegador } from '../plataforma/reportarProblemaNoNavegador.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
-import { ajudaIndisponivel, padroesDeTabelaIndisponiveis } from '../plataforma/indisponivel/padroes.ts';
 import { criarLeitorDaAjudaSupabase } from '../plataforma/supabase/leitorDaAjudaSupabase.ts';
 import { criarPadroesDeTabelaSupabase } from '../plataforma/supabase/padroesDeTabelaSupabase.ts';
 import { criarSuporteSupabase } from '../plataforma/supabase/leitorDoSuporteSupabase.ts';
