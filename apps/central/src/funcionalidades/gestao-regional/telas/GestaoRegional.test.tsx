@@ -7,7 +7,7 @@ import type { CarteiraDaRegiaoDeExemplo, EquipeDeExemplo } from '../tipos.ts';
 
 const TELAS = [
   ['/gestao/equipe', 'Equipe', 'gestor'],
-  ['/gestao/pessoas', 'Pessoas da equipe', 'gestor'],
+  ['/gestao/pessoas', 'Equipe Máxima', 'gestor'],
   ['/gestao/carteira', 'Carteira da região', 'gestor'],
   ['/gestao/previsao-de-nucleo', 'Previsão de núcleo', 'gestor'],
   ['/gestao/aprovacoes', 'Aprovações', 'gestor'],

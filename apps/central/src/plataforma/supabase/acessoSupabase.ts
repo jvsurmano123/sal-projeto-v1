@@ -18,7 +18,14 @@ import {
   esquemaDoConviteRevogado,
   type EsquemaDeEntrada,
 } from '@central/contratos';
-import { decidirSituacaoDoTermo, falha, sucesso, type Resultado } from '@central/dominio';
+import {
+  CONVITES_NA_LISTA,
+  decidirSituacaoDoTermo,
+  falha,
+  sucesso,
+  type Resultado,
+  type SituacaoDoConvite,
+} from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { criarPreferenciasDaContaSupabase } from './preferenciasDaContaSupabase.ts';
@@ -66,15 +73,26 @@ type LinhaDoConvite = {
   readonly situacao: string;
 };
 
-function daLista(linha: LinhaDoConvite): ConviteDaLista | null {
+const SITUACOES_DO_CONVITE: ReadonlyArray<SituacaoDoConvite> = ['pendente', 'aceito', 'revogado'];
+
+function situacaoDaLinha(situacao: string): SituacaoDoConvite | undefined {
+  return SITUACOES_DO_CONVITE.find((conhecida) => conhecida === situacao);
+}
+
+function naLista(linha: LinhaDoConvite): ConviteDaLista | null {
   const alvo = esquemaDoAlvoDoConvite.safeParse(
     linha.alvo === 'fazenda'
       ? { tipo: 'fazenda', fazendaId: linha.fazenda_id, perfil: linha.perfil, retiros: linha.retiros }
       : { tipo: 'maxima', papel: linha.papel_maxima, regiaoId: linha.regiao_id },
   );
-  if (!alvo.success || linha.situacao !== 'pendente') return null;
+  const situacao = situacaoDaLinha(linha.situacao);
+  if (!alvo.success || situacao === undefined) return null;
   const { id, versao, nome, email } = linha;
-  return { id, versao, nome, email, alvo: alvo.data, expiraEm: linha.expira_em, situacao: 'pendente' };
+  return { id, versao, nome, email, alvo: alvo.data, expiraEm: linha.expira_em, situacao };
+}
+
+function daLista(linha: LinhaDoConvite): ConviteDaLista | null {
+  return linha.situacao === 'pendente' ? naLista(linha) : null;
 }
 
 function criarCanalDosConvites(cliente: ClienteSupabase): CanalDosConvites {
@@ -102,6 +120,16 @@ function criarCanalDosConvites(cliente: ClienteSupabase): CanalDosConvites {
         .order('criado_em', { ascending: false });
       if (error !== null) return falha(falhaDaConsulta(status));
       return sucesso(data.map(daLista).filter((convite) => convite !== null));
+    },
+    listarDaMaxima: async () => {
+      const { data, error, status } = await cliente
+        .from('convite')
+        .select(COLUNAS_DO_CONVITE)
+        .eq('alvo', 'maxima')
+        .order('criado_em', { ascending: false })
+        .limit(CONVITES_NA_LISTA + 1);
+      if (error !== null) return falha(falhaDaConsulta(status));
+      return sucesso(data.map(naLista).filter((convite) => convite !== null));
     },
   };
 }

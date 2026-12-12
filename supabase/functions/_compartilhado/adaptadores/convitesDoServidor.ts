@@ -6,6 +6,8 @@ import {
   criarContasDeAcessoSupabase,
   criarRepositorioDeConvitesSupabase,
 } from './convitesSupabase.ts';
+import { criarEnviadorDeEmailBrevo } from './enviadorDeEmailBrevo.ts';
+import { criarEnvioDoConvite, lerUrlDaCentral } from './envioDoConvite.ts';
 import { escreverLogNoConsole } from './escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './ids.ts';
 import { criarLeitorDoUsuarioSupabase } from './leitorDoUsuarioSupabase.ts';
@@ -30,5 +32,6 @@ export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     cofre: cofreDeTokensDoServidor,
     contas: criarContasDeAcessoSupabase(cliente, () => criarClienteDeLogin(ambiente)),
     relogio: relogioDoServidor,
+    envio: criarEnvioDoConvite(lerUrlDaCentral(), criarEnviadorDeEmailBrevo()),
   });
 }

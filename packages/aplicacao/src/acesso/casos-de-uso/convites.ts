@@ -1,10 +1,13 @@
 import {
   decidirAceiteDoConvite,
+  decidirEmailDoConvite,
   decidirNovoConvite,
   decidirRevogacaoDoConvite,
   decidirValidadeDoConvite,
   falha,
   sucesso,
+  type Convite,
+  type PapelDaMaximaConvidavel,
   type PedidoDeConvite,
   type RecusaDoAceite,
   type RecusaDoConvite,
@@ -18,6 +21,7 @@ import type {
   ConviteAberto,
   ConviteCriado,
   DetalhesDoConvite,
+  EnvioDoConvite,
   FalhaDaConta,
   FalhaDaGravacaoDoConvite,
   FalhaDoLogin,
@@ -29,6 +33,7 @@ export type DependenciasDosConvites = {
   readonly cofre: CofreDeTokens;
   readonly contas: ContasDeAcesso;
   readonly relogio: Relogio;
+  readonly envio?: EnvioDoConvite;
 };
 
 export type ErroDeConvidar = RecusaDoConvite | FalhaDaGravacaoDoConvite;
@@ -52,6 +57,68 @@ function abrir(convite: DetalhesDoConvite): ConviteAberto {
   };
 }
 
+const PAPEL_NO_EMAIL: Readonly<Record<PapelDaMaximaConvidavel, string>> = {
+  consultor: 'consultor',
+  gestor: 'gestor',
+  diretoria: 'diretoria',
+  diretoria_tecnica: 'diretoria técnica',
+  suporte: 'suporte',
+};
+
+async function lerSituacaoSeForDaMaxima(
+  convites: RepositorioDeConvites,
+  convite: Convite,
+): Promise<Resultado<null, ErroDeConvidar>> {
+  if (convite.alvo.tipo !== 'maxima') return sucesso(null);
+  const situacao = await convites.lerSituacaoDoEmail(convite.email);
+  if (!situacao.ok) return situacao;
+  return decidirEmailDoConvite(convite.alvo, situacao.valor);
+}
+
+type ConviteGravado = { readonly convite: Convite; readonly token: string; readonly resumo: string };
+
+async function quemEOnde(convites: RepositorioDeConvites, resumo: string) {
+  const lido = await convites.lerPeloResumo(resumo);
+  const detalhes = lido.ok ? lido.valor : null;
+  return {
+    quemConvidou: detalhes === null || detalhes.quemConvidou === '' ? 'A Máxima' : detalhes.quemConvidou,
+    lugar: detalhes?.lugar ?? '',
+  };
+}
+
+async function montarEEnviar(
+  convites: RepositorioDeConvites,
+  envio: EnvioDoConvite,
+  gravado: ConviteGravado,
+): Promise<boolean> {
+  const { convite, token, resumo } = gravado;
+  const link = envio.linkDoConvite(token);
+  if (convite.alvo.tipo !== 'maxima' || link === null) return false;
+  const { quemConvidou, lugar } = await quemEOnde(convites, resumo);
+  const comRegiao = convite.alvo.regiaoId !== null && lugar !== '';
+  const enviado = await envio.enviar({
+    para: convite.email,
+    quemConvidou,
+    papel: PAPEL_NO_EMAIL[convite.alvo.papel],
+    ...(comRegiao ? { regiao: lugar } : {}),
+    link,
+    expiraEm: convite.expiraEm,
+  });
+  return enviado.enviado;
+}
+
+async function enviarOConvite(
+  convites: RepositorioDeConvites,
+  envio: EnvioDoConvite,
+  gravado: ConviteGravado,
+): Promise<boolean> {
+  try {
+    return await montarEEnviar(convites, envio, gravado);
+  } catch {
+    return false;
+  }
+}
+
 export function criarConvidarPessoa(dependencias: Omit<DependenciasDosConvites, 'contas'>) {
   return async (
     autor: UsuarioParaAutorizar,
@@ -59,10 +126,19 @@ export function criarConvidarPessoa(dependencias: Omit<DependenciasDosConvites, 
   ): Promise<Resultado<ConviteCriado, ErroDeConvidar>> => {
     const decidido = decidirNovoConvite(pedido, { autor, agora: agoraEmTexto(dependencias.relogio) });
     if (!decidido.ok) return decidido;
+    const livre = await lerSituacaoSeForDaMaxima(dependencias.convites, decidido.valor);
+    if (!livre.ok) return livre;
     const { token, resumo } = await dependencias.cofre.sortear();
     const gravado = await dependencias.convites.criar(autor.id, decidido.valor, resumo);
     if (!gravado.ok) return gravado;
-    return sucesso({ id: decidido.valor.id, token, expiraEm: decidido.valor.expiraEm });
+    const criado = { id: decidido.valor.id, token, expiraEm: decidido.valor.expiraEm };
+    if (dependencias.envio === undefined || decidido.valor.alvo.tipo !== 'maxima') return sucesso(criado);
+    const emailEnviado = await enviarOConvite(dependencias.convites, dependencias.envio, {
+      convite: decidido.valor,
+      token,
+      resumo,
+    });
+    return sucesso({ ...criado, emailEnviado });
   };
 }
 

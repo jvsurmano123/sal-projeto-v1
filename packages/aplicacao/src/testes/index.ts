@@ -194,3 +194,4 @@ export {
   type AtribuicaoEmMemoria,
   type EquipeMaximaEmMemoria,
 } from './equipeMaximaEmMemoria.ts';
+export { criarRegioesEmMemoria, type GravacaoDeRegiaoEmMemoria, type RegioesEmMemoria } from './regioesEmMemoria.ts';

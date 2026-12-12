@@ -3,6 +3,7 @@ import type {
   ContasDeAcesso,
   DetalhesDoConvite,
   FalhaDaGravacaoDoConvite,
+  FalhaDeConexao,
   RepositorioDeConvites,
 } from '@central/aplicacao';
 import {
@@ -13,6 +14,7 @@ import {
   type AlvoDoConvite,
   type Convite,
   type Resultado,
+  type SituacaoDoEmail,
 } from '@central/dominio';
 import { z } from 'zod';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
@@ -132,6 +134,26 @@ function resultadoDoRpc(resposta: RespostaDoRpc): Resultado<null, FalhaDaGravaca
   return falha(FALHA_PELO_CODIGO[resposta.error.code] ?? falhaDoSupabase(resposta.status));
 }
 
+function padraoExatoDoIlike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (caractere) => `\\${caractere}`);
+}
+
+export async function lerSituacaoDoEmailSupabase(
+  cliente: ClienteDoServidor,
+  email: string,
+): Promise<Resultado<SituacaoDoEmail, FalhaDeConexao>> {
+  const procurado = email.trim().toLowerCase();
+  const lidos = await cliente.from('usuario').select('id, tipo, email').ilike('email', padraoExatoDoIlike(procurado));
+  if (lidos.error !== null) return falha(falhaDoSupabase(lidos.status));
+  const usuarios = lidos.data.filter((usuario) => usuario.email?.toLowerCase() === procurado);
+  if (usuarios.some((usuario) => usuario.tipo === 'fazenda')) return sucesso('fazenda');
+  const ids = usuarios.map((usuario) => usuario.id);
+  if (ids.length === 0) return sucesso('livre');
+  const equipe = await cliente.from('equipe_maxima').select('usuario_id').in('usuario_id', ids).eq('ativo', true);
+  if (equipe.error !== null) return falha(falhaDoSupabase(equipe.status));
+  return sucesso(equipe.data.length > 0 ? 'na_equipe' : 'livre');
+}
+
 export function criarRepositorioDeConvitesSupabase(cliente: ClienteDoServidor): RepositorioDeConvites {
   return {
     lerPeloResumo: async (resumo) => {
@@ -155,6 +177,7 @@ export function criarRepositorioDeConvitesSupabase(cliente: ClienteDoServidor): 
       resultadoDoRpc(
         await cliente.rpc('aceitar_convite', { p_convite_id: conviteId, p_usuario_id: usuarioId, p_nome: nome }),
       ),
+    lerSituacaoDoEmail: (email) => lerSituacaoDoEmailSupabase(cliente, email),
   };
 }
 
