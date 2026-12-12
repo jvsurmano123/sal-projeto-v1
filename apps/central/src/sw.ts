@@ -1,12 +1,8 @@
-import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { abrirDestinoDaNotificacao, mostrarNotificacaoDoPush } from './plataforma/push/tratadoresDoServiceWorker.ts';
 
 declare const self: ServiceWorkerGlobalScope;
-
-void self.skipWaiting();
-clientsClaim();
 
 self.addEventListener('message', (evento) => {
   const mensagem: unknown = evento.data;
