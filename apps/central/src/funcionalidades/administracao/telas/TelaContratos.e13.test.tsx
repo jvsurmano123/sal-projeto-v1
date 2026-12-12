@@ -33,6 +33,24 @@ async function abrirDetalhe() {
   return screen.findByRole('region', { name: 'Histórico do valor' });
 }
 
+describe('T-304 · D-624 · D-1035 · prazo de renovação vindo do padrão de alertas', () => {
+  it('o selo e o filtro usam os dias do padrão publicado', async () => {
+    abrirComoPapel('gestor', '/gestao/contratos', {
+      flags: CENTRAL_COMPLETA,
+      gestao: { autor: GESTOR, contratos: [CONTRATO], diasDoAvisoDeRenovacao: 60 },
+    });
+    expect(await screen.findByRole('button', { name: /Vencem em 60 dias/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Vencem em 60 dias/ }));
+    expect(await screen.findByRole('button', { name: /Vence em 43 dias/ })).toBeTruthy();
+  });
+
+  it('sem prazo no padrão, o contrato não entra em "perto de renovar"', async () => {
+    abrirContratos();
+    fireEvent.click(await screen.findByRole('button', { name: /^Perto de renovar/ }));
+    expect(await screen.findByText('Nenhum contrato aqui')).toBeTruthy();
+  });
+});
+
 describe('T-304 · D-623 · reajuste do contrato', () => {
   it('o reajuste gera uma versão nova com a data de vigência e a anterior fica no histórico', async () => {
     abrirContratos();

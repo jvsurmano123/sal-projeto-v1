@@ -49,7 +49,6 @@ export type ContratoValorVersionado = {
 type Decisao = Resultado<Contrato, RecusaDoContrato>;
 
 const QUEM_CUIDA_DO_CONTRATO = ['gestor_regiao', 'diretoria'] as const;
-const DIAS_DO_AVISO_DE_RENOVACAO = 90;
 const MS_POR_DIA = 86_400_000;
 
 export function contratoRecusaDeQuemCuida(
@@ -153,6 +152,6 @@ export function diasAteRenovar(fim: string, hoje: string): number {
   return Math.round((Date.parse(fim) - Date.parse(hoje)) / MS_POR_DIA);
 }
 
-export function estaPertoDeRenovar(fim: string, hoje: string): boolean {
-  return diasAteRenovar(fim, hoje) <= DIAS_DO_AVISO_DE_RENOVACAO;
+export function estaPertoDeRenovar(fim: string, hoje: string, diasDoAviso: number | null): boolean {
+  return diasDoAviso !== null && diasAteRenovar(fim, hoje) <= diasDoAviso;
 }

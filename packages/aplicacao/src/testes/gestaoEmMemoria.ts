@@ -47,6 +47,7 @@ export type GestaoEmMemoria = {
   readonly nomes?: ReadonlyArray<NomeNaFazenda>;
   readonly retiros?: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly sugestoes?: ReadonlyArray<SugestaoParaAFazenda>;
+  readonly diasDoAvisoDeRenovacao?: number | null;
 };
 
 type Decidir<T, C> = (
@@ -113,6 +114,7 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
     lerRetiros: () => pronto(gestao.retiros ?? []),
     lerContratos: () => pronto(colecoes.contratos.todos()),
     ...(gestao.sugestoes === undefined ? {} : { lerSugestoesDaFazenda: () => pronto(gestao.sugestoes ?? []) }),
+    lerDiasDoAvisoDeRenovacao: () => pronto(gestao.diasDoAvisoDeRenovacao ?? null),
     lerComentarios: (acaoId) =>
       pronto(colecoes.comentarios.todos().filter((comentario) => comentario.acaoId === acaoId)),
   };

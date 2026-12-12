@@ -23,6 +23,8 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   pessoa_desativada: 'O seu acesso foi desativado. Fale com a diretoria.',
   registro_nao_encontrado: 'Esta pessoa não foi encontrada na equipe. Atualize a tela.',
   capataz_sem_retiro: 'O capataz precisa de pelo menos um retiro.',
+  admin_sem_retiro: 'O admin da fazenda vê todos os retiros: tire os retiros marcados.',
+  ultimo_admin_da_fazenda: 'É o último admin da fazenda: crie ou promova outro admin antes de mudar este.',
   contrato_sem_fazenda: 'Escolha pelo menos uma fazenda.',
   contrato_com_fim_antes_do_inicio: 'O fim precisa ser depois do início.',
   contrato_com_reajuste_fora_da_vigencia: 'O reajuste precisa valer dentro da vigência do contrato.',

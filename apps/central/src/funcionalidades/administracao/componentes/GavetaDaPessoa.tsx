@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, Escolha, Gaveta, Marcador, useEnvio } from '../../comum';
 import { ROTULO_DA_PERMISSAO, ROTULO_DO_PERFIL } from '../textos.ts';
+import { AVISO_DO_ADMIN_DA_FAZENDA } from './PapelNaFazenda.tsx';
 
 const PERFIS: ReadonlyArray<PerfilDaFazenda> = ['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'];
 
@@ -76,6 +77,11 @@ function resumoDoAcesso(acesso: Acesso, retiros: ReadonlyArray<Retiro>) {
   return `${retiro} · padrão do papel + ${total === 1 ? '1 exceção' : `${String(total)} exceções`}`;
 }
 
+function mudancaDoPerfil(valor: string, atual: PerfilDaFazenda): Partial<Acesso> {
+  const perfil = perfilEscolhido(valor, atual);
+  return { perfil, excecoes: [], ...(perfil === 'admin' ? { retiros: [] } : {}) };
+}
+
 function perfilEscolhido(valor: string, atual: PerfilDaFazenda) {
   return PERFIS.find((perfil) => perfil === valor) ?? atual;
 }
@@ -131,10 +137,14 @@ export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Pr
         valor={acesso.perfil}
         opcoes={PERFIS.map((perfil) => ({ valor: perfil, rotulo: ROTULO_DO_PERFIL[perfil] }))}
         aoMudar={(valor) => {
-          aoMudar({ perfil: perfilEscolhido(valor, acesso.perfil), excecoes: [] });
+          aoMudar(mudancaDoPerfil(valor, acesso.perfil));
         }}
       />
-      <Retiros acesso={acesso} aoMudar={aoMudar} retiros={retiros} />
+      {acesso.perfil === 'admin' ? (
+        <p className="text-sm text-muted-foreground">{AVISO_DO_ADMIN_DA_FAZENDA}</p>
+      ) : (
+        <Retiros acesso={acesso} aoMudar={aoMudar} retiros={retiros} />
+      )}
       <Permissoes acesso={acesso} aoMudar={aoMudar} />
       <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
         Mudanças ficam registradas (quem, quando). Se a Máxima mudar o padrão do papel, só os itens sem exceção

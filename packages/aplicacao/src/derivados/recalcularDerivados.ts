@@ -145,6 +145,7 @@ async function reconciliar({
     sanidades: lidas.valor.fontes.sanidades,
     categoriasSemPlanoNoPan: lidas.valor.fontes.categoriasSemPlanoNoPan,
     limites: lidas.valor.fontes.limites,
+    rotina: lidas.valor.fontes.rotina,
   });
   const { abrir, fechar } = reconciliarAlertasDaFazenda({ existentes: lidas.valor.existentes, esperados });
   return gravarReconciliacao({ dependencias, fazendaId: fazenda.id, agora, abrir, fechar });

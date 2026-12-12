@@ -10,7 +10,7 @@ import {
   esquemaDaLinhaDoContratoValor,
   esquemaDaLinhaDoPedido,
 } from '@central/contratos';
-import { contratoMensalidadeNoDia, falha, sucesso, type Resultado } from '@central/dominio';
+import { contratoMensalidadeNoDia, falha, sucesso, TIPOS_DO_ALERTA, type Resultado } from '@central/dominio';
 import { acoesDaHierarquia } from './acoesDaHierarquia.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { pedidoDoEvento } from './lancamentosAguardando.ts';
@@ -31,6 +31,16 @@ export function lerLinhas<T>(resposta: Linhas, esquema: Esquema<T>): Resultado<R
     lidas.push(lida.data);
   }
   return sucesso(lidas);
+}
+
+function tipoConhecido(linha: unknown): boolean {
+  if (typeof linha !== 'object' || linha === null || !('tipo' in linha)) return true;
+  return TIPOS_DO_ALERTA.some((tipo) => tipo === linha.tipo);
+}
+
+export function lerLinhasDosAlertas(resposta: Linhas) {
+  if (resposta.error !== null) return lerLinhas(resposta, esquemaDaLinhaDoAlerta);
+  return lerLinhas({ ...resposta, data: resposta.data.filter(tipoConhecido) }, esquemaDaLinhaDoAlerta);
 }
 
 type ValorDoContrato = {
@@ -140,10 +150,7 @@ function leiturasDaAgenda(cliente: ClienteSupabase): Pick<LeitorDaGestao, DaAgen
       return recorteDaHierarquia(cliente, fazendaId, lidas.valor);
     },
     lerAlertas: async () =>
-      lerLinhas(
-        await cliente.from('alerta_da_fazenda').select().order('aberto_em', { ascending: false }),
-        esquemaDaLinhaDoAlerta,
-      ),
+      lerLinhasDosAlertas(await cliente.from('alerta_da_fazenda').select().order('aberto_em', { ascending: false })),
     lerVisitas: async ({ inicio, fim }) =>
       lerLinhas(
         await cliente.from('visita').select().gte('dia', inicio).lte('dia', fim).order('dia').order('hora'),

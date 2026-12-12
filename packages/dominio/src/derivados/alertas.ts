@@ -2,7 +2,9 @@ import { TIPOS_DO_ALERTA } from '../gestao/alerta.ts';
 import { DIAS_SEM_LANCAMENTO_PADRAO, formatarDiaBrasileiro } from './datas.ts';
 import { categoriasSemPlanoNoPan as alertasDeCategoriasSemPlanoNoPan } from './regras/categoriaSemPlanoNoPan.ts';
 import { estoqueAcabando as alertasDeEstoqueAcabando } from './regras/estoque.ts';
+import { visitaForaDaFrequencia } from './regras/frequencia.ts';
 import { mortalidadeAnormal as alertaDeMortalidadeAnormal } from './regras/mortalidade.ts';
+import { renovacaoProxima } from './regras/renovacao.ts';
 import { sanitarioAtrasado as alertasDeSanitarioAtrasado } from './regras/sanitario.ts';
 import type {
   AcaoParaAlerta,
@@ -62,6 +64,7 @@ export function condicoesDeAlertaDaFazenda(entrada: EntradaDosAlertasDaFazenda):
   const sanidades = entrada.sanidades ?? [];
   const categorias = entrada.categoriasSemPlanoNoPan ?? [];
   const limites = entrada.limites ?? null;
+  const rotina = entrada.rotina ?? null;
   return [
     ...alertaDaFazendaSemLancamentos(entrada),
     ...alertasDasAcoesVencidas(entrada),
@@ -69,6 +72,8 @@ export function condicoesDeAlertaDaFazenda(entrada: EntradaDosAlertasDaFazenda):
     ...alertasDeEstoqueAcabando({ estoques, limites }),
     ...alertasDeSanitarioAtrasado({ sanidades, hoje: entrada.hoje }),
     ...alertasDeCategoriasSemPlanoNoPan({ categorias }),
+    ...renovacaoProxima({ rotina, hoje: entrada.hoje }),
+    ...visitaForaDaFrequencia({ rotina, hoje: entrada.hoje }),
   ];
 }
 
