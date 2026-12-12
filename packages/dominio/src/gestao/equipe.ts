@@ -28,6 +28,7 @@ export type PessoaDaFazenda = {
   readonly retiros: ReadonlyArray<string>;
   readonly excecoes: ReadonlyArray<ExcecaoDePermissao>;
   readonly ativo: boolean;
+  readonly outrosAdminsAtivos?: number;
 };
 
 export type ComandoDaEquipe =
@@ -44,7 +45,8 @@ export type RecusaDaEquipe =
   | RecusaDoComando
   | { readonly codigo: 'nao_muda_o_proprio_acesso' }
   | { readonly codigo: 'capataz_sem_retiro' }
-  | { readonly codigo: 'admin_sem_retiro' };
+  | { readonly codigo: 'admin_sem_retiro' }
+  | { readonly codigo: 'ultimo_admin_da_fazenda' };
 
 const PERMISSOES_PADRAO: Readonly<Record<PerfilDaFazenda, ReadonlyArray<PermissaoDaFazenda>>> = {
   admin: PERMISSOES_DA_FAZENDA,
@@ -84,6 +86,24 @@ function recusaDoAjusteDaEquipe(
   return null;
 }
 
+function aplicarComandoDaEquipe(
+  atual: PessoaDaFazenda,
+  comando: ComandoDaEquipe,
+): Resultado<PessoaDaFazenda, RecusaDaEquipe> {
+  const versao = atual.versao + 1;
+  if (comando.tipo !== 'ajustar') return sucesso({ ...atual, versao, ativo: comando.tipo === 'reativar' });
+  const recusa = recusaDoAjusteDaEquipe(comando);
+  if (recusa !== null) return falha(recusa);
+  const { perfil, retiros, excecoes } = comando;
+  return sucesso({ ...atual, versao, perfil, retiros, excecoes: soAsExcecoesDeVerdade(perfil, excecoes) });
+}
+
+const ehAdminAtivo = (pessoa: PessoaDaFazenda) => pessoa.perfil === 'admin' && pessoa.ativo;
+
+export function deixaAFazendaSemAdmin(atual: PessoaDaFazenda, decidida: PessoaDaFazenda): boolean {
+  return ehAdminAtivo(atual) && !ehAdminAtivo(decidida) && atual.outrosAdminsAtivos === 0;
+}
+
 export function decidirEquipe(
   atual: PessoaDaFazenda | null,
   comando: ComandoDaEquipe,
@@ -93,10 +113,7 @@ export function decidirEquipe(
   const permitido = exigirPapel(autor, atual.fazendaId, DONOS_DA_FAZENDA);
   if (!permitido.ok) return permitido;
   if (atual.usuarioId === autor.id) return falha({ codigo: 'nao_muda_o_proprio_acesso' });
-  const versao = atual.versao + 1;
-  if (comando.tipo !== 'ajustar') return sucesso({ ...atual, versao, ativo: comando.tipo === 'reativar' });
-  const recusa = recusaDoAjusteDaEquipe(comando);
-  if (recusa !== null) return falha(recusa);
-  const { perfil, retiros, excecoes } = comando;
-  return sucesso({ ...atual, versao, perfil, retiros, excecoes: soAsExcecoesDeVerdade(perfil, excecoes) });
+  const decidida = aplicarComandoDaEquipe(atual, comando);
+  if (!decidida.ok) return decidida;
+  return deixaAFazendaSemAdmin(atual, decidida.valor) ? falha({ codigo: 'ultimo_admin_da_fazenda' }) : decidida;
 }
