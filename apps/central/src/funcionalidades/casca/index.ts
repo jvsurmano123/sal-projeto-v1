@@ -21,4 +21,3 @@ export { useRegiaoDaDiretoria } from './regiaoDaDiretoria.tsx';
 export { CascaDaFazenda, PortaoDaFazenda, TelaMaisDaFazenda } from './telas/CascaDaFazenda.tsx';
 export { CascaDoPc } from './telas/CascaDoPc.tsx';
 export { PortaoDaArea } from './telas/PortaoDaArea.tsx';
-export { TelaMais } from './telas/TelaMais.tsx';

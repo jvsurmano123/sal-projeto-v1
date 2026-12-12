@@ -1,6 +1,7 @@
-import type { AlvoDoConvite, PerfilConvidavel, PapelDaMaximaConvidavel } from '@central/dominio';
+import type { AlvoDoConvite, PapelDaMaximaConvidavel, PerfilDoConviteDaFazenda } from '@central/dominio';
 
-export const ROTULO_DO_PERFIL_CONVIDAVEL: Readonly<Record<PerfilConvidavel, string>> = {
+export const ROTULO_DO_PERFIL_CONVIDAVEL: Readonly<Record<PerfilDoConviteDaFazenda, string>> = {
+  admin: 'Admin da fazenda (dono)',
   gerente: 'Gerente',
   capataz: 'Capataz',
   vaqueiro: 'Vaqueiro',

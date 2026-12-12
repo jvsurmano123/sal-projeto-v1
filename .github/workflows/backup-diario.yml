@@ -1,0 +1,89 @@
+name: Backup diário
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+    inputs:
+      completa:
+        description: Copiar todos os objetos do Storage, não só os alterados desde o início do mês
+        type: boolean
+        default: false
+
+concurrency:
+  group: backup-diario
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backup:
+    if: ${{ vars.BACKUP_DIARIO_LIGADO == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: producao
+    steps:
+      - name: Definir as pastas temporárias do runner
+        run: |
+          echo "PASTA_DAS_COPIAS=$RUNNER_TEMP/copias" >>"$GITHUB_ENV"
+          echo "PASTA_DO_STORAGE=$RUNNER_TEMP/storage" >>"$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Conferir os segredos do backup no environment producao
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          BACKUP_AGE_DESTINATARIO: ${{ secrets.BACKUP_AGE_DESTINATARIO }}
+          BACKUP_SSH_CHAVE_ESCRITA: ${{ secrets.BACKUP_SSH_CHAVE_ESCRITA }}
+          BACKUP_SSH_USUARIO_ESCRITA: ${{ secrets.BACKUP_SSH_USUARIO_ESCRITA }}
+          BACKUP_SSH_HOST: ${{ secrets.BACKUP_SSH_HOST }}
+          BACKUP_SSH_HOSTS_CONHECIDOS: ${{ secrets.BACKUP_SSH_HOSTS_CONHECIDOS }}
+        run: |
+          faltando=()
+          for nome in BANCO_URL SUPABASE_SECRET_KEY SUPABASE_PROJECT_REF BACKUP_AGE_DESTINATARIO BACKUP_SSH_CHAVE_ESCRITA \
+            BACKUP_SSH_USUARIO_ESCRITA BACKUP_SSH_HOST BACKUP_SSH_HOSTS_CONHECIDOS; do
+            [ -n "${!nome}" ] || faltando+=("$nome")
+          done
+          if [ "${#faltando[@]}" -gt 0 ]; then
+            echo "::error::Faltam no environment producao: ${faltando[*]}. Veja docs/backup-diario.md."
+            exit 1
+          fi
+          echo "ok: segredos do backup presentes."
+      - name: Instalar o age e o cliente do Postgres 17
+        run: bash scripts/backup/instalar-ferramentas.sh
+      - name: Copiar os objetos dos buckets privados
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          COPIA_COMPLETA: ${{ inputs.completa && '--completa' || '' }}
+        run: |
+          node scripts/backup/copiar-storage.mjs "$PASTA_DO_STORAGE" ${COPIA_COMPLETA:+"$COPIA_COMPLETA"} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Dump do banco e cifragem com a chave pública do dono
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          AGE_DESTINATARIO: ${{ secrets.BACKUP_AGE_DESTINATARIO }}
+        run: bash scripts/backup/fazer-backup.sh
+      - name: Apagar a cópia em claro do Storage
+        if: ${{ always() }}
+        run: rm -rf "$PASTA_DO_STORAGE"
+      - name: Enviar a cópia cifrada para a VPS
+        env:
+          VPS_SSH_CHAVE: ${{ secrets.BACKUP_SSH_CHAVE_ESCRITA }}
+          VPS_SSH_USUARIO: ${{ secrets.BACKUP_SSH_USUARIO_ESCRITA }}
+          VPS_SSH_HOST: ${{ secrets.BACKUP_SSH_HOST }}
+          VPS_SSH_PORTA: ${{ secrets.BACKUP_SSH_PORTA }}
+          VPS_SSH_HOSTS_CONHECIDOS: ${{ secrets.BACKUP_SSH_HOSTS_CONHECIDOS }}
+        run: |
+          for copia in "$PASTA_DAS_COPIAS"/*/; do
+            bash scripts/backup/transferir-vps.sh enviar "${copia%/}"
+          done
+      - name: Apagar as cópias do runner
+        if: ${{ always() }}
+        run: rm -rf "$PASTA_DAS_COPIAS"

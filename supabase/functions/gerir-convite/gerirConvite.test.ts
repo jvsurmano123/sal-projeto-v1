@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { montarConvitesEmMemoria, TOKEN_DO_CONVITE } from '../_compartilhado/testes/convitesEmMemoria.ts';
 import {
   chamarFuncao,
+  CONSULTOR_DA_FAZENDA,
   FAZENDA_DA_CARTEIRA,
   GERENTE_DA_FAZENDA,
   GESTOR,
@@ -48,10 +49,24 @@ Deno.test('gerir-convite cria e revoga convites', async (t) => {
     assert.equal((await chamarFuncao(definirGerirConvite(servidor), gestor)).status, 403);
   });
 
-  await t.step('admin não é convidável e e-mail inválido é 422', async () => {
+  await t.step(
+    'D-1003 · B4 · o admin convida outro admin; o consultor responsável convida o dono; o gerente não',
+    async () => {
+      const admin = { ...CRIAR, alvo: { ...CRIAR.alvo, perfil: 'admin' } };
+      assert.equal(
+        (await chamarFuncao(definirGerirConvite(montarConvitesEmMemoria(DONO).servidor), admin)).status,
+        200,
+      );
+      const consultor = montarConvitesEmMemoria(CONSULTOR_DA_FAZENDA).servidor;
+      assert.equal((await chamarFuncao(definirGerirConvite(consultor), admin)).status, 200);
+      assert.equal((await chamarFuncao(definirGerirConvite(consultor), CRIAR)).status, 403);
+      const gerente = montarConvitesEmMemoria(GERENTE_DA_FAZENDA).servidor;
+      assert.equal((await chamarFuncao(definirGerirConvite(gerente), admin)).status, 403);
+    },
+  );
+
+  await t.step('e-mail inválido é 422', async () => {
     const { servidor } = montarConvitesEmMemoria(DONO);
-    const admin = { ...CRIAR, alvo: { ...CRIAR.alvo, perfil: 'admin' } };
-    assert.equal((await chamarFuncao(definirGerirConvite(servidor), admin)).status, 400);
     const { status, corpo } = await chamarFuncao(definirGerirConvite(servidor), { ...CRIAR, email: 'x' });
     assert.equal(status, 422);
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'email_invalido' }] });

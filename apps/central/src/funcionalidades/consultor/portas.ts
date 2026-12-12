@@ -1,4 +1,4 @@
-import type { EnvioDaGestao, FalhaDoPedidoDeGestao } from '@central/aplicacao';
+import type { EnvioDaGestao, FalhaDoPedidoDeGestao, PortaDoConviteDeAdmin } from '@central/aplicacao';
 import type { ComandoDaDespesa, ComandoDaImplantacao, ComandoDoClienteNovo, Resultado } from '@central/dominio';
 import type {
   AgenteConectado,
@@ -60,6 +60,8 @@ export type ComandosDoConsultor = {
   readonly enviarPasto: (pedido: Pedido<PastoNovo>) => EnvioDaGestao;
   readonly marcarAvisosComoLidos: (ids: ReadonlyArray<string>) => EnvioDaGestao;
   readonly concluirArtigoDaTrilha: (artigo: ArtigoConcluido) => EnvioDaGestao;
+  readonly abrirFazenda: (pedido: { readonly chave: string; readonly fazendaId: string }) => EnvioDaGestao;
+  readonly conviteDeAdmin: PortaDoConviteDeAdmin;
   readonly enviarAnexoDaDespesa: (anexo: AnexoDaDespesa) => ResultadoDoConsultor<AnexoGuardado>;
   readonly enviarMesDasDespesas: (pedido: EnvioDasDespesas) => EnvioDaGestao;
   readonly gerarRelatorioDeReembolso: (pedido: {
