@@ -136,8 +136,8 @@ export function TelaAlertas() {
   return (
     <MolduraDaPagina>
       <CabecalhoDaPagina sobretitulo="Rotina" titulo="Alertas da carteira">
-        Hoje o sistema avisa sobre a rotina da fazenda, o rebanho, o estoque e o sanitário. Cada alerta traz a origem e
-        o limite aplicado.
+        Hoje o sistema avisa sobre a rotina da fazenda, o rebanho, o estoque, o sanitário, a renovação do contrato e as
+        visitas fora da frequência contratada. Cada alerta traz a origem e o limite aplicado.
       </CabecalhoDaPagina>
       <ConteudoDaLeitura leitura={leitura} rotulo="Carregando os alertas">
         {(todos) => {

@@ -9,6 +9,7 @@ import {
   type TransferenciaPendenteNoMotor,
   type ClienteDoNps,
   FUSO_UTC,
+  SEM_LIMITES_DA_ROTINA,
   paraInstante,
   ultimoLancamentoDoCampo,
   type EventoDoCampoParaUltimoLancamento,
@@ -48,6 +49,7 @@ const FONTES_VAZIAS: FontesDosAlertas = {
   sanidades: [],
   categoriasSemPlanoNoPan: [],
   limites: null,
+  rotina: { contrato: null, ultimaVisitaConcluida: null, limites: SEM_LIMITES_DA_ROTINA },
 };
 
 type AlertaGuardado = AlertaVigente & {

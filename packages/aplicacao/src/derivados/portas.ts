@@ -15,6 +15,7 @@ import type {
   LimitesDosAlertas,
   MorteParaAlerta,
   PadraoDaSaude,
+  RotinaParaAlerta,
   Resultado,
   SanidadeParaAlerta,
   SaudeDoCliente,
@@ -40,6 +41,7 @@ export type FontesDosAlertas = {
   readonly sanidades: ReadonlyArray<SanidadeParaAlerta>;
   readonly categoriasSemPlanoNoPan: ReadonlyArray<CategoriaSemPlanoNoPan>;
   readonly limites: LimitesDosAlertas | null;
+  readonly rotina: RotinaParaAlerta;
 };
 
 export type LeitorDaFazendaDoMotor = {

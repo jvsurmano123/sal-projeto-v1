@@ -12,6 +12,7 @@ import { lerCategoriasSemPlanoNoPan } from './categoriasDoPanDoMotorSupabase.ts'
 import { lerEstoques } from './estoquesDoMotorSupabase.ts';
 import { lerLimites } from './limitesDoMotorSupabase.ts';
 import { lerMortes, lerRebanho } from './mortesDoMotorSupabase.ts';
+import { lerRotina } from './rotinaDoMotorSupabase.ts';
 import { lerSanidades } from './sanidadesDoMotorSupabase.ts';
 
 const SEM_MORTES: ReadonlyArray<MorteParaAlerta> = [];
@@ -64,22 +65,25 @@ export async function lerFontesDosAlertas(
 ): Promise<Resultado<FontesDosAlertas, FalhaDeConexao>> {
   const limites = await lerLimites(cliente, fazendaId);
   if (!limites.ok) return limites;
-  const [mortesERebanho, estoques, sanidades, categorias] = await Promise.all([
-    carregarMortesERebanho({ cliente, fazendaId, hoje, limites: limites.valor }),
-    carregarEstoques({ cliente, fazendaId, hoje, limites: limites.valor }),
+  const [mortesERebanho, estoques, sanidades, categorias, rotina] = await Promise.all([
+    carregarMortesERebanho({ cliente, fazendaId, hoje, limites: limites.valor.alertas }),
+    carregarEstoques({ cliente, fazendaId, hoje, limites: limites.valor.alertas }),
     lerSanidades(cliente, fazendaId, anoDe(hoje)),
     lerCategoriasSemPlanoNoPan({ cliente, fazendaId, ano: anoDe(hoje), mes: mesDe(hoje) }),
+    lerRotina(cliente, fazendaId, limites.valor.rotina),
   ]);
   if (!mortesERebanho.ok) return mortesERebanho;
   if (!estoques.ok) return estoques;
   if (!sanidades.ok) return sanidades;
   if (!categorias.ok) return categorias;
+  if (!rotina.ok) return rotina;
   return sucesso({
     mortes: mortesERebanho.valor.mortes,
     rebanho: mortesERebanho.valor.rebanho,
     estoques: estoques.valor,
     sanidades: sanidades.valor,
     categoriasSemPlanoNoPan: categorias.valor,
-    limites: limites.valor,
+    limites: limites.valor.alertas,
+    rotina: rotina.valor,
   });
 }

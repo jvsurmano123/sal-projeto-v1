@@ -1,4 +1,4 @@
-import type { LimitesDosAlertas } from './tipos.ts';
+import type { LimitesDaRotina, LimitesDosAlertas } from './tipos.ts';
 
 const PERCENTUAL = /(\d+(?:[.,]\d+)?)\s*%/u;
 const MESES = /(\d+)\s*m[eê]s/iu;
@@ -53,6 +53,24 @@ function limitarEstoque(encontrado: ItemDoPadrao | null): LimitesDosAlertas['est
   return dias === undefined ? null : { dias: Number(dias) };
 }
 
+function diasDoItem(encontrado: ItemDoPadrao | null): number | null {
+  if (encontrado === null || typeof encontrado.limite !== 'string') return null;
+  const dias = DIAS.exec(encontrado.limite)?.[1];
+  return dias === undefined ? null : Number(dias);
+}
+
+export const SEM_LIMITES_DA_ROTINA: LimitesDaRotina = { renovacao: null, frequencia: null };
+
+export function limitesDaRotinaDoPadrao(conteudo: unknown): LimitesDaRotina {
+  if (!ehRegistro(conteudo) || conteudo['tipo'] !== 'alertas') return SEM_LIMITES_DA_ROTINA;
+  const renovacao = diasDoItem(item(conteudo, 'renovacao'));
+  const tolerancia = diasDoItem(item(conteudo, 'visita-fora-da-frequencia'));
+  return {
+    renovacao: renovacao === null ? null : { dias: renovacao },
+    frequencia: tolerancia === null ? null : { toleranciaDias: tolerancia },
+  };
+}
+
 export function limitesDoPadraoDeAlertas(conteudo: unknown): LimitesDosAlertas | null {
   if (!ehRegistro(conteudo) || conteudo['tipo'] !== 'alertas') return null;
   const mortalidade = limitarMortalidade(item(conteudo, 'mortalidade'));
@@ -79,5 +97,28 @@ export function aplicarAjustesDosLimites(
       janelaDias: inteiroPositivo(ajustes['mortalidade.janela_dias'], limites.mortalidade.janelaDias),
     },
     estoque: { dias: inteiroPositivo(ajustes['estoque.dias'], limites.estoque.dias) },
+  };
+}
+
+function inteiroNaoNegativo(valor: number | undefined, padrao: number): number {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 ? Math.trunc(valor) : padrao;
+}
+
+export function aplicarAjustesDaRotina(
+  limites: LimitesDaRotina,
+  ajustes: Readonly<Record<string, number>>,
+): LimitesDaRotina {
+  return {
+    renovacao:
+      limites.renovacao === null ? null : { dias: inteiroPositivo(ajustes['renovacao.dias'], limites.renovacao.dias) },
+    frequencia:
+      limites.frequencia === null
+        ? null
+        : {
+            toleranciaDias: inteiroNaoNegativo(
+              ajustes['frequencia.tolerancia_dias'],
+              limites.frequencia.toleranciaDias,
+            ),
+          },
   };
 }
