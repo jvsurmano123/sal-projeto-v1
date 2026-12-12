@@ -29,7 +29,7 @@ export type ComplementosDoPbc = {
   readonly suplementosDoPan: ReadonlyArray<{ readonly suplemento_id: string; readonly peso_saco_kg: number | null }>;
   readonly custos: ReadonlyArray<{ readonly suplemento_id: string | null; readonly custo_kg: number | null }>;
   readonly chuvas: ReadonlyArray<{ readonly tipo: string; readonly dia_fato: string; readonly payload: unknown }>;
-  readonly tratosDoMes: AreasDosTratosDoPbc;
+  readonly tratosDoMes: AreasDosTratosDoPbc | null;
   readonly metas: ReadonlyArray<MetaDoPbc>;
 };
 
@@ -130,7 +130,7 @@ function acoesDoAno(base: BaseDoPbc) {
 type EntradaDosComponentes = {
   readonly consumo: ReturnType<typeof consumoDasDistribuicoes>;
   readonly alvo: ReturnType<typeof alvoDoPan>;
-  readonly tratos: AreasDosTratosDoPbc;
+  readonly tratos: AreasDosTratosDoPbc | null;
   readonly acoes: ReturnType<typeof acoesDoAno>;
   readonly aparelhos: BaseDoPbc['aparelhos'];
 };
@@ -143,7 +143,7 @@ function componentesDaExecucao({ consumo, alvo, tratos, acoes, aparelhos }: Entr
     );
     componentes.push({ rotulo: 'cocho', percentual: percentual(PERCENTUAL - desvio) });
   }
-  if (tratos.planejada > 0)
+  if (tratos !== null && tratos.planejada > 0)
     componentes.push({ rotulo: 'tratos', percentual: percentual((tratos.executada / tratos.planejada) * PERCENTUAL) });
   if (acoes.total > 0)
     componentes.push({ rotulo: 'ações', percentual: percentual((acoes.feitas / acoes.total) * PERCENTUAL) });

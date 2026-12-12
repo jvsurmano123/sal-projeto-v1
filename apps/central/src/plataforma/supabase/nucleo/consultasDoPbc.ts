@@ -1,5 +1,6 @@
 import {
   areasDosTratosDoMes,
+  type AreasDosTratosDoPbc,
   type ComplementosDoPbc,
   type FalhaDeConexao,
   type MetaDoPbc,
@@ -38,8 +39,8 @@ function metasDoPbc(metas: LeituraDasMetas): ReadonlyArray<MetaDoPbc> {
   }));
 }
 
-function tratosDoMes(tratos: Leitura, mes: number) {
-  if (!tratos.ok) return { planejada: 0, executada: 0 };
+function tratosDoMes(tratos: Leitura, mes: number): AreasDosTratosDoPbc | null {
+  if (!tratos.ok) return null;
   return areasDosTratosDoMes(
     tratos.valor.conteudo.operacoes.map((operacao) => ({
       mes: operacao.mesNumero,

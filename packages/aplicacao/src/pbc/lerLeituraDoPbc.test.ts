@@ -19,7 +19,13 @@ const RPC = {
   reais: false,
 };
 
-function fonte(base: ReturnType<FonteDoPbc['lerBase']>, janelas: string[] = []): FonteDoPbc {
+type TratosDoMesNaFonte = { readonly planejada: number; readonly executada: number } | null;
+
+function fonte(
+  base: ReturnType<FonteDoPbc['lerBase']>,
+  janelas: string[] = [],
+  tratosDoMes: TratosDoMesNaFonte = { planejada: 100, executada: 50 },
+): FonteDoPbc {
   return {
     lerBase: () => base,
     lerPastagem: () =>
@@ -41,7 +47,7 @@ function fonte(base: ReturnType<FonteDoPbc['lerBase']>, janelas: string[] = []):
           suplementosDoPan: [],
           custos: [],
           chuvas: [],
-          tratosDoMes: { planejada: 100, executada: 50 },
+          tratosDoMes,
           metas: [],
         }),
       ),
@@ -72,6 +78,14 @@ describe('D-160 · a leitura do PBC é a mesma na tela e no servidor (montagem n
     ]);
     expect(janelas).toEqual(['2025-03-01..2025-05-31']);
     expect(pbcDaFazenda(lida.valor).indiceDeExecucao.valor).toBe(75);
+  });
+
+  it('D-043 · tratos sem base ficam fora do índice, em vez de entrar como 0 ha planejado e executado', async () => {
+    const lida = await criarLerLeituraDoPbc(fonte(Promise.resolve(sucesso(baseLida())), [], null))('fazenda');
+    expect(lida.ok).toBe(true);
+    if (!lida.ok) return;
+    expect(lida.valor.indice).toEqual([{ rotulo: 'ações', percentual: 100 }]);
+    expect(pbcDaFazenda(lida.valor).indiceDeExecucao.composicao).not.toContain('tratos');
   });
 
   it('D-1009 · sem acesso ao PBC a fonte diz isso e a leitura não inventa nada', async () => {

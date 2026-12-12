@@ -13,7 +13,6 @@ import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 
-const SEM_TRATOS: AreasDosTratosDoPbc = { planejada: 0, executada: 0 };
 const SITUACOES_DOS_TRATOS = ['aceito', 'em_revisao', 'aguardando_aprovacao'];
 const LIMITE_DE_CHUVAS = 2000;
 
@@ -96,16 +95,20 @@ function consultarTratos(cliente: ClienteDoServidor, { fazendaId, ano }: PedidoD
   ]);
 }
 
-async function lerTratosDoMes(cliente: ClienteDoServidor, pedido: PedidoDosTratos): Promise<AreasDosTratosDoPbc> {
+async function lerTratosDoMes(
+  cliente: ClienteDoServidor,
+  pedido: PedidoDosTratos,
+): Promise<Resultado<AreasDosTratosDoPbc | null, FalhaDeConexao>> {
   const [documento, vigentes, eventos] = await consultarTratos(cliente, pedido);
-  if (primeiraFalha([documento, vigentes, eventos]) !== undefined) return SEM_TRATOS;
+  const falhou = primeiraFalha([documento, vigentes, eventos]);
+  if (falhou !== undefined) return falha(falhou);
   const operacoes = operacoesDoDocumento(documento.data?.documento_versao ?? [], vigentes.data ?? []);
-  if (operacoes === undefined) return SEM_TRATOS;
+  if (operacoes === undefined) return sucesso(null);
   const execucoes = (eventos.data ?? []).flatMap((linha) => {
     const execucao = execucaoDoEvento(linha.payload);
     return execucao === undefined ? [] : [execucao];
   });
-  return areasDosTratosDoMes(operacoesDosTratosNoPbc(operacoes, execucoes), pedido.mes);
+  return sucesso(areasDosTratosDoMes(operacoesDosTratosNoPbc(operacoes, execucoes), pedido.mes));
 }
 
 async function lerDoPan(cliente: ClienteDoServidor, pedido: PedidoDosComplementosDoPbc) {
@@ -151,6 +154,7 @@ export async function lerComplementosDoPbcNoServidor(
     lerTratosDoMes(cliente, { fazendaId: pedido.fazendaId, ano: pedido.anoDoPlano, mes: pedido.mes }),
   ]);
   if (!doPan.ok) return doPan;
+  if (!tratosDoMes.ok) return tratosDoMes;
   if (chuvas.error !== null) return falha(falhaDoSupabase(chuvas.status));
-  return sucesso({ ...doPan.valor, chuvas: chuvas.data, tratosDoMes, metas: [] });
+  return sucesso({ ...doPan.valor, chuvas: chuvas.data, tratosDoMes: tratosDoMes.valor, metas: [] });
 }

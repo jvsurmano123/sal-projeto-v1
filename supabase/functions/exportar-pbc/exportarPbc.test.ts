@@ -137,15 +137,11 @@ Deno.test('D-160 · D-162 · exportar-pbc monta o PDF com os números lidos no s
     assert.deepEqual(primeiro(gerados).indiceDeExecucao?.valor, PBC_DO_SERVIDOR.indiceDeExecucao.valor);
   });
 
-  await t.step('blocos forjados no pedido são ignorados e não chegam ao PDF', async () => {
+  await t.step('blocos enviados pelo cliente no pedido são recusados com 400 e nada é gerado', async () => {
     const { funcao, gerados } = montar(CONSULTOR_DA_FAZENDA);
     const { status } = await chamarFuncao(funcao, { ...PEDIDO, pbc: BLOCOS_FORJADOS });
-    assert.equal(status, 200);
-    const numeros = numerosDoPdf(primeiro(gerados));
-    assert.ok(numeros.includes('Lotação=1,60'));
-    assert.ok(!numeros.includes('Lotação=9,99'));
-    assert.notEqual(primeiro(gerados).periodo, BLOCOS_FORJADOS.periodo);
-    assert.notEqual(primeiro(gerados).indiceDeExecucao?.composicao, 'forjado');
+    assert.equal(status, 400);
+    assert.equal(gerados.length, 0);
   });
 
   await t.step('D-162 · na visão do cliente sai sem índice, visões internas, nota privada e R$', async () => {
