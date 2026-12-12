@@ -78,14 +78,16 @@ export type ServicosDaConta = {
 
 const SERVICOS_DE_EXEMPLO: ServicosDaConta = { email: true, push: false, whatsapp: false };
 
-export function useServicosDaConta(origem: OrigemDasPreferencias): ServicosDaConta | null {
+export type LeituraDosServicos = ServicosDaConta | 'falhou' | null;
+
+export function useServicosDaConta(origem: OrigemDasPreferencias): LeituraDosServicos {
   const { acesso } = useCasosDeUso();
-  const [servicos, setServicos] = useState<ServicosDaConta | null>(origem === 'banco' ? null : SERVICOS_DE_EXEMPLO);
+  const [servicos, setServicos] = useState<LeituraDosServicos>(origem === 'banco' ? null : SERVICOS_DE_EXEMPLO);
   useEffect(() => {
     if (origem !== 'banco') return;
     void acesso.preferencias.lerServicos().then((lido) => {
       if (!lido.ok) {
-        setServicos(SERVICOS_DE_EXEMPLO);
+        setServicos('falhou');
         return;
       }
       setServicos({

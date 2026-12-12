@@ -12,9 +12,9 @@ import { Cartao, Escolha, Marcador } from '../../comum';
 import {
   usePreferenciasDaConta,
   useServicosDaConta,
+  type LeituraDosServicos,
   type MensagemDasPreferencias,
   type OrigemDasPreferencias,
-  type ServicosDaConta,
 } from '../dados/usePreferenciasDaConta.ts';
 
 const ROTULO_DO_TEMA: Readonly<Record<TemaDaPessoa, string>> = {
@@ -32,8 +32,11 @@ const CANAIS: ReadonlyArray<{ readonly canal: CanalDoAviso; readonly rotulo: str
   { canal: 'whatsapp', rotulo: 'WhatsApp' },
 ];
 
-function textoDosCanais(servicos: ServicosDaConta | null): string {
+const CANAIS_SEM_LEITURA = 'Não deu para ler os canais ligados agora. Abra a tela de novo para conferir.';
+
+function textoDosCanais(servicos: LeituraDosServicos): string {
   if (servicos === null) return 'Lendo os canais ligados…';
+  if (servicos === 'falhou') return CANAIS_SEM_LEITURA;
   const ligados = [
     servicos.email ? 'e-mail' : null,
     servicos.push ? 'push' : null,
@@ -148,7 +151,7 @@ export function CartaoDasPreferencias(props: {
 
 function CamposDosCanais(props: {
   readonly preferencias: PreferenciasDoUsuario;
-  readonly servicos: ServicosDaConta | null;
+  readonly servicos: LeituraDosServicos;
   readonly salvando: 'sim' | 'nao';
   readonly salvar: (novas: Omit<PreferenciasDoUsuario, 'versao'>) => void;
 }) {
