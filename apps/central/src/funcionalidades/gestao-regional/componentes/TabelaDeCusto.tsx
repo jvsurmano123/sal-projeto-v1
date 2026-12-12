@@ -1,4 +1,6 @@
+import { margemDaMaxima, percentualDaMargemDaMaxima } from '@central/dominio';
 import { SeloDeStatus, type ColunaDaTabela } from '@central/ui';
+import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { textoDoNumero, textoEmReais } from '../../comum';
 import { ouSemBase } from './SemBase.tsx';
@@ -9,11 +11,21 @@ export type VisaoDoCusto = 'capacidade' | 'margem';
 const LIMITE_CRITICO = 20;
 const LIMITE_ATENCAO = 35;
 
+export const CONTRATO_NAO_CADASTRADO = 'contrato não cadastrado';
+
 export function margemDoCliente(cliente: Pick<CustoDoCliente, 'mensalidade' | 'custoDoMes'>) {
-  const { mensalidade, custoDoMes } = cliente;
-  if (mensalidade === null || custoDoMes === null || mensalidade === 0) return null;
-  const valor = mensalidade - custoDoMes;
-  return { valor, percentual: Math.round((valor / mensalidade) * 100) };
+  const valor = margemDaMaxima(cliente.mensalidade, cliente.custoDoMes);
+  const percentual = percentualDaMargemDaMaxima(cliente.mensalidade, cliente.custoDoMes);
+  if (valor === null || percentual === null) return null;
+  return { valor, percentual: Math.round(percentual) };
+}
+
+function SemContrato() {
+  return <span className="font-normal text-muted-foreground">{CONTRATO_NAO_CADASTRADO}</span>;
+}
+
+function comContrato(cliente: CustoDoCliente, conteudo: () => ReactNode): ReactNode {
+  return cliente.contrato === 'nao_cadastrado' ? <SemContrato /> : conteudo();
 }
 
 function emReais(valor: number | null) {
@@ -58,24 +70,31 @@ const COLUNAS_BASE: ColunaDaTabela<CustoDoCliente>[] = [
     tipo: 'numero',
     celula: (c) => ouSemBase(c.horasDeEscritorio, (horas) => `≈ ${String(horas)} h`),
   },
-  { id: 'despesas', titulo: 'Despesas', tipo: 'numero', celula: (c) => emReais(c.despesas) },
+  { id: 'despesas', titulo: 'Despesas da Máxima', tipo: 'numero', celula: (c) => emReais(c.despesas) },
+  { id: 'repassado', titulo: 'Repassado ao cliente', tipo: 'numero', celula: (c) => emReais(c.repassado) },
   {
     id: 'custo',
     titulo: 'Custo do mês',
     tipo: 'numero',
     ordenarPor: (c) => c.custoDoMes ?? -1,
-    celula: (c) => <strong>{emReais(c.custoDoMes)}</strong>,
+    celula: (c) => comContrato(c, () => <strong>{emReais(c.custoDoMes)}</strong>),
   },
 ];
 
 const COLUNAS_DA_DIRETORIA: ColunaDaTabela<CustoDoCliente>[] = [
-  { id: 'mensalidade', titulo: 'Mensalidade', tipo: 'numero', celula: (c) => emReais(c.mensalidade) },
+  {
+    id: 'mensalidade',
+    titulo: 'Mensalidade',
+    tipo: 'numero',
+    celula: (c) => comContrato(c, () => emReais(c.mensalidade)),
+  },
   {
     id: 'margem',
     titulo: 'Margem',
     tipo: 'numero',
     ordenarPor: (c) => margemDoCliente(c)?.percentual ?? -1,
     celula: (c) => {
+      if (c.contrato === 'nao_cadastrado') return <SemContrato />;
       const margem = margemDoCliente(c);
       if (margem === null) return ouSemBase(null);
       const { valor, percentual } = margem;
@@ -100,6 +119,7 @@ export function totalDoCusto(total: TotalDoCusto, visao: VisaoDoCusto): Readonly
     visita: `${textoDoNumero(total.horasDeVisita)} h`,
     escritorio: total.horasDeEscritorio === null ? 'sem base' : `≈ ${textoDoNumero(total.horasDeEscritorio)} h`,
     despesas: emMil(total.despesas),
+    repassado: emMil(total.repassado),
     custo: emMil(total.custoDoMes),
   };
   if (visao === 'capacidade') return base;

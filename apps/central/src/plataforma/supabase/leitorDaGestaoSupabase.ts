@@ -1,4 +1,4 @@
-import type { ContratoLido, FalhaDeConexao, LeitorDaGestao, SugestaoParaAFazenda } from '@central/aplicacao';
+import type { ContratoLido, FalhaDeConexao, LeitorDaGestao, Relogio, SugestaoParaAFazenda } from '@central/aplicacao';
 import {
   esquemaDaLinhaDaAcao,
   esquemaDaLinhaDaEquipe,
@@ -6,9 +6,11 @@ import {
   esquemaDaLinhaDoAlerta,
   esquemaDaLinhaDoComentario,
   esquemaDaLinhaDoContrato,
+  esquemaDaLinhaDoContratoArquivo,
+  esquemaDaLinhaDoContratoValor,
   esquemaDaLinhaDoPedido,
 } from '@central/contratos';
-import { falha, sucesso, TIPOS_DO_ALERTA, type Resultado } from '@central/dominio';
+import { contratoMensalidadeNoDia, falha, sucesso, TIPOS_DO_ALERTA, type Resultado } from '@central/dominio';
 import { acoesDaHierarquia } from './acoesDaHierarquia.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { pedidoDoEvento } from './lancamentosAguardando.ts';
@@ -45,18 +47,63 @@ type ValorDoContrato = {
   readonly contrato_id: string;
   readonly contrato_versao: number;
   readonly mensalidade: number;
+  readonly vigente_desde: string | null;
 };
+
+const FUSO_DA_MAXIMA = 'America/Cuiaba';
+const COLUNAS_DO_VALOR = 'contrato_id, contrato_versao, mensalidade, vigente_desde';
+const COLUNAS_DO_ARQUIVO = 'id, contrato_id, cliente_id, caminho, sha256, bytes, enviado_por, enviado_em';
+
+const TAMANHO_DO_DIA = 10;
+
+function hojeNaMaxima(relogio: Relogio): string {
+  const formato = new Intl.DateTimeFormat('sv-SE', { timeZone: FUSO_DA_MAXIMA });
+  return formato.format(relogio.agora()).slice(0, TAMANHO_DO_DIA);
+}
 
 export function contratosComValor(
   contratos: ReadonlyArray<Omit<ContratoLido, 'mensalidade'>>,
   valores: ReadonlyArray<ValorDoContrato>,
+  hoje: string,
 ): ReadonlyArray<ContratoLido> {
   return contratos.map((contrato) => {
     const doContrato = valores
       .filter((valor) => valor.contrato_id === contrato.id)
-      .toSorted((a, b) => b.contrato_versao - a.contrato_versao);
-    return { ...contrato, mensalidade: doContrato[0]?.mensalidade ?? null };
+      .map((valor) => ({
+        versao: valor.contrato_versao,
+        mensalidade: valor.mensalidade,
+        vigenteDesde: valor.vigente_desde,
+      }));
+    const dia = hoje < contrato.inicio ? contrato.inicio : hoje;
+    return { ...contrato, mensalidade: contratoMensalidadeNoDia(doContrato, dia) };
   });
+}
+
+function lerHistoricoDoContrato(cliente: ClienteSupabase): NonNullable<LeitorDaGestao['lerHistoricoDoContrato']> {
+  return async (contratoId) => {
+    const [valores, arquivos] = await Promise.all([
+      cliente.from('contrato_valor').select(COLUNAS_DO_VALOR).eq('contrato_id', contratoId).order('contrato_versao'),
+      cliente
+        .from('contrato_arquivo')
+        .select(COLUNAS_DO_ARQUIVO)
+        .eq('contrato_id', contratoId)
+        .order('enviado_em', { ascending: false }),
+    ]);
+    const lidos = lerLinhas(valores, esquemaDaLinhaDoContratoValor);
+    if (!lidos.ok) return lidos;
+    const lidosDosArquivos = lerLinhas(arquivos, esquemaDaLinhaDoContratoArquivo);
+    if (!lidosDosArquivos.ok) return lidosDosArquivos;
+    return sucesso({
+      valores: lidos.valor.map(({ versao, mensalidade, vigenteDesde }) => ({ versao, mensalidade, vigenteDesde })),
+      arquivos: lidosDosArquivos.valor.map(({ id, contratoId: doContrato, caminho, bytes, enviadoEm }) => ({
+        id,
+        contratoId: doContrato,
+        caminho,
+        bytes,
+        enviadoEm,
+      })),
+    });
+  };
 }
 
 type DaAgenda = 'lerAcoes' | 'lerAlertas' | 'lerVisitas' | 'lerVisita' | 'lerComentarios';
@@ -201,19 +248,20 @@ function leiturasDaFazenda(cliente: ClienteSupabase): Omit<LeitorDaGestao, DaAge
   };
 }
 
-export function criarLeitorDaGestaoSupabase(cliente: ClienteSupabase): LeitorDaGestao {
+export function criarLeitorDaGestaoSupabase(cliente: ClienteSupabase, relogio: Relogio): LeitorDaGestao {
   return {
     ...leiturasDaAgenda(cliente),
     ...leiturasDaFazenda(cliente),
     lerContratos: async () => {
       const [contratos, valores] = await Promise.all([
         cliente.from('contrato').select().order('fim'),
-        cliente.from('contrato_valor').select('contrato_id, contrato_versao, mensalidade'),
+        cliente.from('contrato_valor').select(COLUNAS_DO_VALOR),
       ]);
       const lidos = lerLinhas(contratos, esquemaDaLinhaDoContrato);
       if (!lidos.ok) return lidos;
       if (valores.error !== null) return falha(falhaDaConsulta(valores.status));
-      return sucesso(contratosComValor(lidos.valor, valores.data));
+      return sucesso(contratosComValor(lidos.valor, valores.data, hojeNaMaxima(relogio)));
     },
+    lerHistoricoDoContrato: lerHistoricoDoContrato(cliente),
   };
 }

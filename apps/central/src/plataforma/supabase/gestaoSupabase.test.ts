@@ -35,12 +35,23 @@ describe('D-625 · valor do contrato lido do banco', () => {
       contrato_id: 'contrato-1',
       contrato_versao: versao,
       mensalidade: versao * 100,
+      vigente_desde: null,
     }));
-    expect(contratosComValor([contrato], valores)[0]?.mensalidade).toBe(200);
+    expect(contratosComValor([contrato], valores, '2026-06-01')[0]?.mensalidade).toBe(200);
+  });
+
+  it('D-623 · reajuste com data futura só vale a partir da data; contrato que não começou mostra o valor do início', () => {
+    const valores = [
+      { contrato_id: 'contrato-1', contrato_versao: 1, mensalidade: 100, vigente_desde: '2026-01-01' },
+      { contrato_id: 'contrato-1', contrato_versao: 2, mensalidade: 110, vigente_desde: '2026-07-01' },
+    ];
+    expect(contratosComValor([contrato], valores, '2026-06-30')[0]?.mensalidade).toBe(100);
+    expect(contratosComValor([contrato], valores, '2026-07-01')[0]?.mensalidade).toBe(110);
+    expect(contratosComValor([contrato], valores, '2025-11-01')[0]?.mensalidade).toBe(100);
   });
 
   it('quem não recebe o valor do banco lê o contrato sem mensalidade', () => {
-    expect(contratosComValor([contrato], [])[0]?.mensalidade).toBeNull();
+    expect(contratosComValor([contrato], [], '2026-06-01')[0]?.mensalidade).toBeNull();
   });
 });
 

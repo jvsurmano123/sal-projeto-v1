@@ -138,6 +138,9 @@ import_map = "./functions/deno.json"
 [functions.gerir-contrato]
 import_map = "./functions/deno.json"
 
+[functions.guardar-pdf-do-contrato]
+import_map = "./functions/deno.json"
+
 [functions.gerir-padrao-documental]
 import_map = "./functions/deno.json"
 
@@ -154,6 +157,9 @@ import_map = "./functions/deno.json"
 import_map = "./functions/deno.json"
 
 [functions.guardar-vedacao-planejada]
+import_map = "./functions/deno.json"
+
+[functions.definir-capacidade-e-custo-hora]
 import_map = "./functions/deno.json"
 
 [functions.implantar-fazenda]
