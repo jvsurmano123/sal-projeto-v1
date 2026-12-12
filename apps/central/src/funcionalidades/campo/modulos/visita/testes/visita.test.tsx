@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { abrir, esperarNaFila, I } from '../../rotina/testes/apoio.ts';
 
 const AGENDADA = '0a000000-0000-4000-8000-000000000001';
+const CAPATAZ = '0c000000-0000-4000-8000-000000000001';
 
 const CONSULTOR: UsuarioParaAutorizar = {
   id: I.usuario,
@@ -42,6 +43,7 @@ function pacoteDoConsultor(): PacoteDoCampo {
       },
       agenda: [{ id: AGENDADA, dia: '2026-12-03', hora: '07:30', objetivo: 'Visita mensal', situacao: 'agendada' }],
       acoes: [],
+      pessoas: [{ usuarioId: CAPATAZ, nome: 'Seu Antônio', papel: 'capataz' }],
     },
   };
 }
@@ -106,6 +108,30 @@ describe('E1 · T-104 · visita do consultor no celular, sem sinal', () => {
       payload: { visitaId: AGENDADA, itemId: 'cochos', situacao: 'ok' },
     });
     expect(await screen.findByText('1 de 2')).toBeDefined();
+  });
+
+  it('gera a ação no item do roteiro com o responsável da fazenda', async () => {
+    const { cofre } = await abrirComoConsultor('visita/nova');
+    fireEvent.click(await screen.findByRole('button', { name: 'Fazer check-in' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Mortalidade do Garrote 07/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar ação' }));
+    fireEvent.change(screen.getByLabelText('O que fazer'), { target: { value: 'Recolher carcaças do Aroeira 1' } });
+    fireEvent.change(screen.getByLabelText('Responsável'), { target: { value: CAPATAZ } });
+    fireEvent.change(screen.getByLabelText('Área'), { target: { value: 'rebanho' } });
+    fireEvent.change(screen.getByLabelText('Prazo'), { target: { value: '2026-12-10' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Gerar ação' }).at(-1) ?? document.body);
+    const fila = await esperarNaFila(cofre, 2);
+    expect(fila[1]).toMatchObject({
+      tipo: 'acao_gerada',
+      payload: {
+        itemId: 'mortalidade',
+        responsavelId: CAPATAZ,
+        area: 'rebanho',
+        prazo: '2026-12-10',
+        prioridade: 'media',
+      },
+    });
+    expect(await screen.findByText('Seu Antônio · até qui 10/12')).toBeDefined();
   });
 
   it('o item que pede foto não salva Problema sem a foto', async () => {

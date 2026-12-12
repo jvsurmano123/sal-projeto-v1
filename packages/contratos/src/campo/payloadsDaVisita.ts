@@ -36,4 +36,16 @@ export const esquemasDaVisita = {
     em,
     tempoNaFazendaMinutos: z.number().int().nonnegative().nullable(),
   }),
+  acao_gerada: z.strictObject({
+    acaoId: z.uuid(),
+    visitaId,
+    itemId: z.string().min(1),
+    titulo: z.string().trim().min(1),
+    detalhe: z.string().nullable(),
+    area: z.enum(['nutricao', 'pastagem', 'rebanho', 'sanitario', 'gestao']),
+    prioridade: z.enum(['baixa', 'media', 'alta']),
+    prazo: z.iso.date(),
+    responsavelId: z.uuid(),
+    em,
+  }),
 } as const;

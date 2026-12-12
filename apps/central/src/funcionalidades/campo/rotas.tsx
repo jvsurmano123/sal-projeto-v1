@@ -19,6 +19,7 @@ export function rotasDoCampo(): RouteObject[] {
       element: <PortaoDoCampo />,
       children: [
         { index: true, ...telaSobDemanda(`${BASE}/TelaEscolherFazenda.tsx`, 'TelaEscolherFazenda') },
+        { path: 'semana', ...telaSobDemanda(`${BASE}/TelaFazendasDaSemana.tsx`, 'TelaFazendasDaSemana') },
         {
           path: ':fazendaId',
           element: <CascaDoCampo />,

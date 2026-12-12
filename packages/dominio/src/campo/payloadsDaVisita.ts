@@ -39,4 +39,18 @@ export type PayloadsDaVisita = {
     readonly em: string;
     readonly tempoNaFazendaMinutos: number | null;
   };
+  readonly acao_gerada: {
+    readonly acaoId: string;
+    readonly visitaId: string;
+    readonly itemId: string;
+    readonly titulo: string;
+    readonly detalhe: string | null;
+    readonly area: AreaDaAcaoGerada;
+    readonly prioridade: 'baixa' | 'media' | 'alta';
+    readonly prazo: string;
+    readonly responsavelId: string;
+    readonly em: string;
+  };
 };
+
+export type AreaDaAcaoGerada = 'nutricao' | 'pastagem' | 'rebanho' | 'sanitario' | 'gestao';

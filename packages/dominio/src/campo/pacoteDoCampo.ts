@@ -196,7 +196,10 @@ export type PacoteDoConsultor = {
   readonly roteiro: ConteudoDoRoteiroDeVisita;
   readonly agenda: ReadonlyArray<VisitaDaAgendaDoConsultor>;
   readonly acoes: ReadonlyArray<AcaoDoCampo>;
+  readonly pessoas: ReadonlyArray<PessoaNaFazenda>;
 };
+
+export type PessoaNaFazenda = { readonly usuarioId: string; readonly nome: string; readonly papel: string };
 
 export type PacoteDoCampo = {
   readonly fazendaId: string;

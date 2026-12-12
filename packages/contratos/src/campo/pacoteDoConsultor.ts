@@ -10,8 +10,11 @@ const agenda = z.strictObject({
   situacao: z.enum(['agendada', 'em_andamento', 'concluida', 'cancelada']),
 });
 
+const pessoa = z.strictObject({ usuarioId: z.uuid(), nome: z.string(), papel: z.string() });
+
 export const esquemaDoPacoteDoConsultor = z.strictObject({
   roteiro: esquemaDoRoteiroDeVisita,
   agenda: z.array(agenda),
   acoes: z.array(esquemaDaAcaoDoPacote),
+  pessoas: z.array(pessoa).default([]),
 });
