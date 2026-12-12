@@ -1,7 +1,6 @@
-import { Botao } from '@central/ui';
 import type { ReactNode } from 'react';
 import { textoDoNumero } from '../../comum';
-import type { LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
+import type { OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
 
 const CAIXA = 'h-11 w-full min-w-0 rounded-none border border-input bg-card px-2 text-sm text-foreground md:h-9';
 
@@ -9,7 +8,7 @@ export function CampoDeLinha(props: {
   readonly rotulo: string;
   readonly valor: string;
   readonly aoMudar: (valor: string) => void;
-  readonly tipo?: 'text' | 'number';
+  readonly tipo?: 'text' | 'number' | 'month';
 }) {
   return (
     <input
@@ -89,84 +88,6 @@ export function LinhasDosPastos(props: {
           <span className="text-sm tabular-nums">{comUnidade(pasto.areaHa, 'ha')}</span>
           <span className="text-sm tabular-nums">{comUnidade(pasto.capacidadeUa, 'UA')}</span>
         </LinhaEmGrade>
-      ))}
-    </ul>
-  );
-}
-
-type PropsDaLinhaDoLote = {
-  readonly lote: LoteDaImplantacao;
-  readonly lotes: ReadonlyArray<LoteDaImplantacao>;
-  readonly pastos: ReadonlyArray<OpcaoComId>;
-  readonly categorias: ReadonlyArray<OpcaoComId>;
-  readonly aoMudar: (id: string, parte: Partial<LoteDaImplantacao>) => void;
-  readonly aoRemover: (id: string) => void;
-};
-
-function LinhaDoLote(props: PropsDaLinhaDoLote) {
-  const { lote } = props;
-  const ocupados = props.lotes.filter((outro) => outro.id !== lote.id).map((outro) => outro.pasto);
-  const pastos = [
-    { valor: '', rotulo: 'Escolha o pasto' },
-    ...props.pastos.map(({ id, nome }): { valor: string; rotulo: string; bloqueada?: 'sim' } =>
-      ocupados.includes(id) ? { valor: id, rotulo: nome, bloqueada: 'sim' } : { valor: id, rotulo: nome },
-    ),
-  ];
-  const categorias = [
-    { valor: '', rotulo: 'Escolha a categoria' },
-    ...props.categorias.map(({ id, nome }) => ({ valor: id, rotulo: nome })),
-  ];
-  return (
-    <LinhaEmGrade colunas="grid-cols-2 md:grid-cols-[1.5fr_1fr_1.5fr_1.5fr_auto]">
-      <CampoDeLinha
-        rotulo={`Nome do lote ${lote.nome}`}
-        valor={lote.nome}
-        aoMudar={(nome) => {
-          props.aoMudar(lote.id, { nome });
-        }}
-      />
-      <CampoDeLinha
-        rotulo={`Cabeças de ${lote.nome}`}
-        tipo="number"
-        valor={String(lote.cabecas)}
-        aoMudar={(texto) => {
-          props.aoMudar(lote.id, { cabecas: Number(texto) });
-        }}
-      />
-      <EscolhaDeLinha
-        rotulo={`Pasto de ${lote.nome}`}
-        valor={lote.pasto}
-        opcoes={pastos}
-        aoMudar={(pasto) => {
-          props.aoMudar(lote.id, { pasto });
-        }}
-      />
-      <EscolhaDeLinha
-        rotulo={`Categoria de ${lote.nome}`}
-        valor={lote.categoria}
-        opcoes={categorias}
-        aoMudar={(categoria) => {
-          props.aoMudar(lote.id, { categoria });
-        }}
-      />
-      <Botao
-        variante="secundario"
-        aria-label={`Remover ${lote.nome}`}
-        onClick={() => {
-          props.aoRemover(lote.id);
-        }}
-      >
-        Remover
-      </Botao>
-    </LinhaEmGrade>
-  );
-}
-
-export function LinhasDosLotes(props: Omit<PropsDaLinhaDoLote, 'lote'>) {
-  return (
-    <ul aria-label="Lotes em massa">
-      {props.lotes.map((lote) => (
-        <LinhaDoLote key={lote.id} {...props} lote={lote} />
       ))}
     </ul>
   );

@@ -205,6 +205,6 @@ export function criarLeitoresDoConsultorSupabase(
     lerPerfil: () => lerPerfil(cliente),
     lerBusca: (pedido) => lerBusca(cliente, pedido),
     lerCadastroDeClientes: () => lerCadastro(cliente),
-    lerImplantacao: (fazendaId) => lerImplantacaoSupabase(cliente, fazendaId),
+    lerImplantacao: (fazendaId) => lerImplantacaoSupabase(cliente, fazendaId, new Date(relogio.agora()).toISOString()),
   };
 }
