@@ -144,12 +144,12 @@ describe('S-03 · D-052 · casca da fazenda', () => {
   it('D-961 · D-962 · o topo do consultor e o da fazenda têm o "?" e o "Reportar problema"', async () => {
     abrirMaxima('consultor', '/');
     await screen.findByRole('navigation', { name: 'Navegação principal' });
-    expect(screen.getByRole('button', { name: 'Ajuda desta tela' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reportar problema' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Ajuda desta tela' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reportar problema' })).toBeTruthy();
     cleanup();
     abrirFazenda('admin', '/');
     await screen.findByRole('navigation', { name: 'Navegação principal' });
-    expect(screen.getByRole('button', { name: 'Ajuda desta tela' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reportar problema' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Ajuda desta tela' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Reportar problema' })).toBeTruthy();
   });
 });

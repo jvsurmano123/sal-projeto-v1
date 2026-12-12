@@ -239,17 +239,4 @@ export * from './buscaNaCentral.ts';
 export * from './lgpd/index.ts';
 export * from './relatorios/index.ts';
 export * from './equipeMaxima.ts';
-export {
-  CAMPOS_PERMITIDOS_NOS_DADOS_TECNICOS,
-  esquemaDaSituacaoDoChamado,
-  esquemaDeAbrirChamado,
-  esquemaDeResponderChamado,
-  esquemaDoChamadoAberto,
-  esquemaDoChamadoRespondido,
-  esquemaDosDadosTecnicosDoChamado,
-  type AbrirChamado,
-  type ChamadoAbertoNaResposta,
-  type ChamadoRespondidoNaResposta,
-  type DadosTecnicosNoPedido,
-  type ResponderChamado,
-} from './suporte.ts';
+export * from './suporte.ts';
