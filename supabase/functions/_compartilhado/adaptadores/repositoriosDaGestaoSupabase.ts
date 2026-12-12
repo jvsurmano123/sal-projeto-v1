@@ -129,7 +129,18 @@ export function criarRepositorioDaEquipeSupabase(cliente: ClienteDoServidor): Re
   return {
     ler: async (id) => {
       const lida = await cliente.from('usuario_fazenda').select().eq('id', id).maybeSingle();
-      return converter(lida, (linha) => esquemaDaLinhaDaEquipe.parse(linha));
+      if (lida.error !== null || lida.data === null)
+        return converter(lida, (linha) => esquemaDaLinhaDaEquipe.parse(linha));
+      const pessoa = esquemaDaLinhaDaEquipe.parse(lida.data);
+      const outros = await cliente
+        .from('usuario_fazenda')
+        .select('id', { count: 'exact', head: true })
+        .eq('fazenda_id', pessoa.fazendaId)
+        .eq('perfil', 'admin')
+        .eq('ativo', true)
+        .neq('id', id);
+      if (outros.error !== null) return falha(falhaDoSupabase(outros.status));
+      return sucesso({ ...pessoa, outrosAdminsAtivos: outros.count ?? 0 });
     },
     jaGravou: criarConsultaDaChave(cliente),
     guardar: async (gravacao) =>

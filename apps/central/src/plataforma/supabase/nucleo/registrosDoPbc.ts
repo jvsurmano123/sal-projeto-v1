@@ -1,17 +1,16 @@
-import type { FalhaDeConexao, NotaDoIndicadorDaTelaDeVisao } from '@central/aplicacao';
+import type {
+  ConsultaDaJanelaDaLinhaDeBase,
+  EventoBrutoDoPbc,
+  FalhaDeConexao,
+  NotaDoIndicadorDaTelaDeVisao,
+  NotasEImplantacaoDoPbc,
+} from '@central/aplicacao';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaPrimeiraResposta } from './auxiliaresDoPbc.ts';
-import type { EventoBruto } from './agregadosDoPbc.ts';
-import type { ConsultaDaJanelaDaLinhaDeBase } from './antesEDepoisDoPbc.ts';
 
 const LIMITE_DE_NOTAS = 50;
 const LIMITE_DE_EVENTOS_DA_LINHA_DE_BASE = 2000;
-
-export type NotasEImplantacaoDoPbc = {
-  readonly notas: ReadonlyArray<NotaDoIndicadorDaTelaDeVisao>;
-  readonly implantadaEm: string | null;
-};
 
 export function criarConsultaDaJanelaDaLinhaDeBase(
   cliente: ClienteSupabase,
@@ -29,7 +28,7 @@ export function criarConsultaDaJanelaDaLinhaDeBase(
       .limit(LIMITE_DE_EVENTOS_DA_LINHA_DE_BASE);
     const falhaDaResposta = falhaDaPrimeiraResposta([resposta]);
     if (falhaDaResposta !== undefined) return falha(falhaDaResposta);
-    const eventos: ReadonlyArray<EventoBruto> = resposta.data ?? [];
+    const eventos: ReadonlyArray<EventoBrutoDoPbc> = resposta.data ?? [];
     return sucesso(eventos);
   };
 }

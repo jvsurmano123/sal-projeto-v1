@@ -3,12 +3,8 @@ import { autorizar, autorizarNotaDoPbc, falha, sucesso, type UsuarioParaAutoriza
 import { paraBase64 } from '../_compartilhado/bytes.ts';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
-import type {
-  CabecalhoDoPbcEmPdf,
-  ConteudoDoPbcEmPdf,
-  NotaDoPbcLida,
-  ServidorDoPbcEmPdf,
-} from '../_compartilhado/pbc.ts';
+import type { DadosDoPbcDaTelaDeVisao } from '@central/aplicacao';
+import type { ConteudoDoPbcEmPdf, ServidorDoPbcEmPdf } from '../_compartilhado/pbc.ts';
 
 type Alcance = { readonly internas: boolean; readonly reais: boolean };
 
@@ -30,39 +26,35 @@ function nomeDoArquivo(fazenda: string, geradoEm: Date): string {
   return `pbc-${base === '' ? 'fazenda' : base}-${geradoEm.toISOString().slice(0, 10)}.pdf`;
 }
 
-function visoesInternas(cabecalho: CabecalhoDoPbcEmPdf): ConteudoDoPbcEmPdf['visoesInternas'] {
-  return [
-    {
-      rotulo: 'Alertas internos abertos',
-      valor: cabecalho.alertasCriticos === 0 ? 'nenhum crítico' : `${String(cabecalho.alertasCriticos)} críticos`,
-    },
-  ];
+type DadosDoPbc = DadosDoPbcDaTelaDeVisao;
+
+function numerosNoAlcance(numeros: DadosDoPbc['blocos'][number]['numeros'], alcance: Alcance) {
+  return numeros.flatMap((numero) => {
+    if (alcance.reais || numero.emReais === 'nao') return [numero];
+    return numero.semReais === null ? [] : [numero.semReais];
+  });
 }
 
-function montarConteudo(entrada: {
-  readonly pedido: PedidoDoPbcEmPdf;
-  readonly alcance: Alcance;
-  readonly cabecalho: CabecalhoDoPbcEmPdf;
-  readonly notas: ReadonlyArray<NotaDoPbcLida>;
-  readonly geradoEm: Date;
-}): ConteudoDoPbcEmPdf {
-  const { pedido, alcance, cabecalho } = entrada;
+function montarConteudo(pbc: DadosDoPbc, alcance: Alcance, geradoEm: Date): ConteudoDoPbcEmPdf {
   return {
-    fazenda: cabecalho.fazenda,
-    cliente: cabecalho.cliente,
-    consultora: cabecalho.consultora,
-    periodo: pedido.pbc.periodo,
-    geradoEm: entrada.geradoEm,
-    indiceDeExecucao: alcance.internas ? pedido.pbc.indiceDeExecucao : null,
-    antesEDepois: pedido.pbc.antesEDepois,
-    blocos: pedido.pbc.blocos.map((bloco) => ({
+    fazenda: pbc.fazenda,
+    cliente: pbc.cliente,
+    consultora: pbc.consultora,
+    periodo: pbc.periodo,
+    geradoEm,
+    indiceDeExecucao: alcance.internas ? pbc.indiceDeExecucao : null,
+    antesEDepois: pbc.antesEDepois,
+    blocos: pbc.blocos.map((bloco) => ({
       titulo: bloco.titulo,
-      numeros: bloco.numeros
-        .filter((numero) => alcance.reais || numero.emReais === 'nao')
-        .map(({ rotulo, valor, unidade, detalhe }) => ({ rotulo, valor, unidade, detalhe })),
+      numeros: numerosNoAlcance(bloco.numeros, alcance).map(({ rotulo, valor, unidade, detalhe }) => ({
+        rotulo,
+        valor,
+        unidade,
+        detalhe,
+      })),
     })),
-    notas: entrada.notas.filter((nota) => alcance.internas || nota.visibilidade === 'publica'),
-    visoesInternas: alcance.internas ? visoesInternas(cabecalho) : [],
+    notas: pbc.notas.filter((nota) => alcance.internas || nota.visibilidade === 'publica'),
+    visoesInternas: alcance.internas ? pbc.visoesInternas.map(({ rotulo, valor }) => ({ rotulo, valor })) : [],
   };
 }
 
@@ -75,21 +67,15 @@ export function definirExportarPbc(servidor: ServidorDoPbcEmPdf): DefinicaoDaFun
       const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
       const autorizado = autorizar(autor, { tipo: 'ver_a_fazenda' }, { id: pedido.fazendaId });
       if (!autorizado.ok) return falha(falhaDoCasoDeUso(autorizado.erro));
-      const [cabecalho, notas] = await Promise.all([
-        servidor.lerCabecalho(pedido.fazendaId, token),
-        servidor.lerNotas(pedido.fazendaId, token),
-      ]);
-      if (!cabecalho.ok) return falha(falhaDoCasoDeUso(cabecalho.erro));
-      if (!notas.ok) return falha(falhaDoCasoDeUso(notas.erro));
+      const lido = await servidor.lerPbc(pedido.fazendaId, token);
+      if (!lido.ok) return falha(falhaDoCasoDeUso(lido.erro));
       const geradoEm = servidor.agora();
       const alcance = alcanceDoPedido(autor, pedido);
-      const pdf = await servidor.gerarPdf(
-        montarConteudo({ pedido, alcance, cabecalho: cabecalho.valor, notas: notas.valor, geradoEm }),
-      );
+      const pdf = await servidor.gerarPdf(montarConteudo(lido.valor, alcance, geradoEm));
       log
         .com({ fazendaId: pedido.fazendaId })
         .informar(`PBC exportado na visão ${alcance.internas ? 'equipe' : 'cliente'}`);
-      return sucesso({ nome: nomeDoArquivo(cabecalho.valor.fazenda, geradoEm), pdfEmBase64: paraBase64(pdf) });
+      return sucesso({ nome: nomeDoArquivo(lido.valor.fazenda, geradoEm), pdfEmBase64: paraBase64(pdf) });
     },
   };
 }

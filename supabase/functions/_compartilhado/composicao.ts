@@ -252,6 +252,7 @@ export { comporCadastroDosPastos, comporPastagemExtra } from './adaptadores/past
 export { comporNotasDoPbc, comporPbcEmPdf } from './adaptadores/pbcDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporEquipeMaxima } from './adaptadores/equipeMaximaDoServidor.ts';
+export { comporRegioes } from './adaptadores/regioesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';
 export { comporDespesas } from './adaptadores/despesasDoServidor.ts';
 export { comporChamados } from './adaptadores/chamadosDoServidor.ts';

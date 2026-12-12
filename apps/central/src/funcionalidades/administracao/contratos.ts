@@ -4,10 +4,18 @@ import { ROTULO_DA_FREQUENCIA } from './textos.ts';
 
 export type FiltroDoContrato = 'vigentes' | 'perto' | 'encerrados';
 
-export function filtrarContratos(contratos: ReadonlyArray<ContratoLido>, filtro: FiltroDoContrato, hoje: string) {
+export function filtrarContratos(
+  contratos: ReadonlyArray<ContratoLido>,
+  filtro: FiltroDoContrato,
+  { hoje, diasDoAviso }: { readonly hoje: string; readonly diasDoAviso: number | null },
+) {
   if (filtro === 'encerrados') return contratos.filter(({ situacao }) => situacao === 'encerrado');
   const vigentes = contratos.filter(({ situacao }) => situacao === 'vigente');
-  return filtro === 'vigentes' ? vigentes : vigentes.filter(({ fim }) => estaPertoDeRenovar(fim, hoje));
+  return filtro === 'vigentes' ? vigentes : vigentes.filter(({ fim }) => estaPertoDeRenovar(fim, hoje, diasDoAviso));
+}
+
+export function rotuloDoPrazoDeRenovacao(diasDoAviso: number | null): string {
+  return diasDoAviso === null ? 'Perto de renovar' : `Vencem em ${String(diasDoAviso)} dias`;
 }
 
 export function diaCurto(dia: string): string {

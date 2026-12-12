@@ -1,9 +1,14 @@
-import type {
-  DadosDaTela,
-  DadosDoConsolidadoDaTelaDeVisao,
-  FalhaDeConexao,
-  Leitura,
-  TomDaTelaDeVisao,
+import {
+  areaEfetivaTotalDoPbc,
+  formatarNumeroDoPbc,
+  rotuloDaLinhaDeBaseDoPbc,
+  type DadosDaTela,
+  type DadosDoConsolidadoDaTelaDeVisao,
+  type FalhaDaLeituraDoPbc,
+  type FalhaDeConexao,
+  type Leitura,
+  type LeituraDoPbc,
+  type TomDaTelaDeVisao,
 } from '@central/aplicacao';
 import {
   consolidarFazendasDoCliente,
@@ -15,11 +20,17 @@ import {
 } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
-import { rotuloDaLinhaDeBase } from './antesEDepoisDoPbc.ts';
 import type { DependenciasDoPbc } from './auxiliaresDoPbc.ts';
-import { areaEfetivaTotal, formatar } from './blocosDoPbc.ts';
 import { criarLeitorDaLeituraDoPbc } from './leitorDoPbc.ts';
-import type { LeituraDoPbc } from './pbcDaFazenda.ts';
+
+const formatar = formatarNumeroDoPbc;
+
+function foraDoConsolidado(semAcesso: number): string | null {
+  if (semAcesso <= 0) return null;
+  return semAcesso === 1
+    ? '1 fazenda sem acesso ao PBC fica fora'
+    : `${String(semAcesso)} fazendas sem acesso ao PBC ficam fora`;
+}
 
 type FazendaDoCliente = { readonly id: string; readonly nome: string };
 
@@ -56,6 +67,7 @@ export function consolidadoDaTela(cliente: string, consolidado: ConsolidadoDoCli
   return {
     cliente,
     fazendas: consolidado.fazendas,
+    foraDoConsolidado: foraDoConsolidado(consolidado.fazendasSemAcessoAoPbc),
     totais: [
       { rotulo: 'Cabeças', valor: formatar(consolidado.cabecas, 0), unidade: 'cab', detalhe: null, tom: 'neutro' },
       { rotulo: 'UA total', valor: formatar(consolidado.ua, 0), unidade: 'UA', detalhe: null, tom: 'neutro' },
@@ -86,7 +98,7 @@ export function consolidadoDaTela(cliente: string, consolidado: ConsolidadoDoCli
         fazenda.alertasCriticos === 0
           ? { valor: 'nenhum', tom: 'ok' }
           : { valor: `${String(fazenda.alertasCriticos)} críticos`, tom: 'danger' },
-      linhaDeBase: rotuloDaLinhaDeBase(fazenda.linhaDeBase),
+      linhaDeBase: rotuloDaLinhaDeBaseDoPbc(fazenda.linhaDeBase),
       naLotacao: fazenda.naLotacao ? 'sim' : 'nao',
     })),
   };
@@ -115,11 +127,27 @@ async function contarEntregas(cliente: ClienteSupabase, fazendaId: string): Prom
   return resposta.error === null ? (resposta.count ?? 0) : null;
 }
 
+export function separarPorAcesso(
+  lidas: ReadonlyArray<Resultado<FazendaParaConsolidarDoCliente, FalhaDaLeituraDoPbc>>,
+): Resultado<
+  { readonly fazendas: ReadonlyArray<FazendaParaConsolidarDoCliente>; readonly semAcesso: number },
+  FalhaDeConexao
+> {
+  const fazendas: FazendaParaConsolidarDoCliente[] = [];
+  let semAcesso = 0;
+  for (const lida of lidas) {
+    if (lida.ok) fazendas.push(lida.valor);
+    else if (lida.erro.codigo === 'sem_acesso_ao_pbc') semAcesso += 1;
+    else return falha(lida.erro);
+  }
+  return sucesso({ fazendas, semAcesso });
+}
+
 export function criarLeitorDoConsolidadoDoCliente(dependencias: DependenciasDoPbc) {
   const lerLeitura = criarLeitorDaLeituraDoPbc(dependencias);
   const lerFazenda = async (
     fazenda: FazendaDoCliente,
-  ): Promise<Resultado<FazendaParaConsolidarDoCliente, FalhaDeConexao>> => {
+  ): Promise<Resultado<FazendaParaConsolidarDoCliente, FalhaDaLeituraDoPbc>> => {
     const [leitura, entregas] = await Promise.all([
       lerLeitura(fazenda.id),
       contarEntregas(dependencias.cliente, fazenda.id),
@@ -131,7 +159,7 @@ export function criarLeitorDoConsolidadoDoCliente(dependencias: DependenciasDoPb
       nome: fazenda.nome,
       cabecas: leitura.valor.rebanho.cabecas,
       ua: leitura.valor.rebanho.ua,
-      areaEfetivaHa: areaEfetivaTotal(leitura.valor.pastos),
+      areaEfetivaHa: areaEfetivaTotalDoPbc(leitura.valor.pastos),
       entregasRecebidas: entregas,
       indiceDeExecucao: indiceDaLeitura(leitura.valor),
       alertasCriticos: leitura.valor.alertasCriticos,
@@ -142,14 +170,12 @@ export function criarLeitorDoConsolidadoDoCliente(dependencias: DependenciasDoPb
     const doCliente = await lerFazendasDoCliente(dependencias.cliente, fazendaId);
     if (!doCliente.ok) return doCliente;
     const lidas = await Promise.all(doCliente.valor.fazendas.map(lerFazenda));
-    const fazendas: FazendaParaConsolidarDoCliente[] = [];
-    for (const lida of lidas) {
-      if (!lida.ok) return falha(lida.erro);
-      fazendas.push(lida.valor);
-    }
+    const separadas = separarPorAcesso(lidas);
+    if (!separadas.ok) return separadas;
+    const { fazendas, semAcesso } = separadas.valor;
     return sucesso({
       origem: 'real',
-      conteudo: consolidadoDaTela(doCliente.valor.nome, consolidarFazendasDoCliente(fazendas)),
+      conteudo: consolidadoDaTela(doCliente.valor.nome, consolidarFazendasDoCliente(fazendas, semAcesso)),
     });
   };
 }

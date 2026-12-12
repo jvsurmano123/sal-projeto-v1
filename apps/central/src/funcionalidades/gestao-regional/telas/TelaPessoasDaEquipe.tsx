@@ -6,7 +6,9 @@ import { ConteudoDaLeitura, useLeitura } from '../../comum';
 import { ROTULO_DO_PAPEL_NA_EQUIPE_MAXIMA } from '../componentes/acoesDaEquipeMaxima.ts';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
 import { colunasDasPessoasDaEquipe } from '../componentes/colunasDasPessoas.tsx';
+import { ConvitesDaEquipeMaxima } from '../componentes/ConvitesDaEquipeMaxima.tsx';
 import { GavetaDoMembro } from '../componentes/GavetaDoMembro.tsx';
+import { RegioesDaEquipeMaxima } from '../componentes/RegioesDaEquipeMaxima.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { PessoaDaEquipeMaxima, PessoasDaEquipeMaximaDeExemplo } from '../tipos.ts';
@@ -30,6 +32,8 @@ function ConteudoDasPessoas(props: { readonly equipe: PessoasDaEquipeMaximaDeExe
         contador={(visiveis) => `${String(visiveis.length)} pessoas · ${String(ativas)} ativas`}
         vazio="Nenhuma pessoa nesta busca."
       />
+      <ConvitesDaEquipeMaxima equipe={equipe} />
+      <RegioesDaEquipeMaxima equipe={equipe} aoGravar={props.aoGravar} />
       <p className="text-[13px] leading-5 text-muted-foreground">
         Clicar no nome abre as ações. A diretoria muda papel, região e acesso de qualquer pessoa; o gestor só dos
         consultores da própria região. Ninguém muda o próprio acesso.
@@ -58,9 +62,9 @@ export function TelaPessoasDaEquipe() {
   const topo = topoDaLeitura(leitura.situacao);
   return (
     <MolduraDaPagina>
-      <TopoDaTela sobretitulo={topo.sobretitulo} origem={topo.origem} titulo="Pessoas da equipe" />
+      <TopoDaTela sobretitulo={topo.sobretitulo} origem={topo.origem} titulo="Equipe Máxima" />
       <AbasDaHome />
-      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo as pessoas da equipe…">
+      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a equipe Máxima…">
         {(equipe) => <ConteudoDasPessoas equipe={equipe} aoGravar={leitura.atualizar} />}
       </ConteudoDaLeitura>
     </MolduraDaPagina>

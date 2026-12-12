@@ -320,6 +320,7 @@ eles, o envio é recusado com `email_nao_configurado` e a tela mantém o "Copiar
 | Brevo > SMTP & API > API keys | Chave de API transacional | É o valor de `BREVO_API_KEY`; **nunca** entra no repositório nem no front-end |
 | Segredos das Edge Functions (homologação e produção) | `BREVO_API_KEY` | Chave acima, uma por projeto |
 | Segredos das Edge Functions (homologação e produção) | `EMAIL_REMETENTE` | O remetente verificado, no formato `Nome da Máxima <endereco@dominio>` ou só o endereço |
+| Segredos das Edge Functions (homologação e produção) | `URL_DA_CENTRAL` | Endereço `https` do app daquele ambiente (sem caminho nem parâmetros); monta o link `/convite/<token>` do e-mail de convite da equipe (B1). Sem ele, o convite não sai por e-mail e o link continua para copiar na tela |
 | Supabase > Authentication > Emails > SMTP Settings (os dois projetos) | Host, porta, usuário e senha do SMTP do Brevo | Use as credenciais de SMTP do painel do Brevo, não a chave de API |
 | Supabase > Authentication > Rate Limits | Limite de e-mails por hora do Auth | O padrão é 30 por hora; aumente para o necessário à redefinição de senha, lembrando que o Brevo ainda limita a 100 por dia reservados ao Auth |
 

@@ -86,8 +86,11 @@ export type CanalDaGestao = {
   readonly enviarPdfDoContrato?: (pedido: PdfDoContratoParaEnviar) => EnvioDaGestao;
   readonly baixarPdfDoContrato?: (caminho: string) => Leitura<Uint8Array>;
   readonly gerirEquipeMaxima?: (pedido: ComAlvo<ComandoDaEquipeMaxima>) => EnvioDaEquipeMaxima;
+  readonly gerirRegiao?: (pedido: ComAlvo<ComandoDaRegiao>) => EnvioDaGestao;
   readonly enviarComentario?: (pedido: ComAlvo<ComandoDoComentario>) => EnvioDaGestao;
 };
+
+export type ComandoDaRegiao = { readonly tipo: 'criar' | 'renomear'; readonly nome: string };
 
 export type ComandoDeCapacidadeECustoHora = {
   readonly tipo: 'capacidade' | 'custo_hora';
@@ -210,6 +213,7 @@ export type LeitorDaGestao = {
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;
   readonly lerContratos: () => Leitura<ReadonlyArray<ContratoLido>>;
   readonly lerHistoricoDoContrato?: (contratoId: string) => Leitura<HistoricoDoContrato>;
+  readonly lerDiasDoAvisoDeRenovacao?: () => Leitura<number | null>;
   readonly lerComentarios?: (acaoId: string) => Leitura<ReadonlyArray<ComentarioDaAcao>>;
 };
 
