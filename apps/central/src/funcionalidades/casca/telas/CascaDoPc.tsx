@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import { usePapeisDaSessao } from '../../acesso';
 import { CAMINHOS_DA_MAXIMA } from '../caminhos.ts';
+import { ApoioDaTela } from '../componentes/ApoioDaTela.tsx';
 import { BarraInferior } from '../componentes/BarraInferior.tsx';
 import { BarraSuperior } from '../componentes/BarraSuperior.tsx';
 import { FaixaDoAmbienteDeValidacao } from '../componentes/FaixaDoAmbienteDeValidacao.tsx';
@@ -53,8 +54,13 @@ export function CascaDoPc({
             rotuloDaBusca="Buscar cliente, fazenda, lote, pasto, entrega…"
             assistente={CAMINHOS_DA_MAXIMA.assistente}
             notificacoes={CAMINHOS_DA_MAXIMA.notificacoes}
+            apoio={<ApoioDaTela densidade="escritorio" />}
           />
-        ) : null}
+        ) : (
+          <div className="flex justify-end border-b border-border px-4 py-2 md:px-8">
+            <ApoioDaTela densidade="escritorio" />
+          </div>
+        )}
         <main
           id="conteudo"
           tabIndex={-1}

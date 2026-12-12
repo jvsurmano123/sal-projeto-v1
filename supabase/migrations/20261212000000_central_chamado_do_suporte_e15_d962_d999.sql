@@ -12,7 +12,7 @@ AS $$
       AND em.ativo
       AND u.ativo
       AND em.papel = 'suporte'
-  )
+  ) AND central.sessao_cumpre_o_segundo_fator()
 $$;
 REVOKE ALL ON FUNCTION central.sou_do_suporte() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION central.sou_do_suporte() TO authenticated;
@@ -59,8 +59,6 @@ CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.chamado AS RESTRIC
   USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
 CREATE TRIGGER chamado_recusa_delete BEFORE DELETE ON central.chamado
   FOR EACH ROW EXECUTE FUNCTION central.recusar_delete();
-CREATE TRIGGER chamado_audita AFTER INSERT OR UPDATE ON central.chamado
-  FOR EACH ROW EXECUTE FUNCTION central.auditar_escrita();
 REVOKE ALL ON central.chamado FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON central.chamado TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON central.chamado TO service_role;

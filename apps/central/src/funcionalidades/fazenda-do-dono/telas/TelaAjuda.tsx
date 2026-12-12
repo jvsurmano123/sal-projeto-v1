@@ -20,7 +20,11 @@ export const prancheta = 'T-410' as const;
 const CONTATO =
   'Dúvida sobre o manejo ou um número da fazenda? Fale primeiro com o seu consultor. Se for um problema no app, use “Reportar problema”.';
 
-function Categoria(props: { readonly tema: TemaDaAjuda; readonly ativa: 'sim' | 'nao'; readonly aoAlternar: () => void }) {
+function Categoria(props: {
+  readonly tema: TemaDaAjuda;
+  readonly ativa: 'sim' | 'nao';
+  readonly aoAlternar: () => void;
+}) {
   return (
     <button
       type="button"
@@ -51,7 +55,9 @@ function Pergunta(props: {
         {props.pop.titulo}
       </summary>
       <div className="flex flex-col gap-3 pt-1.5 pl-5">
-        <p className="text-xs leading-4 text-muted-foreground tabular-nums">{referenciaDoPop(props.pop, props.versao)}</p>
+        <p className="text-xs leading-4 text-muted-foreground tabular-nums">
+          {referenciaDoPop(props.pop, props.versao)}
+        </p>
         <BlocosDoPop blocos={props.pop.blocos} densidade="escritorio" />
       </div>
     </details>

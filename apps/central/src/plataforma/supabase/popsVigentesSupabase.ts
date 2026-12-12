@@ -6,9 +6,7 @@ export type PopsVigentes = { readonly versao: number; readonly pops: ReadonlyArr
 
 export type FalhaDosPops = { readonly codigo: 'falha_no_servidor' | 'conteudo_invalido' };
 
-export async function lerPopsVigentes(
-  cliente: ClienteSupabase,
-): Promise<Resultado<PopsVigentes | null, FalhaDosPops>> {
+export async function lerPopsVigentes(cliente: ClienteSupabase): Promise<Resultado<PopsVigentes | null, FalhaDosPops>> {
   const { data: versao, error: erroDaVersao } = await cliente
     .from('padrao_versao_vigente')
     .select('id, numero')

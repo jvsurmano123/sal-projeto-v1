@@ -1,8 +1,4 @@
-import {
-  esquemaDeResponderChamado,
-  type ChamadoRespondidoNaResposta,
-  type ResponderChamado,
-} from '@central/contratos';
+import { esquemaDeResponderChamado, type ChamadoRespondidoNaResposta, type ResponderChamado } from '@central/contratos';
 import { falha, sucesso } from '@central/dominio';
 import type { ChamadosDoServidor } from '../_compartilhado/chamadosDoServidor.ts';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';

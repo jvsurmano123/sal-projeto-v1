@@ -92,6 +92,7 @@ SELECT pg_temp.confere('D-962 · outro id com o mesmo chamado é recusado', '235
 
 INSERT INTO central.anexo (id, dono_tipo, dono_id, caminho, bytes, enviado_por) VALUES
   (:'anx_1', 'chamado', :'ch_2', 'chamado/' || :'ch_2' || '/' || :'anx_1' || '.jpg', 1024, :'vaq');
+INSERT INTO storage.objects (bucket_id, name) VALUES ('anexos', 'chamado/' || :'ch_2' || '/' || :'anx_1' || '.jpg');
 
 SET ROLE authenticated;
 SELECT pg_temp.como(:'cons');
@@ -101,15 +102,19 @@ SELECT pg_temp.como(:'vaq');
 SELECT pg_temp.confere('E15 · o vaqueiro lê só o próprio chamado e a própria captura', :'ch_2' || '|1',
   (SELECT string_agg(id::text, ',') FROM central.chamado) || '|' || (SELECT count(*)::text FROM central.anexo));
 SELECT pg_temp.como(:'cons_b');
-SELECT pg_temp.confere('E15 · outro consultor não lê chamado nem captura alheia', '0|0',
-  (SELECT count(*)::text FROM central.chamado) || '|' || (SELECT count(*)::text FROM central.anexo));
+SELECT pg_temp.confere('E15 · outro consultor não lê chamado nem captura alheia', '0|0|0',
+  (SELECT count(*)::text FROM central.chamado) || '|' || (SELECT count(*)::text FROM central.anexo)
+  || '|' || (SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'anexos' AND name LIKE 'chamado/%'));
+SELECT pg_temp.confere('E15 · o chamado não aparece na auditoria lida pela equipe', '0',
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'chamado'));
 SELECT pg_temp.como(:'dt');
 SELECT pg_temp.confere('D-999 · a diretoria técnica sem o papel suporte não lê a fila', '0',
   (SELECT count(*)::text FROM central.chamado));
 SELECT pg_temp.como(:'sup');
 SELECT pg_temp.confere('D-999 · o suporte lê todos os chamados', '2', (SELECT count(*)::text FROM central.chamado));
-SELECT pg_temp.confere('D-999 · o suporte lê a captura do chamado', '1',
-  (SELECT count(*)::text FROM central.anexo WHERE dono_tipo = 'chamado'));
+SELECT pg_temp.confere('D-999 · o suporte lê a captura do chamado e o arquivo no bucket', '1|1',
+  (SELECT count(*)::text FROM central.anexo WHERE dono_tipo = 'chamado') || '|' ||
+  (SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'anexos' AND name LIKE 'chamado/%'));
 SELECT pg_temp.como(:'sup', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator o suporte não lê a fila', '0', (SELECT count(*)::text FROM central.chamado));
 SELECT pg_temp.como(:'sup_x');

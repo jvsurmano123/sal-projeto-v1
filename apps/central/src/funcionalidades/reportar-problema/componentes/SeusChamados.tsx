@@ -83,8 +83,12 @@ export function SeusChamados(props: {
           <span className="sr-only">Carregando os seus chamados…</span>
         </p>
       ) : null}
-      {props.leitura.tipo === 'falhou' ? <AvisoDeFalha erro={props.leitura.erro} aoTentar={props.aoTentarDeNovo} /> : null}
-      {props.leitura.tipo === 'pronta' ? <ListaDosChamados chamados={props.leitura.valor} emFoco={props.emFoco} /> : null}
+      {props.leitura.tipo === 'falhou' ? (
+        <AvisoDeFalha erro={props.leitura.erro} aoTentar={props.aoTentarDeNovo} />
+      ) : null}
+      {props.leitura.tipo === 'pronta' ? (
+        <ListaDosChamados chamados={props.leitura.valor} emFoco={props.emFoco} />
+      ) : null}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
+import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 
 export const prancheta = 'T-592' as const;
 
@@ -180,7 +181,12 @@ export function TelaPendencias() {
         aoVoltar={() => {
           void navegar(`/campo/${fazendaId}`);
         }}
-        acao={<Exportar />}
+        acao={
+          <>
+            <Exportar />
+            <ApoioDaTela densidade="campo" />
+          </>
+        }
       />
       <FaixaDoResumo aguardando={aguardando} problemas={problemas} />
       <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">

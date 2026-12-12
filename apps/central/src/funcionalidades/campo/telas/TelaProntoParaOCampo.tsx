@@ -6,6 +6,7 @@ import { diaCurto, numero } from '../componentes/formatos.ts';
 import { diaDoPacote, prontidaoDoCampo } from '../componentes/prontidao.ts';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useAparelhoDoCampo, type AparelhoDoCampo, type ChecagemDoAparelho } from '../dados/useAparelhoDoCampo.ts';
+import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 
 export const prancheta = 'T-502' as const;
 
@@ -207,6 +208,7 @@ export function TelaProntoParaOCampo() {
       <CabecalhoDeTela
         titulo="Pronto para o campo"
         subtitulo="Este aparelho aguenta dias sem sinal?"
+        acao={<ApoioDaTela densidade="campo" />}
         aoVoltar={() => {
           void navegar(`${base}/menu`);
         }}

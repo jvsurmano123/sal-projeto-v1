@@ -11,10 +11,7 @@ function erroDaTela(tela: string, telas: ReadonlyArray<string>): string | undefi
   return telas.includes(tela) ? 'Esta tela já está na lista.' : undefined;
 }
 
-function ListaDeTelas(props: {
-  readonly telas: ReadonlyArray<string>;
-  readonly aoRemover: (tela: string) => void;
-}) {
+function ListaDeTelas(props: { readonly telas: ReadonlyArray<string>; readonly aoRemover: (tela: string) => void }) {
   if (props.telas.length === 0) {
     return <p className="text-sm text-muted-foreground">Nenhuma tela: o POP não aparece no “?”.</p>;
   }

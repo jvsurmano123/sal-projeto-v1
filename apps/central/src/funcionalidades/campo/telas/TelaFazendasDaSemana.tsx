@@ -1,3 +1,4 @@
+import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 import { fotosQueCabem } from '@central/dominio';
 import { BotaoDeCampo, CabecalhoDeTela } from '@central/ui';
 import { Info } from 'lucide-react';
@@ -123,6 +124,7 @@ export function TelaFazendasDaSemana() {
       <CabecalhoDeTela
         titulo="Fazendas da semana"
         subtitulo="Baixe antes de sair para usar sem sinal"
+        acao={<ApoioDaTela densidade="campo" />}
         aoVoltar={() => {
           void navegar('/campo');
         }}

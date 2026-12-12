@@ -85,9 +85,12 @@ function montar(opcoes: Opcoes = {}) {
       return `0190f3a2-7c4e-7a10-9b1d-00000000000${String(proximo)}`;
     },
   };
-  const roteador = createMemoryRouter([{ path: '*', element: <ReportarProblema portas={portas} densidade="escritorio" /> }], {
-    initialEntries: [opcoes.caminho ?? '/despesas'],
-  });
+  const roteador = createMemoryRouter(
+    [{ path: '*', element: <ReportarProblema portas={portas} densidade="escritorio" /> }],
+    {
+      initialEntries: [opcoes.caminho ?? '/despesas'],
+    },
+  );
   render(<RouterProvider router={roteador} />);
   return { abertos, capturas, ordem, dialogoNaCaptura, roteador };
 }

@@ -67,7 +67,13 @@ function erroDaDescricao(descricao: string): string | undefined {
   return undefined;
 }
 
-export function PainelDoChamado({ portas, painel }: { readonly portas: PortasDoReportarProblema; readonly painel: Painel }) {
+export function PainelDoChamado({
+  portas,
+  painel,
+}: {
+  readonly portas: PortasDoReportarProblema;
+  readonly painel: Painel;
+}) {
   const meus = useLeitura(portas.canal.lerMeusChamados);
   const [descricao, setDescricao] = useState('');
   const [erro, setErro] = useState<string | undefined>(undefined);

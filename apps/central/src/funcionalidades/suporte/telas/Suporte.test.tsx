@@ -165,8 +165,10 @@ describe('E15 · D-962 · D-999 · tela Suporte', () => {
     });
     expect(respostas[0]).toMatchObject({ chamadoId: 'c1', resposta: 'Ajustamos o saldo. Confira de novo.' });
     expect(respostas[0]?.chave).toBeTruthy();
-    expect(await within(gaveta).findByText('Ajustamos o saldo. Confira de novo.')).toBeTruthy();
-    expect(within(gaveta).queryByRole('button', { name: 'Enviar resposta' })).toBeNull();
+    await waitFor(() => {
+      expect(within(gaveta).queryByRole('button', { name: 'Enviar resposta' })).toBeNull();
+    });
+    expect(within(gaveta).getByText('Ajustamos o saldo. Confira de novo.')).toBeTruthy();
     expect(within(gaveta).getByText(/^Respondido por Ana do Suporte em/)).toBeTruthy();
   });
 

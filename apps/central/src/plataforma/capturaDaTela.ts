@@ -1,7 +1,17 @@
 import { TAMANHO_MAXIMO_DO_ANEXO_EM_BASE64 } from '@central/contratos';
 import type { CapturaDaTela } from '../funcionalidades/reportar-problema/portas.ts';
 
-type ModuloDaCaptura = Pick<typeof import('modern-screenshot'), 'domToJpeg'>;
+export type OpcoesDaCaptura = {
+  readonly scale: number;
+  readonly quality: number;
+  readonly backgroundColor: string;
+  readonly font: false;
+  readonly timeout: number;
+};
+
+export type ModuloDaCaptura = {
+  readonly domToJpeg: (no: Node, opcoes: OpcoesDaCaptura) => Promise<string>;
+};
 
 const TENTATIVAS: ReadonlyArray<{ readonly escala: number; readonly qualidade: number }> = [
   { escala: 1, qualidade: 0.8 },

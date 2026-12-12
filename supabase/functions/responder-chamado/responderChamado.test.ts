@@ -20,7 +20,12 @@ Deno.test('D-999 · responder-chamado grava a resposta do suporte', async (t) =>
     assert.equal(status, 200);
     assert.deepEqual(corpo, { ok: true, dados: { id: CHAMADO } });
     assert.deepEqual(chamadas.respostas, [
-      { usuarioId: '0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70', chave: CHAVE, chamadoId: CHAMADO, resposta: PEDIDO.resposta },
+      {
+        usuarioId: '0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70',
+        chave: CHAVE,
+        chamadoId: CHAMADO,
+        resposta: PEDIDO.resposta,
+      },
     ]);
   });
 

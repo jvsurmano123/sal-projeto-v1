@@ -17,7 +17,13 @@ const DADOS = {
   ultimoErro: null,
 };
 
-const PEDIDO = { chave: CHAVE, id: CHAMADO, rota: '/despesas', descricao: 'A tela travou ao enviar.', dadosTecnicos: DADOS };
+const PEDIDO = {
+  chave: CHAVE,
+  id: CHAMADO,
+  rota: '/despesas',
+  descricao: 'A tela travou ao enviar.',
+  dadosTecnicos: DADOS,
+};
 
 function montar(comportamento = {}) {
   const cenario = montarChamadosEmMemoria(comportamento);

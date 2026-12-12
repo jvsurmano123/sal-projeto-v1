@@ -39,7 +39,10 @@ import {
   relatorioDaVisitaIndisponivel,
   suporteIndisponivel,
 } from '../plataforma/indisponivel/index.ts';
-import { criarReportarProblemaNoNavegador, reportarProblemaIndisponivel } from '../plataforma/reportarProblemaNoNavegador.ts';
+import {
+  criarReportarProblemaNoNavegador,
+  reportarProblemaIndisponivel,
+} from '../plataforma/reportarProblemaNoNavegador.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
 import { ajudaIndisponivel, padroesDeTabelaIndisponiveis } from '../plataforma/indisponivel/padroes.ts';
 import { criarLeitorDaAjudaSupabase } from '../plataforma/supabase/leitorDaAjudaSupabase.ts';

@@ -1,3 +1,4 @@
+import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 import seloDaMaxima from '../componentes/selo-maxima.png';
 import { rotaDoCampo, type ModuloDoCampo } from '@central/dominio';
 import {
@@ -56,6 +57,7 @@ function CabecalhoDaGrade() {
         </h1>
         <p className="truncate text-base leading-5">{`${perfil.nome ?? perfil.email.split('@')[0] ?? ''} · ${papel ?? ''}`}</p>
       </div>
+      <ApoioDaTela densidade="campo" />
       <Link
         to={`/campo/${fazendaId}/menu`}
         aria-label="Menu do campo"

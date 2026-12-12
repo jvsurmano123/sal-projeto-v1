@@ -1,4 +1,8 @@
-export { BotaoReportarProblema, ReportarProblema, type DensidadeDoReportarProblema } from './componentes/BotaoReportarProblema.tsx';
+export {
+  BotaoReportarProblema,
+  ReportarProblema,
+  type DensidadeDoReportarProblema,
+} from './componentes/BotaoReportarProblema.tsx';
 export { buscaDoChamado, PARAMETRO_DO_CHAMADO } from './caminhos.ts';
 export type {
   AparelhoDoChamado,

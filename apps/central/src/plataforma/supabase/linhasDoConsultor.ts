@@ -10,6 +10,7 @@ import type {
   ResultadoDeBusca,
   VisitaDaDespesa,
 } from '../../funcionalidades/consultor/tipos.ts';
+import { chamadoDoAviso } from './avisoDoChamado.ts';
 import { ROTULO_DA_CATEGORIA } from './rotulosDaDespesa.ts';
 
 const FUSO_DA_MAXIMA = 'America/Cuiaba';
@@ -186,14 +187,6 @@ export type LinhaDoAviso = {
   readonly origem?: string;
   readonly origem_id?: string;
 };
-
-const ORIGEM_DA_RESPOSTA_DO_SUPORTE = 'resposta_do_suporte';
-
-function chamadoDoAviso(linha: LinhaDoAviso): { readonly chamadoId?: string } {
-  return linha.origem === ORIGEM_DA_RESPOSTA_DO_SUPORTE && linha.origem_id !== undefined
-    ? { chamadoId: linha.origem_id }
-    : {};
-}
 
 function gravidadeDoAviso(gravidade: string): AvisoDaCentral['gravidade'] {
   if (gravidade === 'danger' || gravidade === 'conflict' || gravidade === 'warning') return gravidade;

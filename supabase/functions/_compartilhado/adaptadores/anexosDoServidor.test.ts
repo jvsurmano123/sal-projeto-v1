@@ -146,9 +146,16 @@ Deno.test('D-976 · guardar-anexo no bucket privado com dono tipado', async (t) 
     const chamadoId = '0190f3a2-7c4e-7a10-9b1d-0000000000e9';
     const pedido: PedidoDeAnexo = { ...PEDIDO, donoTipo: 'chamado', donoId: chamadoId };
     const caminhoDoObjeto = `/storage/v1/object/anexos/chamado/${chamadoId}/${ANEXO}.jpg`;
-    const linhaDoChamado = (autorId: string, situacao: string) => () => Response.json([{ autor_id: autorId, situacao }]);
+    const linhaDoChamado = (autorId: string, situacao: string) => () =>
+      Response.json([{ autor_id: autorId, situacao }]);
     const guardado = await guardar(
-      { despesa: semLinha, anexo: semLinha, chamado: linhaDoChamado(CONSULTOR, 'aberto'), objeto: objetoGuardado, caminhoDoObjeto },
+      {
+        despesa: semLinha,
+        anexo: semLinha,
+        chamado: linhaDoChamado(CONSULTOR, 'aberto'),
+        objeto: objetoGuardado,
+        caminhoDoObjeto,
+      },
       pedido,
     );
     assert.deepEqual(guardado.resultado, {
@@ -156,17 +163,30 @@ Deno.test('D-976 · guardar-anexo no bucket privado com dono tipado', async (t) 
       valor: { caminho: `chamado/${chamadoId}/${ANEXO}.jpg`, repeticao: 'primeira_vez' },
     });
     assert.equal(guardado.caminhos.includes('despesa_do_consultor'), false);
-    const deOutra = await guardar({ despesa: semLinha, anexo: semLinha, chamado: linhaDoChamado(OUTRA_PESSOA, 'aberto') }, pedido);
+    const deOutra = await guardar(
+      { despesa: semLinha, anexo: semLinha, chamado: linhaDoChamado(OUTRA_PESSOA, 'aberto') },
+      pedido,
+    );
     assert.deepEqual(deOutra.resultado, { ok: false, erro: { codigo: 'chamado_de_outra_pessoa' } });
-    const respondido = await guardar({ despesa: semLinha, anexo: semLinha, chamado: linhaDoChamado(CONSULTOR, 'respondido') }, pedido);
+    const respondido = await guardar(
+      { despesa: semLinha, anexo: semLinha, chamado: linhaDoChamado(CONSULTOR, 'respondido') },
+      pedido,
+    );
     assert.deepEqual(respondido.resultado, { ok: false, erro: { codigo: 'chamado_ja_respondido' } });
     const inexistente = await guardar({ despesa: semLinha, anexo: semLinha, chamado: semLinha }, pedido);
     assert.deepEqual(inexistente.resultado, { ok: false, erro: { codigo: 'chamado_nao_encontrado' } });
     const segunda = await guardar(
-      { despesa: semLinha, anexo: () => Response.json([{ id: 'outra' }]), chamado: linhaDoChamado(CONSULTOR, 'aberto') },
+      {
+        despesa: semLinha,
+        anexo: () => Response.json([{ id: 'outra' }]),
+        chamado: linhaDoChamado(CONSULTOR, 'aberto'),
+      },
       pedido,
     );
     assert.deepEqual(segunda.resultado, { ok: false, erro: { codigo: 'chamado_ja_tem_captura' } });
-    assert.equal(segunda.caminhos.some((caminho) => caminho.startsWith('/storage')), false);
+    assert.equal(
+      segunda.caminhos.some((caminho) => caminho.startsWith('/storage')),
+      false,
+    );
   });
 });
