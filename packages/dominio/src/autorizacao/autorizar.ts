@@ -205,13 +205,27 @@ function faltaJustificativa(acao: AcaoNaFazenda): boolean {
   return 'justificativa' in acao && acao.justificativa.trim() === '';
 }
 
+const ACOES_EM_QUE_O_DESLIGADO_VALE_SOBRE_O_DONO: ReadonlySet<TipoDeAcao> = new Set(['ver_valores_em_reais']);
+
+function vinculosQueValem(
+  vinculosNaFazenda: ReadonlyArray<VinculoComAFazenda>,
+  acao: AcaoNaFazenda,
+): ReadonlyArray<VinculoComAFazenda> {
+  const desligadaParaAPessoa =
+    ACOES_EM_QUE_O_DESLIGADO_VALE_SOBRE_O_DONO.has(acao.tipo) &&
+    vinculosNaFazenda.some((vinculo) => excecaoDoVinculo(vinculo, acao) === 'desliga');
+  return desligadaParaAPessoa
+    ? vinculosNaFazenda.filter((vinculo) => vinculo.papel !== 'dono_cliente')
+    : vinculosNaFazenda;
+}
+
 function autorizarNaFazenda(
   usuario: UsuarioParaAutorizar,
   acao: AcaoNaFazenda,
   fazendaId: string,
 ): Resultado<Autorizacao, RecusaNaFazenda> {
   const vinculosNaFazenda = usuario.vinculos.filter((vinculo) => vinculo.fazendaId === fazendaId);
-  const autorizacao = melhorAutorizacao(vinculosNaFazenda, acao, usuario.id);
+  const autorizacao = melhorAutorizacao(vinculosQueValem(vinculosNaFazenda, acao), acao, usuario.id);
   if (autorizacao === undefined) {
     return falha(recusar(vinculosNaFazenda, acao, { fazendaId, usuarioId: usuario.id }));
   }
