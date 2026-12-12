@@ -1,10 +1,4 @@
-import {
-  podeDecidirPedido,
-  type ComandoDoPedido,
-  type PapelNoComando,
-  type PedidoDeAprovacao,
-  type TipoDoPedido,
-} from '@central/dominio';
+import type { ComandoDoPedido, PedidoDeAprovacao } from '@central/dominio';
 import type { NomeNaFazenda } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { Check, WifiOff, X } from 'lucide-react';
@@ -14,13 +8,12 @@ import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../ca
 import { AvisoDoEnvio, ConteudoDaLeitura, diaEHora, Filtros, MotivoDaDecisao, useEnvio, Vazio } from '../../comum';
 import { SugestoesDoConsultor } from '../componentes/SugestoesDoConsultor.tsx';
 import { usePedidos } from '../dados/leituras.ts';
+import { porQueNaoDecide, type ItemDeAprovacao } from '../porQueNaoDecide.ts';
 import { ROTULO_DO_PEDIDO } from '../textos.ts';
 
 export const prancheta = 'T-403' as const;
 
 type Filtro = 'pendentes' | 'respondidos';
-
-export type ItemDeAprovacao = { readonly origem: 'pedido' | 'campo'; readonly pedido: PedidoDeAprovacao };
 
 const FILTROS = [
   { valor: 'pendentes', rotulo: 'Pendentes' },
@@ -32,28 +25,6 @@ const SELO = {
   aprovado: { estado: 'ok', palavra: 'Aprovado' },
   rejeitado: { estado: 'danger', palavra: 'Rejeitado' },
 } as const;
-
-export function porQueNaoDecideNoCampo(tipo: TipoDoPedido, papel: PapelNoComando): string | null {
-  if (tipo === 'transferencia') return 'A transferência é recebida pelo capataz do retiro de destino, no campo.';
-  const donoOuAdmin = papel === 'admin' || papel === 'dono_cliente';
-  if (tipo === 'compra_venda' || tipo === 'abate') {
-    return donoOuAdmin ? null : 'Só o admin ou o dono decide compra, venda e abate.';
-  }
-  if (tipo === 'ajuste_estoque') {
-    return donoOuAdmin || papel === 'gerente' ? null : 'Só o gerente, o admin ou o dono decide o ajuste de estoque.';
-  }
-  return 'Só o dono decide este tipo de pedido.';
-}
-
-export function porQueNaoDecide(item: ItemDeAprovacao, eu: string | null, papel: PapelNoComando): string | null {
-  if (item.pedido.solicitanteId === eu) {
-    return item.origem === 'campo'
-      ? 'Você lançou este item: outra pessoa precisa decidir.'
-      : 'Você fez este pedido: outra pessoa precisa decidir.';
-  }
-  if (item.origem === 'campo') return porQueNaoDecideNoCampo(item.pedido.tipo, papel);
-  return podeDecidirPedido(item.pedido.tipo, papel) ? null : 'Só o dono decide este tipo de pedido.';
-}
 
 function BotoesDaDecisao(props: {
   readonly item: ItemDeAprovacao;
@@ -167,7 +138,7 @@ function ListaDePedidos({
   readonly leitura: ReturnType<typeof usePedidos>;
   readonly filtro: Filtro;
 }) {
-  const { papel } = useFazendaDaSessao();
+  const fazenda = useFazendaDaSessao();
   const [rejeitado, setRejeitado] = useState<ItemDeAprovacao | null>(null);
   const { situacao, decidir } = useDecisao(() => {
     setRejeitado(null);
@@ -189,7 +160,7 @@ function ListaDePedidos({
                   key={`${item.origem}:${item.pedido.id}`}
                   item={item}
                   nomes={nomes}
-                  impedimento={porQueNaoDecide(item, eu, papel)}
+                  impedimento={porQueNaoDecide(item, eu, fazenda)}
                   aoRejeitar={setRejeitado}
                   aoAprovar={(escolhido) => {
                     decidir(escolhido, { tipo: 'aprovar' });

@@ -11,7 +11,7 @@ import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLE
 import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
 import { ConvitesDaFazenda } from '../componentes/ConvitesDaFazenda.tsx';
 import { PessoaSemEmailDaFazenda } from '../componentes/PessoaSemEmailDaFazenda.tsx';
-import { porQueNaoDecide, type ItemDeAprovacao } from './TelaAprovacoesDaFazenda.tsx';
+import { porQueNaoDecide, type ItemDeAprovacao } from '../porQueNaoDecide.ts';
 
 const EU = ADMIN_DA_FAZENDA_DE_TESTE.usuarioId;
 const FAZENDA = 'f1';
@@ -94,21 +94,27 @@ function abrirFazenda(perfil: PapelDeTeste, caminho: string) {
   });
 }
 
+function naFazenda(papel: 'admin' | 'gerente' | 'capataz' | 'dono_cliente') {
+  return { fazendaId: FAZENDA, nome: 'Serra Dourada', clienteNome: 'Agropecuária', papel, permissoes: [] };
+}
+
 function itemDoCampo(tipo: TipoDoPedido): ItemDeAprovacao {
   return { origem: 'campo', pedido: { ...PEDIDO, tipo, solicitanteId: 'capataz' } };
 }
 
 describe('T-403 · D-055 · aprovações da fazenda', () => {
   it('D-967/D-970/D-971 · a regra do campo é a do servidor', () => {
-    expect(porQueNaoDecide(itemDoCampo('transferencia'), 'eu', 'capataz')).toContain('capataz do retiro de destino');
-    expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', 'gerente')).toBe(
+    expect(porQueNaoDecide(itemDoCampo('transferencia'), 'eu', naFazenda('capataz'))).toContain(
+      'capataz do retiro de destino',
+    );
+    expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', naFazenda('gerente'))).toBe(
       'Só o admin ou o dono decide compra, venda e abate.',
     );
-    expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', 'admin')).toBeNull();
-    expect(porQueNaoDecide(itemDoCampo('abate'), 'eu', 'dono_cliente')).toBeNull();
-    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', 'gerente')).toBeNull();
-    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', 'admin')).toBeNull();
-    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', 'capataz')).toBe(
+    expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', naFazenda('admin'))).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('abate'), 'eu', naFazenda('dono_cliente'))).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', naFazenda('gerente'))).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', naFazenda('admin'))).toBeNull();
+    expect(porQueNaoDecide(itemDoCampo('ajuste_estoque'), 'eu', naFazenda('capataz'))).toBe(
       'Só o gerente, o admin ou o dono decide o ajuste de estoque.',
     );
   });
@@ -121,7 +127,7 @@ describe('T-403 · D-055 · aprovações da fazenda', () => {
 
   it('o gerente vê o abate, sem poder decidir', async () => {
     abrirFazenda('gerente', '/fazenda/f1/aprovacoes');
-    expect(await screen.findByText('Só o dono decide este tipo de pedido.')).toBeTruthy();
+    expect(await screen.findByText('Só o admin ou o dono decide compra, venda e abate.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
   });
 

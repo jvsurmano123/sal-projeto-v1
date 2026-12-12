@@ -1,6 +1,13 @@
 import type { FazendaDaPessoa, LeitorDasFazendasDaPessoa } from '@central/aplicacao';
 import { excecoesDaLinha } from '@central/contratos';
-import { falha, permissoesEfetivas, PERMISSOES_DA_FAZENDA, sucesso, type PerfilDaFazenda } from '@central/dominio';
+import {
+  excecoesParaAutorizar,
+  falha,
+  permissoesEfetivas,
+  PERMISSOES_DA_FAZENDA,
+  sucesso,
+  type PerfilDaFazenda,
+} from '@central/dominio';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
@@ -44,7 +51,15 @@ export function fazendasDosVinculos(
       const linha = perfilDe.get(fazenda.id);
       const perfil = PERFIS_DA_FAZENDA.find((conhecido) => conhecido === linha?.perfil);
       if (linha === undefined || perfil === undefined) return [];
-      return [{ ...base, papel: perfil, permissoes: permissoesEfetivas(perfil, excecoesDaLinha(linha.excecoes)) }];
+      const excecoes = excecoesDaLinha(linha.excecoes);
+      return [
+        {
+          ...base,
+          papel: perfil,
+          permissoes: permissoesEfetivas(perfil, excecoes),
+          excecoes: excecoesParaAutorizar(excecoes),
+        },
+      ];
     });
 }
 
