@@ -157,6 +157,15 @@ describe('T-310 · convites da equipe Máxima', () => {
     expect(await screen.findByText(/Convite de Paula Pendente reenviado/)).toBeTruthy();
   });
 
+  it('reenviar sem sinal não cancela o convite antigo, que continua valendo', async () => {
+    const { criar, revogar } = abrirEquipe('diretoria', equipe());
+    criar.mockResolvedValueOnce(falha({ codigo: 'sem_conexao' }));
+    await screen.findByText('Paula Pendente');
+    fireEvent.click(linhaDe('Paula Pendente').getByRole('button', { name: 'Reenviar o convite de Paula Pendente' }));
+    expect(await screen.findByText('Sem sinal: convidar precisa de internet. Nada foi enviado.')).toBeTruthy();
+    expect(revogar).not.toHaveBeenCalled();
+  });
+
   it('reenviar um convite vencido cria outro sem precisar cancelar', async () => {
     const { criar, revogar } = abrirEquipe('diretoria', equipe());
     await screen.findByText('Vitor Vencido');

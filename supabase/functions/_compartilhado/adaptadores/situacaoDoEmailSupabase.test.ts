@@ -24,14 +24,17 @@ Deno.test('B1 · D-950 · a situação do e-mail convidado vem do usuário e da 
   });
 
   await t.step('usuário de fazenda é fazenda', async () => {
-    const { lido } = await lerSituacao({ usuario: () => Response.json([{ id: PESSOA, tipo: 'fazenda' }]) }, 'x@y.com');
+    const { lido } = await lerSituacao(
+      { usuario: () => Response.json([{ id: PESSOA, tipo: 'fazenda', email: 'X@y.com' }]) },
+      'x@y.com',
+    );
     assert.deepEqual(lido, { ok: true, valor: 'fazenda' });
   });
 
   await t.step('usuário da Máxima com lugar ativo na equipe é na_equipe; sem lugar ativo é livre', async () => {
     const ativo = await lerSituacao(
       {
-        usuario: () => Response.json([{ id: PESSOA, tipo: 'maxima' }]),
+        usuario: () => Response.json([{ id: PESSOA, tipo: 'maxima', email: 'x@y.com' }]),
         equipe_maxima: () => Response.json([{ usuario_id: PESSOA }]),
       },
       'x@y.com',
@@ -39,12 +42,20 @@ Deno.test('B1 · D-950 · a situação do e-mail convidado vem do usuário e da 
     assert.deepEqual(ativo.lido, { ok: true, valor: 'na_equipe' });
     const inativo = await lerSituacao(
       {
-        usuario: () => Response.json([{ id: PESSOA, tipo: 'maxima' }]),
+        usuario: () => Response.json([{ id: PESSOA, tipo: 'maxima', email: 'x@y.com' }]),
         equipe_maxima: () => Response.json([]),
       },
       'x@y.com',
     );
     assert.deepEqual(inativo.lido, { ok: true, valor: 'livre' });
+  });
+
+  await t.step('o curinga * do PostgREST não vira oráculo: só conta o e-mail idêntico', async () => {
+    const { lido } = await lerSituacao(
+      { usuario: () => Response.json([{ id: PESSOA, tipo: 'fazenda', email: 'joana@fazenda.com' }]) },
+      'j*@fazenda.com',
+    );
+    assert.deepEqual(lido, { ok: true, valor: 'livre' });
   });
 
   await t.step('banco fora do ar é falha no servidor', async () => {

@@ -153,7 +153,7 @@ RESET ROLE;
 
 SELECT pg_temp.como(:'dire');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.confere('RLS · a diretoria lê o convite da Máxima criado pelo gestor',
+SELECT pg_temp.confere('RLS · a diretoria lê o convite da Máxima criado pelo gestor (política de quem convidou ou é diretoria)',
   '1', (SELECT count(*) FROM central.convite WHERE id = :'cv_out') || '');
 RESET ROLE;
 

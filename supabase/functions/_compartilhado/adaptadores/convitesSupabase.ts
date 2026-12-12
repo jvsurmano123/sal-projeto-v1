@@ -142,10 +142,12 @@ export async function lerSituacaoDoEmailSupabase(
   cliente: ClienteDoServidor,
   email: string,
 ): Promise<Resultado<SituacaoDoEmail, FalhaDeConexao>> {
-  const usuarios = await cliente.from('usuario').select('id, tipo').ilike('email', padraoExatoDoIlike(email.trim()));
-  if (usuarios.error !== null) return falha(falhaDoSupabase(usuarios.status));
-  if (usuarios.data.some((usuario) => usuario.tipo === 'fazenda')) return sucesso('fazenda');
-  const ids = usuarios.data.map((usuario) => usuario.id);
+  const procurado = email.trim().toLowerCase();
+  const lidos = await cliente.from('usuario').select('id, tipo, email').ilike('email', padraoExatoDoIlike(procurado));
+  if (lidos.error !== null) return falha(falhaDoSupabase(lidos.status));
+  const usuarios = lidos.data.filter((usuario) => usuario.email?.toLowerCase() === procurado);
+  if (usuarios.some((usuario) => usuario.tipo === 'fazenda')) return sucesso('fazenda');
+  const ids = usuarios.map((usuario) => usuario.id);
   if (ids.length === 0) return sucesso('livre');
   const equipe = await cliente.from('equipe_maxima').select('usuario_id').in('usuario_id', ids).eq('ativo', true);
   if (equipe.error !== null) return falha(falhaDoSupabase(equipe.status));

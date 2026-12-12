@@ -63,8 +63,10 @@ export function useConvitesDaEquipe() {
 
   const reenviar = async (convite: ConviteDaEquipeMaxima) => {
     setEstado({ tipo: 'enviando', conviteId: convite.id });
-    if ((await revogarSePendente(convite)) === 'recusado') return;
-    await convidar({ ...convite, ...convite.alvo, acao: 'reenviado', conviteId: convite.id });
+    const reenvio = await convidar({ ...convite, ...convite.alvo, acao: 'reenviado', conviteId: convite.id });
+    if (reenvio !== 'enviado' || situacaoDoConviteNaTela(convite, agora()) !== 'pendente') return;
+    await acesso.convites.revogar({ id: convite.id, versao: convite.versao });
+    leitura.atualizar();
   };
 
   const cancelar = async (convite: ConviteDaEquipeMaxima) => {
