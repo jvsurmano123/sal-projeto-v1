@@ -26,6 +26,10 @@ function repositorio(estado: Estado): RepositorioDosAvisos {
       estado.entregas.set(`${avisoId}|${canal}`, situacao);
       return Promise.resolve(sucesso(null));
     },
+    marcarPushSemInscricao: (avisoId) => {
+      estado.entregas.set(`${avisoId}|push`, 'descartado');
+      return Promise.resolve(sucesso(null));
+    },
   };
 }
 
@@ -42,6 +46,7 @@ function aviso(mudancas: Partial<AvisoPendente> = {}): AvisoPendente {
     email: 'pessoa@fazenda.com.br',
     fazendaId: 'f1',
     tipoDaPessoa: 'maxima',
+    reservaPorEmail: false,
     entregues: [],
     ...mudancas,
   };

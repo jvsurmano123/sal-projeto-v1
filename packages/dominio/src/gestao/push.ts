@@ -14,6 +14,8 @@ export type MensagemDePush = {
 export const LIMITE_DO_TEXTO_DO_PUSH = 400;
 export const LIMITE_DO_TITULO_DO_PUSH = 120;
 export const DESTINO_PADRAO_DO_PUSH = '/';
+export const LIMITE_DA_ETIQUETA_DO_PUSH = 64;
+export const LIMITE_DO_DESTINO_DO_PUSH = 512;
 
 const DESTINO_DA_MAXIMA: Readonly<Partial<Record<TipoDeAviso, string>>> = {
   alerta: '/alertas',
@@ -40,17 +42,23 @@ export function ehTipoDePessoaDoAviso(valor: unknown): valor is TipoDePessoaDoAv
 }
 
 function cortar(texto: string, limite: number): string {
-  const limpo = texto.trim();
-  if (limpo.length <= limite) return limpo;
-  return `${limpo.slice(0, limite - 1).trimEnd()}…`;
+  const letras = Array.from(texto.trim());
+  if (letras.length <= limite) return letras.join('');
+  return `${letras
+    .slice(0, limite - 1)
+    .join('')
+    .trimEnd()}…`;
 }
 
 export function montarMensagemDePush(mensagem: MensagemDePush): MensagemDePush {
   return {
     titulo: cortar(mensagem.titulo, LIMITE_DO_TITULO_DO_PUSH),
     texto: cortar(mensagem.texto, LIMITE_DO_TEXTO_DO_PUSH),
-    destino: ehDestinoInterno(mensagem.destino) ? mensagem.destino : DESTINO_PADRAO_DO_PUSH,
-    etiqueta: mensagem.etiqueta,
+    destino:
+      ehDestinoInterno(mensagem.destino) && mensagem.destino.length <= LIMITE_DO_DESTINO_DO_PUSH
+        ? mensagem.destino
+        : DESTINO_PADRAO_DO_PUSH,
+    etiqueta: Array.from(mensagem.etiqueta).slice(0, LIMITE_DA_ETIQUETA_DO_PUSH).join(''),
   };
 }
 

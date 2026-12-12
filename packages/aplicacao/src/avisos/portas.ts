@@ -13,6 +13,7 @@ export type AvisoPendente = {
   readonly email: string | null;
   readonly fazendaId: string | null;
   readonly tipoDaPessoa: TipoDePessoaDoAviso | null;
+  readonly reservaPorEmail: boolean;
   readonly entregues: ReadonlyArray<CanalDoAviso>;
 };
 
@@ -27,4 +28,5 @@ export type RepositorioDosAvisos = {
     canal: CanalDoAviso,
     situacao: SituacaoDaEntrega,
   ) => Promise<Resultado<null, FalhaDeConexao>>;
+  readonly marcarPushSemInscricao: (avisoId: string) => Promise<Resultado<null, FalhaDeConexao>>;
 };

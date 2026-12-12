@@ -20,8 +20,9 @@ export function criarInscricoesDePushSupabase(cliente: ClienteDoServidor): Repos
     lerDaPessoa: async (usuarioId) => {
       const resposta = await cliente
         .from('inscricao_de_push')
-        .select('id, endpoint, chave_p256dh, chave_auth')
+        .select('id, endpoint, chave_p256dh, chave_auth, usuario:usuario_id!inner(ativo)')
         .eq('usuario_id', usuarioId)
+        .eq('usuario.ativo', true)
         .order('atualizado_em', { ascending: false });
       if (resposta.error !== null) return falha(falhaDoSupabase(resposta.status));
       const linhas: unknown[] = Array.isArray(resposta.data) ? resposta.data : [];

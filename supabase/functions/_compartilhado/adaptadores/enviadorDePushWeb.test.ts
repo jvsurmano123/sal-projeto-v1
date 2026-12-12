@@ -84,7 +84,7 @@ async function cenario(base: string, caminhos: ReadonlyArray<string>, servico: S
     const aparelho = await chavesDoAparelho();
     inscricoes.push({
       id: caminho,
-      endpoint: `${base}/${caminho}`,
+      endpoint: `https://fcm.googleapis.com/${caminho}`,
       chaveP256dh: aparelho.p256dh,
       chaveAuth: aparelho.auth,
     });
@@ -101,6 +101,7 @@ async function cenario(base: string, caminhos: ReadonlyArray<string>, servico: S
         PUSH_VAPID_CONTATO: 'avisos@central.teste',
       })[nome],
     agoraEmSegundos: () => 1_800_000_000,
+    buscar: (endereco, pedido) => fetch(`${base}${new URL(endereco).pathname}`, pedido),
   });
   return {
     chaves,
@@ -157,10 +158,7 @@ Deno.test('D5 · D-1000 · adaptador de Web Push com VAPID e o medidor', async (
         const { enviarPush } = await cenario(base, ['um', 'dois', 'tres'], { ...SERVICO_DE_PUSH, limite: 2 });
         const resultado = await enviarPush({ usuarioId: 'u1', mensagem: MENSAGEM });
         assert.deepEqual(resultado, { ok: true, valor: { situacao: 'enviado', aparelhos: 2 } });
-        assert.deepEqual(
-          pedidos.map(({ caminho }) => caminho),
-          ['/um', '/dois'],
-        );
+        assert.deepEqual(pedidos.map(({ caminho }) => caminho).sort(), ['/dois', '/um']);
         const depois = await enviarPush({ usuarioId: 'u1', mensagem: MENSAGEM });
         assert.deepEqual(depois, { ok: false, erro: { codigo: 'sem_cota' } });
         assert.equal(pedidos.length, 2);
@@ -190,22 +188,44 @@ Deno.test('D5 · D-1000 · adaptador de Web Push com VAPID e o medidor', async (
     assert.deepEqual(resultado, { ok: false, erro: { codigo: 'push_nao_configurado' } });
   });
 
-  await t.step('inscrição com chaves inválidas ou endereço fora de https é tratada como expirada', async () => {
+  await t.step(
+    'inscrição com chaves inválidas, fora de https ou de serviço de push desconhecido é tratada como expirada',
+    async () => {
+      await comServicoDePushFalso(
+        () => 201,
+        async (base, pedidos) => {
+          const { enviador } = await cenario(base, []);
+          const invalida = await enviador.enviar(
+            { id: 'i', endpoint: 'https://fcm.googleapis.com/x', chaveP256dh: 'AAAA', chaveAuth: 'AAAA' },
+            MENSAGEM,
+          );
+          const insegura = await enviador.enviar(
+            { id: 'j', endpoint: 'http://fcm.googleapis.com/x', chaveP256dh: 'AAAA', chaveAuth: 'AAAA' },
+            MENSAGEM,
+          );
+          const desconhecida = await enviador.enviar(
+            { id: 'k', endpoint: 'https://servidor-interno.exemplo/x', chaveP256dh: 'AAAA', chaveAuth: 'AAAA' },
+            MENSAGEM,
+          );
+          assert.deepEqual(desconhecida, { ok: false, erro: { codigo: 'inscricao_expirada' } });
+          assert.deepEqual(invalida, { ok: false, erro: { codigo: 'inscricao_expirada' } });
+          assert.deepEqual(insegura, { ok: false, erro: { codigo: 'inscricao_expirada' } });
+          assert.equal(pedidos.length, 0);
+        },
+      );
+    },
+  );
+
+  await t.step('redirecionamento do serviço de push não é seguido', async () => {
     await comServicoDePushFalso(
-      () => 201,
+      () => 302,
       async (base, pedidos) => {
-        const { enviador } = await cenario(base, []);
-        const invalida = await enviador.enviar(
-          { id: 'i', endpoint: `${base}/x`, chaveP256dh: 'AAAA', chaveAuth: 'AAAA' },
-          MENSAGEM,
-        );
-        const insegura = await enviador.enviar(
-          { id: 'j', endpoint: 'http://push.teste/x', chaveP256dh: 'AAAA', chaveAuth: 'AAAA' },
-          MENSAGEM,
-        );
-        assert.deepEqual(invalida, { ok: false, erro: { codigo: 'inscricao_expirada' } });
-        assert.deepEqual(insegura, { ok: false, erro: { codigo: 'inscricao_expirada' } });
-        assert.equal(pedidos.length, 0);
+        const { enviador, inscricoes } = await cenario(base, ['celular']);
+        const [inscricao] = inscricoes;
+        assert.ok(inscricao);
+        const resultado = await enviador.enviar(inscricao, MENSAGEM);
+        assert.deepEqual(resultado, { ok: false, erro: { codigo: 'falha_do_fornecedor', situacao: 302 } });
+        assert.equal(pedidos.length, 1);
       },
     );
   });

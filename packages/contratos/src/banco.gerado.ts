@@ -6933,6 +6933,7 @@ export type Database = {
         Returns: undefined;
       };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
+      marcar_push_sem_inscricao: { Args: { p_aviso_id: string }; Returns: undefined };
       marcar_visita_incompleta: {
         Args: { p_caso: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;

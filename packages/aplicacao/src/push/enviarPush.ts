@@ -39,16 +39,16 @@ async function enviarParaUma(
   inscricao: InscricaoDePush,
   mensagem: MensagemDePush,
   contagem: Contagem,
-): Promise<'segue' | 'para'> {
+): Promise<void> {
   const reserva = await dependencias.medidor.reservar({ servico: 'push', quantidadeOuCusto: QUANTIDADE_DO_ENVIO });
   if (!reserva.ok) {
     contagem.recusa = reserva.erro;
-    return 'para';
+    return;
   }
   if (!reserva.valor.liberado) {
     contagem.recusa =
       reserva.valor.motivo === 'servico_desligado' ? { codigo: 'servico_desligado' } : { codigo: 'sem_cota' };
-    return 'para';
+    return;
   }
   const reservaId = reserva.valor.reservaId;
   if (reservaId === undefined) throw new ErroInterno('o push não abriu reserva no medidor');
@@ -56,19 +56,18 @@ async function enviarParaUma(
   await dependencias.medidor.confirmar({ reservaId, quantidadeOuCusto: envio.ok ? QUANTIDADE_DO_ENVIO : 0 });
   if (envio.ok) {
     contagem.enviados += 1;
-    return 'segue';
+    return;
   }
   if (envio.erro.codigo === 'inscricao_expirada') {
     contagem.expirados += 1;
     await dependencias.inscricoes.apagar(inscricao.id);
-    return 'segue';
+    return;
   }
   if (envio.erro.codigo === 'push_nao_configurado') {
     contagem.recusa = { codigo: 'servico_desligado' };
-    return 'para';
+    return;
   }
   contagem.falhas += 1;
-  return 'segue';
 }
 
 function resultadoDa(contagem: Contagem, total: number): Resultado<EnvioDePush, ErroDeEnviarPush> {
@@ -85,9 +84,7 @@ export function criarEnviarPush(dependencias: DependenciasDoPush) {
     if (inscricoes.valor.length === 0) return sucesso({ situacao: 'sem_inscricao' });
     const mensagem = montarMensagemDePush(pedido.mensagem);
     const contagem: Contagem = { enviados: 0, expirados: 0, falhas: 0, recusa: null };
-    for (const inscricao of inscricoes.valor) {
-      if ((await enviarParaUma(dependencias, inscricao, mensagem, contagem)) === 'para') break;
-    }
+    await Promise.all(inscricoes.valor.map((inscricao) => enviarParaUma(dependencias, inscricao, mensagem, contagem)));
     return resultadoDa(contagem, inscricoes.valor.length);
   };
 }

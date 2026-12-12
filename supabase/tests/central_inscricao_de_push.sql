@@ -6,6 +6,7 @@ BEGIN;
 \set av_novo  'ad510000-0000-0000-0000-000000000001'
 \set av_velho 'ad510000-0000-0000-0000-000000000002'
 \set av_push  'ad510000-0000-0000-0000-000000000003'
+\set av_res   'ad510000-0000-0000-0000-000000000004'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -112,11 +113,21 @@ SELECT pg_temp.confere('D5 · cada pessoa guarda no máximo 10 aparelhos, os mai
 INSERT INTO central.aviso_do_usuario (id, usuario_id, origem, origem_id, gravidade, titulo, texto, criado_em) VALUES
   (:'av_novo', :'ana', 'alerta', :'av_novo', 'danger', 'Novo', 'n', now()),
   (:'av_velho', :'ana', 'alerta', :'av_velho', 'danger', 'Velho', 'v', now() - interval '2 days'),
-  (:'av_push', :'ana', 'alerta', :'av_push', 'danger', 'Com push', 'p', now());
+  (:'av_push', :'ana', 'alerta', :'av_push', 'danger', 'Com push', 'p', now()),
+  (:'av_res', :'ana', 'alerta', :'av_res', 'danger', 'Reserva', 'r', now());
 SELECT central.marcar_entrega_do_aviso(a.id, c.canal, 'entregue')
 FROM central.aviso_do_usuario a CROSS JOIN (VALUES ('central'), ('email')) c(canal)
 WHERE a.id IN (:'av_novo', :'av_velho', :'av_push');
 SELECT central.marcar_entrega_do_aviso(:'av_push', 'push', 'entregue');
+SELECT central.marcar_entrega_do_aviso(:'av_res', 'central', 'entregue');
+SELECT central.marcar_push_sem_inscricao(:'av_res');
+SELECT central.marcar_entrega_do_aviso(:'av_res', 'email', 'falhou');
+
+SELECT pg_temp.confere('D-1036 · push sem inscrição fica guardado e o e-mail de reserva volta a ser tentado', 'true|true',
+  (SELECT (j -> 'entregues' ? 'push')::text || '|' || (j ->> 'reserva_por_email')
+   FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_res'));
+SELECT pg_temp.confere('D-1036 · o aviso com push entregue não pede reserva', 'false',
+  (SELECT j ->> 'reserva_por_email' FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_novo'));
 
 SELECT pg_temp.confere('D5 · aviso recente com central e e-mail resolvidos ainda espera o push', 'true',
   (SELECT EXISTS (SELECT 1 FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_novo'))::text);
@@ -124,7 +135,7 @@ SELECT pg_temp.confere('D5 · o pendente leva a fazenda e o tipo da pessoa para 
   (SELECT j ->> 'tipo_da_pessoa' FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_novo'));
 SELECT pg_temp.confere('D5 · aviso com push resolvido sai da fila', 'false',
   (SELECT EXISTS (SELECT 1 FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_push'))::text);
-SELECT pg_temp.confere('D5 · aviso de mais de um dia não ganha push atrasado', 'false',
+SELECT pg_temp.confere('D5 · aviso de mais de uma hora não ganha push atrasado', 'false',
   (SELECT EXISTS (SELECT 1 FROM central.avisos_pendentes(200) j WHERE j ->> 'id' = :'av_velho'))::text);
 
 SELECT pg_temp.confere('D5 · o distribuidor (service_role) lê e apaga inscrição expirada, e o app não', 'true|true|false|false',
@@ -132,5 +143,8 @@ SELECT pg_temp.confere('D5 · o distribuidor (service_role) lê e apaga inscriç
   || has_table_privilege('service_role', 'central.inscricao_de_push', 'DELETE')::text || '|'
   || has_table_privilege('authenticated', 'central.inscricao_de_push', 'DELETE')::text || '|'
   || has_function_privilege('anon', 'central.registrar_inscricao_de_push(text, text, text)', 'EXECUTE')::text);
+SELECT pg_temp.confere('D-1036 · só o distribuidor marca o push sem inscrição', 'false|true',
+  has_function_privilege('authenticated', 'central.marcar_push_sem_inscricao(uuid)', 'EXECUTE')::text || '|'
+  || has_function_privilege('service_role', 'central.marcar_push_sem_inscricao(uuid)', 'EXECUTE')::text);
 
 \ir replica_local/fim.sql

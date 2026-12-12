@@ -114,7 +114,7 @@ function podeReceberEmail(aviso: AvisoPendente, reserva: ReadonlySet<string>): b
   return (
     !aviso.entregues.includes('email') &&
     emailUtilizavel(aviso) &&
-    (canaisLigados(aviso).includes('email') || reserva.has(aviso.id))
+    (canaisLigados(aviso).includes('email') || aviso.reservaPorEmail || reserva.has(aviso.id))
   );
 }
 
@@ -187,7 +187,7 @@ async function entregarPush(dependencias: DependenciasDoDistribuidor, grupo: Gru
     return { contas: contas({ pushes: 1 }), reservaPorEmail: SEM_RESERVA };
   }
   if (envio.ok || envio.erro.codigo === 'servico_desligado') {
-    await marcarCandidatos(dependencias.avisos, candidatos, 'push', 'descartado');
+    for (const aviso of candidatos) await dependencias.avisos.marcarPushSemInscricao(aviso.id);
     return {
       contas: contas({ descartados: candidatos.length }),
       reservaPorEmail: new Set(candidatos.map((aviso) => aviso.id)),

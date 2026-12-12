@@ -85,6 +85,23 @@ $$;
 REVOKE ALL ON FUNCTION central.apagar_inscricao_de_push(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION central.apagar_inscricao_de_push(text) TO authenticated;
 
+CREATE FUNCTION central.marcar_push_sem_inscricao(p_aviso_id uuid)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  INSERT INTO central.entrega_do_aviso (aviso_id, canal, situacao, tentativas, erro)
+  VALUES (p_aviso_id, 'push', 'descartado', 1, 'sem_inscricao')
+  ON CONFLICT (aviso_id, canal) DO UPDATE SET
+    situacao = 'descartado',
+    tentativas = central.entrega_do_aviso.tentativas + 1,
+    erro = 'sem_inscricao'
+  WHERE central.entrega_do_aviso.situacao <> 'entregue'
+$$;
+REVOKE ALL ON FUNCTION central.marcar_push_sem_inscricao(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.marcar_push_sem_inscricao(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION central.avisos_pendentes(p_limite integer) RETURNS SETOF jsonb
 LANGUAGE sql
 STABLE
@@ -103,6 +120,7 @@ AS $$
     'email', u.email,
     'fazenda_id', a.fazenda_id,
     'tipo_da_pessoa', u.tipo,
+    'reserva_por_email', coalesce(d.push_sem_inscricao, false),
     'canais', coalesce(p.canais, '{}'::jsonb),
     'entregues', f.finalizados
   )
@@ -112,13 +130,14 @@ AS $$
   LEFT JOIN LATERAL (
     SELECT array_agg(e.canal) FILTER (
       WHERE e.situacao IN ('entregue', 'sem_cota', 'descartado') OR (e.situacao = 'falhou' AND e.tentativas >= 3)
-    ) AS finalizados
+    ) AS finalizados,
+    bool_or(e.canal = 'push' AND e.erro = 'sem_inscricao') AS push_sem_inscricao
     FROM central.entrega_do_aviso e
     WHERE e.aviso_id = a.id
   ) d ON true
   CROSS JOIN LATERAL (
     SELECT coalesce(d.finalizados, '{}'::text[])
-      || CASE WHEN a.criado_em < now() - interval '1 day' THEN ARRAY['push'] ELSE '{}'::text[] END AS finalizados
+      || CASE WHEN a.criado_em < now() - interval '1 hour' THEN ARRAY['push'] ELSE '{}'::text[] END AS finalizados
   ) f
   WHERE NOT (f.finalizados @> ARRAY['central', 'email', 'push'])
   ORDER BY a.criado_em, a.id

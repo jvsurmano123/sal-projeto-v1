@@ -19,6 +19,7 @@ function aviso(mudancas: Partial<AvisoPendente> = {}): AvisoPendente {
     email: 'pessoa@fazenda.com.br',
     fazendaId: 'f1',
     tipoDaPessoa: 'maxima',
+    reservaPorEmail: false,
     entregues: [],
     ...mudancas,
   };
@@ -32,12 +33,18 @@ function cenario(
   const entregas = new Map<string, SituacaoDaEntrega>();
   const emails: PedidoDeEmail[] = [];
   const pushes: PedidoDePush[] = [];
+  const reservas: string[] = [];
   const repositorio: RepositorioDosAvisos = {
     lerPendentes: () => Promise.resolve(sucesso(avisos)),
     lerParaResumo: () => Promise.resolve(sucesso(avisos)),
     emailLigado: () => Promise.resolve(sucesso(true)),
     marcarEntrega: (avisoId, canal: CanalDoAviso, situacao) => {
       entregas.set(`${avisoId}|${canal}`, situacao);
+      return Promise.resolve(sucesso(null));
+    },
+    marcarPushSemInscricao: (avisoId) => {
+      entregas.set(`${avisoId}|push`, 'descartado');
+      reservas.push(avisoId);
       return Promise.resolve(sucesso(null));
     },
   };
@@ -52,7 +59,7 @@ function cenario(
       return Promise.resolve(push);
     },
   };
-  return { entregas, emails, pushes, distribuir: criarDistribuirAvisos(dependencias), dependencias };
+  return { entregas, emails, pushes, reservas, distribuir: criarDistribuirAvisos(dependencias), dependencias };
 }
 
 describe('D5 · D-1036 · push no distribuidor de avisos', () => {
@@ -104,6 +111,19 @@ describe('D5 · D-1036 · push no distribuidor de avisos', () => {
     expect(emails[0]?.texto).toMatch(/Mortalidade acima do normal/);
     expect(entregas.get('a1|push')).toBe('descartado');
     expect(entregas.get('a1|email')).toBe('entregue');
+  });
+
+  it('a reserva fica guardada e, se o e-mail falhar, a próxima rodada tenta de novo', async () => {
+    const primeira = cenario([aviso()], sucesso({ situacao: 'sem_inscricao' }), falha({ codigo: 'sem_conexao' }));
+    await primeira.distribuir();
+    expect(primeira.reservas).toEqual(['a1']);
+    expect(primeira.entregas.get('a1|email')).toBe('falhou');
+
+    const segunda = cenario([aviso({ entregues: ['central', 'push'], reservaPorEmail: true })]);
+    await segunda.distribuir();
+    expect(segunda.pushes).toHaveLength(0);
+    expect(segunda.emails).toHaveLength(1);
+    expect(segunda.entregas.get('a1|email')).toBe('entregue');
   });
 
   it('push desligado no servidor também usa o e-mail como reserva', async () => {

@@ -48,6 +48,7 @@ const avisoPendente = z.object({
   email: z.string().nullable(),
   fazenda_id: z.string().nullable().optional(),
   tipo_da_pessoa: z.unknown(),
+  reserva_por_email: z.boolean().optional(),
   canais: z.unknown(),
   entregues: z.array(z.string()),
 });
@@ -106,6 +107,7 @@ function avisoDaLinha(linha: LinhaDoAviso): AvisoPendente {
     email: usuario?.email ?? null,
     fazendaId: linha.fazenda_id,
     tipoDaPessoa: tipoDaPessoaDe(usuario?.tipo),
+    reservaPorEmail: false,
     entregues: (linha.entrega ?? []).map(({ canal }) => canal).filter(ehCanal),
   };
 }
@@ -123,6 +125,7 @@ function avisoDoPendente(linha: LinhaDoPendente): AvisoPendente {
     email: linha.email,
     fazendaId: linha.fazenda_id ?? null,
     tipoDaPessoa: tipoDaPessoaDe(linha.tipo_da_pessoa),
+    reservaPorEmail: linha.reserva_por_email === true,
     entregues: linha.entregues.filter(ehCanal),
   };
 }
@@ -170,6 +173,12 @@ export function criarRepositorioDosAvisosSupabase(cliente: ClienteDoServidor): R
         p_canal: canal,
         p_situacao: situacao,
       });
+      return resposta.error === null
+        ? { ok: true, valor: null }
+        : { ok: false, erro: falhaDoSupabase(resposta.status) };
+    },
+    marcarPushSemInscricao: async (avisoId) => {
+      const resposta = await cliente.rpc('marcar_push_sem_inscricao', { p_aviso_id: avisoId });
       return resposta.error === null
         ? { ok: true, valor: null }
         : { ok: false, erro: falhaDoSupabase(resposta.status) };
