@@ -12,9 +12,10 @@ import type {
   NutricaoDaFazenda,
   PastagemDaFazenda,
   PlanoTaticoDaFazenda,
+  PaginaDaBuscaNaFazenda,
+  PedidoDaBuscaNaFazenda,
   PreferenciasDaPessoa,
   RebanhoDaFazenda,
-  ResultadoDeBusca,
   RevisaoDeSincronizacao,
 } from './tipos.ts';
 import type { ExtratoDeDespesas } from './tiposDasDespesas.ts';
@@ -77,7 +78,9 @@ export type ExemplosDaFazenda = {
   ) => Promise<Resultado<LidoDaFazenda<ExtratoDeDespesas>, ErroDeExemplo>>;
   readonly lerLinhaDoTempo: Leitura<ReadonlyArray<EventoDaLinhaDoTempo>>;
   readonly lerDistribuicoes: Leitura<HistoricoDeDistribuicoes>;
-  readonly lerBusca: Leitura<ReadonlyArray<ResultadoDeBusca>>;
+  readonly lerBusca: (
+    pedido: PedidoDaBuscaNaFazenda,
+  ) => Promise<Resultado<LidoDaFazenda<PaginaDaBuscaNaFazenda>, ErroDeExemplo>>;
   readonly lerAvisos: Leitura<ReadonlyArray<AvisoDaFazenda>>;
   readonly lerAjustes: Leitura<AjustesDaFazenda>;
   readonly lerPreferencias: Leitura<PreferenciasDaPessoa>;

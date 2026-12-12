@@ -1,4 +1,5 @@
 import type { CategoriaDaDespesa, ItemDoMinimoParaAbrirFazenda, SituacaoDaDespesa } from '@central/dominio';
+import type { TipoDaBuscaNaCentral } from '@central/dominio';
 
 export type OrigemDosDados = 'banco' | 'exemplo';
 
@@ -120,18 +121,26 @@ export type ConversaDoAssistente = {
   readonly perguntasProntas: ReadonlyArray<string>;
 };
 
-export type TipoDeResultado = 'cliente' | 'fazenda' | 'lote' | 'pasto' | 'entrega' | 'documento';
+export type TipoDeResultado = TipoDaBuscaNaCentral;
 
 export type ResultadoDeBusca = {
   readonly id: string;
   readonly tipo: TipoDeResultado;
   readonly titulo: string;
   readonly contexto: string;
+  readonly fazendaId: string | null;
+};
+
+export type PedidoDaBusca = {
+  readonly termo: string;
+  readonly tipos: ReadonlyArray<TipoDeResultado>;
+  readonly deslocamento: number;
 };
 
 export type BuscaDoConsultor = {
   readonly origem: OrigemDosDados;
   readonly resultados: ReadonlyArray<ResultadoDeBusca>;
+  readonly total: number;
 };
 
 export type GravidadeDoAviso = 'danger' | 'conflict' | 'warning' | 'info';
@@ -219,6 +228,12 @@ export type DonoDaImplantacao = {
   readonly situacao: 'convidado' | 'ativo';
 };
 
+export type InsumoDaImplantacao = {
+  readonly id: string;
+  readonly nome: string;
+  readonly saldoInicial: number | null;
+};
+
 export type AberturaDaImplantacao = { readonly abertaEm: string; readonly abertaPor: string };
 
 export type ImplantacaoDaFazenda = {
@@ -231,6 +246,7 @@ export type ImplantacaoDaFazenda = {
   readonly categorias: ReadonlyArray<OpcaoComId>;
   readonly racas: ReadonlyArray<OpcaoComId>;
   readonly cochos: ReadonlyArray<CochoDaImplantacao>;
+  readonly insumos: ReadonlyArray<InsumoDaImplantacao>;
   readonly convidados: ReadonlyArray<string>;
   readonly donos: ReadonlyArray<DonoDaImplantacao>;
   readonly fuso: string;

@@ -115,13 +115,19 @@ export type DecisaoDoLancamento = {
   readonly fazendaId: string;
   readonly eventoId: string;
   readonly decisorId: string;
-  readonly decisao: 'aprovado' | 'rejeitado';
+  readonly decisao: 'aprovado' | 'rejeitado' | 'ajustado';
   readonly motivo: string | null;
+  readonly payloadAjustado?: unknown;
+  readonly correcaoId?: string;
   readonly agregados: ReadonlyArray<string>;
+
   readonly efeitos: EfeitosDoLancamento | null;
   readonly sequencia: number;
   readonly decididoEm: string;
 };
+
+export type FalhaDaDecisaoNoBanco =
+  FalhaDeConexao | { readonly codigo: 'sem_permissao' } | { readonly codigo: 'decisao_recusada_pelo_banco' };
 
 export type RepositorioDosLancamentos = {
   readonly lerPacote: (fazendaId: string) => Leitura<PacoteDoCampo | null>;
@@ -129,6 +135,8 @@ export type RepositorioDosLancamentos = {
     gravacao: GravacaoDoLancamento,
   ) => Promise<Resultado<LancamentoGravado | 'refazer', FalhaDaGravacaoDoLancamento>>;
   readonly lerParaDecidir: (fazendaId: string, eventoId: string) => Leitura<LancamentoParaDecidir | null>;
-  readonly decidir: (decisao: DecisaoDoLancamento) => Promise<Resultado<SituacaoDoEvento | 'refazer', FalhaDeConexao>>;
+  readonly decidir: (
+    decisao: DecisaoDoLancamento,
+  ) => Promise<Resultado<SituacaoDoEvento | 'refazer', FalhaDaDecisaoNoBanco>>;
   readonly registrarNegativa: (negativa: NegativaDaDecisao) => Promise<Resultado<null, FalhaDeConexao>>;
 };

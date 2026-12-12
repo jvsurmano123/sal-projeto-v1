@@ -1,4 +1,5 @@
 import { criarRepositorioDaAberturaDaFazendaSupabase } from './aberturaDaFazendaSupabase.ts';
+import { criarRepositorioDoSaldoInicialSupabase } from './saldoInicialSupabase.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDoUsuarioSupabase } from './leitorDoUsuarioSupabase.ts';
@@ -19,5 +20,6 @@ export function comporConsultor(ambiente: AmbienteDoServidor = lerAmbienteDoServ
     clientes: criarRepositorioDosClientesNovosSupabase(cliente),
     implantacao: criarRepositorioDaImplantacaoSupabase(cliente),
     aberturas: criarRepositorioDaAberturaDaFazendaSupabase(cliente),
+    saldosIniciais: criarRepositorioDoSaldoInicialSupabase(cliente),
   });
 }

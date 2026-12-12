@@ -20,6 +20,7 @@ export type {
   AutoresDoCampo,
   DecisaoDoLancamento,
   DecisaoDoServidor,
+  FalhaDaDecisaoNoBanco,
   FalhaDaGravacaoDoLancamento,
   GravacaoDoLancamento,
   LancamentoGravado,

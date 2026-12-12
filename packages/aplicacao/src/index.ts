@@ -42,11 +42,14 @@ export * from './derivados/index.ts';
 export * from './migracao/index.ts';
 export * from './autorizacao/index.ts';
 export * from './pastagem/index.ts';
+export * from './pbc/index.ts';
 export * from './nutricao/index.ts';
 export * from './padroes/index.ts';
 export type * from './pagina-do-cliente/index.ts';
 export * from './gestao/index.ts';
 export * from './sanitario/index.ts';
+export * from './sugestoes/index.ts';
+
 export * from './tratos/index.ts';
 export * from './acesso/index.ts';
 export * from './equipe-maxima/index.ts';

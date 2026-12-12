@@ -142,6 +142,18 @@ export type ResultadoDeBusca = {
   readonly contexto: string;
 };
 
+export type PedidoDaBuscaNaFazenda = {
+  readonly fazendaId: string;
+  readonly termo: string;
+  readonly tipos: ReadonlyArray<ResultadoDeBusca['tipo']>;
+  readonly deslocamento: number;
+};
+
+export type PaginaDaBuscaNaFazenda = {
+  readonly resultados: ReadonlyArray<ResultadoDeBusca>;
+  readonly total: number;
+};
+
 export type AvisoDaFazenda = {
   readonly id: string;
   readonly gravidade: 'danger' | 'conflict' | 'warning' | 'info';

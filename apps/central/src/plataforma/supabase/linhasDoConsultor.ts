@@ -1,3 +1,4 @@
+import type { LinhaDaBuscaNaCentral } from '@central/contratos';
 import { totaisDasDespesas, type DespesaDoConsultor } from '@central/dominio';
 import type {
   AvisoDaCentral,
@@ -229,43 +230,14 @@ export function perfilDaPessoa(nome: string, papeis: ReadonlyArray<string>): Per
   };
 }
 
-export type LinhasDaBusca = {
-  readonly clientes: ReadonlyArray<Nomeado>;
-  readonly fazendas: ReadonlyArray<
-    Nomeado & { readonly cliente_id: string; readonly municipio: string | null; readonly uf: string | null }
-  >;
-  readonly lotes: ReadonlyArray<Nomeado & { readonly fazenda_id: string; readonly codigo: string }>;
-  readonly pastos: ReadonlyArray<Nomeado & { readonly fazenda_id: string }>;
-};
-
-export function resultadosDaBusca(linhas: LinhasDaBusca): ReadonlyArray<ResultadoDeBusca> {
-  const fazendaDe = (id: string) => nomeDe(linhas.fazendas, id);
-  const local = (fazenda: LinhasDaBusca['fazendas'][number]) =>
-    fazenda.municipio === null ? '' : ` · ${fazenda.municipio}${fazenda.uf === null ? '' : `, ${fazenda.uf}`}`;
-  return [
-    ...linhas.clientes.map((cliente): ResultadoDeBusca => ({
-      id: cliente.id,
-      tipo: 'cliente',
-      titulo: cliente.nome,
-      contexto: `Cliente · ${String(linhas.fazendas.filter((fazenda) => fazenda.cliente_id === cliente.id).length)} fazenda(s)`,
-    })),
-    ...linhas.fazendas.map((fazenda): ResultadoDeBusca => ({
-      id: fazenda.id,
-      tipo: 'fazenda',
-      titulo: fazenda.nome,
-      contexto: `${nomeDe(linhas.clientes, fazenda.cliente_id)}${local(fazenda)}`,
-    })),
-    ...linhas.lotes.map((lote): ResultadoDeBusca => ({
-      id: lote.id,
-      tipo: 'lote',
-      titulo: `Lote ${lote.nome}`,
-      contexto: `${fazendaDe(lote.fazenda_id)} · ${lote.codigo}`,
-    })),
-    ...linhas.pastos.map((pasto): ResultadoDeBusca => ({
-      id: pasto.id,
-      tipo: 'pasto',
-      titulo: `Pasto ${pasto.nome}`,
-      contexto: fazendaDe(pasto.fazenda_id),
-    })),
-  ];
+export function resultadosDaBuscaNaCentral(
+  linhas: ReadonlyArray<LinhaDaBuscaNaCentral>,
+): ReadonlyArray<ResultadoDeBusca> {
+  return linhas.map((linha) => ({
+    id: linha.id,
+    tipo: linha.tipo,
+    titulo: linha.titulo,
+    contexto: linha.subtitulo,
+    fazendaId: linha.fazendaId,
+  }));
 }

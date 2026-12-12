@@ -64,6 +64,11 @@ const BASE: LeituraDoPbc = {
   metas: [],
   abates: 10,
   arrobas: 180,
+  notas: [
+    { id: 'n1', visibilidade: 'publica', texto: 'Lotação na meta.', autor: 'Rafael', data: '01/12/2026' },
+    { id: 'n2', visibilidade: 'privada', texto: 'Gerente novo.', autor: 'Rafael', data: '02/12/2026' },
+  ],
+  linhaDeBase: { periodo: { situacao: 'sem_implantacao' }, comparacoes: [] },
 };
 
 describe('T-200 · PBC monta os quatro blocos com o que o banco prova (D-043)', () => {
@@ -116,5 +121,13 @@ describe('T-200 · PBC monta os quatro blocos com o que o banco prova (D-043)', 
     expect(detalhe.linhas.map((linha) => linha.situacao)).toEqual(['✓ Na meta', '✕ Acima']);
     expect(detalhe.total.nota).toBe('1 sem pesagem');
     expect(detalhe.total.uaHa).toBe('1,60');
+  });
+
+  it('D-165 · as notas lidas do banco chegam ao PBC; quem filtra a privada é a RLS e a visão do cliente', () => {
+    expect(pbcDaFazenda(BASE).notas.map((nota) => nota.visibilidade)).toEqual(['publica', 'privada']);
+  });
+
+  it('D-984 · sem implantação o antes × depois diz que não há linha de base, sem número', () => {
+    expect(pbcDaFazenda(BASE).antesEDepois).toEqual({ linhaDeBase: 'sem linha de base registrada', itens: [] });
   });
 });

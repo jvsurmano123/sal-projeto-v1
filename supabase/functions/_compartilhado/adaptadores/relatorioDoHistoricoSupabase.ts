@@ -101,7 +101,7 @@ async function lerEventosPaginados(cliente: ClienteDoServidor, pedido: PedidoDeR
   const todos: Evento[] = [];
   for (let de = 0; ; de += PAGINA_DE_EVENTOS) {
     const pagina = await cliente
-      .from('evento')
+      .from('distribuicao_valendo')
       .select(COLUNAS)
       .eq('fazenda_id', pedido.fazendaId)
       .eq('tipo', 'distribuicao')

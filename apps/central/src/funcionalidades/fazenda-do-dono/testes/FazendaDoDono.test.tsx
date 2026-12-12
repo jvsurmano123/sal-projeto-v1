@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { abrirCentral, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { permissoesDaPessoaNaFazenda } from '../../../app/permissoesDeTeste';
 import { exemplosDaCentral } from '../../../plataforma/memoria/exemplos/index.ts';
-import { buscaDaFazenda } from '../../../plataforma/supabase/fazendaDoDono/buscaDaFazenda.ts';
 import type { LeitoresDaFazendaDoDono } from '../../../plataforma/supabase/fazendaDoDono/index.ts';
 import { nutricaoDaFazenda } from '../../../plataforma/supabase/fazendaDoDono/nutricaoDaFazenda.ts';
 import { pastagemDaFazenda } from '../../../plataforma/supabase/fazendaDoDono/pastagemDaFazenda.ts';
@@ -31,7 +30,6 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['despesas', 'Despesas e reembolso'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
-  ['busca', 'Busca'],
   ['configuracoes', 'Configurações da fazenda'],
   ['notificacoes', 'Notificações'],
   ['perfil', 'Perfil e preferências'],
@@ -185,14 +183,20 @@ function leitoresDaFazendaReal(): LeitoresDaFazendaDoDono {
         '2026-12-10',
       ),
     ),
-    lerBusca: banco(
-      buscaDaFazenda({
-        lotes: [{ id: 'l1', codigo: 'L-0001', nome: 'Vacas paridas do Brejão', pasto: { nome: 'Pasto do Brejão' } }],
-        pastos: [{ id: 'p1', nome: 'Pasto do Brejão', retiro: { nome: 'Retiro do Brejão' }, area_oficial_ha: 349.6 }],
-        documentos: [{ id: 'd1', tipo: 'pan', ano: 2026 }],
-        entregas: [],
-      }),
-    ),
+    lerBusca: (pedido) =>
+      Promise.resolve(
+        sucesso({
+          origem: 'banco' as const,
+          conteudo: {
+            total: 3,
+            resultados: [
+              { id: 'lote:l1', tipo: 'lote' as const, titulo: 'Lote Vacas paridas do Brejão', contexto: 'L-0001' },
+              { id: 'pasto:p1', tipo: 'pasto' as const, titulo: 'Pasto do Brejão', contexto: 'Retiro do Brejão' },
+              { id: 'documento:d1', tipo: 'documento' as const, titulo: 'PAN 2026', contexto: 'Publicado' },
+            ].filter((resultado) => pedido.tipos.includes(resultado.tipo)),
+          },
+        }),
+      ),
   };
 }
 
@@ -259,11 +263,17 @@ describe('E10 · as abas do dono leem o banco real, sem o selo de exemplo', () =
 
   it('T-111 · a busca do dono lista lote, pasto e documento da fazenda e filtra por tipo', async () => {
     await abrirComLeitorReal('busca');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar em Serra Dourada: lote, pasto, entrega…' }), {
+      target: { value: 'brejão' },
+    });
     expect(await screen.findByText('Lote Vacas paridas do Brejão')).toBeTruthy();
     expect(screen.getByText('PAN 2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Pastos' }));
-    expect(screen.getByText('Pasto do Brejão')).toBeTruthy();
-    expect(screen.queryByText('Lote Vacas paridas do Brejão')).toBeNull();
+    expect(await screen.findByText('Pasto do Brejão')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText('Lote Vacas paridas do Brejão')).toBeNull();
+    });
+    expect(screen.getByRole('link', { name: /Pasto do Brejão/ }).getAttribute('href')).toBe('/fazenda/f1/pastagem');
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 });
@@ -457,11 +467,20 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     expect(screen.queryByRole('button', { name: 'Confirmar decisão' })).toBeNull();
   });
 
-  it('T-111 · a busca da fazenda filtra por tipo', async () => {
+  it('T-111 · D-658 · a busca da fazenda pede 2 letras, filtra por tipo e marca o exemplo', async () => {
     await abrir('admin', 'busca');
-    fireEvent.click(await screen.findByRole('button', { name: 'Pastos' }));
-    expect(screen.getByText('Pasto Mata 2')).toBeTruthy();
-    expect(screen.queryByText('Lote Garrote 07')).toBeNull();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Busca' })).toBeTruthy();
+    expect(screen.getByText('Digite pelo menos 2 letras para buscar.')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar em Serra Dourada: lote, pasto, entrega…' }), {
+      target: { value: 'pasto' },
+    });
+    expect(await screen.findByText('Lote Garrote 07')).toBeTruthy();
+    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pastos' }));
+    expect(await screen.findByText('Pasto Mata 2')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText('Lote Garrote 07')).toBeNull();
+    });
   });
 
   it('T-112 · marcar o aviso como lido só vale na tela', async () => {

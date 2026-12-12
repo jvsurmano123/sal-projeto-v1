@@ -140,6 +140,8 @@ export type {
   LadoDoConflito,
   NumeroDaEntrega,
   OpcaoDaRevisao,
+  PaginaDaBuscaNaFazenda,
+  PedidoDaBuscaNaFazenda,
   PreferenciasDaPessoa,
   ResultadoDeBusca,
   RevisaoDeSincronizacao,
