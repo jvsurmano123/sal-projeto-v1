@@ -1,7 +1,8 @@
+import type { PapelDaPessoaNaFazenda } from '../autorizacao/areasDaCentral.ts';
 import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { DONOS_DA_FAZENDA, exigirPapel, type RecusaDoComando } from '../gestao/registro.ts';
-import { PERFIL_DO_ADMIN_DA_FAZENDA, podeCriarAdminDaFazenda } from './conviteDeAdmin.ts';
+import { PERFIL_DO_ADMIN_DA_FAZENDA, podeCriarAdminDaFazenda, QUEM_CRIA_ADMIN_DA_FAZENDA } from './conviteDeAdmin.ts';
 
 export const VALIDADE_DO_CONVITE_EM_DIAS = 7;
 export const TAMANHO_MINIMO_DA_SENHA = 8;
@@ -68,6 +69,14 @@ export type RecusaDoAceite =
   | { readonly codigo: 'convite_revogado' }
   | { readonly codigo: 'senha_curta' }
   | { readonly codigo: 'nome_obrigatorio' };
+
+export function perfisQueOPapelConvidaNaFazenda(
+  papel: PapelDaPessoaNaFazenda,
+): ReadonlyArray<PerfilDoConviteDaFazenda> {
+  if (!DONOS_DA_FAZENDA.some((dono) => dono === papel)) return [];
+  const criaAdmin = QUEM_CRIA_ADMIN_DA_FAZENDA.some((quem) => quem === papel);
+  return criaAdmin ? [PERFIL_DO_ADMIN_DA_FAZENDA, ...PERFIS_CONVIDAVEIS] : PERFIS_CONVIDAVEIS;
+}
 
 export function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();

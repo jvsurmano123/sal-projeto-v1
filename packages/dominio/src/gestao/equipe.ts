@@ -41,7 +41,10 @@ export type ComandoDaEquipe =
   | { readonly tipo: 'reativar' };
 
 export type RecusaDaEquipe =
-  RecusaDoComando | { readonly codigo: 'nao_muda_o_proprio_acesso' } | { readonly codigo: 'capataz_sem_retiro' };
+  | RecusaDoComando
+  | { readonly codigo: 'nao_muda_o_proprio_acesso' }
+  | { readonly codigo: 'capataz_sem_retiro' }
+  | { readonly codigo: 'admin_sem_retiro' };
 
 const PERMISSOES_PADRAO: Readonly<Record<PerfilDaFazenda, ReadonlyArray<PermissaoDaFazenda>>> = {
   admin: PERMISSOES_DA_FAZENDA,
@@ -85,6 +88,7 @@ export function decidirEquipe(
   const versao = atual.versao + 1;
   if (comando.tipo !== 'ajustar') return sucesso({ ...atual, versao, ativo: comando.tipo === 'reativar' });
   if (comando.perfil === 'capataz' && comando.retiros.length === 0) return falha({ codigo: 'capataz_sem_retiro' });
+  if (comando.perfil === 'admin' && comando.retiros.length > 0) return falha({ codigo: 'admin_sem_retiro' });
   const { perfil, retiros, excecoes } = comando;
   return sucesso({ ...atual, versao, perfil, retiros, excecoes: soAsExcecoesDeVerdade(perfil, excecoes) });
 }

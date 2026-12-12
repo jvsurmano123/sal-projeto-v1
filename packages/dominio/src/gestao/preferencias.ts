@@ -12,6 +12,7 @@ export const TIPOS_DE_AVISO = [
   'padrao_publicado',
   'codigo_provisorio',
   'cliente_novo',
+  'admin_novo',
 ] as const;
 export const CANAIS_DO_AVISO = ['central', 'push', 'whatsapp', 'email'] as const;
 export const TEMAS_DA_PESSOA = ['aparelho', 'claro', 'escuro'] as const;
@@ -160,6 +161,13 @@ export const JORNADA_DOS_AVISOS: ReadonlyArray<LinhaDaJornadaDeAvisos> = [
   {
     tipo: 'cliente_novo',
     destinatarios: { papeis: ['gestor_regiao'], perfis: [] },
+    push: true,
+    email: false,
+    whatsapp: false,
+  },
+  {
+    tipo: 'admin_novo',
+    destinatarios: { papeis: ['consultor_responsavel'], perfis: [] },
     push: true,
     email: false,
     whatsapp: false,
