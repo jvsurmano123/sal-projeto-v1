@@ -2,6 +2,7 @@ import { falha, sucesso, TAMANHO_DA_PAGINA_DA_BUSCA } from '@central/dominio';
 import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { consultorDeExemplo } from '../../../app/composicaoDeExemplo';
 import type { ConsultorReal } from '../portas.ts';
 import type { PedidoDaBusca, ResultadoDeBusca } from '../tipos.ts';
 
@@ -27,36 +28,8 @@ const ENTREGA: ResultadoDeBusca = {
   fazendaId: 'f1',
 };
 
-function naoUsado() {
-  return Promise.resolve(falha({ codigo: 'falha_no_servidor' as const }));
-}
-
 function consultorReal(lerBusca: ConsultorReal['leitores']['lerBusca']): ConsultorReal {
-  return {
-    leitores: {
-      lerDespesas: naoUsado,
-      lerBusca,
-      lerNotificacoes: naoUsado,
-      lerCadastroDeClientes: naoUsado,
-      lerImplantacao: naoUsado,
-      lerPerfil: naoUsado,
-      lerTrilha: naoUsado,
-      lerPrevisaoDeNucleo: naoUsado,
-    },
-    comandos: {
-      enviarDespesa: naoUsado,
-      enviarAnexoDaDespesa: naoUsado,
-      enviarMesDasDespesas: naoUsado,
-      gerarRelatorioDeReembolso: naoUsado,
-      enviarClienteNovo: naoUsado,
-      enviarImplantacao: naoUsado,
-      enviarPasto: naoUsado,
-      marcarAvisosComoLidos: naoUsado,
-      concluirArtigoDaTrilha: naoUsado,
-      abrirFazenda: naoUsado,
-      conviteDeAdmin: { convidarPorEmail: naoUsado, criarSemEmail: naoUsado },
-    },
-  };
+  return { ...consultorDeExemplo, leitores: { ...consultorDeExemplo.leitores, lerBusca } };
 }
 
 function servidor() {
