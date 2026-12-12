@@ -72,7 +72,7 @@ describe('T-303 · base da entrega pedida pelo documento (D-171, D-724)', () => 
     const tela = aprovacoesDaRegiao(
       LINHAS_DA_REGIAO,
       { pedidos: [PEDIDO_DO_PAN], bases },
-      { despesas: [], partes: [], visitas: [], fazendas: [] },
+      { despesas: [], partes: [], visitas: [], fazendas: [], fotos: [] },
     );
     expect(tela.entregas).toEqual([
       expect.objectContaining({

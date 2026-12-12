@@ -88,10 +88,12 @@ async function lerTiposDasEntregas(
   if (!documentos.ok) return documentos;
   const tipoDoDocumento = new Map(documentos.valor.map(({ id, tipo }) => [id, tipo]));
   return sucesso(
-    new Map(versoes.valor.flatMap(({ id, documento_id }) => {
-      const tipo = tipoDoDocumento.get(documento_id);
-      return tipo === undefined ? [] : [[id, tipo] as const];
-    })),
+    new Map(
+      versoes.valor.flatMap(({ id, documento_id }) => {
+        const tipo = tipoDoDocumento.get(documento_id);
+        return tipo === undefined ? [] : [[id, tipo] as const];
+      }),
+    ),
   );
 }
 
