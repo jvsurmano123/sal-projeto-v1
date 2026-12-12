@@ -222,7 +222,8 @@ const CLIENTE: ComandoDoClienteNovo = {
     nome: ' Agro Exemplo ',
     tipoPessoa: 'juridica',
     documento: '12.345.678/0001-90',
-    fazendas: [{ fazendaId: 'f1', nome: ' Aurora ' }],
+    fazendas: [{ fazendaId: 'f1', nome: ' Aurora ', fuso: 'America/Rio_Branco' }],
+    socios: [' Ana Sócia '],
   },
 };
 
@@ -235,7 +236,8 @@ describe('T-120 · novo cliente: a equipe da Máxima cadastra com documento vál
       nome: 'Agro Exemplo',
       tipoPessoa: 'juridica',
       documento: '12345678000190',
-      fazendas: [{ fazendaId: 'f1', nome: 'Aurora' }],
+      fazendas: [{ fazendaId: 'f1', nome: 'Aurora', fuso: 'America/Rio_Branco' }],
+      socios: ['Ana Sócia'],
       consultorId: 'bruno',
     });
   });
@@ -250,11 +252,32 @@ describe('T-120 · novo cliente: a equipe da Máxima cadastra com documento vál
       {
         ...CLIENTE.cliente,
         fazendas: [
-          { fazendaId: 'f1', nome: 'Aurora' },
-          { fazendaId: 'f2', nome: 'aurora ' },
+          { fazendaId: 'f1', nome: 'Aurora', fuso: 'America/Cuiaba' as const },
+          { fazendaId: 'f2', nome: 'aurora ', fuso: 'America/Cuiaba' as const },
         ],
       },
       'fazenda_repetida',
+    ],
+    [
+      'fuso fora do Brasil',
+      CONSULTOR,
+      {
+        ...CLIENTE.cliente,
+        fazendas: [
+          Object.assign(
+            { fazendaId: 'f1', nome: 'Aurora', fuso: 'America/Cuiaba' as const },
+            { fuso: 'Europe/Lisbon' },
+          ),
+        ],
+      },
+      'fuso_invalido',
+    ],
+    ['sócio sem nome', CONSULTOR, { ...CLIENTE.cliente, socios: [' '] }, 'socio_sem_nome'],
+    [
+      'sócio de pessoa física',
+      CONSULTOR,
+      { ...CLIENTE.cliente, tipoPessoa: 'fisica' as const, documento: '123.456.789-01' },
+      'pessoa_fisica_sem_socios',
     ],
   ])('recusa %s', (...[, autor, cliente, esperado]) => {
     expect(codigo(decidirClienteNovo(null, { tipo: 'cadastrar', cliente }, por(autor)))).toBe(esperado);
@@ -287,6 +310,43 @@ describe('T-121 · implantação: só o consultor da fazenda cria retiro e lote'
     ['retiro sem nome', CONSULTOR, { ...retiro, retiro: { ...retiro.retiro, nome: ' ' } }, 'nome_obrigatorio'],
   ])('recusa %s', (...[, autor, comando, esperado]) => {
     expect(codigo(decidirImplantacao(null, comando, por(autor)))).toBe(esperado);
+  });
+
+  it('D-312 · grava a composição com era e raça; sem composição, a era fica estimada pela categoria', () => {
+    const composicao = [
+      { categoriaId: 'k1', cabecas: 80, era: '2025-03-01', eraEstimada: false, racaId: 'nelore' },
+      { categoriaId: 'k2', cabecas: 40, era: null, eraEstimada: false, racaId: null },
+    ];
+    const completo = decidirImplantacao(null, { ...lote, lote: { ...lote.lote, composicao } }, por(CONSULTOR));
+    expect(completo.ok && 'composicao' in completo.valor && completo.valor.composicao).toEqual([
+      composicao[0],
+      { ...composicao[1], eraEstimada: true },
+    ]);
+    const simples = decidirImplantacao(null, lote, por(CONSULTOR));
+    expect(simples.ok && 'composicao' in simples.valor && simples.valor.composicao).toEqual([
+      { categoriaId: 'k1', cabecas: 120, era: null, eraEstimada: true, racaId: null },
+    ]);
+  });
+
+  it.each([
+    ['composição que não soma o lote', [{ categoriaId: 'k1', cabecas: 10, era: null }], 'composicao_incoerente'],
+    ['primeira categoria diferente', [{ categoriaId: 'k9', cabecas: 120, era: null }], 'composicao_incoerente'],
+    ['era no futuro', [{ categoriaId: 'k1', cabecas: 120, era: '2027-01-01' }], 'era_invalida'],
+    ['era fora do primeiro dia do mês', [{ categoriaId: 'k1', cabecas: 120, era: '2025-03-15' }], 'era_invalida'],
+    ['linha sem cabeças', [{ categoriaId: 'k1', cabecas: 0, era: null }], 'cabecas_invalidas'],
+    [
+      'duas linhas iguais (mesma categoria, era e raça)',
+      [
+        { categoriaId: 'k1', cabecas: 60, era: null },
+        { categoriaId: 'k1', cabecas: 60, era: null },
+      ],
+      'composicao_repetida',
+    ],
+  ])('recusa %s', (...[, linhas, esperado]) => {
+    const composicao = linhas.map((linha) => ({ ...linha, eraEstimada: true, racaId: null }));
+    expect(codigo(decidirImplantacao(null, { ...lote, lote: { ...lote.lote, composicao } }, por(CONSULTOR)))).toBe(
+      esperado,
+    );
   });
 
   it('não recria o que já existe', () => {

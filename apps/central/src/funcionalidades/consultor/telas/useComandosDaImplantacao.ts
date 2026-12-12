@@ -1,8 +1,10 @@
 import type { EnvioDaGestao } from '@central/aplicacao';
-import type { ComandoDaImplantacao } from '@central/dominio';
+import type { ComandoDaImplantacao, ComposicaoDoLoteDaImplantacao } from '@central/dominio';
 import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { textoDaFalha, type SituacaoDoEnvio } from '../../comum';
+import type { CochoDigitado } from '../componentes/EtapaDosCochos.tsx';
+import type { CodigoDoDono, DonoPorEmail, DonoSemEmail } from '../componentes/EtapasDoDonoEDaAbertura.tsx';
 import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
 
 type Pedido<C> = { readonly chave: string; readonly id: string; readonly comando: C };
@@ -33,8 +35,13 @@ function useEnvioEmOrdem() {
     setSituacao({ tipo: 'gravado' });
     return true;
   };
-  return { situacao, enviar, novoId: () => gestao.novoId() };
+  const falhar = (texto: string) => {
+    setSituacao({ tipo: 'falhou', texto });
+  };
+  return { situacao, enviar, falhar, novoId: () => gestao.novoId() };
 }
+
+type EnvioEmOrdem = ReturnType<typeof useEnvioEmOrdem>;
 
 type Contexto = {
   readonly implantacao: ImplantacaoDaFazenda;
@@ -42,18 +49,38 @@ type Contexto = {
   readonly atualizar: () => void;
 };
 
+export function composicaoParaEnviar(lote: LoteDaImplantacao): ReadonlyArray<ComposicaoDoLoteDaImplantacao> {
+  return lote.composicao.map((linha) => ({
+    categoriaId: linha.categoria,
+    cabecas: linha.cabecas,
+    era: linha.era === '' ? null : `${linha.era}-01`,
+    eraEstimada: linha.era === '' || linha.eraEstimada,
+    racaId: linha.raca === '' ? null : linha.raca,
+  }));
+}
+
 function useSalvarLotes(contexto: Contexto, enviar: ReturnType<typeof useEnvioEmOrdem>['enviar']) {
   const { consultor } = useCasosDeUso();
   const { implantacao } = contexto;
   const salvos = useRef(new Set(implantacao.lotes.map(({ id }) => id)));
   const salvarLote = (lote: LoteDaImplantacao) => {
-    const { id, nome, pasto, categoria, cabecas } = lote;
+    const { id, nome, pasto } = lote;
+    const composicao = composicaoParaEnviar(lote);
+    const cabecas = composicao.reduce((soma, linha) => soma + linha.cabecas, 0);
     return enviar({
       canal: consultor.enviarImplantacao,
       id,
       comando: {
         tipo: 'criar_lote',
-        lote: { id, fazendaId: implantacao.fazendaId, nome, pastoId: pasto, categoriaId: categoria, cabecas },
+        lote: {
+          id,
+          fazendaId: implantacao.fazendaId,
+          nome,
+          pastoId: pasto,
+          categoriaId: composicao[0]?.categoriaId ?? '',
+          cabecas,
+          composicao,
+        },
       },
       rotulo: nome.trim() === '' ? 'Lote sem nome' : nome,
     });
@@ -75,10 +102,8 @@ function useSalvarLotes(contexto: Contexto, enviar: ReturnType<typeof useEnvioEm
   return salvarLotes;
 }
 
-export function useComandosDaImplantacao(contexto: Contexto) {
-  const { consultor } = useCasosDeUso();
-  const { situacao, enviar, novoId } = useEnvioEmOrdem();
-  const salvarLotes = useSalvarLotes(contexto, enviar);
+function useComandosDaEstrutura(contexto: Contexto, { enviar, novoId }: EnvioEmOrdem) {
+  const { consultor, gestao } = useCasosDeUso();
   const { implantacao, avisar, atualizar } = contexto;
   const deExemplo = implantacao.origem === 'exemplo';
   const { fazendaId } = implantacao;
@@ -107,5 +132,81 @@ export function useComandosDaImplantacao(contexto: Contexto) {
     return ok ? novo : null;
   };
 
-  return { situacao, adicionarRetiro, adicionarPasto, salvarLotes, novoId };
+  const cadastrarCocho = async (cocho: CochoDigitado): Promise<void> => {
+    const gerir = gestao.gerirEstrutura;
+    if (deExemplo || gerir === undefined) {
+      avisar('O cocho não foi cadastrado.');
+      return;
+    }
+    const comando = { tipo: 'salvar_cocho' as const, fazendaId, ...cocho, modo: 'criar' as const };
+    const canal = (pedido: { readonly chave: string; readonly comando: typeof comando }) =>
+      gerir({ chave: pedido.chave, id: pedido.chave, comando: pedido.comando });
+    if (await enviar({ canal, id: `cocho:${cocho.pastoId}`, comando, rotulo: cocho.nome })) atualizar();
+  };
+
+  return { adicionarRetiro, adicionarPasto, cadastrarCocho };
+}
+
+function useComandosDoDonoEDaAbertura(contexto: Contexto, { enviar, falhar }: EnvioEmOrdem) {
+  const { consultor } = useCasosDeUso();
+  const { implantacao, avisar, atualizar } = contexto;
+  const deExemplo = implantacao.origem === 'exemplo';
+  const { fazendaId } = implantacao;
+
+  const convidarDono = async (dono: DonoPorEmail): Promise<void> => {
+    if (deExemplo) {
+      avisar('O dono não foi convidado.');
+      return;
+    }
+    const enviado = await enviar({
+      canal: (pedido) => consultor.conviteDeAdmin.convidarPorEmail({ id: pedido.chave, fazendaId, ...dono }),
+      id: `dono:${fazendaId}`,
+      comando: dono,
+      rotulo: dono.nome,
+    });
+    if (enviado) atualizar();
+  };
+
+  const criarDonoSemEmail = async (dono: DonoSemEmail): Promise<CodigoDoDono | null> => {
+    if (deExemplo) {
+      avisar('O dono não foi criado.');
+      return null;
+    }
+    const pedido = dono.nomeDeUsuario === '' ? { fazendaId, nome: dono.nome } : { fazendaId, ...dono };
+    const criado = await consultor.conviteDeAdmin.criarSemEmail(pedido);
+    if (!criado.ok) {
+      falhar(`${dono.nome}: ${textoDaFalha(criado.erro)}`);
+      return null;
+    }
+    atualizar();
+    return criado.valor;
+  };
+
+  const abrir = async (): Promise<void> => {
+    if (deExemplo) {
+      avisar('A fazenda não foi aberta.');
+      return;
+    }
+    const aberta = await enviar({
+      canal: (pedido) => consultor.abrirFazenda({ chave: pedido.chave, fazendaId }),
+      id: fazendaId,
+      comando: { abrir: fazendaId },
+      rotulo: 'Abrir a fazenda',
+    });
+    if (aberta) atualizar();
+  };
+
+  return { convidarDono, criarDonoSemEmail, abrir };
+}
+
+export function useComandosDaImplantacao(contexto: Contexto) {
+  const envio = useEnvioEmOrdem();
+  const salvarLotes = useSalvarLotes(contexto, envio.enviar);
+  return {
+    situacao: envio.situacao,
+    salvarLotes,
+    novoId: envio.novoId,
+    ...useComandosDaEstrutura(contexto, envio),
+    ...useComandosDoDonoEDaAbertura(contexto, envio),
+  };
 }

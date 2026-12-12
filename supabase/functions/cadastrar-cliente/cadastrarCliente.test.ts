@@ -17,7 +17,8 @@ const CLIENTE = {
   nome: 'Agropecuária Nova',
   tipoPessoa: 'juridica',
   documento: '12.345.678/0001-90',
-  fazendas: [{ fazendaId: FAZENDA, nome: 'Fazenda Nova' }],
+  fazendas: [{ fazendaId: FAZENDA, nome: 'Fazenda Nova', fuso: 'America/Rio_Branco' }],
+  socios: ['Ana Sócia'],
 };
 
 function pedido(cliente: object = CLIENTE) {
@@ -38,6 +39,13 @@ Deno.test('T-120 · cadastrar-cliente cria o cliente com o consultor responsáve
     const lido = await repositorios.clientes.ler(ID);
     assert.ok(lido.ok && lido.valor !== null);
     assert.equal(lido.valor.documento, '12345678000190');
+    assert.equal(lido.valor.fazendas[0]?.fuso, 'America/Rio_Branco');
+    assert.deepEqual(lido.valor.socios, ['Ana Sócia']);
+  });
+
+  await t.step('fuso fora da lista do Brasil: 400', async () => {
+    const fazendas = [{ fazendaId: FAZENDA, nome: 'Fazenda Nova', fuso: 'Europe/Lisbon' }];
+    assert.equal((await chamarFuncao(montar().funcao, pedido({ ...CLIENTE, fazendas }))).status, 400);
   });
 
   await t.step('gente da fazenda não cadastra cliente: 403', async () => {
