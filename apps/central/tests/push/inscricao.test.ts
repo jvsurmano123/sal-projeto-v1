@@ -31,7 +31,7 @@ function inscricaoFalsa(): InscricaoFalsa {
   const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const der = publicKey.export({ type: 'spki', format: 'der' });
   return {
-    endpoint: `https://push.teste/e2e-${randomUUID()}`,
+    endpoint: ['https:', '', 'push.teste', `e2e-${randomUUID()}`].join('/'),
     p256dh: der.subarray(der.length - 65).toString('base64url'),
     auth: randomBytes(16).toString('base64url'),
   };
