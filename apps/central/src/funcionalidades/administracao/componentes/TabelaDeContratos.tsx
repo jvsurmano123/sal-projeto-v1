@@ -5,6 +5,7 @@ import {
   frequenciasDoContrato,
   nomeDoCliente,
   resumoDasFazendas,
+  rotuloDoPrazoDeRenovacao,
   type FiltroDoContrato,
 } from '../contratos.ts';
 import { ROTULO_DA_RENOVACAO } from '../textos.ts';
@@ -12,15 +13,18 @@ import { SeloDaRenovacao } from './SeloDaRenovacao.tsx';
 
 const COLUNAS = 'lg:grid-cols-[230px_170px_120px_150px_minmax(0,1fr)]';
 
-const FILTROS = [
-  { valor: 'vigentes', rotulo: 'Vigentes' },
-  { valor: 'perto', rotulo: 'Vencem em 90 dias' },
-  { valor: 'encerrados', rotulo: 'Encerrados' },
-] as const;
+function filtros(diasDoAviso: number | null) {
+  return [
+    { valor: 'vigentes', rotulo: 'Vigentes' },
+    { valor: 'perto', rotulo: rotuloDoPrazoDeRenovacao(diasDoAviso) },
+    { valor: 'encerrados', rotulo: 'Encerrados' },
+  ] as const;
+}
 
 type Dados = {
   readonly fazendas: ReadonlyArray<FazendaDaCarteira>;
   readonly hoje: string;
+  readonly diasDoAviso: number | null;
 };
 
 function LinhaDoContrato(props: Dados & { readonly contrato: ContratoLido; readonly aoAbrir: () => void }) {
@@ -57,7 +61,7 @@ function LinhaDoContrato(props: Dados & { readonly contrato: ContratoLido; reado
           ))}
         </span>
         <span className="flex">
-          <SeloDaRenovacao contrato={contrato} hoje={props.hoje} />
+          <SeloDaRenovacao contrato={contrato} hoje={props.hoje} diasDoAviso={props.diasDoAviso} />
         </span>
       </button>
     </li>
@@ -89,7 +93,12 @@ export function TabelaDeContratos(
   return (
     <section className="flex flex-col border border-border bg-card" aria-label="Contratos">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <Filtros rotulo="Filtrar contratos" opcoes={FILTROS} ativo={props.filtro} aoMudar={props.aoFiltrar} />
+        <Filtros
+          rotulo="Filtrar contratos"
+          opcoes={filtros(props.diasDoAviso)}
+          ativo={props.filtro}
+          aoMudar={props.aoFiltrar}
+        />
         <span className="text-[13px] text-muted-foreground tabular-nums">
           {total === 1 ? '1 contrato' : `${String(total)} contratos`}
         </span>
@@ -108,6 +117,7 @@ export function TabelaDeContratos(
             contrato={contrato}
             fazendas={props.fazendas}
             hoje={props.hoje}
+            diasDoAviso={props.diasDoAviso}
             aoAbrir={() => {
               props.aoAbrir(contrato);
             }}

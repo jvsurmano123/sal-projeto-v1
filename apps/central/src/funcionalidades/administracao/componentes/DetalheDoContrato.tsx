@@ -20,6 +20,7 @@ export function DetalheDoContrato(props: {
   readonly contrato: ContratoLido;
   readonly fazendas: ReadonlyArray<FazendaDaCarteira>;
   readonly hoje: string;
+  readonly diasDoAviso: number | null;
   readonly aoFechar: () => void;
   readonly aoEditar: () => void;
   readonly aoRenovar: () => void;
@@ -50,7 +51,7 @@ export function DetalheDoContrato(props: {
       <p className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
         Contrato · um por cliente
       </p>
-      <SeloDaRenovacao contrato={contrato} hoje={props.hoje} />
+      <SeloDaRenovacao contrato={contrato} hoje={props.hoje} diasDoAviso={props.diasDoAviso} />
       <dl className="flex flex-col gap-4">
         <Item rotulo="Vigência">
           {textoDoDia(contrato.inicio)} a {textoDoDia(contrato.fim)} ·{' '}
