@@ -222,11 +222,9 @@ describe('A6.3 · a projeção não mostra o planejado como real', () => {
 
   it('os meses sem rebanho real saem como sem base, nunca com o total do plano', async () => {
     const projecao = await lerProjecao(cliente, SEM_REBANHO);
-    expect(projecao.serie).toHaveLength(12);
-    expect(projecao.serie.every((ponto) => ponto.origem === 'sem-base')).toBe(true);
-    expect(projecao.serie.every((ponto) => ponto.atual === null)).toBe(true);
-    expect(projecao.serie.some((ponto) => ponto.original > 0)).toBe(true);
-    expect(projecao.serie.some((ponto) => ponto.atual === ponto.original)).toBe(false);
+    expect(projecao.serie.map(({ origem, atual, original }) => ({ origem, atual, original }))).toEqual(
+      Array.from({ length: 12 }, () => ({ origem: 'sem-base', atual: null, original: CABECAS_DO_PLANO })),
+    );
     expect(projecao.categorias.length).toBeGreaterThan(0);
   });
 
