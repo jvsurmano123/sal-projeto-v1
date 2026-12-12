@@ -44,6 +44,10 @@ async function trocarOServicoDePush(page: Page, inscricao: InscricaoFalsa): Prom
   await page.addInitScript({ path: CAMINHO_DO_SERVICO_FALSO });
 }
 
+function pedidosDePermissao(page: Page): Promise<unknown> {
+  return page.evaluate((): unknown => Reflect.get(globalThis, 'pedidosDePermissaoDePush'));
+}
+
 test.describe('D5 · D-956 · push no aparelho', () => {
   test('liga depois do toque, registra a inscrição e a apaga ao sair da conta', async ({ page, context, baseURL }) => {
     const inscricao = inscricaoFalsa();
@@ -59,8 +63,10 @@ test.describe('D5 · D-956 · push no aparelho', () => {
     const ligar = page.getByRole('button', { name: 'Ligar avisos neste aparelho' });
     await expect(ligar).toBeVisible();
     expect(inscricoesDaPessoa(inscricao.endpoint)).toBe(0);
+    expect(await pedidosDePermissao(page)).toBe(0);
     await ligar.click();
     await expect(page.getByText('Avisos ligados neste aparelho.')).toBeVisible();
+    expect(await pedidosDePermissao(page)).toBe(1);
     expect(inscricoesDaPessoa(inscricao.endpoint)).toBe(1);
 
     await page.goto(`/fazenda/${FAZENDA_ID}/perfil`);

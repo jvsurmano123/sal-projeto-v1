@@ -21,6 +21,23 @@
     };
   }
 
+  let permissao = 'default';
+  globalThis.pedidosDePermissaoDePush = 0;
+  Object.defineProperty(Notification, 'permission', {
+    configurable: true,
+    get: function () {
+      return permissao;
+    },
+  });
+  Notification.requestPermission = function () {
+    globalThis.pedidosDePermissaoDePush += 1;
+    permissao = 'granted';
+    return Promise.resolve(permissao);
+  };
+  PushManager.prototype.permissionState = function () {
+    return Promise.resolve(permissao === 'granted' ? 'granted' : 'prompt');
+  };
+
   PushManager.prototype.subscribe = function () {
     atual = criar();
     return Promise.resolve(atual);

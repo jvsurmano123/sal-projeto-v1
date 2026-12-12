@@ -56,11 +56,13 @@ describe('D-703 · PWA da Central com service worker que abre sem rede', () => {
     expect(servico).toContain("createHandlerBoundToURL('index.html')");
   });
 
-  it('D5 · a versão nova assume sozinha, como no autoUpdate, e ainda atende o pedido SKIP_WAITING', () => {
+  it('D5 · C2 · a versão nova só assume com o pedido SKIP_WAITING, como no generateSW com script-defer', () => {
     expect(opcoesDoPwa.registerType).toBe('autoUpdate');
+    expect(opcoesDoPwa.injectRegister).toBe('script-defer');
     const servico = readFileSync(join(PASTA_DO_APP, 'src', opcoesDoPwa.filename), 'utf8');
-    expect(servico).toContain('void self.skipWaiting();\nclientsClaim();');
     expect(servico).toContain("'SKIP_WAITING'");
+    expect(servico.match(/self\.skipWaiting\(\)/g)).toHaveLength(1);
+    expect(servico).not.toContain('clientsClaim');
   });
 });
 
