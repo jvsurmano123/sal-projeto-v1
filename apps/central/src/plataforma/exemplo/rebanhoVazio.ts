@@ -42,5 +42,6 @@ export const rebanhoVazio: LeitorRebanho = {
       meses: [],
       eventos: [],
     }),
-  comprasEVendas: () => vazio({ periodos: ['Todos os anos'], meses: [], operacoes: [] }),
+  comprasEVendas: () =>
+    vazio({ podeVerReais: 'nao', periodos: [{ ano: null, rotulo: 'Todos os anos' }], meses: [], operacoes: [] }),
 };

@@ -2,13 +2,22 @@ import type { DadosDeComprasEVendasDaTelaDeRebanho, OperacaoDeAnimaisDaTelaDeReb
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Indisponivel } from '../../comum';
-import { FaixaDeNumeros, Numero, PaginaDaAba, Seletor, TabelaDeLeitura, useDadosDaTela } from '../../cliente/index.ts';
+import {
+  FaixaDeNumeros,
+  Numero,
+  PaginaDaAba,
+  Seletor,
+  TabelaDeLeitura,
+  useDadosDaTela,
+  type ColunaDeLeitura,
+} from '../../cliente/index.ts';
 import { inteiro, reais, somar } from '../componentes/formatar.ts';
 import { BotaoDeExportar, type OrigemDosDados } from '../componentes/BotaoDeExportar.tsx';
 import { GraficoDeVolume, GraficoDoPreco } from '../componentes/GraficosDeCompras.tsx';
 import {
   abasDaPlanilhaDasComprasEVendas,
   NOME_DA_PLANILHA_DAS_COMPRAS_E_VENDAS,
+  operacoesDoPeriodo,
   ordenarOperacoes,
   situacaoDaOperacao,
 } from '../componentes/planilhaDasComprasEVendas.ts';
@@ -27,7 +36,12 @@ function temValor(valores: readonly (number | null)[]) {
   return valores.some((valor) => valor !== null);
 }
 
-function Indicadores({ operacoes }: { readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[] }) {
+type ComReais = { readonly podeVerReais: 'sim' | 'nao' };
+
+function Indicadores({
+  operacoes,
+  podeVerReais,
+}: { readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[] } & ComReais) {
   const compras = operacoes.filter((operacao) => operacao.tipo === 'Compra');
   const saidas = operacoes.filter((operacao) => operacao.tipo !== 'Compra');
   const cabecasDe = (lista: readonly OperacaoDeAnimaisDaTelaDeRebanho[]) =>
@@ -55,15 +69,19 @@ function Indicadores({ operacoes }: { readonly operacoes: readonly OperacaoDeAni
         valor={temValor(pesos) ? inteiro(Math.round(mediaSemNulos(pesos))) : 'sem pesagem'}
         unidade={temValor(pesos) ? 'kg' : ''}
       />
-      <Numero
-        rotulo="Preço médio por animal"
-        valor={temValor(precos) ? reais(Math.round(mediaSemNulos(precos))) : 'sem base'}
-      />
-      <Numero
-        rotulo="Preço médio da @ · compra × venda"
-        valor={temValor(arrobasCompra) ? reais(Math.round(mediaSemNulos(arrobasCompra))) : 'sem base'}
-        unidade={temValor(arrobasVenda) ? `× ${reais(Math.round(mediaSemNulos(arrobasVenda)))}` : ''}
-      />
+      {podeVerReais === 'sim' ? (
+        <>
+          <Numero
+            rotulo="Preço médio por animal"
+            valor={temValor(precos) ? reais(Math.round(mediaSemNulos(precos))) : 'sem base'}
+          />
+          <Numero
+            rotulo="Preço médio da @ · compra × venda"
+            valor={temValor(arrobasCompra) ? reais(Math.round(mediaSemNulos(arrobasCompra))) : 'sem base'}
+            unidade={temValor(arrobasVenda) ? `× ${reais(Math.round(mediaSemNulos(arrobasVenda)))}` : ''}
+          />
+        </>
+      ) : null}
     </FaixaDeNumeros>
   );
 }
@@ -76,50 +94,57 @@ function valorOuSemBase(valor: number | null) {
   return valor === null ? 'sem base' : reais(valor);
 }
 
-function Historico(props: {
-  readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[];
-  readonly meses: readonly string[];
-}) {
+const COLUNAS: readonly ColunaDeLeitura<OperacaoDeAnimaisDaTelaDeRebanho>[] = [
+  { id: 'data', titulo: 'Data', tipo: 'texto', celula: (operacao) => operacao.data },
+  { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (operacao) => operacao.tipo },
+  { id: 'lote', titulo: 'Lote', tipo: 'texto', celula: (operacao) => operacao.lote },
+  { id: 'cab', titulo: 'Cab', tipo: 'numero', celula: (operacao) => inteiro(operacao.cabecas) },
+  {
+    id: 'peso',
+    titulo: 'Peso médio',
+    tipo: 'numero',
+    celula: (operacao) =>
+      operacao.pesoMedioKg === null ? (
+        <span className="text-muted-foreground">sem pesagem</span>
+      ) : (
+        `${inteiro(operacao.pesoMedioKg)} kg`
+      ),
+  },
+  { id: 'arroba', titulo: 'R$/@', tipo: 'numero', celula: (operacao) => valorOuSemBase(operacao.precoArroba) },
+  {
+    id: 'animal',
+    titulo: 'R$/cab',
+    tipo: 'numero',
+    celula: (operacao) => valorOuSemBase(operacao.precoPorAnimal),
+  },
+  { id: 'frete', titulo: 'Frete', tipo: 'numero', celula: (operacao) => valorOuTraco(operacao.frete) },
+  { id: 'comissao', titulo: 'Comissão', tipo: 'numero', celula: (operacao) => valorOuTraco(operacao.comissao) },
+  { id: 'documento', titulo: 'Documento', tipo: 'texto', celula: (operacao) => operacao.documento },
+  {
+    id: 'situacao',
+    titulo: 'Situação',
+    tipo: 'texto',
+    celula: (operacao) => `${operacao.aprovada === 'sim' ? '✓' : '⚠'} ${situacaoDaOperacao(operacao)}`,
+  },
+];
+
+const COLUNAS_EM_REAIS = new Set(['arroba', 'animal', 'frete', 'comissao']);
+
+function Historico(
+  props: {
+    readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[];
+    readonly meses: readonly string[];
+  } & ComReais,
+) {
   const ordenadas = ordenarOperacoes(props.operacoes, props.meses);
+  const visivel = (coluna: { readonly id: string }) => props.podeVerReais === 'sim' || !COLUNAS_EM_REAIS.has(coluna.id);
   return (
     <TabelaDeLeitura
       rotulo="Histórico de compras e vendas"
       chaveDaLinha={(operacao) => operacao.id}
       vazio="Nenhuma compra ou venda no período."
       linhas={ordenadas}
-      colunas={[
-        { id: 'data', titulo: 'Data', tipo: 'texto', celula: (operacao) => operacao.data },
-        { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (operacao) => operacao.tipo },
-        { id: 'lote', titulo: 'Lote', tipo: 'texto', celula: (operacao) => operacao.lote },
-        { id: 'cab', titulo: 'Cab', tipo: 'numero', celula: (operacao) => inteiro(operacao.cabecas) },
-        {
-          id: 'peso',
-          titulo: 'Peso médio',
-          tipo: 'numero',
-          celula: (operacao) =>
-            operacao.pesoMedioKg === null ? (
-              <span className="text-muted-foreground">sem pesagem</span>
-            ) : (
-              `${inteiro(operacao.pesoMedioKg)} kg`
-            ),
-        },
-        { id: 'arroba', titulo: 'R$/@', tipo: 'numero', celula: (operacao) => valorOuSemBase(operacao.precoArroba) },
-        {
-          id: 'animal',
-          titulo: 'R$/cab',
-          tipo: 'numero',
-          celula: (operacao) => valorOuSemBase(operacao.precoPorAnimal),
-        },
-        { id: 'frete', titulo: 'Frete', tipo: 'numero', celula: (operacao) => valorOuTraco(operacao.frete) },
-        { id: 'comissao', titulo: 'Comissão', tipo: 'numero', celula: (operacao) => valorOuTraco(operacao.comissao) },
-        { id: 'documento', titulo: 'Documento', tipo: 'texto', celula: (operacao) => operacao.documento },
-        {
-          id: 'situacao',
-          titulo: 'Situação',
-          tipo: 'texto',
-          celula: (operacao) => `${operacao.aprovada === 'sim' ? '✓' : '⚠'} ${situacaoDaOperacao(operacao)}`,
-        },
-      ]}
+      colunas={COLUNAS.filter(visivel)}
     />
   );
 }
@@ -131,7 +156,9 @@ function Compras({
   readonly conjunto: DadosDeComprasEVendasDaTelaDeRebanho;
   readonly origem: OrigemDosDados;
 }) {
-  const [periodo, setPeriodo] = useState(conjunto.periodos[0] ?? '');
+  const [periodo, setPeriodo] = useState(conjunto.periodos[0]?.ano ?? '');
+  const operacoes = operacoesDoPeriodo(conjunto.operacoes, periodo === '' ? null : periodo);
+  const { podeVerReais } = conjunto;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -142,26 +169,28 @@ function Compras({
           <Seletor
             rotulo="Período"
             valor={periodo}
-            opcoes={conjunto.periodos.map((item) => ({ valor: item, rotulo: item }))}
+            opcoes={conjunto.periodos.map((item) => ({ valor: item.ano ?? '', rotulo: item.rotulo }))}
             aoMudar={setPeriodo}
           />
           <BotaoDeExportar
             nome={NOME_DA_PLANILHA_DAS_COMPRAS_E_VENDAS}
             origem={origem}
-            linhas={conjunto.operacoes.length}
-            abas={() => abasDaPlanilhaDasComprasEVendas(conjunto.operacoes, conjunto.meses)}
+            linhas={operacoes.length}
+            abas={() => abasDaPlanilhaDasComprasEVendas(operacoes, conjunto.meses, podeVerReais)}
           />
         </div>
       </div>
       <Indisponivel motivo="Registrar compra ou venda ainda não grava no banco. Nada é simulado." />
-      <Indicadores operacoes={conjunto.operacoes} />
+      <Indicadores operacoes={operacoes} podeVerReais={podeVerReais} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <GraficoDeVolume meses={conjunto.meses} operacoes={conjunto.operacoes} />
-        <GraficoDoPreco meses={conjunto.meses} operacoes={conjunto.operacoes} />
+        <GraficoDeVolume meses={conjunto.meses} operacoes={operacoes} />
+        {podeVerReais === 'sim' ? <GraficoDoPreco meses={conjunto.meses} operacoes={operacoes} /> : null}
       </div>
-      <Historico operacoes={conjunto.operacoes} meses={conjunto.meses} />
+      <Historico operacoes={operacoes} meses={conjunto.meses} podeVerReais={podeVerReais} />
       <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Quem não vê R$ (D-054) vê só cabeças, peso e documentos; as colunas de valor somem.
+        {podeVerReais === 'sim'
+          ? 'Quem não vê R$ (D-054) vê só cabeças, peso e documentos; as colunas de valor somem.'
+          : 'Valores em R$ não aparecem para o seu papel (D-054): você vê cabeças, peso e documentos.'}
       </p>
     </>
   );
