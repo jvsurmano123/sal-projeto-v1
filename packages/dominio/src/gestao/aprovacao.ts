@@ -111,7 +111,10 @@ function pedir({ pedido }: Extract<ComandoDoPedido, { tipo: 'pedir' }>, { autor,
   });
 }
 
-function recusaParaDecidir(atual: PedidoDeAprovacao, { autor }: ContextoDoComando): RecusaDoPedido | null {
+export function recusaParaDecidirPedido(
+  atual: PedidoDeAprovacao,
+  autor: ContextoDoComando['autor'],
+): RecusaDoPedido | null {
   if (atual.tipo === 'entrega') {
     const permitido = exigirPapel(autor, atual.fazendaId, QUEM_DECIDE.entrega);
     if (!permitido.ok) return permitido.erro;
@@ -134,7 +137,7 @@ export function decidirPedido(
 ): Decisao {
   if (comando.tipo === 'pedir') return pedir(comando, contexto);
   if (atual === null) return falha({ codigo: 'registro_nao_encontrado' });
-  const recusa = recusaParaDecidir(atual, contexto);
+  const recusa = recusaParaDecidirPedido(atual, contexto.autor);
   if (recusa !== null) return falha(recusa);
   if (comando.tipo === 'rejeitar' && estaEmBranco(comando.motivo)) return falha({ codigo: 'motivo_obrigatorio' });
   return sucesso({
