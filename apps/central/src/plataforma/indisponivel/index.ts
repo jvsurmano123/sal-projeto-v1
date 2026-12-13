@@ -4,8 +4,9 @@ import { linksDaEntregaIndisponiveis, relatorioDaVisitaIndisponivel } from './en
 import { exemplosDaFazendaIndisponiveis } from './fazendaDoDono.ts';
 import { exemplosDaGestaoIndisponiveis } from './gestao.ts';
 import { exemplosDosPadroesIndisponiveis } from './padroes.ts';
-import { padroesDeTabelaIndisponiveis } from './padroesDeTabela.ts';
 import { paginaDoClienteIndisponivel } from './paginaDoCliente.ts';
+import { reportarProblemaIndisponivel } from './reportarProblema.ts';
+import { suporteIndisponivel } from './suporte.ts';
 
 export {
   exemplosDaFazendaIndisponiveis,
@@ -14,9 +15,10 @@ export {
   exemplosDoConsultorIndisponiveis,
   exemplosDosPadroesIndisponiveis,
   linksDaEntregaIndisponiveis,
-  padroesDeTabelaIndisponiveis,
   paginaDoClienteIndisponivel,
   relatorioDaVisitaIndisponivel,
+  reportarProblemaIndisponivel,
+  suporteIndisponivel,
 };
 
 export const exemplosIndisponiveis = {
@@ -26,3 +28,4 @@ export const exemplosIndisponiveis = {
   gestao: exemplosDaGestaoIndisponiveis,
   padroes: exemplosDosPadroesIndisponiveis,
 };
+export { ajudaIndisponivel, padroesDeTabelaIndisponiveis } from './padroes.ts';

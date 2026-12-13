@@ -11,6 +11,7 @@ import type {
   ResultadoDeBusca,
   VisitaDaDespesa,
 } from '../../funcionalidades/consultor/tipos.ts';
+import { chamadoDoAviso } from './avisoDoChamado.ts';
 import { ROTULO_DA_CATEGORIA } from './rotulosDaDespesa.ts';
 
 const FUSO_DA_MAXIMA = 'America/Cuiaba';
@@ -184,6 +185,8 @@ export type LinhaDoAviso = {
   readonly texto: string;
   readonly criado_em: string;
   readonly lida_em: string | null;
+  readonly origem?: string;
+  readonly origem_id?: string;
 };
 
 function gravidadeDoAviso(gravidade: string): AvisoDaCentral['gravidade'] {
@@ -208,6 +211,7 @@ export function avisosDaPessoa(linhas: ReadonlyArray<LinhaDoAviso>): Notificacoe
       texto: linha.texto,
       quando: formato.format(Date.parse(linha.criado_em)),
       lida: linha.lida_em === null ? 'nao' : 'sim',
+      ...chamadoDoAviso(linha),
     })),
   };
 }

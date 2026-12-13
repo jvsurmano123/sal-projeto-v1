@@ -13,7 +13,7 @@ describe('D-963 · D-982 · portas sem leitor real devolvem indisponível, nunca
   });
 
   it('as ferramentas do consultor sem leitor real devolvem indisponível com o motivo', async () => {
-    const lida = await exemplosDoConsultorIndisponiveis.lerAjuda();
+    const lida = await exemplosDoConsultorIndisponiveis.lerConhecimento();
 
     expect(lida.ok).toBe(false);
     expect(lida.ok ? undefined : lida.erro.codigo).toBe('indisponivel');

@@ -146,6 +146,7 @@ export type ProcedimentoOperacional = {
   readonly quemVe: ReadonlyArray<string>;
   readonly midia: string;
   readonly vinculo: string;
+  readonly telas?: ReadonlyArray<string> | undefined;
 };
 
 export type ConteudoDosPops = { readonly tipo: 'pops'; readonly pops: ReadonlyArray<ProcedimentoOperacional> };

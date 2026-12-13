@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ConteudoDosPops, ProcedimentoOperacional } from '@central/dominio';
 import { Cartao, Escolha } from '../../comum';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
+import { TelasDoPop } from '../componentes/TelasDoPop.tsx';
 import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
 import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
 import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
@@ -147,6 +148,12 @@ function Propriedades(props: {
         <br />
         <span className="text-muted-foreground">{pop.vinculo}</span>
       </p>
+      <TelasDoPop
+        telas={pop.telas ?? []}
+        aoMudar={(telas) => {
+          props.aoMudar({ ...pop, telas });
+        }}
+      />
     </Cartao>
   );
 }

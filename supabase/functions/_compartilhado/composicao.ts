@@ -255,6 +255,7 @@ export { comporEquipeMaxima } from './adaptadores/equipeMaximaDoServidor.ts';
 export { comporRegioes } from './adaptadores/regioesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';
 export { comporDespesas } from './adaptadores/despesasDoServidor.ts';
+export { comporChamados } from './adaptadores/chamadosDoServidor.ts';
 export { comporConfiguracaoDaFazenda } from './adaptadores/configuracaoDaFazendaSupabase.ts';
 
 export { comporPessoasSemEmail, type ServidorDePessoasSemEmail } from './adaptadores/pessoasSemEmailDoS.ts';

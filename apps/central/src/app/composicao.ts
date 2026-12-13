@@ -27,23 +27,26 @@ import {
   type SegundoFator,
   type ServidorDoCampo,
 } from '@central/aplicacao';
-import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { idDoAparelho } from '../plataforma/campo/idDoAparelho.ts';
 import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
 import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
-import { criarAvisoNoAparelhoDoNavegador, vigiarASessaoDoPush } from '../plataforma/push/avisoNoAparelhoDoNavegador.ts';
-import { ligarSaidaDaCentral } from './saidaDaCentral.ts';
-import type { AvisoNoAparelho } from '../funcionalidades/acesso/portas.ts';
+import { comporAvisoNoAparelho, ligarSaidaDaCentral } from '../plataforma/push/composicaoDoPush.ts';
 import {
+  ajudaIndisponivel,
   exemplosIndisponiveis,
   linksDaEntregaIndisponiveis,
   padroesDeTabelaIndisponiveis,
   paginaDoClienteIndisponivel,
   relatorioDaVisitaIndisponivel,
+  reportarProblemaIndisponivel,
+  suporteIndisponivel,
 } from '../plataforma/indisponivel/index.ts';
+import { criarReportarProblemaNoNavegador } from '../plataforma/reportarProblemaNoNavegador.ts';
 import { criarConsultorSupabase } from '../plataforma/supabase/consultorSupabase.ts';
+import { criarLeitorDaAjudaSupabase } from '../plataforma/supabase/leitorDaAjudaSupabase.ts';
 import { criarPadroesDeTabelaSupabase } from '../plataforma/supabase/padroesDeTabelaSupabase.ts';
+import { criarSuporteSupabase } from '../plataforma/supabase/leitorDoSuporteSupabase.ts';
 import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAcessoSupabase } from '../plataforma/supabase/acessoSupabase.ts';
@@ -69,7 +72,6 @@ import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCa
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { ExemplosDaGestao } from '../funcionalidades/gestao-regional/portas.ts';
-import type { PadroesDeTabelaNaCentral } from '../funcionalidades/padroes-maxima/portas.ts';
 import { criarComandosDaPaginaDoCliente } from '../plataforma/supabase/cliente-rebanho/comandos.ts';
 import { comandosDoClienteDisponiveis } from '../plataforma/supabase/cliente-rebanho/comandosIndisponiveis.ts';
 import type { Ambiente } from './ambiente';
@@ -127,8 +129,11 @@ export type AdaptadoresDaCentral = {
   readonly linksDaEntrega?: LinksDaEntrega;
   readonly relatorioDaVisita?: EntregaDoRelatorioDaVisita;
   readonly exemplos: ExemplosDaCentral;
-  readonly padroesDeTabela?: PadroesDeTabelaNaCentral;
-  readonly avisoNoAparelho?: AvisoNoAparelho;
+  readonly padroesDeTabela?: typeof padroesDeTabelaIndisponiveis;
+  readonly ajuda?: typeof ajudaIndisponivel;
+  readonly suporte?: typeof suporteIndisponivel;
+  readonly reportarProblema?: ReturnType<typeof criarReportarProblemaNoNavegador>;
+  readonly avisoNoAparelho?: ReturnType<typeof comporAvisoNoAparelho>;
 };
 
 export type LeitoresDaRegiao = Partial<
@@ -176,6 +181,9 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     linksDaEntrega: adaptadores.linksDaEntrega ?? linksDaEntregaIndisponiveis,
     relatorioDaVisita: adaptadores.relatorioDaVisita ?? relatorioDaVisitaIndisponivel,
     padroesDeTabela: adaptadores.padroesDeTabela ?? padroesDeTabelaIndisponiveis,
+    ajuda: adaptadores.ajuda ?? ajudaIndisponivel,
+    suporte: adaptadores.suporte ?? suporteIndisponivel,
+    reportarProblema: { ...(adaptadores.reportarProblema ?? reportarProblemaIndisponivel), novoId: ids.gerar },
     paginaDoCliente: adaptadores.paginaDoCliente,
     ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
     ...ligarEstoqueDoEscritorio(adaptadores),
@@ -205,8 +213,6 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
   const papeis = criarLeitorDePapeisSupabase(cliente);
   const carteira = criarLeitorDaCarteiraSupabase(cliente);
   const real = criarNucleoReal(cliente);
-  const avisoNoAparelho = criarAvisoNoAparelhoDoNavegador(window, cliente, ambiente.chavePublicaDoPush);
-  vigiarASessaoDoPush(cliente.auth, avisoNoAparelho);
   const casosDeUso = ligarCasosDeUso({
     autenticador: criarAutenticadorSupabase(cliente, armazenamento),
     papeis,
@@ -238,17 +244,16 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     relatorioDaVisita: criarEntregaDoRelatorioSupabase(cliente),
     exemplos: exemplosIndisponiveis,
     padroesDeTabela: criarPadroesDeTabelaSupabase(cliente),
-    avisoNoAparelho,
+    ajuda: criarLeitorDaAjudaSupabase(cliente),
+    suporte: criarSuporteSupabase(cliente),
+    reportarProblema: criarReportarProblemaNoNavegador(cliente, window, ambiente.rastreio?.versao ?? 'local'),
+    avisoNoAparelho: comporAvisoNoAparelho(cliente, ambiente),
   });
   return { ...casosDeUso, ...real.comandos };
 }
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 
-export function comporCampo(ambiente: Ambiente, janela: Window) {
-  const cliente = clienteSupabaseCompartilhado(ambiente.supabase);
-  const { esquecerAoSair } = criarAvisoNoAparelhoDoNavegador(window, cliente, ambiente.chavePublicaDoPush);
-  return comporCampoNoAparelho(cliente, janela, esquecerAoSair);
-}
+export { comporCampoComOAvisoNoAparelho as comporCampo } from '../plataforma/push/composicaoDoPush.ts';
 
 export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';

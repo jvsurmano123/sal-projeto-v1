@@ -152,6 +152,7 @@ export type AvisoDaCentral = {
   readonly texto: string;
   readonly quando: string;
   readonly lida: 'sim' | 'nao';
+  readonly chamadoId?: string;
 };
 
 export type NotificacoesDoConsultor = {
@@ -252,21 +253,6 @@ export type ImplantacaoDaFazenda = {
   readonly abertura: AberturaDaImplantacao | null;
   readonly faltas: ReadonlyArray<ItemDoMinimoParaAbrirFazenda>;
   readonly minimo: ReadonlyArray<ItemDoMinimo>;
-};
-
-export type PerguntaDeAjuda = { readonly pergunta: string; readonly resposta: string };
-
-export type TemaDeAjuda = {
-  readonly id: string;
-  readonly titulo: string;
-  readonly soOnline: 'sim' | 'nao';
-  readonly perguntas: ReadonlyArray<PerguntaDeAjuda>;
-};
-
-export type AjudaDoConsultor = {
-  readonly origem: OrigemDosDados;
-  readonly temas: ReadonlyArray<TemaDeAjuda>;
-  readonly contato: string;
 };
 
 export type PerfilDoConsultor = {

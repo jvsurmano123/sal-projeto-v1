@@ -7,6 +7,7 @@ import { BotaoSair, usePapeisDaSessao } from '../../acesso';
 import { ConteudoDaLeitura, useLeitura } from '../../comum';
 import { CAMINHO_DA_CARTEIRA, caminhoNaFazenda } from '../caminhos.ts';
 import { BarraInferior } from '../componentes/BarraInferior.tsx';
+import { ApoioDaTela } from '../componentes/ApoioDaTela.tsx';
 import { BarraSuperior } from '../componentes/BarraSuperior.tsx';
 import { FaixaDoAmbienteDeValidacao } from '../componentes/FaixaDoAmbienteDeValidacao.tsx';
 import { GrupoDeLinks } from '../componentes/GrupoDeLinks.tsx';
@@ -45,6 +46,7 @@ function CascaAberta(props: { readonly atual: FazendaDaPessoa; readonly fazendas
             busca={caminhoNaFazenda(atual.fazendaId, 'busca')}
             rotuloDaBusca={`Buscar em ${atual.nome}: lote, pasto, entrega…`}
             notificacoes={caminhoNaFazenda(atual.fazendaId, 'notificacoes')}
+            apoio={<ApoioDaTela densidade="escritorio" />}
           />
           <div className="px-4 pt-4 md:hidden">
             <EscolhaDaFazenda {...props} />
