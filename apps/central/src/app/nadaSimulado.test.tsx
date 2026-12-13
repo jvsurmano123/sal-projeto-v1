@@ -53,7 +53,8 @@ describe('D-963 · D-982 · nada simulado: sem leitor real, a tela mostra Indisp
     abrirComoPapel('diretoria', '/diretoria/custo-de-ia', {
       flags: CENTRAL_COMPLETA,
       exemplosDaGestao: {
-        lerCustoDeIa: () => Promise.resolve(falha({ codigo: 'indisponivel', motivo: 'O custo de IA ainda não vem do banco.' })),
+        lerCustoDeIa: () =>
+          Promise.resolve(falha({ codigo: 'indisponivel', motivo: 'O custo de IA ainda não vem do banco.' })),
       },
     });
 
@@ -75,7 +76,9 @@ describe('D-963 · D-982 · nada simulado: sem leitor real, a tela mostra Indisp
                 origem: 'banco' as const,
                 titulo: 'Formação do consultor Máxima',
                 versaoId: null,
-                modulos: [{ id: 'm1', titulo: 'Padrão Máxima de lotação', detalhe: '25 min', situacao: 'novo' as const }],
+                modulos: [
+                  { id: 'm1', titulo: 'Padrão Máxima de lotação', detalhe: '25 min', situacao: 'novo' as const },
+                ],
               }),
             ),
         },
