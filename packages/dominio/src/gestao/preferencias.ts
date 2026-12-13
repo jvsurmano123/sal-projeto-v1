@@ -175,7 +175,7 @@ export const JORNADA_DOS_AVISOS: ReadonlyArray<LinhaDaJornadaDeAvisos> = [
   },
   {
     tipo: 'pedido_lgpd_do_unico_admin',
-    destinatarios: { papeis: ['consultor_responsavel'], perfis: [] },
+    destinatarios: { papeis: ['consultor_responsavel', 'diretoria'], perfis: [] },
     push: true,
     email: true,
     whatsapp: false,

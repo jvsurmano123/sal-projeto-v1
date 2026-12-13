@@ -11,7 +11,7 @@ a regra de engenharia é a ENG-180 do [manual](../engenharia/manual.md).
 - **Quem atende é outro admin ativo da fazenda.** O admin nunca atende o próprio pedido.
 - **Quando o titular é o único admin ativo**, quem atende é a **diretoria da Máxima**, sempre com o segundo fator
   (`aal2`, D-740). Se houver outro admin ativo, a diretoria é recusada e quem atende é ele. Ao registrar o pedido do
-  único admin, o consultor responsável recebe o aviso `pedido_lgpd_do_unico_admin` (sem o nome do titular, com o
+  único admin, o consultor responsável e a diretoria ativa recebem o aviso `pedido_lgpd_do_unico_admin` (sem o nome do titular, com o
   prazo). A regra fica num lugar só, `central.atendente_do_pedido_lgpd`, usada pela Edge e pelas duas etapas do banco.
 - Um pedido por tipo por pessoa e por fazenda: enquanto o anterior está aberto, o novo é recusado pelo banco.
 - Todo pedido nasce com `prazo_em = pedido_em + 15 dias` (LGPD, art. 19, §1º) e situação `aberto`.

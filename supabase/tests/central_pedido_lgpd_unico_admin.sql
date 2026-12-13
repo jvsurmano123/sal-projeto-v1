@@ -87,10 +87,15 @@ INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo
 
 SELECT pg_temp.confere('E16.1.1 · o consultor responsável é avisado do pedido do único admin', '1|warning|Pedido LGPD do único admin: Fazenda Sozinha',
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'cons' AND origem = 'pedido_lgpd_do_unico_admin' AND origem_id = :'p1')
-  || '|' || (SELECT gravidade || '|' || titulo FROM central.aviso_do_usuario WHERE origem_id = :'p1' AND origem = 'pedido_lgpd_do_unico_admin'));
+  || '|' || (SELECT gravidade || '|' || titulo FROM central.aviso_do_usuario
+    WHERE usuario_id = :'cons' AND origem_id = :'p1' AND origem = 'pedido_lgpd_do_unico_admin'));
+SELECT pg_temp.confere('E16.1.1 · a diretoria ativa, que atende, também é avisada; a inativa e o titular não', '1|0|0',
+  (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'dire' AND origem = 'pedido_lgpd_do_unico_admin' AND origem_id = :'p1')
+  || '|' || (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'dire2' AND origem = 'pedido_lgpd_do_unico_admin')
+  || '|' || (SELECT count(*)::text FROM central.aviso_do_usuario WHERE usuario_id = :'unico' AND origem = 'pedido_lgpd_do_unico_admin'));
 SELECT pg_temp.confere('E16.1.1 · o aviso não leva o nome do titular e traz o prazo no dia da fazenda', 'false|true',
   (SELECT (titulo || texto LIKE '%Dona Sozinha%')::text || '|' || (texto LIKE '%16/12/2026%')::text
-   FROM central.aviso_do_usuario WHERE origem_id = :'p1' AND origem = 'pedido_lgpd_do_unico_admin'));
+   FROM central.aviso_do_usuario WHERE usuario_id = :'cons' AND origem_id = :'p1' AND origem = 'pedido_lgpd_do_unico_admin'));
 SELECT pg_temp.confere('E16.1.1 · sem aviso quando há outro admin (dono) ou quando o titular não é admin', '0|0',
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE origem = 'pedido_lgpd_do_unico_admin' AND origem_id = :'p2')
   || '|' || (SELECT count(*)::text FROM central.aviso_do_usuario WHERE origem = 'pedido_lgpd_do_unico_admin' AND origem_id = :'p3'));
