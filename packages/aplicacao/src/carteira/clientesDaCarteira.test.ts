@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diaDeTeste } from '@central/dominio/testes';
-import { clientesDaCarteira } from './clientesDaCarteira.ts';
+import { clientesDaCarteira, emRisco } from './clientesDaCarteira.ts';
 import type { FazendaDaCarteira } from './fazendasDaSessao.ts';
 import type { ResumoDaCarteira, SaudeDaFazenda } from './portas.ts';
 
@@ -142,6 +142,28 @@ describe('T-101 · a carteira por cliente', () => {
       { clienteNome: 'Cliente dois', fazendas: 1, saude: 35 },
       { clienteNome: 'Cliente um', fazendas: 2, saude: 80 },
       { clienteNome: 'Cliente três', fazendas: 1, saude: null },
+    ]);
+  });
+});
+
+describe('D-624 · cliente em risco é saúde baixa com renovação em até 60 dias', () => {
+  const contrato = (fim: string) => resumo({ contratos: [{ clienteId: 'cliente-1', fim }] });
+
+  it('saúde em atenção ou crítica com renovação próxima está em risco', () => {
+    const [atencao] = clientesDaCarteira([fazenda('a')], { ...contrato('2027-02-01'), saudes: [saude('a', 55)] }, HOJE);
+    const [critico] = clientesDaCarteira([fazenda('a')], { ...contrato('2027-01-01'), saudes: [saude('a', 20)] }, HOJE);
+    expect(atencao !== undefined && emRisco(atencao)).toBe(true);
+    expect(critico !== undefined && emRisco(critico)).toBe(true);
+  });
+
+  it('saúde na meta, renovação longe ou sem nota não está em risco', () => {
+    const [naMeta] = clientesDaCarteira([fazenda('a')], { ...contrato('2027-01-01'), saudes: [saude('a', 90)] }, HOJE);
+    const [longe] = clientesDaCarteira([fazenda('a')], { ...contrato('2027-06-01'), saudes: [saude('a', 20)] }, HOJE);
+    const [semNota] = clientesDaCarteira([fazenda('a')], contrato('2027-01-01'), HOJE);
+    expect([naMeta, longe, semNota].map((cliente) => cliente !== undefined && emRisco(cliente))).toEqual([
+      false,
+      false,
+      false,
     ]);
   });
 });

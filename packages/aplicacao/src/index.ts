@@ -8,7 +8,12 @@ export {
   type Carteira,
   type ComandoDeConsultarCarteira,
 } from './carteira/casos-de-uso/consultarCarteira.ts';
-export { clientesDaCarteira, type ClienteDaCarteira } from './carteira/clientesDaCarteira.ts';
+export {
+  clientesDaCarteira,
+  emRisco,
+  type ClienteDaCarteira,
+  type ClienteEmRisco,
+} from './carteira/clientesDaCarteira.ts';
 export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from './carteira/fazendasDaSessao.ts';
 export type {
   AlertaDaCarteira,

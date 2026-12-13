@@ -1,6 +1,6 @@
-import type { ClienteDaCarteira } from '@central/aplicacao';
+import { emRisco, type ClienteDaCarteira } from '@central/aplicacao';
 import type { AreaDaSaude } from '@central/dominio';
-import { AREAS, ehArea, emRisco } from './colunasDaCarteira.tsx';
+import { AREAS, ehArea } from './colunasDaCarteira.tsx';
 
 export type Filtro = 'todos' | 'em_risco' | 'renovacao';
 

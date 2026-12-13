@@ -29,6 +29,13 @@ export type ClienteDaCarteira = {
   readonly alertas: number;
 };
 
+export type ClienteEmRisco = ClienteDaCarteira & { readonly faixa: 'amarelo' | 'vermelho' };
+
+export function emRisco(cliente: ClienteDaCarteira): cliente is ClienteEmRisco {
+  const saudeBaixa = cliente.faixa === 'amarelo' || cliente.faixa === 'vermelho';
+  return saudeBaixa && cliente.renovacaoTom !== 'neutro';
+}
+
 const SEM_NOTA_NO_FIM = NOTA_MAXIMA + 1;
 
 const ORDEM_ALFABETICA = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });

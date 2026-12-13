@@ -101,6 +101,7 @@ export type SaudeGravada = SaudeDoCliente & {
   readonly clienteId: string;
   readonly calculadoEm: Instante;
   readonly assinatura: string;
+  readonly mudouParaOConsultor: boolean;
 };
 
 export type RepositorioDaSaude = {

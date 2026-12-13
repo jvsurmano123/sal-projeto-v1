@@ -1,4 +1,4 @@
-import type { ClienteDaCarteira } from '@central/aplicacao';
+import { emRisco, type ClienteDaCarteira, type ClienteEmRisco } from '@central/aplicacao';
 import { SeloDeStatus, type EstadoDoSelo } from '@central/ui';
 import { Link } from 'react-router';
 import { CAMINHO_DA_CARTEIRA } from '../../casca';
@@ -6,10 +6,7 @@ import { AvisoDeFalha, Cartao, useClientesDaCarteira } from '../../comum';
 
 const LINHAS_NO_CARTAO = 4;
 
-type FaixaEmRisco = 'amarelo' | 'vermelho';
-type ClienteEmRisco = ClienteDaCarteira & { readonly faixa: FaixaEmRisco };
-
-const SELO_DA_FAIXA: Readonly<Record<FaixaEmRisco, EstadoDoSelo>> = {
+const SELO_DA_FAIXA: Readonly<Record<ClienteEmRisco['faixa'], EstadoDoSelo>> = {
   amarelo: 'warning',
   vermelho: 'danger',
 };
@@ -19,11 +16,6 @@ const COR_DA_RENOVACAO: Readonly<Record<ClienteDaCarteira['renovacaoTom'], strin
   warning: 'text-status-warning',
   neutro: 'text-muted-foreground',
 };
-
-function emRisco(cliente: ClienteDaCarteira): cliente is ClienteEmRisco {
-  const saudeBaixa = cliente.faixa === 'amarelo' || cliente.faixa === 'vermelho';
-  return saudeBaixa && cliente.renovacaoTom !== 'neutro';
-}
 
 function LinhaDoClienteEmRisco({ cliente }: { readonly cliente: ClienteEmRisco }) {
   return (
@@ -50,7 +42,7 @@ export function ClientesEmRisco() {
   const carregando = situacao.tipo === 'carregando';
   return (
     <Cartao
-      titulo="Cliente em risco"
+      titulo="Clientes em risco"
       acao={
         <Link to={CAMINHO_DA_CARTEIRA} className="text-sm font-medium text-primary hover:underline">
           Carteira

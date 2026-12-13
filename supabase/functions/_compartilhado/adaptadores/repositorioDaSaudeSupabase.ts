@@ -75,7 +75,7 @@ export function criarRepositorioDaSaudeSupabase(cliente: ClienteDoServidor): Rep
       return sucesso(data === null ? null : data.assinatura);
     },
     gravar: async (saude) => {
-      const consultor = await gravarConsultor(cliente, saude);
+      const consultor = saude.mudouParaOConsultor ? await gravarConsultor(cliente, saude) : null;
       if (consultor !== null) return consultor;
       const completa = await gravarCompleta(cliente, saude);
       if (completa !== null) return completa;
