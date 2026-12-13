@@ -18,7 +18,12 @@ export type EntradaDaResposta = {
   readonly resposta: string;
 };
 
+export type EntradaDaCaptura = { readonly usuarioId: string; readonly chamadoId: string };
+
 export type ChamadosDoServidor = {
+  readonly lerCaptura: (
+    entrada: EntradaDaCaptura,
+  ) => Promise<Resultado<{ readonly url: string | null }, FalhaDosChamados>>;
   readonly abrir: (entrada: EntradaDaAbertura) => Promise<Resultado<{ readonly id: string }, FalhaDosChamados>>;
   readonly responder: (entrada: EntradaDaResposta) => Promise<Resultado<{ readonly id: string }, FalhaDosChamados>>;
 };

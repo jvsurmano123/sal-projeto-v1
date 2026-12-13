@@ -43,6 +43,7 @@ export type MetaDoLoteNaPlanilha = { readonly gramasPorCabeca: number; readonly 
 export type HistoricoParaPlanilha = {
   readonly resumo: ResumoDoHistorico;
   readonly lancamentos: ReadonlyArray<LancamentoNormalizado>;
+  readonly anterioresDoReservatorio?: ReadonlyArray<LancamentoNormalizado>;
   readonly metasPorLote?: Readonly<Record<string, MetaDoLoteNaPlanilha>>;
   readonly animaisDiaPorLote?: Readonly<Record<string, number>>;
 };

@@ -4,7 +4,9 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { ChipDeFiltro, FaixaDeNumeros, Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
 import { inteiro } from '../componentes/formatar.ts';
 import { Indisponivel } from '../../comum';
+import { BotaoDeExportar, type OrigemDosDados } from '../componentes/BotaoDeExportar.tsx';
 import { MesDoHistorico } from '../componentes/MesDoHistorico.tsx';
+import { abasDaPlanilhaDosHistoricos, NOME_DA_PLANILHA_DOS_HISTORICOS } from '../componentes/planilhaDosHistoricos.ts';
 
 export const prancheta = 'T-215' as const;
 
@@ -78,7 +80,13 @@ function Filtros(props: {
   );
 }
 
-function Historico({ historico }: { readonly historico: DadosDosHistoricosDaTelaDeRebanho }) {
+function Historico({
+  historico,
+  origem,
+}: {
+  readonly historico: DadosDosHistoricosDaTelaDeRebanho;
+  readonly origem: OrigemDosDados;
+}) {
   const [tipo, setTipo] = useState<Tipo>('todos');
   const [lote, setLote] = useState('');
   const visiveis = historico.eventos.filter(
@@ -86,8 +94,16 @@ function Historico({ historico }: { readonly historico: DadosDosHistoricosDaTela
   );
   return (
     <>
-      <Indisponivel motivo="Reverter ou descartar evento e exportar para Excel ainda não gravam no banco. Nada é simulado." />
-      <Filtros historico={historico} tipo={tipo} lote={lote} aoTipo={setTipo} aoLote={setLote} />
+      <Indisponivel motivo="Reverter ou descartar evento ainda não grava no banco. Nada é simulado." />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Filtros historico={historico} tipo={tipo} lote={lote} aoTipo={setTipo} aoLote={setLote} />
+        <BotaoDeExportar
+          nome={NOME_DA_PLANILHA_DOS_HISTORICOS}
+          origem={origem}
+          linhas={visiveis.length}
+          abas={() => abasDaPlanilhaDosHistoricos(historico.meses, visiveis)}
+        />
+      </div>
       <Resumo historico={historico} />
       {historico.meses.map((mes, indice) => (
         <MesDoHistorico
@@ -107,9 +123,10 @@ function Historico({ historico }: { readonly historico: DadosDosHistoricosDaTela
 export function TelaHistoricos() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rebanho.historicos);
+  const origem = leitura.estado.tipo === 'pronta' ? leitura.estado.origem : 'exemplo';
   return (
     <PaginaDaAba titulo="Rebanho" leitura={leitura}>
-      {(historico) => <Historico historico={historico} />}
+      {(historico) => <Historico historico={historico} origem={origem} />}
     </PaginaDaAba>
   );
 }

@@ -98,7 +98,7 @@ export function abasDoHistoricoDeDistribuicoes(historico: HistoricoParaPlanilha)
       metas: historico.metasPorLote ?? {},
       animaisDiaPorLote: historico.animaisDiaPorLote ?? {},
     }),
-    abasDoConsumo(lancamentos),
+    abasDoConsumo(lancamentos, historico.anterioresDoReservatorio ?? []),
     ...abasPorRetiro(resumo, lancamentos),
   ];
 }

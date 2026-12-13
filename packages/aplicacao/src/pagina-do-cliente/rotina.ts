@@ -144,6 +144,7 @@ export type DadosDoHistoricoDeDistribuicoesDaTelaDeRotina = {
   readonly pastosSemDistribuicao: readonly string[];
   readonly atualizadoHaMinutos: number;
   readonly lancamentos: readonly LancamentoDeDistribuicaoDaTelaDeRotina[];
+  readonly anterioresDoReservatorio?: readonly LancamentoDeDistribuicaoDaTelaDeRotina[];
 };
 
 export type LeitorRotina = {

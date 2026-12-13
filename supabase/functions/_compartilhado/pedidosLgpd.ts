@@ -1,6 +1,6 @@
 import type { PedidoLgpd, TipoDePedidoLgpd } from '@central/contratos';
 import type { Resultado } from '@central/dominio';
-import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
+import type { LeitorDoUsuarioParaAutorizar, NivelDaSessao } from './autenticacao.ts';
 import type { ErroDoCasoDeUso } from './falhaDoCasoDeUso.ts';
 
 export type PedidoRegistrado = { readonly pedidoId: string; readonly prazoEm: string };
@@ -23,7 +23,11 @@ export type ServidorDosPedidosLgpd = {
     usuarioId: string,
   ) => Promise<Resultado<PedidoRegistrado, ErroDoCasoDeUso>>;
   readonly lerPedido: (pedidoId: string) => Promise<Resultado<PedidoLido, ErroDoCasoDeUso>>;
-  readonly atender: (pedidoId: string, usuarioId: string) => Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>>;
+  readonly atender: (
+    pedidoId: string,
+    usuarioId: string,
+    nivelDaSessao: NivelDaSessao,
+  ) => Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>>;
 };
 
 export type TipoDoPedido = TipoDePedidoLgpd;

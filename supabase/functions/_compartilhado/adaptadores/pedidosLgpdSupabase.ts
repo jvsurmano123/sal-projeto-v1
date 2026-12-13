@@ -2,12 +2,10 @@ import type { PedidoLgpd } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ErroDoCasoDeUso } from '../falhaDoCasoDeUso.ts';
 import type { ContaDoAuthAdmin, PedidoAtendido, PedidoLido, ServidorDosPedidosLgpd } from '../pedidosLgpd.ts';
+import type { NivelDaSessao } from '../autenticacao.ts';
 import type { AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { geradorDeIdDoServidor } from './ids.ts';
-
-const RESUMO_DA_EXCLUSAO =
-  'Dados pessoais anonimizados: nome, e-mail e telefone substituídos pelo marcador, convites anonimizados e conta do Auth desativada. Os lançamentos ficam com o autor pseudonimizado.';
 
 type Cliente = ReturnType<typeof criarClienteDoServidor>;
 type Falha = Resultado<never, ErroDoCasoDeUso>;
@@ -67,7 +65,7 @@ async function registrar(
 function linhaDoPedido(cliente: Cliente, pedidoId: string) {
   return cliente
     .from('pedido_lgpd')
-    .select('tipo, situacao, titular_id, prazo_em, fazenda_id, banco_anonimizado_em')
+    .select('tipo, situacao, titular_id, prazo_em, fazenda_id, banco_anonimizado_em, resumo')
     .eq('id', pedidoId)
     .maybeSingle();
 }
@@ -136,25 +134,20 @@ function falhaDaRpc(codigo: string | undefined): ErroDoCasoDeUso {
   if (codigo === 'LG001') return { codigo: 'titular_invalido' };
   if (codigo === 'LG002') return { codigo: 'acao_fora_do_perfil' };
   if (codigo === 'LG003') return { codigo: 'falha_no_servidor' };
+  if (codigo === 'LG004') return { codigo: 'segundo_fator_pendente' };
   return { codigo: 'falha_no_servidor' };
 }
 
-async function ehAdminAtivoDaFazenda(cliente: Cliente, usuarioId: string, fazendaId: string): Promise<boolean> {
-  const admin = await cliente
-    .from('usuario_fazenda')
-    .select('id')
-    .eq('usuario_id', usuarioId)
-    .eq('fazenda_id', fazendaId)
-    .eq('perfil', 'admin')
-    .eq('ativo', true);
-  if (admin.error === null && admin.data.length > 0) return true;
-  const dono = await cliente
-    .from('vinculo_fazenda')
-    .select('id')
-    .eq('usuario_id', usuarioId)
-    .eq('fazenda_id', fazendaId)
-    .eq('papel_vinculo', 'dono_cliente');
-  return dono.error === null && dono.data.length > 0;
+async function atendenteDoPedido({ cliente, pedidoId, usuarioId, nivelDaSessao }: Atendimento) {
+  const resposta = await cliente.rpc('atendente_do_pedido_lgpd', {
+    p_pedido_id: pedidoId,
+    p_atendente_id: usuarioId,
+    p_nivel_da_sessao: nivelDaSessao,
+  });
+  if (resposta.error !== null) return { codigo: 'falha_no_servidor' };
+  if (resposta.data === 'admin_da_fazenda' || resposta.data === 'diretoria') return null;
+  if (resposta.data === 'segundo_fator_pendente') return { codigo: 'segundo_fator_pendente' };
+  return { codigo: 'acao_fora_do_perfil' };
 }
 
 async function titularValido(cliente: Cliente, titularId: string, fazendaId: string): Promise<boolean> {
@@ -171,72 +164,73 @@ async function titularValido(cliente: Cliente, titularId: string, fazendaId: str
 
 type PedidoEmAberto = NonNullable<Awaited<ReturnType<typeof linhaDoPedido>>['data']>;
 
-async function empecilhoParaAtender(
-  cliente: Cliente,
-  pedido: PedidoEmAberto,
-  usuarioId: string,
-): Promise<ErroDoCasoDeUso | null> {
+type Atendimento = {
+  readonly cliente: Cliente;
+  readonly conta: ContaDoAuthAdmin;
+  readonly pedidoId: string;
+  readonly usuarioId: string;
+  readonly nivelDaSessao: NivelDaSessao;
+};
+
+async function empecilhoParaAtender(atendimento: Atendimento, pedido: PedidoEmAberto): Promise<ErroDoCasoDeUso | null> {
+  const { cliente, usuarioId } = atendimento;
   if (pedido.banco_anonimizado_em === null && !(await titularValido(cliente, pedido.titular_id, pedido.fazenda_id))) {
     return { codigo: 'titular_invalido' };
   }
   if (pedido.titular_id === usuarioId) return { codigo: 'acao_fora_do_perfil' };
-  if (!(await ehAdminAtivoDaFazenda(cliente, usuarioId, pedido.fazenda_id))) {
-    return { codigo: 'acao_fora_do_perfil' };
-  }
-  return null;
+  return atendenteDoPedido(atendimento);
 }
 
 async function pedidoProntoParaAnonimizar(
-  cliente: Cliente,
-  usuarioId: string,
-  pedidoId: string,
+  atendimento: Atendimento,
 ): Promise<Resultado<PedidoEmAberto, ErroDoCasoDeUso>> {
-  const pedido = await linhaDoPedido(cliente, pedidoId);
+  const pedido = await linhaDoPedido(atendimento.cliente, atendimento.pedidoId);
   if (pedido.error !== null) return falha({ codigo: 'falha_no_servidor' });
   if (pedido.data === null) return falha({ codigo: 'pedido_inexistente' });
   if (pedido.data.situacao !== 'aberto' && pedido.data.situacao !== 'atendido') {
     return falha({ codigo: 'pedido_ja_atendido' });
   }
   if (pedido.data.tipo !== 'exclusao') return falha({ codigo: 'copia_ainda_indisponivel' });
-  const empecilho = await empecilhoParaAtender(cliente, pedido.data, usuarioId);
+  const empecilho = await empecilhoParaAtender(atendimento, pedido.data);
   if (empecilho !== null) return falha(empecilho);
   return sucesso(pedido.data);
 }
 
-async function etapaDoBanco(cliente: Cliente, pedidoId: string, usuarioId: string): Promise<ErroDoCasoDeUso | null> {
-  const resposta = await cliente.rpc('anonimizar_titular', { p_pedido_id: pedidoId, p_atendente_id: usuarioId });
+async function chamarEtapa(
+  { cliente, pedidoId, usuarioId, nivelDaSessao }: Atendimento,
+  etapa: 'anonimizar_titular_na_sessao' | 'concluir_pedido_lgpd_na_sessao',
+): Promise<ErroDoCasoDeUso | null> {
+  const resposta = await cliente.rpc(etapa, {
+    p_pedido_id: pedidoId,
+    p_atendente_id: usuarioId,
+    p_nivel_da_sessao: nivelDaSessao,
+  });
   return resposta.error === null ? null : falhaDaRpc(resposta.error.code);
 }
 
-async function concluirNoBanco(cliente: Cliente, pedidoId: string, usuarioId: string): Promise<ErroDoCasoDeUso | null> {
-  const resposta = await cliente.rpc('concluir_pedido_lgpd', { p_pedido_id: pedidoId, p_atendente_id: usuarioId });
-  return resposta.error === null ? null : falhaDaRpc(resposta.error.code);
+async function resumoGravado(cliente: Cliente, pedidoId: string): Promise<string> {
+  const concluido = await linhaDoPedido(cliente, pedidoId);
+  return concluido.data?.resumo ?? '';
 }
 
-async function atender({
-  cliente,
-  conta,
-  pedidoId,
-  usuarioId,
-}: {
-  readonly cliente: Cliente;
-  readonly conta: ContaDoAuthAdmin;
-  readonly pedidoId: string;
-  readonly usuarioId: string;
-}): Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>> {
-  const pedido = await pedidoProntoParaAnonimizar(cliente, usuarioId, pedidoId);
-  if (!pedido.ok) return pedido;
-  if (pedido.valor.situacao === 'atendido') {
-    return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
+async function concluirAtendimento(atendimento: Atendimento, pedido: PedidoEmAberto): Promise<ErroDoCasoDeUso | null> {
+  if (pedido.banco_anonimizado_em === null) {
+    const erro = await chamarEtapa(atendimento, 'anonimizar_titular_na_sessao');
+    if (erro !== null) return erro;
   }
-  if (pedido.valor.banco_anonimizado_em === null) {
-    const erro = await etapaDoBanco(cliente, pedidoId, usuarioId);
+  if (!(await atendimento.conta.reescrever(pedido.titular_id))) return { codigo: 'falha_no_servidor' };
+  return chamarEtapa(atendimento, 'concluir_pedido_lgpd_na_sessao');
+}
+
+async function atender(atendimento: Atendimento): Promise<Resultado<PedidoAtendido, ErroDoCasoDeUso>> {
+  const pedido = await pedidoProntoParaAnonimizar(atendimento);
+  if (!pedido.ok) return pedido;
+  if (pedido.valor.situacao !== 'atendido') {
+    const erro = await concluirAtendimento(atendimento, pedido.valor);
     if (erro !== null) return falha(erro);
   }
-  if (!(await conta.reescrever(pedido.valor.titular_id))) return falha({ codigo: 'falha_no_servidor' });
-  const erroAoConcluir = await concluirNoBanco(cliente, pedidoId, usuarioId);
-  if (erroAoConcluir !== null) return falha(erroAoConcluir);
-  return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: RESUMO_DA_EXCLUSAO });
+  const { cliente, pedidoId } = atendimento;
+  return sucesso({ pedidoId, prazoEm: pedido.valor.prazo_em, resumo: await resumoGravado(cliente, pedidoId) });
 }
 
 export function criarPedidosLgpd(
@@ -246,7 +240,7 @@ export function criarPedidosLgpd(
   const cliente = criarClienteDoServidor(ambiente);
   return {
     registrar: (pedido, usuarioId) => registrar(cliente, pedido, usuarioId),
-    atender: (pedidoId, usuarioId) => atender({ cliente, conta, pedidoId, usuarioId }),
+    atender: (pedidoId, usuarioId, nivelDaSessao) => atender({ cliente, conta, pedidoId, usuarioId, nivelDaSessao }),
   };
 }
 

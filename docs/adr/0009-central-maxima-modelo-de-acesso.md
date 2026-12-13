@@ -27,10 +27,12 @@ No Sal, cada usuário pertence a **uma única fazenda** (`profiles.farm_id`, `ge
 5. **Agentes e IA usam token delegado** (OAuth), com as permissões do usuário, revogável a qualquer momento. A auditoria marca "via agente" ou "sugerido por IA".
 6. **2FA obrigatório** para a equipe Máxima (D-740).
 7. **Testes de permissão perfil a perfil** bloqueiam o CI (D-734).
+8. **O nível da sessão (`aal`) que a Edge Function passa ao banco vem só do token verificado.** O verificador de sessão (`verificadorDeSessaoSupabase.ts`) valida o token com `auth.getUser` e só então lê o `aal` desse mesmo token. Nenhum chamador do servidor passa `'aal2'` por conta própria, sem essa conferência. É esse nível que as funções do banco usam para exigir o segundo fator (D-740). Adendo de 13/12/2026, do parecer do #626 (E16).
 
 ## Consequências
 - **Mais fácil:** acrescentar um canal novo (API, MCP, IA) sem reescrever permissões; explicar e auditar quem vê o quê.
 - **Mais difícil:** manter o RLS e o núcleo coerentes, o que exige testes automáticos que comparem os dois; as políticas RLS por vínculo precisam de índices para não ficarem lentas na carteira.
+- **Vigiar (adendo de 13/12/2026):** um caminho novo que chame o banco em nome do usuário precisa receber o nível da sessão do verificador, e não de um parâmetro, de um cabeçalho ou de um valor fixo.
 - **Vigiar:** o desempenho do RLS em consultas de carteira (gestor e diretoria); os vínculos órfãos quando alguém sai da Máxima; as funções `SECURITY DEFINER` (o advisor já aponta 31 no schema antigo), que devem ser exceção no schema novo.
 
 ## Explicação para o dono

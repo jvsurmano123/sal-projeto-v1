@@ -133,6 +133,7 @@ export type HistoricoDeDistribuicoes = {
   readonly lancamentosPorDia: string;
   readonly lancamentosComCochoRuim: number;
   readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
+  readonly anterioresDoReservatorio?: ReadonlyArray<DistribuicaoLancada>;
 };
 
 export type ResultadoDeBusca = {

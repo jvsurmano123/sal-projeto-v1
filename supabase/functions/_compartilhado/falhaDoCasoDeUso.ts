@@ -15,6 +15,7 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   registro_desatualizado: 'conflito_de_versao',
   pedido_da_propria_pessoa: 'sem_permissao',
   titular_invalido: 'sem_permissao',
+  segundo_fator_pendente: 'sem_permissao',
   pedido_ja_atendido: 'conflito_de_versao',
   pedido_ja_aberto: 'conflito_de_versao',
   copia_ainda_indisponivel: 'conflito_de_versao',

@@ -1,4 +1,14 @@
-import { falha, sucesso, type PapelDaPessoaNaFazenda, type PermissaoDaFazenda, type Resultado } from '@central/dominio';
+import {
+  falha,
+  sucesso,
+  type ExcecoesDoUsuario,
+  type PapelDaPessoaNaFazenda,
+  type PerfilDaFazenda,
+  type PermissaoDaFazenda,
+  type Resultado,
+  type UsuarioParaAutorizar,
+  type VinculoComAFazenda,
+} from '@central/dominio';
 import type { Autenticador, FalhaDeConexao } from '../portas.ts';
 
 export type FazendaDaPessoa = {
@@ -7,7 +17,20 @@ export type FazendaDaPessoa = {
   readonly clienteNome: string;
   readonly papel: PapelDaPessoaNaFazenda;
   readonly permissoes: ReadonlyArray<PermissaoDaFazenda>;
+  readonly perfil?: PerfilDaFazenda;
+  readonly excecoes?: ExcecoesDoUsuario;
 };
+
+export function autorNaFazendaDaPessoa(usuarioId: string, fazenda: FazendaDaPessoa): UsuarioParaAutorizar {
+  const { fazendaId, papel, excecoes } = fazenda;
+  const perfil = papel === 'dono_cliente' ? fazenda.perfil : papel;
+  const dono: ReadonlyArray<VinculoComAFazenda> = papel === 'dono_cliente' ? [{ papel, fazendaId }] : [];
+  const naFazenda: ReadonlyArray<VinculoComAFazenda> =
+    perfil === undefined
+      ? []
+      : [{ papel: 'usuario_fazenda', fazendaId, perfil, retiros: [], ...(excecoes ? { excecoes } : {}) }];
+  return { id: usuarioId, equipeMaxima: [], vinculos: [...naFazenda, ...dono] };
+}
 
 export type LeitorDasFazendasDaPessoa = {
   readonly lerFazendasDaPessoa: (

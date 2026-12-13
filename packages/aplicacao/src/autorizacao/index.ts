@@ -51,6 +51,7 @@ export {
   type ErroDeLerUsuarioDaSessao,
 } from './casos-de-uso/lerUsuarioDaSessao.ts';
 export {
+  autorNaFazendaDaPessoa,
   criarLerFazendasDaPessoa,
   type DependenciasDeLerFazendasDaPessoa,
   type ErroDeLerFazendasDaPessoa,

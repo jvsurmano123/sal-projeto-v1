@@ -47,6 +47,42 @@ function paginaComLote() {
   };
 }
 
+function paginaComOperacao() {
+  return {
+    ...paginaDoClienteDeExemplo,
+    rebanho: {
+      ...paginaDoClienteDeExemplo.rebanho,
+      comprasEVendas: () =>
+        Promise.resolve(
+          sucesso({
+            origem: 'real' as const,
+            conteudo: {
+              periodos: ['2026'],
+              meses: ['2026-10'],
+              operacoes: [
+                {
+                  id: 'o1',
+                  data: '05/10/2026',
+                  mes: '2026-10',
+                  tipo: 'Compra' as const,
+                  lote: 'Garrotes',
+                  cabecas: 120,
+                  pesoMedioKg: 210,
+                  precoArroba: 320,
+                  precoPorAnimal: 2240,
+                  frete: null,
+                  comissao: null,
+                  documento: 'GTA 123',
+                  aprovada: 'sim' as const,
+                },
+              ],
+            },
+          }),
+        ),
+    },
+  };
+}
+
 async function abrirTela(caminho: string, titulo: string) {
   abrirComoPapel('consultor', `${BASE}/${caminho}`);
   expect(await screen.findByRole('heading', { level: 2, name: titulo })).toBeTruthy();
@@ -99,11 +135,11 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
     expect(screen.queryByRole('button', { name: /Cadastrar/ })).toBeNull();
   });
 
-  it('T-215 · históricos sem eventos não oferece reverter nem exportar simulados', async () => {
+  it('T-215 · históricos sem eventos não oferece reverter simulado e a exportação real fica bloqueada sem linhas', async () => {
     await abrirTela('historicos-do-rebanho', 'Rebanho');
     expect(await screen.findByText('sem eventos')).toBeTruthy();
-    expect(screen.getByText('Indisponível')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
+    expect(screen.getByText('Reverter ou descartar evento ainda não grava no banco. Nada é simulado.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('T-216 · compras e vendas sem operações não oferece registrar simulado', async () => {
@@ -111,6 +147,16 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
     expect(await screen.findByText('Nenhuma compra ou venda no período.')).toBeTruthy();
     expect(screen.getByText('Indisponível')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Registrar compra ou venda/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
+    expect(screen.getByText('Registrar compra ou venda ainda não grava no banco. Nada é simulado.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('E16 · compras e vendas com uma operação real libera a exportação em planilha', async () => {
+    abrirComoPapel('consultor', `${BASE}/compras-e-vendas`, {
+      flags: CENTRAL_COMPLETA,
+      paginaDoCliente: paginaComOperacao(),
+    });
+    expect(await screen.findByText('GTA 123')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(false);
   });
 });
