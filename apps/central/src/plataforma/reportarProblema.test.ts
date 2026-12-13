@@ -82,6 +82,21 @@ describe('D-962 · E15 · adaptadores do reportar problema', () => {
     expect(guarda.ler()).toBe('E-42 · TypeError: falhou');
   });
 
+  it('o último erro passa pelo filtro de segredos e tem tamanho limitado', async () => {
+    const jwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJ0ZXN0ZSJ9', 'assinatura'].join('.');
+    const resumo = resumoDoErro(new Error(`falhou com Bearer ${jwt} senha=segredo-de-teste ${'x'.repeat(400)}`));
+    expect(resumo).not.toContain(jwt);
+    expect(resumo).not.toContain('segredo-de-teste');
+    expect(resumo.length).toBeLessThanOrEqual(160);
+    const guarda = criarGuardaDoUltimoErro();
+    guarda.guardar(`token=${jwt} ${'y'.repeat(400)}`);
+    expect(guarda.ler()).not.toContain(jwt);
+    expect(guarda.ler()?.length).toBeLessThanOrEqual(160);
+    const rastreio = comGuardaDoUltimoErro({ capturar: () => Promise.resolve('E-7') }, guarda);
+    await rastreio.capturar(`access_token=${jwt}`);
+    expect(guarda.ler()).toBe('E-7 · [removido]');
+  });
+
   it('a captura reduz escala e qualidade até caber em 2 MiB e devolve nada se não couber', async () => {
     const grande = 'A'.repeat(TAMANHO_MAXIMO_DO_ANEXO_EM_BASE64 + 4);
     const escalas: number[] = [];

@@ -1,4 +1,5 @@
 import {
+  esquemaDaCapturaDoChamado,
   esquemaDaSituacaoDoChamado,
   esquemaDoChamadoRespondido,
   esquemaDosDadosTecnicosDoChamado,
@@ -15,8 +16,6 @@ import type { ClienteSupabase } from './clienteSupabase.ts';
 import { chamarFuncao } from './nucleo/chamarFuncao.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
-const BUCKET_DOS_ANEXOS = 'anexos';
-const VALIDADE_DA_URL_EM_SEGUNDOS = 600;
 const COLUNAS_DO_CHAMADO =
   'id, autor_nome, rota, descricao, dados_tecnicos, situacao, resposta, respondido_por, respondido_em, criado_em';
 
@@ -80,21 +79,13 @@ async function lerChamados(cliente: ClienteSupabase): Leitura<ReadonlyArray<Cham
 }
 
 async function lerCaptura(cliente: ClienteSupabase, chamadoId: string): Leitura<CapturaDoChamado> {
-  const lido = await cliente
-    .from('anexo')
-    .select('caminho')
-    .eq('dono_tipo', 'chamado')
-    .eq('dono_id', chamadoId)
-    .order('criado_em', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (lido.error !== null) return falha(falhaDaConsulta(lido.status));
-  if (lido.data === null) return sucesso({ tipo: 'sem_captura' });
-  const assinada = await cliente.storage
-    .from(BUCKET_DOS_ANEXOS)
-    .createSignedUrl(lido.data.caminho, VALIDADE_DA_URL_EM_SEGUNDOS);
-  if (assinada.error !== null) return falha({ codigo: 'falha_no_servidor' });
-  return sucesso({ tipo: 'imagem', url: assinada.data.signedUrl });
+  const chamada = await chamarFuncao(cliente, 'ler-captura-do-chamado', { chamadoId });
+  if (!chamada.ok) {
+    return falha(chamada.erro.codigo === 'sem_conexao' ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' });
+  }
+  const lida = esquemaDaCapturaDoChamado.safeParse(chamada.valor);
+  if (!lida.success) return falha({ codigo: 'falha_no_servidor' });
+  return sucesso(lida.data.url === null ? { tipo: 'sem_captura' } : { tipo: 'imagem', url: lida.data.url });
 }
 
 async function responderChamado(
