@@ -34,12 +34,6 @@ export type CategoriasDeExemplo = {
   readonly editando: string;
   readonly categorias: ReadonlyArray<CategoriaAnimal>;
   readonly versoes: ReadonlyArray<VersaoDoPadrao>;
-  readonly aoPublicar: {
-    readonly fazendasRecalculadas: number;
-    readonly planosMantidos: number;
-    readonly consultoresAvisados: number;
-    readonly versaoAnterior: number;
-  };
 };
 
 export type FatorDeCondicao = {

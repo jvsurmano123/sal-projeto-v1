@@ -14,6 +14,8 @@ const MENSAGENS_DA_RECUSA: Readonly<Record<string, string>> = {
   versao_desatualizada: 'Saiu uma versão nova depois que você abriu. Recarregue a tela antes de publicar.',
   sem_rascunho: 'Não há rascunho para publicar. Salve uma mudança antes.',
   sem_permissao: 'Você não tem permissão para mudar o calendário desta fazenda.',
+  categoria_fora_do_padrao:
+    'Há item em categoria retirada do padrão. Copie para outra categoria ou remova antes de salvar; nada foi perdido na tela.',
   sem_conexao: 'Sem conexão. Nada foi gravado; tente de novo quando a internet voltar.',
 };
 

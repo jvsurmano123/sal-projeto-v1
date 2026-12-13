@@ -4,8 +4,11 @@ import type {
   DadosDoCalendarioSanitarioDaTelaDePlanos,
   ItemDoCalendarioDaTelaDePlanos,
 } from '@central/aplicacao';
+import { remapearCategoriasPeloCodigo } from '@central/dominio';
 
 const MESES_DO_ANO = 12;
+export const CATEGORIA_RETIRADA = 'categoria retirada do padrão';
+const ERRO_DA_RETIRADA = 'Categoria retirada do padrão: copie para outra categoria ou remova.';
 const EPOCAS_DO_ANO: DadosDoCalendarioSanitarioDaTelaDePlanos['epocas'] = [
   'aguas',
   'aguas',
@@ -35,6 +38,7 @@ export type LidoDoCalendario = {
   readonly revisao: number | null;
   readonly categorias: ReadonlyArray<CategoriaLida>;
   readonly categoriasPublicadas: ReadonlyArray<CategoriaLida>;
+  readonly categoriasAnteriores: ReadonlyArray<CategoriaLida>;
   readonly produtos: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly modelos: ReadonlyArray<{ readonly id: string; readonly nome: string; readonly origem: string }>;
   readonly publicada: {
@@ -99,52 +103,74 @@ function categoriaDoCalendario({
   };
 }
 
-function itensPorCategoria(
-  itens: readonly Item[],
-  chave: (item: Item) => string | undefined,
-): ReadonlyMap<string, readonly Item[]> {
+function itensPorCategoria(itens: readonly Item[]): ReadonlyMap<string, readonly Item[]> {
   const porCategoria = new Map<string, Item[]>();
   for (const item of itens) {
-    const encontrada = chave(item);
-    if (encontrada === undefined) continue;
-    porCategoria.set(encontrada, [...(porCategoria.get(encontrada) ?? []), item]);
+    porCategoria.set(item.categoriaId, [...(porCategoria.get(item.categoriaId) ?? []), item]);
   }
   return porCategoria;
 }
 
-function mapasDosPublicados(publicadas: readonly CategoriaLida[], itensPublicados: readonly Item[]) {
-  const codigoDaCategoriaPublicada = new Map(publicadas.map((categoria) => [categoria.id, categoria.codigo]));
-  return {
-    porId: itensPorCategoria(itensPublicados, (item) => item.categoriaId),
-    porCodigo: itensPorCategoria(itensPublicados, (item) => codigoDaCategoriaPublicada.get(item.categoriaId)),
-  };
+function linhasRetiradas(
+  { atuais, publicados }: { readonly atuais: readonly Item[]; readonly publicados: readonly Item[] },
+  conhecidas: readonly CategoriaLida[],
+  nomes: ReadonlyMap<string, string>,
+) {
+  const atuaisPorId = itensPorCategoria(atuais);
+  const publicadosPorId = itensPorCategoria(publicados);
+  const ids = new Set([...atuaisPorId.keys(), ...publicadosPorId.keys()]);
+  return [...ids].map((id) => {
+    const linha = categoriaDoCalendario({
+      categoria: conhecidas.find((categoria) => categoria.id === id) ?? {
+        id,
+        codigo: id,
+        nome: 'Categoria retirada',
+        tecnica: false,
+      },
+      atuais: atuaisPorId.get(id) ?? [],
+      publicados: publicadosPorId.get(id) ?? [],
+      nomes,
+    });
+    const celulas = linha.celulas.map((celula) =>
+      celula === null || celula.itens.length === 0 ? celula : { ...celula, erro: ERRO_DA_RETIRADA },
+    );
+    return { ...linha, detalhe: CATEGORIA_RETIRADA, celulas };
+  });
 }
 
 function montarCategorias(lido: LidoDoCalendario, nomes: ReadonlyMap<string, string>) {
+  const grade = lido.categorias.filter((categoria) => !categoria.tecnica);
   const publicadas = lido.categoriasPublicadas.filter((categoria) => !categoria.tecnica);
+  const conhecidas = [...lido.categoriasPublicadas, ...lido.categoriasAnteriores];
   const itensPublicados = lido.publicada?.itens ?? [];
-  const { porId, porCodigo } = mapasDosPublicados(publicadas, itensPublicados);
-  const usaPublicadas = lido.rascunho === null && lido.publicada !== null;
-  const publicadosDaGrade = usaPublicadas ? porId : porCodigo;
-  const grade = usaPublicadas ? publicadas : lido.categorias.filter((categoria) => !categoria.tecnica);
-  const atuaisPorId = itensPorCategoria(lido.rascunho ?? itensPublicados, (item) => item.categoriaId);
+  const publicados = remapearCategoriasPeloCodigo(itensPublicados, grade, conhecidas);
+  const atuais = remapearCategoriasPeloCodigo(lido.rascunho ?? itensPublicados, grade, conhecidas);
+  const publicadosPorId = itensPorCategoria(publicados.naGrade);
+  const atuaisPorId = itensPorCategoria(atuais.naGrade);
   const categorias = grade.map((categoria) =>
     categoriaDoCalendario({
       categoria,
       atuais: atuaisPorId.get(categoria.id) ?? [],
-      publicados: publicadosDaGrade.get(usaPublicadas ? categoria.id : categoria.codigo) ?? [],
+      publicados: publicadosPorId.get(categoria.id) ?? [],
       nomes,
     }),
   );
+  const publicadosNaVersao = itensPorCategoria(itensPublicados);
   const categoriasPublicadas = publicadas.map((categoria) =>
     categoriaDoCalendario({
       categoria,
-      atuais: porId.get(categoria.id) ?? [],
-      publicados: porId.get(categoria.id) ?? [],
+      atuais: publicadosNaVersao.get(categoria.id) ?? [],
+      publicados: publicadosNaVersao.get(categoria.id) ?? [],
       nomes,
     }),
   );
-  return { categorias, categoriasPublicadas };
+  return {
+    categorias: [
+      ...categorias,
+      ...linhasRetiradas({ atuais: atuais.retirados, publicados: publicados.retirados }, conhecidas, nomes),
+    ],
+    categoriasPublicadas,
+  };
 }
 
 export function calendarioSanitarioDoLido(lido: LidoDoCalendario): DadosDoCalendarioSanitarioDaTelaDePlanos {

@@ -41,7 +41,7 @@ function rotas(situacao: () => string, bancoAnonimizado: () => string | null) {
       ]),
     usuario: () => Response.json([{ tipo: 'fazenda' }]),
     vinculo_fazenda: () => Response.json([{ id: 'v1' }]),
-    usuario_fazenda: () => Response.json([{ id: 'uf1' }]),
+    'rpc/atendente_do_pedido_lgpd': () => Response.json('admin_da_fazenda'),
   };
 }
 
@@ -78,11 +78,12 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
           () => 'aberto',
           () => null,
         ),
-        'rpc/anonimizar_titular': () => Response.json({ code: 'LG002', message: 'recusado' }, { status: 400 }),
+        'rpc/anonimizar_titular_na_sessao': () =>
+          Response.json({ code: 'LG002', message: 'recusado' }, { status: 400 }),
       },
       async (url) => {
         const pedidos = criarPedidosLgpd(ambiente(url), contaFalsa);
-        const resultado = await pedidos.atender(PEDIDO, ATENDENTE);
+        const resultado = await pedidos.atender(PEDIDO, ATENDENTE, 'aal1');
         if (resultado.ok) throw new Error('deveria falhar');
         assert.equal(resultado.erro.codigo, 'acao_fora_do_perfil');
         assert.equal(contaFalsa.chamadas(), 0);
@@ -102,12 +103,12 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
           () => situacao,
           () => bancoAnonimizado,
         ),
-        'rpc/anonimizar_titular': () => {
+        'rpc/anonimizar_titular_na_sessao': () => {
           etapa1 += 1;
           bancoAnonimizado = 'agora';
           return Response.json(null);
         },
-        'rpc/concluir_pedido_lgpd': () => {
+        'rpc/concluir_pedido_lgpd_na_sessao': () => {
           conclusoes += 1;
           situacao = 'atendido';
           return Response.json(null);
@@ -115,12 +116,12 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
       },
       async (url) => {
         const pedidos = criarPedidosLgpd(ambiente(url), contaFalsa);
-        const primeiro = await pedidos.atender(PEDIDO, ATENDENTE);
+        const primeiro = await pedidos.atender(PEDIDO, ATENDENTE, 'aal1');
         assert.equal(primeiro.ok, false);
         assert.equal(etapa1, 1);
         assert.equal(situacao, 'aberto');
         assert.equal(bancoAnonimizado, 'agora');
-        const segundo = await pedidos.atender(PEDIDO, ATENDENTE);
+        const segundo = await pedidos.atender(PEDIDO, ATENDENTE, 'aal1');
         assert.equal(segundo.ok, true);
         assert.equal(etapa1, 1);
         assert.equal(conclusoes, 1);
@@ -139,11 +140,11 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
           () => situacao,
           () => bancoAnonimizado,
         ),
-        'rpc/anonimizar_titular': () => {
+        'rpc/anonimizar_titular_na_sessao': () => {
           bancoAnonimizado = 'agora';
           return Response.json(null);
         },
-        'rpc/concluir_pedido_lgpd': () => {
+        'rpc/concluir_pedido_lgpd_na_sessao': () => {
           situacao = 'atendido';
           return Response.json(null);
         },
@@ -151,7 +152,7 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
       },
       async (url) => {
         const pedidos = criarPedidosLgpd(ambiente(url));
-        const resultado = await pedidos.atender(PEDIDO, ATENDENTE);
+        const resultado = await pedidos.atender(PEDIDO, ATENDENTE, 'aal1');
         assert.equal(resultado.ok, true);
         assert.equal(situacao, 'atendido');
         assert.equal(bancoAnonimizado, 'agora');

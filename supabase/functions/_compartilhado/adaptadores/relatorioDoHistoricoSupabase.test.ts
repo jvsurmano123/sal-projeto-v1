@@ -159,6 +159,7 @@ Deno.test('E16.2 · o servidor calcula o desvio por lote pela fórmula do app at
     assert.equal(desvio.esperadoG, CENARIO_DO_REBANHO_DA_EPOCA.metaG);
     assert.equal(desvio.realizadoG, 161.29032258064515);
     assert.equal(desvio.desvio.percentual, -46.2);
+    assert.equal(desvio.desvio.texto, '-46.2%');
   });
 
   await t.step('a morte no meio do período entra no animal-dia e muda o desvio', () => {

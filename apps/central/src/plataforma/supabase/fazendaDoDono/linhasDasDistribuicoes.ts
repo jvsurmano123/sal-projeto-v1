@@ -15,6 +15,7 @@ export type LinhasDasDistribuicoes = {
   readonly inicio: string;
   readonly fim: string;
   readonly eventos: ReadonlyArray<LinhaDaDistribuicao>;
+  readonly anterioresDoReservatorio?: ReadonlyArray<LinhaDaDistribuicao>;
   readonly eventosDoRebanho: ReadonlyArray<{
     readonly id: string;
     readonly tipo: string;
