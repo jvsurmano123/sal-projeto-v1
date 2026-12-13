@@ -90,6 +90,9 @@ async function criarFazendaDaProva(cliente: Servico, fazenda: FazendaDaProva): P
     fuso: 'America/Cuiaba',
   });
   if (criada.error !== null) throw new Error(`Fazenda da prova: ${criada.error.message}`);
+}
+
+async function vincularConsultor(cliente: Servico, fazenda: FazendaDaProva): Promise<void> {
   const vinculo = await cliente.from('vinculo_fazenda').insert({
     id: idDa(fazenda, 4),
     usuario_id: await consultorId(cliente),
@@ -213,27 +216,13 @@ describe('A6.3 · a projeção não mostra o planejado como real', () => {
   beforeAll(async () => {
     const banco = servico();
     await criarFazendaDaProva(banco, SEM_REBANHO);
-    await publicarPan(banco, SEM_REBANHO);
     await criarFazendaDaProva(banco, COM_REBANHO);
+    await vincularConsultor(banco, SEM_REBANHO);
+    await vincularConsultor(banco, COM_REBANHO);
+    await publicarPan(banco, SEM_REBANHO);
     await publicarPan(banco, COM_REBANHO);
     await criarLoteReal(banco, COM_REBANHO);
     cliente = await entrarComo(CONSULTOR);
-  });
-
-  it('DIAGNOSTICO', async () => {
-    const banco = servico();
-    const ler = async (c: ClienteSupabase | Servico, fazenda: FazendaDaProva) => ({
-      documentos: (await c.from('documento').select('id, tipo, ano, versao_publicada_id').eq('fazenda_id', idDa(fazenda, 1))).data,
-      versoes: (await c.from('documento_versao').select('id, estado').eq('fazenda_id', idDa(fazenda, 1))).data,
-      plano: (await c.from('pan_rebanho_planejado').select('mes, cabecas, categoria_animal (codigo, nome)').eq('fazenda_id', idDa(fazenda, 1))).data?.length,
-      vinculos: (await c.from('vinculo_fazenda').select('papel_vinculo').eq('fazenda_id', idDa(fazenda, 1))).data,
-    });
-    expect({
-      semConsultor: await ler(cliente, SEM_REBANHO),
-      semServico: await ler(banco, SEM_REBANHO),
-      comConsultor: await ler(cliente, COM_REBANHO),
-      projecaoSem: (await lerProjecao(cliente, SEM_REBANHO)).serie.map((p) => p.original),
-    }).toEqual({});
   });
 
   it('os meses sem rebanho real saem como sem base, nunca com o total do plano', async () => {
