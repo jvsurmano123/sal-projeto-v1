@@ -114,9 +114,9 @@ type ConsumoDoReservatorio = {
   readonly consumoDiario: number;
 };
 
-function consumoDoReservatorio(
+function porPastoComReservatorio(
   lancamentos: ReadonlyArray<LancamentoNormalizado>,
-): ReadonlyArray<ConsumoDoReservatorio> {
+): ReadonlyMap<string, ReadonlyArray<LancamentoNormalizado>> {
   const porPasto = new Map<string, ReadonlyArray<LancamentoNormalizado>>();
   lancamentos
     .filter((lancamento) => lancamento.sacosAntes !== null)
@@ -124,8 +124,24 @@ function consumoDoReservatorio(
       const atual = porPasto.get(lancamento.pasto) ?? [];
       porPasto.set(lancamento.pasto, [...atual, lancamento]);
     });
-  return [...porPasto.values()].flatMap((doPasto) => {
-    const ordenados = [...doPasto].sort((a, b) => a.registradoEm.localeCompare(b.registradoEm));
+  return porPasto;
+}
+
+function ultimoAntesDoPeriodo(doPasto: ReadonlyArray<LancamentoNormalizado> | undefined): LancamentoNormalizado[] {
+  const ultimo = [...(doPasto ?? [])].sort((a, b) => b.registradoEm.localeCompare(a.registradoEm))[0];
+  return ultimo === undefined ? [] : [ultimo];
+}
+
+function consumoDoReservatorio(
+  lancamentos: ReadonlyArray<LancamentoNormalizado>,
+  anteriores: ReadonlyArray<LancamentoNormalizado>,
+): ReadonlyArray<ConsumoDoReservatorio> {
+  const anterioresPorPasto = porPastoComReservatorio(anteriores);
+  return [...porPastoComReservatorio(lancamentos).entries()].flatMap(([pasto, doPasto]) => {
+    const ordenados = [
+      ...ultimoAntesDoPeriodo(anterioresPorPasto.get(pasto)),
+      ...[...doPasto].sort((a, b) => a.registradoEm.localeCompare(b.registradoEm)),
+    ];
     return ordenados.slice(1).map((atual, indice) => {
       const anterior = ordenados[indice];
       const saldoAnterior = (anterior?.sacosAntes ?? 0) + (anterior?.sacosNoReservatorio ?? 0);
@@ -147,7 +163,10 @@ function consumoDoReservatorio(
   });
 }
 
-export function abasDoConsumo(lancamentos: ReadonlyArray<LancamentoNormalizado>): AbaDaPlanilha {
+export function abasDoConsumo(
+  lancamentos: ReadonlyArray<LancamentoNormalizado>,
+  anteriores: ReadonlyArray<LancamentoNormalizado>,
+): AbaDaPlanilha {
   return {
     nome: 'Consumo bomba',
     colunas: [
@@ -161,7 +180,7 @@ export function abasDoConsumo(lancamentos: ReadonlyArray<LancamentoNormalizado>)
       { titulo: 'Consumo (SC)', largura: 14 },
       { titulo: 'Cons. diário (SC)', largura: 16 },
     ],
-    linhas: consumoDoReservatorio(lancamentos).map((linha) => [
+    linhas: consumoDoReservatorio(lancamentos, anteriores).map((linha) => [
       linha.retiro,
       linha.pasto,
       dataCurta(linha.anterior),
