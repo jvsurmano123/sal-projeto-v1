@@ -24,9 +24,11 @@ describe('D4 · T-112 · os canais de aviso só prometem o que foi confirmado', 
     expect(await screen.findByText('Avisos dentro da Central e por e-mail.')).toBeTruthy();
   });
 
-  it('quando a leitura dos serviços falha, a tela não promete e-mail nem outro canal externo', async () => {
+  it('quando a leitura dos serviços falha, a tela diz que não confirmou os canais e não promete e-mail', async () => {
     abrirNotificacoesDoBanco('falha');
-    expect(await screen.findByText('Avisos dentro da Central. Nenhum canal externo está ligado.')).toBeTruthy();
+    expect(
+      await screen.findByText('Avisos dentro da Central. Não foi possível confirmar os canais externos.'),
+    ).toBeTruthy();
     expect(screen.queryByText(/por e-mail/)).toBeNull();
   });
 });
