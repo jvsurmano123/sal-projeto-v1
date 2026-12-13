@@ -72,6 +72,7 @@ export function historicoParaPlanilha(historico: DadosDoHistoricoDeDistribuicoes
       diasDoPeriodo: historico.diasDoPeriodo ?? DIAS_DO_HISTORICO_DA_PLANILHA,
     },
     lancamentos,
+    anterioresDoReservatorio: (historico.anterioresDoReservatorio ?? []).map(normalizado),
     metasPorLote: historico.metasPorLote ?? {},
     animaisDiaPorLote: historico.animaisDiaPorLote ?? {},
   };

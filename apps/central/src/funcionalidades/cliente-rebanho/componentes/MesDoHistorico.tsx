@@ -3,19 +3,13 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
 import { inteiro } from './formatar.ts';
+import { TIPO_DO_EVENTO } from './rotulosDoRebanho.ts';
 import { SeloDoLote } from './SeloDoLote.tsx';
-
-const TIPOS = {
-  nascimento: 'Nascimento',
-  morte: 'Morte',
-  transferencia: 'Transferência',
-  ajuste: 'Ajuste',
-} as const;
 
 function colunasDoHistorico(): readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho>[] {
   return [
     { id: 'dia', titulo: 'Dia', tipo: 'texto', celula: (evento) => evento.dia },
-    { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (evento) => TIPOS[evento.tipo] },
+    { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (evento) => TIPO_DO_EVENTO[evento.tipo] },
     { id: 'lote', titulo: 'Lote', tipo: 'texto', celula: (evento) => evento.lote },
     { id: 'detalhe', titulo: 'Detalhe', tipo: 'texto', celula: (evento) => evento.detalhe },
     { id: 'qtd', titulo: 'Qtd', tipo: 'numero', celula: (evento) => inteiro(evento.quantidade) },

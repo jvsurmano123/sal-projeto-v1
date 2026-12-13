@@ -8,6 +8,8 @@ export const TEXTO_SEM_INTERNET = 'Sem internet: tente de novo quando conectar.'
 
 export const TEXTO_DO_SUCESSO = 'Chamado enviado. A resposta chega aqui no app.';
 
+export const TEXTO_DO_SUPORTE_VE_A_CAPTURA = 'O suporte da Máxima vai ver a captura da sua tela.';
+
 export const TEXTO_DO_CONSENTIMENTO =
   'A captura pode mostrar dados da fazenda e valores em R$. Ao enviar, você concorda em mandar a captura e os dados técnicos para o suporte.';
 

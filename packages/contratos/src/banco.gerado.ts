@@ -6803,10 +6803,21 @@ export type Database = {
         Returns: boolean;
       };
       anonimizar_titular: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
+<<<<<<< HEAD
       apagar_inscricao_de_push: { Args: { p_endpoint: string }; Returns: number };
+=======
+      anonimizar_titular_na_sessao: {
+        Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
+        Returns: undefined;
+      };
+>>>>>>> origin/main
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
+      };
+      atendente_do_pedido_lgpd: {
+        Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
+        Returns: string;
       };
       atualizar_alertas_da_fazenda: { Args: { p_agora?: string; p_dias_sem_lancamento?: number }; Returns: undefined };
       autor_cuida_do_contrato: { Args: { p_autor_id: string; p_fazendas: Json }; Returns: boolean };
@@ -6918,6 +6929,10 @@ export type Database = {
       };
       concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_pedido_lgpd: { Args: { p_atendente_id: string; p_pedido_id: string }; Returns: undefined };
+      concluir_pedido_lgpd_na_sessao: {
+        Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
+        Returns: undefined;
+      };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
@@ -7081,6 +7096,7 @@ export type Database = {
         Returns: Json;
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      eh_admin_ativo_da_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
@@ -7115,6 +7131,10 @@ export type Database = {
       };
       eventos_para_avaliar: { Args: { p_fazenda_id: string }; Returns: Json };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
+      exigir_atendente_do_pedido_lgpd: {
+        Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
+        Returns: string;
+      };
       exigir_entrega_que_compartilho: { Args: { p_entrega_id: string }; Returns: string };
       faltas_para_abrir_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
       fazenda_tem_dono_convidado: { Args: { p_fazenda_id: string }; Returns: boolean };
@@ -7437,6 +7457,7 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      ha_outro_admin_ativo_da_fazenda: { Args: { p_fazenda_id: string; p_fora_id: string }; Returns: boolean };
       implantacao_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string };
       inativar_cocho: { Args: { p_autor_id: string; p_cocho_id: string; p_fazenda_id: string }; Returns: string };
       inativar_curral: { Args: { p_autor_id: string; p_curral_id: string; p_fazenda_id: string }; Returns: string };
@@ -7551,6 +7572,10 @@ export type Database = {
       pendencia_da_visita: { Args: { p_autor_id: string; p_evento_id: string; p_fazenda_id: string }; Returns: string };
       pessoa_ativa: { Args: { p_usuario_id: string }; Returns: boolean };
       pessoa_ativa_na_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
+      pessoa_desligou_na_fazenda: {
+        Args: { p_fazenda_id: string; p_permissao: string; p_usuario_id: string };
+        Returns: boolean;
+      };
       pessoas_ativas_para_o_consultor: { Args: { p_fazenda_id: string }; Returns: Json };
       pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };

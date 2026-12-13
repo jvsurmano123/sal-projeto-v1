@@ -8,8 +8,11 @@ a regra de engenharia é a ENG-180 do [manual](../engenharia/manual.md).
 
 - **Quem pede é o próprio titular**, e só pessoa da fazenda: `usuario.tipo = 'fazenda'` com vínculo ativo
   (`usuario_fazenda` ou `dono_cliente`) naquela fazenda. Pessoa da equipe Máxima não é titular e é recusada.
-- **Quem atende é o admin da fazenda** — inclusive o próprio titular, quando ele é admin. Quando ele for o **único**
-  admin, o atendimento fica com a Máxima e o consultor é avisado.
+- **Quem atende é outro admin ativo da fazenda.** O admin nunca atende o próprio pedido.
+- **Quando o titular é o único admin ativo**, quem atende é a **diretoria da Máxima**, sempre com o segundo fator
+  (`aal2`, D-740). Se houver outro admin ativo, a diretoria é recusada e quem atende é ele. Ao registrar o pedido do
+  único admin, o consultor responsável recebe o aviso `pedido_lgpd_do_unico_admin` (sem o nome do titular, com o
+  prazo). A regra fica num lugar só, `central.atendente_do_pedido_lgpd`, usada pela Edge e pelas duas etapas do banco.
 - Um pedido por tipo por pessoa e por fazenda: enquanto o anterior está aberto, o novo é recusado pelo banco.
 - Todo pedido nasce com `prazo_em = pedido_em + 15 dias` (LGPD, art. 19, §1º) e situação `aberto`.
 
@@ -34,8 +37,9 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
 | Conta do Auth | E-mail reescrito para `anonimizado+<id>@invalido.local` (a troca também atualiza o `identity_data`), cada chave de `user_metadata` e de `app_metadata` enviada como `null` (o GoTrue apaga a chave) e banimento. O **telefone** é o resíduo: o GoTrue ignora `phone` vazio na API de administração, e a escrita direta no schema `auth` é desaconselhada |
 | Pedido em `central.pedido_lgpd` | Fica com situação `atendido`, data, responsável e o resumo do que foi anonimizado |
 
-- Antes da função, a API de administração reescreve a conta do Auth de forma idempotente; se a função falhar, o pedido
-  continua `aberto` e o atendimento pode ser repetido.
+- A ordem é: anonimizar no banco (`anonimizar_titular`), reescrever a conta do Auth pela API de administração (idempotente)
+  e concluir (`concluir_pedido_lgpd`). Se qualquer etapa falhar, o pedido continua `aberto` e o atendimento pode ser
+  repetido do começo, sem duplicar a auditoria.
 - Atender duas vezes o mesmo pedido é recusado (`pedido_ja_atendido`).
 - A exclusão vale para **todas as fazendas** da pessoa: o cadastro é único, e o marcador vale em qualquer vínculo.
 

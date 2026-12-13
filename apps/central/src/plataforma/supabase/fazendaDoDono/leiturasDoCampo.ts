@@ -1,6 +1,7 @@
 import { sucesso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { paginar } from '../paginar.ts';
+import { consultaDoAnteriorNoSupabase, lerAnterioresDoReservatorio } from './anterioresDoReservatorio.ts';
 import { linhasDa, lerFuso, lerNomes, type Lido } from './consultasDaFazenda.ts';
 import { DIAS_DO_HISTORICO, type LinhaDaDistribuicao, type LinhasDasDistribuicoes } from './distribuicoesDaFazenda.ts';
 import { diaNoFuso, somarDias } from './formatos.ts';
@@ -174,14 +175,22 @@ export async function lerLinhasDasDistribuicoes(
   if (!eventosDoRebanho.ok) return eventosDoRebanho;
   const lidas = lerCadastro(consultas);
   if (!lidas.ok) return lidas;
-  const pan = await lerPanDoAno(cliente, fazendaId, lidas.valor.panPublicados);
+  const [pan, anteriores] = await Promise.all([
+    lerPanDoAno(cliente, fazendaId, lidas.valor.panPublicados),
+    lerAnterioresDoReservatorio(consultaDoAnteriorNoSupabase(cliente, fazendaId, inicio), {
+      eventos: eventos.valor,
+      cochos: lidas.valor.cochos,
+    }),
+  ]);
   if (!pan.ok) return pan;
+  if (!anteriores.ok) return anteriores;
   return sucesso({
     fuso: fuso.valor,
     agora,
     inicio,
     fim,
     eventos: eventos.valor,
+    anterioresDoReservatorio: anteriores.valor,
     eventosDoRebanho: eventosDoRebanho.valor,
     cochos: lidas.valor.cochos,
     pastos: lidas.valor.pastos,

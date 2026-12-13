@@ -1,4 +1,5 @@
 import { falha, sucesso, type Resultado } from '@central/dominio';
+import { lerCapturaDoChamado } from './capturaDoChamadoSupabase.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import type {
@@ -54,6 +55,7 @@ export function ligarChamadosDoServidor(cliente: ClienteDoServidor): ChamadosDoS
   return {
     abrir: (entrada) => abrir(cliente, entrada),
     responder: (entrada) => responder(cliente, entrada),
+    lerCaptura: (entrada) => lerCapturaDoChamado(cliente, entrada),
   };
 }
 

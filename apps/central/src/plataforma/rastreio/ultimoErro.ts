@@ -1,4 +1,5 @@
 import type { RastreadorDeErros } from '@central/aplicacao';
+import { semSegredos } from '@central/dominio';
 
 const TAMANHO_DO_RESUMO = 160;
 
@@ -7,12 +8,17 @@ export type GuardaDoUltimoErro = {
   readonly ler: () => string | null;
 };
 
+function limitado(texto: string): string {
+  return semSegredos(texto).slice(0, TAMANHO_DO_RESUMO);
+}
+
+function primeiraLinha(texto: string): string {
+  return texto.split('\n')[0] ?? '';
+}
+
 export function resumoDoErro(erro: unknown): string {
-  if (erro instanceof Error) {
-    const linha = erro.message.split('\n')[0] ?? '';
-    return `${erro.name}: ${linha}`.slice(0, TAMANHO_DO_RESUMO);
-  }
-  if (typeof erro === 'string') return (erro.split('\n')[0] ?? '').slice(0, TAMANHO_DO_RESUMO);
+  if (erro instanceof Error) return limitado(`${erro.name}: ${primeiraLinha(erro.message)}`);
+  if (typeof erro === 'string') return limitado(primeiraLinha(erro));
   return 'Erro sem mensagem';
 }
 
@@ -20,7 +26,7 @@ export function criarGuardaDoUltimoErro(): GuardaDoUltimoErro {
   let ultimo: string | null = null;
   return {
     guardar: (resumo) => {
-      ultimo = resumo;
+      ultimo = limitado(resumo);
     },
     ler: () => ultimo,
   };

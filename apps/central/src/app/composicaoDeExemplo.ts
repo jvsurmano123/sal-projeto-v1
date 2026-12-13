@@ -16,6 +16,8 @@ const RESUMO_DE_EXEMPLO = {
   causas: { versao: 4, publicadaEm: '2026-11-20' },
   metas: { versao: 3, publicadaEm: '2026-11-20' },
   trilha: { versao: 2, publicadaEm: '2026-11-20' },
+  insumos: { versao: 1, publicadaEm: '2026-11-20' },
+  km: null,
 } as const;
 
 function categoriasDeExemplo(): ConteudoPublicadoDeTabela {
@@ -70,8 +72,7 @@ function causasDeExemplo(): ConteudoPublicadoDeTabela {
 function insumosDeExemplo(): ConteudoPublicadoDeTabela {
   return {
     tipo: 'insumos',
-    versao: 1,
-    publicadaEm: '2026-11-20',
+    ...RESUMO_DE_EXEMPLO.insumos,
     insumos: [
       {
         id: 'insumo-mineral',

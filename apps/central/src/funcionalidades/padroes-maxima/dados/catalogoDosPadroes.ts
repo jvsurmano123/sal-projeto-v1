@@ -17,7 +17,15 @@ export type TipoDePadraoPublicavel =
   | 'insumos';
 
 export type ResumoDoCatalogo =
-  'categorias' | 'forrageiras' | 'parametros_manejo' | 'racas' | 'causas_morte' | 'metas' | 'trilha';
+  | 'categorias'
+  | 'forrageiras'
+  | 'parametros_manejo'
+  | 'racas'
+  | 'causas_morte'
+  | 'metas'
+  | 'trilha'
+  | 'km_padrao'
+  | 'insumos';
 
 export type ItemDoCatalogo = {
   readonly tipo: TipoDePadraoPublicavel;
@@ -161,23 +169,20 @@ export const CATALOGO_DOS_PADROES = [
     tela: 'T-108',
     nome: 'Valor do km',
     endereco: null,
-    leitor: null,
-    consumidorPrevisto: 'E3 (despesas)',
-    resumo: null,
+    leitor: 'Consultor · Despesas e km da visita',
+    consumidorPrevisto: null,
+    resumo: 'km_padrao',
   },
   {
     tipo: 'insumos',
     tela: 'T-604',
     nome: 'Insumos e embalagens',
     endereco: '/padroes/insumos',
-    leitor: null,
-    consumidorPrevisto: 'E5 (estoque)',
-    resumo: null,
+    leitor: 'Página do cliente · Estoque',
+    consumidorPrevisto: null,
+    resumo: 'insumos',
   },
 ] as const satisfies ReadonlyArray<ItemDoCatalogo>;
-
-export const AVISO_DOS_INSUMOS =
-  'Publicado aqui; as fazendas ainda não escolhem insumo pelo catálogo. Consumidor previsto: E5 (estoque).';
 
 export function motivoDoPadraoSemEfeito(tipo: TipoDePadraoPublicavel): string {
   const item = CATALOGO_DOS_PADROES.find((candidato) => candidato.tipo === tipo);
