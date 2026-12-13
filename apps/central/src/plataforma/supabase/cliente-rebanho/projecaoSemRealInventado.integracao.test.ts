@@ -220,6 +220,22 @@ describe('A6.3 · a projeção não mostra o planejado como real', () => {
     cliente = await entrarComo(CONSULTOR);
   });
 
+  it('DIAGNOSTICO', async () => {
+    const banco = servico();
+    const ler = async (c: ClienteSupabase | Servico, fazenda: FazendaDaProva) => ({
+      documentos: (await c.from('documento').select('id, tipo, ano, versao_publicada_id').eq('fazenda_id', idDa(fazenda, 1))).data,
+      versoes: (await c.from('documento_versao').select('id, estado').eq('fazenda_id', idDa(fazenda, 1))).data,
+      plano: (await c.from('pan_rebanho_planejado').select('mes, cabecas, categoria_animal (codigo, nome)').eq('fazenda_id', idDa(fazenda, 1))).data?.length,
+      vinculos: (await c.from('vinculo_fazenda').select('papel_vinculo').eq('fazenda_id', idDa(fazenda, 1))).data,
+    });
+    expect({
+      semConsultor: await ler(cliente, SEM_REBANHO),
+      semServico: await ler(banco, SEM_REBANHO),
+      comConsultor: await ler(cliente, COM_REBANHO),
+      projecaoSem: (await lerProjecao(cliente, SEM_REBANHO)).serie.map((p) => p.original),
+    }).toEqual({});
+  });
+
   it('os meses sem rebanho real saem como sem base, nunca com o total do plano', async () => {
     const projecao = await lerProjecao(cliente, SEM_REBANHO);
     expect(projecao.serie.map(({ origem, atual, original }) => ({ origem, atual, original }))).toEqual(
