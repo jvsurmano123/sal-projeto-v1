@@ -26,3 +26,14 @@ describe('D-058 · fazendas da pessoa', () => {
     expect(fazendasDosVinculos([vinculo('a')], [{ fazenda_id: 'a', perfil: 'novo_perfil', excecoes: [] }])).toEqual([]);
   });
 });
+
+describe('D-716 · exceções da pessoa na sessão', () => {
+  it('a exceção de aprovar chega traduzida para o autorizar', () => {
+    const [lida] = fazendasDosVinculos(
+      [vinculo('a')],
+      [{ fazenda_id: 'a', perfil: 'gerente', excecoes: [{ permissao: 'aprovar', estado: 'desliga' }] }],
+    );
+    expect(lida?.excecoes).toEqual({ aprovar: 'desliga' });
+    expect(lida?.permissoes).not.toContain('aprovar');
+  });
+});
