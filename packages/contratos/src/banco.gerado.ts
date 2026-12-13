@@ -7087,6 +7087,10 @@ export type Database = {
         Returns: Json;
       };
       eventos_para_avaliar: { Args: { p_fazenda_id: string }; Returns: Json };
+      excecao_desliga_na_fazenda: {
+        Args: { p_fazenda_id: string; p_permissao: string; p_usuario_id: string };
+        Returns: boolean;
+      };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       exigir_atendente_do_pedido_lgpd: {
         Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
@@ -7811,6 +7815,10 @@ export type Database = {
       salvar_rascunho_do_plano_tatico: {
         Args: { p_ano: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_revisao_esperada?: number };
         Returns: number;
+      };
+      sem_quem_desligou: {
+        Args: { p_fazenda_id: string; p_permissao: string; p_usuarios: string[] };
+        Returns: string[];
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       sessao_de_pessoa_ativa: { Args: Record<PropertyKey, never>; Returns: boolean };
