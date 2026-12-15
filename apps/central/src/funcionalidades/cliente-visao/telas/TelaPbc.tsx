@@ -5,10 +5,10 @@ import { useNavigate } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { useIndisponivel } from '../../comum';
 import { AcoesDoPbc } from '../componentes/AcoesDoPbc.tsx';
 import { BlocoDoPbc, type VisaoDoPbc } from '../componentes/BlocoDoPbc.tsx';
 import { ConsolidadoDoCliente } from '../componentes/ConsolidadoDoCliente.tsx';
-import { DialogoDoPeriodo } from '../componentes/DialogoDoPeriodo.tsx';
 import { AntesEDepois, IndiceDeExecucao } from '../componentes/FaixasDoTopo.tsx';
 import { GavetaDoPbc, type ModoDaGaveta, type SalvarNotaDoPbc } from '../componentes/GavetaDoPbc.tsx';
 import {
@@ -206,15 +206,13 @@ export function TelaPbc() {
   const leitura = useDadosDaTela(paginaDoCliente.visao.pbc);
   const [visao, setVisao] = useState<VisaoDoPbc>('equipe');
   const [comparar, setComparar] = useState<'sim' | 'nao'>('nao');
-  const [periodo, setPeriodo] = useState<string>();
-  const [escolhendo, setEscolhendo] = useState<'sim' | 'nao'>('nao');
+  const outroPeriodo = useIndisponivel(
+    'Escolher outro período ainda não está disponível: o PBC mostra o período lido do banco. Nada é simulado.',
+  );
   const exportacao = useExportacaoDoPbc(gravador);
   const pronto = leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo : undefined;
-  const periodoAtual = periodo ?? pronto?.periodo ?? 'Período';
+  const periodoAtual = pronto?.periodo ?? 'Período';
   const { exportar } = exportacao;
-  const fecharPeriodo = () => {
-    setEscolhendo('nao');
-  };
   const aoExportar =
     exportar === undefined || pronto === undefined
       ? {}
@@ -234,9 +232,7 @@ export function TelaPbc() {
           visao={visao}
           comparar={comparar}
           exportando={exportacao.exportando}
-          aoPeriodo={() => {
-            setEscolhendo('sim');
-          }}
+          aoPeriodo={outroPeriodo.tentar}
           aoComparar={() => {
             setComparar(comparar === 'sim' ? 'nao' : 'sim');
           }}
@@ -249,10 +245,10 @@ export function TelaPbc() {
     >
       {(pbc) => (
         <>
+          {outroPeriodo.aviso}
           <FalhaDoPdf texto={exportacao.falha} />
           {consolidado === undefined ? null : <ConsolidadoDoCliente leitor={consolidado} visao={visao} />}
           <PbcCarregado pbc={pbc} visao={visao} comparar={comparar} fazendaId={leitura.fazendaId} gravador={gravador} />
-          {escolhendo === 'sim' ? <DialogoDoPeriodo aoFechar={fecharPeriodo} aoAplicar={setPeriodo} /> : null}
         </>
       )}
     </PaginaDaAba>
