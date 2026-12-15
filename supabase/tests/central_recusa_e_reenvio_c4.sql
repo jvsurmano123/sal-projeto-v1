@@ -83,10 +83,10 @@ SET LOCAL ROLE service_role;
 SELECT pg_temp.confere('C4 · D-967 · o pacote do campo leva o motivo da recusa a quem lançou', 'rejeitado|Faltou contar 2 garrotes',
   (SELECT (e ->> 'situacao') || '|' || (e ->> 'motivo') FROM pg_temp.evento_no_pacote(:'ev_rej') e));
 
-SELECT pg_temp.confere('C4 · o reenvio da recusada entra ligado a ela e pede aprovação de novo',
-  'aguardando_aprovacao|' || :'ev_rej',
-  (pg_temp.reenviar(:'ev_re1', :'ev_rej') ->> 'situacao') || '|'
-  || (SELECT corrige_evento_id::text FROM central.evento WHERE id = :'ev_re1'));
+SELECT pg_temp.confere('C4 · o reenvio da recusada pede aprovação de novo', 'aguardando_aprovacao',
+  pg_temp.reenviar(:'ev_re1', :'ev_rej') ->> 'situacao');
+SELECT pg_temp.confere('C4 · o reenvio fica ligado à recusada no livro de eventos', :'ev_rej',
+  (SELECT corrige_evento_id::text FROM central.evento WHERE id = :'ev_re1'));
 SELECT pg_temp.confere('C4 · o pacote mostra a ligação do reenvio com a recusada', :'ev_rej',
   (SELECT e ->> 'corrigeEventoId' FROM pg_temp.evento_no_pacote(:'ev_re1') e));
 SELECT pg_temp.confere('C4 · a mesma recusa não se reenvia duas vezes', 'recusado|reenvio_invalido',
