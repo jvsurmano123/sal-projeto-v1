@@ -18,6 +18,7 @@ import type {
   MarcacaoDoItem,
   RepositorioDosLancamentos,
 } from '../campo/index.ts';
+import { comDecisao } from './decisaoEmMemoria.ts';
 
 function trocarPeloId<T extends { readonly id: string }>(
   atuais: ReadonlyArray<T>,
@@ -148,12 +149,9 @@ function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDo
     if (decisao === 'ajustado') estado.ajustes.push({ eventoId, decisorId, motivo, payloadAjustado, correcaoId });
 
     estado.gravados.set(eventoId, { ...gravado, situacao });
-    estado.pacote = {
-      ...estado.pacote,
-      eventos: estado.pacote.eventos.map((evento) =>
-        evento.id === eventoId ? { ...evento, situacao, motivo: decisao === 'rejeitado' ? motivo : null } : evento,
-      ),
-    };
+    Object.assign(estado, {
+      pacote: comDecisao(estado.pacote, eventoId, { situacao, motivo: decisao === 'rejeitado' ? motivo : null }),
+    });
     if (situacao === 'aceito') aplicar({ ...gravado, efeitos, agregados }, gravado.autorId);
     return Promise.resolve(sucesso(situacao));
   };

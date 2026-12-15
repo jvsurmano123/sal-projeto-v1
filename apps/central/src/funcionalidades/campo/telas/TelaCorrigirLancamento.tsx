@@ -132,33 +132,40 @@ function FormularioDoLancamento({ item }: { readonly item: ItemDaFila }) {
   return <CorrecaoDaRotina item={item} lancamento={lancamento} />;
 }
 
+function itemParaCorrigir(item: ItemDaFila | undefined, usuarioId: string): ItemDaFila | undefined {
+  if (item === undefined || item.autorId !== usuarioId) return undefined;
+  if (item.situacao !== 'recusado' && item.situacao !== 'rejeitado') return undefined;
+  return podeCorrigir(item.lancamento.tipo) ? item : undefined;
+}
+
+function CorrecaoDoItem({ item, foto }: { readonly item: ItemDaFila; readonly foto: PacoteDoCampo }) {
+  return (
+    <>
+      {item.erro === null ? <MotivoDoAprovador item={item} foto={foto} /> : null}
+      <FormularioDoLancamento item={item} />
+      <p className="text-base leading-5.5">
+        {item.situacao === 'rejeitado'
+          ? 'A correção vai como uma nova versão, ligada à recusada no histórico.'
+          : 'A correção volta para a fila de envio.'}
+      </p>
+    </>
+  );
+}
+
 export function TelaCorrigirLancamento() {
   const { id = '' } = useParams();
   const { campo, perfil, fazendaId } = useFazendaNoCampo();
   const navegar = useNavigate();
   const voltar = `/campo/${fazendaId}/pendencias`;
-  const item = campo.fila.find(({ lancamento }) => lancamento.id === id);
-  const recusado =
-    item !== undefined &&
-    (item.situacao === 'recusado' || item.situacao === 'rejeitado') &&
-    item.autorId === perfil.usuarioId;
-  const lancamento = item?.lancamento;
-  const corrigivel = lancamento !== undefined && podeCorrigir(lancamento.tipo);
-  const subtitulo = lancamento === undefined ? '' : descricaoDoLancamento(campo.foto, lancamento).titulo;
+  const achado = campo.fila.find(({ lancamento }) => lancamento.id === id);
+  const item = itemParaCorrigir(achado, perfil.usuarioId);
+  const subtitulo = achado === undefined ? '' : descricaoDoLancamento(campo.foto, achado.lancamento).titulo;
   return (
     <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
       <Cabecalho subtitulo={subtitulo} fecharPara={voltar} />
       <main id="conteudo" className="flex grow flex-col gap-4 p-4">
-        {item !== undefined && recusado && corrigivel ? (
-          <>
-            {item.erro === null ? <MotivoDoAprovador item={item} foto={campo.foto} /> : null}
-            <FormularioDoLancamento item={item} />
-            <p className="text-base leading-5.5">
-              {item.situacao === 'rejeitado'
-                ? 'A correção vai como uma nova versão, ligada à recusada no histórico.'
-                : 'A correção volta para a fila de envio.'}
-            </p>
-          </>
+        {item !== undefined ? (
+          <CorrecaoDoItem item={item} foto={campo.foto} />
         ) : (
           <EstadoDoCampo
             icone={CircleCheck}

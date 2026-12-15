@@ -103,6 +103,28 @@
     };
   };
 
+  window.lerDadosDaCompra = async function (fazendaId) {
+    if (campo === null) return null;
+    const lido = await campo.lerCampo(fazendaId);
+    if (lido === null) return null;
+    const lote = lido.foto.lotes.find(function (item) {
+      return item.ativo === true && item.pastoId !== null && item.composicao.length >= 1;
+    });
+    if (lote === undefined) return null;
+    const linha = lote.composicao[0];
+    return {
+      loteId: lote.id,
+      pastoId: lote.pastoId,
+      linha: {
+        categoriaId: linha.categoriaId,
+        sexo: linha.sexo,
+        era: linha.era,
+        racaId: linha.racaId,
+        racaFazendaId: linha.racaFazendaId,
+      },
+    };
+  };
+
   window.contarPendentesDoAparelho = async function (fazendaId) {
     if (campo === null) return -1;
     const lido = await campo.lerCampo(fazendaId);
