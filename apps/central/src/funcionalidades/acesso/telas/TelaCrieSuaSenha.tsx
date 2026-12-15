@@ -1,6 +1,6 @@
 import { Botao } from '@central/ui';
-import type { SyntheticEvent } from 'react';
-import { Link, Navigate, useLocation } from 'react-router';
+import { useEffect, useState, type SyntheticEvent } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { CAMINHO_DE_ENTRAR } from '../caminhos';
 import { AvisoDeAcesso } from '../componentes/AvisoDeAcesso';
 import { useSenhaNova } from '../componentes/CamposDaSenhaNova';
@@ -75,7 +75,11 @@ function FormularioDoPrimeiroAcesso({ pedido }: { readonly pedido: EstadoDoPrime
 
 export function TelaCrieSuaSenha() {
   const local = useLocation();
-  const pedido = lerEstadoDoPrimeiroAcesso(local.state);
+  const navegar = useNavigate();
+  const [pedido] = useState(() => lerEstadoDoPrimeiroAcesso(local.state));
+  useEffect(() => {
+    if (local.state !== null) void navegar(local.pathname, { replace: true, state: null });
+  }, [local.pathname, local.state, navegar]);
   if (pedido === undefined) return <Navigate replace to={CAMINHO_DE_ENTRAR} />;
   return (
     <MolduraDeAcesso>
@@ -84,7 +88,7 @@ export function TelaCrieSuaSenha() {
           É o seu primeiro acesso. Escolha uma senha só sua: o código provisório deixa de valer.
         </CabecalhoDeAcesso>
         <FormularioDoPrimeiroAcesso pedido={pedido} />
-        <Link to={CAMINHO_DE_ENTRAR} className={LINK}>
+        <Link replace to={CAMINHO_DE_ENTRAR} className={LINK}>
           Voltar para entrar
         </Link>
       </div>

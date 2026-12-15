@@ -14,13 +14,13 @@ type Pedido =
 const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   pessoa_nao_encontrada:
     'Esta pessoa entra com e-mail, não com nome de usuário. Para trocar a senha, ela usa "Esqueci a senha" na tela de entrar.',
-  acao_fora_do_perfil: 'Só o dono da fazenda gera uma nova senha provisória.',
-  acao_fora_do_papel_na_equipe: 'Só o dono da fazenda gera uma nova senha provisória.',
-  sem_conexao: 'Sem sinal: gerar a senha precisa de internet. Nada mudou.',
+  acao_fora_do_perfil: 'Só o dono ou o admin da fazenda gera uma nova senha provisória.',
+  acao_fora_do_papel_na_equipe: 'Só o dono ou o admin da fazenda gera uma nova senha provisória.',
+  sem_conexao: 'Sem sinal: gerar a senha precisa de internet. Confira a conexão e gere de novo para entregar um código válido.',
 };
 
 export function textoDaRecusaDaNovaSenha(codigo: string): string {
-  return TEXTO_DA_RECUSA[codigo] ?? 'Não deu para gerar a senha agora. Nada mudou: tente de novo.';
+  return TEXTO_DA_RECUSA[codigo] ?? 'Não deu para gerar a senha agora. A senha pode ter mudado em parte: gere de novo para entregar um código válido.';
 }
 
 function useNovaSenhaProvisoria(pessoa: Pick<PessoaDaFazenda, 'fazendaId' | 'usuarioId'>) {

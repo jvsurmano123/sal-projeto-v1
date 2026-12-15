@@ -84,6 +84,20 @@ describe('D-986 · T-002 · quem não tem e-mail entra com o nome de usuário', 
     expect(screen.getByText('tonho.vaqueiro')).toBeTruthy();
     expect(screen.queryByText(CODIGO_PROVISORIO_EM_MEMORIA)).toBeNull();
   });
+
+  it('o código sai do histórico do navegador assim que a tela abre, e Voltar não reabre a tela com ele', async () => {
+    const { roteador } = await abrirOPrimeiroAcesso();
+    await waitFor(() => {
+      expect(roteador.state.location.state).toBeNull();
+    });
+    expect(screen.getByText('tonho.vaqueiro')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Voltar para entrar' }));
+    await screen.findByLabelText('E-mail ou usuário');
+    void roteador.navigate('/entrar/crie-sua-senha');
+    await screen.findByLabelText('E-mail ou usuário');
+    expect(screen.queryByRole('heading', { name: 'Crie sua senha' })).toBeNull();
+  });
 });
 
 describe('D-986 · T-002 · Crie sua senha no primeiro acesso', () => {

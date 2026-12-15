@@ -78,6 +78,7 @@ jobs:
               - 'supabase/config.toml'
               - 'supabase/migrations/**'
               - 'supabase/seed/**'
+              - 'supabase/functions/**'
               - 'scripts/banco.sh'
               - 'scripts/semear-banco.mjs'
               - '.github/workflows/**'
