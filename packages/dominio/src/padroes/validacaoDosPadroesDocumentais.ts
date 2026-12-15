@@ -37,6 +37,12 @@ type Erro = ErroDoPadraoDocumental | null;
 
 const SOMA_DOS_PESOS = 100;
 
+const DIAS_DO_ANO = 365;
+
+function inteiroAte(valor: number, maximo: number): boolean {
+  return Number.isInteger(valor) && valor >= 0 && valor <= maximo;
+}
+
 const COMPONENTES_DO_PESO = ['resultados', 'alertas', 'rotina', 'satisfacao'] as const;
 
 function primeiro(...erros: ReadonlyArray<() => Erro>): Erro {
@@ -121,21 +127,20 @@ function erroDosPesosDaSaude({ pesos }: ConteudoDaSaude): Erro {
 
 function erroDasFaixasDaSaude({ faixas }: ConteudoDaSaude): Erro {
   if (faixas === undefined) return null;
-  const coerentes = faixas.verde > faixas.amarelo && faixas.verde <= SOMA_DOS_PESOS && faixas.amarelo >= 0;
+  const coerentes =
+    inteiroAte(faixas.verde, SOMA_DOS_PESOS) &&
+    inteiroAte(faixas.amarelo, SOMA_DOS_PESOS) &&
+    faixas.verde > faixas.amarelo;
   return coerentes ? null : { codigo: 'faixas_da_saude_invertidas' };
 }
 
 function erroDosParametrosDaSaude({ parametros }: ConteudoDaSaude): Erro {
   if (parametros === undefined) return null;
-  const valores = [
-    parametros.alertaCritico,
-    parametros.alertaDeAtencao,
-    parametros.diasDeLancamentoEmDia,
-    parametros.diasSemLancamentoZeramARotina,
-    parametros.acaoVencida,
-  ];
+  const pontos = [parametros.alertaCritico, parametros.alertaDeAtencao, parametros.acaoVencida];
+  const dias = [parametros.diasDeLancamentoEmDia, parametros.diasSemLancamentoZeramARotina];
   const invalidos = { codigo: 'parametros_da_saude_invalidos' } as const;
-  if (valores.some((valor) => !Number.isFinite(valor) || valor < 0)) return invalidos;
+  if (pontos.some((valor) => !inteiroAte(valor, SOMA_DOS_PESOS))) return invalidos;
+  if (dias.some((valor) => !inteiroAte(valor, DIAS_DO_ANO))) return invalidos;
   if (parametros.diasDeLancamentoEmDia >= parametros.diasSemLancamentoZeramARotina) return invalidos;
   return null;
 }

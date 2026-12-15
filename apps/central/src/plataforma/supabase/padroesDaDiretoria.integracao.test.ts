@@ -124,11 +124,15 @@ function primeiroId(secao: Registro): string {
 }
 
 afterAll(async () => {
-  for (const [tipo, conteudo] of originais) await publicar(tipo, conteudo, hojeNaFazenda());
-  for (const { cliente, id } of fatores) await cliente.auth.mfa.unenroll({ factorId: id });
+  const restauracoes = await Promise.allSettled(
+    [...originais].map(([tipo, conteudo]) => publicar(tipo, conteudo, hojeNaFazenda())),
+  );
+  await Promise.allSettled(fatores.map(({ cliente, id }) => cliente.auth.mfa.unenroll({ factorId: id })));
+  const falha = restauracoes.find((resultado) => resultado.status === 'rejected');
+  if (falha !== undefined) throw new Error('Não restaurou um padrão publicado pelo teste.');
 });
 
-describe('T-607 · D2 lê os alertas publicados pela diretoria na versão vigente', () => {
+describe('T-607 · os limites dos alertas valem pela versão vigente (padrao_versao_vigente, mesma fonte do D2)', () => {
   it('a renovação passa a valer no dia da publicação e a versão futura não entra antes da vigência', async () => {
     const atual = await conteudoVigente('alertas');
     await publicar(
@@ -147,7 +151,7 @@ describe('T-607 · D2 lê os alertas publicados pela diretoria na versão vigent
   });
 });
 
-describe('T-609 · E1 lê o roteiro publicado pela diretoria na versão vigente', () => {
+describe('T-609 · o pacote do consultor (E1) lê o roteiro da versão vigente', () => {
   it('a pergunta editada chega ao pacote do consultor', async () => {
     const atual = await conteudoVigente('roteiro_visita');
     const secoes = Array.isArray(atual['secoes']) ? atual['secoes'] : [];

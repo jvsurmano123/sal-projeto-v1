@@ -64,7 +64,7 @@ export const FORMA_DOS_ALERTAS: FormaDaTabela<ConteudoDosAlertas, AlertaDoPadrao
     texto('Alerta', 'alerta', 'esquerda'),
     texto('Limite', 'limite', 'esquerda'),
     COLUNA_DA_GRAVIDADE,
-    texto('Prazo para agir (dias)', 'prazo', 'direita'),
+    texto('Prazo para agir', 'prazo', 'esquerda'),
   ],
   itensDe: (conteudo) => conteudo.itens,
   comItens: (conteudo, itens) => ({ ...conteudo, itens }),

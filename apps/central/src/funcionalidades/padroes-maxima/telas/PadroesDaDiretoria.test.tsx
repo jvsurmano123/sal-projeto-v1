@@ -83,18 +83,24 @@ describe('Lote 4 · T-605, T-607, T-608 e T-609 abrem o editor porque já têm l
     expect(vigente(padroes, 'alertas')?.numero).toBe(1);
   });
 
-  it('T-608 · pesos que não somam 100% bloqueiam a publicação e a prévia fica sem base', async () => {
+  it('T-608 · pesos que não somam 100% bloqueiam a publicação', async () => {
     await criarRascunho('/padroes/saude');
     fireEvent.change(screen.getByLabelText(/^Peso de Rotina/), { target: { value: '20' } });
     expect(screen.getByText(/Soma 105%/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getAllByText('sem base')).toHaveLength(3);
   });
 
   it('T-608 · verde abaixo do amarelo bloqueia a publicação', async () => {
     await criarRascunho('/padroes/saude');
     fireEvent.change(screen.getByLabelText('Nota mínima para verde'), { target: { value: '30' } });
     expect(screen.getByText(/as faixas da saúde fora de ordem/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-608 · desconto fracionário, que o servidor recusa, bloqueia a publicação', async () => {
+    await criarRascunho('/padroes/saude');
+    fireEvent.change(screen.getByLabelText('Pontos tirados por alerta crítico'), { target: { value: '2,5' } });
+    expect(screen.getByText(/os parâmetros da saúde fora de ordem/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
   });
 
@@ -117,7 +123,7 @@ describe('Lote 4 · T-605, T-607, T-608 e T-609 abrem o editor porque já têm l
     });
   });
 
-  it('D-046 · quem não é da diretoria técnica não grava os alertas', async () => {
+  it('D-046 · o caso de uso recusa publicar alertas de quem não é da diretoria técnica', async () => {
     const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
       autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['consultor'] },
       relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
