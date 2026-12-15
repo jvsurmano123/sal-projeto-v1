@@ -17,6 +17,7 @@ const NASCIMENTO: EventoDoRebanhoDaTelaDeRebanho = {
   quantidade: 7,
   pasto: 'Pasto 03',
   registradoPor: 'Valdir',
+  autorId: 'usuario-valdir',
   envio: 'enviado',
   acao: null,
 };
@@ -32,6 +33,7 @@ const MORTE: EventoDoRebanhoDaTelaDeRebanho = {
   quantidade: 1,
   pasto: 'Brejão',
   registradoPor: 'Joana',
+  autorId: 'usuario-joana',
   envio: 'com-problema',
   acao: 'decidir-revisao',
 };

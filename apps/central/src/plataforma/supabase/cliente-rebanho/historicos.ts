@@ -174,6 +174,7 @@ function eventoDaTela({
     quantidade: quantidadeDoEvento(evento),
     pasto: mapaDePastos.get(lerTexto(lerRegistro(evento.payload)?.['pastoId']) ?? '')?.nome ?? '—',
     registradoPor: nomes.get(evento.autor_id) ?? 'Equipe da fazenda',
+    autorId: evento.autor_id,
     envio: situacaoDoEvento(evento),
     acao: acaoDoEvento(evento),
   };

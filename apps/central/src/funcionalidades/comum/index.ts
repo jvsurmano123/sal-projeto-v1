@@ -23,7 +23,6 @@ export { useFazendasDaCarteira } from './dados/useFazendasDaCarteira.ts';
 export { diaEHora, diasDaSemanaDe, diasEntre, nomeDoDia, somarDias } from './dias.ts';
 export { MotivoDaDecisao } from './componentes/MotivoDaDecisao.tsx';
 export { Indisponivel } from './componentes/Indisponivel.tsx';
-export { AvisoDeRegra } from './componentes/AvisoDeRegra.tsx';
 export { lerDecimal } from './numeros.ts';
 export { EquivalenteEmSacos } from './componentes/EquivalenteEmSacos.tsx';
 export { emRisco, type ClienteEmRisco } from './risco.ts';
