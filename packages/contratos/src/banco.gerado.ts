@@ -4904,6 +4904,7 @@ export type Database = {
           atendido_em: string | null;
           atendido_por_id: string | null;
           banco_anonimizado_em: string | null;
+          cadastro_anonimizado: boolean | null;
           fazenda_id: string;
           id: string;
           pedido_em: string;
@@ -4919,6 +4920,7 @@ export type Database = {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
           banco_anonimizado_em?: string | null;
+          cadastro_anonimizado?: boolean | null;
           fazenda_id: string;
           id: string;
           pedido_em?: string;
@@ -4933,6 +4935,7 @@ export type Database = {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
           banco_anonimizado_em?: string | null;
+          cadastro_anonimizado?: boolean | null;
           fazenda_id?: string;
           id?: string;
           pedido_em?: string;
@@ -7885,6 +7888,10 @@ export type Database = {
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       sou_do_suporte: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
+      tem_outro_vinculo_ativo_de_fazenda: {
+        Args: { p_fora_fazenda_id: string; p_usuario_id: string };
+        Returns: boolean;
+      };
       tempo_padrao_de_escritorio: {
         Args: Record<PropertyKey, never>;
         Returns: {

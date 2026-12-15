@@ -41,7 +41,16 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
   e concluir (`concluir_pedido_lgpd`). Se qualquer etapa falhar, o pedido continua `aberto` e o atendimento pode ser
   repetido do começo, sem duplicar a auditoria.
 - Atender duas vezes o mesmo pedido é recusado (`pedido_ja_atendido`).
-- A exclusão vale para **todas as fazendas** da pessoa: o cadastro é único, e o marcador vale em qualquer vínculo.
+- A exclusão vale **por vínculo** (D-1044). O pedido feito numa fazenda encerra o acesso a ela: o perfil em
+  `central.usuario_fazenda` fica inativo, os vínculos dela saem de `central.vinculo_fazenda` e os convites dela com o
+  e-mail da pessoa são revogados e anonimizados.
+- Se a pessoa ainda tiver vínculo ativo em **outra** fazenda (perfil ativo ou `dono_cliente`), o cadastro, os convites
+  das outras fazendas e a conta do Auth **não** são tocados, e o pedido fica `atendido` nessa fazenda, com
+  `cadastro_anonimizado = false` e um resumo que diz isso. Só quando não sobra vínculo ativo a anonimização completa da
+  tabela acima acontece.
+- A decisão entre os dois caminhos e as escritas rodam na mesma transação, com a trava da fazenda
+  (`central.admins_da_fazenda`) e uma trava pelo titular (`central.titular_lgpd`): dois pedidos da mesma pessoa em
+  fazendas diferentes não podem, juntos, deixá-la sem vínculo e sem anonimização.
 
 ## O que continua pseudônimo (não é apagado)
 
