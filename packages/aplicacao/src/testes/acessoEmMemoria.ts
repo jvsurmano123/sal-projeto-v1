@@ -130,6 +130,7 @@ export type OpcoesDoAcessoEmMemoria = {
   readonly convites?: ReadonlyArray<[string, DetalhesDoConvite]>;
   readonly termo?: SituacaoDoTermo['tipo'];
   readonly pessoasSemEmail?: ReadonlyArray<string>;
+  readonly leituraDosServicos?: 'confirma' | 'falha';
 };
 
 function situacaoDoTermo(tipo: SituacaoDoTermo['tipo']): SituacaoDoTermo {
@@ -196,7 +197,7 @@ function criarCanalDosConvitesEmMemoria(convites: ConvitesPorChave): CanalDosCon
   };
 }
 
-function criarPreferenciasEmMemoria(): PreferenciasDaConta {
+function criarPreferenciasEmMemoria(leituraDosServicos: 'confirma' | 'falha'): PreferenciasDaConta {
   let guardadas: PreferenciasDoUsuario = PREFERENCIAS_SEM_ESCOLHA;
   return {
     ler: () => Promise.resolve(sucesso(guardadas)),
@@ -206,7 +207,11 @@ function criarPreferenciasEmMemoria(): PreferenciasDaConta {
       return Promise.resolve(sucesso(guardadas.versao));
     },
     lerServicos: () =>
-      Promise.resolve(sucesso({ servicos: { email: true, push: false, whatsapp: false }, temEmail: true })),
+      Promise.resolve(
+        leituraDosServicos === 'falha'
+          ? falha({ codigo: 'sem_sessao' })
+          : sucesso({ servicos: { email: true, push: false, whatsapp: false }, temEmail: true }),
+      ),
   };
 }
 
@@ -235,7 +240,7 @@ export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
       },
       sairDosOutrosAparelhos: () => Promise.resolve(sucesso(null)),
     },
-    preferencias: criarPreferenciasEmMemoria(),
+    preferencias: criarPreferenciasEmMemoria(opcoes.leituraDosServicos ?? 'confirma'),
   };
   return { adaptadores, convites, estado, pessoasSemEmail: pessoasSemEmail.criadas, semEmail: pessoasSemEmail };
 }

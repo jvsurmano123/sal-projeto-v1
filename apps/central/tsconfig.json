@@ -6,5 +6,6 @@
     "types": ["vite/client"],
     "jsx": "react-jsx"
   },
-  "include": ["src", "tests", "fumaca", "prepararTestes.ts", "*.config.ts", "*.test.ts"]
+  "include": ["src", "tests", "fumaca", "prepararTestes.ts", "*.config.ts", "*.test.ts"],
+  "exclude": ["src/sw.ts"]
 }
