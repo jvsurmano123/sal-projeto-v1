@@ -38,7 +38,23 @@ function lerPerfilSeHouverSinal(cliente: ClienteSupabase, conexao: ConexaoDoApar
   return Promise.race([lerPerfilDoCampo(cliente, () => new Date(relogioDoAparelho.agora())), prazo]);
 }
 
-export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window): CasosDeUsoDoCampo {
+export type SaidaDaSessao = {
+  readonly signOut: (opcoes?: { readonly scope: 'local' }) => Promise<{ readonly error: unknown }>;
+};
+
+export function sairDoCampoNoAparelho(sessao: SaidaDaSessao, antesDeSair: () => Promise<void>) {
+  return async (): Promise<void> => {
+    await antesDeSair().catch(() => undefined);
+    const { error } = await sessao.signOut();
+    if (error !== null) await sessao.signOut({ scope: 'local' });
+  };
+}
+
+export function comporCampoNoAparelho(
+  cliente: ClienteSupabase,
+  janela: Window,
+  antesDeSair: () => Promise<void> = () => Promise.resolve(),
+): CasosDeUsoDoCampo {
   const banco = abrirBancoDoAparelho();
   const conexao = criarConexaoDoNavegador(janela);
   const aparelhoId = idDoAparelho(janela.localStorage);
@@ -51,10 +67,7 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
     guarda: criarGuardaDoPerfilDexie(banco),
     perfil: {
       lerPerfil: () => lerPerfilSeHouverSinal(cliente, conexao),
-      sair: async () => {
-        const { error } = await cliente.auth.signOut();
-        if (error !== null) await cliente.auth.signOut({ scope: 'local' });
-      },
+      sair: sairDoCampoNoAparelho(cliente.auth, antesDeSair),
       registrarAparelho: () => avaliarDepois(() => registrarAparelhoNaCentral(cliente, aparelhoId(), segredo())),
     },
     relogio: relogioDoAparelho,

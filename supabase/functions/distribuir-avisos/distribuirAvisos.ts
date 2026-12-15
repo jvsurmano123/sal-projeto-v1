@@ -9,6 +9,7 @@ const esquemaDaEntrada = z.strictObject({ resumo: z.boolean().optional() });
 export const esquemaDaDistribuicao = z.strictObject({
   avisos: z.number().int().nonnegative(),
   emails: z.number().int().nonnegative(),
+  pushes: z.number().int().nonnegative(),
   semCota: z.number().int().nonnegative(),
   descartados: z.number().int().nonnegative(),
   falhas: z.number().int().nonnegative(),
@@ -26,7 +27,7 @@ export function definirDistribuirAvisos(
       const resultado = entrada.resumo === true ? await servidor.resumir() : await servidor.distribuir();
       if (!resultado.ok) return falha(falhaDoCasoDeUso(resultado.erro));
       log.informar(
-        `avisos distribuídos: ${String(resultado.valor.avisos)} avisos e ${String(resultado.valor.emails)} e-mails`,
+        `avisos distribuídos: ${String(resultado.valor.avisos)} avisos, ${String(resultado.valor.emails)} e-mails e ${String(resultado.valor.pushes)} pushes`,
       );
       return sucesso(resultado.valor);
     },

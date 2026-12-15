@@ -9,6 +9,7 @@ import {
 import { Botao } from '@central/ui';
 import { useState, type ReactNode } from 'react';
 import { Cartao, Escolha, Marcador } from '../../comum';
+import { CartaoDoAvisoNesteAparelho } from './AvisoNesteAparelho.tsx';
 import {
   usePreferenciasDaConta,
   useServicosDaConta,
@@ -190,10 +191,13 @@ function CamposDosCanais(props: {
 export function CartaoDosCanaisDeAviso({ origem }: { readonly origem: OrigemDasPreferencias }) {
   const servicos = useServicosDaConta(origem);
   return (
-    <ComPreferencias origem={origem} titulo="Canais de aviso" textoDoFeito={CANAIS_SO_GUARDADOS}>
-      {(preferencias, salvar, salvando) => (
-        <CamposDosCanais preferencias={preferencias} servicos={servicos} salvando={salvando} salvar={salvar} />
-      )}
-    </ComPreferencias>
+    <>
+      <ComPreferencias origem={origem} titulo="Canais de aviso" textoDoFeito={CANAIS_SO_GUARDADOS}>
+        {(preferencias, salvar, salvando) => (
+          <CamposDosCanais preferencias={preferencias} servicos={servicos} salvando={salvando} salvar={salvar} />
+        )}
+      </ComPreferencias>
+      <CartaoDoAvisoNesteAparelho origem={origem} />
+    </>
   );
 }
