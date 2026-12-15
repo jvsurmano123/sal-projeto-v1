@@ -50,14 +50,14 @@ const reajuste = (vigenteDesde: string, mensalidade = 1100) => ({
 
 describe('D-623 · T-304 · reajuste do contrato', () => {
   it('gera uma versão nova do valor com a data de vigência, sem mexer na vigência do contrato', () => {
-    expect(decidirContrato(CONTRATO, reajuste('2026-07-01'), por(daMaxima('gestor_regiao')))).toEqual({
+    expect(decidirContrato(CONTRATO, reajuste('2026-07-01'), por(daMaxima('diretoria')))).toEqual({
       ok: true,
       valor: { ...CONTRATO, versao: 4, mensalidade: 1100 },
     });
   });
 
   it.each([
-    ['gestor da região', daMaxima('gestor_regiao'), 'ok'],
+    ['gestor da região (D-1038: o valor é só da diretoria)', daMaxima('gestor_regiao'), 'acao_fora_do_perfil'],
     ['diretoria', daMaxima('diretoria'), 'ok'],
     ['gestor de outra região', daMaxima('gestor_regiao', OUTRA_FAZENDA), 'sem_vinculo_com_a_fazenda'],
     ['consultor responsável', daMaxima('consultor_responsavel'), 'acao_fora_do_perfil'],
@@ -68,7 +68,7 @@ describe('D-623 · T-304 · reajuste do contrato', () => {
   });
 
   it('o reajuste vale dentro da vigência: do início até a véspera do fim', () => {
-    const gestor = por(daMaxima('gestor_regiao'));
+    const gestor = por(daMaxima('diretoria'));
     expect(codigo(decidirContrato(CONTRATO, reajuste(CONTRATO.inicio), gestor))).toBe('ok');
     expect(codigo(decidirContrato(CONTRATO, reajuste('2027-01-14'), gestor))).toBe('ok');
     expect(codigo(decidirContrato(CONTRATO, reajuste('2026-01-14'), gestor))).toBe(
@@ -80,7 +80,7 @@ describe('D-623 · T-304 · reajuste do contrato', () => {
   });
 
   it('contrato encerrado não recebe reajuste e contrato que não existe também não', () => {
-    const gestor = por(daMaxima('gestor_regiao'));
+    const gestor = por(daMaxima('diretoria'));
     expect(codigo(decidirContrato({ ...CONTRATO, situacao: 'encerrado' }, reajuste('2026-07-01'), gestor))).toBe(
       'situacao_nao_permite',
     );

@@ -18,19 +18,18 @@ export type Contrato = {
   readonly fim: string;
   readonly renovacao: 'automatica' | 'manual';
   readonly fazendas: ReadonlyArray<FazendaDoContrato>;
-  readonly mensalidade: number;
+  readonly mensalidade: number | null;
   readonly situacao: (typeof SITUACOES_DO_CONTRATO)[number];
 };
 
-export type DadosDoContrato = Pick<
-  Contrato,
-  'id' | 'clienteId' | 'inicio' | 'fim' | 'renovacao' | 'fazendas' | 'mensalidade'
->;
+export type DadosDoContrato = Pick<Contrato, 'id' | 'clienteId' | 'inicio' | 'fim' | 'renovacao' | 'fazendas'> & {
+  readonly mensalidade?: number | undefined;
+};
 
 export type ComandoDoContrato =
   | { readonly tipo: 'criar'; readonly contrato: DadosDoContrato }
   | { readonly tipo: 'editar'; readonly contrato: DadosDoContrato }
-  | { readonly tipo: 'renovar'; readonly fim: string; readonly mensalidade: number }
+  | { readonly tipo: 'renovar'; readonly fim: string; readonly mensalidade?: number | undefined }
   | { readonly tipo: 'reajustar'; readonly mensalidade: number; readonly vigenteDesde: string }
   | { readonly tipo: 'encerrar' };
 
@@ -49,6 +48,7 @@ export type ContratoValorVersionado = {
 type Decisao = Resultado<Contrato, RecusaDoContrato>;
 
 const QUEM_CUIDA_DO_CONTRATO = ['gestor_regiao', 'diretoria'] as const;
+const QUEM_DEFINE_A_MENSALIDADE = ['diretoria'] as const;
 const MS_POR_DIA = 86_400_000;
 
 export function contratoRecusaDeQuemCuida(
@@ -59,6 +59,26 @@ export function contratoRecusaDeQuemCuida(
   for (const { fazendaId } of fazendas) {
     const permitido = exigirPapel(autor, fazendaId, QUEM_CUIDA_DO_CONTRATO);
     if (!permitido.ok) return permitido.erro;
+  }
+  return null;
+}
+
+function mandaMensalidade(comando: ComandoDoContrato): boolean {
+  if (comando.tipo === 'reajustar') return true;
+  if (comando.tipo === 'renovar') return comando.mensalidade !== undefined;
+  if (comando.tipo === 'criar') return comando.contrato.mensalidade !== undefined;
+  return false;
+}
+
+export function contratoRecusaDaMensalidade(
+  autor: UsuarioParaAutorizar,
+  fazendas: ReadonlyArray<FazendaDoContrato>,
+  comando: ComandoDoContrato,
+): RecusaDoContrato | null {
+  if (!mandaMensalidade(comando)) return null;
+  for (const { fazendaId } of fazendas) {
+    const permitido = exigirPapel(autor, fazendaId, QUEM_DEFINE_A_MENSALIDADE);
+    if (!permitido.ok) return { codigo: 'acao_fora_do_perfil' };
   }
   return null;
 }
@@ -80,7 +100,13 @@ function mudar(atual: Contrato, comando: Exclude<ComandoDoContrato, { tipo: 'cri
         mensalidade: atual.mensalidade,
       };
     case 'renovar':
-      return { ...atual, versao, inicio: atual.fim, fim: comando.fim, mensalidade: comando.mensalidade };
+      return {
+        ...atual,
+        versao,
+        inicio: atual.fim,
+        fim: comando.fim,
+        mensalidade: comando.mensalidade ?? atual.mensalidade,
+      };
     case 'reajustar':
       return { ...atual, versao, mensalidade: comando.mensalidade };
     case 'encerrar':
@@ -88,18 +114,32 @@ function mudar(atual: Contrato, comando: Exclude<ComandoDoContrato, { tipo: 'cri
   }
 }
 
+function decidirCriacao(novo: DadosDoContrato, autor: UsuarioParaAutorizar, comando: ComandoDoContrato): Decisao {
+  const recusa =
+    contratoRecusaDeQuemCuida(autor, novo.fazendas) ?? contratoRecusaDaMensalidade(autor, novo.fazendas, comando);
+  if (recusa !== null) return falha(recusa);
+  return comVigenciaValida({ ...novo, mensalidade: novo.mensalidade ?? null, versao: 1, situacao: 'vigente' });
+}
+
+type Mudanca = { readonly atual: Contrato; readonly mudado: Contrato; readonly comando: ComandoDoContrato };
+
+function recusaDaMudanca({ atual, mudado, comando }: Mudanca, autor: UsuarioParaAutorizar): RecusaDoContrato | null {
+  return (
+    contratoRecusaDeQuemCuida(autor, atual.fazendas) ??
+    contratoRecusaDeQuemCuida(autor, mudado.fazendas) ??
+    contratoRecusaDaMensalidade(autor, atual.fazendas, comando)
+  );
+}
+
 export function decidirContrato(
   atual: Contrato | null,
   comando: ComandoDoContrato,
   { autor }: ContextoDoComando,
 ): Decisao {
-  if (comando.tipo === 'criar') {
-    const recusa = contratoRecusaDeQuemCuida(autor, comando.contrato.fazendas);
-    return recusa === null ? comVigenciaValida({ ...comando.contrato, versao: 1, situacao: 'vigente' }) : falha(recusa);
-  }
+  if (comando.tipo === 'criar') return decidirCriacao(comando.contrato, autor, comando);
   if (atual === null) return falha({ codigo: 'registro_nao_encontrado' });
   const mudado = mudar(atual, comando);
-  const recusa = contratoRecusaDeQuemCuida(autor, atual.fazendas) ?? contratoRecusaDeQuemCuida(autor, mudado.fazendas);
+  const recusa = recusaDaMudanca({ atual, mudado, comando }, autor);
   if (recusa !== null) return falha(recusa);
   if (atual.situacao !== 'vigente') return falha({ codigo: 'situacao_nao_permite' });
   const recusaDoReajuste = recusaDoReajusteForaDaVigencia(atual, comando);

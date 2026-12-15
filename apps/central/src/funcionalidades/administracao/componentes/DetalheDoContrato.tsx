@@ -5,6 +5,7 @@ import { Gaveta, textoDoDia, textoEmReais } from '../../comum';
 import { nomeDoCliente } from '../contratos.ts';
 import { ROTULO_DA_FREQUENCIA, ROTULO_DA_RENOVACAO } from '../textos.ts';
 import { HistoricoDoContrato } from './HistoricoDoContrato.tsx';
+import { useVisaoDoValor, type VisaoDoValor } from '../valorSoDaDiretoria.ts';
 import { SeloDaRenovacao } from './SeloDaRenovacao.tsx';
 
 function Item({ rotulo, children }: { readonly rotulo: string; readonly children: ReactNode }) {
@@ -16,37 +17,46 @@ function Item({ rotulo, children }: { readonly rotulo: string; readonly children
   );
 }
 
-export function DetalheDoContrato(props: {
-  readonly contrato: ContratoLido;
-  readonly fazendas: ReadonlyArray<FazendaDaCarteira>;
-  readonly hoje: string;
-  readonly diasDoAviso: number | null;
-  readonly aoFechar: () => void;
+type Acoes = {
   readonly aoEditar: () => void;
   readonly aoRenovar: () => void;
   readonly aoReajustar: () => void;
-}) {
+};
+
+function AcoesDoContrato(props: Acoes & { readonly visao: VisaoDoValor }) {
+  return (
+    <>
+      <Botao variante="secundario" onClick={props.aoEditar}>
+        Editar contrato
+      </Botao>
+      {props.visao === 'com_valor' ? (
+        <Botao variante="secundario" onClick={props.aoReajustar}>
+          Reajustar valor
+        </Botao>
+      ) : null}
+      <Botao variante="secundario" onClick={props.aoRenovar}>
+        Registrar renovação
+      </Botao>
+    </>
+  );
+}
+
+export function DetalheDoContrato(
+  props: Acoes & {
+    readonly contrato: ContratoLido;
+    readonly fazendas: ReadonlyArray<FazendaDaCarteira>;
+    readonly hoje: string;
+    readonly diasDoAviso: number | null;
+    readonly aoFechar: () => void;
+  },
+) {
   const { contrato, fazendas } = props;
-  const aberto = contrato.situacao === 'vigente';
+  const visao = useVisaoDoValor();
   return (
     <Gaveta
       titulo={nomeDoCliente(fazendas, contrato.clienteId)}
       aoFechar={props.aoFechar}
-      rodape={
-        aberto ? (
-          <>
-            <Botao variante="secundario" onClick={props.aoEditar}>
-              Editar contrato
-            </Botao>
-            <Botao variante="secundario" onClick={props.aoReajustar}>
-              Reajustar valor
-            </Botao>
-            <Botao variante="secundario" onClick={props.aoRenovar}>
-              Registrar renovação
-            </Botao>
-          </>
-        ) : undefined
-      }
+      rodape={contrato.situacao === 'vigente' ? <AcoesDoContrato {...props} visao={visao} /> : undefined}
     >
       <p className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
         Contrato · um por cliente
@@ -57,9 +67,11 @@ export function DetalheDoContrato(props: {
           {textoDoDia(contrato.inicio)} a {textoDoDia(contrato.fim)} ·{' '}
           {ROTULO_DA_RENOVACAO[contrato.renovacao].toLowerCase()}
         </Item>
-        <Item rotulo="Mensalidade vigente">
-          {contrato.mensalidade === null ? 'sem valor' : `${textoEmReais(contrato.mensalidade)} por mês`}
-        </Item>
+        {visao === 'com_valor' ? (
+          <Item rotulo="Mensalidade vigente">
+            {contrato.mensalidade === null ? 'sem valor' : `${textoEmReais(contrato.mensalidade)} por mês`}
+          </Item>
+        ) : null}
         <Item rotulo="Fazendas e visitas">
           {contrato.fazendas.map(({ fazendaId, frequencia }) => (
             <span key={fazendaId} className="block">
@@ -69,7 +81,7 @@ export function DetalheDoContrato(props: {
           ))}
         </Item>
       </dl>
-      <HistoricoDoContrato contrato={contrato} hoje={props.hoje} />
+      <HistoricoDoContrato contrato={contrato} hoje={props.hoje} visao={visao} />
     </Gaveta>
   );
 }
