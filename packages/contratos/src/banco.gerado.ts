@@ -6818,6 +6818,7 @@ export type Database = {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
       };
+      aprovar_desligado_no_campo: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       atendente_do_pedido_lgpd: {
         Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
         Returns: string;

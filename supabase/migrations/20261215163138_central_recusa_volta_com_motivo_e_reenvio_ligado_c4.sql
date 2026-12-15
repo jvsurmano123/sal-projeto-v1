@@ -379,11 +379,21 @@ REVOKE ALL ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, u
 GRANT EXECUTE ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, uuid, text, text, jsonb, text[], jsonb, text, bigint)
   TO service_role;
 
-GRANT EXECUTE ON FUNCTION central.excecao_desliga_na_fazenda(uuid, uuid, text) TO service_role;
+CREATE FUNCTION central.aprovar_desligado_no_campo(p_usuario_id uuid, p_fazenda_id uuid) RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT central.excecao_desliga_na_fazenda(p_usuario_id, p_fazenda_id, 'aprovar')
+$$;
+REVOKE ALL ON FUNCTION central.aprovar_desligado_no_campo(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.aprovar_desligado_no_campo(uuid, uuid) TO service_role;
 
 CREATE FUNCTION central.decide_lancamento_do_campo(p_usuario_id uuid, p_fazenda_id uuid, p_tipo text) RETURNS boolean
 LANGUAGE sql
 STABLE
+SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT NOT central.excecao_desliga_na_fazenda(p_usuario_id, p_fazenda_id, 'aprovar')
@@ -442,7 +452,7 @@ BEGIN
   END IF;
   IF v_evento.situacao = 'aguardando_aprovacao'
     AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')
-    AND central.excecao_desliga_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
+    AND central.aprovar_desligado_no_campo(p_decisor_id, p_fazenda_id) THEN
     RAISE EXCEPTION 'acao_desligada_para_o_usuario: a permissão de aprovar está desligada para esta pessoa na fazenda'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -542,7 +552,7 @@ BEGIN
   END IF;
   IF v_evento.situacao = 'aguardando_aprovacao'
     AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')
-    AND central.excecao_desliga_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
+    AND central.aprovar_desligado_no_campo(p_decisor_id, p_fazenda_id) THEN
     RAISE EXCEPTION 'acao_desligada_para_o_usuario: a permissão de aprovar está desligada para esta pessoa na fazenda'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
