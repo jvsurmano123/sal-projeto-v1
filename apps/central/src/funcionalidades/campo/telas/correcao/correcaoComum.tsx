@@ -13,7 +13,8 @@ import { lerInteiro, lerNumero } from '../../modulos/rebanho/apoioDoRebanho.ts';
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
 export function MotivoDaRecusa({ erro }: { readonly erro: ErroNoEnvio | null }) {
-  const motivo = erro === null ? 'o servidor não aceitou.' : (ERROS[erro.codigo] ?? erro.codigo);
+  if (erro === null) return null;
+  const motivo = ERROS[erro.codigo] ?? erro.codigo;
   return (
     <p className="border-l-3 border-status-danger bg-status-danger-soft p-3 text-base leading-5.5">
       <strong>Motivo:</strong> {motivo}

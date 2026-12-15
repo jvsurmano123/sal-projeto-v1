@@ -107,6 +107,12 @@ export {
   type AlocacaoDaTransferencia,
   type TransferenciaPendente,
 } from './transferenciaPendente.ts';
+export {
+  lotesACaminhoNoPacote,
+  lotesACaminhoNosRetiros,
+  type ACaminhoNosRetiros,
+  type LoteACaminho,
+} from './transferenciasACaminho.ts';
 export { fotoDoAparelho, type LancamentoNaFila, type SituacaoNaFila } from './fotoDoAparelho.ts';
 export { pacoteBaixado, pacoteSemDados } from './pacoteSemDados.ts';
 export { realizadaDoPasto, vedacaoPlanejadaDeHoje, type VedacaoPlanejadaDoCampo } from './vedacaoPlanejadaDoCampo.ts';
@@ -127,3 +133,10 @@ export {
 } from './visitaNoAparelho.ts';
 export type { AreaDaAcaoGerada, LocalDoCampo, PayloadsDaVisita } from './payloadsDaVisita.ts';
 export type { PacoteDoConsultor, PessoaNaFazenda, VisitaDaAgendaDoConsultor } from './pacoteDoCampo.ts';
+export {
+  conferirReenvio,
+  foiRecebidoComAlocacao,
+  motivoDaRejeicao,
+  situacaoParaQuemLancou,
+  type ErroDoReenvio,
+} from './reenvioDoLancamento.ts';

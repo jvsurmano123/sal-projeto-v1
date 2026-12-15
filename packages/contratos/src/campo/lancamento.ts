@@ -5,6 +5,7 @@ import { esquemasDoEstoque } from './payloadsDoEstoque.ts';
 import { esquemasDoRebanho } from './payloadsDoRebanho.ts';
 import { esquemasDaVisita } from './payloadsDaVisita.ts';
 import { distribuicaoDaVersao1, distribuicaoDaVersao2 } from './distribuicaoPorVersao.ts';
+import { idDoAparelhoDoCampo } from './aparelho.ts';
 
 export type LancamentoRecebidoDoCampo = LancamentoDoCampo extends infer Lancamento
   ? Lancamento extends LancamentoDoCampo
@@ -21,6 +22,7 @@ const envelope = {
   regraVersao: z.string().min(1),
   versoesConhecidas: z.record(z.string(), z.number().int().min(0)),
   autorId: z.uuid().optional(),
+  corrigeEventoId: z.uuid().optional(),
 };
 
 function lancamento<Tipo extends string, Payload extends z.ZodType>(tipo: Tipo, payload: Payload) {
@@ -71,7 +73,7 @@ export const TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS = 50;
 
 export const esquemaDeRegistrarEventos = z.strictObject({
   fazendaId: z.uuid(),
-  aparelhoId: z.string().min(1).max(100),
+  aparelhoId: idDoAparelhoDoCampo,
   segredoDoAparelho: z.string().min(32).max(128).optional(),
   eventos: z.array(z.unknown()).min(1).max(TAMANHO_MAXIMO_DO_LOTE_DE_LANCAMENTOS),
 });

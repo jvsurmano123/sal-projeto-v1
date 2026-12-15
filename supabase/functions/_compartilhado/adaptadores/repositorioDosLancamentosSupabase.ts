@@ -37,6 +37,7 @@ const codigosDaRecusa = z.enum([
   'autor_de_outra_fazenda',
   'fora_da_janela_do_campo',
   'lancamento_apos_desativacao',
+  'reenvio_invalido',
 ]);
 
 const linhaDoEvento = z.object({

@@ -185,6 +185,8 @@ export type EventoDoPacote = {
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
   readonly payload: Readonly<Record<string, unknown>>;
+  readonly motivo?: string | null | undefined;
+  readonly corrigeEventoId?: string | null | undefined;
   readonly correcoes?: ReadonlyArray<string> | undefined;
 };
 

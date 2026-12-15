@@ -1,4 +1,5 @@
 import {
+  conferirReenvio,
   agregadosDoLancamento,
   aplicarLancamento,
   autorizarLancamento,
@@ -128,6 +129,8 @@ export function avaliar({
 }: PedidoDeAvaliacao): Resultado<Avaliacao, ErroDeRegistrarLancamento> {
   const erroDaEpoca = erroDaEpocaDoVinculo(autor, lancamento, hojeDoRegistro);
   if (erroDaEpoca !== null) return falha(erroDaEpoca);
+  const reenvio = conferirReenvio(pacote, lancamento, autor.usuario.id);
+  if (!reenvio.ok) return reenvio;
   const autorizacao = autorizacaoOuRevisao({ pacote, lancamento, autor, hojeDoRegistro });
   if (!autorizacao.ok) return autorizacao;
   if (autorizacao.valor.tipo === 'revisar') return sucesso(autorizacao.valor.avaliacao);

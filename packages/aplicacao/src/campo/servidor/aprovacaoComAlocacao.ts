@@ -28,7 +28,13 @@ function lancamentoRealocado({
   if (lancamento.tipo !== 'transferencia') return falha({ codigo: 'alocacao_so_na_transferencia' });
   const alocado = alocarTransferencia(pacote, lancamento.payload, alocacao);
   if (!alocado.ok) return alocado;
-  return sucesso({ ...lancamento, id: contexto.id, registradoEm: contexto.registradoEm, payload: alocado.valor });
+  return sucesso({
+    ...lancamento,
+    id: contexto.id,
+    registradoEm: contexto.registradoEm,
+    payload: alocado.valor,
+    corrigeEventoId: lancamento.id,
+  });
 }
 
 type PedidoDeGravacaoRealocada = {

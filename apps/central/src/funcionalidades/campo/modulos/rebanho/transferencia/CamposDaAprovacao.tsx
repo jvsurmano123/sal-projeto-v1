@@ -168,6 +168,9 @@ export function FormularioDaAlocacao({
           className="min-h-14 resize-none border-2 border-input bg-card px-3.5 py-3 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
         />
       </label>
+      <p className="text-base leading-5">
+        O motivo aparece para quem lançou, no campo. Não escreva valores em R$ nem dados pessoais.
+      </p>
       {controle.erro === null ? null : (
         <p role="alert" className="text-base font-medium text-destructive">
           {controle.erro}

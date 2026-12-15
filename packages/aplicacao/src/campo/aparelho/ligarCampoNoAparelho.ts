@@ -71,7 +71,7 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     sincronizarCampo: criarSincronizarCampo({ cofre, servidor, relogio }),
     descartarDoCampo: criarDescartarDoCampo({ cofre }),
     tentarDeNovoNoCampo: criarTentarDeNovoNoCampo({ cofre }),
-    corrigirNoCampo: criarCorrigirNoCampo({ cofre }),
+    corrigirNoCampo: criarCorrigirNoCampo({ cofre, relogio, ids }),
     guardarFotoNoCampo: criarGuardarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
     enviarFotosDoCampo: criarEnviarFotosDoCampo({ cofreFotos, cofreCampo: cofre, servidor: servidorDeFotos }),
     lerFotosDoEvento: cofreFotos.lerDoEvento,

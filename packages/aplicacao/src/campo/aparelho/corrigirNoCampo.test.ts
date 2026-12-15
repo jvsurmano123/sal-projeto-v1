@@ -38,7 +38,7 @@ async function montarComRecusado() {
   await cofre.marcar([
     { id, situacao: 'recusado', erro: { codigo: 'produto_pronto_insuficiente', campo: null }, enviadoEm: 'x' },
   ]);
-  return { cofre, id, corrigir: criarCorrigirNoCampo({ cofre }) };
+  return { cofre, id, corrigir: criarCorrigirNoCampo({ cofre, relogio, ids }) };
 }
 
 describe('T-592 · corrigir o lançamento que o servidor recusou', () => {

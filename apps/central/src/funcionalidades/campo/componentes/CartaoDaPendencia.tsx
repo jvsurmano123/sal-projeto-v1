@@ -1,4 +1,5 @@
 import type { ItemDaFila } from '@central/aplicacao';
+import { motivoDaRejeicao } from '@central/dominio';
 import { cn } from '@central/ui';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -17,6 +18,7 @@ export const ERROS: Readonly<Record<string, string>> = {
   acao_fora_do_perfil: 'Seu perfil não pode fazer esse lançamento. Descarte e peça ao gerente.',
   lancamento_invalido: 'O lançamento veio incompleto. Descarte e lance de novo.',
   fora_da_janela_do_campo: 'Este dia já saiu da janela de 62 dias do aparelho. Descarte e lance no dia de hoje.',
+  reenvio_invalido: 'Esta recusa já foi reenviada ou não é mais sua. Descarte este item.',
   autor_fora_do_aparelho: 'Este lançamento foi feito em outro aparelho. Peça para a pessoa entrar neste aparelho.',
   autor_de_outra_fazenda: 'Este lançamento é de outra fazenda. Descarte e lance na fazenda certa.',
   vinculo_desativado:
@@ -80,10 +82,17 @@ function moldura(situacao: ItemDaFila['situacao']): string {
   return 'border border-border bg-card';
 }
 
-function mensagem({ situacao, erro }: ItemDaFila): ReactNode {
+function textoDaRejeicao(motivo: string | null): string {
+  return motivo === null
+    ? 'Quem aprova recusou este lançamento. Corrija e reenvie, ou descarte.'
+    : `Quem aprova recusou: ${motivo}`;
+}
+
+function mensagem({ situacao, erro }: ItemDaFila, motivo: string | null): ReactNode {
   if (situacao === 'em_revisao')
     return erro?.codigo === 'vinculo_desativado' ? ERROS['vinculo_desativado'] : TEXTO_DO_CONFLITO;
-  if (situacao !== 'recusado' && situacao !== 'rejeitado') return null;
+  if (situacao === 'rejeitado') return textoDaRejeicao(motivo);
+  if (situacao !== 'recusado') return null;
   if (erro === null) return 'O servidor não aceitou este lançamento.';
   return ERROS[erro.codigo] ?? `O servidor não aceitou (${erro.codigo}).`;
 }
@@ -91,7 +100,7 @@ function mensagem({ situacao, erro }: ItemDaFila): ReactNode {
 export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; readonly acoes: AcoesDoCartao }) {
   const { campo } = useFazendaNoCampo();
   const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
-  const texto = mensagem(item);
+  const texto = mensagem(item, motivoDaRejeicao(campo.foto, item.lancamento.id));
   return (
     <li className={cn('flex flex-col gap-3 p-4', moldura(item.situacao))}>
       <div className="flex items-start justify-between gap-2">
@@ -103,6 +112,17 @@ export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; 
       </div>
       {texto === null ? null : <p className="text-base leading-5.5">{texto}</p>}
       {item.situacao === 'recusado' ? <BotoesDoProblema {...acoes} /> : null}
+      {item.situacao === 'rejeitado' && acoes.corrigirPara !== null ? (
+        <Link
+          to={acoes.corrigirPara}
+          className={cn(
+            'flex h-12 items-center justify-center bg-primary text-base font-semibold text-primary-foreground active:bg-success',
+            FOCO,
+          )}
+        >
+          Corrigir e reenviar
+        </Link>
+      ) : null}
       {item.situacao === 'rejeitado' ? (
         <button
           type="button"

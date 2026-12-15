@@ -142,6 +142,7 @@ export function anotarNoHistorico(
     autorId: registro.autorId,
     situacao: registro.situacao,
     payload: { ...lancamento.payload },
+    ...(lancamento.corrigeEventoId === undefined ? {} : { corrigeEventoId: lancamento.corrigeEventoId }),
   };
   return { ...pacote, eventos: [...pacote.eventos, evento] };
 }

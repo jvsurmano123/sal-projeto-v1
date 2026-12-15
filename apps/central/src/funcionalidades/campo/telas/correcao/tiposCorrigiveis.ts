@@ -12,6 +12,7 @@ export const TIPOS_CORRIGIVEIS: ReadonlySet<TipoDeLancamento> = new Set<TipoDeLa
   'desmama',
   'mudanca_categoria',
   'transferencia',
+  'compra',
   'venda',
   'abate',
   'avaliacao_pasto',

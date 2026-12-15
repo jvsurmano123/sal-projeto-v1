@@ -43,7 +43,8 @@ export type FalhaDaGravacaoDoLancamento =
   | { readonly codigo: 'autor_fora_do_aparelho' }
   | { readonly codigo: 'autor_de_outra_fazenda' }
   | { readonly codigo: 'fora_da_janela_do_campo' }
-  | { readonly codigo: 'lancamento_apos_desativacao' };
+  | { readonly codigo: 'lancamento_apos_desativacao' }
+  | { readonly codigo: 'reenvio_invalido' };
 
 export type ErroDeRegistrarLancamento =
   | RecusaNaFazenda

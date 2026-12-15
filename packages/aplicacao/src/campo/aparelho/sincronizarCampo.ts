@@ -1,4 +1,4 @@
-import { sucesso, type Resultado } from '@central/dominio';
+import { situacaoParaQuemLancou, sucesso, type Resultado } from '@central/dominio';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Relogio } from '../../compartilhado/portas.ts';
@@ -54,7 +54,7 @@ async function atualizarSituacoes(
   const pacote = await cofre.lerPacote(fazendaId);
   const enviadoEm = new Date(relogio.agora()).toISOString();
   const marcacoes = (await cofre.lerFila(fazendaId)).flatMap(({ lancamento, situacao }) => {
-    const noServidor = pacote?.eventos.find(({ id }) => id === lancamento.id)?.situacao;
+    const noServidor = pacote === null ? undefined : situacaoParaQuemLancou(pacote, lancamento.id);
     if (noServidor === undefined || noServidor === situacao) return [];
     return [{ id: lancamento.id, situacao: noServidor, erro: null, enviadoEm }];
   });

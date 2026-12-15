@@ -24,6 +24,18 @@ export type DadosDoConflito = {
   readonly transferencia: { readonly composicaoId: string; readonly cabecas: number };
 };
 
+export type DadosDaCompra = {
+  readonly loteId: string;
+  readonly pastoId: string;
+  readonly linha: {
+    readonly categoriaId: string;
+    readonly sexo: string;
+    readonly era: string;
+    readonly racaId: string | null;
+    readonly racaFazendaId: string | null;
+  };
+};
+
 export type ResultadoDaDuplicacao = { readonly ok: boolean; readonly ids: ReadonlyArray<string> };
 
 declare global {
@@ -32,6 +44,7 @@ declare global {
     semearCampoDeTeste?: (opcoes: SemeioDoCampo) => Promise<ResultadoDoSemeioDoCampo>;
     lancarFatoDeTeste?: (opcoes: LancamentoDeTeste) => Promise<ResultadoDoSemeioDoCampo>;
     lerDadosDoConflito?: (fazendaId: string) => Promise<DadosDoConflito | null>;
+    lerDadosDaCompra?: (fazendaId: string) => Promise<DadosDaCompra | null>;
     duplicarFilaDoAparelho?: (quantidade: number) => Promise<ResultadoDaDuplicacao>;
     marcarPayloadAntigoNoAparelho?: (id: string, versao: number) => Promise<boolean>;
     contarPendentesDoAparelho?: (fazendaId: string) => Promise<number>;
