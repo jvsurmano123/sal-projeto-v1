@@ -80,7 +80,7 @@ export type DadosDoContratoDaTelaDeCadastro = {
 export type DadosDasConfiguracoesDaTelaDeCadastro = {
   readonly fazenda: string;
   readonly pesoDoSacoKg: number;
-  readonly capacidadeDoVeiculoSacos: number;
+  readonly capacidadeDoVeiculoKg: number | null;
   readonly racas: readonly string[];
 };
 
@@ -104,7 +104,7 @@ export type DadosDaImportacaoDaTelaDeCadastro = {
 export type PedidoDeSalvarConfiguracaoDaFazenda = {
   readonly fazendaId: string;
   readonly pesoDoSacoKg: number;
-  readonly capacidadeDoVeiculoSacos: number;
+  readonly capacidadeDoVeiculoKg: number | null;
 };
 
 export type GravadorDasConfiguracoesDaFazenda = {
