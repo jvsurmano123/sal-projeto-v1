@@ -144,7 +144,7 @@ SELECT pg_temp.confere('D-1039 · registrar de novo o primeiro acesso falha com 
 RESET ROLE;
 
 SELECT pg_temp.confere('D-1039 · a auditoria guarda uma linha com usuário, aparelho e agente, sem o resumo do código',
-  '1|' || :'pes3' || '|aparelho-b3-teste|Navegador B3 x|300|false|false|app',
+  '1|' || :'pes3' || '|aparelho-b3-teste|Navegador B3 x|300|f|f|app',
   (SELECT format('%s|%s|%s|%s|%s|%s|%s|%s',
     count(*),
     max(autor_id::text),
