@@ -8,7 +8,7 @@ import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
 const CONFIGURACOES: DadosDasConfiguracoesDaTelaDeCadastro = {
   fazenda: 'Fazenda Boa Vista',
   pesoDoSacoKg: 30,
-  capacidadeDoVeiculoSacos: 200,
+  capacidadeDoVeiculoKg: 6000,
   racas: ['Nelore', 'Angus'],
 };
 
@@ -38,11 +38,24 @@ async function preencher(peso: string, capacidade: string) {
 }
 
 describe('T-284 · configurações da fazenda com o Núcleo', () => {
-  it('salvar manda o peso e a capacidade em sacos para a função', async () => {
+  it('E8 · salvar manda o peso e a capacidade em kg, a mesma unidade da tela do dono', async () => {
     const { salvos } = abrirComGravador();
-    await preencher('40', '150');
+    await preencher('40', '6000');
     expect(await screen.findByText('Configurações salvas.')).toBeTruthy();
-    expect(salvos).toEqual([{ fazendaId: 'fazenda-exemplo', pesoDoSacoKg: 40, capacidadeDoVeiculoSacos: 150 }]);
+    expect(salvos).toEqual([{ fazendaId: 'fazenda-exemplo', pesoDoSacoKg: 40, capacidadeDoVeiculoKg: 6000 }]);
+  });
+
+  it('E8 · mostra a capacidade lida em kg e o equivalente em sacos só como apoio', async () => {
+    abrirComGravador();
+    expect(await screen.findByDisplayValue('6000')).toBeTruthy();
+    expect(screen.getByText('≈ 200 sacos de 30 kg')).toBeTruthy();
+  });
+
+  it('E8 · capacidade em branco grava vazia, sem inventar número', async () => {
+    const { salvos } = abrirComGravador();
+    await preencher('40', '');
+    expect(await screen.findByText('Configurações salvas.')).toBeTruthy();
+    expect(salvos).toEqual([{ fazendaId: 'fazenda-exemplo', pesoDoSacoKg: 40, capacidadeDoVeiculoKg: null }]);
   });
 
   it('a recusa por perfil aparece com o caminho de saída', async () => {

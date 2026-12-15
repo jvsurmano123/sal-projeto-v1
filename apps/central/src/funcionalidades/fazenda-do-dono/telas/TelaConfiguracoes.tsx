@@ -2,7 +2,7 @@ import { CAPACIDADE_MAXIMA_DO_VEICULO_KG, PESO_MAXIMO_DO_SACO_KG } from '@centra
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Entrada } from '../../comum';
+import { Cartao, Entrada, EquivalenteEmSacos } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 import type { OrigemDaLeitura } from '../portas.ts';
@@ -91,6 +91,10 @@ function CorpoDasConfiguracoes(props: { readonly ajustes: AjustesDaFazenda; read
           aoMudar={setVeiculo}
           erro={erroDoVeiculo}
           disabled={!configura}
+        />
+        <EquivalenteEmSacos
+          capacidadeDoVeiculoKg={erroDoVeiculo === undefined ? numeroDe(veiculo) : null}
+          pesoDoSacoKg={erroDoSaco === undefined ? numeroDe(saco) : null}
         />
       </div>
       {configura ? (

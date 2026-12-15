@@ -12,6 +12,8 @@ const ADMIN: UsuarioParaAutorizar = {
   vinculos: [{ papel: 'consultor_responsavel', fazendaId: FAZENDA }],
 };
 
+const CAPATAZ_DA_FAZENDA = { papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'capataz', retiros: [] } as const;
+
 function servidorQue(): ServidorDosRetiros {
   return { executar: (pedido) => Promise.resolve(sucesso({ id: pedido.id, versao: 1 })) };
 }
@@ -49,5 +51,16 @@ Deno.test('T-280 · gerir-retiro', async (t) => {
       comando: { tipo: 'criar', fazendaId: FAZENDA, nome: 'Sede' },
     });
     assert.equal(status, 403);
+  });
+
+  await t.step('o capataz da própria fazenda recebe 403 por perfil', async () => {
+    const funcao = definirGerirRetiro(servidorQue(), () => Promise.resolve({ ...ADMIN, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }));
+    const { status, corpo } = await chamarFuncao(funcao, {
+      chave: RETIRO,
+      id: RETIRO,
+      comando: { tipo: 'editar', fazendaId: FAZENDA, nome: 'Sede Nova' },
+    });
+    assert.equal(status, 403);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'sem_permissao' }] });
   });
 });

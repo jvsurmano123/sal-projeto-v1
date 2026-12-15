@@ -14,6 +14,8 @@ const CONSULTOR: UsuarioParaAutorizar = {
   vinculos: [{ papel: 'consultor_responsavel', fazendaId: FAZENDA }],
 };
 
+const CAPATAZ_DA_FAZENDA = { papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'capataz', retiros: [] } as const;
+
 function servidorQue(executar: ServidorDaEstrutura['executar']): ServidorDaEstrutura {
   return { executar };
 }
@@ -118,5 +120,16 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
       comando: { tipo: 'salvar_sistema_de_terminacao', fazendaId: FAZENDA, nome: 'Confinamento', modo: 'criar' },
     });
     assert.equal(status, 403);
+  });
+
+  await t.step('o capataz da própria fazenda recebe 403 por perfil', async () => {
+    const funcao = definirGerirEstrutura(servidorQueGrava, () => Promise.resolve({ ...CONSULTOR, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }));
+    const { status, corpo } = await chamarFuncao(funcao, {
+      chave: CURRAL,
+      id: CURRAL,
+      comando: { tipo: 'salvar_sistema_de_terminacao', fazendaId: FAZENDA, nome: 'Confinamento', modo: 'criar' },
+    });
+    assert.equal(status, 403);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'acao_fora_do_perfil' }] });
   });
 });

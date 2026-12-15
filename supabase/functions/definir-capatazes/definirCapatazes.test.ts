@@ -18,6 +18,8 @@ const PESSOAS: ReadonlyArray<PessoaNaFazendaParaCapataz> = [
   { usuarioId: '0190f3a2-7c4e-7a10-9b1d-00000000e405', perfil: 'gerente', ativo: true },
 ];
 
+const CAPATAZ_DA_FAZENDA = { papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'capataz', retiros: [] } as const;
+
 function servidorQue(pessoas: ReadonlyArray<PessoaNaFazendaParaCapataz>): ServidorDosCapatazes {
   return {
     lerPessoas: () => Promise.resolve(sucesso(pessoas)),
@@ -66,5 +68,16 @@ Deno.test('D-991 · definir-capatazes', async (t) => {
       comando: { fazendaId: FAZENDA, usuarioIds: [] },
     });
     assert.equal(status, 403);
+  });
+
+  await t.step('o capataz da própria fazenda recebe 403 por perfil', async () => {
+    const funcao = definirDefinirCapatazes(servidorQue(PESSOAS), () => Promise.resolve({ ...CONSULTOR, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }));
+    const { status, corpo } = await chamarFuncao(funcao, {
+      chave: RETIRO,
+      id: RETIRO,
+      comando: { fazendaId: FAZENDA, usuarioIds: [] },
+    });
+    assert.equal(status, 403);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'acao_fora_do_perfil' }] });
   });
 });
