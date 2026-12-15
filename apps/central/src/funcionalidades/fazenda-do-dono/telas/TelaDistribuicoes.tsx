@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { AvisoDeRegra } from '../../comum';
 import { AcoesDasDistribuicoes } from '../componentes/AcoesDasDistribuicoes.tsx';
 import {
   exportarDoHistorico,
@@ -16,6 +17,10 @@ import type { OrigemDaLeitura } from '../portas.ts';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
 
 export const prancheta = 'T-411' as const;
+
+export const TITULO_DO_AVISO_DE_EXCLUSAO = 'Excluir distribuição';
+export const TEXTO_DO_AVISO_DE_EXCLUSAO =
+  'Nada é apagado por aqui. Para tirar uma distribuição lançada errado, peça a correção ao admin da fazenda ou ao consultor: o lançamento fica guardado e a correção é registrada com quem a fez.';
 
 function useFiltrosDoHistorico(iniciais: ReadonlyArray<DistribuicaoLancada>) {
   const [lista, setLista] = useState(iniciais);
@@ -60,6 +65,9 @@ function CorpoDasDistribuicoes(props: {
         aoMudarRetiro={setRetiro}
         aoMudarBusca={setBusca}
       />
+      {ehDono && props.origem !== 'exemplo' ? (
+        <AvisoDeRegra titulo={TITULO_DO_AVISO_DE_EXCLUSAO} texto={TEXTO_DO_AVISO_DE_EXCLUSAO} />
+      ) : null}
       <TabelaDoHistorico
         historico={historico}
         visiveis={visiveis}

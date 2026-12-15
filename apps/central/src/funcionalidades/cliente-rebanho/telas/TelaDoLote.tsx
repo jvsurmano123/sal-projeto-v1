@@ -7,7 +7,6 @@ import { Link, useParams } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { enderecoDaFazenda, FalhaDaLeitura } from '../../carteira/index.ts';
 import { AvisoDeDadosDeExemplo, CabecalhoDaAba, MolduraDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { Indisponivel } from '../../comum';
 import {
   CochosDoLote,
   ComposicaoDoLote,
@@ -16,6 +15,7 @@ import {
   LinhaDoTempoDoLote,
 } from '../componentes/SecoesDoLote.tsx';
 import { SeloDoLote } from '../componentes/SeloDoLote.tsx';
+import { LancadoPelaFazenda } from '../componentes/LancadoPelaFazenda.tsx';
 
 export const prancheta = 'T-211' as const;
 
@@ -42,7 +42,7 @@ function ConteudoDoLote(props: { readonly loteId: string; readonly conjunto: Dad
   return (
     <>
       <CabecalhoDoLote lote={lote} detalhe={detalhe} />
-      <Indisponivel motivo="Editar, transferir, registrar morte, lançar pesagem e encerrar o lote ainda não gravam no banco. Nada é simulado." />
+      <LancadoPelaFazenda acao="Editar, encerrar, transferir, registrar morte e lançar pesagem não são feitos por esta tela." />
       <IndicadoresDoLote detalhe={detalhe} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
