@@ -24,9 +24,13 @@ function useConcluirModulo(trilha: TrilhaDoConsultor) {
     setModulos((atual) => atual.map((modulo) => (modulo.id === id ? { ...modulo, situacao: 'concluido' } : modulo)));
   };
   const concluir = (id: string) => {
-    if (trilha.origem === 'exemplo' || trilha.versaoId === null) {
+    if (trilha.origem === 'exemplo') {
       marcar(id);
       setAviso('O progresso só vale nesta tela.');
+      return;
+    }
+    if (trilha.versaoId === null) {
+      setFalha('A trilha ainda não foi publicada: nada foi gravado.');
       return;
     }
     void consultor.concluirArtigoDaTrilha({ versaoId: trilha.versaoId, artigoId: id }).then((resultado) => {
@@ -51,7 +55,7 @@ function PainelDaTrilha({ conhecimento }: { readonly conhecimento: Conhecimento 
   const { modulos, aviso, falha, concluir } = useConcluirModulo(trilha);
   return (
     <>
-      <AvisoDeExemplo mensagem={aviso} />
+      <AvisoDeExemplo mensagem={aviso} origem={trilha.origem} />
       {falha === null ? null : (
         <p role="alert" className="border-l-3 border-destructive bg-status-danger-soft p-3 text-sm text-foreground">
           {falha}
