@@ -59,15 +59,13 @@ async function montarFazendaComAdmin(cliente: ClienteDoServidor) {
   const clienteId = await clienteDoContrato(cliente);
   exigir(
     (
-      await cliente
-        .from('fazenda')
-        .insert({
-          id: fazendaId,
-          cliente_id: clienteId,
-          nome: 'Fazenda do contrato B3',
-          uf: 'MT',
-          fuso: 'America/Cuiaba',
-        })
+      await cliente.from('fazenda').insert({
+        id: fazendaId,
+        cliente_id: clienteId,
+        nome: 'Fazenda do contrato B3',
+        uf: 'MT',
+        fuso: 'America/Cuiaba',
+      })
     ).error,
   );
   const adminId = await criarAdmin(cliente, fazendaId);
