@@ -40,14 +40,18 @@ export function conferirPerfilERetiros(
 export type AlcanceDaPessoaSemEmail = {
   readonly ativa: boolean;
   readonly emOutraFazenda: boolean;
+  readonly daEquipeMaxima: boolean;
 };
 
 export type RecusaDaNovaSenhaProvisoria =
-  { readonly codigo: 'pessoa_inativa' } | { readonly codigo: 'pessoa_em_outra_fazenda' };
+  | { readonly codigo: 'pessoa_inativa' }
+  | { readonly codigo: 'pessoa_em_outra_fazenda' }
+  | { readonly codigo: 'pessoa_da_equipe_maxima' };
 
 export function podeGerarNovaSenhaProvisoria(
   alcance: AlcanceDaPessoaSemEmail,
 ): Resultado<null, RecusaDaNovaSenhaProvisoria> {
+  if (alcance.daEquipeMaxima) return falha({ codigo: 'pessoa_da_equipe_maxima' });
   if (alcance.emOutraFazenda) return falha({ codigo: 'pessoa_em_outra_fazenda' });
   if (!alcance.ativa) return falha({ codigo: 'pessoa_inativa' });
   return sucesso(null);

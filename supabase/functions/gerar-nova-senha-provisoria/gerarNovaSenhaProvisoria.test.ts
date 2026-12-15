@@ -41,6 +41,7 @@ const PEDIDO = { fazendaId: FAZENDA_DA_CARTEIRA, usuarioId: PESSOA_ID };
 type Opcoes = {
   readonly sessoesFalham?: boolean;
   readonly emOutraFazenda?: boolean;
+  readonly daEquipeMaxima?: boolean;
   readonly inativa?: boolean;
 };
 
@@ -58,7 +59,13 @@ function montar(perfil: PerfilDeTeste, opcoes: Opcoes = {}) {
     lerPessoa: (fazendaId, usuarioId) =>
       Promise.resolve(sucesso(fazendaId === PESSOA.fazendaId && usuarioId === PESSOA.usuarioId ? PESSOA : null)),
     lerAlcance: () =>
-      Promise.resolve(sucesso({ ativa: opcoes.inativa !== true, emOutraFazenda: opcoes.emOutraFazenda === true })),
+      Promise.resolve(
+        sucesso({
+          ativa: opcoes.inativa !== true,
+          emOutraFazenda: opcoes.emOutraFazenda === true,
+          daEquipeMaxima: opcoes.daEquipeMaxima === true,
+        }),
+      ),
   };
   const contas = {
     criarConta: () => Promise.resolve(falha({ codigo: 'conta_existente' as const })),
@@ -134,6 +141,15 @@ Deno.test('B3 · gerar nova senha provisória', async (t) => {
     const { status, corpo } = await chamarFuncao(funcao, PEDIDO);
     assert.notEqual(status, 200);
     assert.equal(JSON.stringify(corpo).includes('pessoa_em_outra_fazenda'), true);
+    assert.equal(JSON.stringify(corpo).includes(CODIGO_NOVO), false);
+    assert.deepEqual(passos, []);
+  });
+
+  await t.step('alvo da equipe Máxima: pessoa_da_equipe_maxima e nada é trocado', async () => {
+    const { funcao, passos } = montar(ADMIN_DA_FAZENDA, { daEquipeMaxima: true });
+    const { status, corpo } = await chamarFuncao(funcao, PEDIDO);
+    assert.notEqual(status, 200);
+    assert.equal(JSON.stringify(corpo).includes('pessoa_da_equipe_maxima'), true);
     assert.equal(JSON.stringify(corpo).includes(CODIGO_NOVO), false);
     assert.deepEqual(passos, []);
   });
