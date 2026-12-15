@@ -10,7 +10,7 @@ import { abrirBancoDoAparelho, type BancoDoAparelho } from '../../../plataforma/
 import { criarCofreDoCampoDexie } from '../../../plataforma/campo/cofreDoCampoDexie.ts';
 import { ProvedorDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { rotasDoCampo } from '../rotas.tsx';
-import { criarCampoDeTeste, IDS_DO_CAMPO as I } from '../testes/renderizarNoCampo.tsx';
+import { criarCampoDeTeste, IDS_DO_CAMPO as I } from './renderizarNoCampo.tsx';
 
 const ANTONIO = { ...usuarioDoCampo('suplementador'), id: 'antonio-no-aparelho' };
 
