@@ -32,23 +32,9 @@ const SEM_ENTREGAS: Omit<EntregasParaAlerta, 'prazos' | 'inicioDoContrato'> = {
   anosComPanEntregue: [],
 };
 
-export async function lerEntregas(
-  cliente: ClienteDoServidor,
-  fazendaId: string,
-  hoje: DiaDaFazenda,
-  prazos: PrazosDasEntregas | null,
-): Promise<Resultado<EntregasParaAlerta, FalhaDeConexao>> {
-  if (prazos === null) return sucesso({ ...SEM_ENTREGAS, prazos, inicioDoContrato: null });
-  const [contrato, lidas] = await Promise.all([
-    lerContrato(cliente, fazendaId),
-    cliente.rpc('entregas_para_o_motor', { p_fazenda_id: fazendaId, p_hoje: hoje }),
-  ]);
-  if (!contrato.ok) return contrato;
-  if (lidas.error !== null) return falha(falhaDoSupabase(lidas.status));
-  const entregas = esquemaDasEntregas.parse(lidas.data);
-  return sucesso({
-    prazos,
-    inicioDoContrato: contrato.valor?.inicio ?? null,
+function entregasLidas(resposta: unknown): Omit<EntregasParaAlerta, 'prazos' | 'inicioDoContrato'> {
+  const entregas = esquemaDasEntregas.parse(resposta);
+  return {
     visitasConcluidas: entregas.visitas.map((visita) => ({
       visitaId: visita.visita_id,
       dia: dia(visita.dia),
@@ -56,5 +42,26 @@ export async function lerEntregas(
     })),
     mesesFechados: entregas.meses_fechados,
     anosComPanEntregue: entregas.anos_com_pan_entregue,
-  });
+  };
+}
+
+export async function lerEntregas({
+  cliente,
+  fazendaId,
+  hoje,
+  prazos,
+}: {
+  readonly cliente: ClienteDoServidor;
+  readonly fazendaId: string;
+  readonly hoje: DiaDaFazenda;
+  readonly prazos: PrazosDasEntregas | null;
+}): Promise<Resultado<EntregasParaAlerta, FalhaDeConexao>> {
+  if (prazos === null) return sucesso({ ...SEM_ENTREGAS, prazos, inicioDoContrato: null });
+  const [contrato, lidas] = await Promise.all([
+    lerContrato(cliente, fazendaId),
+    cliente.rpc('entregas_para_o_motor', { p_fazenda_id: fazendaId, p_hoje: hoje }),
+  ]);
+  if (!contrato.ok) return contrato;
+  if (lidas.error !== null) return falha(falhaDoSupabase(lidas.status));
+  return sucesso({ ...entregasLidas(lidas.data), prazos, inicioDoContrato: contrato.valor?.inicio ?? null });
 }

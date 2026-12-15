@@ -72,7 +72,7 @@ async function carregarRotinaEEntregas({
 }): Promise<Resultado<Pick<FontesDosAlertas, 'rotina' | 'entregas'>, FalhaDeConexao>> {
   const [rotina, entregas] = await Promise.all([
     lerRotina(cliente, fazendaId, limites.rotina),
-    lerEntregas(cliente, fazendaId, hoje, limites.prazos),
+    lerEntregas({ cliente, fazendaId, hoje, prazos: limites.prazos }),
   ]);
   if (!rotina.ok) return rotina;
   if (!entregas.ok) return entregas;
