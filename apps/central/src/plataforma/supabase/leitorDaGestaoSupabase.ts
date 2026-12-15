@@ -14,6 +14,7 @@ import { contratoMensalidadeNoDia, falha, sucesso, TIPOS_DO_ALERTA, type Resulta
 import { acoesDaHierarquia } from './acoesDaHierarquia.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { pedidoDoEvento } from './lancamentosAguardando.ts';
+import { valoresDoContrato } from './valoresDoContratoSupabase.ts';
 import { falhaDaConsulta, type RespostaDaConsulta } from './respostaDaLeitura.ts';
 
 type Esquema<T> = {
@@ -51,7 +52,6 @@ type ValorDoContrato = {
 };
 
 const FUSO_DA_MAXIMA = 'America/Cuiaba';
-const COLUNAS_DO_VALOR = 'contrato_id, contrato_versao, mensalidade, vigente_desde';
 const COLUNAS_DO_ARQUIVO = 'id, contrato_id, cliente_id, caminho, sha256, bytes, enviado_por, enviado_em';
 
 const TAMANHO_DO_DIA = 10;
@@ -82,7 +82,7 @@ export function contratosComValor(
 function lerHistoricoDoContrato(cliente: ClienteSupabase): NonNullable<LeitorDaGestao['lerHistoricoDoContrato']> {
   return async (contratoId) => {
     const [valores, arquivos] = await Promise.all([
-      cliente.from('contrato_valor').select(COLUNAS_DO_VALOR).eq('contrato_id', contratoId).order('contrato_versao'),
+      valoresDoContrato(cliente, contratoId),
       cliente
         .from('contrato_arquivo')
         .select(COLUNAS_DO_ARQUIVO)
@@ -255,7 +255,7 @@ export function criarLeitorDaGestaoSupabase(cliente: ClienteSupabase, relogio: R
     lerContratos: async () => {
       const [contratos, valores] = await Promise.all([
         cliente.from('contrato').select().order('fim'),
-        cliente.from('contrato_valor').select(COLUNAS_DO_VALOR),
+        valoresDoContrato(cliente),
       ]);
       const lidos = lerLinhas(contratos, esquemaDaLinhaDoContrato);
       if (!lidos.ok) return lidos;

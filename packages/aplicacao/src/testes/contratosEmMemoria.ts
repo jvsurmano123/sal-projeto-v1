@@ -36,8 +36,9 @@ const TAMANHO_DO_SHA256 = 64;
 const SHA256_EM_MEMORIA = '0'.repeat(TAMANHO_DO_SHA256);
 const DIGITOS_DO_DIA = 10;
 
-function valorInicial(contrato: Contrato): ContratoValorVersionado {
-  return { versao: contrato.versao, mensalidade: contrato.mensalidade, vigenteDesde: contrato.inicio };
+function valoresIniciais(contrato: Contrato): ContratoValorVersionado[] {
+  if (contrato.mensalidade === null) return [];
+  return [{ versao: contrato.versao, mensalidade: contrato.mensalidade, vigenteDesde: contrato.inicio }];
 }
 
 function vigenciaDoNovoValor(
@@ -58,7 +59,7 @@ function enviarComHistorico(estado: Estado) {
   return async (pedido: PedidoDoContrato): EnvioDaGestao => {
     const enviado = await estado.contratos.enviar(pedido);
     const gravado = lerContrato(estado, pedido.id);
-    if (!enviado.ok || gravado === undefined) return enviado;
+    if (!enviado.ok || gravado === undefined || gravado.mensalidade === null) return enviado;
     const historico = estado.valores.get(gravado.id) ?? [];
     const novo = {
       versao: gravado.versao,
@@ -134,7 +135,7 @@ export function criarContratosEmMemoria(entrada: {
   readonly contratos: ColecaoDeContratos;
 }) {
   const { autor, agora, contratos } = entrada;
-  const valores: Valores = new Map(contratos.todos().map((contrato) => [contrato.id, [valorInicial(contrato)]]));
+  const valores: Valores = new Map(contratos.todos().map((contrato) => [contrato.id, valoresIniciais(contrato)]));
   const estado: Estado = { contratos, valores, arquivos: new Map(), pdfs: new Map(), agora };
   return {
     enviarContrato: enviarComHistorico(estado),

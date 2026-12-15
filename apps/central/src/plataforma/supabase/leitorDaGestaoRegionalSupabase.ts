@@ -24,6 +24,7 @@ import { nucleoDaRegiao } from './nucleoDaRegiao.ts';
 import { equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
 import { lerCustoDoMes } from './custoDoMesSupabase.ts';
 import { todas, type FalhaDaConsultaDaGestao as Falha } from './consultaDaGestao.ts';
+import { todasAsLinhasDosValores } from './valoresDoContratoSupabase.ts';
 import { satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
 
 const BUCKET_DOS_ANEXOS = 'anexos';
@@ -34,7 +35,7 @@ async function lerCarga(cliente: ClienteSupabase): Promise<Resultado<LinhasDaCar
     todas(cliente.from('visita').select('consultor_id, fazenda_id, dia, situacao, checkin_em, checkout_em')),
     todas(cliente.from('capacidade_do_consultor').select('usuario_id, horas_por_mes, vigente_desde')),
     todas(cliente.from('contrato').select('id, cliente_id, versao')),
-    todas(cliente.from('contrato_valor').select('contrato_id, contrato_versao, mensalidade, vigente_desde')),
+    todasAsLinhasDosValores(cliente),
   ]);
   if (!visitas.ok) return visitas;
   if (!capacidades.ok) return capacidades;
