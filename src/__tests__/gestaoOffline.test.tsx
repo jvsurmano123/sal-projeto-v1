@@ -6,6 +6,7 @@
  * fica offline e o supabase lança erro em qualquer consulta.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { renderHook, waitFor, act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { resetIdbStore, mockSupabase } from './setup';
@@ -61,7 +62,7 @@ function servidorResponde(respostas: Record<string, { data: unknown[] | null; er
     }
     builder.then = (ok: (r: unknown) => unknown, falha?: (e: unknown) => unknown) =>
       Promise.resolve(resposta).then(ok, falha);
-    return builder;
+    return respeitarRange(builder);
   });
 }
 
@@ -298,7 +299,7 @@ describe('useOfflineData: troca de chave e erros', () => {
       transferencias: { data: [], error: null },
       distributions: { data: [{ id: 'srv-d', lot_id: 'srv-lote', amount_delivered_kg: 500, delivery_date: '2026-11-12T10:00:00Z' }], error: null },
     });
-    mockSupabase.rpc.mockResolvedValue({ data: [], error: null }); // listar_mortes: nenhuma morte
+    mockSupabase.rpc.mockImplementation(() => mockSupabase.from('rpc_sem_linhas')); // listar_mortes: nenhuma morte
     const { result } = renderHook(() => useDistributionCharts(perfilA, 30));
     await waitFor(() => expect(result.current.retiroDistribution[0]?.nome).toBe('Retiro do Servidor'));
     expect(result.current.dadosDoAparelho).toBe(false);

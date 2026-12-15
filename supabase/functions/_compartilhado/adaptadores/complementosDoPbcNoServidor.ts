@@ -12,9 +12,9 @@ import { esquemaDaEntradaDosTratos } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
+import { lerTodasAsPaginas } from './todasAsPaginas.ts';
 
 const SITUACOES_DOS_TRATOS = ['aceito', 'em_revisao', 'aguardando_aprovacao'];
-const LIMITE_DE_CHUVAS = 2000;
 
 type RespostaLida = { readonly error: unknown; readonly status: number };
 
@@ -70,20 +70,22 @@ function operacoesDoDocumento(
 
 type PedidoDosTratos = { readonly fazendaId: string; readonly ano: number; readonly mes: number };
 
-function consultarTratos(cliente: ClienteDoServidor, { fazendaId, ano }: PedidoDosTratos) {
-  return Promise.all([
-    cliente
-      .from('documento')
-      .select('id, documento_versao!documento_versao_documento_id_fk (estado, entrada)')
-      .eq('fazenda_id', fazendaId)
-      .eq('tipo', 'tratos')
-      .eq('ano', ano)
-      .maybeSingle(),
+function lerOperacoesVigentes(cliente: ClienteDoServidor, { fazendaId, ano }: PedidoDosTratos) {
+  return lerTodasAsPaginas((de, ate) =>
     cliente
       .from('trato_operacao_vigente')
       .select('operacao_id, mes, pasto_id, area_ha')
       .eq('fazenda_id', fazendaId)
-      .eq('ano', ano),
+      .eq('ano', ano)
+      .order('operacao_id')
+      .order('pasto_id')
+      .order('mes')
+      .range(de, ate),
+  );
+}
+
+function lerExecucoesDaSafra(cliente: ClienteDoServidor, { fazendaId, ano }: PedidoDosTratos) {
+  return lerTodasAsPaginas((de, ate) =>
     cliente
       .from('evento')
       .select('payload')
@@ -91,7 +93,23 @@ function consultarTratos(cliente: ClienteDoServidor, { fazendaId, ano }: PedidoD
       .eq('tipo', 'trato_executado')
       .gte('dia_fato', `${String(ano - 1)}-10-01`)
       .lte('dia_fato', `${String(ano)}-09-30`)
-      .in('situacao', SITUACOES_DOS_TRATOS),
+      .in('situacao', SITUACOES_DOS_TRATOS)
+      .order('id')
+      .range(de, ate),
+  );
+}
+
+function consultarTratos(cliente: ClienteDoServidor, pedido: PedidoDosTratos) {
+  return Promise.all([
+    cliente
+      .from('documento')
+      .select('id, documento_versao!documento_versao_documento_id_fk (estado, entrada)')
+      .eq('fazenda_id', pedido.fazendaId)
+      .eq('tipo', 'tratos')
+      .eq('ano', pedido.ano)
+      .maybeSingle(),
+    lerOperacoesVigentes(cliente, pedido),
+    lerExecucoesDaSafra(cliente, pedido),
   ]);
 }
 
@@ -100,11 +118,13 @@ async function lerTratosDoMes(
   pedido: PedidoDosTratos,
 ): Promise<Resultado<AreasDosTratosDoPbc | null, FalhaDeConexao>> {
   const [documento, vigentes, eventos] = await consultarTratos(cliente, pedido);
-  const falhou = primeiraFalha([documento, vigentes, eventos]);
+  const falhou = primeiraFalha([documento]);
   if (falhou !== undefined) return falha(falhou);
-  const operacoes = operacoesDoDocumento(documento.data?.documento_versao ?? [], vigentes.data ?? []);
+  if (!vigentes.ok) return vigentes;
+  if (!eventos.ok) return eventos;
+  const operacoes = operacoesDoDocumento(documento.data?.documento_versao ?? [], vigentes.valor);
   if (operacoes === undefined) return sucesso(null);
-  const execucoes = (eventos.data ?? []).flatMap((linha) => {
+  const execucoes = eventos.valor.flatMap((linha) => {
     const execucao = execucaoDoEvento(linha.payload);
     return execucao === undefined ? [] : [execucao];
   });
@@ -144,17 +164,20 @@ export async function lerComplementosDoPbcNoServidor(
 ): Promise<Resultado<ComplementosDoPbc, FalhaDeConexao>> {
   const [doPan, chuvas, tratosDoMes] = await Promise.all([
     lerDoPan(cliente, pedido),
-    cliente
-      .from('evento')
-      .select('tipo, dia_fato, payload')
-      .eq('fazenda_id', pedido.fazendaId)
-      .eq('tipo', 'chuva')
-      .in('situacao', ['aceito', 'em_revisao'])
-      .limit(LIMITE_DE_CHUVAS),
+    lerTodasAsPaginas((de, ate) =>
+      cliente
+        .from('evento')
+        .select('tipo, dia_fato, payload')
+        .eq('fazenda_id', pedido.fazendaId)
+        .eq('tipo', 'chuva')
+        .in('situacao', ['aceito', 'em_revisao'])
+        .order('id')
+        .range(de, ate),
+    ),
     lerTratosDoMes(cliente, { fazendaId: pedido.fazendaId, ano: pedido.anoDoPlano, mes: pedido.mes }),
   ]);
   if (!doPan.ok) return doPan;
   if (!tratosDoMes.ok) return tratosDoMes;
-  if (chuvas.error !== null) return falha(falhaDoSupabase(chuvas.status));
-  return sucesso({ ...doPan.valor, chuvas: chuvas.data, tratosDoMes: tratosDoMes.valor, metas: [] });
+  if (!chuvas.ok) return chuvas;
+  return sucesso({ ...doPan.valor, chuvas: chuvas.valor, tratosDoMes: tratosDoMes.valor, metas: [] });
 }

@@ -116,7 +116,13 @@ async function loadFromServer(farmId: string): Promise<DashboardData> {
   const retiroIds = retiros.map((r) => r.id);
 
   const [lotRes, suppRes, pastRes, transf, movimentos] = await Promise.all([
-    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar').eq('farm_id', farmId),
+    buscarTodasAsPaginas<LoteDashboard>((de, ate) =>
+      supabase.from('lots')
+        .select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar')
+        .eq('farm_id', farmId)
+        .order('id', { ascending: true })
+        .range(de, ate),
+    ),
     supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', farmId),
     retiroIds.length > 0
       ? supabase.from('pastures').select('id, name, retiro_id').in('retiro_id', retiroIds)
@@ -135,11 +141,10 @@ async function loadFromServer(farmId: string): Promise<DashboardData> {
   ]);
 
   // Erro em qualquer consulta: não mostra dado incompleto.
-  if (lotRes.error) throw lotRes.error;
   if (suppRes.error) throw suppRes.error;
   if (pastRes.error) throw pastRes.error;
 
-  const lotes = (lotRes.data ?? []) as LoteDashboard[];
+  const lotes = lotRes;
   const supps = (suppRes.data ?? []) as SuplementoDashboard[];
   const past = (pastRes.data ?? []) as { id: string; retiro_id: string }[];
 

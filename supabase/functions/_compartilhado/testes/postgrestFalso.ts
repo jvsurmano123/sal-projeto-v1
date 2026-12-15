@@ -15,6 +15,18 @@ function corpoRecebido(texto: string): unknown {
   }
 }
 
+async function respeitarAPagina(resposta: Response, busca: URLSearchParams): Promise<Response> {
+  const limite = busca.get('limit');
+  if (limite === null || !resposta.ok) return resposta;
+  const corpo: unknown = await resposta
+    .clone()
+    .json()
+    .catch(() => undefined);
+  if (!Array.isArray(corpo)) return resposta;
+  const inicio = Number(busca.get('offset') ?? '0');
+  return Response.json(corpo.slice(inicio, inicio + Number(limite)), { status: resposta.status });
+}
+
 export async function comPostgrestFalso(
   respostas: RespostasDoPostgrest,
   executar: (url: string, pedidos: ReadonlyArray<PedidoRecebido>) => Promise<void>,
@@ -27,7 +39,9 @@ export async function comPostgrestFalso(
     const pedido: PedidoRecebido = { caminho, busca: endereco.searchParams, corpo: corpoRecebido(texto) };
     pedidos.push(pedido);
     const responder = respostas[caminho];
-    return responder ? responder(pedido) : Response.json({ code: 'PGRST205', message: 'sem rota' }, { status: 404 });
+    return responder
+      ? respeitarAPagina(responder(pedido), pedido.busca)
+      : Response.json({ code: 'PGRST205', message: 'sem rota' }, { status: 404 });
   });
   try {
     await executar(`http://127.0.0.1:${String(servidor.addr.port)}`, pedidos);

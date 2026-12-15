@@ -15,7 +15,12 @@ export async function carregarMovimentosDoServidor(
   desde: string,
 ): Promise<{ mortes: MorteParaEfetivo[]; nascimentos: NascimentoParaEfetivo[] }> {
   const [mortesRes, nascimentos] = await Promise.all([
-    supabase.rpc('listar_mortes', { p_farm_id: farmId }),
+    buscarTodasAsPaginas<MorteParaEfetivo>((de, ate) =>
+      supabase.rpc('listar_mortes', { p_farm_id: farmId })
+        .order('death_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(de, ate),
+    ),
     buscarTodasAsPaginas<NascimentoParaEfetivo>((de, ate) =>
       supabase.from('births')
         .select('id, lot_id, quantity, birth_date')
@@ -26,8 +31,7 @@ export async function carregarMovimentosDoServidor(
         .range(de, ate),
     ),
   ]);
-  if (mortesRes.error) throw mortesRes.error;
-  const mortes = ((mortesRes.data ?? []) as MorteParaEfetivo[])
+  const mortes = mortesRes
     .filter((m) => m.death_date >= desde)
     .map((m) => ({ lot_id: m.lot_id, quantity: m.quantity, death_date: m.death_date }));
   return { mortes, nascimentos };

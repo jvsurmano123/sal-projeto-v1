@@ -123,9 +123,13 @@ export function useMonthlyConsumption(
     if (navigator.onLine) {
       try {
         const [lotRes, suppRes, transRes, movimentos] = await Promise.all([
-          supabase.from('lots')
-            .select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar')
-            .eq('farm_id', farmId),
+          buscarTodasAsPaginas<LoteDashboard>((de, ate) =>
+            supabase.from('lots')
+              .select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar')
+              .eq('farm_id', farmId)
+              .order('id', { ascending: true })
+              .range(de, ate),
+          ),
           supabase.from('supplements')
             .select('id, consumption_g_day')
             .eq('farm_id', farmId),
@@ -142,10 +146,9 @@ export function useMonthlyConsumption(
           carregarMovimentosDoServidor(farmId, `${year - 1}-01-01`),
         ]);
 
-        if (lotRes.error) throw lotRes.error;
         if (suppRes.error) throw suppRes.error;
 
-        const lots = (lotRes.data ?? []) as LoteDashboard[];
+        const lots = lotRes;
         const supplements = (suppRes.data ?? []) as SuplementoDashboard[];
 
         const lotIds = lots.map((l) => l.id);

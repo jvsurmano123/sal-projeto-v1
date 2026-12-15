@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { buscarTodasAsPaginas, LimiteDeLinhasError } from '@/lib/buscarTodasAsPaginas';
 
 /** Simula o PostgREST: devolve no máximo `tamanho` linhas por requisição. */
-function servidorCom(total: number) {
+function servidorCom(total: number, maxRows = 1000) {
   const linhas = Array.from({ length: total }, (_, i) => ({ id: i }));
-  return vi.fn(async (de: number, ate: number) => ({ data: linhas.slice(de, ate + 1), error: null }));
+  return vi.fn(async (de: number, ate: number) => ({
+    data: linhas.slice(de, Math.min(ate + 1, de + maxRows)),
+    error: null,
+  }));
 }
 
 describe('buscarTodasAsPaginas', () => {
@@ -13,11 +16,20 @@ describe('buscarTodasAsPaginas', () => {
     const linhas = await buscarTodasAsPaginas<{ id: number }>(pagina);
     expect(linhas).toHaveLength(1179);
     expect(linhas.at(-1)).toEqual({ id: 1178 });
-    expect(pagina).toHaveBeenCalledTimes(2);
+    expect(pagina).toHaveBeenCalledTimes(3);
     expect(pagina).toHaveBeenNthCalledWith(2, 1000, 1999);
+    expect(pagina).toHaveBeenNthCalledWith(3, 1179, 2178);
   });
 
-  it('para quando a página vem incompleta ou vazia', async () => {
+  it('com o servidor cortando em 500 por página, ainda traz as 1179 linhas', async () => {
+    const pagina = servidorCom(1179, 500);
+    const linhas = await buscarTodasAsPaginas<{ id: number }>(pagina);
+    expect(linhas).toHaveLength(1179);
+    expect(new Set(linhas.map((l) => l.id)).size).toBe(1179);
+    expect(pagina).toHaveBeenNthCalledWith(2, 500, 1499);
+  });
+
+  it('só para na página vazia', async () => {
     expect(await buscarTodasAsPaginas(servidorCom(0))).toEqual([]);
     const exata = servidorCom(2000);
     expect(await buscarTodasAsPaginas(exata)).toHaveLength(2000);
