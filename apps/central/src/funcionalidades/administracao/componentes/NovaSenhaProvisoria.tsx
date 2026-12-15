@@ -14,11 +14,22 @@ type Pedido =
 const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   pessoa_nao_encontrada:
     'Esta pessoa entra com e-mail, não com nome de usuário. Para trocar a senha, ela usa "Esqueci a senha" na tela de entrar.',
+  pessoa_em_outra_fazenda:
+    'Esta pessoa também está em outra fazenda, e a conta dela é uma só. Para trocar a senha, fale com a diretoria ou o suporte da Máxima.',
+  pessoa_inativa: 'Esta pessoa está com o acesso desativado. Reative o acesso antes de gerar uma nova senha.',
   acao_fora_do_perfil: 'Só o dono ou o admin da fazenda gera uma nova senha provisória.',
   acao_fora_do_papel_na_equipe: 'Só o dono ou o admin da fazenda gera uma nova senha provisória.',
   sem_conexao:
     'Sem sinal: gerar a senha precisa de internet. Confira a conexão e gere de novo para entregar um código válido.',
 };
+
+const RECUSAS_QUE_NAO_SE_RESOLVEM_DE_NOVO = new Set([
+  'pessoa_nao_encontrada',
+  'pessoa_em_outra_fazenda',
+  'pessoa_inativa',
+  'acao_fora_do_perfil',
+  'acao_fora_do_papel_na_equipe',
+]);
 
 export function textoDaRecusaDaNovaSenha(codigo: string): string {
   return (
@@ -51,7 +62,10 @@ function Confirmacao(props: {
   return (
     <div className="flex flex-col gap-2 border border-border bg-secondary p-3 text-sm">
       <p className="font-semibold">Gerar uma nova senha provisória?</p>
-      <p>A senha atual deixa de valer e a pessoa sai de todos os aparelhos. Ela entra de novo com o código novo.</p>
+      <p>
+        A senha atual deixa de valer e a pessoa sai de todos os aparelhos. Num aparelho já aberto, a saída pode levar
+        até 1 hora. Ela entra de novo com o código novo.
+      </p>
       <div className="flex flex-wrap gap-2">
         <Botao variante="secundario" onClick={props.aoCancelar} disabled={props.situacao === 'gerando'}>
           Cancelar
@@ -95,7 +109,9 @@ export function NovaSenhaProvisoria({ pessoa }: { readonly pessoa: Pick<PessoaDa
             setPedido({ tipo: 'confirmando' });
           }}
         >
-          Gerar nova senha provisória
+          {pedido.tipo === 'recusado' && !RECUSAS_QUE_NAO_SE_RESOLVEM_DE_NOVO.has(pedido.codigo)
+            ? 'Tentar de novo'
+            : 'Gerar nova senha provisória'}
         </Botao>
       </div>
     </div>

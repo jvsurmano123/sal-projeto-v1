@@ -7,6 +7,7 @@ import {
   falha,
   normalizarNomeDeUsuario,
   podeCriarPessoaSemEmail,
+  podeGerarNovaSenhaProvisoria,
   sucesso,
   sugerirNomeDeUsuario,
   TAMANHO_MINIMO_DA_SENHA,
@@ -190,6 +191,19 @@ export function criarPrimeiroAcesso(dependencias: DependenciasDoPrimeiroAcesso &
   };
 }
 
+async function conferirAlvoDaNovaSenha(
+  pessoas: DependenciasDaNovaSenhaProvisoria['pessoas'],
+  pedido: PedidoDeNovaSenhaProvisoria,
+): Promise<Resultado<PessoaSemEmail, ErroDaCriacaoDaPessoaSemEmail>> {
+  const pessoa = await pessoas.lerPessoa(pedido.fazendaId, pedido.usuarioId);
+  if (!pessoa.ok) return pessoa;
+  if (pessoa.valor === null) return falha({ codigo: 'pessoa_nao_encontrada' });
+  const alcance = await pessoas.lerAlcance(pedido.fazendaId, pedido.usuarioId);
+  if (!alcance.ok) return alcance;
+  const liberada = podeGerarNovaSenhaProvisoria(alcance.valor);
+  return liberada.ok ? sucesso(pessoa.valor) : liberada;
+}
+
 export function criarGerarNovaSenhaProvisoria(
   dependencias: DependenciasDaNovaSenhaProvisoria & { readonly relogio: Relogio },
 ) {
@@ -199,9 +213,8 @@ export function criarGerarNovaSenhaProvisoria(
   ): Promise<Resultado<{ readonly codigo: string }, ErroDaCriacaoDaPessoaSemEmail>> => {
     const permitido = podeCriarPessoaSemEmail(autor, pedido.fazendaId);
     if (!permitido.ok) return permitido;
-    const pessoa = await dependencias.pessoas.lerPessoa(pedido.fazendaId, pedido.usuarioId);
+    const pessoa = await conferirAlvoDaNovaSenha(dependencias.pessoas, pedido);
     if (!pessoa.ok) return pessoa;
-    if (pessoa.valor === null) return falha({ codigo: 'pessoa_nao_encontrada' });
     const senha = await dependencias.cofre.sortearSenha();
     const atualizada = await dependencias.contas.atualizarSenha(pedido.usuarioId, senha);
     if (!atualizada.ok) return atualizada;

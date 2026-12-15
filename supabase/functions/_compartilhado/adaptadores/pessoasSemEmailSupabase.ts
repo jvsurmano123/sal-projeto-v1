@@ -10,6 +10,7 @@ import type {
   RepositorioDePessoasSemEmail,
 } from '@central/aplicacao';
 import { falha, sucesso, type Falha } from '@central/dominio';
+import { lerAlcanceDaPessoaSemEmail } from './alcanceDaPessoaSemEmailSupabase.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
 type ErroDoBanco = { readonly code: string };
@@ -237,6 +238,7 @@ export function criarRepositorioDePessoasSemEmailSupabase(
     trocarCodigo: trocarCodigoNoBanco(cliente),
     consumirCodigo: consumirCodigoNoBanco(cliente),
     lerPessoa: lerPessoaNoBanco(cliente),
+    lerAlcance: lerAlcanceDaPessoaSemEmail(cliente),
     decidir: decidirNoBanco(cliente),
     avisarCincoErros: avisarCincoErrosNoBanco(cliente),
   };

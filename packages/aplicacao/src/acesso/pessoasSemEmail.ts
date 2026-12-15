@@ -1,7 +1,9 @@
 import type {
+  AlcanceDaPessoaSemEmail,
   ErroDaPessoaSemEmail as ErroDePerfilERetiros,
   ErroDeNomeDeUsuario,
   PerfilDaFazenda,
+  RecusaDaNovaSenhaProvisoria,
   RecusaDoComando,
   Resultado,
 } from '@central/dominio';
@@ -51,6 +53,10 @@ export type RepositorioDePessoasSemEmail = {
     fazendaId: string,
     usuarioId: string,
   ) => Promise<Resultado<PessoaSemEmail | null, FalhaDeConexao>>;
+  readonly lerAlcance: (
+    fazendaId: string,
+    usuarioId: string,
+  ) => Promise<Resultado<AlcanceDaPessoaSemEmail, FalhaDeConexao>>;
 };
 
 export type DecisaoDoPrimeiroAcesso =
@@ -125,6 +131,7 @@ export type ErroDaCriacaoDaPessoaSemEmail =
   | { readonly codigo: 'senha_fraca' }
   | ErroDeNomeDeUsuario
   | ErroDePerfilERetiros
+  | RecusaDaNovaSenhaProvisoria
   | RecusaDoComando;
 
 export type ErroDoPrimeiroAcesso =

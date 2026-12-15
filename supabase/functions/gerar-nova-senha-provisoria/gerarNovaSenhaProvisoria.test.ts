@@ -38,7 +38,13 @@ const PESSOA: PessoaSemEmail = {
 
 const PEDIDO = { fazendaId: FAZENDA_DA_CARTEIRA, usuarioId: PESSOA_ID };
 
-function montar(perfil: PerfilDeTeste, opcoes: { readonly sessoesFalham?: boolean } = {}) {
+type Opcoes = {
+  readonly sessoesFalham?: boolean;
+  readonly emOutraFazenda?: boolean;
+  readonly inativa?: boolean;
+};
+
+function montar(perfil: PerfilDeTeste, opcoes: Opcoes = {}) {
   const passos: string[] = [];
   const codigosGravados: string[] = [];
   const pessoas: RepositorioDePessoasSemEmail = {
@@ -51,6 +57,8 @@ function montar(perfil: PerfilDeTeste, opcoes: { readonly sessoesFalham?: boolea
     consumirCodigo: () => Promise.resolve(sucesso(null)),
     lerPessoa: (fazendaId, usuarioId) =>
       Promise.resolve(sucesso(fazendaId === PESSOA.fazendaId && usuarioId === PESSOA.usuarioId ? PESSOA : null)),
+    lerAlcance: () =>
+      Promise.resolve(sucesso({ ativa: opcoes.inativa !== true, emOutraFazenda: opcoes.emOutraFazenda === true })),
   };
   const contas = {
     criarConta: () => Promise.resolve(falha({ codigo: 'conta_existente' as const })),
@@ -118,6 +126,23 @@ Deno.test('B3 · gerar nova senha provisória', async (t) => {
     });
     assert.notEqual(status, 200);
     assert.equal(JSON.stringify(corpo).includes(CODIGO_NOVO), false);
+    assert.deepEqual(passos, []);
+  });
+
+  await t.step('pessoa também na fazenda B: o admin da A recebe pessoa_em_outra_fazenda e nada é trocado', async () => {
+    const { funcao, passos } = montar(ADMIN_DA_FAZENDA, { emOutraFazenda: true });
+    const { status, corpo } = await chamarFuncao(funcao, PEDIDO);
+    assert.notEqual(status, 200);
+    assert.equal(JSON.stringify(corpo).includes('pessoa_em_outra_fazenda'), true);
+    assert.equal(JSON.stringify(corpo).includes(CODIGO_NOVO), false);
+    assert.deepEqual(passos, []);
+  });
+
+  await t.step('pessoa inativa: pessoa_inativa e nada é trocado', async () => {
+    const { funcao, passos } = montar(ADMIN_DA_FAZENDA, { inativa: true });
+    const { status, corpo } = await chamarFuncao(funcao, PEDIDO);
+    assert.notEqual(status, 200);
+    assert.equal(JSON.stringify(corpo).includes('pessoa_inativa'), true);
     assert.deepEqual(passos, []);
   });
 

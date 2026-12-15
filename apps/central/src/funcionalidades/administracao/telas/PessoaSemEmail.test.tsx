@@ -125,4 +125,37 @@ describe('D-986 · T-406 · nova senha provisória na gaveta da pessoa', () => {
       'Esta pessoa entra com e-mail, não com nome de usuário.',
     );
   });
+
+  it('pessoa também em outra fazenda: a gaveta manda falar com a diretoria ou o suporte', async () => {
+    const { casosDeUso } = abrirEquipe(['vaqueiro']);
+    vi.spyOn(casosDeUso.acesso.pessoasSemEmail, 'gerarNovaSenhaProvisoria').mockResolvedValue({
+      ok: false,
+      erro: { codigo: 'pessoa_em_outra_fazenda' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Tonho Vaqueiro' }));
+    const gaveta = screen.getByRole('dialog');
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Gerar nova senha provisória' }));
+    expect(within(gaveta).getByText(/a saída pode levar até 1 hora/)).toBeTruthy();
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Gerar e encerrar o acesso atual' }));
+    expect((await within(gaveta).findByRole('alert')).textContent).toContain('fale com a diretoria ou o suporte');
+    expect(within(gaveta).queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+  });
+
+  it('falha no meio da troca: a gaveta oferece tentar de novo e, na segunda vez, entrega o código', async () => {
+    const { casosDeUso } = abrirEquipe(['vaqueiro']);
+    vi.spyOn(casosDeUso.acesso.pessoasSemEmail, 'gerarNovaSenhaProvisoria').mockResolvedValueOnce({
+      ok: false,
+      erro: { codigo: 'falha_no_servidor' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Tonho Vaqueiro' }));
+    const gaveta = screen.getByRole('dialog');
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Gerar nova senha provisória' }));
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Gerar e encerrar o acesso atual' }));
+    expect((await within(gaveta).findByRole('alert')).textContent).toContain('gere de novo');
+
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Tentar de novo' }));
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Gerar e encerrar o acesso atual' }));
+
+    expect(await within(gaveta).findByText(NOVO_CODIGO_PROVISORIO_EM_MEMORIA)).toBeTruthy();
+  });
 });

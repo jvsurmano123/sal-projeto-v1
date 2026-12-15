@@ -158,3 +158,47 @@ Deno.test('B3 · a nova senha provisória troca a senha e encerra a sessão aber
   assert.equal((await entrar(emailInterno, senhaEscolhida)).data.session, null);
   assert.equal((await entrar(emailInterno, nova.valor.codigo)).data.session, null);
 });
+
+Deno.test('B3 · revisão do #634 · pessoa também na fazenda B: o admin da A não troca a senha dela', async () => {
+  const cliente = criarClienteDoServidor(AMBIENTE);
+  const servidor = comporPessoasSemEmail(AMBIENTE);
+  const { fazendaId, autor, nomeDeUsuario, emailInterno, senhaEscolhida } = await pessoaQueJaEntrou(cliente, servidor);
+  const usuarioId = await idDaPessoa(cliente, nomeDeUsuario);
+  const fazendaB = await montarFazendaComAdmin(cliente);
+  exigir(
+    (
+      await cliente.from('usuario_fazenda').insert({
+        id: geradorDeIdDoServidor.gerar(),
+        usuario_id: usuarioId,
+        fazenda_id: fazendaB.fazendaId,
+        perfil: 'gerente',
+      })
+    ).error,
+  );
+
+  const nova = await servidor.novaSenhaProvisoria(autor, { fazendaId, usuarioId });
+
+  assert.equal(nova.ok ? 'ok' : nova.erro.codigo, 'pessoa_em_outra_fazenda');
+  assert.notEqual((await entrar(emailInterno, senhaEscolhida)).data.session, null);
+});
+
+Deno.test('B3 · revisão do #634 · pessoa desativada na fazenda não recebe nova senha', async () => {
+  const cliente = criarClienteDoServidor(AMBIENTE);
+  const servidor = comporPessoasSemEmail(AMBIENTE);
+  const { fazendaId, autor, nomeDeUsuario, emailInterno, senhaEscolhida } = await pessoaQueJaEntrou(cliente, servidor);
+  const usuarioId = await idDaPessoa(cliente, nomeDeUsuario);
+  exigir(
+    (
+      await cliente
+        .from('usuario_fazenda')
+        .update({ ativo: false })
+        .eq('usuario_id', usuarioId)
+        .eq('fazenda_id', fazendaId)
+    ).error,
+  );
+
+  const nova = await servidor.novaSenhaProvisoria(autor, { fazendaId, usuarioId });
+
+  assert.equal(nova.ok ? 'ok' : nova.erro.codigo, 'pessoa_inativa');
+  assert.notEqual((await entrar(emailInterno, senhaEscolhida)).data.session, null);
+});
