@@ -27,9 +27,7 @@ function baseLida(resultado: Resultado<ConhecimentoDoConsultor, ErroDaLeitura>):
     ? { tipo: 'pronta', valor: resultado.valor }
     : {
         tipo: 'indisponivel',
-        motivo:
-          resultado.erro.motivo ??
-          (resultado.erro.codigo === 'indisponivel' ? MOTIVO_DA_BASE : FALHA_NA_BASE),
+        motivo: resultado.erro.motivo ?? (resultado.erro.codigo === 'indisponivel' ? MOTIVO_DA_BASE : FALHA_NA_BASE),
       };
 }
 

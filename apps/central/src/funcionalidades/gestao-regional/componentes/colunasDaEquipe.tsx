@@ -50,7 +50,11 @@ function somaConhecida(consultores: ReadonlyArray<ConsultorDaEquipe>, campo: (c:
 }
 
 function deOuSemBase(feitas: number | null, previstas: number | null) {
-  return feitas === null || previstas === null ? <SemBase /> : `${feitas.toLocaleString('pt-BR')} de ${previstas.toLocaleString('pt-BR')}`;
+  return feitas === null || previstas === null ? (
+    <SemBase />
+  ) : (
+    `${feitas.toLocaleString('pt-BR')} de ${previstas.toLocaleString('pt-BR')}`
+  );
 }
 
 export function totalDaEquipe(consultores: ReadonlyArray<ConsultorDaEquipe>) {

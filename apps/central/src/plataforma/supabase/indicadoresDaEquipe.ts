@@ -53,9 +53,7 @@ function comIndicadores(
   consultor: ConsultorDaEquipe,
 ): ConsultorDaEquipe {
   const clientes = clientesDoConsultor(linhas, consultor.id);
-  const fazendas = new Set(
-    linhas.fazendas.filter(({ cliente_id }) => clientes.has(cliente_id)).map(({ id }) => id),
-  );
+  const fazendas = new Set(linhas.fazendas.filter(({ cliente_id }) => clientes.has(cliente_id)).map(({ id }) => id));
   const contratadas = [...clientes].map((id) => visitasContratadasDoCliente(lidas, fazendas, id));
   const semContrato = contratadas.length === 0 || contratadas.some((valor) => valor === null);
   return {

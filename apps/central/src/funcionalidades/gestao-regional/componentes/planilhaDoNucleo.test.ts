@@ -22,7 +22,13 @@ const NUCLEO: NucleoDaRegiaoDeExemplo = {
 describe('T-302 · planilha da previsão de núcleo', () => {
   it('tem o resumo e uma aba por agrupamento, com o total de cada linha e do mês', () => {
     const abas = abasDaPlanilhaDoNucleo(NUCLEO);
-    expect(abas.map(({ nome }) => nome)).toEqual(['Resumo', 'Por núcleo', 'Por consultor', 'Por cliente', 'Por região']);
+    expect(abas.map(({ nome }) => nome)).toEqual([
+      'Resumo',
+      'Por núcleo',
+      'Por consultor',
+      'Por cliente',
+      'Por região',
+    ]);
     const porNucleo = abas[1];
     expect(porNucleo?.colunas.map(({ titulo }) => titulo)).toEqual([
       'Núcleo',
