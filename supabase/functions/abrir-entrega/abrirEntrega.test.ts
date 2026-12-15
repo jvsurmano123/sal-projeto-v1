@@ -51,7 +51,12 @@ function montar() {
     const resposta = await manipular(
       new Request(`http://local/abrir-entrega?token=${encodeURIComponent(token)}`, { method: metodo }),
     );
-    return { status: resposta.status, local: resposta.headers.get('location'), corpo: await resposta.text() };
+    return {
+      status: resposta.status,
+      local: resposta.headers.get('location'),
+      corpo: await resposta.text(),
+      cabecalhos: resposta.headers,
+    };
   };
   return { guardados, aberturas, guardar, chamar };
 }
@@ -92,7 +97,10 @@ Deno.test('D-949 · vencido, revogado e token inválido dão a mesma resposta, s
   ]);
 
   for (const resposta of respostas) {
-    assert.deepEqual(resposta, { status: 404, local: null, corpo: CORPO_DO_LINK_INDISPONIVEL });
+    assert.deepEqual(
+      { status: resposta.status, local: resposta.local, corpo: resposta.corpo },
+      { status: 404, local: null, corpo: CORPO_DO_LINK_INDISPONIVEL },
+    );
   }
   assert.deepEqual(JSON.parse(CORPO_DO_LINK_INDISPONIVEL), { ok: false, erros: [{ codigo: 'link_indisponivel' }] });
   assert.deepEqual(aberturas, []);
@@ -116,5 +124,20 @@ Deno.test('abrir-entrega só atende GET', async () => {
   const { token } = await guardar('link-valido', { venceEm: VENCE_DEPOIS, revogadoEm: null });
 
   assert.equal((await chamar(token, 'POST')).status, 405);
+  assert.deepEqual(aberturas, []);
+});
+
+Deno.test('a sonda do Publicar recebe 204 no OPTIONS, com os métodos aceitos e sem CORS, e nada é aberto', async () => {
+  const { guardar, chamar, aberturas } = montar();
+  const { token } = await guardar('link-valido', { venceEm: VENCE_DEPOIS, revogadoEm: null });
+
+  const sonda = await chamar(token, 'OPTIONS');
+
+  assert.equal(sonda.status, 204);
+  assert.equal(sonda.corpo, '');
+  assert.equal(sonda.local, null);
+  assert.equal(sonda.cabecalhos.get('allow'), 'GET, OPTIONS');
+  assert.equal(sonda.cabecalhos.get('access-control-allow-origin'), null);
+  assert.equal((await chamar(token, 'HEAD')).status, 405);
   assert.deepEqual(aberturas, []);
 });

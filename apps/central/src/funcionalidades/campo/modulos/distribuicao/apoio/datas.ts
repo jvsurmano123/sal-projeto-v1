@@ -13,3 +13,12 @@ export function diaComSemana(dia: string): string {
   const semana = new Date(`${dia}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' });
   return `${data}/${mes}/${ano} · ${semana.replace('.', '')}`;
 }
+
+export function horaNaFazenda(instante: string, fuso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: fuso,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(instante));
+}

@@ -1,4 +1,4 @@
-import { podeAbrirAreaDaFazenda } from '@central/dominio';
+import { areaDaFazendaLiberada, podeAbrirAreaDaFazenda } from '@central/dominio';
 import type { Resultado } from '@central/dominio';
 import { useCallback, type ReactNode } from 'react';
 import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../casca';
@@ -13,7 +13,7 @@ export function usePermissoes() {
     fazenda,
     vePreco: podeAbrirAreaDaFazenda(fazenda.papel, 'valores'),
     age: fazenda.papel !== 'leitura',
-    aprova: podeAbrirAreaDaFazenda(fazenda.papel, 'aprovacoes'),
+    aprova: areaDaFazendaLiberada(fazenda, 'aprovacoes'),
     ehDono: fazenda.papel === 'admin' || fazenda.papel === 'dono_cliente',
     avalia: QUEM_AVALIA.has(fazenda.papel),
   };

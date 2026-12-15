@@ -4,13 +4,23 @@ import { abrirCentral, CENTRAL_COMPLETA, NUCLEO_LIGADO } from '../../../app/cena
 
 const abrir = (caminho: string) => abrirCentral({ flags: CENTRAL_COMPLETA, caminho });
 
-describe('T-001 · T-003 · D-314 · entrar com celular depende do provedor de SMS', () => {
-  it('mostra o estado real de indisponível e mantém o caminho por e-mail', async () => {
-    const { roteador } = abrir('/entrar/celular');
-    expect(await screen.findByText(/falta configurar o provedor de SMS/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Entrar com e-mail e senha' }).getAttribute('href')).toBe('/entrar');
-    expect(roteador.state.location.pathname).toBe('/entrar/celular');
+describe('D-927 · T-001 · T-003 · entrar com celular saiu do caminho', () => {
+  it('com a Central completa ligada, a tela de entrar não mostra "Entrar com celular"', async () => {
+    abrir('/entrar');
+    expect(await screen.findByRole('heading', { name: 'Entrar na Central' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /celular/i })).toBeNull();
+    expect(screen.queryByText(/celular/i)).toBeNull();
   });
+
+  it.each([['/entrar/celular'], ['/primeiro-acesso/celular']])(
+    'com a Central completa ligada, %s não abre tela de celular',
+    async (caminho) => {
+      abrir(caminho);
+      await screen.findByRole('heading');
+      expect(screen.queryByRole('heading', { name: /Cadastrar celular/ })).toBeNull();
+      expect(screen.queryByText(/provedor de SMS/)).toBeNull();
+    },
+  );
 });
 
 describe('T-005 · T-009 · D-845 · convite', () => {
@@ -18,7 +28,6 @@ describe('T-005 · T-009 · D-845 · convite', () => {
     ['/convite', 'Falta o convite'],
     ['/convite/VENCIDO', 'Convite inválido'],
     ['/signup', 'Falta o convite'],
-    ['/primeiro-acesso/celular', 'Cadastrar celular'],
   ])('%s abre %s', async (caminho, titulo) => {
     abrir(caminho);
     expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();

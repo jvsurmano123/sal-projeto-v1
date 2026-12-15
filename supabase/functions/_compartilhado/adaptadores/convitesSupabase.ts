@@ -30,6 +30,7 @@ const FALHA_PELO_CODIGO: Readonly<Partial<Record<string, FalhaDaGravacaoDoConvit
   '23514': { codigo: 'registro_recusado' },
   '23505': { codigo: 'registro_recusado' },
   P0002: { codigo: 'registro_recusado' },
+  LG005: { codigo: 'registro_recusado' },
 };
 
 const esquemaDaLinha = z.object({

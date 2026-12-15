@@ -4988,6 +4988,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -5000,6 +5001,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -5011,6 +5013,7 @@ export type Database = {
           inicio?: string;
           motivo?: string;
           pasto_id?: string;
+          realizado_em?: string | null;
         };
         Relationships: [
           {
@@ -7099,6 +7102,7 @@ export type Database = {
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       eh_admin_ativo_da_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      encerrar_sessoes_do_usuario: { Args: { p_usuario_id: string }; Returns: undefined };
       enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
@@ -7599,6 +7603,7 @@ export type Database = {
         Returns: string[];
       };
       pessoas_do_lado_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
+      pessoas_do_pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
@@ -7783,6 +7788,10 @@ export type Database = {
         };
         Returns: string;
       };
+      registrar_primeiro_acesso: {
+        Args: { p_agente?: string; p_aparelho_id?: string; p_usuario_id: string };
+        Returns: undefined;
+      };
       registrar_vedacao_do_pasto: {
         Args: {
           p_autor_id: string;
@@ -7932,6 +7941,7 @@ export type Database = {
           usado_bytes: number;
         }[];
       };
+      vinculo_excluido_por_lgpd: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

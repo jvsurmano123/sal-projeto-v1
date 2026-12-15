@@ -78,6 +78,7 @@ SELECT pg_temp.confere('chamar de novo para a mesma ocorrência não duplica o a
   '3',
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE fazenda_id = :'faz'));
 
+SET LOCAL ROLE service_role;
 SELECT pg_temp.confere('a fazenda sem dono ou admin ativo falha com no_data_found',
   'P0002|0',
   pg_temp.tenta(format('SELECT central.avisar_dono_do_codigo(%L, %L, %L, %L, %L)', :'dono_in', :'faz2', :'pessoa', 'oc-2', 'Maria')) || '|' ||
@@ -87,6 +88,7 @@ SELECT pg_temp.confere('a chamada sem dono falha com no_data_found e não grava 
   'P0002|0',
   pg_temp.tenta(format('SELECT central.avisar_dono_do_codigo(NULL, %L, %L, %L, %L)', :'faz', :'pessoa', 'oc-3', 'Maria')) || '|' ||
   (SELECT count(*)::text FROM central.aviso_do_usuario WHERE fazenda_id = :'faz' AND ocorrencia = 'oc-3:erro5'));
+RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('authenticated não executa a função',

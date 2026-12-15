@@ -51,6 +51,14 @@ A exclusão roda numa única chamada, `central.anonimizar_titular(pedido_id, ate
 - A decisão entre os dois caminhos e as escritas rodam na mesma transação, com a trava da fazenda
   (`central.admins_da_fazenda`) e uma trava pelo titular (`central.titular_lgpd`): dois pedidos da mesma pessoa em
   fazendas diferentes não podem, juntos, deixá-la sem vínculo e sem anonimização.
+- O acesso excluído **não volta** por gatilho nem recálculo. O pedido executado (`central.pedido_lgpd` de exclusão
+  com `banco_anonimizado_em`) é o registro da exclusão por pessoa e fazenda. Gatilhos `BEFORE` em
+  `central.usuario_fazenda` e `central.vinculo_fazenda` recusam com `LG005` reativar o perfil, regravar a pessoa como
+  admin ou dona (`dono_cliente`/`cliente_socio`) e criar ou mover um vínculo para essa fazenda. As outras fazendas e
+  as outras pessoas seguem normais.
+- A recusa é permanente e vale para o `usuario_id`: não há caminho para desfazer. Quem manteve o cadastro não volta
+  àquela fazenda com a mesma conta, nem por convite novo (o aceite também é recusado). Quem teve o cadastro anonimizado
+  e volta com uma conta nova (outro `usuario_id`) pode ser convidado de novo.
 
 ## O que continua pseudônimo (não é apagado)
 

@@ -36,3 +36,19 @@ export function conferirPerfilERetiros(
   }
   return sucesso([...new Set(retiros)]);
 }
+
+export type AlcanceDaPessoaSemEmail = {
+  readonly ativa: boolean;
+  readonly emOutraFazenda: boolean;
+};
+
+export type RecusaDaNovaSenhaProvisoria =
+  { readonly codigo: 'pessoa_inativa' } | { readonly codigo: 'pessoa_em_outra_fazenda' };
+
+export function podeGerarNovaSenhaProvisoria(
+  alcance: AlcanceDaPessoaSemEmail,
+): Resultado<null, RecusaDaNovaSenhaProvisoria> {
+  if (alcance.emOutraFazenda) return falha({ codigo: 'pessoa_em_outra_fazenda' });
+  if (!alcance.ativa) return falha({ codigo: 'pessoa_inativa' });
+  return sucesso(null);
+}

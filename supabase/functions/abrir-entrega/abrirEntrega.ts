@@ -7,6 +7,8 @@ const NOME_DA_FUNCAO = 'abrir-entrega';
 const STATUS_DO_REDIRECIONAMENTO = 302;
 const STATUS_DO_LINK_INDISPONIVEL = 404;
 const STATUS_DO_METODO_NAO_PERMITIDO = 405;
+const STATUS_SEM_CONTEUDO = 204;
+const METODOS_PERMITIDOS = 'GET, OPTIONS';
 const PRIMEIRO_STATUS_DE_DEFEITO = 500;
 const CABECALHOS_SEM_CACHE = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } as const;
 
@@ -26,6 +28,12 @@ function erroComCodigo(codigo: string): string {
 }
 
 async function atender(abrir: AbrirLinkDaEntrega, requisicao: Request): Promise<Response> {
+  if (requisicao.method === 'OPTIONS') {
+    return new Response(null, {
+      status: STATUS_SEM_CONTEUDO,
+      headers: { ...CABECALHOS_SEM_CACHE, allow: METODOS_PERMITIDOS },
+    });
+  }
   if (requisicao.method !== 'GET') {
     return responderJson(erroComCodigo('metodo_nao_permitido'), STATUS_DO_METODO_NAO_PERMITIDO);
   }

@@ -27,6 +27,7 @@ const evento = z.object({
   autorId: z.string(),
   situacao: z.enum(['aceito', 'em_revisao', 'aguardando_aprovacao', 'rejeitado', 'anulado']),
   payload: z.record(z.string(), z.unknown()),
+  correcoes: z.array(z.string()).optional(),
 });
 
 export const esquemasDaRotinaNoPacote = {
