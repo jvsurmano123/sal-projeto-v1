@@ -3,15 +3,23 @@ import { Botao, cn, NumeroComUnidade } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { useIndisponivel } from '../../comum';
+import { EquivalenteEmSacos, useIndisponivel } from '../../comum';
 import { ListaDeRacas } from '../componentes/ListaDeRacas.tsx';
 import { OndeAparecem } from '../componentes/OndeAparecem.tsx';
 import { type AvisoDasConfiguracoes, useGravacaoDasConfiguracoes } from '../componentes/useGravacaoDasConfiguracoes.ts';
-import { erroDaCapacidade, erroDoPeso, numeroDe } from '../componentes/validacaoDasConfiguracoes.ts';
+import { capacidadeDe, erroDaCapacidade, erroDoPeso, numeroDe } from '../componentes/validacaoDasConfiguracoes.ts';
 
 const AVISO_INDISPONIVEL = 'Salvar as configurações ainda não grava no banco. Nada é simulado.';
 
 export const prancheta = 'T-284' as const;
+
+function textoDaCapacidade(capacidadeDoVeiculoKg: number | null) {
+  return capacidadeDoVeiculoKg === null ? '' : String(capacidadeDoVeiculoKg).replace('.', ',');
+}
+
+function pesoDe(texto: string) {
+  return erroDoPeso(texto) === undefined ? numeroDe(texto) : null;
+}
 
 function CamposDeQuantidade(props: {
   readonly peso: string;
@@ -41,14 +49,15 @@ function CamposDeQuantidade(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <NumeroComUnidade
           rotulo="Capacidade do veículo"
-          unidade="sacos"
-          inputMode="numeric"
+          unidade="kg"
+          inputMode="decimal"
           value={props.capacidade}
           erro={props.erroCapacidade}
           onChange={(evento) => {
             props.aoMudarCapacidade(evento.target.value);
           }}
         />
+        <EquivalenteEmSacos capacidadeDoVeiculoKg={capacidadeDe(props.capacidade)} pesoDoSacoKg={pesoDe(props.peso)} />
       </div>
     </div>
   );
@@ -89,7 +98,7 @@ function Formulario(props: {
 }) {
   const { conteudo, fazendaId, gravador, recarregar, aoAvisar } = props;
   const [peso, setPeso] = useState(String(conteudo.pesoDoSacoKg).replace('.', ','));
-  const [capacidade, setCapacidade] = useState(String(conteudo.capacidadeDoVeiculoSacos));
+  const [capacidade, setCapacidade] = useState(textoDaCapacidade(conteudo.capacidadeDoVeiculoKg));
   const [racas, setRacas] = useState(conteudo.racas);
   const [mostrarErros, setMostrarErros] = useState<'sim' | 'nao'>('nao');
   const { aviso: avisoSimulado, tentar: simular } = useIndisponivel(AVISO_INDISPONIVEL);
@@ -105,7 +114,7 @@ function Formulario(props: {
   const salvarConfiguracoes = () => {
     setMostrarErros('sim');
     if (erroDoPeso(peso) === undefined && erroDaCapacidade(capacidade) === undefined) {
-      salvar({ pesoDoSacoKg: numeroDe(peso), capacidadeDoVeiculoSacos: numeroDe(capacidade) });
+      salvar({ pesoDoSacoKg: numeroDe(peso), capacidadeDoVeiculoKg: capacidadeDe(capacidade) });
     }
   };
   return (
