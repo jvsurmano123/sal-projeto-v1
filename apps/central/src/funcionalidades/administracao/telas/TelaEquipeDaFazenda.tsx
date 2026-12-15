@@ -1,5 +1,5 @@
 import type { NomeNaFazenda } from '@central/aplicacao';
-import type { PessoaDaFazenda } from '@central/dominio';
+import { PERMISSOES_QUE_O_SOCIO_NAO_PERDE, type ExcecaoDePermissao, type PessoaDaFazenda } from '@central/dominio';
 import { BotaoIcone, SeloDeStatus } from '@central/ui';
 import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
@@ -14,7 +14,7 @@ import { ROTULO_DA_PERMISSAO, ROTULO_DO_PERFIL } from '../textos.ts';
 export const prancheta = 'T-406' as const;
 
 type Retiro = { readonly id: string; readonly nome: string };
-type Linha = { readonly pessoa: PessoaDaFazenda; readonly nome: string };
+type Linha = { readonly pessoa: PessoaDaFazenda; readonly nome: string; readonly socio: boolean };
 
 const PAPEIS_DE_FORA: Readonly<Record<string, string>> = {
   dono_cliente: 'Dono',
@@ -27,9 +27,16 @@ function textoDosRetiros(pessoa: PessoaDaFazenda, retiros: ReadonlyArray<Retiro>
   return nomes.length === 0 ? 'Todos os retiros' : nomes.join(', ');
 }
 
-function textoDasExcecoes({ excecoes }: PessoaDaFazenda) {
-  return excecoes
-    .map(({ permissao, estado }) => `${estado === 'liga' ? '+' : '−'} ${ROTULO_DA_PERMISSAO[permissao]}`)
+function desligaQueOSocioNaoPerde({ permissao, estado }: ExcecaoDePermissao) {
+  return estado === 'desliga' && PERMISSOES_QUE_O_SOCIO_NAO_PERDE.some((imune) => imune === permissao);
+}
+
+function textoDasExcecoes({ pessoa, socio }: Linha) {
+  return pessoa.excecoes
+    .map((excecao) => {
+      const texto = `${excecao.estado === 'liga' ? '+' : '−'} ${ROTULO_DA_PERMISSAO[excecao.permissao]}`;
+      return socio && desligaQueOSocioNaoPerde(excecao) ? `${texto} (não vale: sócio)` : texto;
+    })
     .join(' · ');
 }
 
@@ -72,13 +79,21 @@ function CabecalhoDaTabela() {
   );
 }
 
-function Excecoes({ pessoa }: { readonly pessoa: PessoaDaFazenda }) {
-  if (pessoa.excecoes.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
-  const total = pessoa.excecoes.length;
+function Excecoes(linha: Linha) {
+  const total = linha.pessoa.excecoes.length;
+  if (total === 0) return <span className="text-sm text-muted-foreground">—</span>;
   return (
     <span className="text-sm">
       <span className="font-medium">{total === 1 ? '1 exceção' : `${String(total)} exceções`}</span>
-      <span className="block text-[13px] text-muted-foreground">{textoDasExcecoes(pessoa)}</span>
+      <span className="block text-[13px] text-muted-foreground">{textoDasExcecoes(linha)}</span>
+    </span>
+  );
+}
+
+function SeloDeSocio() {
+  return (
+    <span className="ml-2 inline-block rounded-[3px] bg-secondary px-2 py-0.5 align-middle text-xs leading-4 font-semibold text-foreground">
+      Sócio
     </span>
   );
 }
@@ -99,11 +114,12 @@ function LinhaDaPessoa(
         <span>
           {props.nome}
           {voce ? <span className="font-normal text-muted-foreground"> (você)</span> : null}
+          {props.socio ? <SeloDeSocio /> : null}
         </span>
       </span>
       <span className="text-sm">{ROTULO_DO_PERFIL[pessoa.perfil]}</span>
       <span className="text-sm text-muted-foreground">{textoDosRetiros(pessoa, props.retiros)}</span>
-      <Excecoes pessoa={pessoa} />
+      <Excecoes pessoa={pessoa} nome={props.nome} socio={props.socio} />
       <span>
         <SeloDeStatus estado={pessoa.ativo ? 'ok' : 'offline'} palavra={pessoa.ativo ? 'Ativo' : 'Desativado'} />
       </span>
@@ -131,16 +147,19 @@ function PessoasDeFora({ nomes }: { readonly nomes: ReadonlyArray<NomeNaFazenda>
     ));
 }
 
-function linhasFiltradas(
-  equipe: ReadonlyArray<PessoaDaFazenda>,
-  nomes: ReadonlyArray<NomeNaFazenda>,
-  busca: string,
-): ReadonlyArray<Linha> {
+type Leitura = {
+  readonly equipe: ReadonlyArray<PessoaDaFazenda>;
+  readonly nomes: ReadonlyArray<NomeNaFazenda>;
+  readonly socios: ReadonlyArray<string>;
+};
+
+function linhasFiltradas({ equipe, nomes, socios }: Leitura, busca: string): ReadonlyArray<Linha> {
   const termo = busca.trim().toLowerCase();
   return equipe
     .map((pessoa) => ({
       pessoa,
       nome: nomes.find(({ usuarioId }) => usuarioId === pessoa.usuarioId)?.nome ?? 'Pessoa sem nome',
+      socio: socios.includes(pessoa.usuarioId),
     }))
     .filter((linha) => `${linha.nome} ${ROTULO_DO_PERFIL[linha.pessoa.perfil]}`.toLowerCase().includes(termo));
 }
@@ -186,8 +205,8 @@ export function TelaEquipeDaFazenda() {
       </CabecalhoDaPagina>
       <Entrada rotulo="Buscar por nome ou papel" type="search" valor={busca} aoMudar={setBusca} />
       <ConteudoDaLeitura leitura={leitura} rotulo="Carregando a equipe">
-        {({ equipe, nomes, retiros, eu }) => {
-          const linhas = linhasFiltradas(equipe, nomes, busca);
+        {({ equipe, nomes, retiros, socios, eu }) => {
+          const linhas = linhasFiltradas({ equipe, nomes, socios }, busca);
           return (
             <>
               <TabelaDaEquipe

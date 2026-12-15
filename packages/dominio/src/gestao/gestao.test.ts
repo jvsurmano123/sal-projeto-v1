@@ -6,7 +6,13 @@ import { decidirAcao, type AcaoDoPlano, type ComandoDaAcao } from './acao.ts';
 import { decidirAlerta, type AlertaDaFazenda } from './alerta.ts';
 import { decidirPedido, podeDecidirPedido, type PedidoDeAprovacao } from './aprovacao.ts';
 import { decidirContrato, diasAteRenovar, estaPertoDeRenovar, type Contrato } from './contrato.ts';
-import { decidirEquipe, permissoesDoDono, permissoesEfetivas, type PessoaDaFazenda } from './equipe.ts';
+import {
+  decidirEquipe,
+  excecoesQueValem,
+  permissoesDoDono,
+  permissoesEfetivas,
+  type PessoaDaFazenda,
+} from './equipe.ts';
 import { decidirVisita, type Visita } from './visita.ts';
 
 const FAZENDA = 'fazenda-1';
@@ -427,6 +433,25 @@ describe('D-053 · D-716 · equipe da fazenda: perfil e exceções', () => {
       'ver_valores',
     ]);
     expect(permissoesEfetivas('leitura', [{ permissao: 'ver_pbc', estado: 'desliga' }])).toEqual([]);
+  });
+
+  it('D-1042 · o sócio não perde ver valores, ver PBC nem aprovar; os lançamentos desligados continuam valendo', () => {
+    const desligadas = [
+      { permissao: 'ver_valores', estado: 'desliga' },
+      { permissao: 'ver_pbc', estado: 'desliga' },
+      { permissao: 'aprovar', estado: 'desliga' },
+      { permissao: 'lancar_cocho', estado: 'desliga' },
+      { permissao: 'lancar_batida', estado: 'liga' },
+    ] as const;
+    expect(excecoesQueValem(desligadas, 'socio')).toEqual([
+      { permissao: 'lancar_cocho', estado: 'desliga' },
+      { permissao: 'lancar_batida', estado: 'liga' },
+    ]);
+    expect(excecoesQueValem(desligadas, 'nao_socio')).toEqual(desligadas);
+    expect(permissoesDoDono(excecoesQueValem(desligadas, 'socio'))).toEqual(
+      expect.arrayContaining(['ver_valores', 'ver_pbc', 'aprovar']),
+    );
+    expect(permissoesEfetivas('gerente', excecoesQueValem(desligadas, 'socio'))).not.toContain('lancar_cocho');
   });
 
   it('o dono perde só o que a própria pessoa desligou, e o liga não tira nada (B4.1, D-716)', () => {

@@ -6,6 +6,7 @@ import { exemplosDaGestaoIndisponiveis } from './gestao.ts';
 import { exemplosDosPadroesIndisponiveis } from './padroes.ts';
 import { paginaDoClienteIndisponivel } from './paginaDoCliente.ts';
 import { reportarProblemaIndisponivel } from './reportarProblema.ts';
+import { sociosDoClienteIndisponiveis } from './socios.ts';
 import { suporteIndisponivel } from './suporte.ts';
 
 export {
@@ -18,6 +19,7 @@ export {
   paginaDoClienteIndisponivel,
   relatorioDaVisitaIndisponivel,
   reportarProblemaIndisponivel,
+  sociosDoClienteIndisponiveis,
   suporteIndisponivel,
 };
 

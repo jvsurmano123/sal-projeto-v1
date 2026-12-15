@@ -40,6 +40,7 @@ import {
   paginaDoClienteIndisponivel,
   relatorioDaVisitaIndisponivel,
   reportarProblemaIndisponivel,
+  sociosDoClienteIndisponiveis,
   suporteIndisponivel,
 } from '../plataforma/indisponivel/index.ts';
 import { criarReportarProblemaNoNavegador } from '../plataforma/reportarProblemaNoNavegador.ts';
@@ -65,6 +66,8 @@ import { criarLeitorDaFazendaDoDonoSupabase } from '../plataforma/supabase/fazen
 import { criarLinksDaEntregaSupabase } from '../plataforma/supabase/linkDaEntregaSupabase.ts';
 import { criarEntregaDoRelatorioSupabase } from '../plataforma/supabase/relatorioDaVisitaSupabase.ts';
 import type { EntregaDoRelatorioDaVisita, LinksDaEntrega } from '../funcionalidades/entrega/portas.ts';
+import type { LigacaoDosSocios } from '../funcionalidades/cliente-cadastro/portas.ts';
+import { criarSociosDoClienteSupabase } from '../plataforma/supabase/sociosDoClienteSupabase.ts';
 import type { ExemplosDaFazenda } from '../funcionalidades/fazenda-do-dono/portas.ts';
 import { criarLeitorDasFazendasDaPessoaSupabase } from '../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
@@ -77,11 +80,8 @@ import { comandosDoClienteDisponiveis } from '../plataforma/supabase/cliente-reb
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 import { ligarEstoqueDoEscritorio } from './composicaoDoEstoque.ts';
-import {
-  criarNucleoReal,
-  type LeitoresReaisDaPagina,
-  type TrocarComandos,
-} from '../plataforma/supabase/nucleo/nucleoReal.ts';
+import { criarNucleoReal, type TrocarComandos } from '../plataforma/supabase/nucleo/nucleoReal.ts';
+import { paginaComLeitoresReais } from '../plataforma/supabase/nucleo/paginaComLeitoresReais.ts';
 import { ligarCasosDeUsoDaGestao, type AdaptadoresDaGestao } from './composicaoDaGestao.ts';
 import {
   ligarCasosDeUsoDaImportacao,
@@ -128,6 +128,7 @@ export type AdaptadoresDaCentral = {
   readonly fazendaDoDono?: Partial<ExemplosDaFazenda>;
   readonly linksDaEntrega?: LinksDaEntrega;
   readonly relatorioDaVisita?: EntregaDoRelatorioDaVisita;
+  readonly sociosDoCliente?: LigacaoDosSocios;
   readonly exemplos: ExemplosDaCentral;
   readonly padroesDeTabela?: typeof padroesDeTabelaIndisponiveis;
   readonly ajuda?: typeof ajudaIndisponivel;
@@ -180,6 +181,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     novaChaveDeEntrega: ids.gerar,
     linksDaEntrega: adaptadores.linksDaEntrega ?? linksDaEntregaIndisponiveis,
     relatorioDaVisita: adaptadores.relatorioDaVisita ?? relatorioDaVisitaIndisponivel,
+    sociosDoCliente: adaptadores.sociosDoCliente ?? sociosDoClienteIndisponiveis,
     padroesDeTabela: adaptadores.padroesDeTabela ?? padroesDeTabelaIndisponiveis,
     ajuda: adaptadores.ajuda ?? ajudaIndisponivel,
     suporte: adaptadores.suporte ?? suporteIndisponivel,
@@ -187,24 +189,6 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     paginaDoCliente: adaptadores.paginaDoCliente,
     ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
     ...ligarEstoqueDoEscritorio(adaptadores),
-  };
-}
-
-export function paginaComLeitoresReais(
-  exemplo: PaginaDoCliente,
-  reais: LeitoresReaisDaPagina | undefined,
-): PaginaDoCliente {
-  if (reais === undefined) return exemplo;
-  return {
-    visao: { ...exemplo.visao, ...reais.visao },
-    rebanho: { ...exemplo.rebanho, ...reais.rebanho },
-    nutricao: { ...exemplo.nutricao, ...reais.nutricao },
-    pastagem: { ...exemplo.pastagem, ...reais.pastagem },
-    planos: { ...exemplo.planos, ...reais.planos },
-    estoque: { ...exemplo.estoque, ...reais.estoque },
-    rotina: { ...exemplo.rotina, ...reais.rotina },
-    documentos: { ...exemplo.documentos, ...reais.documentos },
-    cadastro: { ...exemplo.cadastro, ...reais.cadastro },
   };
 }
 
@@ -242,6 +226,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     fazendaDoDono: criarLeitorDaFazendaDoDonoSupabase(cliente, relogioDoAparelho, ambiente.supabase.url),
     linksDaEntrega: criarLinksDaEntregaSupabase(cliente, ambiente.supabase.url),
     relatorioDaVisita: criarEntregaDoRelatorioSupabase(cliente),
+    sociosDoCliente: criarSociosDoClienteSupabase(cliente),
     exemplos: exemplosIndisponiveis,
     padroesDeTabela: criarPadroesDeTabelaSupabase(cliente),
     ajuda: criarLeitorDaAjudaSupabase(cliente),
@@ -257,3 +242,5 @@ export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 export { comporCampoComOAvisoNoAparelho as comporCampo } from '../plataforma/push/composicaoDoPush.ts';
 
 export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';
+
+export { paginaComLeitoresReais };
