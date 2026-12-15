@@ -24,12 +24,12 @@ function cenario(status: number, corpo: unknown) {
 }
 
 describe('gravação das configurações da fazenda pela função do servidor (T-284)', () => {
-  it('manda o peso e a capacidade convertida em kg com a chave do comando', async () => {
+  it('E8 · manda o peso e a capacidade em kg, sem conversão, com a chave do comando', async () => {
     const { chamadas, gravador } = cenario(200, { ok: true, ['dados']: { id: 'f1', versao: 1 } });
     const salvo = await gravador.salvar({
       fazendaId: 'f1',
       pesoDoSacoKg: 30,
-      capacidadeDoVeiculoSacos: 200,
+      capacidadeDoVeiculoKg: 6000,
     });
     expect(salvo.ok).toBe(true);
     expect(chamadas).toEqual([
@@ -52,7 +52,7 @@ describe('gravação das configurações da fazenda pela função do servidor (T
     const salvo = await gravador.salvar({
       fazendaId: 'f1',
       pesoDoSacoKg: 30,
-      capacidadeDoVeiculoSacos: 200,
+      capacidadeDoVeiculoKg: 6000,
     });
     expect(salvo).toEqual({ ok: false, erro: { codigo: 'acao_fora_do_perfil' } });
   });

@@ -136,10 +136,13 @@ describe('T-284 · configurações da fazenda', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }));
     expect(screen.getByText('Informe o peso do saco em kg (maior que zero).')).toBeTruthy();
 
-    expect(screen.getByText('Informe quantos sacos cabem por viagem (mínimo 1).')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Capacidade do veículo'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }));
+    expect(screen.getByText('Informe a capacidade do veículo em kg (maior que zero).')).toBeTruthy();
 
     fireEvent.change(peso, { target: { value: '25' } });
-    fireEvent.change(screen.getByLabelText('Capacidade do veículo'), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText('Capacidade do veículo'), { target: { value: '1000' } });
+    expect(screen.getByText('≈ 40 sacos de 25 kg')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar configurações' }));
     expect(screen.getByText('Indisponível')).toBeTruthy();
   });
