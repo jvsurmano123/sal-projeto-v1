@@ -4,10 +4,24 @@ import { useState } from 'react';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
 import { inteiro } from './formatar.ts';
 import { TIPO_DO_EVENTO } from './rotulosDoRebanho.ts';
+import { DecisaoDaRevisao, type AoDecidirOEvento } from './DecisaoDaRevisao.tsx';
 import { SeloDoLote } from './SeloDoLote.tsx';
 
-function colunasDoHistorico(): readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho>[] {
-  return [
+export type DecisaoNoHistorico = { readonly enviando: 'sim' | 'nao'; readonly aoDecidir: AoDecidirOEvento };
+
+function colunaDaRevisao(decisao: DecisaoNoHistorico): ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho> {
+  return {
+    id: 'revisao',
+    titulo: 'Revisão',
+    tipo: 'texto',
+    celula: (evento) => <DecisaoDaRevisao evento={evento} enviando={decisao.enviando} aoDecidir={decisao.aoDecidir} />,
+  };
+}
+
+function colunasDoHistorico(
+  decisao: DecisaoNoHistorico | null,
+): readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho>[] {
+  const fixas: readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho>[] = [
     { id: 'dia', titulo: 'Dia', tipo: 'texto', celula: (evento) => evento.dia },
     { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (evento) => TIPO_DO_EVENTO[evento.tipo] },
     { id: 'lote', titulo: 'Lote', tipo: 'texto', celula: (evento) => evento.lote },
@@ -17,12 +31,14 @@ function colunasDoHistorico(): readonly ColunaDeLeitura<EventoDoRebanhoDaTelaDeR
     { id: 'por', titulo: 'Registrado por', tipo: 'texto', celula: (evento) => evento.registradoPor },
     { id: 'envio', titulo: 'Envio', tipo: 'texto', celula: (evento) => <SeloDoLote situacao={evento.envio} /> },
   ];
+  return decisao === null ? fixas : [...fixas, colunaDaRevisao(decisao)];
 }
 
 export function MesDoHistorico(props: {
   readonly mes: MesDoHistoricoDaTelaDeRebanho;
   readonly eventos: readonly EventoDoRebanhoDaTelaDeRebanho[];
   readonly abertoNoInicio: 'sim' | 'nao';
+  readonly decisao: DecisaoNoHistorico | null;
 }) {
   const [aberto, setAberto] = useState<'sim' | 'nao'>(props.abertoNoInicio);
   const { mes } = props;
@@ -53,7 +69,7 @@ export function MesDoHistorico(props: {
           chaveDaLinha={(evento) => evento.id}
           vazio="Nenhum evento com esses filtros."
           linhas={props.eventos}
-          colunas={colunasDoHistorico()}
+          colunas={colunasDoHistorico(props.decisao)}
         />
       ) : null}
     </section>
