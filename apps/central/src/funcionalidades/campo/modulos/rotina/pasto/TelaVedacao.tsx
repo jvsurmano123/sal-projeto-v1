@@ -10,6 +10,7 @@ import { SeletorNativo } from '../compartilhado/SeletorNativo.tsx';
 import { opcoesDePasto } from '../compartilhado/opcoesDePasto.ts';
 import { useLancar } from '../compartilhado/useLancar.ts';
 import { AvisosDaVedacao } from './AvisosDaVedacao.tsx';
+import { TelaVedadoHoje } from './TelaVedadoHoje.tsx';
 
 export const prancheta = 'T-552' as const;
 
@@ -25,9 +26,8 @@ type Preenchimento = {
 
 const INICIAL: Preenchimento = { pastoId: '', motivo: 'vedacao', inicio: '', fim: '', motivoOutro: '' };
 
-function textoDoQueFalta(registro: 'liberado' | 'bloqueado', preenchimento: Preenchimento): string | undefined {
+function textoDoQueFalta(preenchimento: Preenchimento): string | undefined {
   const { pastoId, motivo, inicio, fim, motivoOutro } = preenchimento;
-  if (registro === 'bloqueado') return 'Só o consultor registra vedação';
   if (pastoId === '') return 'Escolha o pasto';
   if (inicio === '') return 'Informe o início';
   if (fim === '') return 'Informe o fim';
@@ -99,10 +99,15 @@ function CamposDaVedacao({ preenchimento, opcoes, aoMudar }: PropsCampos) {
 }
 
 export function TelaVedacao() {
-  const { campo, retiroId, fazendaId, perfil } = useFazendaNoCampo();
+  const { fazendaId, perfil } = useFazendaNoCampo();
+  const podeRegistrar = autorizar(perfil.usuario, { tipo: 'registrar_vedacao' }, { id: fazendaId }).ok;
+  return podeRegistrar ? <VedacaoDoConsultor /> : <TelaVedadoHoje />;
+}
+
+function VedacaoDoConsultor() {
+  const { campo, retiroId, fazendaId } = useFazendaNoCampo();
   const { estado, enviar, reiniciar } = useLancar();
   const [preenchimento, setPreenchimento] = useState<Preenchimento>(INICIAL);
-  const podeRegistrar = autorizar(perfil.usuario, { tipo: 'registrar_vedacao' }, { id: fazendaId }).ok;
   const mudar = (mudanca: Partial<Preenchimento>) => {
     reiniciar();
     setPreenchimento((atual) => ({ ...atual, ...mudanca }));
@@ -118,7 +123,7 @@ export function TelaVedacao() {
           rotulo="Salvar vedação"
           confirmacao="Vedação salva"
           estado={estado}
-          oQueFalta={textoDoQueFalta(podeRegistrar ? 'liberado' : 'bloqueado', preenchimento)}
+          oQueFalta={textoDoQueFalta(preenchimento)}
           aoSalvar={() => {
             const { pastoId, inicio, fim, motivo, motivoOutro } = preenchimento;
             void enviar({
@@ -130,10 +135,7 @@ export function TelaVedacao() {
       }
     >
       <CamposDaVedacao preenchimento={preenchimento} opcoes={opcoesDePasto(campo.foto, retiroId)} aoMudar={mudar} />
-      <AvisosDaVedacao
-        podeRegistrar={podeRegistrar}
-        jaMarcadas={campo.foto.vedacoes.filter((item) => item.pastoId === preenchimento.pastoId)}
-      />
+      <AvisosDaVedacao jaMarcadas={campo.foto.vedacoes.filter((item) => item.pastoId === preenchimento.pastoId)} />
       <AvisoDeErro estado={estado} />
     </TelaDoCampo>
   );

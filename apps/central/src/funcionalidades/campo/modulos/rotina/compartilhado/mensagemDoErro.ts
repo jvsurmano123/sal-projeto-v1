@@ -2,6 +2,9 @@ import type { ErroDeLancarNoCampo } from '@central/aplicacao';
 
 const MENSAGENS: Readonly<Partial<Record<string, string>>> = {
   vedacao_sobreposta: 'Já existe uma vedação neste pasto nesse período. Mude o início ou o fim.',
+  sem_vedacao_planejada: 'Este pasto não tem vedação planejada para hoje. Fale com o consultor.',
+  fora_da_vedacao_planejada: 'A vedação não bate com o planejado pelo consultor. Atualize os dados do aparelho.',
+  dia_fora_de_hoje: 'Este lançamento só vale para o dia de hoje.',
   fim_antes_do_inicio: 'O fim precisa ser depois do início.',
   milimetros_invalidos: 'Chuva acima do máximo do dia. Confira o valor lido.',
   sem_itens: 'Informe a chuva de pelo menos um pluviômetro.',

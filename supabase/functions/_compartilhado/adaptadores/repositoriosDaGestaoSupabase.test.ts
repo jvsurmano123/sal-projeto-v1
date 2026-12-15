@@ -86,6 +86,7 @@ Deno.test('repositórios da gestão no Supabase', async (t) => {
     ['23505', 'contrato_um_vigente_por_cliente_uq', 'registro_recusado'],
     ['40001', 'mudou', 'registro_desatualizado'],
     ['23503', 'de outra fazenda', 'registro_recusado'],
+    ['LG005', 'exclusão LGPD nesta fazenda', 'registro_recusado'],
     ['XX000', 'defeito', 'falha_no_servidor'],
   ] as const) {
     await t.step(`o erro ${code} (${message}) do banco vira ${codigo}`, async () => {

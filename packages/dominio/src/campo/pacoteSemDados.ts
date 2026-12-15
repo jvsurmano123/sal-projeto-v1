@@ -10,6 +10,7 @@ const SEM_DADOS = {
   sistemasDeTerminacao: [],
   capatazes: [],
   vedacoes: [],
+  vedacoesPlanejadas: [],
   cochos: [],
   cochosDosLotes: [],
   categorias: [],

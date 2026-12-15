@@ -1,5 +1,6 @@
 import { acharLote, ehCabecas, recusar, type AplicacaoNoPacote, type ContextoDoFato } from './apoio.ts';
 import { baixarSacosProntos } from './aplicarEstoque.ts';
+import { aplicarCorrecaoDaDistribuicao } from './correcaoNoCampo.ts';
 import type { PayloadsDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo } from './pacoteDoCampo.ts';
 
@@ -32,6 +33,8 @@ export function aplicarDistribuicao(
   return (
     erroDaQuantidade(payload) ??
     erroDoDia(payload.modo, contexto) ??
-    baixarSacosProntos(pacote, suplemento, payload.sacos)
+    (payload.corrigeLancamentoId === undefined
+      ? baixarSacosProntos(pacote, suplemento, payload.sacos)
+      : aplicarCorrecaoDaDistribuicao(pacote, payload, contexto))
   );
 }
