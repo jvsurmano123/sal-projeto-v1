@@ -92,6 +92,7 @@ async function conferirSaude(cliente: ReturnType<typeof criarClienteDoServidor>)
   if (!fontes.ok) throw new Error('Contrato do motor: as fontes da nota não voltaram');
   assert.equal(fontes.valor.alertasAbertos.length, 2);
   assert.notEqual(fontes.valor.primeiroLancamentoEm, null);
+  assert.deepEqual(fontes.valor.indicadores, []);
 
   const completa = await cliente.from('saude_do_cliente_completa').select('id').eq('fazenda_id', MOTOR.fazenda);
   assert.equal(completa.error, null);

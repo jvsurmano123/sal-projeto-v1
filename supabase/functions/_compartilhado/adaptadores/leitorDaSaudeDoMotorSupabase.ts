@@ -15,6 +15,7 @@ import {
 } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
+import { lerIndicadoresDaSaude } from './metasDaSaudeSupabase.ts';
 import {
   diaDoPrazo,
   primeiroLancamentoQueConta,
@@ -104,22 +105,24 @@ async function lerNotaDoNps(cliente: ClienteDoServidor, clienteId: string) {
 export function criarLeitorDaSaudeDoMotorSupabase(cliente: ClienteDoServidor): LeitorDaSaudeDoMotor {
   return {
     lerPadrao: () => lerPadrao(cliente),
-    lerFontes: async (fazenda) => {
-      const [alertas, acoes, primeiro, notaDoNps] = await Promise.all([
+    lerFontes: async (fazenda, hoje) => {
+      const [alertas, acoes, primeiro, notaDoNps, indicadores] = await Promise.all([
         lerAlertasAbertos(cliente, fazenda.id),
         lerAcoesAbertas(cliente, fazenda.id),
         lerPrimeiroLancamentoEm(cliente, fazenda),
         lerNotaDoNps(cliente, fazenda.clienteId),
+        lerIndicadoresDaSaude(cliente, fazenda.id, hoje),
       ]);
       if (!alertas.ok) return alertas;
       if (!acoes.ok) return acoes;
       if (!primeiro.ok) return primeiro;
       if (!notaDoNps.ok) return notaDoNps;
+      if (!indicadores.ok) return indicadores;
       const fontes: FontesDaSaude = {
         primeiroLancamentoEm: primeiro.valor,
         alertasAbertos: alertas.valor,
         acoesAbertas: acoes.valor,
-        indicadores: [],
+        indicadores: indicadores.valor,
         notaDoNps: notaDoNps.valor,
       };
       return sucesso(fontes);

@@ -17,6 +17,30 @@ export type SaudeDaLinha = {
   readonly areas: unknown;
 };
 
+export type SaudeSemSatisfacaoDaLinha = {
+  readonly fazenda_id: string;
+  readonly cliente_id: string;
+  readonly situacao: string;
+  readonly nota_sem_satisfacao: number | null;
+  readonly faixa_sem_satisfacao: string;
+  readonly areas: unknown;
+};
+
+export function saudesPreferindoACompleta(
+  completas: ReadonlyArray<SaudeDaLinha>,
+  semSatisfacao: ReadonlyArray<SaudeSemSatisfacaoDaLinha>,
+): ReadonlyArray<SaudeDaLinha> {
+  const comCompleta = new Set(completas.map(({ fazenda_id }) => fazenda_id));
+  const simples = semSatisfacao
+    .filter(({ fazenda_id }) => !comCompleta.has(fazenda_id))
+    .map(({ nota_sem_satisfacao, faixa_sem_satisfacao, ...resto }) => ({
+      ...resto,
+      nota: nota_sem_satisfacao,
+      faixa: faixa_sem_satisfacao,
+    }));
+  return [...completas, ...simples];
+}
+
 export const IMPLANTACAO = 'em implantação · sem base ainda';
 
 const ESTADOS_DA_AREA: Readonly<Record<string, EstadoDaArea>> = {

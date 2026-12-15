@@ -4,6 +4,7 @@ import type { ExemplosDaGestao, RecorteDaGestao } from '../../funcionalidades/ge
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { carteiraDaRegiao, equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
 import { recortarLinhasDaRegiao } from './recorteDaRegiao.ts';
+import { saudesPreferindoACompleta } from './saudeDaRegiao.ts';
 import { pessoasDaEquipeMaxima } from './pessoasDaEquipeMaxima.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
@@ -27,6 +28,9 @@ function consultas(cliente: ClienteSupabase) {
     cliente.from('visita').select('consultor_id, dia, situacao, fazenda_id'),
     cliente.from('lote_composicao').select('fazenda_id, cabecas'),
     cliente.from('saude_do_cliente_completa').select('fazenda_id, cliente_id, situacao, nota, faixa, areas'),
+    cliente
+      .from('saude_do_cliente')
+      .select('fazenda_id, cliente_id, situacao, nota_sem_satisfacao, faixa_sem_satisfacao, areas'),
   ]);
 }
 
@@ -41,8 +45,19 @@ export async function lerLinhasDaRegiao(
   const respostas = await consultas(cliente);
   const falhou = respostas.find(({ error }) => error !== null);
   if (falhou !== undefined) return falha(falhaDaConsulta(falhou.status));
-  const [equipe, usuarios, regioes, fazendas, clientes, atribuicoes, contratos, visitas, composicoes, saudes] =
-    respostas;
+  const [
+    equipe,
+    usuarios,
+    regioes,
+    fazendas,
+    clientes,
+    atribuicoes,
+    contratos,
+    visitas,
+    composicoes,
+    completas,
+    simples,
+  ] = respostas;
   return sucesso(
     recortarLinhasDaRegiao(
       {
@@ -57,7 +72,7 @@ export async function lerLinhasDaRegiao(
         contratos: linhas(contratos),
         visitas: linhas(visitas),
         composicoes: linhas(composicoes),
-        saudes: linhas(saudes),
+        saudes: saudesPreferindoACompleta(linhas(completas), linhas(simples)),
       },
       recorte?.regiaoId,
     ),

@@ -31,6 +31,7 @@ export type DadosDaSaudeEmMemoria = {
 export class SaudeEmMemoria {
   saude: SaudeDoCliente | null = null;
   assinatura: string | null = null;
+  readonly gravacoes: string[] = [];
   private readonly conteudo: () => DadosDaSaudeEmMemoria;
   private readonly abertos: () => ReadonlyArray<AlertaAbertoParaSaude>;
 
@@ -86,6 +87,7 @@ export class SaudeEmMemoria {
       regraVersao: saude.regraVersao,
     };
     this.assinatura = saude.assinatura;
+    this.gravacoes.push(saude.mudouParaOConsultor ? 'completa+consultor' : 'completa');
     return Promise.resolve(sucesso(1));
   }
 }
