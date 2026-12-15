@@ -10,14 +10,27 @@ const COLUNAS_BASE: ReadonlyArray<ColunaDaPlanilha> = [
   { titulo: 'Horas de escritório (≈ estimado)', largura: 22 },
   { titulo: 'Despesas da Máxima (R$)', largura: 20 },
   { titulo: 'Repassado ao cliente (R$)', largura: 22 },
-  { titulo: 'Custo do mês (R$)', largura: 22 },
 ];
+
+const COLUNA_DO_CUSTO: ColunaDaPlanilha = { titulo: 'Custo do mês (R$)', largura: 22 };
 
 const COLUNAS_DA_DIRETORIA: ReadonlyArray<ColunaDaPlanilha> = [
   { titulo: 'Mensalidade (R$)', largura: 22 },
   { titulo: 'Margem (R$)', largura: 22 },
   { titulo: 'Margem (%)', largura: 22 },
 ];
+
+const NOME_DA_ABA: Readonly<Record<VisaoDoCusto, string>> = {
+  horas: 'Horas por cliente',
+  capacidade: 'Custo por cliente',
+  margem: 'Margem por cliente',
+};
+
+const BASE_DO_NOME: Readonly<Record<VisaoDoCusto, string>> = {
+  horas: 'horas-por-cliente',
+  capacidade: 'custo-por-cliente',
+  margem: 'margem-por-cliente',
+};
 
 type ValoresDoCusto = Pick<
   TotalDoCusto,
@@ -34,8 +47,26 @@ function celulasBase(valores: ValoresDoCusto & { readonly contrato?: CustoDoClie
     numeroOuSemBase(valores.horasDeEscritorio),
     numeroOuSemBase(valores.despesas),
     numeroOuSemBase(valores.repassado),
-    semContrato(valores) ? CONTRATO_NAO_CADASTRADO : numeroOuSemBase(valores.custoDoMes),
   ];
+}
+
+function celulaDoCusto(valores: ValoresDoCusto & { readonly contrato?: CustoDoCliente['contrato'] }) {
+  return semContrato(valores) ? CONTRATO_NAO_CADASTRADO : numeroOuSemBase(valores.custoDoMes);
+}
+
+function celulasDaVisao(
+  valores: ValoresDoCusto & { readonly contrato?: CustoDoCliente['contrato'] },
+  visao: VisaoDoCusto,
+): LinhaDaPlanilha {
+  if (visao === 'horas') return celulasBase(valores);
+  const comCusto = [...celulasBase(valores), celulaDoCusto(valores)];
+  return visao === 'margem' ? [...comCusto, ...celulasDaDiretoria(valores)] : comCusto;
+}
+
+function colunasDaVisao(visao: VisaoDoCusto): ReadonlyArray<ColunaDaPlanilha> {
+  if (visao === 'horas') return COLUNAS_BASE;
+  const comCusto = [...COLUNAS_BASE, COLUNA_DO_CUSTO];
+  return visao === 'margem' ? [...comCusto, ...COLUNAS_DA_DIRETORIA] : comCusto;
 }
 
 function celulasDaDiretoria(valores: ValoresDoCusto & { readonly contrato?: CustoDoCliente['contrato'] }) {
@@ -49,13 +80,11 @@ function celulasDaDiretoria(valores: ValoresDoCusto & { readonly contrato?: Cust
 }
 
 function linhaDoCliente(cliente: CustoDoCliente, visao: VisaoDoCusto): LinhaDaPlanilha {
-  const base = [cliente.cliente, cliente.consultor, ...celulasBase(cliente)];
-  return visao === 'margem' ? [...base, ...celulasDaDiretoria(cliente)] : base;
+  return [cliente.cliente, cliente.consultor, ...celulasDaVisao(cliente, visao)];
 }
 
 function linhaDoTotal(total: TotalDoCusto, visao: VisaoDoCusto): LinhaDaPlanilha {
-  const base = [total.rotulo, null, ...celulasBase(total)];
-  return visao === 'margem' ? [...base, ...celulasDaDiretoria(total)] : base;
+  return [total.rotulo, null, ...celulasDaVisao(total, visao)];
 }
 
 export function abasDaPlanilhaDoCusto(
@@ -64,13 +93,13 @@ export function abasDaPlanilhaDoCusto(
 ): ReadonlyArray<AbaDaPlanilha> {
   return [
     {
-      nome: visao === 'margem' ? 'Margem por cliente' : 'Custo por cliente',
-      colunas: visao === 'margem' ? [...COLUNAS_BASE, ...COLUNAS_DA_DIRETORIA] : COLUNAS_BASE,
+      nome: NOME_DA_ABA[visao],
+      colunas: colunasDaVisao(visao),
       linhas: [...custo.clientes.map((cliente) => linhaDoCliente(cliente, visao)), linhaDoTotal(custo.total, visao)],
     },
   ];
 }
 
 export function baseDoNomeDoCusto(visao: VisaoDoCusto): string {
-  return visao === 'margem' ? 'margem-por-cliente' : 'custo-por-cliente';
+  return BASE_DO_NOME[visao];
 }
