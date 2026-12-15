@@ -9,10 +9,12 @@ const CHAVE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const CHAVE_ANONIMA = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 
 const CENARIO = {
-  cliente: 'b9e00000-0000-4000-8000-000000000001',
-  fazenda: 'b9e10000-0000-4000-8000-000000000001',
-  contrato: 'b9e20000-0000-4000-8000-000000000001',
+  cliente: 'd1038000-0000-4000-8000-0000000000c1',
+  fazenda: 'd1038000-0000-4000-8000-0000000000f1',
+  contrato: 'd1038000-0000-4000-8000-0000000000a1',
 } as const;
+
+const RELOGIO = { agora: () => '2026-12-15T12:00:00.000Z' } as const;
 
 const GESTOR: UsuarioParaAutorizar = {
   id: 'gestor-do-contrato',
@@ -73,10 +75,7 @@ Deno.test({
       const renovado = decidirContrato(
         lido.valor,
         { tipo: 'renovar', fim: '2028-01-15' },
-        {
-          autor: GESTOR,
-          agora: '2026-12-15T12:00:00.000Z',
-        },
+        { autor: GESTOR, agora: RELOGIO.agora() },
       );
       assert.ok(renovado.ok, 'a renovação do gestor foi recusada');
       assert.equal(renovado.valor.mensalidade, 9800);
