@@ -15,6 +15,7 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerComplementosDoPbcNoServidor } from './complementosDoPbcNoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 import { criarLeitorDePadroesSupabase } from './leitoresDoNucleoSupabase.ts';
+import { lerTodasAsPaginas } from './todasAsPaginas.ts';
 
 const COLUNAS_DO_PASTO = `id, nome, retiro (nome), area_oficial_ha, area_calculada_ha, vale_a_calculada, geometria,
   pasto_parametro (pasto_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
@@ -24,7 +25,6 @@ const COLUNAS_DO_LOTE = `id, nome, local_tipo, local_id,
   lote_composicao (cabecas, peso_medio_kg, peso_estimado, categoria_animal (codigo))`;
 const LIMITE_DE_AVALIACOES = 200;
 const LIMITE_DE_NOTAS = 50;
-const LIMITE_DE_EVENTOS_DA_LINHA_DE_BASE = 2000;
 const FALHA_NO_SERVIDOR = { codigo: 'falha_no_servidor' } as const;
 
 function criarLeitorDoHoje(cliente: ClienteDoServidor, relogio: Relogio) {
@@ -127,19 +127,19 @@ async function lerNotasEImplantacao(cliente: ClienteDoServidor, fazendaId: strin
 }
 
 function consultarJanela(cliente: ClienteDoServidor, fazendaId: string): ConsultaDaJanelaDaLinhaDeBase {
-  return async (inicio, fim) => {
-    const resposta = await cliente
-      .from('evento')
-      .select('tipo, dia_fato, payload')
-      .eq('fazenda_id', fazendaId)
-      .in('tipo', ['pesagem', 'abate'])
-      .in('situacao', ['aceito', 'em_revisao'])
-      .gte('dia_fato', inicio)
-      .lte('dia_fato', fim)
-      .limit(LIMITE_DE_EVENTOS_DA_LINHA_DE_BASE);
-    if (resposta.error !== null) return falha(falhaDoSupabase(resposta.status));
-    return sucesso(resposta.data);
-  };
+  return (inicio, fim) =>
+    lerTodasAsPaginas((de, ate) =>
+      cliente
+        .from('evento')
+        .select('tipo, dia_fato, payload')
+        .eq('fazenda_id', fazendaId)
+        .in('tipo', ['pesagem', 'abate'])
+        .in('situacao', ['aceito', 'em_revisao'])
+        .gte('dia_fato', inicio)
+        .lte('dia_fato', fim)
+        .order('id')
+        .range(de, ate),
+    );
 }
 
 export function criarFonteDoPbcNoServidor(cliente: ClienteDoServidor, relogio: Relogio): FonteDoPbc {

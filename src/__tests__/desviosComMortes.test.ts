@@ -100,7 +100,7 @@ describe('Dashboard online: card de consumo lê as mortes do servidor (listar_mo
     };
     mockSupabase.from.mockImplementation((t: string) => consulta(dados[t] ?? []));
     mockSupabase.rpc.mockImplementation((nome: string) =>
-      Promise.resolve({ data: nome === 'listar_mortes' ? [{ lot_id: 'L', quantity: 10, death_date: '2026-11-10' }] : [], error: null }),
+      consulta(nome === 'listar_mortes' ? [{ id: 'm', lot_id: 'L', quantity: 10, death_date: '2026-11-10' }] : []),
     );
     const { result } = renderHook(() => useMonthlyConsumption({ farm_id: 'f1' } as Profile));
     await waitFor(() => expect(result.current.loading).toBe(false));

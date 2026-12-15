@@ -10,6 +10,7 @@ import {
   type VersaoLida,
 } from './documentoDoNucleoSupabase.ts';
 import { criarGravacaoDoDocumento } from './gravacaoDoDocumentoSupabase.ts';
+import { juntarTodasAsPaginas } from './todasAsPaginas.ts';
 
 const COLUNAS_DO_ITEM = 'categoria_id, mes, produto_id, dose, unidade_dose, obrigatorio';
 
@@ -47,15 +48,19 @@ export function calendarioParaOBanco({ itens }: CalendarioSanitarioInformado): J
 
 async function lerCalendarioDaVersao(cliente: ClienteDoServidor, { cabecalho, entrada }: VersaoLida) {
   if (entrada !== null) return calendarioDaEntrada(entrada);
-  const lido = await cliente
-    .from('calendario_sanitario_item')
-    .select(COLUNAS_DO_ITEM)
-    .eq('documento_versao_id', cabecalho.id)
-    .order('mes')
-    .order('categoria_id')
-    .order('produto_id');
-  if (lido.error !== null) throw new ErroInterno(`falha ao ler o calendário sanitário: ${lido.error.code}`);
-  return calendarioDasLinhas(lido.data);
+  const lido = await juntarTodasAsPaginas((de, ate) =>
+    cliente
+      .from('calendario_sanitario_item')
+      .select(COLUNAS_DO_ITEM)
+      .eq('documento_versao_id', cabecalho.id)
+      .order('mes')
+      .order('categoria_id')
+      .order('produto_id')
+      .order('id')
+      .range(de, ate),
+  );
+  if (lido.error !== null) throw new ErroInterno(`falha ao ler o calendário sanitário: ${String(lido.status)}`);
+  return calendarioDasLinhas(lido.data ?? []);
 }
 
 const PARA_O_BANCO = { entrada: calendarioParaOBanco, conteudo: calendarioParaOBanco };

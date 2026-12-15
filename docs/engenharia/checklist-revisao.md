@@ -10,4 +10,5 @@
 - [ ] **Segredos:** nenhum segredo literal, o gitleaks passou, e a chave `service_role` não vai para o front-end.
 - [ ] **Ambientes:** nada aponta para a produção nem para o app atual.
 - [ ] **Perda de dado:** nenhum lançamento do campo se perde (offline, fila, autor desativado, conflito).
+- [ ] **Corte de 1000:** toda leitura de lista que pode passar de 1000 linhas, por `.from()` ou por `.rpc()` que devolve tabela, pagina com `.range()` e ordem estável (`lerTodasAsPaginas` nas functions, `buscarTodasAsPaginas` no app). Agregado pequeno e `.limit()` de propósito ficam de fora (D2.4.2, ENG-150).
 - [ ] **Quebra:** o CI está verde e nenhuma tela ou fluxo do app atual sumiu (D-844).

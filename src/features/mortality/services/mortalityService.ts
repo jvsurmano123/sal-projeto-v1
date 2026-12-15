@@ -1,5 +1,6 @@
 import { supabase } from '../../../lib/supabase';
 import { descartar, enfileirar, listarPendencias } from '@/lib/outbox';
+import { buscarTodasAsPaginas } from '@/lib/buscarTodasAsPaginas';
 import type { PayloadMorte } from '@/lib/outbox/executores/rebanho';
 import type { DeathRecord, DeathInput, RespostaRpcMorte } from '../../../types';
 
@@ -134,13 +135,12 @@ export const mortalityService = {
   },
 
   async listDeaths(farmId: string): Promise<DeathRecord[]> {
-    const { data, error } = await supabase.rpc('listar_mortes', {
-      p_farm_id: farmId,
-    });
-
-    if (error) throw error;
-    if (!data || data.length === 0) return [];
-
+    const data = await buscarTodasAsPaginas<Parameters<typeof mapearMorte>[0]>((de, ate) =>
+      supabase.rpc('listar_mortes', { p_farm_id: farmId })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(de, ate),
+    );
     return data.map(mapearMorte);
   },
 

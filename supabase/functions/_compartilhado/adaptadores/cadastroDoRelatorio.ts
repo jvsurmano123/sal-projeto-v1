@@ -1,4 +1,5 @@
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
+import { juntarTodasAsPaginas } from './todasAsPaginas.ts';
 
 export type Cadastro = {
   readonly fazenda: string;
@@ -38,8 +39,17 @@ async function consultasDoCadastro(
       cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
       cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
       cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-      cliente.from('lote').select('id, nome, situacao, criado_em').eq('fazenda_id', fazendaId),
-      cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId),
+      juntarTodasAsPaginas((de, ate) =>
+        cliente
+          .from('lote')
+          .select('id, nome, situacao, criado_em')
+          .eq('fazenda_id', fazendaId)
+          .order('id')
+          .range(de, ate),
+      ),
+      juntarTodasAsPaginas((de, ate) =>
+        cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId).order('id').range(de, ate),
+      ),
       cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
       cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
       cliente.from('embalagem').select('suplemento_id, peso_kg').eq('fazenda_id', fazendaId).eq('ativo', true),
