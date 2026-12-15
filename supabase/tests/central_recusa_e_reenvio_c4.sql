@@ -3,6 +3,10 @@ BEGIN;
 \set cap     'c4f00000-0000-0000-0000-0000000000a1'
 \set ger     'c4f00000-0000-0000-0000-0000000000a2'
 \set adm     'c4f00000-0000-0000-0000-0000000000a3'
+\set soc     'c4f00000-0000-0000-0000-0000000000a4'
+\set nsoc    'c4f00000-0000-0000-0000-0000000000a5'
+\set ev_soc  'c4f30000-0000-0000-0000-000000000031'
+\set ev_nsoc 'c4f30000-0000-0000-0000-000000000032'
 \set cli     'c4f10000-0000-0000-0000-000000000001'
 \set faz     'c4f20000-0000-0000-0000-000000000001'
 \set ev_rej  'c4f30000-0000-0000-0000-000000000001'
@@ -73,11 +77,13 @@ CREATE FUNCTION pg_temp.evento_no_pacote(p_id text) RETURNS jsonb LANGUAGE sql A
 $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
-SELECT u::uuid, 'c4f' || right(u, 4) || '@reenvio.teste', now() FROM unnest(ARRAY[:'cap', :'ger', :'adm']) AS u;
+SELECT u::uuid, 'c4f' || right(u, 4) || '@reenvio.teste', now() FROM unnest(ARRAY[:'cap', :'ger', :'adm', :'soc', :'nsoc']) AS u;
 INSERT INTO central.usuario (id, nome, tipo) VALUES
   (:'cap', 'Capataz que lançou', 'fazenda'),
   (:'ger', 'Gerente sem exceção', 'fazenda'),
-  (:'adm', 'Admin', 'fazenda');
+  (:'adm', 'Admin', 'fazenda'),
+  (:'soc', 'Sócio com aprovar desligado', 'fazenda'),
+  (:'nsoc', 'Admin não sócio com aprovar desligado', 'fazenda');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli', 'Agropecuária Reenvio', '42420000000231', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
@@ -85,10 +91,14 @@ INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, excecoes) VALUES
   (gen_random_uuid(), :'cap', :'faz', 'capataz', '{}', '[]'),
   (gen_random_uuid(), :'ger', :'faz', 'gerente', '{}', '[]'),
-  (gen_random_uuid(), :'adm', :'faz', 'admin', '{}', '[]');
+  (gen_random_uuid(), :'adm', :'faz', 'admin', '{}', '[]'),
+  (gen_random_uuid(), :'soc', :'faz', 'admin', '{}', '[{"permissao":"aprovar","estado":"desliga"}]'),
+  (gen_random_uuid(), :'nsoc', :'faz', 'admin', '{}', '[{"permissao":"aprovar","estado":"desliga"}]');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
-SELECT gen_random_uuid(), u::uuid, :'faz', 'usuario_fazenda', 'usuario_fazenda' FROM unnest(ARRAY[:'cap', :'ger', :'adm']) AS u
+SELECT gen_random_uuid(), u::uuid, :'faz', 'usuario_fazenda', 'usuario_fazenda' FROM unnest(ARRAY[:'cap', :'ger', :'adm', :'soc', :'nsoc']) AS u
 ON CONFLICT ON CONSTRAINT vinculo_fazenda_usuario_id_fazenda_id_papel_vinculo_uq DO NOTHING;
+INSERT INTO central.socio_do_cliente (id, cliente_id, nome, usuario_id) VALUES
+  ('c4f40000-0000-0000-0000-000000000001', :'cli', 'Sócio com aprovar desligado', :'soc');
 INSERT INTO central.aparelho_da_pessoa (aparelho_id, usuario_id, fazenda_id, registrado_em, segredo_hash) VALUES
   ('celular-a', :'cap', :'faz', now() - interval '1 day', :'segredo');
 
@@ -99,7 +109,8 @@ SELECT e.id::uuid, :'faz', e.tipo, (now() AT TIME ZONE 'America/Cuiaba')::date, 
 FROM (VALUES
   (:'ev_rej', 'transferencia', 'rejeitado', :'cap'), (:'ev_pend', 'transferencia', 'aguardando_aprovacao', :'cap'),
   (:'ev_comp', 'compra', 'aguardando_aprovacao', :'cap'), (:'ev_ajus', 'estoque_ajuste', 'aguardando_aprovacao', :'adm'),
-  (:'ev_orig', 'transferencia', 'aguardando_aprovacao', :'cap'), (:'ev_leg', 'transferencia', 'aguardando_aprovacao', :'cap')
+  (:'ev_orig', 'transferencia', 'aguardando_aprovacao', :'cap'), (:'ev_leg', 'transferencia', 'aguardando_aprovacao', :'cap'),
+  (:'ev_soc', 'compra', 'aguardando_aprovacao', :'cap'), (:'ev_nsoc', 'compra', 'aguardando_aprovacao', :'cap')
 ) AS e(id, tipo, situacao, autor);
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, aparelho_id, payload,
   payload_versao, situacao, regra_versao, corrige_evento_id)
@@ -150,5 +161,11 @@ SELECT pg_temp.confere('C4 · as cabeças não se movem duas vezes: nada é apli
   ((SELECT count(*) FROM central.evento_agregado WHERE fazenda_id = :'faz') = (SELECT total FROM agregados_antes))::text);
 SELECT pg_temp.confere('C4 · o pedido pendente com realocação aceita ainda pode ser rejeitado', 'rejeitado',
   pg_temp.decide_como(:'ev_leg', :'adm', 'rejeitado'));
+
+SELECT pg_temp.confere('C4 · B4.2 · o sócio com aprovar desligado decide a compra do campo; o admin não sócio, não',
+  'true|false|rejeitado|42501',
+  concat_ws('|', central.decide_lancamento_do_campo(:'soc', :'faz', 'compra')::text,
+    central.decide_lancamento_do_campo(:'nsoc', :'faz', 'compra')::text,
+    pg_temp.decide_como(:'ev_soc', :'soc', 'rejeitado'), pg_temp.decide_como(:'ev_nsoc', :'nsoc', 'rejeitado')));
 
 \ir replica_local/fim.sql
