@@ -3,6 +3,7 @@ import type { UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
 import {
   decidirConfiguracaoDaFazenda,
+  sacosPorViagem,
   type ComandoDaConfiguracaoDaFazenda,
   type ConfiguracaoDaFazenda,
 } from './configuracaoDaFazenda.ts';
@@ -84,5 +85,18 @@ describe('T-284 · configuração da fazenda', () => {
     expect(codigo(decidirConfiguracaoDaFazenda(outra, salvar(30, 6000), por(ADMIN)))).toBe(
       'configuracao_de_outra_fazenda',
     );
+  });
+});
+
+describe('E8 · equivalente em sacos da capacidade do veículo', () => {
+  it('conta só os sacos inteiros que cabem na capacidade em kg', () => {
+    expect(sacosPorViagem(1000, 25)).toBe(40);
+    expect(sacosPorViagem(1010, 25)).toBe(40);
+  });
+
+  it('sem capacidade ou sem peso do saco, não inventa número', () => {
+    expect(sacosPorViagem(null, 25)).toBeNull();
+    expect(sacosPorViagem(1000, null)).toBeNull();
+    expect(sacosPorViagem(1000, 0)).toBeNull();
   });
 });

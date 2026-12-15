@@ -461,6 +461,13 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     expect(screen.getByRole('button', { name: 'Corrija os números' }).hasAttribute('disabled')).toBe(true);
   });
 
+  it('E8 · a capacidade do veículo é em kg, com o equivalente em sacos só como apoio', async () => {
+    await abrir('admin', 'configuracoes');
+    fireEvent.change(await screen.findByLabelText('Peso do saco (kg)'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Capacidade do veículo (kg)'), { target: { value: '1000' } });
+    expect(screen.getByText('≈ 40 sacos de 25 kg')).toBeTruthy();
+  });
+
   it('T-404 · o gerente vê o conflito mas quem decide é o dono', async () => {
     await abrir('gerente', 'revisoes');
     expect(await screen.findByText(/Quem decide é o dono/)).toBeTruthy();
