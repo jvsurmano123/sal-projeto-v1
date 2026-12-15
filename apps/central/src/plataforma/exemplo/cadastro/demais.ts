@@ -22,7 +22,7 @@ export const CONTRATO_DE_EXEMPLO: DadosDoContratoDaTelaDeCadastro = {
 export const CONFIGURACOES_DE_EXEMPLO: DadosDasConfiguracoesDaTelaDeCadastro = {
   fazenda: 'Fazenda Boa Vista',
   pesoDoSacoKg: 30,
-  capacidadeDoVeiculoSacos: 0,
+  capacidadeDoVeiculoKg: null,
   racas: ['Nelore', 'Angus × Nelore', 'Senepol'],
 };
 

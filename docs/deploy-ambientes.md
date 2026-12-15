@@ -241,6 +241,23 @@ painel da Vercel (Settings > Git), não pelo `vercel.json` da raiz. Até lá, o 
 quando pausado; depois da desconexão, o workflow é o único publicador e cada ambiente faz no máximo **um**
 `vercel deploy` por execução.
 
+### Cota diária de deploys da Vercel
+
+O plano gratuito aceita **100 deploys por dia** no time inteiro, somando todos os projetos e todos os estados
+(`READY`, `ERROR`, `BLOCKED`, `CANCELED`). O 101º é recusado com `api-deployments-free-per-day`. Foi isso que derrubou
+o `Publicar` de `9e77aec7` em 10/12/2026, na homologação, depois de aplicar banco e funções: das 100 entradas das 24 h
+anteriores, 84 vinham da integração Git (`central-maxima` `BLOCKED`, `rotasmaxima` `ERROR` e
+`central-maxima-homologacao` `ERROR`/`CANCELED`, uma de cada por merge na `main`) e só 16 do próprio `Publicar`.
+
+Em 15/12/2026, a homologação já não recebe deploy pelo Git, mas cada merge na `main` ainda gasta **dois** deploys:
+`central-maxima` (`BLOCKED`) e `rotasmaxima` (`ERROR`). Para parar o gasto, o dono desconecta o Git do
+`central-maxima` (Vercel > projeto > Settings > Git > Disconnect). O `rotasmaxima` é do app atual e é decisão do dono.
+
+Por isso, o `Publicar` confere a cota **antes de aplicar as migrations**, em cada ambiente
+(`scripts/cota-de-deploys-na-vercel.mjs`): a homologação exige dois deploys livres (o dela e o da produção) e a
+produção exige um. Sem cota, nada é publicado e o erro diz a causa. Se mesmo assim a Vercel recusar o deploy, o
+passo do site mostra o `api-deployments-free-per-day` no lugar do "não devolveu o endereço".
+
 O primeiro deploy de um projeto novo ainda precisa de um `vercel deploy` manual, feito pelo dono, para criar o
 projeto e o domínio; depois disso, só o workflow publica.
 
