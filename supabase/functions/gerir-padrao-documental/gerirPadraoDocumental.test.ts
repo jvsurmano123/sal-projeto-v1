@@ -5,6 +5,8 @@ import { esquemaDaRespostaDoPadraoDocumental, esquemaDeRespostaDaFuncao } from '
 import {
   sucesso,
   type ConteudoDaTrilha,
+  type ConteudoDoRoteiroDeVisita,
+  type ConteudoDosAlertas,
   type DocumentoDoPadraoDocumental,
   type TipoDePadraoDocumental,
 } from '@central/dominio';
@@ -28,6 +30,57 @@ const TRILHA: ConteudoDaTrilha = {
   tipo: 'trilha',
   artigos: [{ id: 'a1', titulo: 'Como ler o PBC', trilha: 'Primeiro mês', publico: 'Consultor novo' }],
 };
+
+const LIMITES_LIDOS_PELO_MOTOR = [
+  ['mortalidade', '> 2 % ao ano (12 meses)'],
+  ['estoque', 'dura < 10 dias'],
+  ['renovacao', 'faltam 90 dias'],
+  ['visita-fora-da-frequencia', 'tolerância de 7 dias'],
+  ['entrega-relatorio-da-visita', '7 dias depois da visita'],
+  ['entrega-fechamento', 'até o dia 10 do mês seguinte'],
+  ['entrega-pan', 'até o dia 15 de janeiro do ano'],
+] as const;
+
+function alertasSem(idFaltando: string): ConteudoDosAlertas {
+  return {
+    tipo: 'alertas',
+    itens: LIMITES_LIDOS_PELO_MOTOR.filter(([id]) => id !== idFaltando).map(([id, limite]) => ({
+      id,
+      alerta: `Alerta ${id}`,
+      limite,
+      gravidade: 'warning',
+      prazo: '7',
+    })),
+  };
+}
+
+const ITEM_DO_ROTEIRO = {
+  id: 'i1',
+  pergunta: 'Cocho limpo?',
+  tipo: 'Ok · Atenção · Problema',
+  detalheDoTipo: '',
+  marca: '',
+  sugereAcao: 'nao',
+  fotoObrigatoria: 'nao',
+  recomendacaoLigada: '',
+} as const;
+
+const ROTEIRO_COM_SECAO_VAZIA: ConteudoDoRoteiroDeVisita = {
+  tipo: 'roteiro_visita',
+  tiposDeResposta: ['Ok · Atenção · Problema'],
+  secoes: [
+    { id: 'cocho', titulo: 'Cocho', itens: [ITEM_DO_ROTEIRO] },
+    { id: 'pasto', titulo: 'Pasto', itens: [] },
+  ],
+};
+
+async function publicarRascunho(conteudo: ConteudoDosAlertas | ConteudoDoRoteiroDeVisita) {
+  const { funcao, guardados } = montar(DIRETORIA_TECNICA);
+  const salvo = await chamarFuncao(funcao, { acao: 'salvar_rascunho', conteudo });
+  assert.equal(salvo.status, 200);
+  const publicado = await chamarFuncao(funcao, { acao: 'publicar', tipo: conteudo.tipo, fuso: FUSO_DA_MAXIMA });
+  return { publicado, versoes: guardados.get(conteudo.tipo)?.versoes ?? [] };
+}
 
 function montar(perfil: PerfilDeTeste) {
   const guardados = new Map<TipoDePadraoDocumental, DocumentoDoPadraoDocumental>();
@@ -99,5 +152,33 @@ Deno.test('D-047 · D-046 · gerir-padrao-documental grava o rascunho e publica 
 
     assert.equal(salvo.status, 400);
     assert.equal(guardados.size, 0);
+  });
+
+  await t.step('alertas completos e legíveis pelo motor D2 são publicados', async () => {
+    const { publicado, versoes } = await publicarRascunho(alertasSem('nenhum'));
+    assert.equal(publicado.status, 200);
+    assert.equal(versoes.length, 1);
+  });
+
+  for (const [id] of LIMITES_LIDOS_PELO_MOTOR) {
+    await t.step(`alertas sem ${id}, que o motor D2 lê: 422 conteudo_invalido e nenhuma versão`, async () => {
+      const { publicado, versoes } = await publicarRascunho(alertasSem(id));
+      assert.equal(publicado.status, 422);
+      assert.deepEqual(publicado.corpo, {
+        ok: false,
+        erros: [{ codigo: 'conteudo_invalido', detalhe: 'alerta_do_motor_faltando' }],
+      });
+      assert.deepEqual(versoes, []);
+    });
+  }
+
+  await t.step('roteiro com seção sem item: 422 conteudo_invalido e nenhuma versão', async () => {
+    const { publicado, versoes } = await publicarRascunho(ROTEIRO_COM_SECAO_VAZIA);
+    assert.equal(publicado.status, 422);
+    assert.deepEqual(publicado.corpo, {
+      ok: false,
+      erros: [{ codigo: 'conteudo_invalido', detalhe: 'secao_do_roteiro_vazia' }],
+    });
+    assert.deepEqual(versoes, []);
   });
 });

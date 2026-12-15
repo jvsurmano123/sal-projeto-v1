@@ -15,10 +15,6 @@ const TELAS_DE_TABELA = [
 
 const TELAS_SEM_EFEITO = [
   ['/padroes/fatores', 'Fatores e tolerâncias', 'tolerâncias: E4'],
-  ['/padroes/modelos-sanitarios', 'Modelos sanitários', 'E6'],
-  ['/padroes/alertas', 'Alertas e prazos', 'D2'],
-  ['/padroes/saude', 'Nota de saúde e tempos padrão', 'D3'],
-  ['/padroes/roteiro-de-visita', 'Roteiro de visita', 'E1'],
   ['/padroes/recomendacoes', 'Recomendações padrão', 'a confirmar'],
 ] as const;
 
@@ -87,14 +83,7 @@ describe('D-963 · padrão documental sem módulo leitor fica indisponível', ()
     abrir('/padroes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Padrões e versões' })).toBeTruthy();
     const tabela = within(await screen.findByRole('table'));
-    for (const titulo of [
-      'Fatores de condição e tolerâncias',
-      'Modelos sanitários',
-      'Alertas e prazos',
-      'Nota de saúde e tempos padrão',
-      'Roteiro de visita',
-      'Recomendações padrão',
-    ]) {
+    for (const titulo of ['Fatores de condição e tolerâncias', 'Recomendações padrão']) {
       const linha = tabela.getByRole('rowheader', { name: titulo });
       expect(within(linha.closest('tr') ?? linha).getByText('Indisponível')).toBeTruthy();
     }
@@ -114,6 +103,21 @@ describe('D-963 · padrão documental sem módulo leitor fica indisponível', ()
     expect(insumos.queryByText('Indisponível')).toBeNull();
     expect(insumos.getByText('Página do cliente · Estoque')).toBeTruthy();
     expect(insumos.getByText('v1')).toBeTruthy();
+  });
+
+  it('T-600 mostra os padrões da diretoria com o leitor real e a versão em uso (lote 4)', async () => {
+    abrir('/padroes');
+    const tabela = within(await screen.findByRole('table'));
+    for (const [titulo, leitor] of [
+      ['Modelos sanitários', 'Página do cliente · Calendário sanitário (E6)'],
+      ['Alertas e prazos', 'Motor de alertas e prazos das entregas (D2)'],
+      ['Nota de saúde e tempos padrão', 'Motor da nota de saúde (D3) · custo das horas (E13)'],
+      ['Roteiro de visita', 'Campo · Roteiro da visita do consultor (E1)'],
+    ] as const) {
+      const linha = within(tabela.getByRole('rowheader', { name: titulo }).closest('tr') ?? document.body);
+      expect(linha.queryByText('Indisponível')).toBeNull();
+      expect(linha.getByText(leitor)).toBeTruthy();
+    }
   });
 
   it.each(TELAS_SEM_EFEITO)('%s abre com o título "%s" e o consumidor "%s"', async (caminho, titulo, consumidor) => {

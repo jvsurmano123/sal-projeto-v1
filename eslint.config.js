@@ -79,7 +79,7 @@ const PROPRIEDADES_DE_RELOGIO_E_ID = [
 ]
 
 const CAMINHO_INTERNO_DE_PACOTE = {
-  group: ['@central/*/src', '@central/*/src/**', '@central/*/*', '!@central/*/testes'],
+  group: ['@central/*/src', '@central/*/src/**', '@central/*/*', '!@central/*/testes', '!@central/aplicacao/conferencia'],
   message: 'ENG-014: importe só pelo index.ts do pacote (@central/<pacote>).',
 }
 

@@ -39,6 +39,10 @@ export type ResumoDosPadroesDeTabela = {
   readonly trilha: ResumoDoPadraoDeTabela | null;
   readonly insumos: ResumoDoPadraoDeTabela | null;
   readonly km: ResumoDoPadraoDeTabela | null;
+  readonly modelosSanitarios: ResumoDoPadraoDeTabela | null;
+  readonly alertas: ResumoDoPadraoDeTabela | null;
+  readonly saude: ResumoDoPadraoDeTabela | null;
+  readonly roteiro: ResumoDoPadraoDeTabela | null;
 };
 
 type ConteudoDeCategorias = Extract<ConteudoDoPadraoDeTabela, { readonly tipo: 'categorias' }>['categorias'];

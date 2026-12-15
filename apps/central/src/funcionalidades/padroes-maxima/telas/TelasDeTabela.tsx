@@ -3,7 +3,10 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Indisponivel, useLeitura } from '../../comum';
 import { EditorDosInsumos } from '../componentes/EditorDosInsumos.tsx';
+import { EditorDaTabelaDocumental } from '../componentes/EditorDaTabelaDocumental.tsx';
+import { TelaDoPadraoDocumental } from '../componentes/TelaDoPadraoDocumental.tsx';
 import { motivoDoPadraoSemEfeito } from '../dados/catalogoDosPadroes.ts';
+import { FORMA_DOS_ALERTAS, FORMA_DOS_MODELOS } from '../dados/formasDasTabelas.ts';
 
 export const prancheta = 'T-604 · T-605 · T-607 · T-610' as const;
 
@@ -27,19 +30,17 @@ export function TelaInsumos() {
 
 export function TelaModelosSanitarios() {
   return (
-    <MolduraDaPagina>
-      <h1 className="font-display text-titulo-1 font-semibold text-foreground">Modelos sanitários</h1>
-      <Indisponivel motivo={motivoDoPadraoSemEfeito('modelos_sanitarios')} />
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="modelos_sanitarios" rotulo="Abrindo os modelos sanitários…">
+      {(editor) => <EditorDaTabelaDocumental forma={FORMA_DOS_MODELOS} {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }
 
 export function TelaAlertas() {
   return (
-    <MolduraDaPagina>
-      <h1 className="font-display text-titulo-1 font-semibold text-foreground">Alertas e prazos</h1>
-      <Indisponivel motivo={motivoDoPadraoSemEfeito('alertas')} />
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="alertas" rotulo="Abrindo os alertas e prazos…">
+      {(editor) => <EditorDaTabelaDocumental forma={FORMA_DOS_ALERTAS} {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }
 

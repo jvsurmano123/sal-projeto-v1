@@ -29,7 +29,10 @@ export type ErroDoPadraoDocumental =
   | { readonly codigo: 'faixas_da_saude_invertidas' }
   | { readonly codigo: 'parametros_da_saude_invalidos' }
   | { readonly codigo: 'indicador_sem_faixa_na_meta'; readonly id: string }
-  | { readonly codigo: 'tela_invalida'; readonly tela: string };
+  | { readonly codigo: 'tela_invalida'; readonly tela: string }
+  | { readonly codigo: 'limite_ilegivel_pelo_motor'; readonly id: string }
+  | { readonly codigo: 'alerta_do_motor_faltando'; readonly id: string }
+  | { readonly codigo: 'secao_do_roteiro_vazia'; readonly id: string };
 
 type Erro = ErroDoPadraoDocumental | null;
 

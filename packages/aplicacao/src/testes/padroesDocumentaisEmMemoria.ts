@@ -1,3 +1,4 @@
+import { conferirAntesDePublicar } from '../padroes/conferenciaAntesDePublicar.ts';
 import {
   criarFuso,
   ErroInterno,
@@ -58,7 +59,11 @@ export function criarPadroesDocumentaisEmMemoria(
     },
   };
   const salvar = criarSalvarRascunhoDoPadrao({ padroes });
-  const publicar = criarPublicarPadraoDocumental({ padroes, relogio: opcoes.relogio });
+  const publicar = criarPublicarPadraoDocumental({
+    padroes,
+    relogio: opcoes.relogio,
+    conferir: conferirAntesDePublicar,
+  });
   return {
     lerPadraoDocumental: padroes.ler,
     salvarRascunhoDoPadrao: async (conteudo) => respostaDoEnvio(await salvar({ usuario: opcoes.autor, conteudo })),

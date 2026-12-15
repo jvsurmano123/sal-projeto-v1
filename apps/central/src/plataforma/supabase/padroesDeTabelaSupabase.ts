@@ -13,7 +13,19 @@ import type { ClienteSupabase } from './clienteSupabase.ts';
 
 type LinhaDaVersao = { readonly tipo: string; readonly numero: number; readonly vigente_desde: string | null };
 
-const TIPOS = ['categorias', 'racas', 'causas_morte', 'metas', 'trilha', 'insumos', 'km_padrao'] as const;
+const TIPOS = [
+  'categorias',
+  'racas',
+  'causas_morte',
+  'metas',
+  'trilha',
+  'insumos',
+  'km_padrao',
+  'modelos_sanitarios',
+  'alertas',
+  'saude',
+  'roteiro_visita',
+] as const;
 const SEXOS = ['macho', 'femea'] as const;
 const CLASSES = ['bezerros', 'garrotes', 'engorda', 'bezerras', 'novilhas_vacas'] as const;
 const GRUPOS = ['doenca', 'intoxicacao', 'nutricional', 'reproducao', 'acidente', 'outros'] as const;
@@ -43,6 +55,10 @@ function resumoPorTipo(linhas: ReadonlyArray<LinhaDaVersao>): ResumoDosPadroesDe
     trilha: de('trilha'),
     insumos: de('insumos'),
     km: de('km_padrao'),
+    modelosSanitarios: de('modelos_sanitarios'),
+    alertas: de('alertas'),
+    saude: de('saude'),
+    roteiro: de('roteiro_visita'),
   };
 }
 

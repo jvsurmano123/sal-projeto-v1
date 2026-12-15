@@ -1,3 +1,4 @@
+import { conferirAntesDePublicar } from '@central/aplicacao/conferencia';
 import {
   conteudoVazioDoPadrao,
   validarPadraoDocumental,
@@ -96,8 +97,38 @@ function textoDoErroDaSaude(erro: ErroDaSaudeDoPadrao): string {
   }
 }
 
+const CODIGOS_DE_CONFERENCIA = [
+  'tolerancia_com_maximo_menor_que_minimo',
+  'pesos_nao_somam_100',
+  'limite_ilegivel_pelo_motor',
+  'alerta_do_motor_faltando',
+  'secao_do_roteiro_vazia',
+] as const;
+
+type ErroDeConferencia = Extract<ErroDoPadraoDocumental, { codigo: (typeof CODIGOS_DE_CONFERENCIA)[number] }>;
+
+function ehErroDeConferencia(erro: ErroDoPadraoDocumental): erro is ErroDeConferencia {
+  return CODIGOS_DE_CONFERENCIA.some((codigo) => codigo === erro.codigo);
+}
+
+function textoDoErroDeConferencia(erro: ErroDeConferencia): string {
+  switch (erro.codigo) {
+    case 'tolerancia_com_maximo_menor_que_minimo':
+      return '1 tolerância inválida';
+    case 'pesos_nao_somam_100':
+      return 'a soma dos pesos (precisa fechar 100%)';
+    case 'alerta_do_motor_faltando':
+      return `o alerta ${erro.id}, que o motor de alertas lê`;
+    case 'secao_do_roteiro_vazia':
+      return `a seção ${erro.id} do roteiro sem nenhum item`;
+    case 'limite_ilegivel_pelo_motor':
+      return `o limite de ${erro.id} (o motor de alertas precisa ler o número: "N dias", "N %" ou "dia N")`;
+  }
+}
+
 function textoDoErro(erro: ErroDoPadraoDocumental): string {
   if (ehErroDaSaude(erro)) return textoDoErroDaSaude(erro);
+  if (ehErroDeConferencia(erro)) return textoDoErroDeConferencia(erro);
   switch (erro.codigo) {
     case 'padrao_sem_itens':
       return 'o padrão sem nenhum item';
@@ -107,10 +138,6 @@ function textoDoErro(erro: ErroDoPadraoDocumental): string {
       return `o item repetido (${erro.id})`;
     case 'numero_invalido':
       return `o número de ${erro.campo}`;
-    case 'tolerancia_com_maximo_menor_que_minimo':
-      return '1 tolerância inválida';
-    case 'pesos_nao_somam_100':
-      return 'a soma dos pesos (precisa fechar 100%)';
     case 'indicador_sem_faixa_na_meta':
       return `o indicador ${erro.id} sem faixa "na meta"`;
     case 'tela_invalida':
@@ -120,5 +147,7 @@ function textoDoErro(erro: ErroDoPadraoDocumental): string {
 
 export function motivoParaNaoPublicar(conteudo: ConteudoDoPadraoDocumental): string | undefined {
   const validado = validarPadraoDocumental(conteudo);
-  return validado.ok ? undefined : textoDoErro(validado.erro);
+  if (!validado.ok) return textoDoErro(validado.erro);
+  const conferido = conferirAntesDePublicar(conteudo);
+  return conferido === null ? undefined : textoDoErro(conferido);
 }
