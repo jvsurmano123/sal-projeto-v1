@@ -77,21 +77,37 @@ describe('D-1040 · D-191 · relatório da visita atrasado', () => {
 });
 
 describe('D-1040 · D-317 · fechamento do mês atrasado', () => {
-  it('passado o dia 10 sem o fechamento do mês anterior, abre um alerta da fazenda com os meses', () => {
+  it('passado o dia 10 sem o fechamento do mês anterior, abre um alerta daquele mês', () => {
     expect(alertas('2026-12-11', { mesesFechados: ['2026-09', '2026-10'] })).toEqual([
       {
         tipo: 'fechamento_atrasado',
-        origemId: null,
+        origemId: '00000000-0000-4000-8000-202611000000',
         gravidade: 'atencao',
-        titulo: 'Fechamento do mês atrasado',
-        detalhe: 'Sem fechamento publicado: novembro de 2026; o prazo é o dia 10 do mês seguinte',
+        titulo: 'Fechamento de novembro de 2026 atrasado',
+        detalhe: 'O fechamento de novembro de 2026 vencia no dia 10 do mês seguinte e ainda não foi publicado',
       },
     ]);
   });
 
+  it('cada mês tem o seu alerta: tratar um não silencia o atraso do outro', () => {
+    const esperados = alertas('2026-12-11', { mesesFechados: [] });
+    expect(esperados.map((alerta) => alerta.origemId)).toEqual([
+      '00000000-0000-4000-8000-202609000000',
+      '00000000-0000-4000-8000-202610000000',
+      '00000000-0000-4000-8000-202611000000',
+    ]);
+    expect(
+      reconciliarAlertasDaFazenda({
+        existentes: [{ id: 'tratado', tipo: 'fechamento_atrasado', origemId: '00000000-0000-4000-8000-202609000000' }],
+        esperados,
+      }).abrir.map((alerta) => alerta.titulo),
+    ).toEqual(['Fechamento de outubro de 2026 atrasado', 'Fechamento de novembro de 2026 atrasado']);
+  });
+
   it('até o dia 10 o mês anterior ainda está no prazo, e mês antes do contrato não conta', () => {
-    expect(alertas('2026-12-10', { mesesFechados: [] }).map((alerta) => alerta.detalhe)).toEqual([
-      'Sem fechamento publicado: setembro de 2026, outubro de 2026; o prazo é o dia 10 do mês seguinte',
+    expect(alertas('2026-12-10', { mesesFechados: [] }).map((alerta) => alerta.titulo)).toEqual([
+      'Fechamento de setembro de 2026 atrasado',
+      'Fechamento de outubro de 2026 atrasado',
     ]);
     expect(alertas('2026-12-11', { mesesFechados: [], inicioDoContrato: diaDeTeste('2026-11-01') })).toHaveLength(1);
     expect(alertas('2026-12-11', { mesesFechados: [], inicioDoContrato: null })).toEqual([]);
@@ -110,7 +126,7 @@ describe('D-1040 · PAN do ano atrasado', () => {
     ).toEqual([
       {
         tipo: 'pan_atrasado',
-        origemId: null,
+        origemId: '00000000-0000-4000-8000-202700000000',
         gravidade: 'atencao',
         titulo: 'PAN 2027 atrasado',
         detalhe: 'O PAN de 2027 vencia em 15/01/2027 e ainda não foi entregue',

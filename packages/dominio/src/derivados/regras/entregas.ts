@@ -5,6 +5,9 @@ import type { AlertaEsperado, EntregasParaAlerta, PrazosDasEntregas } from '../t
 const MESES_OLHADOS_PARA_TRAS = 3;
 const MES_DE_JANEIRO = 0;
 const DIGITOS_DO_MES = 2;
+const DIGITOS_DO_ANO = 4;
+const PREFIXO_DA_ORIGEM_DO_PERIODO = '00000000-0000-4000-8000-';
+const DIGITOS_DO_FIM_DA_ORIGEM = 12;
 
 const NOMES_DOS_MESES = [
   'janeiro',
@@ -90,6 +93,11 @@ function mesesSemFechamento({
     .filter((mes) => !fechados.has(chaveDoMes(mes)));
 }
 
+function origemDoPeriodo(ano: number, mes: number): string {
+  const periodo = `${String(ano).padStart(DIGITOS_DO_ANO, '0')}${String(mes).padStart(DIGITOS_DO_MES, '0')}`;
+  return `${PREFIXO_DA_ORIGEM_DO_PERIODO}${periodo.padEnd(DIGITOS_DO_FIM_DA_ORIGEM, '0')}`;
+}
+
 function fechamentoAtrasado(
   entregas: EntregasParaAlerta,
   prazos: PrazosDasEntregas,
@@ -97,17 +105,13 @@ function fechamentoAtrasado(
 ): ReadonlyArray<AlertaEsperado> {
   const inicio = entregas.inicioDoContrato;
   if (inicio === null) return [];
-  const meses = mesesSemFechamento({ entregas, prazos, hoje, inicio });
-  if (meses.length === 0) return [];
-  return [
-    {
-      tipo: 'fechamento_atrasado',
-      origemId: null,
-      gravidade: 'atencao',
-      titulo: 'Fechamento do mês atrasado',
-      detalhe: `Sem fechamento publicado: ${meses.map(nomeDoMes).join(', ')}; o prazo é o dia ${String(prazos.fechamentoDia)} do mês seguinte`,
-    },
-  ];
+  return mesesSemFechamento({ entregas, prazos, hoje, inicio }).map((mes) => ({
+    tipo: 'fechamento_atrasado' as const,
+    origemId: origemDoPeriodo(mes.ano, mes.indice + 1),
+    gravidade: 'atencao' as const,
+    titulo: `Fechamento de ${nomeDoMes(mes)} atrasado`,
+    detalhe: `O fechamento de ${nomeDoMes(mes)} vencia no dia ${String(prazos.fechamentoDia)} do mês seguinte e ainda não foi publicado`,
+  }));
 }
 
 function panAtrasado(
@@ -123,7 +127,7 @@ function panAtrasado(
   return [
     {
       tipo: 'pan_atrasado',
-      origemId: null,
+      origemId: origemDoPeriodo(ano, 0),
       gravidade: 'atencao',
       titulo: `PAN ${String(ano)} atrasado`,
       detalhe: `O PAN de ${String(ano)} vencia em ${formatarDiaBrasileiro(vence)} e ainda não foi entregue`,

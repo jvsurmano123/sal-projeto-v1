@@ -11,6 +11,8 @@ BEGIN;
 \set doc_fec   'd2510000-0000-0000-0000-000000000009'
 \set doc_pan   'd2510000-0000-0000-0000-00000000000a'
 \set ver_pan   'd2510000-0000-0000-0000-00000000000b'
+\set ent_rel   'd2510000-0000-0000-0000-00000000000c'
+\set ent_pan   'd2510000-0000-0000-0000-00000000000d'
 \set sha       'a3f1c2d4e5b6a7980123456789abcdef0123456789abcdef0123456789abcdef'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
@@ -55,7 +57,7 @@ SELECT pg_temp.visita(:'vis_velha', DATE '2025-06-01');
 INSERT INTO central.documento (id, fazenda_id, tipo, ano, visita_id) VALUES (:'doc_rel', :'fazenda', 'relatorio_visita', 2026, :'vis_ok');
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_rel', :'fazenda', :'doc_rel', 1);
 INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256, arquivo_bytes, entregue_por)
-VALUES (gen_random_uuid(), :'fazenda', :'ver_rel', :'fazenda' || '/relatorio.pdf', :'sha', 1024, :'consultor');
+VALUES (:'ent_rel', :'fazenda', :'ver_rel', :'fazenda' || '/' || :'ent_rel' || '.pdf', :'sha', 1024, :'consultor');
 INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
   (:'doc_fec', :'fazenda', 'fechamento_consumo', 2026),
   (:'doc_pan', :'fazenda', 'pan', 2026);
@@ -65,7 +67,7 @@ VALUES
   (gen_random_uuid(), :'fazenda', :'doc_fec', 2, 'rascunho', NULL, NULL, NULL, '{"mes": 11}');
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_pan', :'fazenda', :'doc_pan', 1);
 INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256, arquivo_bytes, entregue_por)
-VALUES (gen_random_uuid(), :'fazenda', :'ver_pan', :'fazenda' || '/pan.pdf', :'sha', 2048, :'consultor');
+VALUES (:'ent_pan', :'fazenda', :'ver_pan', :'fazenda' || '/' || :'ent_pan' || '.pdf', :'sha', 2048, :'consultor');
 
 SELECT pg_temp.confere('D-1040 · o padrão de alertas vigente traz os prazos das entregas, provisórios até o F1',
   '7 dias depois da visita concluída|até o dia 10 do mês seguinte|até o dia 15 de janeiro do ano|fato gerador a definir no F1',
