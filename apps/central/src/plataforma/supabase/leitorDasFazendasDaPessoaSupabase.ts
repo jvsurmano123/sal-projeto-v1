@@ -2,6 +2,7 @@ import type { FazendaDaPessoa, LeitorDasFazendasDaPessoa } from '@central/aplica
 import { excecoesDaLinha } from '@central/contratos';
 import {
   excecoesParaAutorizar,
+  excecoesQueValem,
   falha,
   permissoesDoDono,
   permissoesEfetivas,
@@ -26,6 +27,7 @@ type LinhaDoVinculo = {
     readonly id: string;
     readonly nome: string;
     readonly ativa: boolean;
+    readonly cliente_id: string;
     readonly cliente: { readonly nome: string };
   };
 };
@@ -39,6 +41,7 @@ type PerfilNaFazenda = {
 export function fazendasDosVinculos(
   vinculos: ReadonlyArray<LinhaDoVinculo>,
   perfis: ReadonlyArray<PerfilNaFazenda>,
+  clientesDoSocio: ReadonlyArray<string> = [],
 ): ReadonlyArray<FazendaDaPessoa> {
   const perfilDe = new Map(perfis.map((linha) => [linha.fazenda_id, linha]));
   return vinculos
@@ -47,7 +50,7 @@ export function fazendasDosVinculos(
       const base = { fazendaId: fazenda.id, nome: fazenda.nome, clienteNome: fazenda.cliente.nome };
       const linha = perfilDe.get(fazenda.id);
       const perfil = PERFIS_DA_FAZENDA.find((conhecido) => conhecido === linha?.perfil);
-      const excecoes = excecoesDaLinha(linha?.excecoes);
+      const excecoes = excecoesQueValem(excecoesDaLinha(linha?.excecoes), clientesDoSocio.includes(fazenda.cliente_id));
       const doPerfil = perfil === undefined ? {} : { perfil, excecoes: excecoesParaAutorizar(excecoes) };
       if (vinculo === 'dono_cliente') {
         return [{ ...base, papel: 'dono_cliente', permissoes: permissoesDoDono(excecoes), ...doPerfil }];
@@ -60,10 +63,10 @@ export function fazendasDosVinculos(
 export function criarLeitorDasFazendasDaPessoaSupabase(cliente: ClienteSupabase): LeitorDasFazendasDaPessoa {
   return {
     lerFazendasDaPessoa: async (usuarioId) => {
-      const [vinculos, perfis] = await Promise.all([
+      const [vinculos, perfis, socios] = await Promise.all([
         cliente
           .from('vinculo_fazenda')
-          .select('papel_vinculo, fazenda(id, nome, ativa, cliente(nome))')
+          .select('papel_vinculo, fazenda(id, nome, ativa, cliente_id, cliente(nome))')
           .eq('usuario_id', usuarioId)
           .in('papel_vinculo', ['usuario_fazenda', 'dono_cliente']),
         cliente
@@ -71,10 +74,13 @@ export function criarLeitorDasFazendasDaPessoaSupabase(cliente: ClienteSupabase)
           .select('fazenda_id, perfil, excecoes')
           .eq('usuario_id', usuarioId)
           .eq('ativo', true),
+        cliente.from('socio_do_cliente').select('cliente_id').eq('usuario_id', usuarioId),
       ]);
       if (vinculos.error !== null) return falha(falhaDaConsulta(vinculos.status));
       if (perfis.error !== null) return falha(falhaDaConsulta(perfis.status));
-      return sucesso(fazendasDosVinculos(vinculos.data, perfis.data));
+      if (socios.error !== null) return falha(falhaDaConsulta(socios.status));
+      const clientesDoSocio = socios.data.map(({ cliente_id }) => cliente_id);
+      return sucesso(fazendasDosVinculos(vinculos.data, perfis.data, clientesDoSocio));
     },
   };
 }

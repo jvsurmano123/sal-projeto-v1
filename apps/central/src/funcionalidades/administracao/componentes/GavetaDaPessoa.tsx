@@ -1,6 +1,7 @@
 import {
   ehPermissaoPadrao,
   PERMISSOES_DA_FAZENDA,
+  PERMISSOES_QUE_O_SOCIO_NAO_PERDE,
   permissoesEfetivas,
   type ExcecaoDePermissao,
   type PerfilDaFazenda,
@@ -47,17 +48,36 @@ function Retiros({ acesso, aoMudar, retiros }: Edicao & { readonly retiros: Read
   );
 }
 
-function Permissoes({ acesso, aoMudar }: Edicao) {
+const NOTA_DO_SOCIO = 'Sócio do cliente: desligar ver valores, ver PBC ou aprovar não vale para esta pessoa (D-1042).';
+
+function oSocioNaoPerde(permissao: PermissaoDaFazenda) {
+  return PERMISSOES_QUE_O_SOCIO_NAO_PERDE.some((imune) => imune === permissao);
+}
+
+function Permissoes({ acesso, aoMudar, socio }: Edicao & { readonly socio: boolean }) {
   const efetivas = permissoesEfetivas(acesso.perfil, acesso.excecoes);
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className="pb-1 text-sm font-semibold">Permissões</legend>
+      {socio ? (
+        <p
+          role="note"
+          className="border-l-3 border-status-info bg-status-info-soft p-3 text-sm leading-5 text-foreground"
+        >
+          {NOTA_DO_SOCIO}
+        </p>
+      ) : null}
       {PERMISSOES_DA_FAZENDA.map((permissao) => {
         const excecao = acesso.excecoes.some((candidata) => candidata.permissao === permissao);
+        const desligadaNoSocio =
+          socio &&
+          oSocioNaoPerde(permissao) &&
+          acesso.excecoes.some((candidata) => candidata.permissao === permissao && candidata.estado === 'desliga');
+        const imune = desligadaNoSocio ? ' · não vale para sócio' : '';
         return (
           <Marcador
             key={permissao}
-            rotulo={`${ROTULO_DA_PERMISSAO[permissao]}${excecao ? ' · exceção' : ''}`}
+            rotulo={`${ROTULO_DA_PERMISSAO[permissao]}${excecao ? ' · exceção' : ''}${imune}`}
             checked={efetivas.includes(permissao)}
             aoMudar={() => {
               aoMudar({ excecoes: alternar(acesso, permissao) });
@@ -89,12 +109,13 @@ function perfilEscolhido(valor: string, atual: PerfilDaFazenda) {
 type Props = {
   readonly pessoa: PessoaDaFazenda;
   readonly nome: string;
+  readonly socio: boolean;
   readonly retiros: ReadonlyArray<Retiro>;
   readonly aoFechar: () => void;
   readonly aoGravar: () => void;
 };
 
-export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Props) {
+export function GavetaDaPessoa({ pessoa, nome, socio, retiros, aoFechar, aoGravar }: Props) {
   const { gestao } = useCasosDeUso();
   const { situacao, enviar } = useEnvio(aoGravar);
   const [acesso, setAcesso] = useState<Acesso>({
@@ -145,7 +166,7 @@ export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Pr
       ) : (
         <Retiros acesso={acesso} aoMudar={aoMudar} retiros={retiros} />
       )}
-      <Permissoes acesso={acesso} aoMudar={aoMudar} />
+      <Permissoes acesso={acesso} aoMudar={aoMudar} socio={socio} />
       <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
         Mudanças ficam registradas (quem, quando). Se a Máxima mudar o padrão do papel, só os itens sem exceção
         acompanham.

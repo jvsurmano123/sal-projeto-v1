@@ -51,15 +51,21 @@ BEGIN
       END
     );
 
-    IF v_papel IN ('dono_admin', 'dono_capataz') THEN
+    IF v_papel IN ('socio_admin', 'socio_gerente') THEN
+      INSERT INTO central.socio_do_cliente (id, cliente_id, nome, usuario_id)
+      VALUES (gen_random_uuid(), v_cliente, 'Sócio ' || v_papel || ' ' || v_excecao || ' ' || v_vinculo, v_usuario);
+    END IF;
+
+    IF v_papel IN ('dono_admin', 'dono_capataz', 'socio_admin') THEN
       INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
       VALUES (gen_random_uuid(), v_usuario, v_fazenda, 'dono_cliente', 'atribuicao_cliente');
     END IF;
 
-    IF v_papel IN ('admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura', 'dono_admin', 'dono_capataz') THEN
+    IF v_papel IN ('admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura', 'dono_admin', 'dono_capataz',
+      'socio_admin', 'socio_gerente') THEN
       INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, ativo, excecoes)
       VALUES (
-        gen_random_uuid(), v_usuario, v_fazenda, replace(v_papel, 'dono_', ''), v_vinculo = 'ativo',
+        gen_random_uuid(), v_usuario, v_fazenda, regexp_replace(v_papel, '^(dono|socio)_', ''), v_vinculo = 'ativo',
         CASE
           WHEN v_excecao = 'nenhuma' THEN '[]'::jsonb
           ELSE jsonb_build_array(jsonb_build_object('permissao', 'ver_pbc', 'estado', v_excecao))
@@ -110,8 +116,8 @@ END $$;
 RESET ROLE;
 
 SELECT pg_temp.confere(
-  'B6.1.1 · a tabela tem as 62 linhas de papel, exceção, vínculo e segundo fator',
-  '62',
+  'B6.1.1 · a tabela tem as 74 linhas de papel, exceção, vínculo e segundo fator',
+  '74',
   (jsonb_array_length(current_setting('pbc.casos')::jsonb -> 'casos'))::text
 );
 

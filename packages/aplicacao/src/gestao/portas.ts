@@ -209,6 +209,7 @@ export type LeitorDaGestao = {
   readonly lerSugestoesDaFazenda?: (fazendaId: string) => Leitura<ReadonlyArray<SugestaoParaAFazenda>>;
 
   readonly lerEquipe: (fazendaId: string) => Leitura<ReadonlyArray<PessoaDaFazenda>>;
+  readonly lerSociosDaFazenda?: (fazendaId: string) => Leitura<ReadonlyArray<string>>;
   readonly lerNomes: (fazendaId: string) => Leitura<ReadonlyArray<NomeNaFazenda>>;
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;
   readonly lerContratos: () => Leitura<ReadonlyArray<ContratoLido>>;

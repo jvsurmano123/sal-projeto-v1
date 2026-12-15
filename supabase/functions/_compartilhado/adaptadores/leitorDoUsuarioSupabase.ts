@@ -3,6 +3,7 @@ import {
   ehPapelNaEquipeMaxima,
   ErroInterno,
   excecoesParaAutorizar,
+  excecoesQueValem,
   type PapelDaMaxima,
   type PerfilDaFazenda,
   type UsuarioParaAutorizar,
@@ -11,7 +12,11 @@ import {
 import type { LeitorDoUsuarioParaAutorizar } from '../autenticacao.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
-type LinhaDoVinculo = { readonly fazenda_id: string; readonly papel_vinculo: string };
+type LinhaDoVinculo = {
+  readonly fazenda_id: string;
+  readonly papel_vinculo: string;
+  readonly fazenda?: { readonly cliente_id: string } | null;
+};
 
 type LinhaDoPerfil = {
   readonly id: string;
@@ -55,7 +60,11 @@ function ehPerfilDaFazenda(perfil: string): perfil is PerfilDaFazenda {
   return PERFIS_DA_FAZENDA.some((conhecido) => conhecido === perfil);
 }
 
-function vinculoDaLinha(linha: LinhaDoVinculo, perfis: ReadonlyArray<LinhaDoPerfil>): VinculoComAFazenda[] {
+function vinculoDaLinha(
+  linha: LinhaDoVinculo,
+  perfis: ReadonlyArray<LinhaDoPerfil>,
+  clientesDoSocio: ReadonlyArray<string>,
+): VinculoComAFazenda[] {
   const fazendaId = linha.fazenda_id;
   if (linha.papel_vinculo !== 'usuario_fazenda') {
     return ehPapelDoVinculo(linha.papel_vinculo) ? [{ papel: linha.papel_vinculo, fazendaId }] : [];
@@ -68,7 +77,12 @@ function vinculoDaLinha(linha: LinhaDoVinculo, perfis: ReadonlyArray<LinhaDoPerf
       fazendaId,
       perfil: perfil.perfil,
       retiros: perfil.retiros,
-      excecoes: excecoesParaAutorizar(excecoesDaLinha(perfil.excecoes)),
+      excecoes: excecoesParaAutorizar(
+        excecoesQueValem(
+          excecoesDaLinha(perfil.excecoes),
+          clientesDoSocio.some((clienteId) => clienteId === linha.fazenda?.cliente_id),
+        ),
+      ),
     },
   ];
 }
@@ -111,6 +125,7 @@ function montarUsuarioLido(fonte: {
   readonly situacao: 'ativo' | 'inativo';
   readonly linhasDosVinculos: ReadonlyArray<LinhaDoVinculo>;
   readonly linhasDosPerfis: ReadonlyArray<LinhaDoPerfil>;
+  readonly clientesDoSocio: ReadonlyArray<string>;
   readonly equipe: ReadonlyArray<{ readonly papel: string }>;
   readonly vinculosInativos: ReadonlyArray<string>;
   readonly vinculosInativosEm: Readonly<Record<string, string>>;
@@ -119,7 +134,7 @@ function montarUsuarioLido(fonte: {
     fonte.situacao === 'ativo' ? fonte.linhasDosPerfis.filter((linha) => linha.ativo) : fonte.linhasDosPerfis;
   return {
     id: fonte.usuarioId,
-    vinculos: fonte.linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, visiveis)),
+    vinculos: fonte.linhasDosVinculos.flatMap((linha) => vinculoDaLinha(linha, visiveis, fonte.clientesDoSocio)),
     equipeMaxima:
       fonte.situacao === 'ativo' ? fonte.equipe.map((linha) => linha.papel).filter(ehPapelNaEquipeMaxima) : [],
     vinculosInativos: fonte.vinculosInativos,
@@ -128,16 +143,20 @@ function montarUsuarioLido(fonte: {
 }
 
 async function consultasDoAutor(cliente: ClienteDoServidor, usuarioId: string) {
-  const [usuario, vinculos, perfis, equipe] = await Promise.all([
+  const [usuario, vinculos, perfis, equipe, socios] = await Promise.all([
     cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
-    cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
+    cliente
+      .from('vinculo_fazenda')
+      .select('fazenda_id, papel_vinculo, fazenda(cliente_id)')
+      .eq('usuario_id', usuarioId),
     cliente
       .from('usuario_fazenda')
       .select('id, fazenda_id, perfil, retiros, excecoes, ativo')
       .eq('usuario_id', usuarioId),
     cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
+    cliente.from('socio_do_cliente').select('cliente_id').eq('usuario_id', usuarioId),
   ]);
-  return { usuario, vinculos, perfis, equipe };
+  return { usuario, vinculos, perfis, equipe, socios };
 }
 
 export async function lerAutorComAtivo(
@@ -163,6 +182,7 @@ export async function lerAutorComAtivo(
       situacao: lido.ativo ? 'ativo' : 'inativo',
       linhasDosVinculos,
       linhasDosPerfis,
+      clientesDoSocio: (linhasOuDefeito(respostas.socios) ?? []).map((linha) => linha.cliente_id),
       equipe: linhasOuDefeito(respostas.equipe) ?? [],
       vinculosInativos,
       vinculosInativosEm,

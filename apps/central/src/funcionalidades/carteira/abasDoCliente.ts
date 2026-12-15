@@ -98,6 +98,7 @@ export const ABAS_DO_CLIENTE = [
       { id: 'estrutura', rotulo: 'Estrutura' },
       { id: 'ajustes-locais', rotulo: 'Ajustes locais' },
       { id: 'contrato', rotulo: 'Contrato' },
+      { id: 'socios', rotulo: 'Sócios' },
       { id: 'importar-pastos', rotulo: 'Importar pastos' },
       { id: 'configuracoes', rotulo: 'Configurações' },
     ],

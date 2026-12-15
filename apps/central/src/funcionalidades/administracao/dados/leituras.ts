@@ -32,16 +32,19 @@ export function useEquipe(fazendaId: string) {
   const { gestao } = useCasosDeUso();
   return useLeitura(
     useCallback(async () => {
-      const [equipe, nomes, retiros, eu] = await Promise.all([
+      const lerSocios = gestao.lerSociosDaFazenda;
+      const [equipe, nomes, retiros, socios, eu] = await Promise.all([
         gestao.lerEquipe(fazendaId),
         gestao.lerNomes(fazendaId),
         gestao.lerRetiros(fazendaId),
+        lerSocios === undefined ? Promise.resolve(sucesso<ReadonlyArray<string>>([])) : lerSocios(fazendaId),
         gestao.quemSou(),
       ]);
       if (!equipe.ok) return equipe;
       if (!nomes.ok) return nomes;
       if (!retiros.ok) return retiros;
-      return sucesso({ equipe: equipe.valor, nomes: nomes.valor, retiros: retiros.valor, eu });
+      if (!socios.ok) return socios;
+      return sucesso({ equipe: equipe.valor, nomes: nomes.valor, retiros: retiros.valor, socios: socios.valor, eu });
     }, [gestao, fazendaId]),
   );
 }

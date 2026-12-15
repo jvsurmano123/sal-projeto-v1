@@ -73,6 +73,21 @@ export function permissoesDoDono(excecoes: ReadonlyArray<ExcecaoDePermissao>): R
   );
 }
 
+export const PERMISSOES_QUE_O_SOCIO_NAO_PERDE = ['ver_valores', 'ver_pbc', 'aprovar'] as const satisfies ReadonlyArray<
+  PermissaoDaFazenda
+>;
+
+export function excecoesQueValem(
+  excecoes: ReadonlyArray<ExcecaoDePermissao>,
+  socio: boolean,
+): ReadonlyArray<ExcecaoDePermissao> {
+  if (!socio) return excecoes;
+  return excecoes.filter(
+    ({ permissao, estado }) =>
+      estado !== 'desliga' || !PERMISSOES_QUE_O_SOCIO_NAO_PERDE.some((imune) => imune === permissao),
+  );
+}
+
 export function ehPermissaoPadrao(perfil: PerfilDaFazenda, permissao: PermissaoDaFazenda): boolean {
   return PERMISSOES_PADRAO[perfil].includes(permissao);
 }

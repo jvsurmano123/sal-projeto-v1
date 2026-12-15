@@ -1,6 +1,6 @@
 {
   "sobre": "Fazenda com um documento publicado. A pessoa do caso nao e autora do documento. A coluna ve e o que a RLS deixa ler em central.documento (a mesma funcao ve_pbc_e_entregas usada nas entregas, no PBC, no PAN e no aparelho). Para a equipe Maxima a leitura ainda passa pela politica restritiva de segundo fator (D-740).",
-  "excecao": "A excecao ver_pbc so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente puro e equipe Maxima aparecem so com nenhuma. dono_admin e dono_capataz sao o dono do cliente que tambem tem perfil na fazenda: o desliga da propria pessoa vence o vinculo de dono (B4.1), e a linha inativa de usuario_fazenda nao conta, entao vale so o vinculo de dono. Suporte nao tem vinculo_fazenda (a constraint nao o aceita). O vinculo inativo de usuario_fazenda e usuario_fazenda.ativo = false (D-053).",
+  "excecao": "A excecao ver_pbc so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente puro e equipe Maxima aparecem so com nenhuma. dono_admin e dono_capataz sao o dono do cliente que tambem tem perfil na fazenda: o desliga da propria pessoa vence o vinculo de dono (B4.1), e a linha inativa de usuario_fazenda nao conta, entao vale so o vinculo de dono. Suporte nao tem vinculo_fazenda (a constraint nao o aceita). O vinculo inativo de usuario_fazenda e usuario_fazenda.ativo = false (D-053). socio_admin e socio_gerente sao pessoas ligadas a um socio do cliente (socio_do_cliente.usuario_id): o desliga de ver_pbc nao vale para elas (D-1042); socio_admin tambem tem o vinculo de dono.",
   "casos": [
     {
       "papel": "admin",
@@ -497,6 +497,102 @@
       "aal": "aal2",
       "ve": true,
       "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "socio_admin",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716 · D-1042"
+    },
+    {
+      "papel": "socio_admin",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "socio_admin",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716 · D-1042"
+    },
+    {
+      "papel": "socio_admin",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "socio_admin",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716 · D-1042"
+    },
+    {
+      "papel": "socio_admin",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-053 · D-058"
+    },
+    {
+      "papel": "socio_gerente",
+      "excecao": "nenhuma",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716 · D-1042"
+    },
+    {
+      "papel": "socio_gerente",
+      "excecao": "nenhuma",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053"
+    },
+    {
+      "papel": "socio_gerente",
+      "excecao": "liga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716 · D-1042"
+    },
+    {
+      "papel": "socio_gerente",
+      "excecao": "liga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053"
+    },
+    {
+      "papel": "socio_gerente",
+      "excecao": "desliga",
+      "vinculo": "ativo",
+      "aal": "aal2",
+      "ve": true,
+      "origem": "D-058 · D-716 · D-1042"
+    },
+    {
+      "papel": "socio_gerente",
+      "excecao": "desliga",
+      "vinculo": "inativo",
+      "aal": "aal2",
+      "ve": false,
+      "origem": "D-053"
     }
   ]
 }

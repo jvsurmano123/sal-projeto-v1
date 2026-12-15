@@ -28,6 +28,7 @@ const RESPOSTAS: RespostasDoPostgrest = {
       },
     ]),
   equipe_maxima: () => Response.json([{ papel: 'consultor' }, { papel: 'estagiario' }]),
+  socio_do_cliente: () => Response.json([]),
 };
 
 async function lerCom(respostas: RespostasDoPostgrest) {
@@ -115,5 +116,48 @@ Deno.test('D-714 · ADR 0009 · #344 · o servidor lê do banco o usuário que v
     };
 
     await assert.rejects(() => lerCom(respostas), ErroInterno);
+  });
+
+  await t.step('D-1042 · o sócio do cliente da fazenda não perde ver valores, ver PBC nem aprovar', async () => {
+    const TUDO_DESLIGADO = [
+      { permissao: 'ver_valores', estado: 'desliga' },
+      { permissao: 'ver_pbc', estado: 'desliga' },
+      { permissao: 'aprovar', estado: 'desliga' },
+      { permissao: 'lancar_cocho', estado: 'desliga' },
+    ];
+    const comSocio = (clientes: ReadonlyArray<string>) => ({
+      ...RESPOSTAS,
+      vinculo_fazenda: () =>
+        Response.json([
+          { fazenda_id: FAZENDA_A, papel_vinculo: 'usuario_fazenda', fazenda: { cliente_id: 'cliente-a' } },
+        ]),
+      usuario_fazenda: () =>
+        Response.json([
+          { fazenda_id: FAZENDA_A, perfil: 'gerente', retiros: [], ativo: true, excecoes: TUDO_DESLIGADO },
+        ]),
+      socio_do_cliente: () => Response.json(clientes.map((cliente_id) => ({ cliente_id }))),
+    });
+    const lidoCom = (excecoes: Readonly<Record<string, string>>) => ({
+      id: USUARIO,
+      vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA_A, perfil: 'gerente', retiros: [], excecoes }],
+      equipeMaxima: ['consultor'],
+      vinculosInativos: [],
+      vinculosInativosEm: {},
+    });
+
+    assert.deepEqual(
+      await lerCom(comSocio(['cliente-a'])),
+      lidoCom({ lancar_distribuicao: 'desliga', lancar_distribuicao_retroativa: 'desliga' }),
+    );
+    assert.deepEqual(
+      await lerCom(comSocio(['outro-cliente'])),
+      lidoCom({
+        ver_valores_em_reais: 'desliga',
+        ver_pbc_e_entregas: 'desliga',
+        aprovar: 'desliga',
+        lancar_distribuicao: 'desliga',
+        lancar_distribuicao_retroativa: 'desliga',
+      }),
+    );
   });
 });
