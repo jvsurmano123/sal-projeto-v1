@@ -6,7 +6,7 @@ import { decidirAcao, type AcaoDoPlano, type ComandoDaAcao } from './acao.ts';
 import { decidirAlerta, type AlertaDaFazenda } from './alerta.ts';
 import { decidirPedido, podeDecidirPedido, type PedidoDeAprovacao } from './aprovacao.ts';
 import { decidirContrato, diasAteRenovar, estaPertoDeRenovar, type Contrato } from './contrato.ts';
-import { decidirEquipe, permissoesEfetivas, type PessoaDaFazenda } from './equipe.ts';
+import { decidirEquipe, permissoesDoDono, permissoesEfetivas, type PessoaDaFazenda } from './equipe.ts';
 import { decidirVisita, type Visita } from './visita.ts';
 
 const FAZENDA = 'fazenda-1';
@@ -427,6 +427,13 @@ describe('D-053 · D-716 · equipe da fazenda: perfil e exceções', () => {
       'ver_valores',
     ]);
     expect(permissoesEfetivas('leitura', [{ permissao: 'ver_pbc', estado: 'desliga' }])).toEqual([]);
+  });
+
+  it('o dono perde só o que a própria pessoa desligou, e o liga não tira nada (B4.1, D-716)', () => {
+    const semPbc = permissoesDoDono([{ permissao: 'ver_pbc', estado: 'desliga' }]);
+    expect(semPbc).not.toContain('ver_pbc');
+    expect(semPbc).toContain('ver_valores');
+    expect(permissoesDoDono([{ permissao: 'ver_pbc', estado: 'liga' }])).toContain('ver_pbc');
   });
 
   it('desativar e reativar', () => {

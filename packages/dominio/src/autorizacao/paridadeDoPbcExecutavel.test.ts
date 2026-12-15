@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autorizar, type PerfilDaFazenda, type UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { PapelDaMaxima } from '../autorizacao/papeisDaMatriz.ts';
-import { permissoesEfetivas, type ExcecaoDePermissao } from '../gestao/equipe.ts';
+import { permissoesDoDono, permissoesEfetivas, type ExcecaoDePermissao } from '../gestao/equipe.ts';
 import { excecoesParaAutorizar } from '../gestao/excecoesParaAutorizar.ts';
 import tabela from './paridade/casosDoPbc.json' with { type: 'json' };
 
@@ -30,6 +30,7 @@ const PAPEIS_DA_MAXIMA: ReadonlyArray<PapelDaMaxima> = [
   'diretoria',
   'diretoria_tecnica',
 ];
+const DONOS_COM_PERFIL: Readonly<Record<string, PerfilDaFazenda>> = { dono_admin: 'admin', dono_capataz: 'capataz' };
 const EXCECOES: ReadonlyArray<'nenhuma' | 'liga' | 'desliga'> = ['nenhuma', 'liga', 'desliga'];
 const AAL: ReadonlyArray<'aal2' | 'aal1'> = ['aal2', 'aal1'];
 
@@ -58,21 +59,36 @@ function autorDoCaso(caso: Caso): UsuarioParaAutorizar {
   if (ehPapelDaMaxima(caso.papel)) {
     return { id: 'pessoa', equipeMaxima: [], vinculos: [{ papel: caso.papel, fazendaId: FAZENDA }] };
   }
+  const perfilDoDono = DONOS_COM_PERFIL[caso.papel];
+  if (perfilDoDono !== undefined) {
+    const naFazenda = caso.vinculo === 'ativo' ? vinculosDoPerfil(caso, perfilDoDono) : [];
+    return { id: 'pessoa', equipeMaxima: [], vinculos: [...naFazenda, { papel: 'dono_cliente', fazendaId: FAZENDA }] };
+  }
   if (!ehPerfilDaFazenda(caso.papel)) throw new Error(`papel desconhecido na tabela: ${caso.papel}`);
   if (caso.vinculo !== 'ativo') return semVinculo;
-  return {
-    id: 'pessoa',
-    equipeMaxima: [],
-    vinculos: [
-      {
-        papel: 'usuario_fazenda',
-        fazendaId: FAZENDA,
-        perfil: caso.papel,
-        retiros: [],
-        excecoes: excecoesParaAutorizar(excecoesDoCaso(caso)),
-      },
-    ],
-  };
+  return { id: 'pessoa', equipeMaxima: [], vinculos: vinculosDoPerfil(caso, caso.papel) };
+}
+
+function vinculosDoPerfil(caso: Caso, perfil: PerfilDaFazenda): UsuarioParaAutorizar['vinculos'] {
+  return [
+    {
+      papel: 'usuario_fazenda',
+      fazendaId: FAZENDA,
+      perfil,
+      retiros: [],
+      excecoes: excecoesParaAutorizar(excecoesDoCaso(caso)),
+    },
+  ];
+}
+
+function permissoesDaCasca(caso: Caso): ReadonlyArray<string> | undefined {
+  if (DONOS_COM_PERFIL[caso.papel] !== undefined) {
+    return permissoesDoDono(caso.vinculo === 'ativo' ? excecoesDoCaso(caso) : []);
+  }
+  if (ehPerfilDaFazenda(caso.papel) && caso.vinculo === 'ativo') {
+    return permissoesEfetivas(caso.papel, excecoesDoCaso(caso));
+  }
+  return undefined;
 }
 
 function veNoDominio(caso: Caso): boolean {
@@ -85,9 +101,8 @@ describe('B6.1.1 · paridade executável de quem vê PBC e documentos', () => {
   for (const caso of CASOS) {
     it(`${caso.papel} ${caso.excecao} ${caso.vinculo} ${caso.aal}: ${caso.ve ? 'vê' : 'não vê'}`, () => {
       expect(veNoDominio(caso)).toBe(caso.ve);
-      if (ehPerfilDaFazenda(caso.papel) && caso.vinculo === 'ativo') {
-        expect(permissoesEfetivas(caso.papel, excecoesDoCaso(caso)).includes('ver_pbc')).toBe(caso.ve);
-      }
+      const daCasca = permissoesDaCasca(caso);
+      if (daCasca !== undefined) expect(daCasca.includes('ver_pbc')).toBe(caso.ve);
     });
   }
 
@@ -99,6 +114,9 @@ describe('B6.1.1 · paridade executável de quem vê PBC e documentos', () => {
       ...PAPEIS_DA_MAXIMA.flatMap((papel) => AAL.map((aal) => `${papel}|nenhuma|ativo|${aal}`)),
       'suporte|nenhuma|ativo|aal2',
       'suporte|nenhuma|ativo|aal1',
+      ...Object.keys(DONOS_COM_PERFIL).flatMap((papel) =>
+        EXCECOES.flatMap((excecao) => ['ativo', 'inativo'].map((vinculo) => `${papel}|${excecao}|${vinculo}|aal2`)),
+      ),
       'dono_cliente|nenhuma|ativo|aal2',
       'sem_vinculo|nenhuma|inativo|aal2',
     ].sort();

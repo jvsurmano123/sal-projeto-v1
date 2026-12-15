@@ -3,8 +3,8 @@ import { excecoesDaLinha } from '@central/contratos';
 import {
   excecoesParaAutorizar,
   falha,
+  permissoesDoDono,
   permissoesEfetivas,
-  PERMISSOES_DA_FAZENDA,
   sucesso,
   type PerfilDaFazenda,
 } from '@central/dominio';
@@ -50,7 +50,7 @@ export function fazendasDosVinculos(
       const excecoes = excecoesDaLinha(linha?.excecoes);
       const doPerfil = perfil === undefined ? {} : { perfil, excecoes: excecoesParaAutorizar(excecoes) };
       if (vinculo === 'dono_cliente') {
-        return [{ ...base, papel: 'dono_cliente', permissoes: PERMISSOES_DA_FAZENDA, ...doPerfil }];
+        return [{ ...base, papel: 'dono_cliente', permissoes: permissoesDoDono(excecoes), ...doPerfil }];
       }
       if (perfil === undefined) return [];
       return [{ ...base, papel: perfil, permissoes: permissoesEfetivas(perfil, excecoes), ...doPerfil }];
