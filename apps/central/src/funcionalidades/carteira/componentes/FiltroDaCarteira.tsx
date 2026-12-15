@@ -1,4 +1,5 @@
-import { emRisco, type ClienteDaCarteira } from '@central/aplicacao';
+import type { ClienteDaCarteira } from '@central/aplicacao';
+import { emRisco } from '../../comum/risco.ts';
 import type { AreaDaSaude } from '@central/dominio';
 import { AREAS, ehArea } from './colunasDaCarteira.tsx';
 

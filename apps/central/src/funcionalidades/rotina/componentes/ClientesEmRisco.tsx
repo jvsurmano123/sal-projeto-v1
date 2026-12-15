@@ -1,4 +1,5 @@
-import { emRisco, type ClienteDaCarteira, type ClienteEmRisco } from '@central/aplicacao';
+import type { ClienteDaCarteira } from '@central/aplicacao';
+import { emRisco, type ClienteEmRisco } from '../../comum/risco.ts';
 import { SeloDeStatus, type EstadoDoSelo } from '@central/ui';
 import { Link } from 'react-router';
 import { CAMINHO_DA_CARTEIRA } from '../../casca';
