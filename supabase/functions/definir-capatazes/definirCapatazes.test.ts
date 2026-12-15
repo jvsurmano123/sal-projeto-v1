@@ -71,7 +71,9 @@ Deno.test('D-991 · definir-capatazes', async (t) => {
   });
 
   await t.step('o capataz da própria fazenda recebe 403 por perfil', async () => {
-    const funcao = definirDefinirCapatazes(servidorQue(PESSOAS), () => Promise.resolve({ ...CONSULTOR, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }));
+    const funcao = definirDefinirCapatazes(servidorQue(PESSOAS), () =>
+      Promise.resolve({ ...CONSULTOR, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }),
+    );
     const { status, corpo } = await chamarFuncao(funcao, {
       chave: RETIRO,
       id: RETIRO,

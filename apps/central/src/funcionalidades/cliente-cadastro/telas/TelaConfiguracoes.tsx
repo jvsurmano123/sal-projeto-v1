@@ -7,12 +7,7 @@ import { EquivalenteEmSacos, useIndisponivel } from '../../comum';
 import { ListaDeRacas } from '../componentes/ListaDeRacas.tsx';
 import { OndeAparecem } from '../componentes/OndeAparecem.tsx';
 import { type AvisoDasConfiguracoes, useGravacaoDasConfiguracoes } from '../componentes/useGravacaoDasConfiguracoes.ts';
-import {
-  capacidadeDe,
-  erroDaCapacidade,
-  erroDoPeso,
-  numeroDe,
-} from '../componentes/validacaoDasConfiguracoes.ts';
+import { capacidadeDe, erroDaCapacidade, erroDoPeso, numeroDe } from '../componentes/validacaoDasConfiguracoes.ts';
 
 const AVISO_INDISPONIVEL = 'Salvar as configurações ainda não grava no banco. Nada é simulado.';
 

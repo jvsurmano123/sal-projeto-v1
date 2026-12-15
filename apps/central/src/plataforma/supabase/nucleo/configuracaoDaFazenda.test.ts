@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  configuracoesDaTela,
-  PESO_PADRAO_DO_SACO_KG,
-  type LidoDaConfiguracao,
-} from './configuracaoDaFazenda.ts';
+import { configuracoesDaTela, PESO_PADRAO_DO_SACO_KG, type LidoDaConfiguracao } from './configuracaoDaFazenda.ts';
 
 const LIDO: LidoDaConfiguracao = {
   fazenda: 'Fazenda Boa Vista',

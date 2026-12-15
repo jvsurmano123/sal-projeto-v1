@@ -123,7 +123,9 @@ Deno.test('T-280 · gerir-estrutura', async (t) => {
   });
 
   await t.step('o capataz da própria fazenda recebe 403 por perfil', async () => {
-    const funcao = definirGerirEstrutura(servidorQueGrava, () => Promise.resolve({ ...CONSULTOR, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }));
+    const funcao = definirGerirEstrutura(servidorQueGrava, () =>
+      Promise.resolve({ ...CONSULTOR, equipeMaxima: [], vinculos: [CAPATAZ_DA_FAZENDA] }),
+    );
     const { status, corpo } = await chamarFuncao(funcao, {
       chave: CURRAL,
       id: CURRAL,
