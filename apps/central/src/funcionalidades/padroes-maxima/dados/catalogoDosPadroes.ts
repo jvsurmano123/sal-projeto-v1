@@ -25,7 +25,11 @@ export type ResumoDoCatalogo =
   | 'metas'
   | 'trilha'
   | 'km_padrao'
-  | 'insumos';
+  | 'insumos'
+  | 'modelos_sanitarios'
+  | 'alertas'
+  | 'saude'
+  | 'roteiro_visita';
 
 export type ItemDoCatalogo = {
   readonly tipo: TipoDePadraoPublicavel;
@@ -124,36 +128,36 @@ export const CATALOGO_DOS_PADROES = [
     tela: 'T-605',
     nome: 'Modelos sanitários',
     endereco: '/padroes/modelos-sanitarios',
-    leitor: null,
-    consumidorPrevisto: 'E6',
-    resumo: null,
+    leitor: 'Página do cliente · Calendário sanitário (E6)',
+    consumidorPrevisto: null,
+    resumo: 'modelos_sanitarios',
   },
   {
     tipo: 'alertas',
     tela: 'T-607',
     nome: 'Alertas e prazos',
     endereco: '/padroes/alertas',
-    leitor: null,
-    consumidorPrevisto: 'D2',
-    resumo: null,
+    leitor: 'Motor de alertas e prazos das entregas (D2)',
+    consumidorPrevisto: null,
+    resumo: 'alertas',
   },
   {
     tipo: 'saude',
     tela: 'T-608',
     nome: 'Nota de saúde e tempos padrão',
     endereco: '/padroes/saude',
-    leitor: null,
-    consumidorPrevisto: 'D3',
-    resumo: null,
+    leitor: 'Motor da nota de saúde (D3) · custo das horas (E13)',
+    consumidorPrevisto: null,
+    resumo: 'saude',
   },
   {
     tipo: 'roteiro_visita',
     tela: 'T-609',
     nome: 'Roteiro de visita',
     endereco: '/padroes/roteiro-de-visita',
-    leitor: null,
-    consumidorPrevisto: 'E1',
-    resumo: null,
+    leitor: 'Campo · Roteiro da visita do consultor (E1)',
+    consumidorPrevisto: null,
+    resumo: 'roteiro_visita',
   },
   {
     tipo: 'recomendacoes',

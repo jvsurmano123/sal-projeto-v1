@@ -19,6 +19,10 @@ const RESUMO_DE_EXEMPLO = {
   trilha: { versao: 2, publicadaEm: '2026-11-20' },
   insumos: { versao: 1, publicadaEm: '2026-11-20' },
   km: null,
+  modelosSanitarios: { versao: 1, publicadaEm: '2026-12-01' },
+  alertas: { versao: 3, publicadaEm: '2026-12-15' },
+  saude: { versao: 2, publicadaEm: '2026-12-10' },
+  roteiro: { versao: 1, publicadaEm: '2026-12-01' },
 } as const;
 
 function categoriasDeExemplo(): ConteudoPublicadoDeTabela {

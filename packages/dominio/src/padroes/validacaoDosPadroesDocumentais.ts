@@ -1,4 +1,5 @@
 import type { DiaDaFazenda } from '../compartilhado/datas.ts';
+import { limiteLegivelPeloMotor } from '../derivados/limites.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import {
   editarRascunho,
@@ -29,7 +30,8 @@ export type ErroDoPadraoDocumental =
   | { readonly codigo: 'faixas_da_saude_invertidas' }
   | { readonly codigo: 'parametros_da_saude_invalidos' }
   | { readonly codigo: 'indicador_sem_faixa_na_meta'; readonly id: string }
-  | { readonly codigo: 'tela_invalida'; readonly tela: string };
+  | { readonly codigo: 'tela_invalida'; readonly tela: string }
+  | { readonly codigo: 'limite_ilegivel_pelo_motor'; readonly id: string };
 
 type Erro = ErroDoPadraoDocumental | null;
 
@@ -175,6 +177,10 @@ function erroDosPops({ pops }: ConteudoDosPops): Erro {
   );
 }
 
+function limiteIlegivel(id: string, limite: string): Erro {
+  return limiteLegivelPeloMotor(id, limite) ? null : { codigo: 'limite_ilegivel_pelo_motor', id };
+}
+
 function erroDasLinhas<T extends { readonly id: string }>(
   itens: ReadonlyArray<T>,
   obrigatorios: (item: T) => Readonly<Record<string, string>>,
@@ -196,7 +202,10 @@ function erroDaTabela(conteudo: ConteudoDeTabela): Erro {
     case 'modelos_sanitarios':
       return erroDasLinhas(conteudo.itens, ({ procedimento, publico, meses }) => ({ procedimento, publico, meses }));
     case 'alertas':
-      return erroDasLinhas(conteudo.itens, ({ alerta, limite, prazo }) => ({ alerta, limite, prazo }));
+      return primeiro(
+        () => erroDasLinhas(conteudo.itens, ({ alerta, limite, prazo }) => ({ alerta, limite, prazo })),
+        () => cadaUm(conteudo.itens, ({ id, limite }) => limiteIlegivel(id, limite)),
+      );
     case 'recomendacoes':
       return erroDasLinhas(conteudo.itens, ({ titulo, area, texto }) => ({ titulo, area, texto }));
     case 'trilha':

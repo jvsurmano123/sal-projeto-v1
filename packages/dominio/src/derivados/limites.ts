@@ -62,6 +62,21 @@ function diasDoItem(encontrado: ItemDoPadrao | null): number | null {
   return dias === undefined ? null : Number(dias);
 }
 
+const LEITURA_DO_LIMITE: Readonly<Record<string, RegExp>> = {
+  mortalidade: PERCENTUAL,
+  estoque: DIAS,
+  renovacao: DIAS,
+  'visita-fora-da-frequencia': DIAS,
+  'entrega-relatorio-da-visita': DIAS,
+  'entrega-fechamento': DIA_DO_MES,
+  'entrega-pan': DIA_DO_MES,
+};
+
+export function limiteLegivelPeloMotor(id: string, limite: string): boolean {
+  const leitura = LEITURA_DO_LIMITE[id];
+  return leitura === undefined || leitura.test(limite);
+}
+
 export const SEM_LIMITES_DA_ROTINA: LimitesDaRotina = { renovacao: null, frequencia: null };
 
 export function limitesDaRotinaDoPadrao(conteudo: unknown): LimitesDaRotina {

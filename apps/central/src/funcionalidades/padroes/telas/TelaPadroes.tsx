@@ -34,6 +34,10 @@ const RESUMO_POR_ITEM: Readonly<Record<ResumoDoCatalogo, (visao: VisaoGeralDosPa
   trilha: ({ tabelas }) => tabelas?.trilha ?? null,
   insumos: ({ tabelas }) => tabelas?.insumos ?? null,
   km_padrao: ({ tabelas }) => tabelas?.km ?? null,
+  modelos_sanitarios: ({ tabelas }) => tabelas?.modelosSanitarios ?? null,
+  alertas: ({ tabelas }) => tabelas?.alertas ?? null,
+  saude: ({ tabelas }) => tabelas?.saude ?? null,
+  roteiro_visita: ({ tabelas }) => tabelas?.roteiro ?? null,
   forrageiras: ({ forrageiras }) =>
     forrageiras === null ? null : { versao: forrageiras.versao, publicadaEm: forrageiras.vigenteDesde },
   parametros_manejo: ({ manejo }) => {

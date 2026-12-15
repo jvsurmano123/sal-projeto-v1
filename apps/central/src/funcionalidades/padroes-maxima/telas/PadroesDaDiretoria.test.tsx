@@ -1,0 +1,132 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import {
+  criarPadroesDocumentaisEmMemoria,
+  criarRelogioEmMemoria,
+  padroesDocumentaisNaVersao1,
+} from '@central/aplicacao/testes';
+import {
+  limitesDoPadraoDeAlertas,
+  padraoDaSaudeDeConteudo,
+  versaoVigente,
+  type TipoDePadraoDocumental,
+} from '@central/dominio';
+import { abrirComoPapel, AGORA_DE_TESTE, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
+
+const TELAS_LIBERADAS = [
+  ['/padroes/modelos-sanitarios', 'Modelos sanitários'],
+  ['/padroes/alertas', 'Alertas e prazos'],
+  ['/padroes/saude', 'Nota de saúde e tempos padrão'],
+  ['/padroes/roteiro-de-visita', 'Roteiro de visita'],
+] as const;
+
+function abrirComDiretoria(caminho: string) {
+  const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
+    autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['diretoria_tecnica'] },
+    relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
+    iniciais: padroesDocumentaisNaVersao1(),
+  });
+  abrirComoPapel('diretoria_tecnica', caminho, { flags: CENTRAL_COMPLETA, padroesDocumentais });
+  return padroesDocumentais;
+}
+
+async function criarRascunho(caminho: string) {
+  const padroes = abrirComDiretoria(caminho);
+  fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
+  return padroes;
+}
+
+function vigente(padroes: ReturnType<typeof abrirComDiretoria>, tipo: TipoDePadraoDocumental) {
+  const documento = padroes.documento(tipo);
+  return documento === undefined ? undefined : versaoVigente(documento);
+}
+
+describe('Lote 4 · T-605, T-607, T-608 e T-609 abrem o editor porque já têm leitor (E6, D2, D3, E1)', () => {
+  it.each(TELAS_LIBERADAS)('%s mostra a v1 publicada de "%s" sem "Indisponível"', async (caminho, titulo) => {
+    abrirComDiretoria(caminho);
+    expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();
+    expect(screen.getByText('Publicado v1')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Criar rascunho v2' })).toBeTruthy();
+  });
+
+  it('T-605 · editar o procedimento e publicar grava a v2 que o calendário sanitário lê', async () => {
+    const padroes = await criarRascunho('/padroes/modelos-sanitarios');
+    fireEvent.change(screen.getByLabelText('Vacina / procedimento · Raiva'), { target: { value: 'Raiva (reforço)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v2' }));
+    expect(await screen.findByText('Versão publicada.')).toBeTruthy();
+    const publicada = vigente(padroes, 'modelos_sanitarios');
+    expect(publicada?.numero).toBe(2);
+    expect(JSON.stringify(publicada?.conteudo)).toContain('Raiva (reforço)');
+  });
+
+  it('T-607 · o novo limite de mortalidade publicado é o que o motor de alertas lê', async () => {
+    const padroes = await criarRascunho('/padroes/alertas');
+    fireEvent.change(screen.getByLabelText('Limite · Mortalidade acima da meta'), {
+      target: { value: '> 3 % ao ano (12 meses)' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v2' }));
+    expect(await screen.findByText('Versão publicada.')).toBeTruthy();
+    expect(limitesDoPadraoDeAlertas(vigente(padroes, 'alertas')?.conteudo)?.mortalidade).toEqual({
+      percentual: 3,
+      janelaDias: 365,
+    });
+  });
+
+  it('T-607 · limite que o motor não lê bloqueia a publicação e mantém a v1', async () => {
+    const padroes = await criarRascunho('/padroes/alertas');
+    fireEvent.change(screen.getByLabelText('Limite · Estoque acaba antes da compra'), {
+      target: { value: 'quando acabar' },
+    });
+    expect(screen.getByText(/o limite de estoque/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
+    expect(vigente(padroes, 'alertas')?.numero).toBe(1);
+  });
+
+  it('T-608 · pesos que não somam 100% bloqueiam a publicação e a prévia fica sem base', async () => {
+    await criarRascunho('/padroes/saude');
+    fireEvent.change(screen.getByLabelText(/^Peso de Rotina/), { target: { value: '20' } });
+    expect(screen.getByText(/Soma 105%/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getAllByText('sem base')).toHaveLength(3);
+  });
+
+  it('T-608 · verde abaixo do amarelo bloqueia a publicação', async () => {
+    await criarRascunho('/padroes/saude');
+    fireEvent.change(screen.getByLabelText('Nota mínima para verde'), { target: { value: '30' } });
+    expect(screen.getByText(/as faixas da saúde fora de ordem/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-608 · a faixa verde publicada é a que o motor da nota de saúde lê', async () => {
+    const padroes = await criarRascunho('/padroes/saude');
+    const faixas = within(screen.getByRole('list', { name: 'Faixas da nota de saúde' }));
+    fireEvent.change(faixas.getByLabelText('Nota mínima para verde'), { target: { value: '75' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v2' }));
+    expect(await screen.findByText('Versão publicada.')).toBeTruthy();
+    expect(padraoDaSaudeDeConteudo(vigente(padroes, 'saude')?.conteudo)?.faixas).toEqual({ verde: 75, amarelo: 40 });
+  });
+
+  it('T-609 · a pergunta editada é publicada na v2 do roteiro', async () => {
+    const padroes = await criarRascunho('/padroes/roteiro-de-visita');
+    fireEvent.change(screen.getByLabelText('Pergunta'), { target: { value: 'Cocho limpo, sem sobra' } });
+    expect(screen.getByText(/1 alteração/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v2' }));
+    await waitFor(() => {
+      expect(JSON.stringify(vigente(padroes, 'roteiro_visita')?.conteudo)).toContain('Cocho limpo, sem sobra');
+    });
+  });
+
+  it('D-046 · quem não é da diretoria técnica não grava os alertas', async () => {
+    const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
+      autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['consultor'] },
+      relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
+      iniciais: padroesDocumentaisNaVersao1(),
+    });
+    abrirComoPapel('diretoria_tecnica', '/padroes/alertas', { flags: CENTRAL_COMPLETA, padroesDocumentais });
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar v2' }));
+    expect(await screen.findByText(/Só a diretoria técnica edita e publica/)).toBeTruthy();
+    expect(padroesDocumentais.documento('alertas')?.versoes).toHaveLength(1);
+  });
+});
