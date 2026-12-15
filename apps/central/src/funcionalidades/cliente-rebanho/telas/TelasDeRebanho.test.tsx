@@ -191,10 +191,11 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
     expect(screen.queryByRole('button', { name: /Cadastrar/ })).toBeNull();
   });
 
-  it('T-215 · históricos sem eventos não oferece reverter simulado e a exportação real fica bloqueada sem linhas', async () => {
+  it('T-215 · históricos sem eventos não oferece reverter e a exportação real fica bloqueada sem linhas', async () => {
     await abrirTela('historicos-do-rebanho', 'Rebanho');
     expect(await screen.findByText('sem eventos')).toBeTruthy();
-    expect(screen.getByText('Reverter ou descartar evento ainda não grava no banco. Nada é simulado.')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Reverter|Aceitar|Descartar/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(true);
   });
 

@@ -33,7 +33,7 @@ const MORTE: EventoDoRebanhoDaTelaDeRebanho = {
   pasto: 'Brejão',
   registradoPor: 'Joana',
   envio: 'com-problema',
-  acao: 'Corrigir',
+  acao: 'decidir-revisao',
 };
 
 describe('E16 · D-844 · a planilha dos históricos do rebanho sai dos eventos da tela, sem simulação', () => {
