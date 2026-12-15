@@ -31,7 +31,7 @@ function containerDoBanco(): string {
   return `supabase_db_${projeto}`;
 }
 
-function consultar(sentenca: string): string {
+export function consultar(sentenca: string): string {
   const argumentos = [
     'exec',
     containerDoBanco(),

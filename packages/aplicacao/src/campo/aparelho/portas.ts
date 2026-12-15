@@ -16,6 +16,7 @@ export type ItemDaFila = LancamentoNaFila & {
   readonly ordem: number;
   readonly erro: ErroNoEnvio | null;
   readonly enviadoEm: string | null;
+  readonly autorNome?: string | null;
 };
 
 export type NovoItemDaFila = Omit<ItemDaFila, 'ordem'>;

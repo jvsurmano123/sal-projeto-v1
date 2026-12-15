@@ -208,7 +208,7 @@ function Sair({ naoEnviados }: { readonly naoEnviados: number }) {
       </button>
       {naoEnviados > 0 ? (
         <p className="text-base leading-4.5">
-          {`Você tem ${String(naoEnviados)} ${naoEnviados === 1 ? 'lançamento não enviado' : 'lançamentos não enviados'}. Se sair agora, eles ficam guardados neste aparelho e sobem quando você entrar de novo.`}
+          {`Você tem ${String(naoEnviados)} ${naoEnviados === 1 ? 'lançamento não enviado' : 'lançamentos não enviados'}. Se sair agora, eles ficam guardados neste aparelho e sobem no próximo envio feito nele, por quem entrar.`}
         </p>
       ) : null}
     </section>

@@ -89,11 +89,12 @@ export function ProvedorDaFazendaNoCampo({
 
   const lancar = useCallback(
     async (fato: FatoDoCampo) => {
-      const resultado = await lancarNoCampo({ usuario: perfil.usuario, fazendaId, diaFato: diaDoLancamento, fato });
+      const autor = { usuario: perfil.usuario, autorNome: perfil.nome ?? null };
+      const resultado = await lancarNoCampo({ ...autor, fazendaId, diaFato: diaDoLancamento, fato });
       if (resultado.ok && online) void sincronizar();
       return resultado;
     },
-    [lancarNoCampo, perfil.usuario, fazendaId, diaDoLancamento, online, sincronizar],
+    [lancarNoCampo, perfil.usuario, perfil.nome, fazendaId, diaDoLancamento, online, sincronizar],
   );
 
   const valor: FazendaNoCampo = {
