@@ -75,8 +75,16 @@ async function gravarExcecoes(banco: Servico, usuarioId: string, excecoes: NonNu
   if (gravada.error !== null) throw new Error(`Exceção do teste: ${gravada.error.message}`);
 }
 
+const sessoes = new Map<string, Promise<{ readonly cliente: ClienteSupabase; readonly id: string }>>();
+
+function sessaoDe(email: string): Promise<{ readonly cliente: ClienteSupabase; readonly id: string }> {
+  const aberta = sessoes.get(email) ?? entrarComo(email);
+  sessoes.set(email, aberta);
+  return aberta;
+}
+
 async function fazendaDaSessao(email: string): Promise<{ readonly id: string; readonly fazenda: FazendaDaPessoa }> {
-  const { cliente, id } = await entrarComo(email);
+  const { cliente, id } = await sessaoDe(email);
   const lidas = await criarLeitorDasFazendasDaPessoaSupabase(cliente).lerFazendasDaPessoa(id);
   if (!lidas.ok) throw new Error(`Leitura falhou: ${JSON.stringify(lidas.erro)}`);
   const fazenda = lidas.valor.find(({ fazendaId }) => fazendaId === SERRA);
