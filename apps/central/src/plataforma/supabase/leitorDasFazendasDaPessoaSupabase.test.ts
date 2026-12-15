@@ -37,3 +37,20 @@ describe('D-716 · exceções da pessoa na sessão', () => {
     expect(lida?.permissoes).not.toContain('aprovar');
   });
 });
+
+describe('B4.1 · o desliga da pessoa vence o vínculo de dono na casca', () => {
+  it('o admin dono com ver_pbc desligado perde a área do PBC e mantém o resto', () => {
+    const [lida] = fazendasDosVinculos(
+      [vinculo('a', 'dono_cliente')],
+      [{ fazenda_id: 'a', perfil: 'admin', excecoes: [{ permissao: 'ver_pbc', estado: 'desliga' }] }],
+    );
+    expect(lida?.papel).toBe('dono_cliente');
+    expect(lida?.permissoes).not.toContain('ver_pbc');
+    expect(lida?.permissoes).toContain('ver_valores');
+  });
+
+  it('o dono sem exceção segue com todas as permissões da fazenda', () => {
+    const [lida] = fazendasDosVinculos([vinculo('a', 'dono_cliente')], []);
+    expect(lida?.permissoes).toContain('ver_pbc');
+  });
+});

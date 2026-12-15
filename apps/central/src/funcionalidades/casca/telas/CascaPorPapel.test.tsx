@@ -111,6 +111,13 @@ describe('S-03 · D-052 · casca da fazenda', () => {
     expect(await screen.findByRole('heading', { name: 'O PBC e as entregas não estão liberados' })).toBeTruthy();
   });
 
+  it('B4.1 · o dono com "ver PBC" desligado para si também não abre o PBC pela casca', async () => {
+    abrirFazenda('dono_cliente', '/fazenda/f1/inicio', [{ permissao: 'ver_pbc', estado: 'desliga' }]);
+    expect(await screen.findByRole('heading', { name: 'O PBC e as entregas não estão liberados' })).toBeTruthy();
+    const menu = await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(within(menu).queryByRole('link', { name: 'Entregas' })).toBeNull();
+  });
+
   it('D-716 · a exceção "liga" abre o PBC para o capataz que não o vê pelo perfil', async () => {
     abrirFazenda('capataz', '/fazenda/f1/inicio', [{ permissao: 'ver_pbc', estado: 'liga' }]);
     expect(await screen.findByRole('heading', { level: 1, name: 'Serra Dourada' })).toBeTruthy();
