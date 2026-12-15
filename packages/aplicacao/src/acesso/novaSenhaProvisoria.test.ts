@@ -60,7 +60,7 @@ function cenario(alcance: AlcanceDaPessoaSemEmail) {
   return { passos, gerar: () => gerar(ADMIN_DA_A, { fazendaId: FAZENDA_A, usuarioId: 'pessoa-das-duas' }) };
 }
 
-describe('B3 · revisão do #634 · a nova senha provisória não toma a conta em outra fazenda', () => {
+describe('B3 · revisão do PR 634 · a nova senha provisória não toma a conta em outra fazenda', () => {
   it('pessoa também ligada à fazenda B: o admin da A é recusado e nenhuma senha muda', async () => {
     const { passos, gerar } = cenario({ ativa: true, emOutraFazenda: true });
 

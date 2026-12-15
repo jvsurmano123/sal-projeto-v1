@@ -159,7 +159,7 @@ Deno.test('B3 · a nova senha provisória troca a senha e encerra a sessão aber
   assert.equal((await entrar(emailInterno, nova.valor.codigo)).data.session, null);
 });
 
-Deno.test('B3 · revisão do #634 · pessoa também na fazenda B: o admin da A não troca a senha dela', async () => {
+Deno.test('B3 · revisão do PR 634 · pessoa também na fazenda B: o admin da A não troca a senha dela', async () => {
   const cliente = criarClienteDoServidor(AMBIENTE);
   const servidor = comporPessoasSemEmail(AMBIENTE);
   const { fazendaId, autor, nomeDeUsuario, emailInterno, senhaEscolhida } = await pessoaQueJaEntrou(cliente, servidor);
@@ -182,7 +182,7 @@ Deno.test('B3 · revisão do #634 · pessoa também na fazenda B: o admin da A n
   assert.notEqual((await entrar(emailInterno, senhaEscolhida)).data.session, null);
 });
 
-Deno.test('B3 · revisão do #634 · pessoa desativada na fazenda não recebe nova senha', async () => {
+Deno.test('B3 · revisão do PR 634 · pessoa desativada na fazenda não recebe nova senha', async () => {
   const cliente = criarClienteDoServidor(AMBIENTE);
   const servidor = comporPessoasSemEmail(AMBIENTE);
   const { fazendaId, autor, nomeDeUsuario, emailInterno, senhaEscolhida } = await pessoaQueJaEntrou(cliente, servidor);
