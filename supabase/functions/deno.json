@@ -2,6 +2,7 @@
   "imports": {
     "@central/aplicacao": "../../packages/aplicacao/src/index.ts",
     "@central/aplicacao/": "../../packages/aplicacao/src/",
+    "@central/aplicacao/conferencia": "../../packages/aplicacao/src/padroes/conferenciaAntesDePublicar.ts",
     "@central/aplicacao/testes": "../../packages/aplicacao/src/testes/index.ts",
     "@central/contratos": "../../packages/contratos/src/index.ts",
     "@central/contratos/": "../../packages/contratos/src/",

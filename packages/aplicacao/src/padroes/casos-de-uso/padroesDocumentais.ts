@@ -56,7 +56,13 @@ export function criarSalvarRascunhoDoPadrao({ padroes }: Dependencias) {
   };
 }
 
-export function criarPublicarPadraoDocumental({ padroes, relogio }: Dependencias & { readonly relogio: Relogio }) {
+export type ConferenciaAntesDePublicar = (conteudo: ConteudoDoPadraoDocumental) => ErroDoPadraoDocumental | null;
+
+export function criarPublicarPadraoDocumental({
+  padroes,
+  relogio,
+  conferir,
+}: Dependencias & { readonly relogio: Relogio; readonly conferir: ConferenciaAntesDePublicar }) {
   return async function publicarPadraoDoTipo(
     comando: ComandoDePublicarPadraoDocumental,
   ): Promise<Resultado<DocumentoDoPadraoDocumental, ErroDePublicarPadraoDocumental>> {
@@ -65,6 +71,8 @@ export function criarPublicarPadraoDocumental({ padroes, relogio }: Dependencias
     const lido = await padroes.ler(comando.tipo);
     if (!lido.ok) return lido;
     if (lido.valor === null) return falha({ codigo: 'sem_rascunho' });
+    const conferido = lido.valor.rascunho === null ? null : conferir(lido.valor.rascunho.conteudo);
+    if (conferido !== null) return falha({ codigo: 'conteudo_invalido', motivo: conferido });
     const publicado = publicarPadraoDocumental(lido.valor, paraDiaDaFazenda(relogio.agora(), comando.fuso));
     if (!publicado.ok) return publicado;
     return padroes.salvar(comando.tipo, publicado.valor);

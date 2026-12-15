@@ -4,6 +4,7 @@ import {
   type Relogio,
   type RepositorioDosPadroesDocumentais,
 } from '@central/aplicacao';
+import { conferirAntesDePublicar } from '@central/aplicacao/conferencia';
 import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
 
 export type CasosDeUsoDosPadroesDocumentais = {
@@ -22,6 +23,6 @@ export function ligarCasosDeUsoDosPadroesDocumentais(
 ): CasosDeUsoDosPadroesDocumentais {
   return {
     salvarRascunhoDoPadrao: criarSalvarRascunhoDoPadrao({ padroes }),
-    publicarPadraoDocumental: criarPublicarPadraoDocumental({ padroes, relogio }),
+    publicarPadraoDocumental: criarPublicarPadraoDocumental({ padroes, relogio, conferir: conferirAntesDePublicar }),
   };
 }

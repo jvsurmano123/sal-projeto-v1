@@ -62,31 +62,6 @@ function diasDoItem(encontrado: ItemDoPadrao | null): number | null {
   return dias === undefined ? null : Number(dias);
 }
 
-type LeituraDoLimite = { readonly padrao: RegExp; readonly minimo: number; readonly maximo: number };
-
-const DIAS_MAXIMOS_DO_LIMITE = 3650;
-const PERCENTUAL_MAXIMO = 100;
-const PERCENTUAL_MINIMO = 0.01;
-
-const LEITURA_DO_LIMITE = new Map<string, LeituraDoLimite>([
-  ['mortalidade', { padrao: PERCENTUAL, minimo: PERCENTUAL_MINIMO, maximo: PERCENTUAL_MAXIMO }],
-  ['estoque', { padrao: DIAS, minimo: 1, maximo: DIAS_MAXIMOS_DO_LIMITE }],
-  ['renovacao', { padrao: DIAS, minimo: 1, maximo: DIAS_MAXIMOS_DO_LIMITE }],
-  ['visita-fora-da-frequencia', { padrao: DIAS, minimo: 0, maximo: DIAS_MAXIMOS_DO_LIMITE }],
-  ['entrega-relatorio-da-visita', { padrao: DIAS, minimo: 1, maximo: DIAS_MAXIMOS_DO_LIMITE }],
-  ['entrega-fechamento', { padrao: DIA_DO_MES, minimo: 1, maximo: ULTIMO_DIA_SEGURO_DO_MES }],
-  ['entrega-pan', { padrao: DIA_DO_MES, minimo: 1, maximo: ULTIMO_DIA_DE_JANEIRO }],
-]);
-
-export function limiteLegivelPeloMotor(id: string, limite: string): boolean {
-  const leitura = LEITURA_DO_LIMITE.get(id);
-  if (leitura === undefined) return true;
-  const texto = leitura.padrao.exec(limite)?.[1];
-  if (texto === undefined) return false;
-  const valor = numero(texto);
-  return Number.isFinite(valor) && valor >= leitura.minimo && valor <= leitura.maximo;
-}
-
 export const SEM_LIMITES_DA_ROTINA: LimitesDaRotina = { renovacao: null, frequencia: null };
 
 export function limitesDaRotinaDoPadrao(conteudo: unknown): LimitesDaRotina {

@@ -1,10 +1,4 @@
-import {
-  FAIXAS_INICIAIS_DA_SAUDE,
-  PARAMETROS_INICIAIS_DA_SAUDE,
-  type ConteudoDaSaude,
-  type FaixasDaSaude,
-  type ParametrosDaSaude,
-} from '@central/dominio';
+import type { ConteudoDaSaude, FaixasDaSaude, ParametrosDaSaude } from '@central/dominio';
 import { Cartao } from '../../comum';
 import { CelulaEditavel } from './CelulaEditavel.tsx';
 
@@ -23,14 +17,6 @@ const ROTULOS_DOS_PARAMETROS: ReadonlyArray<readonly [CampoDoParametro, string]>
   ['diasSemLancamentoZeramARotina', 'Dias sem lançamento que zeram a rotina'],
   ['acaoVencida', 'Pontos tirados por ação vencida'],
 ];
-
-export function faixasDaSaude(conteudo: ConteudoDaSaude): FaixasDaSaude {
-  return conteudo.faixas ?? FAIXAS_INICIAIS_DA_SAUDE;
-}
-
-export function parametrosDaSaude(conteudo: ConteudoDaSaude): ParametrosDaSaude {
-  return conteudo.parametros ?? PARAMETROS_INICIAIS_DA_SAUDE;
-}
 
 function Linha(props: {
   readonly rotulo: string;
@@ -54,47 +40,94 @@ function Linha(props: {
   );
 }
 
+function ListaDasFaixas(props: {
+  readonly faixas: FaixasDaSaude;
+  readonly originais: FaixasDaSaude;
+  readonly aoMudar: (faixas: FaixasDaSaude) => void;
+}) {
+  const { faixas } = props;
+  const invalidas = faixas.verde > faixas.amarelo && faixas.verde <= 100 ? 'nao' : 'sim';
+  return (
+    <ul aria-label="Faixas da nota de saúde">
+      {ROTULOS_DAS_FAIXAS.map(([campo, rotulo]) => (
+        <Linha
+          key={campo}
+          rotulo={rotulo}
+          valor={faixas[campo]}
+          original={props.originais[campo]}
+          invalida={invalidas}
+          aoMudar={(valor) => {
+            props.aoMudar({ ...faixas, [campo]: valor });
+          }}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function ListaDosParametros(props: {
+  readonly parametros: ParametrosDaSaude;
+  readonly originais: ParametrosDaSaude;
+  readonly aoMudar: (parametros: ParametrosDaSaude) => void;
+}) {
+  const { parametros } = props;
+  const diasInvalidos = parametros.diasDeLancamentoEmDia < parametros.diasSemLancamentoZeramARotina ? 'nao' : 'sim';
+  return (
+    <ul aria-label="Parâmetros da nota de saúde">
+      {ROTULOS_DOS_PARAMETROS.map(([campo, rotulo]) => (
+        <Linha
+          key={campo}
+          rotulo={rotulo}
+          valor={parametros[campo]}
+          original={props.originais[campo]}
+          invalida={campo.startsWith('dias') ? diasInvalidos : 'nao'}
+          aoMudar={(valor) => {
+            props.aoMudar({ ...parametros, [campo]: valor });
+          }}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function SemValoresProprios(props: { readonly oQue: string }) {
+  return (
+    <p className="border-t border-border py-2 text-sm text-muted-foreground">
+      Esta versão não define {props.oQue}: o motor usa os valores iniciais.
+    </p>
+  );
+}
+
 export function LimitesDaSaude(props: {
   readonly conteudo: ConteudoDaSaude;
   readonly publicado: ConteudoDaSaude | null;
   readonly aoMudar: (conteudo: ConteudoDaSaude) => void;
 }) {
-  const faixas = faixasDaSaude(props.conteudo);
-  const parametros = parametrosDaSaude(props.conteudo);
-  const faixasOriginais = props.publicado === null ? faixas : faixasDaSaude(props.publicado);
-  const parametrosOriginais = props.publicado === null ? parametros : parametrosDaSaude(props.publicado);
-  const faixasInvalidas = faixas.verde > faixas.amarelo && faixas.verde <= 100 ? 'nao' : 'sim';
-  const diasInvalidos = parametros.diasDeLancamentoEmDia < parametros.diasSemLancamentoZeramARotina ? 'nao' : 'sim';
+  const { faixas, parametros } = props.conteudo;
   return (
     <Cartao titulo="Faixas e descontos da nota">
-      <ul aria-label="Faixas da nota de saúde">
-        {ROTULOS_DAS_FAIXAS.map(([campo, rotulo]) => (
-          <Linha
-            key={campo}
-            rotulo={rotulo}
-            valor={faixas[campo]}
-            original={faixasOriginais[campo]}
-            invalida={faixasInvalidas}
-            aoMudar={(valor) => {
-              props.aoMudar({ ...props.conteudo, faixas: { ...faixas, [campo]: valor } });
-            }}
-          />
-        ))}
-      </ul>
-      <ul aria-label="Parâmetros da nota de saúde">
-        {ROTULOS_DOS_PARAMETROS.map(([campo, rotulo]) => (
-          <Linha
-            key={campo}
-            rotulo={rotulo}
-            valor={parametros[campo]}
-            original={parametrosOriginais[campo]}
-            invalida={campo.startsWith('dias') ? diasInvalidos : 'nao'}
-            aoMudar={(valor) => {
-              props.aoMudar({ ...props.conteudo, parametros: { ...parametros, [campo]: valor } });
-            }}
-          />
-        ))}
-      </ul>
+      {faixas === undefined ? (
+        <SemValoresProprios oQue="as faixas" />
+      ) : (
+        <ListaDasFaixas
+          faixas={faixas}
+          originais={props.publicado?.faixas ?? faixas}
+          aoMudar={(novas) => {
+            props.aoMudar({ ...props.conteudo, faixas: novas });
+          }}
+        />
+      )}
+      {parametros === undefined ? (
+        <SemValoresProprios oQue="os descontos" />
+      ) : (
+        <ListaDosParametros
+          parametros={parametros}
+          originais={props.publicado?.parametros ?? parametros}
+          aoMudar={(novos) => {
+            props.aoMudar({ ...props.conteudo, parametros: novos });
+          }}
+        />
+      )}
       <p className="text-xs text-muted-foreground">
         O motor da nota de saúde (D3) lê estes números na versão em uso. O verde precisa ficar acima do amarelo.
       </p>

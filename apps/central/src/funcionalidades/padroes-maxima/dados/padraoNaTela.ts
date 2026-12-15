@@ -1,3 +1,4 @@
+import { conferirAntesDePublicar } from '@central/aplicacao/conferencia';
 import {
   conteudoVazioDoPadrao,
   validarPadraoDocumental,
@@ -140,5 +141,7 @@ function textoDoErro(erro: ErroDoPadraoDocumental): string {
 
 export function motivoParaNaoPublicar(conteudo: ConteudoDoPadraoDocumental): string | undefined {
   const validado = validarPadraoDocumental(conteudo);
-  return validado.ok ? undefined : textoDoErro(validado.erro);
+  if (!validado.ok) return textoDoErro(validado.erro);
+  const conferido = conferirAntesDePublicar(conteudo);
+  return conferido === null ? undefined : textoDoErro(conferido);
 }

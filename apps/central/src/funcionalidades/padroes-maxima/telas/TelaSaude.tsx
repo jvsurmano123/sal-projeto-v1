@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Cartao } from '../../comum';
 import { CelulaEditavel } from '../componentes/CelulaEditavel.tsx';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
-import { faixasDaSaude, LimitesDaSaude, parametrosDaSaude } from '../componentes/LimitesDaSaude.tsx';
+import { LimitesDaSaude } from '../componentes/LimitesDaSaude.tsx';
 import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
 import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
 import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
@@ -115,9 +115,8 @@ function pesosNaTela(conteudo: ConteudoDaSaude, publicado: ConteudoDaSaude | nul
 
 function limitesAlterados(conteudo: ConteudoDaSaude, publicado: ConteudoDaSaude | null): number {
   if (publicado === null) return 0;
-  const faixas = JSON.stringify(faixasDaSaude(conteudo)) === JSON.stringify(faixasDaSaude(publicado)) ? 0 : 1;
-  const parametros =
-    JSON.stringify(parametrosDaSaude(conteudo)) === JSON.stringify(parametrosDaSaude(publicado)) ? 0 : 1;
+  const faixas = JSON.stringify(conteudo.faixas) === JSON.stringify(publicado.faixas) ? 0 : 1;
+  const parametros = JSON.stringify(conteudo.parametros) === JSON.stringify(publicado.parametros) ? 0 : 1;
   return faixas + parametros;
 }
 

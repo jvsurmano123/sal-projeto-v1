@@ -60,6 +60,7 @@ export type {
 export {
   criarPublicarPadraoDocumental,
   criarSalvarRascunhoDoPadrao,
+  type ConferenciaAntesDePublicar,
   type ComandoDePublicarPadraoDocumental,
   type ComandoDeSalvarRascunhoDoPadrao,
   type ErroDePublicarPadraoDocumental,

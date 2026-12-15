@@ -20,11 +20,32 @@ const TELAS_LIBERADAS = [
   ['/padroes/roteiro-de-visita', 'Roteiro de visita'],
 ] as const;
 
-function abrirComDiretoria(caminho: string) {
+const FAIXAS_DA_V2 = { verde: 70, amarelo: 40 };
+const DESCONTOS_DA_V2 = {
+  alertaCritico: 20,
+  alertaDeAtencao: 8,
+  diasDeLancamentoEmDia: 2,
+  diasSemLancamentoZeramARotina: 15,
+  acaoVencida: 20,
+};
+
+function comSaudeDaV2(): ReturnType<typeof padroesDocumentaisNaVersao1> {
+  const iniciais = padroesDocumentaisNaVersao1();
+  const saude = iniciais.saude;
+  if (saude === undefined) return iniciais;
+  const versoes = saude.versoes.map((versao) =>
+    versao.conteudo.tipo === 'saude'
+      ? { ...versao, conteudo: { ...versao.conteudo, faixas: FAIXAS_DA_V2, parametros: DESCONTOS_DA_V2 } }
+      : versao,
+  );
+  return { ...iniciais, saude: { ...saude, versoes } };
+}
+
+function abrirComDiretoria(caminho: string, iniciais = comSaudeDaV2()) {
   const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
     autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['diretoria_tecnica'] },
     relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
-    iniciais: padroesDocumentaisNaVersao1(),
+    iniciais,
   });
   abrirComoPapel('diretoria_tecnica', caminho, { flags: CENTRAL_COMPLETA, padroesDocumentais });
   return padroesDocumentais;
@@ -88,6 +109,13 @@ describe('Lote 4 · T-605, T-607, T-608 e T-609 abrem o editor porque já têm l
     fireEvent.change(screen.getByLabelText(/^Peso de Rotina/), { target: { value: '20' } });
     expect(screen.getByText(/Soma 105%/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Publicar v2' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-608 · versão sem faixas nem descontos diz que o motor usa os valores iniciais', async () => {
+    abrirComDiretoria('/padroes/saude', padroesDocumentaisNaVersao1());
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
+    expect(screen.getByText(/não define as faixas: o motor usa os valores iniciais/)).toBeTruthy();
+    expect(screen.getByText(/não define os descontos: o motor usa os valores iniciais/)).toBeTruthy();
   });
 
   it('T-608 · verde abaixo do amarelo bloqueia a publicação', async () => {
