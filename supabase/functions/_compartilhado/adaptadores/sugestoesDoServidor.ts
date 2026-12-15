@@ -80,7 +80,8 @@ async function lerSacosVigentes(cliente: ClienteDoServidor, fazendaId: string, e
     .eq('corrige_evento_id', eventoId)
     .eq('tipo', 'correcao')
     .eq('situacao', 'aceito')
-    .order('registrado_em', { ascending: false })
+    .order('sincronizado_em', { ascending: false })
+    .order('id', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (correcao.error !== null) return falha(falhaDoSupabase(correcao.status));

@@ -4988,6 +4988,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -5000,6 +5001,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -5011,6 +5013,7 @@ export type Database = {
           inicio?: string;
           motivo?: string;
           pasto_id?: string;
+          realizado_em?: string | null;
         };
         Relationships: [
           {
@@ -7613,6 +7616,7 @@ export type Database = {
         Returns: string[];
       };
       pessoas_do_lado_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
+      pessoas_do_pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
@@ -7952,6 +7956,7 @@ export type Database = {
           usado_bytes: number;
         }[];
       };
+      vinculo_excluido_por_lgpd: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

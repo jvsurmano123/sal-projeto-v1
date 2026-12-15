@@ -9,6 +9,9 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   retiro_fora_do_escopo: 'Esse retiro não é seu.',
   acao_fora_do_perfil: 'Seu perfil não pode fazer esse lançamento.',
   sem_pacote_no_aparelho: 'O aparelho ainda não tem os dados da fazenda.',
+  evento_de_outra_pessoa: 'Só o gerente ou o admin corrige o lançamento de outra pessoa.',
+  lancamento_anterior_nao_encontrado: 'O lançamento anterior não está mais no aparelho. Volte e abra o cocho de novo.',
+  lancamento_anterior_diferente: 'O lançamento anterior não é deste cocho, deste dia ou deste suplemento.',
 };
 
 export function mensagemDoErro(codigo: string): string {

@@ -21,7 +21,11 @@ function inteiroOuZero(texto: string): number {
 export function fatoDaDistribuicao(
   parada: ParadaDaRota,
   valores: ValoresDoCocho,
-  contexto: { readonly modo: ModoDaDistribuicao; readonly local: LocalDoLancamento | null },
+  contexto: {
+    readonly modo: ModoDaDistribuicao;
+    readonly local: LocalDoLancamento | null;
+    readonly corrigeLancamentoId?: string | undefined;
+  },
 ): FatoDoCampo {
   const { instrucao } = parada;
   const observacao = valores.observacao.trim();
@@ -42,6 +46,7 @@ export function fatoDaDistribuicao(
         observacao: observacao === '' ? null : observacao,
         local: contexto.local,
       },
+      ...(contexto.corrigeLancamentoId === undefined ? {} : { corrigeLancamentoId: contexto.corrigeLancamentoId }),
     },
   };
 }
