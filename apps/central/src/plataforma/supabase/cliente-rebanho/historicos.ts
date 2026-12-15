@@ -47,9 +47,7 @@ function situacaoDoEvento(evento: LinhaDoEventoDaPagina): EnvioDoEventoDaTelaDeR
 }
 
 function acaoDoEvento(evento: LinhaDoEventoDaPagina): EventoDoRebanhoDaTelaDeRebanho['acao'] {
-  if (evento.situacao === 'em_revisao' || evento.situacao === 'rejeitado') return 'Corrigir';
-  if (evento.situacao === 'aceito') return 'Reverter';
-  return null;
+  return evento.situacao === 'em_revisao' ? 'decidir-revisao' : null;
 }
 
 function linhasDoPayload(evento: LinhaDoEventoDaPagina): ReadonlyArray<Readonly<Record<string, unknown>>> {
@@ -176,6 +174,7 @@ function eventoDaTela({
     quantidade: quantidadeDoEvento(evento),
     pasto: mapaDePastos.get(lerTexto(lerRegistro(evento.payload)?.['pastoId']) ?? '')?.nome ?? '—',
     registradoPor: nomes.get(evento.autor_id) ?? 'Equipe da fazenda',
+    autorId: evento.autor_id,
     envio: situacaoDoEvento(evento),
     acao: acaoDoEvento(evento),
   };

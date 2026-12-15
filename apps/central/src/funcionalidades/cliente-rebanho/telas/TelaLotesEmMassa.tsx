@@ -1,5 +1,5 @@
 import { CabecalhoDaAba, MolduraDaAba } from '../../cliente/index.ts';
-import { Indisponivel } from '../../comum';
+import { LancadoPelaFazenda } from '../componentes/LancadoPelaFazenda.tsx';
 
 export const prancheta = 'T-214' as const;
 
@@ -9,9 +9,9 @@ export function TelaLotesEmMassa() {
       <CabecalhoDaAba
         sobretitulo="T-214"
         titulo="Cadastro de lotes em massa"
-        descricao="Importar várias linhas de uma vez, com prévia antes de gravar."
+        descricao="Vários lotes de uma vez, com prévia antes de gravar, lançados pela fazenda."
       />
-      <Indisponivel motivo="O cadastro de lotes em massa ainda não grava no banco. Nada é simulado." />
+      <LancadoPelaFazenda acao="O cadastro de lotes em massa não é feito por esta tela." />
     </MolduraDaAba>
   );
 }

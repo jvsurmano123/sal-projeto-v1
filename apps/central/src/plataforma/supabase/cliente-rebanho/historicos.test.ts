@@ -87,6 +87,31 @@ describe('T-215 · históricos do rebanho pelo livro de eventos', () => {
     expect(resultado.eventos[1]?.detalhe).toContain('tristeza parasitária');
   });
 
+  it('só o evento em revisão pede decisão; aceito, aguardando e rejeitado ficam sem ação (D-040, D-207)', () => {
+    const payload = { loteId: 'lote-2', cabecas: 1 };
+    const resultado = mapearHistoricos({
+      eventos: [
+        evento({ id: 'r1', tipo: 'morte', situacao: 'em_revisao', payload }),
+        evento({ id: 'r2', tipo: 'morte', situacao: 'aceito', payload }),
+        evento({ id: 'r3', tipo: 'morte', situacao: 'aguardando_aprovacao', payload }),
+        evento({ id: 'r4', tipo: 'morte', situacao: 'rejeitado', payload }),
+      ],
+      lotes: LOTES,
+      pastos: PASTOS,
+      nomes: NOMES,
+      rebanhoAtual: 100,
+    });
+    const acoes = new Map(resultado.eventos.map((item) => [item.id, item.acao]));
+    expect(acoes).toEqual(
+      new Map([
+        ['r1', 'decidir-revisao'],
+        ['r2', null],
+        ['r3', null],
+        ['r4', null],
+      ]),
+    );
+  });
+
   it('com o livro vazio não divide por zero e devolve listas vazias', () => {
     const resultado = mapearHistoricos({ eventos: [], lotes: LOTES, pastos: PASTOS, nomes: NOMES, rebanhoAtual: 0 });
     expect(resultado.mesesComNascimento).toBe(1);

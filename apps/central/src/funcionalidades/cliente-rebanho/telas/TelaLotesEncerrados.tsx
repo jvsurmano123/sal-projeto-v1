@@ -1,8 +1,8 @@
 import type { DadosDosEncerradosDaTelaDeRebanho } from '@central/aplicacao';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, TabelaDeLeitura, useDadosDaTela } from '../../cliente/index.ts';
-import { Indisponivel } from '../../comum';
 import { decimal, inteiro } from '../componentes/formatar.ts';
+import { LancadoPelaFazenda } from '../componentes/LancadoPelaFazenda.tsx';
 
 export const prancheta = 'T-213' as const;
 
@@ -47,7 +47,7 @@ export function TelaLotesEncerrados() {
     <PaginaDaAba titulo="Rebanho" leitura={leitura}>
       {(conjunto) => (
         <>
-          <Indisponivel motivo="Reabrir um lote ainda não grava no banco. Nada é simulado." />
+          <LancadoPelaFazenda acao="Reabrir um lote encerrado não é feito por esta tela." />
           <p className="text-sm leading-5 text-muted-foreground">
             Lotes encerrados saem das listas, mas distribuições, mortes, nascimentos e pesagens continuam nos
             relatórios.

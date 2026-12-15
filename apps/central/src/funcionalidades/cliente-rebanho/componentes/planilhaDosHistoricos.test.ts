@@ -17,6 +17,7 @@ const NASCIMENTO: EventoDoRebanhoDaTelaDeRebanho = {
   quantidade: 7,
   pasto: 'Pasto 03',
   registradoPor: 'Valdir',
+  autorId: 'usuario-valdir',
   envio: 'enviado',
   acao: null,
 };
@@ -32,8 +33,9 @@ const MORTE: EventoDoRebanhoDaTelaDeRebanho = {
   quantidade: 1,
   pasto: 'Brejão',
   registradoPor: 'Joana',
+  autorId: 'usuario-joana',
   envio: 'com-problema',
-  acao: 'Corrigir',
+  acao: 'decidir-revisao',
 };
 
 describe('E16 · D-844 · a planilha dos históricos do rebanho sai dos eventos da tela, sem simulação', () => {

@@ -3,12 +3,19 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { ChipDeFiltro, FaixaDeNumeros, Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
 import { inteiro } from '../componentes/formatar.ts';
-import { Indisponivel } from '../../comum';
+import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { AvisoDeRegra } from '../../comum/componentes/AvisoDeRegra.tsx';
+import type { AoDecidirOEvento } from '../componentes/DecisaoDaRevisao.tsx';
+import { useQuemDecideARevisao } from '../dados/useQuemDecideARevisao.ts';
 import { BotaoDeExportar, type OrigemDosDados } from '../componentes/BotaoDeExportar.tsx';
-import { MesDoHistorico } from '../componentes/MesDoHistorico.tsx';
+import { MesDoHistorico, type DecisaoNoHistorico } from '../componentes/MesDoHistorico.tsx';
 import { abasDaPlanilhaDosHistoricos, NOME_DA_PLANILHA_DOS_HISTORICOS } from '../componentes/planilhaDosHistoricos.ts';
 
 export const prancheta = 'T-215' as const;
+
+export const TITULO_DO_AVISO_DO_HISTORICO = 'O que se decide aqui';
+export const TEXTO_DO_AVISO_DO_HISTORICO =
+  'Evento em revisão (conflito entre aparelhos) pode ser aceito ou descartado pelo admin da fazenda ou pelo consultor. Evento já aceito não se reverte por aqui: a correção é lançada pela fazenda, no campo ou no app da fazenda. Compra, venda e abate aguardando aprovação são decididos pela fazenda.';
 
 type Tipo = TipoDeEventoDoRebanhoDaTelaDeRebanho | 'todos';
 
@@ -83,9 +90,11 @@ function Filtros(props: {
 function Historico({
   historico,
   origem,
+  decisao,
 }: {
   readonly historico: DadosDosHistoricosDaTelaDeRebanho;
   readonly origem: OrigemDosDados;
+  readonly decisao: DecisaoNoHistorico | null;
 }) {
   const [tipo, setTipo] = useState<Tipo>('todos');
   const [lote, setLote] = useState('');
@@ -94,7 +103,7 @@ function Historico({
   );
   return (
     <>
-      <Indisponivel motivo="Reverter ou descartar evento ainda não grava no banco. Nada é simulado." />
+      <AvisoDeRegra titulo={TITULO_DO_AVISO_DO_HISTORICO} texto={TEXTO_DO_AVISO_DO_HISTORICO} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <Filtros historico={historico} tipo={tipo} lote={lote} aoTipo={setTipo} aoLote={setLote} />
         <BotaoDeExportar
@@ -111,6 +120,7 @@ function Historico({
           mes={mes}
           eventos={visiveis.filter((evento) => evento.mes === mes.id)}
           abertoNoInicio={indice === 0 ? 'sim' : 'nao'}
+          decisao={decisao}
         />
       ))}
       <p className="text-[13px] leading-[18px] text-muted-foreground">
@@ -121,12 +131,28 @@ function Historico({
 }
 
 export function TelaHistoricos() {
-  const { paginaDoCliente } = useCasosDeUso();
+  const { paginaDoCliente, gestao } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rebanho.historicos);
+  const { situacao, enviar } = useEnvio(leitura.tentarDeNovo);
   const origem = leitura.estado.tipo === 'pronta' ? leitura.estado.origem : 'exemplo';
+  const decidirLancamento = gestao.decidirLancamento;
+  const podeDecidir = useQuemDecideARevisao(leitura.fazendaId);
+  const aoDecidir: AoDecidirOEvento = (evento, decisao) => {
+    if (decidirLancamento === undefined) return;
+    enviar(decidirLancamento, { id: evento.id, comando: { fazendaId: leitura.fazendaId, decisao, motivo: null } });
+  };
+  const decisao: DecisaoNoHistorico | null =
+    origem === 'real' && decidirLancamento !== undefined
+      ? { enviando: situacao.tipo === 'enviando' ? 'sim' : 'nao', aoDecidir, podeDecidir }
+      : null;
   return (
     <PaginaDaAba titulo="Rebanho" leitura={leitura}>
-      {(historico) => <Historico historico={historico} origem={origem} />}
+      {(historico) => (
+        <>
+          <AvisoDoEnvio situacao={situacao} />
+          <Historico historico={historico} origem={origem} decisao={decisao} />
+        </>
+      )}
     </PaginaDaAba>
   );
 }
