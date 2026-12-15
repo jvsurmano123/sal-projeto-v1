@@ -57,12 +57,14 @@ function paginaComOperacao() {
           sucesso({
             origem: 'real' as const,
             conteudo: {
-              periodos: ['2026'],
+              podeVerReais: 'sim' as const,
+              periodos: [{ ano: '2026', rotulo: '2026' }],
               meses: ['2026-10'],
               operacoes: [
                 {
                   id: 'o1',
                   data: '05/10/2026',
+                  ano: '2026',
                   mes: '2026-10',
                   tipo: 'Compra' as const,
                   lote: 'Garrotes',

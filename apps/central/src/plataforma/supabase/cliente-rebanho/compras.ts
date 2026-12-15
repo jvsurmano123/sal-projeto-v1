@@ -1,6 +1,7 @@
 import type {
   DadosDeComprasEVendasDaTelaDeRebanho,
   OperacaoDeAnimaisDaTelaDeRebanho,
+  PeriodoDasComprasDaTelaDeRebanho,
   TipoDeOperacaoDaTelaDeRebanho,
 } from '@central/aplicacao';
 import { formatarDia, mesCurto, type LinhaDoEventoDaPagina, type LinhaDoLoteParaCadastro } from './linhas.ts';
@@ -76,6 +77,7 @@ function operacaoDoEvento(
   return {
     id: evento.id,
     data: formatarDia(evento.dia_fato),
+    ano: evento.dia_fato.slice(0, 4),
     mes: mesCurto(evento.dia_fato),
     tipo,
     lote: loteDoEvento(payload, lotes),
@@ -90,23 +92,34 @@ function operacaoDoEvento(
   };
 }
 
-function periodosDosEventos(eventos: ReadonlyArray<LinhaDoEventoDaPagina>): ReadonlyArray<string> {
-  const anos = [...new Set(eventos.map((evento) => evento.dia_fato.slice(0, 4)))].sort((a, b) => b.localeCompare(a));
-  if (anos.length === 0) return ['Todos os anos'];
-  return anos.map((ano) => `${ano} · todos os retiros`);
+const TODOS_OS_ANOS: PeriodoDasComprasDaTelaDeRebanho = { ano: null, rotulo: 'Todos os anos' };
+
+function periodosDasOperacoes(
+  operacoes: ReadonlyArray<OperacaoDeAnimaisDaTelaDeRebanho>,
+): ReadonlyArray<PeriodoDasComprasDaTelaDeRebanho> {
+  const anos = [...new Set(operacoes.map((operacao) => operacao.ano))].sort((a, b) => b.localeCompare(a));
+  const porAno = anos.map((ano) => ({ ano, rotulo: `${ano} · todos os retiros` }));
+  return porAno.length === 1 ? porAno : [...porAno, TODOS_OS_ANOS];
+}
+
+function semReais(operacao: OperacaoDeAnimaisDaTelaDeRebanho): OperacaoDeAnimaisDaTelaDeRebanho {
+  return { ...operacao, precoArroba: null, precoPorAnimal: null, frete: null, comissao: null };
 }
 
 export function mapearComprasEVendas(
   eventos: ReadonlyArray<LinhaDoEventoDaPagina>,
   lotes: ReadonlyArray<LinhaDoLoteParaCadastro>,
+  podeVerReais: 'sim' | 'nao',
 ): DadosDeComprasEVendasDaTelaDeRebanho {
   const mapaDeLotes = new Map(lotes.map((lote) => [lote.id, `${lote.codigo} · ${lote.nome}`]));
   const operacoes = eventos.flatMap((evento) => {
     const operacao = operacaoDoEvento(evento, mapaDeLotes);
-    return operacao === undefined ? [] : [operacao];
+    if (operacao === undefined) return [];
+    return [podeVerReais === 'sim' ? operacao : semReais(operacao)];
   });
   return {
-    periodos: periodosDosEventos(eventos),
+    podeVerReais,
+    periodos: periodosDasOperacoes(operacoes),
     meses: [...MESES],
     operacoes,
   };

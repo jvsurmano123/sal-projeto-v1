@@ -105,7 +105,7 @@ SELECT :'u3', 'nps', gen_random_uuid(), 'carga:' || g, 'info', 'Carga ' || g, 't
 FROM generate_series(1, 200) g;
 INSERT INTO central.entrega_do_aviso (aviso_id, canal, situacao, tentativas, enviado_em)
 SELECT a.id, c.canal, 'entregue', 1, now()
-FROM central.aviso_do_usuario a CROSS JOIN (VALUES ('central'), ('email')) c(canal)
+FROM central.aviso_do_usuario a CROSS JOIN (VALUES ('central'), ('email'), ('push')) c(canal)
 WHERE a.usuario_id = :'u3';
 INSERT INTO central.aviso_do_usuario (usuario_id, origem, origem_id, ocorrencia, gravidade, titulo, texto, assunto)
 VALUES (:'u3', 'nps', gen_random_uuid(), 'novo', 'info', 'Aviso novo', 'texto', 'nps');

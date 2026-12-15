@@ -78,7 +78,7 @@ export type ServicosDaConta = {
 
 const SERVICOS_DE_EXEMPLO: ServicosDaConta = { email: true, push: false, whatsapp: false };
 
-export type LeituraDosServicos = ServicosDaConta | 'falhou' | null;
+export type LeituraDosServicos = ServicosDaConta | 'nao_confirmado' | null;
 
 export function useServicosDaConta(origem: OrigemDasPreferencias): LeituraDosServicos {
   const { acesso } = useCasosDeUso();
@@ -87,7 +87,7 @@ export function useServicosDaConta(origem: OrigemDasPreferencias): LeituraDosSer
     if (origem !== 'banco') return;
     void acesso.preferencias.lerServicos().then((lido) => {
       if (!lido.ok) {
-        setServicos('falhou');
+        setServicos('nao_confirmado');
         return;
       }
       setServicos({

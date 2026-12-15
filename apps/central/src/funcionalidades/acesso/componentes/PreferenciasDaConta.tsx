@@ -9,12 +9,13 @@ import {
 import { Botao } from '@central/ui';
 import { useState, type ReactNode } from 'react';
 import { Cartao, Escolha, Marcador } from '../../comum';
+import { CartaoDoAvisoNesteAparelho } from './AvisoNesteAparelho.tsx';
 import {
   usePreferenciasDaConta,
   useServicosDaConta,
-  type LeituraDosServicos,
   type MensagemDasPreferencias,
   type OrigemDasPreferencias,
+  type LeituraDosServicos,
 } from '../dados/usePreferenciasDaConta.ts';
 
 const ROTULO_DO_TEMA: Readonly<Record<TemaDaPessoa, string>> = {
@@ -32,11 +33,9 @@ const CANAIS: ReadonlyArray<{ readonly canal: CanalDoAviso; readonly rotulo: str
   { canal: 'whatsapp', rotulo: 'WhatsApp' },
 ];
 
-const CANAIS_SEM_LEITURA = 'Não deu para ler os canais ligados agora. Abra a tela de novo para conferir.';
-
 function textoDosCanais(servicos: LeituraDosServicos): string {
   if (servicos === null) return 'Lendo os canais ligados…';
-  if (servicos === 'falhou') return CANAIS_SEM_LEITURA;
+  if (servicos === 'nao_confirmado') return 'Avisos dentro da Central. Não foi possível confirmar os canais externos.';
   const ligados = [
     servicos.email ? 'e-mail' : null,
     servicos.push ? 'push' : null,
@@ -193,10 +192,13 @@ function CamposDosCanais(props: {
 export function CartaoDosCanaisDeAviso({ origem }: { readonly origem: OrigemDasPreferencias }) {
   const servicos = useServicosDaConta(origem);
   return (
-    <ComPreferencias origem={origem} titulo="Canais de aviso" textoDoFeito={CANAIS_SO_GUARDADOS}>
-      {(preferencias, salvar, salvando) => (
-        <CamposDosCanais preferencias={preferencias} servicos={servicos} salvando={salvando} salvar={salvar} />
-      )}
-    </ComPreferencias>
+    <>
+      <ComPreferencias origem={origem} titulo="Canais de aviso" textoDoFeito={CANAIS_SO_GUARDADOS}>
+        {(preferencias, salvar, salvando) => (
+          <CamposDosCanais preferencias={preferencias} servicos={servicos} salvando={salvando} salvar={salvar} />
+        )}
+      </ComPreferencias>
+      <CartaoDoAvisoNesteAparelho origem={origem} />
+    </>
   );
 }

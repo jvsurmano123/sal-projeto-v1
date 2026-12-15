@@ -13,6 +13,7 @@ import type {
 import { falha, sucesso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { mapearComprasEVendas } from './compras.ts';
+import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { lerPesoDoSacoKg } from '../configuracaoDaFazenda.ts';
 import {
   lerCategorias,
@@ -136,13 +137,16 @@ async function lerComprasDaTela(
   cliente: ClienteSupabase,
   fazendaId: string,
 ): Leitura<DadosDaTela<DadosDeComprasEVendasDaTelaDeRebanho>> {
-  const [eventos, lotes] = await Promise.all([
+  const [eventos, lotes, reais] = await Promise.all([
     lerEventos(cliente, fazendaId),
     lerLotesParaCadastro(cliente, fazendaId),
+    cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
   ]);
   if (!eventos.ok) return falha(eventos.erro);
   if (!lotes.ok) return falha(lotes.erro);
-  return sucesso(comoTela(mapearComprasEVendas(eventos.valor, lotes.valor)));
+  if (reais.error !== null) return falha(falhaDaConsulta(reais.status));
+  const podeVerReais = reais.data ? 'sim' : 'nao';
+  return sucesso(comoTela(mapearComprasEVendas(eventos.valor, lotes.valor, podeVerReais)));
 }
 
 async function lerEncerradosDaTela(

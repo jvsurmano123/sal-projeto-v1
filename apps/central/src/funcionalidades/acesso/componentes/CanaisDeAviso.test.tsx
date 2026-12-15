@@ -18,9 +18,9 @@ function abrirComServicos(lerServicos: PreferenciasDaConta['lerServicos']) {
 }
 
 describe('D-963 · os canais de aviso nunca mostram canais de exemplo como se fossem da conta', () => {
-  it('se a leitura dos canais falha, a tela diz que não leu, sem inventar e-mail ligado', async () => {
+  it('se a leitura dos canais falha, a tela diz que não confirmou, sem inventar e-mail ligado', async () => {
     abrirComServicos(() => Promise.resolve(falha({ codigo: 'sem_conexao' })));
-    expect(await screen.findByText(/Não deu para ler os canais ligados agora/)).toBeTruthy();
+    expect(await screen.findByText(/Não foi possível confirmar os canais externos/)).toBeTruthy();
     expect(screen.queryByText(/Avisos dentro da Central e por e-mail/)).toBeNull();
   });
 

@@ -160,6 +160,9 @@ Nas três, a função do banco marca o autor e `via = 'api'` na transação (`ce
 | `BREVO_API_KEY`             | Opcional (D-1000): chave da API transacional do Brevo; sem ela, o envio responde `email_nao_configurado`                                               |
 | `EMAIL_REMETENTE`           | Opcional (D-1000): remetente verificado, `Nome <endereco>` ou só o endereço; sem ele, o envio não sai                                                  |
 | `URL_DA_CENTRAL`            | Opcional (B1): endereço `https` do app; monta o link `/convite/<token>` do e-mail; sem ela, o convite não vai por e-mail e o link continua para copiar |
+| `PUSH_VAPID_CHAVE_PUBLICA`  | Opcional (D5, D-1000): chave pública VAPID em base64url (ponto P-256 de 65 bytes); a mesma vai no front                                                |
+| `PUSH_VAPID_CHAVE_PRIVADA`  | Opcional (D5): chave privada VAPID em base64url (32 bytes); sem ela, o push responde `push_nao_configurado`                                            |
+| `PUSH_VAPID_CONTATO`        | Opcional (D5): contato do remetente do push (`mailto:` ou só o e-mail), exigido pelos serviços de push                                                 |
 
 Só o caminho do 500 (`defeito_interno`) e a exceção não tratada vão para o Sentry, com as tags `funcao` e `requisicao_id`; erro de regra (`Resultado` com falha) não é enviado. O `beforeSend` limpa e-mail, nome e corpo de requisição (ENG-151).
 

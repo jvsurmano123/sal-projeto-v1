@@ -3545,6 +3545,45 @@ export type Database = {
           },
         ];
       };
+      inscricao_de_push: {
+        Row: {
+          atualizado_em: string;
+          chave_auth: string;
+          chave_p256dh: string;
+          criado_em: string;
+          endpoint: string;
+          id: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          chave_auth: string;
+          chave_p256dh: string;
+          criado_em?: string;
+          endpoint: string;
+          id?: string;
+          usuario_id: string;
+        };
+        Update: {
+          atualizado_em?: string;
+          chave_auth?: string;
+          chave_p256dh?: string;
+          criado_em?: string;
+          endpoint?: string;
+          id?: string;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'inscricao_de_push_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       insumo_catalogo: {
         Row: {
           ativo: boolean;
@@ -6768,6 +6807,7 @@ export type Database = {
         Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
         Returns: undefined;
       };
+      apagar_inscricao_de_push: { Args: { p_endpoint: string }; Returns: number };
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -7087,6 +7127,10 @@ export type Database = {
         Returns: Json;
       };
       eventos_para_avaliar: { Args: { p_fazenda_id: string }; Returns: Json };
+      excecao_desliga_na_fazenda: {
+        Args: { p_fazenda_id: string; p_permissao: string; p_usuario_id: string };
+        Returns: boolean;
+      };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       exigir_atendente_do_pedido_lgpd: {
         Args: { p_atendente_id: string; p_nivel_da_sessao: string; p_pedido_id: string };
@@ -7495,6 +7539,7 @@ export type Database = {
         Returns: undefined;
       };
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
+      marcar_push_sem_inscricao: { Args: { p_aviso_id: string }; Returns: undefined };
       marcar_suspeita_do_lancamento: {
         Args: {
           p_descricao: string;
@@ -7715,6 +7760,7 @@ export type Database = {
         Args: { p_agora: string; p_esperas_em_minutos: number[]; p_rede_hash: string };
         Returns: undefined;
       };
+      registrar_inscricao_de_push: { Args: { p_auth: string; p_endpoint: string; p_p256dh: string }; Returns: string };
       registrar_negativa_de_decisao: {
         Args: { p_codigo: string; p_decisor_id: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -7811,6 +7857,10 @@ export type Database = {
       salvar_rascunho_do_plano_tatico: {
         Args: { p_ano: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_revisao_esperada?: number };
         Returns: number;
+      };
+      sem_quem_desligou: {
+        Args: { p_fazenda_id: string; p_permissao: string; p_usuarios: string[] };
+        Returns: string[];
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       sessao_de_pessoa_ativa: { Args: Record<PropertyKey, never>; Returns: boolean };
