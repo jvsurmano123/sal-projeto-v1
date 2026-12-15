@@ -3,7 +3,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Indisponivel, useLeitura } from '../../comum';
 import { EditorDosInsumos } from '../componentes/EditorDosInsumos.tsx';
-import { EditorDaTabelaDocumental } from '../componentes/TelaDeTabelaDocumental.tsx';
+import { EditorDaTabelaDocumental } from '../componentes/EditorDaTabelaDocumental.tsx';
 import { TelaDoPadraoDocumental } from '../componentes/TelaDoPadraoDocumental.tsx';
 import { motivoDoPadraoSemEfeito } from '../dados/catalogoDosPadroes.ts';
 import { FORMA_DOS_ALERTAS, FORMA_DOS_MODELOS } from '../dados/formasDasTabelas.ts';

@@ -10,6 +10,7 @@ const MODULOS = import.meta.glob<Modulo>([
   '/src/funcionalidades/**/index.ts',
   '/src/funcionalidades/**/Tela*.tsx',
   '/src/funcionalidades/**/Formulario*.tsx',
+  '!/src/funcionalidades/**/componentes/**',
   '!/src/funcionalidades/**/*.test.{ts,tsx}',
   '!/src/funcionalidades/**/*.integracao.test.ts',
 ]);

@@ -5,7 +5,7 @@ import {
   type ConteudoDosModelosSanitarios,
   type ItemDoModeloSanitario,
 } from '@central/dominio';
-import type { FormaDaTabela } from '../componentes/TelaDeTabelaDocumental.tsx';
+import type { FormaDaTabela } from '../componentes/EditorDaTabelaDocumental.tsx';
 import type { ColunaEditavel } from '../componentes/TabelaEditavelDoPadrao.tsx';
 
 type CampoDeTexto<I> = { readonly [K in keyof I]: I[K] extends string ? K : never }[keyof I];
