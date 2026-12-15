@@ -31,6 +31,7 @@ export const esquemasDaRotina = {
     fim: z.iso.date(),
     motivo: z.enum(['vedacao', 'reforma', 'outro']),
     motivoOutro: textoOuNulo.optional(),
+    realizado: z.literal(true).optional(),
   }),
   aplicacao_sanitaria: z.strictObject({ itemId: id, loteId: id, cabecas: inteiro }),
   trato_executado: z.strictObject({ operacaoId: id, pastoId: id, areaFeitaHa: quantidade, quantidadeKg: quantidade }),

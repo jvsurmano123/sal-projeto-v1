@@ -105,9 +105,10 @@ describe('T-552 · vedação de pasto', () => {
     expect((await cofre.lerFila(I.fazenda)).length).toBe(0);
   });
 
-  it('perfil da fazenda não registra vedação: o botão avisa e nada entra na fila', async () => {
+  it('D-953 · perfil da fazenda sem o vedado hoje só lê: sem formulário e nada entra na fila', async () => {
     const { cofre } = await abrir('pasto/vedacao');
-    fireEvent.click(await screen.findByRole('button', { name: 'Só o consultor registra vedação' }));
+    expect(await screen.findByText('Só o capataz ou o gerente confirma a vedação no pasto.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Salvar vedação' })).toBeNull();
     expect((await cofre.lerFila(I.fazenda)).length).toBe(0);
   });
 });

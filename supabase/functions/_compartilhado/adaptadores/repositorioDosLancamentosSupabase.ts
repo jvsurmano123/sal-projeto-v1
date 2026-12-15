@@ -62,6 +62,12 @@ function emJson(valor: unknown): Json {
   return z.json().parse(JSON.parse(texto));
 }
 
+function tipoDoCampo(linha: z.infer<typeof linhaDoEvento>): string {
+  const payload = linha.payload;
+  const corrige = typeof payload === 'object' && payload !== null && 'corrigeLancamentoId' in payload;
+  return linha.tipo === 'correcao' && corrige ? 'distribuicao' : linha.tipo;
+}
+
 export function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
   const linha = linhaDoEvento.parse(valor);
   const lido = esquemaDoLancamentoDoCampo.safeParse({
@@ -72,7 +78,7 @@ export function lancamentoDaLinha(valor: unknown): LancamentoParaDecidir {
     payloadVersao: linha.payload_versao,
     regraVersao: linha.regra_versao,
     versoesConhecidas: linha.versoes_conhecidas,
-    tipo: linha.tipo,
+    tipo: tipoDoCampo(linha),
     payload: linha.payload,
   });
   if (!lido.success) throw new ErroInterno(`evento ${linha.id} fora do formato do campo`);

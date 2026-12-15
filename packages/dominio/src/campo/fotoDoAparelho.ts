@@ -1,5 +1,6 @@
 import type { DecisaoDeAutorizacao } from '../autorizacao/autorizar.ts';
 import { anotarNoHistorico, aplicarEAnotar } from './aplicarLancamento.ts';
+import { eventoJaNoPacote } from './correcaoNoCampo.ts';
 import type { LancamentoDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo, SituacaoDoEvento } from './pacoteDoCampo.ts';
 
@@ -24,7 +25,7 @@ function situacaoSoNoHistorico({ situacao, decisao }: LancamentoNaFila): Situaca
 
 function somarNaFoto(pacote: PacoteDoCampo, item: LancamentoNaFila): PacoteDoCampo {
   const { lancamento, autorId, hoje } = item;
-  if (pacote.eventos.some(({ id }) => id === lancamento.id) || FORA_DA_FOTO.includes(item.situacao)) return pacote;
+  if (eventoJaNoPacote(pacote, lancamento.id) || FORA_DA_FOTO.includes(item.situacao)) return pacote;
   const situacao = situacaoSoNoHistorico(item);
   if (situacao !== undefined) return anotarNoHistorico(pacote, lancamento, { autorId, situacao });
   const aplicado = aplicarEAnotar(pacote, lancamento, { autorId, hoje });
