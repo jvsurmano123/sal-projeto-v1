@@ -101,6 +101,8 @@ const CODIGOS_DE_CONFERENCIA = [
   'tolerancia_com_maximo_menor_que_minimo',
   'pesos_nao_somam_100',
   'limite_ilegivel_pelo_motor',
+  'alerta_do_motor_faltando',
+  'secao_do_roteiro_vazia',
 ] as const;
 
 type ErroDeConferencia = Extract<ErroDoPadraoDocumental, { codigo: (typeof CODIGOS_DE_CONFERENCIA)[number] }>;
@@ -115,6 +117,10 @@ function textoDoErroDeConferencia(erro: ErroDeConferencia): string {
       return '1 tolerância inválida';
     case 'pesos_nao_somam_100':
       return 'a soma dos pesos (precisa fechar 100%)';
+    case 'alerta_do_motor_faltando':
+      return `o alerta ${erro.id}, que o motor de alertas lê`;
+    case 'secao_do_roteiro_vazia':
+      return `a seção ${erro.id} do roteiro sem nenhum item`;
     case 'limite_ilegivel_pelo_motor':
       return `o limite de ${erro.id} (o motor de alertas precisa ler o número: "N dias", "N %" ou "dia N")`;
   }

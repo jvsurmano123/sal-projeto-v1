@@ -1,6 +1,7 @@
 import type {
   ConteudoDaSaude,
   ConteudoDoPadraoDocumental,
+  ConteudoDoRoteiroDeVisita,
   ConteudoDosAlertas,
   ErroDoPadraoDocumental,
 } from '@central/dominio';
@@ -39,8 +40,15 @@ export function limiteLegivelPeloMotor(id: string, limite: string): boolean {
 }
 
 function erroDosAlertas({ itens }: ConteudoDosAlertas): ErroDoPadraoDocumental | null {
+  const faltando = [...LEITURA_DO_LIMITE.keys()].find((id) => !itens.some((item) => item.id === id));
+  if (faltando !== undefined) return { codigo: 'alerta_do_motor_faltando', id: faltando };
   const ilegivel = itens.find(({ id, limite }) => !limiteLegivelPeloMotor(id, limite));
   return ilegivel === undefined ? null : { codigo: 'limite_ilegivel_pelo_motor', id: ilegivel.id };
+}
+
+function erroDoRoteiro({ secoes }: ConteudoDoRoteiroDeVisita): ErroDoPadraoDocumental | null {
+  const vazia = secoes.find(({ itens }) => itens.length === 0);
+  return vazia === undefined ? null : { codigo: 'secao_do_roteiro_vazia', id: vazia.id };
 }
 
 function inteiroAte(valor: number, maximo: number): boolean {
@@ -62,5 +70,6 @@ function erroDaSaude({ faixas, parametros }: ConteudoDaSaude): ErroDoPadraoDocum
 export function conferirAntesDePublicar(conteudo: ConteudoDoPadraoDocumental): ErroDoPadraoDocumental | null {
   if (conteudo.tipo === 'alertas') return erroDosAlertas(conteudo);
   if (conteudo.tipo === 'saude') return erroDaSaude(conteudo);
+  if (conteudo.tipo === 'roteiro_visita') return erroDoRoteiro(conteudo);
   return null;
 }

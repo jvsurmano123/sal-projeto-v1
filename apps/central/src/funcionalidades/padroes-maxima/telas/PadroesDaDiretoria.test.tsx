@@ -29,19 +29,36 @@ const DESCONTOS_DA_V2 = {
   acaoVencida: 20,
 };
 
-function comSaudeDaV2(): ReturnType<typeof padroesDocumentaisNaVersao1> {
-  const iniciais = padroesDocumentaisNaVersao1();
-  const saude = iniciais.saude;
-  if (saude === undefined) return iniciais;
-  const versoes = saude.versoes.map((versao) =>
-    versao.conteudo.tipo === 'saude'
-      ? { ...versao, conteudo: { ...versao.conteudo, faixas: FAIXAS_DA_V2, parametros: DESCONTOS_DA_V2 } }
-      : versao,
-  );
-  return { ...iniciais, saude: { ...saude, versoes } };
+const ALERTAS_DA_V3 = [
+  { id: 'renovacao', alerta: 'Renovação de contrato próxima', limite: 'faltam 90 dias' },
+  { id: 'visita-fora-da-frequencia', alerta: 'Visita fora da frequência', limite: 'tolerância de 7 dias' },
+  { id: 'entrega-relatorio-da-visita', alerta: 'Relatório da visita atrasado', limite: '7 dias depois da visita' },
+  { id: 'entrega-fechamento', alerta: 'Fechamento do mês atrasado', limite: 'até o dia 10 do mês seguinte' },
+  { id: 'entrega-pan', alerta: 'PAN do ano atrasado', limite: 'até o dia 15 de janeiro do ano' },
+].map((item) => ({ ...item, gravidade: 'warning' as const, prazo: 'até resolver' }));
+
+type Iniciais = ReturnType<typeof padroesDocumentaisNaVersao1>;
+type Documento = NonNullable<Iniciais['saude']>;
+type Conteudo = Documento['versoes'][number]['conteudo'];
+
+function trocarConteudo(documento: Documento | undefined, trocar: (conteudo: Conteudo) => Conteudo) {
+  return documento === undefined
+    ? undefined
+    : { ...documento, versoes: documento.versoes.map((versao) => ({ ...versao, conteudo: trocar(versao.conteudo) })) };
 }
 
-function abrirComDiretoria(caminho: string, iniciais = comSaudeDaV2()) {
+function comoNoBanco(): Iniciais {
+  const iniciais = padroesDocumentaisNaVersao1();
+  const saude = trocarConteudo(iniciais.saude, (conteudo) =>
+    conteudo.tipo === 'saude' ? { ...conteudo, faixas: FAIXAS_DA_V2, parametros: DESCONTOS_DA_V2 } : conteudo,
+  );
+  const alertas = trocarConteudo(iniciais.alertas, (conteudo) =>
+    conteudo.tipo === 'alertas' ? { ...conteudo, itens: [...conteudo.itens, ...ALERTAS_DA_V3] } : conteudo,
+  );
+  return { ...iniciais, ...(saude === undefined ? {} : { saude }), ...(alertas === undefined ? {} : { alertas }) };
+}
+
+function abrirComDiretoria(caminho: string, iniciais = comoNoBanco()) {
   const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
     autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['diretoria_tecnica'] },
     relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
@@ -155,7 +172,7 @@ describe('Lote 4 · T-605, T-607, T-608 e T-609 abrem o editor porque já têm l
     const padroesDocumentais = criarPadroesDocumentaisEmMemoria({
       autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: ['consultor'] },
       relogio: criarRelogioEmMemoria(AGORA_DE_TESTE),
-      iniciais: padroesDocumentaisNaVersao1(),
+      iniciais: comoNoBanco(),
     });
     abrirComoPapel('diretoria_tecnica', '/padroes/alertas', { flags: CENTRAL_COMPLETA, padroesDocumentais });
     fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));

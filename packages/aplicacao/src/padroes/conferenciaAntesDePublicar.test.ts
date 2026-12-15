@@ -13,6 +13,7 @@ import {
 import { criarPadroesDocumentaisEmMemoria } from '../testes/padroesDocumentaisEmMemoria.ts';
 import { padroesDocumentaisNaVersao1 } from '../testes/padroesDocumentaisNaVersao1.ts';
 import { SAUDE } from '../testes/conteudosDosPadroesNaVersao1.ts';
+import { ROTEIRO_DE_VISITA } from '../testes/conteudosDosEditoresNaVersao1.ts';
 import { criarRelogioEmMemoria } from '../testes/emMemoria.ts';
 import { conferirAntesDePublicar, limiteLegivelPeloMotor } from './conferenciaAntesDePublicar.ts';
 
@@ -161,4 +162,23 @@ describe('T-607 · a conferência concorda com os leitores do motor D2', () => {
       }
     },
   );
+});
+
+describe('T-607 e T-609 · o rascunho precisa ter o que o consumidor lê', () => {
+  it.each(LIDOS_PELO_MOTOR.itens.filter(({ id }) => id !== 'consumo-abaixo').map(({ id }) => id))(
+    'alertas sem %s, que o motor D2 lê, são recusados',
+    (id) => {
+      const conteudo = { ...LIDOS_PELO_MOTOR, itens: LIDOS_PELO_MOTOR.itens.filter((item) => item.id !== id) };
+      expect(conferir(conteudo)).toEqual({ codigo: 'alerta_do_motor_faltando', id });
+    },
+  );
+
+  it('roteiro com uma seção sem item é recusado', () => {
+    const secoes = [...ROTEIRO_DE_VISITA.secoes, { id: 'nova', titulo: 'Seção nova', itens: [] }];
+    expect(conferir({ ...ROTEIRO_DE_VISITA, secoes })).toEqual({ codigo: 'secao_do_roteiro_vazia', id: 'nova' });
+  });
+
+  it('o roteiro publicado hoje passa', () => {
+    expect(conferir(ROTEIRO_DE_VISITA)).toBeNull();
+  });
 });
