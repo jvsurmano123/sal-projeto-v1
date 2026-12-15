@@ -128,7 +128,7 @@ SELECT pg_temp.confere('E16.1.1 · o admin desativado não conta: a diretoria co
   pg_temp.quem(:'p1', :'dire', 'aal2')
   || '|' || pg_temp.etapa('anonimizar_titular_na_sessao', :'p1', :'dire', 'aal2')
   || '|' || pg_temp.etapa('concluir_pedido_lgpd_na_sessao', :'p1', :'dire', 'aal2'));
-SELECT pg_temp.confere('E16.1.1 · repetir as duas etapas pela diretoria não muda nada nem audita de novo', 'ok|ok|1',
+SELECT pg_temp.confere('E16.1.1 · repetir as duas etapas pela diretoria não muda nada nem audita de novo', 'ok|ok|0',
   pg_temp.etapa('anonimizar_titular_na_sessao', :'p1', :'dire', 'aal2')
   || '|' || pg_temp.etapa('concluir_pedido_lgpd_na_sessao', :'p1', :'dire', 'aal2')
   || '|' || (SELECT count(*)::text FROM central.auditoria
@@ -136,7 +136,7 @@ SELECT pg_temp.confere('E16.1.1 · repetir as duas etapas pela diretoria não mu
 
 RESET ROLE;
 
-SELECT pg_temp.confere('E16.1.1 · o titular ficou anonimizado e o acesso à fazenda do pedido fechou', 'Pessoa anonimizada|false|nulo|false|0',
+SELECT pg_temp.confere('E16.1.1 · D-1044 · o acesso à fazenda do pedido fechou e o cadastro segue, pois o titular é vaqueiro na Fazenda Sem Admin', 'Dona Sozinha|true|e11a1@unico-admin.teste|false|0',
   (SELECT nome || '|' || ativo::text || '|' || coalesce(email, 'nulo') FROM central.usuario WHERE id = :'unico')
   || '|' || (SELECT ativo::text FROM central.usuario_fazenda WHERE usuario_id = :'unico' AND fazenda_id = :'faz1')
   || '|' || (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'unico' AND fazenda_id = :'faz1'));
@@ -159,8 +159,41 @@ SELECT pg_temp.confere('E16.1.1 · ENG-180 · a auditoria registra a diretoria c
      AND autor_id = :'dire' AND depois ->> 'situacao' = 'atendido')
   || '|' || (SELECT e.papel FROM central.auditoria a JOIN central.equipe_maxima e ON e.usuario_id = a.autor_id
     WHERE a.tabela = 'pedido_lgpd' AND a.registro_id = :'p1' AND a.depois ->> 'situacao' = 'atendido' LIMIT 1));
-SELECT pg_temp.confere('E16.1.1 · ENG-180 · a anonimização do usuário fica auditada com a diretoria como autor', '1',
+SELECT pg_temp.confere('E16.1.1 · D-1044 · com vínculo ativo em outra fazenda, o cadastro do usuário não é alterado', '0',
   (SELECT count(*)::text FROM central.auditoria
    WHERE tabela = 'usuario' AND registro_id = :'unico' AND operacao = 'update' AND autor_id = :'dire'));
+
+INSERT INTO auth.users (id, email, email_confirmed_at)
+  VALUES ('e1100000-0000-0000-0000-0000000000a7', 'e11a7@unico-admin.teste', now());
+INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio, ativo)
+  VALUES ('e1100000-0000-0000-0000-0000000000a7', 'Dono Só Daqui', 'e11a7@unico-admin.teste', 'fazenda', false, true);
+INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso, regiao_id)
+  VALUES ('e1130000-0000-0000-0000-000000000004', :'cli', 'Fazenda Única', 'MT', 'America/Cuiaba', :'reg');
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros)
+  VALUES (gen_random_uuid(), 'e1100000-0000-0000-0000-0000000000a7', 'e1130000-0000-0000-0000-000000000004', 'admin', '{}');
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+  VALUES (gen_random_uuid(), 'e1100000-0000-0000-0000-0000000000a7', 'e1130000-0000-0000-0000-000000000004', 'usuario_fazenda', 'usuario_fazenda')
+  ON CONFLICT ON CONSTRAINT vinculo_fazenda_usuario_id_fazenda_id_papel_vinculo_uq DO NOTHING;
+INSERT INTO central.pedido_lgpd (id, fazenda_id, titular_id, pedido_por_id, tipo, pedido_em)
+  VALUES ('e1140000-0000-0000-0000-000000000004', 'e1130000-0000-0000-0000-000000000004',
+    'e1100000-0000-0000-0000-0000000000a7', 'e1100000-0000-0000-0000-0000000000a7', 'exclusao', '2026-12-01T12:00:00Z');
+
+SET LOCAL ROLE service_role;
+SELECT pg_temp.chave_de_servico();
+SELECT pg_temp.confere('E16.1.1 · sem outro vínculo, a diretoria com aal2 atende e repete sem efeito', 'diretoria|ok|ok|ok|ok',
+  pg_temp.quem('e1140000-0000-0000-0000-000000000004', :'dire', 'aal2')
+  || '|' || pg_temp.etapa('anonimizar_titular_na_sessao', 'e1140000-0000-0000-0000-000000000004', :'dire', 'aal2')
+  || '|' || pg_temp.etapa('concluir_pedido_lgpd_na_sessao', 'e1140000-0000-0000-0000-000000000004', :'dire', 'aal2')
+  || '|' || pg_temp.etapa('anonimizar_titular_na_sessao', 'e1140000-0000-0000-0000-000000000004', :'dire', 'aal2')
+  || '|' || pg_temp.etapa('concluir_pedido_lgpd_na_sessao', 'e1140000-0000-0000-0000-000000000004', :'dire', 'aal2'));
+RESET ROLE;
+
+SELECT pg_temp.confere('E16.1.1 · sem outro vínculo, o único admin é anonimizado como antes', 'Pessoa anonimizada|false|nulo|true|true',
+  (SELECT nome || '|' || ativo::text || '|' || coalesce(email, 'nulo') FROM central.usuario WHERE id = 'e1100000-0000-0000-0000-0000000000a7')
+  || '|' || (SELECT cadastro_anonimizado::text || '|' || (resumo LIKE '%diretoria da Máxima%')::text
+    FROM central.pedido_lgpd WHERE id = 'e1140000-0000-0000-0000-000000000004'));
+SELECT pg_temp.confere('E16.1.1 · ENG-180 · a anonimização do usuário fica auditada uma vez, com a diretoria como autor', '1',
+  (SELECT count(*)::text FROM central.auditoria
+   WHERE tabela = 'usuario' AND registro_id = 'e1100000-0000-0000-0000-0000000000a7' AND operacao = 'update' AND autor_id = :'dire'));
 
 \ir replica_local/fim.sql
