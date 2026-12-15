@@ -35,7 +35,9 @@ async function itensAplicados(
       .range(de, ate),
   );
   if (!lidas.ok) return lidas;
-  return sucesso(new Set(lidas.valor.map((linha) => chaveDaAplicacao(linha.categoria_id, linha.produto_id, linha.mes))));
+  return sucesso(
+    new Set(lidas.valor.map((linha) => chaveDaAplicacao(linha.categoria_id, linha.produto_id, linha.mes))),
+  );
 }
 
 function lerCalendarioVigente(cliente: ClienteDoServidor, fazendaId: string, ano: number) {

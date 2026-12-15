@@ -18,7 +18,11 @@ Deno.test('lerTodasAsPaginas não perde linhas no corte de 1000 do PostgREST (D2
     const lido = await lerTodasAsPaginas(banco.pagina);
     assert.ok(lido.ok);
     assert.equal(lido.valor.length, 2500);
-    assert.deepEqual(banco.pedidos, [[0, 999], [1000, 1999], [2000, 2999]]);
+    assert.deepEqual(banco.pedidos, [
+      [0, 999],
+      [1000, 1999],
+      [2000, 2999],
+    ]);
   });
 
   await t.step('com exatamente uma página cheia confere a próxima, que vem vazia', async () => {

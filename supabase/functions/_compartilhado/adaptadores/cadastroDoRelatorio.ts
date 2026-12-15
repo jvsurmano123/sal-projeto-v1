@@ -48,7 +48,12 @@ async function consultasDoCadastro(
           .range(de, ate),
       ),
       juntarTodasAsPaginas((de, ate) =>
-        cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId).order('id').range(de, ate),
+        cliente
+          .from('lote_composicao')
+          .select('lote_id, cabecas')
+          .eq('fazenda_id', fazendaId)
+          .order('id')
+          .range(de, ate),
       ),
       cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
       cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
