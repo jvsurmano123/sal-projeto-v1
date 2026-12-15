@@ -1,14 +1,15 @@
+import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { entrarCompleto } from './entrarCompleto.ts';
 
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
 
 function usuarioDoTeste(): string {
-  return `vaqueiro${String(Date.now()).slice(-8)}`;
+  return `vaqueiro${randomBytes(4).toString('hex')}`;
 }
 
 function senhaDoTeste(): string {
-  return `Pasto-${crypto.randomUUID()}`;
+  return `Pasto-${randomBytes(12).toString('base64url')}`;
 }
 
 async function criarAPessoa(pagina: Page, usuario: string): Promise<string> {
