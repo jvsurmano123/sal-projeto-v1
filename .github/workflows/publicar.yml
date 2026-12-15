@@ -82,6 +82,12 @@ jobs:
             exit 1
           fi
       - uses: ./.github/actions/preparo
+      - name: Conferir a cota diária de deploys da Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          MIGRATIONS_AMBIENTE: homologacao
+        run: node scripts/cota-de-deploys-na-vercel.mjs 2
       - name: Aplicar as migrations do núcleo
         env:
           BANCO_URL: ${{ secrets.BANCO_URL }}
@@ -144,8 +150,21 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
+          set +e
           npx --yes vercel@68.9.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN" \
-            --meta sha_da_execucao="$SHA_DA_EXECUCAO" --meta origem=github-actions | tee "$RUNNER_TEMP/site.txt"
+            --meta sha_da_execucao="$SHA_DA_EXECUCAO" --meta origem=github-actions \
+            2>"$RUNNER_TEMP/site-erro.txt" | tee "$RUNNER_TEMP/site.txt"
+          codigo="${PIPESTATUS[0]}"
+          set -e
+          cat "$RUNNER_TEMP/site-erro.txt" >&2
+          if grep -q 'api-deployments-free-per-day' "$RUNNER_TEMP/site-erro.txt" "$RUNNER_TEMP/site.txt"; then
+            echo "::error::A Vercel recusou o deploy: acabou o limite de 100 deploys por dia do plano gratuito (api-deployments-free-per-day). Os deploys automáticos pelo Git contam no mesmo limite; veja docs/deploy-ambientes.md."
+            exit 1
+          fi
+          if [ "$codigo" != "0" ]; then
+            echo "::error::O vercel deploy falhou com o código $codigo; veja a saída acima."
+            exit 1
+          fi
           endereco="$(grep -Eo 'https://[^ ]+\.vercel\.app' "$RUNNER_TEMP/site.txt" | tail -n1)"
           if [ -z "$endereco" ]; then
             echo "::error::O vercel deploy não devolveu o endereço do site; a publicação não foi conferida."
@@ -225,6 +244,12 @@ jobs:
             exit 1
           fi
       - uses: ./.github/actions/preparo
+      - name: Conferir a cota diária de deploys da Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          MIGRATIONS_AMBIENTE: producao
+        run: node scripts/cota-de-deploys-na-vercel.mjs 1
       - name: Aplicar as migrations do núcleo
         env:
           BANCO_URL: ${{ secrets.BANCO_URL }}
@@ -306,8 +331,21 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
+          set +e
           npx --yes vercel@68.9.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN" \
-            --meta sha_da_execucao="$SHA_DA_EXECUCAO" --meta origem=github-actions | tee "$RUNNER_TEMP/site.txt"
+            --meta sha_da_execucao="$SHA_DA_EXECUCAO" --meta origem=github-actions \
+            2>"$RUNNER_TEMP/site-erro.txt" | tee "$RUNNER_TEMP/site.txt"
+          codigo="${PIPESTATUS[0]}"
+          set -e
+          cat "$RUNNER_TEMP/site-erro.txt" >&2
+          if grep -q 'api-deployments-free-per-day' "$RUNNER_TEMP/site-erro.txt" "$RUNNER_TEMP/site.txt"; then
+            echo "::error::A Vercel recusou o deploy: acabou o limite de 100 deploys por dia do plano gratuito (api-deployments-free-per-day). Os deploys automáticos pelo Git contam no mesmo limite; veja docs/deploy-ambientes.md."
+            exit 1
+          fi
+          if [ "$codigo" != "0" ]; then
+            echo "::error::O vercel deploy falhou com o código $codigo; veja a saída acima."
+            exit 1
+          fi
           endereco="$(grep -Eo 'https://[^ ]+\.vercel\.app' "$RUNNER_TEMP/site.txt" | tail -n1)"
           if [ -z "$endereco" ]; then
             echo "::error::O vercel deploy não devolveu o endereço do site; a publicação não foi conferida."

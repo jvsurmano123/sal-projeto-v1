@@ -9,6 +9,11 @@ BEGIN;
 \set gest   'd4d10000-0000-0000-0000-0000000000d7'
 \set gest_o 'd4d10000-0000-0000-0000-0000000000d8'
 \set dire   'd4d10000-0000-0000-0000-0000000000d9'
+\set dire2  'd4d10000-0000-0000-0000-0000000000da'
+\set gest3  'd4d10000-0000-0000-0000-0000000000db'
+\set reg3   'd4d20000-0000-0000-0000-000000000003'
+\set faz3   'd4d40000-0000-0000-0000-000000000003'
+\set pent3  'd4d70000-0000-0000-0000-000000000006'
 \set reg    'd4d20000-0000-0000-0000-000000000001'
 \set reg_o  'd4d20000-0000-0000-0000-000000000002'
 \set cli    'd4d30000-0000-0000-0000-000000000001'
@@ -38,7 +43,7 @@ $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'd4d' || right(u, 2) || '@decide.teste', now()
-FROM unnest(ARRAY[:'dono', :'adm', :'ger', :'cap', :'cap2', :'cons', :'gest', :'gest_o', :'dire']) AS u;
+FROM unnest(ARRAY[:'dono', :'adm', :'ger', :'cap', :'cap2', :'cons', :'gest', :'gest_o', :'dire', :'dire2', :'gest3']) AS u;
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'dono', 'a_dono', 'fazenda', false),
   (:'adm', 'b_admin', 'fazenda', false),
@@ -48,12 +53,16 @@ INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'cons', 'f_consultora', 'maxima', true),
   (:'gest', 'g_gestor', 'maxima', true),
   (:'gest_o', 'h_gestor_de_outra_regiao', 'maxima', true),
-  (:'dire', 'i_diretoria', 'maxima', true);
-INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região D4 quem decide'), (:'reg_o', 'Outra região D4 quem decide');
+  (:'dire', 'i_diretoria', 'maxima', true),
+  (:'dire2', 'j_diretoria_inativa', 'maxima', true),
+  (:'gest3', 'k_gestor_inativo', 'maxima', true);
+INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região D4 quem decide'), (:'reg_o', 'Outra região D4 quem decide'),
+  (:'reg3', 'Região D4 com gestor inativo');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES (:'cli', 'Cliente D4 quem decide', '42420000000576', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso, regiao_id) VALUES
   (:'faz', :'cli', 'Fazenda D4 quem decide', 'MT', 'America/Cuiaba', :'reg'),
-  (:'faz2', :'cli', 'Fazenda D4 sem região', 'MT', 'America/Cuiaba', NULL);
+  (:'faz2', :'cli', 'Fazenda D4 sem região', 'MT', 'America/Cuiaba', NULL),
+  (:'faz3', :'cli', 'Fazenda D4 com gestor inativo', 'MT', 'America/Cuiaba', :'reg3');
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, excecoes) VALUES
   (gen_random_uuid(), :'adm', :'faz', 'admin', '{}', '[]'),
   (gen_random_uuid(), :'ger', :'faz', 'gerente', '{}', '[]'),
@@ -68,7 +77,9 @@ FROM (VALUES
 ON CONFLICT ON CONSTRAINT vinculo_fazenda_usuario_id_fazenda_id_papel_vinculo_uq DO NOTHING;
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'cons', 'consultor', :'reg'), (gen_random_uuid(), :'gest', 'gestor', :'reg'),
-  (gen_random_uuid(), :'gest_o', 'gestor', :'reg_o'), (gen_random_uuid(), :'dire', 'diretoria', NULL);
+  (gen_random_uuid(), :'gest_o', 'gestor', :'reg_o'), (gen_random_uuid(), :'dire', 'diretoria', NULL),
+  (gen_random_uuid(), :'dire2', 'diretoria', NULL),
+  (gen_random_uuid(), :'gest3', 'gestor', :'reg3');
 INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio) VALUES
   (gen_random_uuid(), :'cli', :'cons', 'responsavel', '2026-01-01');
 
@@ -81,10 +92,26 @@ VALUES (:'pent', :'faz', 1, 'entrega', 'PAN 2027 v2', 'Consultora em treinamento
 SELECT pg_temp.confere('D4 · D-338 · D-1031 · o pedido de entrega avisa só o gestor da região da fazenda, que decide',
   'g_gestor=Pedido aguardando aprovação', pg_temp.avisos(:'pent'));
 
+UPDATE central.usuario SET ativo = false WHERE id = :'dire2';
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+VALUES (gen_random_uuid(), :'dire2', :'faz2', 'diretoria', 'equipe_maxima')
+ON CONFLICT ON CONSTRAINT vinculo_fazenda_usuario_id_fazenda_id_papel_vinculo_uq DO NOTHING;
+SELECT pg_temp.confere('D4 · a diretoria inativa segue com vínculo na fazenda sem gestor (base do teste)', '1',
+  (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'dire2' AND fazenda_id = :'faz2'));
+
 INSERT INTO central.pedido_de_aprovacao (id, fazenda_id, versao, tipo, titulo, detalhe, solicitante_id, solicitado_em, situacao)
 VALUES (:'pent2', :'faz2', 1, 'entrega', 'PAN 2027 v1', 'Fazenda sem gestor', :'cons', now(), 'pendente');
-SELECT pg_temp.confere('D4 · D-1031 · sem gestor na região, o pedido de entrega avisa a diretoria, que também decide, e mais ninguém',
+SELECT pg_temp.confere('D4 · D-1031 · sem gestor na região, o pedido de entrega avisa a diretoria ativa, que também decide, e mais ninguém',
   'i_diretoria=Pedido aguardando aprovação', pg_temp.avisos(:'pent2'));
+
+UPDATE central.usuario SET ativo = false WHERE id = :'gest3';
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+VALUES (gen_random_uuid(), :'gest3', :'faz3', 'gestor_regiao', 'equipe_maxima')
+ON CONFLICT ON CONSTRAINT vinculo_fazenda_usuario_id_fazenda_id_papel_vinculo_uq DO NOTHING;
+INSERT INTO central.pedido_de_aprovacao (id, fazenda_id, versao, tipo, titulo, detalhe, solicitante_id, solicitado_em, situacao)
+VALUES (:'pent3', :'faz3', 1, 'entrega', 'PAN 2027 v1', 'Único gestor inativo', :'cons', now(), 'pendente');
+SELECT pg_temp.confere('D4 · D-1031 · o único gestor da região está inativo, mesmo com vínculo: o aviso vai à diretoria ativa',
+  'i_diretoria=Pedido aguardando aprovação', pg_temp.avisos(:'pent3'));
 
 SELECT pg_temp.como(:'cap');
 INSERT INTO central.pedido_de_aprovacao (id, fazenda_id, versao, tipo, titulo, detalhe, solicitante_id, solicitado_em, situacao) VALUES

@@ -52,3 +52,9 @@ export function decidirConfiguracaoDaFazenda(
   if (recusa !== null) return falha(recusa);
   return sucesso({ ...comando.configuracao, id: fazendaId, versao: (atual?.versao ?? 0) + 1 });
 }
+
+export function sacosPorViagem(capacidadeDoVeiculoKg: number | null, pesoDoSacoKg: number | null): number | null {
+  if (capacidadeDoVeiculoKg === null || pesoDoSacoKg === null) return null;
+  if (capacidadeDoVeiculoKg <= 0 || pesoDoSacoKg <= 0) return null;
+  return Math.floor(capacidadeDoVeiculoKg / pesoDoSacoKg);
+}
