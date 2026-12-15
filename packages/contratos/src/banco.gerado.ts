@@ -7013,6 +7013,10 @@ export type Database = {
         }[];
       };
       decide_compra_e_abate: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
+      decide_lancamento_do_campo: {
+        Args: { p_fazenda_id: string; p_tipo: string; p_usuario_id: string };
+        Returns: boolean;
+      };
       decidir_despesa: {
         Args: { p_chave: string; p_decisao: string; p_decisor_id: string; p_despesa_id: string; p_motivo: string };
         Returns: undefined;
