@@ -12,6 +12,7 @@ export function MotivoDaDecisao(props: {
   readonly situacao: SituacaoDoEnvio;
   readonly aoConfirmar: (motivo: string) => void;
   readonly aoFechar: () => void;
+  readonly aviso?: string;
 }) {
   const [motivo, setMotivo] = useState('');
   return (
@@ -32,6 +33,7 @@ export function MotivoDaDecisao(props: {
       }
     >
       <TextoLongo rotulo={props.rotulo} valor={motivo} aoMudar={setMotivo} />
+      {props.aviso === undefined ? null : <p className="text-sm leading-5 text-muted-foreground">{props.aviso}</p>}
       <AvisoDoEnvio situacao={props.situacao} />
     </Gaveta>
   );

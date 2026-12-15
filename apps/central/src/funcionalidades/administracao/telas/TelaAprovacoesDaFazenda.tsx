@@ -13,6 +13,9 @@ import { ROTULO_DO_PEDIDO } from '../textos.ts';
 
 export const prancheta = 'T-403' as const;
 
+const AVISO_DO_MOTIVO_NO_CAMPO =
+  'O motivo aparece para quem lançou, no campo. Não escreva valores em R$ nem dados pessoais.';
+
 type Filtro = 'pendentes' | 'respondidos';
 
 const FILTROS = [
@@ -173,6 +176,7 @@ function ListaDePedidos({
                 titulo={rejeitado.pedido.titulo}
                 rotulo="Motivo da rejeição"
                 confirmar="Confirmar rejeição"
+                {...(rejeitado.origem === 'campo' ? { aviso: AVISO_DO_MOTIVO_NO_CAMPO } : {})}
                 situacao={situacao}
                 aoFechar={() => {
                   setRejeitado(null);

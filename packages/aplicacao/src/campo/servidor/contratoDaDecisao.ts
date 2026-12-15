@@ -28,6 +28,7 @@ export type ErroDeDecidirLancamento =
   | ErroDoCampo
   | { readonly codigo: 'lancamento_nao_encontrado' }
   | { readonly codigo: 'lancamento_ja_decidido' }
+  | { readonly codigo: 'lancamento_ja_recebido' }
   | { readonly codigo: 'motivo_da_rejeicao_obrigatorio' }
   | { readonly codigo: 'nao_pode_decidir_o_proprio_lancamento' }
   | { readonly codigo: 'alocacao_so_na_transferencia' }

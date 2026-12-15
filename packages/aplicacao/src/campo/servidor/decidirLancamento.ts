@@ -73,8 +73,16 @@ function autorizarAprovacao({
   });
 }
 
+function jaRecebidoComAlocacao({ comando, alvo, pacote }: PedidoDeAutorizacao): boolean {
+  if (comando.decisao === 'rejeitado') return false;
+  return pacote.eventos.some(
+    ({ corrigeEventoId, situacao }) => corrigeEventoId === alvo.lancamento.id && situacao === 'aceito',
+  );
+}
+
 function autorizarDecisao(pedido: PedidoDeAutorizacao): Resultado<null, ErroDeDecidirLancamento> {
   const { comando, alvo } = pedido;
+  if (jaRecebidoComAlocacao(pedido)) return falha({ codigo: 'lancamento_ja_recebido' });
   if (alvo.situacao === 'em_revisao') return autorizarRevisao(comando, alvo.situacao, alvo.autorId);
   return autorizarAprovacao(pedido);
 }

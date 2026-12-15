@@ -12,6 +12,10 @@ BEGIN;
 \set ev_re1  'c4f30000-0000-0000-0000-000000000011'
 \set ev_re2  'c4f30000-0000-0000-0000-000000000012'
 \set ev_re3  'c4f30000-0000-0000-0000-000000000013'
+\set ev_orig 'c4f30000-0000-0000-0000-000000000021'
+\set ev_real 'c4f30000-0000-0000-0000-000000000022'
+\set ev_leg  'c4f30000-0000-0000-0000-000000000023'
+\set ev_legr 'c4f30000-0000-0000-0000-000000000024'
 \set segredo 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
@@ -41,6 +45,27 @@ BEGIN
 EXCEPTION WHEN others THEN
   RETURN SQLSTATE;
 END $$;
+
+CREATE FUNCTION pg_temp.decide_como(p_evento text, p_decisor text, p_decisao text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  RETURN central.decidir_lancamento_do_campo(p_evento::uuid, 'c4f20000-0000-0000-0000-000000000001', p_decisor::uuid,
+    p_decisao, 'conferido', ARRAY[]::text[], '{}'::jsonb, 0, now()) ->> 'situacao';
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+
+CREATE FUNCTION pg_temp.realocar(p_id uuid, p_original uuid) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT central.gravar_lancamento_do_campo_em_nome(
+    jsonb_build_object(
+      'id', p_id, 'fazendaId', 'c4f20000-0000-0000-0000-000000000001', 'tipo', 'transferencia',
+      'diaFato', (now() AT TIME ZONE 'America/Cuiaba')::date, 'registradoEm', now(),
+      'payload', '{}'::jsonb, 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb,
+      'corrigeEventoId', p_original),
+    'c4f00000-0000-0000-0000-0000000000a3', 'c4f00000-0000-0000-0000-0000000000a3', 'central',
+    'aceito', '{}'::jsonb, '{}'::text[], '{}'::jsonb, '',
+    coalesce((SELECT max(a.sequencia) FROM central.evento_agregado a
+      WHERE a.fazenda_id = 'c4f20000-0000-0000-0000-000000000001'), 0))
+$$;
 
 CREATE FUNCTION pg_temp.evento_no_pacote(p_id text) RETURNS jsonb LANGUAGE sql AS $$
   SELECT e FROM jsonb_array_elements(central.pacote_do_campo('c4f20000-0000-0000-0000-000000000001') -> 'eventos') e
@@ -73,8 +98,13 @@ SELECT e.id::uuid, :'faz', e.tipo, (now() AT TIME ZONE 'America/Cuiaba')::date, 
   'app_campo', '{}', 1, e.situacao, '1.0.0'
 FROM (VALUES
   (:'ev_rej', 'transferencia', 'rejeitado', :'cap'), (:'ev_pend', 'transferencia', 'aguardando_aprovacao', :'cap'),
-  (:'ev_comp', 'compra', 'aguardando_aprovacao', :'cap'), (:'ev_ajus', 'estoque_ajuste', 'aguardando_aprovacao', :'adm')
+  (:'ev_comp', 'compra', 'aguardando_aprovacao', :'cap'), (:'ev_ajus', 'estoque_ajuste', 'aguardando_aprovacao', :'adm'),
+  (:'ev_orig', 'transferencia', 'aguardando_aprovacao', :'cap'), (:'ev_leg', 'transferencia', 'aguardando_aprovacao', :'cap')
 ) AS e(id, tipo, situacao, autor);
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, aparelho_id, payload,
+  payload_versao, situacao, regra_versao, corrige_evento_id)
+VALUES (:'ev_legr', :'faz', 'transferencia', (now() AT TIME ZONE 'America/Cuiaba')::date, now(), :'adm', 'app_campo',
+  'central', '{}', 3, 'aceito', '2', :'ev_leg');
 INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em) VALUES
   (:'faz', :'ev_rej', :'ger', 'rejeitado', 'Faltou contar 2 garrotes', now());
 
@@ -102,5 +132,23 @@ SELECT pg_temp.confere('C4 · D-971 · o gerente decide o ajuste de estoque', 'r
   pg_temp.decide(:'ev_ajus', :'ger'));
 SELECT pg_temp.confere('C4 · D-970 · o admin decide a compra do campo', 'rejeitado',
   pg_temp.decide(:'ev_comp', :'adm'));
+
+SELECT pg_temp.confere('C4 · a realocação do recebimento é aceita',
+  'aceito',
+  (pg_temp.realocar(:'ev_real', :'ev_orig') ->> 'situacao'));
+SELECT pg_temp.confere('C4 · o pedido original fica rejeitado junto com a realocação', 'rejeitado|Realocado no retiro de destino',
+  (SELECT e.situacao || '|' || a.motivo FROM central.evento e
+   JOIN central.evento_aprovacao a ON a.evento_id = e.id WHERE e.id = :'ev_orig'));
+
+CREATE TEMP TABLE agregados_antes ON COMMIT DROP AS
+  SELECT count(*) AS total FROM central.evento_agregado WHERE fazenda_id = :'faz';
+SELECT pg_temp.confere('C4 · falha do segundo passo (pedido ainda pendente com realocação aceita): aprovar de novo é recusado',
+  '23514|23514|aguardando_aprovacao',
+  concat_ws('|', pg_temp.decide_como(:'ev_leg', :'adm', 'aprovado'), pg_temp.decide_como(:'ev_leg', :'ger', 'aprovado'),
+    (SELECT situacao FROM central.evento WHERE id = :'ev_leg')));
+SELECT pg_temp.confere('C4 · as cabeças não se movem duas vezes: nada é aplicado nem versionado na tentativa', 'true',
+  ((SELECT count(*) FROM central.evento_agregado WHERE fazenda_id = :'faz') = (SELECT total FROM agregados_antes))::text);
+SELECT pg_temp.confere('C4 · o pedido pendente com realocação aceita ainda pode ser rejeitado', 'rejeitado',
+  pg_temp.decide_como(:'ev_leg', :'adm', 'rejeitado'));
 
 \ir replica_local/fim.sql

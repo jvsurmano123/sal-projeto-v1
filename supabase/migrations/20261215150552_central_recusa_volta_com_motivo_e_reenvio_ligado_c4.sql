@@ -121,6 +121,7 @@ DECLARE
   v_registrado_em timestamptz := (p_evento ->> 'registradoEm')::timestamptz;
   v_dia date := (p_evento ->> 'diaFato')::date;
   v_corrige uuid := (p_evento ->> 'corrigeEventoId')::uuid;
+  v_original central.evento;
   v_existente central.evento;
   v_decisao text := p_decisao;
   v_motivo text := 'invalido_no_servidor';
@@ -301,6 +302,20 @@ BEGIN
     'app_campo', p_aparelho_id, coalesce(p_evento -> 'versoesConhecidas', '{}'::jsonb), p_evento -> 'payload',
     (p_evento ->> 'payloadVersao')::integer, v_decisao, p_evento ->> 'regraVersao', v_corrige);
 
+  IF v_corrige IS NOT NULL AND p_aparelho_id = 'central' THEN
+    SELECT * INTO v_original FROM central.evento WHERE id = v_corrige AND fazenda_id = v_fazenda;
+    IF v_original.situacao = 'em_revisao' THEN
+      UPDATE central.evento_revisao SET resolvido_por = p_autor_id, resolvido_em = v_registrado_em, resolucao = 'rejeitado'
+      WHERE evento_id = v_corrige AND fazenda_id = v_fazenda;
+    ELSIF v_original.situacao = 'aguardando_aprovacao' THEN
+      INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em)
+      VALUES (v_fazenda, v_corrige, p_autor_id, 'rejeitado', 'Realocado no retiro de destino', v_registrado_em);
+    END IF;
+    IF v_original.situacao IN ('aguardando_aprovacao', 'em_revisao') THEN
+      UPDATE central.evento SET situacao = 'rejeitado' WHERE id = v_corrige;
+    END IF;
+  END IF;
+
   IF v_decisao = 'aceito' THEN
     PERFORM central.aplicar_efeitos_do_campo(v_id, v_fazenda, p_autor_id, v_dia, p_efeitos);
     SELECT e.situacao INTO v_decisao FROM central.evento e WHERE e.id = v_id;
@@ -387,6 +402,13 @@ BEGIN
   IF v_evento.situacao = 'aguardando_aprovacao' AND v_evento.autor_id = p_decisor_id THEN
     RAISE EXCEPTION 'nao_pode_decidir_o_proprio_lancamento: outra pessoa precisa decidir este lançamento'
       USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM central.evento c
+    WHERE c.corrige_evento_id = p_evento_id AND c.fazenda_id = p_fazenda_id AND c.situacao = 'aceito'
+  ) AND p_decisao <> 'rejeitado' THEN
+    RAISE EXCEPTION 'lancamento_ja_recebido: este pedido já foi recebido com outra alocação; só pode ser rejeitado'
+      USING ERRCODE = 'check_violation';
   END IF;
   IF v_evento.situacao = 'aguardando_aprovacao'
     AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')
@@ -480,6 +502,13 @@ BEGIN
   IF v_evento.situacao = 'aguardando_aprovacao' AND v_evento.autor_id = p_decisor_id THEN
     RAISE EXCEPTION 'nao_pode_decidir_o_proprio_lancamento: outra pessoa precisa decidir este lançamento'
       USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM central.evento c
+    WHERE c.corrige_evento_id = p_evento_id AND c.fazenda_id = p_fazenda_id AND c.situacao = 'aceito'
+  ) THEN
+    RAISE EXCEPTION 'lancamento_ja_recebido: este pedido já foi recebido com outra alocação; só pode ser rejeitado'
+      USING ERRCODE = 'check_violation';
   END IF;
   IF v_evento.situacao = 'aguardando_aprovacao'
     AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')

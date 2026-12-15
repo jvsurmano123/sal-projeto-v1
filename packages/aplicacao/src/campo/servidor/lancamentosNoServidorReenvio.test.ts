@@ -139,3 +139,58 @@ describe('C4 · D-967 · D-970 · a recusa volta para a origem e o reenvio vira 
     });
   });
 });
+
+describe('C4 · aprovar com alocação não move as cabeças duas vezes', () => {
+  it('se a rejeição do pedido original falha, um "Aprovar" simples depois é recusado e o lote não muda de novo', async () => {
+    const pastoNovo = '00000000-0000-4000-8003-000000000099';
+    const pacote = pacoteDoCampoDeTeste({
+      versoes: {},
+      pastos: [
+        { id: I.pastoBuriti, nome: 'Buriti', retiroId: I.retiroNorte, areaHa: 40 },
+        { id: I.pastoIpe, nome: 'Ipê', retiroId: I.retiroSul, areaHa: 35 },
+        { id: pastoNovo, nome: 'Mangueira', retiroId: I.retiroSul, areaHa: 22 },
+        { id: I.pastoSul, nome: 'Sul', retiroId: I.retiroSul, areaHa: 50 },
+      ],
+    });
+    const lancamentos = criarLancamentosEmMemoria(pacote);
+    let falharUmaVez = true;
+    const comFalha = {
+      ...lancamentos,
+      decidir: (decisao: Parameters<typeof lancamentos.decidir>[0]) => {
+        if (!falharUmaVez) return lancamentos.decidir(decisao);
+        falharUmaVez = false;
+        return Promise.resolve({ ok: false as const, erro: { codigo: 'sem_conexao' as const } });
+      },
+    };
+    const base = {
+      autores: criarAutoresDoCampoEmMemoria({}),
+      relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
+      ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
+    };
+    const original = lancamentoDeTeste(transferencia(100));
+    await criarRegistrarLancamento({ ...base, lancamentos })({
+      usuario: CAPATAZ,
+      aparelhoId: 'celular-a',
+      segredoHash: 'a'.repeat(64),
+      lancamento: original,
+    });
+    const pedido = { fazendaId: I.fazenda, eventoId: original.id, usuario: GERENTE, motivo: null };
+    const alocacao = [
+      { pastoId: I.pastoIpe, cabecas: 60 },
+      { pastoId: pastoNovo, cabecas: 40 },
+    ];
+    const comPassoQueFalha = criarDecidirLancamento({ ...base, lancamentos: comFalha });
+    expect(await comPassoQueFalha({ ...pedido, decisao: 'aprovado', alocacao })).toMatchObject({ ok: false });
+    const cabecasDepoisDaRealocacao = JSON.stringify(lancamentos.pacoteAtual().lotes);
+
+    const decidir = criarDecidirLancamento({ ...base, lancamentos });
+    expect(await decidir({ ...pedido, decisao: 'aprovado' })).toMatchObject({
+      erro: { codigo: 'lancamento_ja_recebido' },
+    });
+    expect(JSON.stringify(lancamentos.pacoteAtual().lotes)).toBe(cabecasDepoisDaRealocacao);
+    expect(await decidir({ ...pedido, decisao: 'rejeitado', motivo: 'Realocado' })).toEqual({
+      ok: true,
+      valor: 'rejeitado',
+    });
+  });
+});
