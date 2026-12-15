@@ -28,6 +28,7 @@ export type CofreDoCampo = {
   readonly marcar: (marcacoes: ReadonlyArray<MarcacaoDoItem>) => Promise<void>;
   readonly descartar: (id: string) => Promise<void>;
   readonly reabrir: (id: string, correcao?: CorrecaoDoItem) => Promise<void>;
+  readonly substituir: (idAntigo: string, novo: NovoItemDaFila) => Promise<void>;
   readonly observar: (aoMudar: () => void) => () => void;
 };
 

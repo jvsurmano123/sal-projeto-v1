@@ -240,6 +240,10 @@ export function criarCofreDoCampoEmMemoria(): CofreDoCampo {
   const pacotes = new Map<string, PacoteDoCampo>();
   let fila: ReadonlyArray<ItemDaFila> = [];
   const { avisar, observar } = criarOuvintes();
+  const mudar = (nova: ReadonlyArray<ItemDaFila>) => {
+    fila = nova;
+    return avisar();
+  };
   return {
     lerPacote: (fazendaId) => Promise.resolve(pacotes.get(fazendaId) ?? null),
     guardarPacote: (pacote) => {
@@ -247,22 +251,12 @@ export function criarCofreDoCampoEmMemoria(): CofreDoCampo {
       return avisar();
     },
     lerFila: (fazendaId) => Promise.resolve(fila.filter((item) => item.fazendaId === fazendaId)),
-    enfileirar: (item) => {
-      fila = [...fila, { ...item, ordem: fila.length + 1 }];
-      return avisar();
-    },
-    marcar: (marcacoes) => {
-      fila = fila.map((item) => marcarItem(item, marcacoes));
-      return avisar();
-    },
-    descartar: (id) => {
-      fila = fila.filter(({ lancamento }) => lancamento.id !== id);
-      return avisar();
-    },
-    reabrir: (id, correcao) => {
-      fila = fila.map((item) => reabrirItem(item, id, correcao));
-      return avisar();
-    },
+    enfileirar: (item) => mudar([...fila, { ...item, ordem: fila.length + 1 }]),
+    marcar: (marcacoes) => mudar(fila.map((item) => marcarItem(item, marcacoes))),
+    descartar: (id) => mudar(fila.filter(({ lancamento }) => lancamento.id !== id)),
+    reabrir: (id, correcao) => mudar(fila.map((item) => reabrirItem(item, id, correcao))),
+    substituir: (idAntigo, novo) =>
+      mudar([...fila.filter(({ lancamento }) => lancamento.id !== idAntigo), { ...novo, ordem: fila.length + 1 }]),
     observar,
   };
 }

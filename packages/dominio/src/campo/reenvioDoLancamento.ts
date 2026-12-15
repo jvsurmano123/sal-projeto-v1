@@ -36,17 +36,24 @@ export function motivoDaRejeicao(pacote: PacoteDoCampo, eventoId: string): strin
   return evento?.situacao === 'rejeitado' && !foiRecebidoComAlocacao(pacote, eventoId) ? (evento.motivo ?? null) : null;
 }
 
-export function foiRecebidoComAlocacao(pacote: PacoteDoCampo, eventoId: string): boolean {
+function realocacaoDoRecebimento(pacote: PacoteDoCampo, eventoId: string): EventoDoPacote | undefined {
   const original = pacote.eventos.find(({ id }) => id === eventoId);
-  if (original?.situacao !== 'rejeitado' || original.tipo !== 'transferencia') return false;
-  return pacote.eventos.some(
+  if (original?.situacao !== 'rejeitado' || original.tipo !== 'transferencia') return undefined;
+  return pacote.eventos.find(
     ({ corrigeEventoId, tipo, situacao, autorId }) =>
-      corrigeEventoId === eventoId && tipo === 'transferencia' && situacao === 'aceito' && autorId !== original.autorId,
+      corrigeEventoId === eventoId &&
+      tipo === 'transferencia' &&
+      autorId !== original.autorId &&
+      (situacao === 'aceito' || situacao === 'em_revisao'),
   );
+}
+
+export function foiRecebidoComAlocacao(pacote: PacoteDoCampo, eventoId: string): boolean {
+  return realocacaoDoRecebimento(pacote, eventoId) !== undefined;
 }
 
 export function situacaoParaQuemLancou(pacote: PacoteDoCampo, eventoId: string): SituacaoDoEvento | undefined {
   const evento = pacote.eventos.find(({ id }) => id === eventoId);
   if (evento === undefined) return undefined;
-  return foiRecebidoComAlocacao(pacote, eventoId) ? 'aceito' : evento.situacao;
+  return realocacaoDoRecebimento(pacote, eventoId)?.situacao ?? evento.situacao;
 }

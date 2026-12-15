@@ -88,7 +88,7 @@ async function guardar(
     await cofre.reabrir(item.lancamento.id, { lancamento, decisao });
     return;
   }
-  await cofre.enfileirar({
+  await cofre.substituir(item.lancamento.id, {
     fazendaId: item.fazendaId,
     lancamento,
     autorId: item.autorId,
@@ -98,7 +98,6 @@ async function guardar(
     erro: null,
     enviadoEm: null,
   });
-  await cofre.descartar(item.lancamento.id);
 }
 
 export function criarCorrigirNoCampo({ cofre, relogio, ids }: DependenciasDeCorrigir) {

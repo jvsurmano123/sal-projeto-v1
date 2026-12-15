@@ -78,3 +78,11 @@ Deno.test('C4 · registrar-eventos recusa o reenvio do que não foi rejeitado', 
     ['recusado', 'reenvio_invalido'],
   ]);
 });
+
+Deno.test('C4 · o aparelho não se declara como a central', async () => {
+  const { servidor } = montarServidorDoCampoEmMemoria('capataz');
+  const corpo = { ...remessa(lancamentoDeTeste(TRANSFERENCIA_ENTRE_RETIROS)), aparelhoId: 'central' };
+  const { status, corpo: resposta } = await chamarFuncao(definirRegistrarEventos(servidor), corpo);
+  assert.notEqual(status, 200);
+  assert.equal(esquemaDaResposta.parse(resposta).ok, false);
+});

@@ -48,7 +48,10 @@ export function TelaRebanho() {
   const { lotes, partindo, chegando, retiroNome } = useLotesDoRebanho();
   const comercio = useDecisaoDaAcao('comprar_vender_ou_abater');
   const transferencia = useDecisaoDaAcao('transferir_entre_pastos');
-  const cabecas = lotes.reduce((soma, lote) => soma + cabecasDoLote(lote), 0);
+  const ficam = partindo.filter(({ ficamNaOrigem }) => ficamNaOrigem > 0);
+  const cabecas =
+    lotes.reduce((soma, lote) => soma + cabecasDoLote(lote), 0) +
+    ficam.reduce((soma, { ficamNaOrigem }) => soma + ficamNaOrigem, 0);
   const ids = lotes.map(({ id }) => id);
   const sugestoes = sugestoesDeCategoria(campo.foto, campo.hoje).filter(({ lote }) => ids.includes(lote.id)).length;
   const pendentes = transferenciasQueRecebe({
@@ -61,7 +64,7 @@ export function TelaRebanho() {
   return (
     <TelaDoCampo
       titulo="Rebanho"
-      subtitulo={`${retiroNome ?? 'Todos os retiros'} · ${numero(cabecas)} cab em ${String(lotes.length)} lotes`}
+      subtitulo={`${retiroNome ?? 'Todos os retiros'} · ${numero(cabecas)} cab em ${String(lotes.length + ficam.length)} lotes`}
     >
       <section className="flex flex-col gap-2">
         <h2 className="font-body text-base leading-5.5 font-semibold">O que aconteceu?</h2>

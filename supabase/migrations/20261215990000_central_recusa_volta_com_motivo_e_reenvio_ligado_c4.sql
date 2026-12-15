@@ -284,7 +284,7 @@ BEGIN
       WHERE r.id = v_corrige AND r.fazenda_id = v_fazenda AND r.tipo = p_evento ->> 'tipo'
         AND (
           (r.situacao = 'rejeitado' AND r.autor_id = p_autor_id)
-          OR (r.situacao = 'aguardando_aprovacao' AND r.tipo = 'transferencia' AND p_aparelho_id = 'central'
+          OR (r.situacao IN ('aguardando_aprovacao', 'em_revisao') AND r.tipo = 'transferencia' AND p_aparelho_id = 'central'
             AND p_decisao = 'aceito')
         )
     )

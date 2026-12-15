@@ -11,6 +11,17 @@ async function enfileirarUmaVez(banco: BancoDoAparelho, item: NovoItemDaFila): P
   });
 }
 
+async function substituirItem(banco: BancoDoAparelho, idAntigo: string, novo: NovoItemDaFila): Promise<void> {
+  await banco.transaction('rw', banco.fila, async () => {
+    const id = novo.lancamento.id;
+    if ((await banco.fila.get(id)) === undefined) {
+      const ultima = await banco.fila.orderBy('ordem').last();
+      await banco.fila.add({ ...novo, id, ordem: (ultima?.ordem ?? 0) + 1 });
+    }
+    await banco.fila.delete(idAntigo);
+  });
+}
+
 async function marcarItens(banco: BancoDoAparelho, marcacoes: ReadonlyArray<MarcacaoDoItem>): Promise<void> {
   if (marcacoes.length === 0) return;
   await banco.transaction('rw', banco.fila, async () => {
@@ -36,6 +47,7 @@ export function criarCofreDoCampoDexie(banco: BancoDoAparelho): CofreDoCampo {
     reabrir: async (id, correcao) => {
       await banco.fila.update(id, { ...correcao, situacao: 'aguardando_envio', erro: null, enviadoEm: null });
     },
+    substituir: (idAntigo, novo) => substituirItem(banco, idAntigo, novo),
     observar: (aoMudar) => {
       const assinatura = liveQuery(async () => {
         const [pacotes, fila] = await Promise.all([banco.pacotes.toCollection().primaryKeys(), banco.fila.toArray()]);

@@ -4,7 +4,7 @@ import { cabecasDoLote } from '@central/dominio';
 import { HOJE_NO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { BASE, esperarTela, I, renderizarNoCampo } from './auxiliaresDoRebanhoTeste.tsx';
 
-function pacoteComGadoACaminho() {
+function pacoteComGadoACaminho(cabecas = 100) {
   return pacoteDoCampoDeTeste({
     versoes: {},
     capatazes: [{ usuarioId: '00000000-0000-4000-8018-000000000088', retiros: [I.retiroSul] }],
@@ -23,7 +23,7 @@ function pacoteComGadoACaminho() {
               pastoId: I.pastoSul,
               juntarComLoteId: null,
               novoNome: 'Garrotes do Sul',
-              linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
+              linhas: [{ composicaoId: I.linhaGarrotes, cabecas }],
             },
           ],
         },
@@ -67,5 +67,24 @@ describe('T-540 · C4 · D-967 · o lote a caminho nas duas pontas', () => {
     const aCaminho = screen.getByRole('region', { name: 'Gado a caminho' });
     expect(aCaminho.textContent).toContain('100 cab · vindo do retiro Retiro Norte');
     expect(screen.getByRole('region', { name: 'Lotes do retiro' }).textContent).not.toContain('100 cab');
+  });
+
+  it('na transferência parcial, o que fica no lote continua contando na origem', async () => {
+    const pacote = pacoteComGadoACaminho(40);
+    const noRetiro = pacote.lotes.filter(({ ativo, pastoId }) => ativo && pastoId !== I.pastoSul);
+    const cabecas = noRetiro.reduce((soma, lote) => soma + cabecasDoLote(lote), 0);
+    await renderizarNoCampo({
+      caminho: BASE,
+      perfil: 'capataz',
+      usuario: usuarioDoCampo('capataz', [I.retiroNorte]),
+      pacote,
+    });
+    await esperarTela('Rebanho');
+    expect(document.body.textContent).toContain(
+      `${(cabecas - 40).toLocaleString('pt-BR')} cab em ${String(noRetiro.length)} lotes`,
+    );
+    expect(screen.getByRole('region', { name: 'Gado a caminho' }).textContent).toContain(
+      '40 cab · a caminho do retiro Retiro Sul · 60 cab ficam aguardando',
+    );
   });
 });

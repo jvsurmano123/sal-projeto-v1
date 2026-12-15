@@ -31,6 +31,11 @@ function nomeDoRetiro(foto: PacoteDoCampo, retiroId: string | null): string {
   return foto.retiros.find(({ id }) => id === retiroId)?.nome ?? 'outro retiro';
 }
 
+function textoDaPartida(lote: LoteACaminho, destino: string): string {
+  const base = `a caminho do retiro ${destino}`;
+  return lote.ficamNaOrigem === 0 ? base : `${base} · ${numero(lote.ficamNaOrigem)} cab ficam aguardando`;
+}
+
 function LoteACaminhoNaLista({ texto, lote }: { readonly texto: string; readonly lote: LoteACaminho }) {
   return (
     <li className="flex min-h-15 items-center justify-between gap-2.5 border-b border-dashed border-border py-2 last:border-b-0">
@@ -55,7 +60,7 @@ function ACaminho({ foto, aCaminho }: { readonly foto: PacoteDoCampo; readonly a
           <LoteACaminhoNaLista
             key={lote.eventoId}
             lote={lote}
-            texto={`a caminho do retiro ${nomeDoRetiro(foto, lote.retiroDeDestinoId)}`}
+            texto={textoDaPartida(lote, nomeDoRetiro(foto, lote.retiroDeDestinoId))}
           />
         ))}
         {chegando.map((lote) => (

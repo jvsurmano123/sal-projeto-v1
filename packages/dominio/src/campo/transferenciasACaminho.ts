@@ -1,4 +1,4 @@
-import { retiroDoPasto } from './apoio.ts';
+import { cabecasDoLote, retiroDoPasto } from './apoio.ts';
 import type { PacoteDoCampo } from './pacoteDoCampo.ts';
 import { transferenciasPendentes } from './transferenciaPendente.ts';
 
@@ -7,6 +7,7 @@ export type LoteACaminho = {
   readonly loteId: string;
   readonly nome: string;
   readonly cabecas: number;
+  readonly ficamNaOrigem: number;
   readonly retiroDeOrigemId: string | null;
   readonly retiroDeDestinoId: string | null;
 };
@@ -17,14 +18,19 @@ export type ACaminhoNosRetiros = {
 };
 
 export function lotesACaminhoNoPacote(pacote: PacoteDoCampo): ReadonlyArray<LoteACaminho> {
-  return transferenciasPendentes(pacote).map((pendente) => ({
-    eventoId: pendente.eventoId,
-    loteId: pendente.loteId,
-    nome: pacote.lotes.find(({ id }) => id === pendente.loteId)?.nome ?? 'Lote',
-    cabecas: pendente.cabecas,
-    retiroDeOrigemId: retiroDoPasto(pacote, pendente.pastoDeOrigemId) ?? null,
-    retiroDeDestinoId: retiroDoPasto(pacote, pendente.pastosDeDestino[0] ?? null) ?? null,
-  }));
+  return transferenciasPendentes(pacote).map((pendente) => {
+    const lote = pacote.lotes.find(({ id }) => id === pendente.loteId);
+    const noLote = lote === undefined ? pendente.cabecas : cabecasDoLote(lote);
+    return {
+      eventoId: pendente.eventoId,
+      loteId: pendente.loteId,
+      nome: lote?.nome ?? 'Lote',
+      cabecas: pendente.cabecas,
+      ficamNaOrigem: Math.max(noLote - pendente.cabecas, 0),
+      retiroDeOrigemId: retiroDoPasto(pacote, pendente.pastoDeOrigemId) ?? null,
+      retiroDeDestinoId: retiroDoPasto(pacote, pendente.pastosDeDestino[0] ?? null) ?? null,
+    };
+  });
 }
 
 export function lotesACaminhoNosRetiros(pacote: PacoteDoCampo, retiros: ReadonlyArray<string>): ACaminhoNosRetiros {
