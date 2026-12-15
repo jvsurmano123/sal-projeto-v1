@@ -49,3 +49,16 @@ BEGIN
 END
 $$;
 REVOKE ALL ON FUNCTION central.avisar_pedido_de_aprovacao() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION central.gestores_da_regiao_da_fazenda(p_fazenda_id uuid) RETURNS uuid[]
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT coalesce(array_agg(DISTINCT vf.usuario_id), '{}')
+  FROM central.vinculo_fazenda vf
+  JOIN central.usuario u ON u.id = vf.usuario_id AND u.ativo
+  WHERE vf.fazenda_id = p_fazenda_id
+    AND vf.papel_vinculo = 'gestor_regiao'
+$$;
+REVOKE ALL ON FUNCTION central.gestores_da_regiao_da_fazenda(uuid) FROM PUBLIC, anon, authenticated, service_role;
