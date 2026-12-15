@@ -12,7 +12,7 @@ INSERT INTO excecao_justificada (nome, motivo) VALUES
    'D-1009 · D-958: o PAN operacional que o campo usa para distribuir chega pelo pacote a quem tem vínculo; '
    'devolve só categoria, mês, suplemento e g/cab/dia, sem R$ (central_pbc_e_entregas_sobras_b6.sql)'),
   ('custo_das_horas_por_cliente',
-   'D-638 · D-1030: só o gestor da região e a diretoria com segundo fator, que veem o PBC pela matriz; '
+   'D-1030 · D-1038: só a diretoria com segundo fator, que vê o PBC pela matriz; o gestor da região não recebe linhas; '
    'devolve o custo agregado das horas por cliente, sem o conteúdo da entrega nem do documento');
 
 CREATE FUNCTION pg_temp.definers_que_leem_o_pbc() RETURNS TABLE (nome text, tem_trava boolean) LANGUAGE sql AS $$

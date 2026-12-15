@@ -26,7 +26,11 @@ function conta(reescrever: (chamadas: number) => boolean): ContaDoAuthAdmin & { 
   };
 }
 
-function rotas(situacao: () => string, bancoAnonimizado: () => string | null) {
+function rotas(
+  situacao: () => string,
+  bancoAnonimizado: () => string | null,
+  cadastro: () => boolean | null = () => null,
+) {
   return {
     pedido_lgpd: () =>
       Response.json([
@@ -37,6 +41,7 @@ function rotas(situacao: () => string, bancoAnonimizado: () => string | null) {
           prazo_em: PRAZO,
           fazenda_id: FAZENDA,
           banco_anonimizado_em: bancoAnonimizado(),
+          cadastro_anonimizado: cadastro(),
         },
       ]),
     usuario: () => Response.json([{ tipo: 'fazenda' }]),
@@ -184,4 +189,35 @@ Deno.test('E16.1 · exclusão atômica', async (t) => {
       },
     );
   });
+});
+
+Deno.test('E16.4 · D-1044 · com vínculo ativo em outra fazenda, o Auth não é tocado', async () => {
+  let situacao = 'aberto';
+  let bancoAnonimizado: string | null = null;
+  let cadastro: boolean | null = null;
+  const contaFalsa = conta(() => true);
+  await comPostgrestFalso(
+    {
+      ...rotas(
+        () => situacao,
+        () => bancoAnonimizado,
+        () => cadastro,
+      ),
+      'rpc/anonimizar_titular_na_sessao': () => {
+        bancoAnonimizado = 'agora';
+        cadastro = false;
+        return Response.json(null);
+      },
+      'rpc/concluir_pedido_lgpd_na_sessao': () => {
+        situacao = 'atendido';
+        return Response.json(null);
+      },
+    },
+    async (url) => {
+      const resultado = await criarPedidosLgpd(ambiente(url), contaFalsa).atender(PEDIDO, ATENDENTE, 'aal1');
+      assert.equal(resultado.ok, true);
+      assert.equal(situacao, 'atendido');
+      assert.equal(contaFalsa.chamadas(), 0);
+    },
+  );
 });

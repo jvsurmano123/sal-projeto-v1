@@ -33,7 +33,7 @@ function frequenciaDaFazenda(fazendas: Json, fazendaId: string): FrequenciaDeVis
   return null;
 }
 
-async function lerContrato(
+export async function lerContrato(
   cliente: ClienteDoServidor,
   fazendaId: string,
 ): Promise<Resultado<ContratoParaAlerta | null, FalhaDeConexao>> {

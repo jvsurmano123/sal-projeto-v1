@@ -8,17 +8,17 @@ import {
 } from '../../../app/cenarioDeTeste';
 
 async function preencherEEntrar(email: string, senha: string) {
-  fireEvent.change(await screen.findByLabelText('E-mail'), { target: { value: email } });
+  fireEvent.change(await screen.findByLabelText('E-mail ou usuário'), { target: { value: email } });
   fireEvent.change(screen.getByLabelText('Senha'), { target: { value: senha } });
   fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 }
 
 describe('D-832 · D-924 · T-002 · entrar com o e-mail e a senha do app atual', () => {
-  it('sem sessão, qualquer página leva à tela de entrar, que pede só e-mail e senha (sem celular, D-314)', async () => {
+  it('sem sessão, qualquer página leva à tela de entrar, que pede e-mail ou usuário e senha (sem celular, D-314 · D-927)', async () => {
     abrirCentral();
 
     expect(await screen.findByRole('heading', { name: 'Entrar na Central' })).toBeTruthy();
-    expect(screen.getByLabelText('E-mail')).toBeTruthy();
+    expect(screen.getByLabelText('E-mail ou usuário')).toBeTruthy();
     expect(screen.getByLabelText('Senha')).toBeTruthy();
     expect(screen.queryByLabelText(/celular/i)).toBeNull();
   });
@@ -37,7 +37,7 @@ describe('D-832 · D-924 · T-002 · entrar com o e-mail e a senha do app atual'
 
     await preencherEEntrar(CONSULTOR_DE_TESTE.email, 'senha-errada');
 
-    expect((await screen.findByRole('alert')).textContent).toContain('E-mail ou senha errados');
+    expect((await screen.findByRole('alert')).textContent).toContain('Usuário, e-mail ou senha errados');
     expect(screen.getByRole('heading', { name: 'Entrar na Central' })).toBeTruthy();
   });
 
@@ -51,15 +51,15 @@ describe('D-832 · D-924 · T-002 · entrar com o e-mail e a senha do app atual'
 
   it('DESIGN.md §12 · valida na saída do campo e não envia com e-mail incompleto ou senha vazia', async () => {
     const { autenticador } = abrirCentral();
-    await screen.findByLabelText('E-mail');
+    await screen.findByLabelText('E-mail ou usuário');
 
-    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'consultor@' } });
-    fireEvent.blur(screen.getByLabelText('E-mail'));
+    fireEvent.change(screen.getByLabelText('E-mail ou usuário'), { target: { value: 'consultor@' } });
+    fireEvent.blur(screen.getByLabelText('E-mail ou usuário'));
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(screen.getByText(/E-mail incompleto/)).toBeTruthy();
     expect(screen.getByText('Informe a senha.')).toBeTruthy();
-    expect(screen.getByLabelText('E-mail').getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByLabelText('E-mail ou usuário').getAttribute('aria-describedby')).toBeTruthy();
     expect(autenticador.estadoAtual().tipo).toBe('sem_sessao');
   });
 

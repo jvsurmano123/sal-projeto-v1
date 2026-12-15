@@ -117,10 +117,21 @@ export type PedidoDaPessoaSemEmailNaFazenda = {
 
 export type PessoaSemEmailComCodigo = { readonly nomeDeUsuario: string; readonly codigo: string };
 
+export type PedidoDoPrimeiroAcessoPeloApp = {
+  readonly usuario: string;
+  readonly codigo: string;
+  readonly novaSenha: string;
+};
+
 export type CanalDasPessoasSemEmail = {
   readonly criar: (
     pedido: PedidoDaPessoaSemEmailNaFazenda,
   ) => Promise<Resultado<PessoaSemEmailComCodigo, FalhaDoConvite>>;
+  readonly primeiroAcesso: (pedido: PedidoDoPrimeiroAcessoPeloApp) => Promise<Resultado<null, FalhaDoConvite>>;
+  readonly gerarNovaSenhaProvisoria: (pedido: {
+    readonly fazendaId: string;
+    readonly usuarioId: string;
+  }) => Promise<Resultado<{ readonly codigo: string }, FalhaDoConvite>>;
 };
 
 export type TermoDaCentral = {

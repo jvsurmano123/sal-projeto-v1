@@ -6,7 +6,7 @@ import { textoDoNumero, textoEmReais } from '../../comum';
 import { ouSemBase } from './SemBase.tsx';
 import type { CustoDoCliente, TotalDoCusto } from '../tiposDosCustos.ts';
 
-export type VisaoDoCusto = 'capacidade' | 'margem';
+export type VisaoDoCusto = 'horas' | 'capacidade' | 'margem';
 
 const LIMITE_CRITICO = 20;
 const LIMITE_ATENCAO = 35;
@@ -72,6 +72,9 @@ const COLUNAS_BASE: ColunaDaTabela<CustoDoCliente>[] = [
   },
   { id: 'despesas', titulo: 'Despesas da Máxima', tipo: 'numero', celula: (c) => emReais(c.despesas) },
   { id: 'repassado', titulo: 'Repassado ao cliente', tipo: 'numero', celula: (c) => emReais(c.repassado) },
+];
+
+const COLUNAS_DO_CUSTO: ColunaDaTabela<CustoDoCliente>[] = [
   {
     id: 'custo',
     titulo: 'Custo do mês',
@@ -111,7 +114,9 @@ const COLUNAS_DA_DIRETORIA: ColunaDaTabela<CustoDoCliente>[] = [
 ];
 
 export function colunasDoCusto(visao: VisaoDoCusto) {
-  return visao === 'margem' ? [...COLUNAS_BASE, ...COLUNAS_DA_DIRETORIA] : COLUNAS_BASE;
+  if (visao === 'horas') return COLUNAS_BASE;
+  const comCusto = [...COLUNAS_BASE, ...COLUNAS_DO_CUSTO];
+  return visao === 'margem' ? [...comCusto, ...COLUNAS_DA_DIRETORIA] : comCusto;
 }
 
 export function totalDoCusto(total: TotalDoCusto, visao: VisaoDoCusto): Readonly<Partial<Record<string, string>>> {
@@ -120,12 +125,13 @@ export function totalDoCusto(total: TotalDoCusto, visao: VisaoDoCusto): Readonly
     escritorio: total.horasDeEscritorio === null ? 'sem base' : `≈ ${textoDoNumero(total.horasDeEscritorio)} h`,
     despesas: emMil(total.despesas),
     repassado: emMil(total.repassado),
-    custo: emMil(total.custoDoMes),
   };
-  if (visao === 'capacidade') return base;
+  if (visao === 'horas') return base;
+  if (visao === 'capacidade') return { ...base, custo: emMil(total.custoDoMes) };
   const margem = margemDoCliente(total);
   return {
     ...base,
+    custo: emMil(total.custoDoMes),
     mensalidade: emMil(total.mensalidade),
     margem: margem === null ? 'sem base' : `≈ ${textoEmMil(margem.valor)} · ${String(margem.percentual)}%`,
   };

@@ -8,6 +8,7 @@ import { Botao } from '@central/ui';
 import { useState, type SyntheticEvent } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Cartao, Entrada } from '../../comum';
+import { CodigoProvisorioDaPessoa } from './CodigoProvisorioDaPessoa.tsx';
 import {
   EscolhaDoPapelNaFazenda,
   perfilInicialDaLista,
@@ -82,23 +83,6 @@ function useNovaPessoaSemEmail(fazendaId: string, aoCriar: () => void, aoEntrega
       aoEntregar();
     },
   };
-}
-
-function CodigoDaPessoaSemEmail(props: { readonly pessoa: PessoaSemEmailComCodigo; readonly aoEntregar: () => void }) {
-  return (
-    <div role="status" className="flex flex-col gap-2 border-l-3 border-status-ok bg-status-ok-soft p-3 text-sm">
-      <p className="font-semibold">
-        Usuário {props.pessoa.nomeDeUsuario} · código provisório{' '}
-        <span className="tabular-nums">{props.pessoa.codigo}</span>
-      </p>
-      <p>Entregue o código agora: ele aparece só esta vez.</p>
-      <div>
-        <Botao variante="secundario" onClick={props.aoEntregar}>
-          Já entreguei o código
-        </Botao>
-      </div>
-    </div>
-  );
 }
 
 function CamposDaPessoaSemEmail(props: {
@@ -181,7 +165,13 @@ function NovaPessoaSemEmail(props: {
       {envio.tipo === 'recusado' ? (
         <p className="text-sm text-destructive">{textoDaRecusaDaPessoaSemEmail(envio.codigo)}</p>
       ) : null}
-      {envio.tipo === 'criada' ? <CodigoDaPessoaSemEmail pessoa={envio.pessoa} aoEntregar={esquecer} /> : null}
+      {envio.tipo === 'criada' ? (
+        <CodigoProvisorioDaPessoa
+          codigo={envio.pessoa.codigo}
+          nomeDeUsuario={envio.pessoa.nomeDeUsuario}
+          aoEntregar={esquecer}
+        />
+      ) : null}
       <div>
         <Botao
           type="submit"
