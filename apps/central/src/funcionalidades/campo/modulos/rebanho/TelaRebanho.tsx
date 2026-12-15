@@ -44,7 +44,7 @@ function AvisoDoPerfil({ comercio, transferencia }: PropsAvisoDoPerfil) {
 
 export function TelaRebanho() {
   const { campo, fazendaId, perfil } = useFazendaNoCampo();
-  const { lotes, retiroNome } = useLotesDoRebanho();
+  const { lotes, partindo, chegando, retiroNome } = useLotesDoRebanho();
   const comercio = useDecisaoDaAcao('comprar_vender_ou_abater');
   const transferencia = useDecisaoDaAcao('transferir_entre_pastos');
   const cabecas = lotes.reduce((soma, lote) => soma + cabecasDoLote(lote), 0);
@@ -73,7 +73,7 @@ export function TelaRebanho() {
         </Link>
       ) : null}
       <AvisoDoPerfil comercio={comercio} transferencia={transferencia} />
-      <LotesDoRetiro foto={campo.foto} lotes={lotes} fila={campo.fila} />
+      <LotesDoRetiro foto={campo.foto} lotes={lotes} fila={campo.fila} aCaminho={{ partindo, chegando }} />
     </TelaDoCampo>
   );
 }
