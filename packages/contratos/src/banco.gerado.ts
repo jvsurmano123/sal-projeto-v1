@@ -4985,6 +4985,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -4997,6 +4998,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -5008,6 +5010,7 @@ export type Database = {
           inicio?: string;
           motivo?: string;
           pasto_id?: string;
+          realizado_em?: string | null;
         };
         Relationships: [
           {

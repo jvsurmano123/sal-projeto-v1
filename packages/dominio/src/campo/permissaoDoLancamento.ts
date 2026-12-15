@@ -71,7 +71,7 @@ const ACOES: AcoesPorTipo = {
   abate: fixa({ tipo: 'comprar_vender_ou_abater' }),
   avaliacao_pasto: (pacote, { pastoId }) => noRetiro('lancar_pasto_e_chuva', retiroDoPasto(pacote, pastoId)),
   chuva: (_, { retiroId }) => noRetiro('lancar_pasto_e_chuva', retiroId),
-  vedacao: fixa({ tipo: 'registrar_vedacao' }),
+  vedacao: (_, { realizado }) => sucesso([{ tipo: realizado === true ? 'confirmar_vedacao' : 'registrar_vedacao' }]),
   aplicacao_sanitaria: (pacote, { loteId }) => doLote(pacote, 'dar_baixa_sanitaria', loteId),
   trato_executado: (pacote, { pastoId }) => noRetiro('dar_baixa_de_tratos', retiroDoPasto(pacote, pastoId)),
   acao_feita: (pacote, { acaoId }) => daAcao(pacote, acaoId),

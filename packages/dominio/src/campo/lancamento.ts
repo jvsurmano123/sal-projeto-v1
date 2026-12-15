@@ -153,6 +153,7 @@ export type PayloadsDoCampo = {
     readonly fim: string;
     readonly motivo: 'vedacao' | 'reforma' | 'outro';
     readonly motivoOutro?: string | null | undefined;
+    readonly realizado?: true | undefined;
   };
   readonly aplicacao_sanitaria: { readonly itemId: string; readonly loteId: string; readonly cabecas: number };
   readonly trato_executado: {
@@ -226,6 +227,8 @@ export type CodigoDoErroDoCampo =
   | 'saldo_insuficiente'
   | 'sem_itens'
   | 'sem_peso_do_saco'
+  | 'sem_vedacao_planejada'
+  | 'fora_da_vedacao_planejada'
   | 'sexo_nao_confere'
   | 'soma_nao_fecha'
   | 'suplemento_nao_encontrado'

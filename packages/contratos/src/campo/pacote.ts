@@ -35,7 +35,18 @@ const cadastro = {
     .default([]),
   sistemasDeTerminacao: z.array(z.object({ id: z.string(), nome: z.string() })).default([]),
   capatazes: z.array(z.object({ usuarioId: z.string(), retiros: z.array(z.string()) })).default([]),
-  vedacoes: z.array(z.object({ pastoId: z.string(), inicio: z.string(), fim: z.string(), motivo: z.string() })),
+  vedacoes: z.array(
+    z.object({
+      pastoId: z.string(),
+      inicio: z.string(),
+      fim: z.string(),
+      motivo: z.string(),
+      realizadoEm: textoOuNulo.default(null),
+    }),
+  ),
+  vedacoesPlanejadas: z
+    .array(z.object({ id: z.string(), pastoId: z.string(), inicio: z.string(), fim: z.string(), motivo: z.string() }))
+    .default([]),
   cochos: z.array(
     z.object({ id: z.string(), nome: z.string(), pastoId: z.string(), principal: z.boolean().default(false) }),
   ),
