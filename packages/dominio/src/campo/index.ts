@@ -71,6 +71,16 @@ export type {
 } from './pacoteDoCampo.ts';
 export { acoesDoLancamento, autorizarLancamento, decisaoDaTransferencia } from './permissaoDoLancamento.ts';
 export {
+  cochoJaLancadoNoDia,
+  distribuicoesDoCochoNoDia,
+  type CochoJaLancado,
+  type DistribuicaoNoCocho,
+  type MotivoParaNaoCorrigir,
+  type PedidoDoCocho,
+} from './cochoJaLancado.ts';
+export { anteriorDaCorrecao, eventoJaNoPacote } from './correcaoNoCampo.ts';
+export { quemLancou, type PessoaDoCampo, type QuemLancou } from './pessoaDoCampo.ts';
+export {
   idadeEmMeses,
   INTERVALO_PADRAO_DA_ROTA,
   rotaDoCampo,
@@ -105,6 +115,7 @@ export {
 } from './transferenciasACaminho.ts';
 export { fotoDoAparelho, type LancamentoNaFila, type SituacaoNaFila } from './fotoDoAparelho.ts';
 export { pacoteBaixado, pacoteSemDados } from './pacoteSemDados.ts';
+export { realizadaDoPasto, vedacaoPlanejadaDeHoje, type VedacaoPlanejadaDoCampo } from './vedacaoPlanejadaDoCampo.ts';
 export { MODULOS_DO_CAMPO, modulosDoCampo, retirosDoUsuario, type ModuloDoCampo } from './modulosDoCampo.ts';
 export {
   BYTES_POR_FOTO,

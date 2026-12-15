@@ -1,4 +1,5 @@
 import {
+  eventoJaNoPacote,
   falha,
   type LancamentoDoCampo,
   type PacoteDoCampo,
@@ -39,7 +40,7 @@ export function autorIdDoLancamento(lancamento: LancamentoDoCampo, usuario: Usua
 }
 
 export function jaGravadoNoPacote(pacote: PacoteDoCampo, lancamento: LancamentoDoCampo): boolean {
-  return pacote.eventos.some(({ id }) => id === lancamento.id);
+  return eventoJaNoPacote(pacote, lancamento.id);
 }
 
 export function autorParaGravacao(

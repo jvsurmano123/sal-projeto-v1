@@ -26,8 +26,12 @@ AS $$
         ORDER BY uf.usuario_id)
       FROM central.usuario_fazenda uf WHERE uf.fazenda_id = f.id AND uf.perfil = 'capataz' AND uf.ativo), '[]'::jsonb),
     'vedacoes', coalesce((SELECT jsonb_agg(jsonb_build_object('pastoId', v.pasto_id, 'inicio', v.inicio, 'fim', v.fim,
-        'motivo', v.motivo) ORDER BY v.inicio)
+        'motivo', v.motivo, 'realizadoEm', v.realizado_em) ORDER BY v.inicio)
       FROM central.periodo_vedacao v WHERE v.fazenda_id = f.id AND v.ativo), '[]'::jsonb),
+    'vedacoesPlanejadas', coalesce((SELECT jsonb_agg(jsonb_build_object('id', vp.id, 'pastoId', vp.pasto_id,
+        'inicio', vp.inicio, 'fim', vp.fim, 'motivo', vp.motivo) ORDER BY vp.inicio, vp.id)
+      FROM central.vedacao_planejada vp
+      WHERE vp.fazenda_id = f.id AND vp.ativo AND vp.fim >= (now() AT TIME ZONE f.fuso)::date - 62), '[]'::jsonb),
     'cochos', coalesce((SELECT jsonb_agg(jsonb_build_object('id', c.id, 'nome', c.nome, 'pastoId', c.pasto_id,
         'principal', c.principal) ORDER BY c.nome)
       FROM central.cocho c WHERE c.fazenda_id = f.id AND c.ativo), '[]'::jsonb),
@@ -93,15 +97,29 @@ AS $$
       FROM central.pluviometro p WHERE p.fazenda_id = f.id AND p.ativo), '[]'::jsonb),
     'acoes', central.acoes_do_campo(f.id, f.fuso),
     'eventos', coalesce((SELECT jsonb_agg(jsonb_build_object('id', e.id, 'tipo', e.tipo, 'diaFato', e.dia_fato,
-        'registradoEm', e.registrado_em, 'sincronizadoEm', e.sincronizado_em, 'autorId', e.autor_id, 'situacao', e.situacao, 'payload', e.payload,
+        'registradoEm', e.registrado_em, 'sincronizadoEm', e.sincronizado_em, 'autorId', e.autor_id, 'situacao', e.situacao,
         'corrigeEventoId', e.corrige_evento_id,
         'motivo', (SELECT a.motivo FROM central.evento_aprovacao a
           WHERE a.evento_id = e.id AND a.fazenda_id = e.fazenda_id AND a.decisao = 'rejeitado'
-          ORDER BY a.decidido_em DESC LIMIT 1)) ORDER BY e.registrado_em, e.id)
+          ORDER BY a.decidido_em DESC LIMIT 1),
+        'payload', CASE WHEN e.tipo = 'distribuicao' THEN coalesce(
+          (SELECT c.payload - 'corrigeLancamentoId' FROM central.evento c
+           WHERE c.corrige_evento_id = e.id AND c.fazenda_id = e.fazenda_id AND c.tipo = 'correcao' AND c.situacao = 'aceito'
+           ORDER BY c.sincronizado_em DESC, c.id DESC
+           LIMIT 1),
+          (SELECT a.payload_ajustado FROM central.evento_aprovacao a
+           WHERE a.evento_id = e.id AND a.fazenda_id = e.fazenda_id AND a.decisao = 'ajustado'),
+          (SELECT r.payload_ajustado FROM central.evento_revisao r
+           WHERE r.evento_id = e.id AND r.fazenda_id = e.fazenda_id AND r.resolucao = 'ajustado'),
+          e.payload) ELSE e.payload END,
+        'correcoes', coalesce((SELECT jsonb_agg(c.id ORDER BY c.sincronizado_em, c.id) FROM central.evento c
+          WHERE c.corrige_evento_id = e.id AND c.fazenda_id = e.fazenda_id AND c.tipo = 'correcao' AND c.situacao = 'aceito'),
+          '[]'::jsonb)) ORDER BY e.registrado_em, e.id)
       FROM central.evento e
       WHERE e.fazenda_id = f.id
         AND (e.dia_fato >= (now() AT TIME ZONE f.fuso)::date - 62 OR e.situacao IN ('em_revisao', 'aguardando_aprovacao'))
-        AND e.tipo NOT IN ('lote_criado', 'cocho_configurado')), '[]'::jsonb)
+        AND e.tipo NOT IN ('lote_criado', 'cocho_configurado', 'correcao')), '[]'::jsonb),
+    'pessoas', central.pessoas_do_pacote_do_campo(f.id)
   )
   FROM central.fazenda f
   WHERE f.id = p_fazenda_id
@@ -120,8 +138,6 @@ DECLARE
   v_fazenda uuid := (p_evento ->> 'fazendaId')::uuid;
   v_registrado_em timestamptz := (p_evento ->> 'registradoEm')::timestamptz;
   v_dia date := (p_evento ->> 'diaFato')::date;
-  v_corrige uuid := (p_evento ->> 'corrigeEventoId')::uuid;
-  v_original central.evento;
   v_existente central.evento;
   v_decisao text := p_decisao;
   v_motivo text := 'invalido_no_servidor';
@@ -135,6 +151,11 @@ DECLARE
   v_desativado_em timestamptz;
   v_autor_declarado uuid;
   v_declarado_gravado uuid;
+  v_tipo text := p_evento ->> 'tipo';
+  v_corrige_texto text := p_evento -> 'payload' ->> 'corrigeLancamentoId';
+  v_corrige uuid;
+  v_reenvia uuid := (p_evento ->> 'corrigeEventoId')::uuid;
+  v_original central.evento;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('central.campo:' || v_fazenda::text, 0));
 
@@ -161,7 +182,8 @@ BEGIN
   SELECT * INTO v_existente FROM central.evento WHERE id = v_id;
   IF FOUND THEN
     IF v_existente.fazenda_id <> v_fazenda
-      OR v_existente.tipo <> (p_evento ->> 'tipo')
+      OR (v_existente.tipo <> (p_evento ->> 'tipo')
+        AND NOT (v_existente.tipo = 'correcao' AND v_tipo = 'distribuicao' AND v_corrige_texto IS NOT NULL))
       OR v_existente.payload IS DISTINCT FROM (p_evento -> 'payload') THEN
       RAISE EXCEPTION 'central.evento: a chave % já gravou outro conteúdo (ENG-090)', v_id USING ERRCODE = 'unique_violation';
     END IF;
@@ -279,17 +301,39 @@ BEGIN
     v_detalhe := v_detalhe || jsonb_build_object('agregados', v_conflitos);
   END IF;
 
-  IF v_corrige IS NOT NULL AND (
+  IF v_tipo = 'distribuicao' AND v_corrige_texto IS NOT NULL THEN
+    v_corrige := CASE
+      WHEN v_corrige_texto ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN v_corrige_texto::uuid
+    END;
+    IF v_corrige IS NOT NULL AND EXISTS (
+      SELECT 1 FROM central.evento a
+      WHERE a.id = v_corrige AND a.fazenda_id = v_fazenda AND a.tipo = 'distribuicao' AND a.dia_fato = v_dia
+        AND a.situacao = 'aceito'
+        AND a.payload ->> 'cochoId' = p_evento -> 'payload' ->> 'cochoId'
+        AND a.payload ->> 'suplementoId' = p_evento -> 'payload' ->> 'suplementoId'
+    ) THEN
+      v_tipo := 'correcao';
+    ELSE
+      v_corrige := NULL;
+      IF v_decisao <> 'em_revisao' THEN
+        v_decisao := 'em_revisao';
+        v_motivo := 'invalido_no_servidor';
+        v_detalhe := v_detalhe || jsonb_build_object('codigo', 'lancamento_anterior_nao_encontrado');
+      END IF;
+    END IF;
+  END IF;
+
+  IF v_reenvia IS NOT NULL AND (
     NOT EXISTS (
       SELECT 1 FROM central.evento r
-      WHERE r.id = v_corrige AND r.fazenda_id = v_fazenda AND r.tipo = p_evento ->> 'tipo'
+      WHERE r.id = v_reenvia AND r.fazenda_id = v_fazenda AND r.tipo = p_evento ->> 'tipo'
         AND (
           (r.situacao = 'rejeitado' AND r.autor_id = p_autor_id)
           OR (r.situacao IN ('aguardando_aprovacao', 'em_revisao') AND r.tipo = 'transferencia' AND p_aparelho_id = 'central'
             AND p_decisao = 'aceito')
         )
     )
-    OR EXISTS (SELECT 1 FROM central.evento o WHERE o.corrige_evento_id = v_corrige AND o.tipo <> 'correcao')
+    OR EXISTS (SELECT 1 FROM central.evento o WHERE o.corrige_evento_id = v_reenvia AND o.tipo <> 'correcao')
   ) THEN
     RETURN jsonb_build_object('situacao', 'recusado', 'erro', 'reenvio_invalido');
   END IF;
@@ -298,21 +342,21 @@ BEGIN
   PERFORM set_config('central.via', 'api', true);
   INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, aparelho_id, versoes_conhecidas, payload,
     payload_versao, situacao, regra_versao, corrige_evento_id)
-  VALUES (v_id, v_fazenda, p_evento ->> 'tipo', v_dia, v_registrado_em, p_autor_id,
+  VALUES (v_id, v_fazenda, v_tipo, v_dia, v_registrado_em, p_autor_id,
     'app_campo', p_aparelho_id, coalesce(p_evento -> 'versoesConhecidas', '{}'::jsonb), p_evento -> 'payload',
-    (p_evento ->> 'payloadVersao')::integer, v_decisao, p_evento ->> 'regraVersao', v_corrige);
+    (p_evento ->> 'payloadVersao')::integer, v_decisao, p_evento ->> 'regraVersao', coalesce(v_corrige, v_reenvia));
 
-  IF v_corrige IS NOT NULL AND p_aparelho_id = 'central' THEN
-    SELECT * INTO v_original FROM central.evento WHERE id = v_corrige AND fazenda_id = v_fazenda;
+  IF v_reenvia IS NOT NULL AND p_aparelho_id = 'central' THEN
+    SELECT * INTO v_original FROM central.evento WHERE id = v_reenvia AND fazenda_id = v_fazenda;
     IF v_original.situacao = 'em_revisao' THEN
       UPDATE central.evento_revisao SET resolvido_por = p_autor_id, resolvido_em = v_registrado_em, resolucao = 'rejeitado'
-      WHERE evento_id = v_corrige AND fazenda_id = v_fazenda;
+      WHERE evento_id = v_reenvia AND fazenda_id = v_fazenda;
     ELSIF v_original.situacao = 'aguardando_aprovacao' THEN
       INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em)
-      VALUES (v_fazenda, v_corrige, p_autor_id, 'rejeitado', 'Realocado no retiro de destino', v_registrado_em);
+      VALUES (v_fazenda, v_reenvia, p_autor_id, 'rejeitado', 'Realocado no retiro de destino', v_registrado_em);
     END IF;
     IF v_original.situacao IN ('aguardando_aprovacao', 'em_revisao') THEN
-      UPDATE central.evento SET situacao = 'rejeitado' WHERE id = v_corrige;
+      UPDATE central.evento SET situacao = 'rejeitado' WHERE id = v_reenvia;
     END IF;
   END IF;
 
@@ -335,21 +379,14 @@ REVOKE ALL ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, u
 GRANT EXECUTE ON FUNCTION central.gravar_lancamento_do_campo_em_nome(jsonb, uuid, uuid, text, text, jsonb, text[], jsonb, text, bigint)
   TO service_role;
 
+GRANT EXECUTE ON FUNCTION central.excecao_desliga_na_fazenda(uuid, uuid, text) TO service_role;
+
 CREATE FUNCTION central.decide_lancamento_do_campo(p_usuario_id uuid, p_fazenda_id uuid, p_tipo text) RETURNS boolean
 LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  SELECT NOT EXISTS (
-      SELECT 1
-      FROM central.usuario_fazenda uf
-      CROSS JOIN LATERAL jsonb_array_elements(uf.excecoes) e
-      WHERE uf.usuario_id = p_usuario_id
-        AND uf.fazenda_id = p_fazenda_id
-        AND uf.ativo
-        AND e ->> 'permissao' = 'aprovar'
-        AND e ->> 'estado' = 'desliga'
-    )
+  SELECT NOT central.excecao_desliga_na_fazenda(p_usuario_id, p_fazenda_id, 'aprovar')
     AND (
       EXISTS (
         SELECT 1
@@ -403,16 +440,9 @@ BEGIN
     RAISE EXCEPTION 'nao_pode_decidir_o_proprio_lancamento: outra pessoa precisa decidir este lançamento'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM central.evento c
-    WHERE c.corrige_evento_id = p_evento_id AND c.fazenda_id = p_fazenda_id AND c.situacao = 'aceito'
-  ) AND p_decisao <> 'rejeitado' THEN
-    RAISE EXCEPTION 'lancamento_ja_recebido: este pedido já foi recebido com outra alocação; só pode ser rejeitado'
-      USING ERRCODE = 'check_violation';
-  END IF;
   IF v_evento.situacao = 'aguardando_aprovacao'
     AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')
-    AND central.pessoa_desligou_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
+    AND central.excecao_desliga_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
     RAISE EXCEPTION 'acao_desligada_para_o_usuario: a permissão de aprovar está desligada para esta pessoa na fazenda'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -421,6 +451,13 @@ BEGIN
     AND NOT central.decide_lancamento_do_campo(p_decisor_id, p_fazenda_id, v_evento.tipo) THEN
     RAISE EXCEPTION 'lancamento_fora_do_perfil_de_quem_decide: compra, venda e abate só o dono ou o admin; ajuste de estoque também o gerente'
       USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM central.evento c
+    WHERE c.corrige_evento_id = p_evento_id AND c.fazenda_id = p_fazenda_id AND c.situacao = 'aceito'
+  ) AND p_decisao <> 'rejeitado' THEN
+    RAISE EXCEPTION 'lancamento_ja_recebido: este pedido já foi recebido com outra alocação; só pode ser rejeitado'
+      USING ERRCODE = 'check_violation';
   END IF;
   IF v_evento.tipo IN ('visita_aberta', 'roteiro_item', 'observacao', 'odometro_inicial', 'odometro_final',
     'visita_encerrada', 'acao_gerada')
@@ -503,16 +540,9 @@ BEGIN
     RAISE EXCEPTION 'nao_pode_decidir_o_proprio_lancamento: outra pessoa precisa decidir este lançamento'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM central.evento c
-    WHERE c.corrige_evento_id = p_evento_id AND c.fazenda_id = p_fazenda_id AND c.situacao = 'aceito'
-  ) THEN
-    RAISE EXCEPTION 'lancamento_ja_recebido: este pedido já foi recebido com outra alocação; só pode ser rejeitado'
-      USING ERRCODE = 'check_violation';
-  END IF;
   IF v_evento.situacao = 'aguardando_aprovacao'
     AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')
-    AND central.pessoa_desligou_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
+    AND central.excecao_desliga_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
     RAISE EXCEPTION 'acao_desligada_para_o_usuario: a permissão de aprovar está desligada para esta pessoa na fazenda'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -521,6 +551,13 @@ BEGIN
     AND NOT central.decide_lancamento_do_campo(p_decisor_id, p_fazenda_id, v_evento.tipo) THEN
     RAISE EXCEPTION 'lancamento_fora_do_perfil_de_quem_decide: compra, venda e abate só o dono ou o admin; ajuste de estoque também o gerente'
       USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM central.evento c
+    WHERE c.corrige_evento_id = p_evento_id AND c.fazenda_id = p_fazenda_id AND c.situacao = 'aceito'
+  ) THEN
+    RAISE EXCEPTION 'lancamento_ja_recebido: este pedido já foi recebido com outra alocação; só pode ser rejeitado'
+      USING ERRCODE = 'check_violation';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM central.vinculo_fazenda vf
@@ -539,7 +576,7 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
   IF v_evento.tipo IN ('visita_aberta', 'roteiro_item', 'observacao', 'odometro_inicial', 'odometro_final',
-    'visita_encerrada', 'transferencia') THEN
+    'visita_encerrada', 'transferencia', 'correcao') THEN
     RAISE EXCEPTION 'ajuste_fora_do_tipo: este tipo de lançamento não se ajusta na revisão'
       USING ERRCODE = 'check_violation';
   END IF;

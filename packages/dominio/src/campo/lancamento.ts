@@ -40,6 +40,7 @@ export type PayloadsDoCampo = {
     readonly instrucaoSacos: number | null;
     readonly modo: 'hoje' | 'retroativo';
     readonly detalhes: DetalhesDaDistribuicao;
+    readonly corrigeLancamentoId?: string | undefined;
   };
   readonly batida: {
     readonly suplementoId: string;
@@ -153,6 +154,7 @@ export type PayloadsDoCampo = {
     readonly fim: string;
     readonly motivo: 'vedacao' | 'reforma' | 'outro';
     readonly motivoOutro?: string | null | undefined;
+    readonly realizado?: true | undefined;
   };
   readonly aplicacao_sanitaria: { readonly itemId: string; readonly loteId: string; readonly cabecas: number };
   readonly trato_executado: {
@@ -209,6 +211,8 @@ export type CodigoDoErroDoCampo =
   | 'item_nao_encontrado'
   | 'linha_nao_encontrada'
   | 'lote_a_caminho'
+  | 'lancamento_anterior_diferente'
+  | 'lancamento_anterior_nao_encontrado'
   | 'lote_nao_encontrado'
   | 'milimetros_invalidos'
   | 'motivo_obrigatorio'
@@ -227,6 +231,8 @@ export type CodigoDoErroDoCampo =
   | 'saldo_insuficiente'
   | 'sem_itens'
   | 'sem_peso_do_saco'
+  | 'sem_vedacao_planejada'
+  | 'fora_da_vedacao_planejada'
   | 'sexo_nao_confere'
   | 'soma_nao_fecha'
   | 'suplemento_nao_encontrado'

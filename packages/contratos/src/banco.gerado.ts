@@ -4904,6 +4904,7 @@ export type Database = {
           atendido_em: string | null;
           atendido_por_id: string | null;
           banco_anonimizado_em: string | null;
+          cadastro_anonimizado: boolean | null;
           fazenda_id: string;
           id: string;
           pedido_em: string;
@@ -4919,6 +4920,7 @@ export type Database = {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
           banco_anonimizado_em?: string | null;
+          cadastro_anonimizado?: boolean | null;
           fazenda_id: string;
           id: string;
           pedido_em?: string;
@@ -4933,6 +4935,7 @@ export type Database = {
           atendido_em?: string | null;
           atendido_por_id?: string | null;
           banco_anonimizado_em?: string | null;
+          cadastro_anonimizado?: boolean | null;
           fazenda_id?: string;
           id?: string;
           pedido_em?: string;
@@ -4985,6 +4988,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -4997,6 +5001,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -5008,6 +5013,7 @@ export type Database = {
           inicio?: string;
           motivo?: string;
           pasto_id?: string;
+          realizado_em?: string | null;
         };
         Relationships: [
           {
@@ -7100,6 +7106,7 @@ export type Database = {
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       eh_admin_ativo_da_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      encerrar_sessoes_do_usuario: { Args: { p_usuario_id: string }; Returns: undefined };
       enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_resumo_diario: { Args: Record<PropertyKey, never>; Returns: number };
@@ -7119,6 +7126,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      entregas_para_o_motor: { Args: { p_fazenda_id: string; p_hoje: string }; Returns: Json };
       enviar_despesas_do_mes: { Args: { p_autor_id: string; p_chave: string; p_mes: string }; Returns: undefined };
       enviar_sugestao_do_consultor: {
         Args: {
@@ -7599,6 +7607,7 @@ export type Database = {
         Returns: string[];
       };
       pessoas_do_lado_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
+      pessoas_do_pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
@@ -7783,6 +7792,10 @@ export type Database = {
         };
         Returns: string;
       };
+      registrar_primeiro_acesso: {
+        Args: { p_agente?: string; p_aparelho_id?: string; p_usuario_id: string };
+        Returns: undefined;
+      };
       registrar_vedacao_do_pasto: {
         Args: {
           p_autor_id: string;
@@ -7889,6 +7902,10 @@ export type Database = {
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       sou_do_suporte: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
+      tem_outro_vinculo_ativo_de_fazenda: {
+        Args: { p_fora_fazenda_id: string; p_usuario_id: string };
+        Returns: boolean;
+      };
       tempo_padrao_de_escritorio: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7928,6 +7945,7 @@ export type Database = {
           usado_bytes: number;
         }[];
       };
+      vinculo_excluido_por_lgpd: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

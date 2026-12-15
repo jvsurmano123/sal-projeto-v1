@@ -20,14 +20,14 @@ export type PapelDaPessoaNaFazenda = PerfilDaFazenda | 'dono_cliente';
 
 export type AreaDaFazenda = 'painel' | 'valores' | 'aprovacoes' | 'equipe' | 'campo' | 'configuracoes' | 'pbc';
 
-const TODAS_AS_AREAS = ['painel', 'valores', 'aprovacoes', 'equipe', 'campo', 'configuracoes'] as const;
+const TODAS_AS_AREAS = ['painel', 'valores', 'equipe', 'campo', 'configuracoes'] as const;
 
 const SO_O_CAMPO = ['campo'] as const;
 
 const AREAS_DO_PERFIL = {
   dono_cliente: TODAS_AS_AREAS,
   admin: TODAS_AS_AREAS,
-  gerente: ['painel', 'valores', 'aprovacoes', 'campo'],
+  gerente: ['painel', 'valores', 'campo'],
   capataz: SO_O_CAMPO,
   vaqueiro: SO_O_CAMPO,
   suplementador: SO_O_CAMPO,
@@ -43,6 +43,12 @@ export type PessoaNaCascaDaFazenda = {
   readonly permissoes: ReadonlyArray<PermissaoDaFazenda>;
 };
 
+const PERMISSAO_DA_AREA: Partial<Readonly<Record<AreaDaFazenda, PermissaoDaFazenda>>> = {
+  pbc: 'ver_pbc',
+  aprovacoes: 'aprovar',
+};
+
 export function areaDaFazendaLiberada(pessoa: PessoaNaCascaDaFazenda, area: AreaDaFazenda): boolean {
-  return area === 'pbc' ? pessoa.permissoes.includes('ver_pbc') : podeAbrirAreaDaFazenda(pessoa.papel, area);
+  const permissao = PERMISSAO_DA_AREA[area];
+  return permissao === undefined ? podeAbrirAreaDaFazenda(pessoa.papel, area) : pessoa.permissoes.includes(permissao);
 }

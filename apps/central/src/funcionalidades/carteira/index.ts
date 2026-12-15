@@ -4,4 +4,3 @@ export { ContadorDaCarteira } from './componentes/ContadorDaCarteira.tsx';
 export { FalhaDaLeitura } from './componentes/FalhaDaLeitura.tsx';
 export { ProvedorDaCarteira } from './dados/ProvedorDaCarteira.tsx';
 export { PaginaDaFazenda } from './telas/PaginaDaFazenda.tsx';
-export { TelaCarteira } from './telas/TelaCarteira.tsx';

@@ -119,7 +119,9 @@ export function PortaoDaFazenda({ area, children }: { readonly area: AreaDaFazen
       ? 'O PBC e as entregas não estão liberados'
       : area === 'painel'
         ? 'O painel é do dono e do gerente'
-        : 'Esta área é do dono';
+        : area === 'aprovacoes'
+          ? 'As aprovações não estão liberadas para você'
+          : 'Esta área é do dono';
   return (
     <MolduraDaPagina>
       <AvisoDaTela

@@ -70,10 +70,11 @@ describe('T-305 · D-973 e D-981 · custo, margem e contrato', () => {
     expect(linha.getByText(/75%/)).toBeTruthy();
   });
 
-  it('o gestor vê o custo por cliente, mas não a mensalidade nem a margem', async () => {
+  it('D-1038 · o gestor não vê o custo das horas, a mensalidade nem a margem de nenhum cliente', async () => {
     abrirComoPapel('gestor', '/gestao/capacidade', { flags: CENTRAL_COMPLETA, regiao });
     const linha = await linhaDo('Cliente sem contrato');
-    expect(linha.getAllByText('contrato não cadastrado')).toHaveLength(1);
+    expect(linha.queryAllByText('contrato não cadastrado')).toHaveLength(0);
+    expect(screen.queryByRole('columnheader', { name: /Custo do mês/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
   });
 });

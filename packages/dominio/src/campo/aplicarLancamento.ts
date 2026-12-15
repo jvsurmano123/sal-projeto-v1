@@ -24,6 +24,7 @@ import {
 } from './aplicarRotina.ts';
 import { aplicarTransferencia } from './aplicarTransferencia.ts';
 import { transferenciasPendentes } from './transferenciaPendente.ts';
+import { eventoJaNoPacote, substituirOAnterior } from './correcaoNoCampo.ts';
 import { recusar, type AplicacaoNoPacote, type ContextoDoFato } from './apoio.ts';
 import type { FatoDoTipo, LancamentoDoCampo, PayloadsDoCampo, TipoDeLancamento } from './lancamento.ts';
 import type { PacoteDoCampo, SituacaoDoEvento } from './pacoteDoCampo.ts';
@@ -130,7 +131,9 @@ export function anotarNoHistorico(
   lancamento: LancamentoDoCampo,
   registro: { readonly autorId: string; readonly situacao: SituacaoDoEvento },
 ): PacoteDoCampo {
-  if (pacote.eventos.some(({ id }) => id === lancamento.id)) return pacote;
+  if (eventoJaNoPacote(pacote, lancamento.id)) return pacote;
+  const substituido = registro.situacao === 'aceito' ? substituirOAnterior(pacote, lancamento) : undefined;
+  if (substituido !== undefined) return substituido;
   const evento = {
     id: lancamento.id,
     tipo: lancamento.tipo,

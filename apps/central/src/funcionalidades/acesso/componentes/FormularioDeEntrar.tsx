@@ -3,23 +3,23 @@ import type { ErroDeEntrarComEmail } from '@central/aplicacao';
 import { useState, type SyntheticEvent } from 'react';
 import { AvisoDeAcesso } from './AvisoDeAcesso';
 import { CampoDeEntrada } from './CampoDeEntrada';
-import { erroDaSenha, erroDoEmail } from './validacao';
+import { erroDaEntrada, erroDaSenha } from './validacao';
 
 export type EstadoDoFormulario =
   | { readonly tipo: 'pronto' }
   | { readonly tipo: 'entrando' }
   | { readonly tipo: 'recusado'; readonly erro: ErroDeEntrarComEmail };
 
-export type Credenciais = { readonly email: string; readonly senha: string };
+export type Credenciais = { readonly entrada: string; readonly senha: string };
 
-type ErrosDosCampos = { readonly email?: string | undefined; readonly senha?: string | undefined };
+type ErrosDosCampos = { readonly entrada?: string | undefined; readonly senha?: string | undefined };
 
 export function AvisoDeEntrar({ erro }: { readonly erro: ErroDeEntrarComEmail }) {
   switch (erro.codigo) {
     case 'credenciais_invalidas':
       return (
-        <AvisoDeAcesso tom="perigo" titulo="E-mail ou senha errados">
-          Confira os dois e tente de novo. A senha é a mesma do app atual.
+        <AvisoDeAcesso tom="perigo" titulo="Usuário, e-mail ou senha errados">
+          Confira e tente de novo. Com e-mail, a senha é a mesma do app atual.
         </AvisoDeAcesso>
       );
     case 'sem_conexao':
@@ -41,32 +41,34 @@ export function FormularioDeEntrar(props: {
   readonly estado: EstadoDoFormulario;
   readonly aoEntrar: (credenciais: Credenciais) => void;
 }) {
-  const [email, setEmail] = useState('');
+  const [entrada, setEntrada] = useState('');
   const [senha, setSenha] = useState('');
   const [erros, setErros] = useState<ErrosDosCampos>({});
 
   function enviar(evento: SyntheticEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const encontrados = { email: erroDoEmail(email), senha: erroDaSenha(senha) };
+    const encontrados = { entrada: erroDaEntrada(entrada), senha: erroDaSenha(senha) };
     setErros(encontrados);
-    if (encontrados.email === undefined && encontrados.senha === undefined) props.aoEntrar({ email, senha });
+    if (encontrados.entrada === undefined && encontrados.senha === undefined) props.aoEntrar({ entrada, senha });
   }
 
   return (
     <form noValidate onSubmit={enviar} className="flex flex-col gap-5 md:gap-6">
       {props.estado.tipo === 'recusado' ? <AvisoDeEntrar erro={props.estado.erro} /> : null}
       <CampoDeEntrada
-        tipo="email"
-        rotulo="E-mail"
-        name="email"
+        tipo="texto"
+        rotulo="E-mail ou usuário"
+        name="usuario"
         autoComplete="username"
-        value={email}
-        erro={erros.email}
+        autoCapitalize="none"
+        spellCheck={false}
+        value={entrada}
+        erro={erros.entrada}
         onChange={(evento) => {
-          setEmail(evento.target.value);
+          setEntrada(evento.target.value);
         }}
         onBlur={() => {
-          setErros({ ...erros, email: erroDoEmail(email) });
+          setErros({ ...erros, entrada: erroDaEntrada(entrada) });
         }}
       />
       <CampoDeEntrada

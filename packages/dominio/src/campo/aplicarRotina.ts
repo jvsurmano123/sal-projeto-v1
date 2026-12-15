@@ -3,6 +3,7 @@ import { acharLote, baixarInsumo, ehCabecas, recusar, type AplicacaoNoPacote, ty
 import { faltaNoSanitario, areaJaFeitaDoTrato } from './consultasDaRotina.ts';
 import type { PayloadsDoCampo } from './lancamento.ts';
 import type { PacoteDoCampo } from './pacoteDoCampo.ts';
+import { aplicarVedadoHoje } from './vedadoHoje.ts';
 
 const INFESTACAO_MAXIMA = 5;
 const CHUVA_MAXIMA_NO_DIA = 1000;
@@ -52,8 +53,13 @@ export function aplicarChuva(pacote: PacoteDoCampo, payload: PayloadsDoCampo['ch
   return sucesso(pacote);
 }
 
-export function aplicarVedacao(pacote: PacoteDoCampo, payload: PayloadsDoCampo['vedacao']): AplicacaoNoPacote {
+export function aplicarVedacao(
+  pacote: PacoteDoCampo,
+  payload: PayloadsDoCampo['vedacao'],
+  contexto: ContextoDoFato,
+): AplicacaoNoPacote {
   if (!pacote.pastos.some(({ id }) => id === payload.pastoId)) return recusar('pasto_nao_encontrado', 'pastoId');
+  if (payload.realizado === true) return aplicarVedadoHoje(pacote, payload, contexto);
   if (payload.motivo === 'outro' && (payload.motivoOutro ?? '').trim() === '')
     return recusar('motivo_obrigatorio', 'motivoOutro');
   if (payload.fim < payload.inicio) return recusar('fim_antes_do_inicio', 'fim');

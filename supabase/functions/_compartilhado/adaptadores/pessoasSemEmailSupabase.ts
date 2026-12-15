@@ -1,6 +1,5 @@
 import type {
   AvisoDeCincoErros,
-  ContasDaPessoaSemEmail,
   DecisaoDoPrimeiroAcesso,
   DecisorDoPrimeiroAcesso,
   FalhaDaPessoaSemEmail,
@@ -11,8 +10,8 @@ import type {
   RepositorioDePessoasSemEmail,
 } from '@central/aplicacao';
 import { falha, sucesso, type Falha } from '@central/dominio';
+import { lerAlcanceDaPessoaSemEmail } from './alcanceDaPessoaSemEmailSupabase.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
-import { criarContasDeAcessoSupabase } from './convitesSupabase.ts';
 
 type ErroDoBanco = { readonly code: string };
 
@@ -80,10 +79,14 @@ function trocarCodigoNoBanco(cliente: ClienteDoServidor) {
   };
 }
 
-function consumirCodigoNoBanco(cliente: ClienteDoServidor) {
-  return async (usuarioId: string) => {
+function consumirCodigoNoBanco(cliente: ClienteDoServidor): RepositorioDePessoasSemEmail['consumirCodigo'] {
+  return async (usuarioId, aparelho) => {
     try {
-      const { error } = await cliente.rpc('consumir_codigo_provisorio', { p_usuario_id: usuarioId });
+      const { error } = await cliente.rpc('registrar_primeiro_acesso', {
+        p_usuario_id: usuarioId,
+        ...(aparelho.aparelhoId === null ? {} : { p_aparelho_id: aparelho.aparelhoId }),
+        ...(aparelho.agente === null ? {} : { p_agente: aparelho.agente }),
+      });
       return error === null ? sucesso(null) : falha(falhaDoBanco(error));
     } catch {
       return falha({ codigo: 'sem_conexao' as const });
@@ -235,29 +238,8 @@ export function criarRepositorioDePessoasSemEmailSupabase(
     trocarCodigo: trocarCodigoNoBanco(cliente),
     consumirCodigo: consumirCodigoNoBanco(cliente),
     lerPessoa: lerPessoaNoBanco(cliente),
+    lerAlcance: lerAlcanceDaPessoaSemEmail(cliente),
     decidir: decidirNoBanco(cliente),
     avisarCincoErros: avisarCincoErrosNoBanco(cliente),
-  };
-}
-
-export function criarContasDaPessoaSemEmailSupabase(
-  cliente: ClienteDoServidor,
-  criarClienteDeLogin: Parameters<typeof criarContasDeAcessoSupabase>[1],
-): ReturnType<typeof criarContasDeAcessoSupabase> & ContasDaPessoaSemEmail {
-  return {
-    ...criarContasDeAcessoSupabase(cliente, criarClienteDeLogin),
-    atualizarSenha: async (usuarioId, senha) => {
-      try {
-        const { error } = await cliente.auth.admin.updateUserById(usuarioId, { password: senha });
-        if (error === null) return sucesso(null);
-        return falha(
-          error.code === 'weak_password'
-            ? { codigo: 'senha_fraca' as const }
-            : { codigo: 'falha_no_servidor' as const },
-        );
-      } catch {
-        return falha({ codigo: 'sem_conexao' as const });
-      }
-    },
   };
 }

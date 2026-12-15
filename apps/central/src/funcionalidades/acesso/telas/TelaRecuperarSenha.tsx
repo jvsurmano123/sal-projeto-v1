@@ -41,6 +41,10 @@ export function TelaEsqueciASenha() {
         <CabecalhoDeAcesso titulo="Criar uma senha nova">
           Informe o e-mail da sua conta. Mandamos um link para você criar outra senha.
         </CabecalhoDeAcesso>
+        <p className="border-l-3 border-status-info bg-status-info-soft p-3 text-sm leading-5">
+          Entra com nome de usuário, sem e-mail? Peça ao dono da fazenda uma nova senha provisória. Depois, entre com o
+          usuário e o código novo.
+        </p>
         {pedido === 'enviado' ? (
           <p role="status" className="border-l-3 border-status-ok bg-status-ok-soft p-3 text-sm leading-5">
             Se este e-mail tiver conta na Central, o link chega em alguns minutos. Confira também o spam. O link vale

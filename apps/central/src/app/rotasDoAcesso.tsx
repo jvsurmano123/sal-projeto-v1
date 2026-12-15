@@ -5,19 +5,17 @@ import { telaSobDemanda } from './telasSobDemanda.ts';
 
 const TELAS = '/src/funcionalidades/acesso/telas';
 const SENHA = `${TELAS}/TelaRecuperarSenha.tsx`;
-const CELULAR = `${TELAS}/TelaEntrarComCelular.tsx`;
 const CONVITE = `${TELAS}/TelaConvite.tsx`;
 
 export function rotasPublicasDoAcesso(centralCompleta: EstadoDaFlag): RouteObject[] {
   const senha = [
     { path: CAMINHOS_DA_SENHA.esqueci, ...telaSobDemanda(SENHA, 'TelaEsqueciASenha') },
     { path: CAMINHOS_DA_SENHA.nova, ...telaSobDemanda(SENHA, 'TelaNovaSenha') },
+    { path: CAMINHOS_DA_SENHA.primeiroAcesso, ...telaSobDemanda(`${TELAS}/TelaCrieSuaSenha.tsx`, 'TelaCrieSuaSenha') },
   ];
   if (centralCompleta === 'desligada') return senha;
   return [
     ...senha,
-    { path: C.celular, ...telaSobDemanda(CELULAR, 'TelaEntrarComCelular') },
-    { path: C.cadastrarCelular, ...telaSobDemanda(CELULAR, 'TelaCadastrarCelular') },
     { path: C.convite, ...telaSobDemanda(CONVITE, 'TelaPedirConvite') },
     { path: `${C.convite}/:codigo`, ...telaSobDemanda(CONVITE, 'TelaConvite') },
     { path: C.termo, ...telaSobDemanda(`${TELAS}/TelaTermoDeUso.tsx`, 'TelaTermoDeUso') },

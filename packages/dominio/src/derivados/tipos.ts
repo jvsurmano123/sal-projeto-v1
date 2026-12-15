@@ -110,6 +110,26 @@ export type RotinaParaAlerta = {
   readonly limites: LimitesDaRotina;
 };
 
+export type PrazosDasEntregas = {
+  readonly relatorioDias: number;
+  readonly fechamentoDia: number;
+  readonly panDia: number;
+};
+
+export type VisitaParaEntrega = {
+  readonly visitaId: string;
+  readonly dia: DiaDaFazenda;
+  readonly relatorioEntregue: boolean;
+};
+
+export type EntregasParaAlerta = {
+  readonly prazos: PrazosDasEntregas | null;
+  readonly inicioDoContrato: DiaDaFazenda | null;
+  readonly visitasConcluidas: ReadonlyArray<VisitaParaEntrega>;
+  readonly mesesFechados: ReadonlyArray<string>;
+  readonly anosComPanEntregue: ReadonlyArray<number>;
+};
+
 export type EntradaDosAlertasDaFazenda = {
   readonly ativa: boolean;
   readonly ultimoLancamentoEm: Instante | null;
@@ -125,6 +145,7 @@ export type EntradaDosAlertasDaFazenda = {
   readonly categoriasSemPlanoNoPan?: ReadonlyArray<CategoriaSemPlanoNoPan>;
   readonly limites?: LimitesDosAlertas | null;
   readonly rotina?: RotinaParaAlerta | null;
+  readonly entregas?: EntregasParaAlerta | null;
 };
 
 export type ReconciliacaoDeAlertas = {

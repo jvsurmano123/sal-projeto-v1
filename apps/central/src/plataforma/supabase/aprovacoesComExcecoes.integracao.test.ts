@@ -1,6 +1,6 @@
 import type { FazendaDaPessoa } from '@central/aplicacao';
 import type { Database, Json } from '@central/contratos';
-import type { PedidoDeAprovacao, TipoDoPedido } from '@central/dominio';
+import { areaDaFazendaLiberada, type PedidoDeAprovacao, type TipoDoPedido } from '@central/dominio';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SENHA_LOCAL_DO_SEED } from '../../../../../scripts/semear-banco.mjs';
@@ -9,11 +9,13 @@ import { criarClienteSupabase, type ClienteSupabase } from './clienteSupabase';
 import { criarLeitorDasFazendasDaPessoaSupabase } from './leitorDasFazendasDaPessoaSupabase';
 import { relogioDoAparelho } from '../relogio';
 import { porQueNaoDecide } from '../../funcionalidades/administracao/porQueNaoDecide.ts';
+import { gruposDaFazenda } from '../../funcionalidades/casca/menuDaFazenda.ts';
 
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
 const GERENTE_SEM_APROVAR = 'gerente-sem-pbc@serradourada.test';
 const VAQUEIRO_COM_APROVAR = 'vaqueiro@serradourada.test';
 const GERENTE = 'gerente@serradourada.test';
+const CAPATAZ_SEM_APROVAR = 'capataz@serradourada.test';
 const DESLIGADO = 'A permissão de aprovar está desligada para você nesta fazenda.';
 
 type Servico = SupabaseClient<Database, 'central'>;
@@ -73,8 +75,16 @@ async function gravarExcecoes(banco: Servico, usuarioId: string, excecoes: NonNu
   if (gravada.error !== null) throw new Error(`Exceção do teste: ${gravada.error.message}`);
 }
 
+const sessoes = new Map<string, Promise<{ readonly cliente: ClienteSupabase; readonly id: string }>>();
+
+function sessaoDe(email: string): Promise<{ readonly cliente: ClienteSupabase; readonly id: string }> {
+  const aberta = sessoes.get(email) ?? entrarComo(email);
+  sessoes.set(email, aberta);
+  return aberta;
+}
+
 async function fazendaDaSessao(email: string): Promise<{ readonly id: string; readonly fazenda: FazendaDaPessoa }> {
-  const { cliente, id } = await entrarComo(email);
+  const { cliente, id } = await sessaoDe(email);
   const lidas = await criarLeitorDasFazendasDaPessoaSupabase(cliente).lerFazendasDaPessoa(id);
   if (!lidas.ok) throw new Error(`Leitura falhou: ${JSON.stringify(lidas.erro)}`);
   const fazenda = lidas.valor.find(({ fazendaId }) => fazendaId === SERRA);
@@ -113,6 +123,7 @@ beforeAll(async () => {
     { permissao: 'aprovar', estado: 'desliga' },
   ]);
   await gravarExcecoes(banco, idDe(VAQUEIRO_COM_APROVAR), [{ permissao: 'aprovar', estado: 'liga' }]);
+  await gravarExcecoes(banco, idDe(CAPATAZ_SEM_APROVAR), []);
 });
 
 afterAll(async () => {
@@ -147,5 +158,18 @@ describe('ENG-115 · T-403 · D-716 · as exceções do leitor real decidem o bo
     expect(motivo('transferencia', sessao)).toBeNull();
     expect(motivo('compra_venda', sessao)).toBeNull();
     expect(motivo('entrega', sessao)).not.toBeNull();
+  });
+
+  it('D-1043 · o vaqueiro com aprovar ligado no banco vê Aprovações no menu do PC; o capataz sem a exceção, não', async () => {
+    const comAprovar = await fazendaDaSessao(VAQUEIRO_COM_APROVAR);
+    const semAprovar = await fazendaDaSessao(CAPATAZ_SEM_APROVAR);
+    const rotulos = (fazenda: FazendaDaPessoa) =>
+      gruposDaFazenda(fazenda).flatMap(({ itens }) => itens.map(({ rotulo }) => rotulo));
+
+    expect(areaDaFazendaLiberada(comAprovar.fazenda, 'aprovacoes')).toBe(true);
+    expect(rotulos(comAprovar.fazenda)).toContain('Aprovações');
+    expect(motivo('compra_venda', comAprovar)).toBeNull();
+    expect(areaDaFazendaLiberada(semAprovar.fazenda, 'aprovacoes')).toBe(false);
+    expect(rotulos(semAprovar.fazenda)).not.toContain('Aprovações');
   });
 });

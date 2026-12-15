@@ -1,7 +1,9 @@
 import type {
+  AlcanceDaPessoaSemEmail,
   ErroDaPessoaSemEmail as ErroDePerfilERetiros,
   ErroDeNomeDeUsuario,
   PerfilDaFazenda,
+  RecusaDaNovaSenhaProvisoria,
   RecusaDoComando,
   Resultado,
 } from '@central/dominio';
@@ -31,6 +33,11 @@ export type PedidoDeGravacaoDaPessoaSemEmail = {
   readonly expiraEm: string;
 };
 
+export type AparelhoDoPrimeiroAcesso = {
+  readonly aparelhoId: string | null;
+  readonly agente: string | null;
+};
+
 export type RepositorioDePessoasSemEmail = {
   readonly criar: (pedido: PedidoDeGravacaoDaPessoaSemEmail) => Promise<Resultado<null, FalhaDaPessoaSemEmail>>;
   readonly trocarCodigo: (
@@ -38,11 +45,18 @@ export type RepositorioDePessoasSemEmail = {
     codigoHash: string,
     expiraEm: string,
   ) => Promise<Resultado<null, FalhaDaPessoaSemEmail>>;
-  readonly consumirCodigo: (usuarioId: string) => Promise<Resultado<null, FalhaDaPessoaSemEmail>>;
+  readonly consumirCodigo: (
+    usuarioId: string,
+    aparelho: AparelhoDoPrimeiroAcesso,
+  ) => Promise<Resultado<null, FalhaDaPessoaSemEmail>>;
   readonly lerPessoa: (
     fazendaId: string,
     usuarioId: string,
   ) => Promise<Resultado<PessoaSemEmail | null, FalhaDeConexao>>;
+  readonly lerAlcance: (
+    fazendaId: string,
+    usuarioId: string,
+  ) => Promise<Resultado<AlcanceDaPessoaSemEmail, FalhaDeConexao>>;
 };
 
 export type DecisaoDoPrimeiroAcesso =
@@ -81,6 +95,10 @@ export type ContasDaPessoaSemEmail = {
   ) => Promise<Resultado<null, FalhaDeConexao | { readonly codigo: 'senha_fraca' }>>;
 };
 
+export type SessoesDaPessoaSemEmail = {
+  readonly encerrarSessoes: (usuarioId: string) => Promise<Resultado<null, FalhaDeConexao>>;
+};
+
 export type AvisoDeCincoErros = {
   readonly usuarioId: string;
   readonly donoId: string | null;
@@ -113,6 +131,7 @@ export type ErroDaCriacaoDaPessoaSemEmail =
   | { readonly codigo: 'senha_fraca' }
   | ErroDeNomeDeUsuario
   | ErroDePerfilERetiros
+  | RecusaDaNovaSenhaProvisoria
   | RecusaDoComando;
 
 export type ErroDoPrimeiroAcesso =

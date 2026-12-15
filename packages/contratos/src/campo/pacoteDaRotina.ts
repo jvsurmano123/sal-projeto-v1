@@ -29,6 +29,7 @@ const evento = z.object({
   payload: z.record(z.string(), z.unknown()),
   motivo: z.string().nullable().optional(),
   corrigeEventoId: z.uuid().nullable().optional(),
+  correcoes: z.array(z.string()).optional(),
 });
 
 export const esquemasDaRotinaNoPacote = {

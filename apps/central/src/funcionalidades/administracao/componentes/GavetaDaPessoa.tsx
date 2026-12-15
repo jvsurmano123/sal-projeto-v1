@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, Escolha, Gaveta, Marcador, useEnvio } from '../../comum';
 import { ROTULO_DA_PERMISSAO, ROTULO_DO_PERFIL } from '../textos.ts';
+import { NovaSenhaProvisoria } from './NovaSenhaProvisoria.tsx';
 import { AVISO_DO_ADMIN_DA_FAZENDA } from './PapelNaFazenda.tsx';
 
 const PERFIS: ReadonlyArray<PerfilDaFazenda> = ['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'];
@@ -86,6 +87,15 @@ function perfilEscolhido(valor: string, atual: PerfilDaFazenda) {
   return PERFIS.find((perfil) => perfil === valor) ?? atual;
 }
 
+function AvisoDoRegistro() {
+  return (
+    <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
+      Mudanças ficam registradas (quem, quando). Se a Máxima mudar o padrão do papel, só os itens sem exceção
+      acompanham.
+    </p>
+  );
+}
+
 type Props = {
   readonly pessoa: PessoaDaFazenda;
   readonly nome: string;
@@ -146,10 +156,8 @@ export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Pr
         <Retiros acesso={acesso} aoMudar={aoMudar} retiros={retiros} />
       )}
       <Permissoes acesso={acesso} aoMudar={aoMudar} />
-      <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
-        Mudanças ficam registradas (quem, quando). Se a Máxima mudar o padrão do papel, só os itens sem exceção
-        acompanham.
-      </p>
+      <NovaSenhaProvisoria pessoa={pessoa} />
+      <AvisoDoRegistro />
       <AvisoDoEnvio situacao={situacao} />
     </Gaveta>
   );

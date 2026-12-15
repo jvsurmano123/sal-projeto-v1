@@ -232,7 +232,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
       segredoDoAparelho(armazenamento),
     ),
     gestao: criarAdaptadoresDaGestaoSupabase(cliente, relogioDoAparelho),
-    acesso: criarAcessoSupabase(cliente),
+    acesso: criarAcessoSupabase(cliente, idDoAparelho(armazenamento)),
     padroesDocumentais: criarPadroesDocumentaisSupabase(cliente),
     regiao: {
       ...criarLeitorDaRegiaoSupabase(cliente, relogioDoAparelho),

@@ -112,14 +112,14 @@ describe('D-210 · as listas da gestão exportam dados do banco com o filtro apl
     expect(await screen.findByText('Planilha gerada com os filtros aplicados.')).toBeTruthy();
   });
 
-  it('T-305 · o gestor exporta o custo sem mensalidade nem margem', async () => {
+  it('D-1038 · T-305 · o gestor exporta só horas e despesas, sem custo do mês, mensalidade nem margem', async () => {
     abrirComoPapel('gestor', '/gestao/capacidade', { flags: CENTRAL_COMPLETA, regiao });
     await screen.findByText('Cliente A');
     fireEvent.click(screen.getByRole('button', { name: 'Exportar planilha' }));
     await waitFor(() => {
       expect(planilha.baixar).toHaveBeenCalledTimes(1);
     });
-    expect(titulos(chamada().abas).some((titulo) => /Mensalidade|Margem/.test(titulo))).toBe(false);
+    expect(titulos(chamada().abas).some((titulo) => /Custo do mês|Mensalidade|Margem/.test(titulo))).toBe(false);
   });
 
   it('T-305 · a diretoria exporta a margem por cliente', async () => {

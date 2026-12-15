@@ -16,7 +16,7 @@ function comSessaoDe(usuarioId: string) {
 }
 
 async function entrarComEmailESenha() {
-  fireEvent.change(await screen.findByLabelText('E-mail'), { target: { value: CONSULTOR_DE_TESTE.email } });
+  fireEvent.change(await screen.findByLabelText('E-mail ou usuário'), { target: { value: CONSULTOR_DE_TESTE.email } });
   fireEvent.change(screen.getByLabelText('Senha'), { target: { value: CONSULTOR_DE_TESTE.senha } });
   fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 }

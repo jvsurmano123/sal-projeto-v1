@@ -50,7 +50,7 @@ CREATE FUNCTION pg_temp.sem_email(p_id text, p_autor text, p_usuario text) RETUR
   SELECT pg_temp.tenta(format(
     'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
     p_id, 'b4300000-0000-0000-0000-000000000001', p_autor, 'Sócio ' || p_usuario, p_usuario,
-    p_usuario || '@sem-email.central.invalid', 'admin', '{}', 'hash-' || p_usuario, now() + interval '7 days'))
+    p_usuario || '@sem-email.central.invalid', 'admin', '{}', 'hash-' || p_usuario, now() + interval '24 hours'))
 $$;
 CREATE FUNCTION pg_temp.avisos_ao_consultor(p_admin text) RETURNS text LANGUAGE sql AS $$
   SELECT count(*)::text FROM central.aviso_do_usuario a

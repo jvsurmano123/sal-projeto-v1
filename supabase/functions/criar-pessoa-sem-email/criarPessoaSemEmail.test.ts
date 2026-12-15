@@ -55,6 +55,7 @@ function montar(perfil: PerfilDeTeste) {
     trocarCodigo: () => Promise.resolve(sucesso(null)),
     consumirCodigo: () => Promise.resolve(sucesso(null)),
     lerPessoa: () => Promise.resolve(sucesso(null)),
+    lerAlcance: () => Promise.resolve(sucesso({ ativa: true, emOutraFazenda: false })),
   };
   const cofre: CofreDeCredenciais = {
     sortearSenha: () => Promise.resolve('senha-sorteada-no-servidor'),

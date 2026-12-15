@@ -1,6 +1,5 @@
 import {
   areaDaFazendaLiberada,
-  podeAbrirAreaDaFazenda,
   type AreaDaFazenda,
   type PapelDaPessoaNaFazenda,
   type PermissaoDaFazenda,
@@ -104,7 +103,7 @@ export function gruposDaFazenda(pessoa: PessoaNaFazenda) {
 }
 
 export function atalhosDaFazenda(pessoa: PessoaNaFazenda): ReadonlyArray<ItemDeMenu> {
-  const segundo = podeAbrirAreaDaFazenda(pessoa.papel, 'aprovacoes') ? APROVACOES : ENTREGAS;
+  const segundo = areaDaFazendaLiberada(pessoa, 'aprovacoes') ? APROVACOES : ENTREGAS;
   return [
     ...itensLiberados(pessoa, [INICIO, segundo, ACOES, CAMPO]),
     { para: caminhoNaFazenda(pessoa.fazendaId, 'mais'), rotulo: 'Mais', icone: Menu },
