@@ -29,7 +29,13 @@ export function definirPrimeiroAcesso(
       const inicioEmMs = performance.now();
       try {
         const redeHash = await servidor.resumirRede(redeDaRequisicao(requisicao));
-        const feito = await servidor.primeiroAcesso({ ...pedido, redeHash });
+        const feito = await servidor.primeiroAcesso({
+          usuario: pedido.usuario,
+          codigo: pedido.codigo,
+          novaSenha: pedido.novaSenha,
+          redeHash,
+          aparelho: { aparelhoId: pedido.aparelhoId ?? null, agente: requisicao.headers.get('user-agent') },
+        });
         return feito.ok ? sucesso(feito.valor) : falha(falhaDoCasoDeUso(feito.erro));
       } finally {
         await esperarOTempoMinimo(inicioEmMs);

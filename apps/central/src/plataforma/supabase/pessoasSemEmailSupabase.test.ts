@@ -19,19 +19,23 @@ function cenario(status: number, corpo: unknown) {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch },
   });
-  return { chamadas, canal: criarCanalDasPessoasSemEmail(cliente) };
+  return { chamadas, canal: criarCanalDasPessoasSemEmail(cliente, () => APARELHO) };
 }
 
+const APARELHO = 'aparelho-0190f3a2-7c4e-7a10-9b1d-000000000e01';
 const FAZENDA = '0190f3a2-7c4e-7a10-9b1d-000000000f01';
 const PESSOA = '0190f3a2-7c4e-7a10-9b1d-000000000a01';
 
 describe('B3 · D-986 · pessoa sem e-mail pelas funções do servidor', () => {
-  it('primeiro acesso manda usuário, código e senha nova à função pública e devolve concluído', async () => {
+  it('primeiro acesso manda usuário, código, senha nova e o id do aparelho à função pública e devolve concluído', async () => {
     const { chamadas, canal } = cenario(200, { ok: true, ['dados']: { concluido: true } });
     const feito = await canal.primeiroAcesso({ usuario: ' tonho ', codigo: '482913', novaSenha: 'senha-nova-123' });
     expect(feito).toEqual({ ok: true, valor: null });
     expect(chamadas).toEqual([
-      { funcao: 'primeiro-acesso', corpo: { usuario: 'tonho', codigo: '482913', novaSenha: 'senha-nova-123' } },
+      {
+        funcao: 'primeiro-acesso',
+        corpo: { usuario: 'tonho', codigo: '482913', novaSenha: 'senha-nova-123', aparelhoId: APARELHO },
+      },
     ]);
   });
 

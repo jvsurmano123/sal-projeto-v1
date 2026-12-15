@@ -200,10 +200,10 @@ function criarConta(cliente: ClienteSupabase): ContaDaSessao {
   };
 }
 
-export function criarAcessoSupabase(cliente: ClienteSupabase): AdaptadoresDoAcesso {
+export function criarAcessoSupabase(cliente: ClienteSupabase, idDoAparelho: () => string): AdaptadoresDoAcesso {
   return {
     convites: criarCanalDosConvites(cliente),
-    pessoasSemEmail: criarCanalDasPessoasSemEmail(cliente),
+    pessoasSemEmail: criarCanalDasPessoasSemEmail(cliente, idDoAparelho),
     termo: criarTermo(cliente),
     conta: criarConta(cliente),
     preferencias: criarPreferenciasDaContaSupabase(cliente),

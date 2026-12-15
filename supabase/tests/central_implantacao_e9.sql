@@ -182,11 +182,11 @@ SELECT pg_temp.confere('D-1003 · o dono entra como admin e como dono do cliente
 SELECT pg_temp.confere('B4 · o gerente não cria o admin sem e-mail', '42501', pg_temp.tenta(format(
   'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
   :'semail', :'faz', :'ger', 'Sócio sem e-mail', 'socio.e9', 'socio.e9@sem-email.central.invalid', 'admin', '{}',
-  'hash-e9', now() + interval '7 days')));
+  'hash-e9', now() + interval '24 hours')));
 SELECT pg_temp.confere('D-1003 · o consultor responsável cria o admin sem e-mail', 'ok', pg_temp.tenta(format(
   'SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
   :'semail', :'faz', :'cons', 'Sócio sem e-mail', 'socio.e9', 'socio.e9@sem-email.central.invalid', 'admin', '{}',
-  'hash-e9', now() + interval '7 days')));
+  'hash-e9', now() + interval '24 hours')));
 SELECT pg_temp.confere('D-1003 · o admin sem e-mail já entra como dono do cliente', 'admin|1',
   concat_ws('|',
     (SELECT perfil FROM central.usuario_fazenda WHERE usuario_id = :'semail'),

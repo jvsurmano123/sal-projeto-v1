@@ -30,10 +30,18 @@ describe('código provisório do primeiro acesso (D-986 e D-1001)', () => {
     expect(deveAvisarODono(6)).toBe(false);
   });
 
-  it('vence sete dias depois de criado', () => {
+  it('o código do vaqueiro e dos outros perfis vence sete dias depois de criado', () => {
     const criadoEm = '2026-12-01T12:00:00.000Z';
-    expect(expiraEmDoCodigoProvisorio(criadoEm)).toBe('2026-12-08T12:00:00.000Z');
+    expect(expiraEmDoCodigoProvisorio(criadoEm, 'vaqueiro')).toBe('2026-12-08T12:00:00.000Z');
+    expect(expiraEmDoCodigoProvisorio(criadoEm, 'gerente')).toBe('2026-12-08T12:00:00.000Z');
     expect(codigoProvisorioVencido('2026-12-08T12:00:00.000Z', criadoEm)).toBe(false);
     expect(codigoProvisorioVencido('2026-12-08T11:59:59.999Z', '2026-12-08T12:00:00.000Z')).toBe(true);
+  });
+
+  it('D-1039 · o código do dono ou admin da fazenda vence 24 horas depois de criado', () => {
+    const criadoEm = '2026-12-15T09:30:00.000Z';
+    expect(expiraEmDoCodigoProvisorio(criadoEm, 'admin')).toBe('2026-12-16T09:30:00.000Z');
+    expect(codigoProvisorioVencido('2026-12-16T09:30:00.000Z', '2026-12-16T09:29:59.999Z')).toBe(false);
+    expect(codigoProvisorioVencido('2026-12-16T09:30:00.000Z', '2026-12-16T09:30:00.000Z')).toBe(true);
   });
 });

@@ -3,6 +3,7 @@ import {
   criarGerarNovaSenhaProvisoria,
   criarPessoaSemEmail,
   criarPrimeiroAcesso,
+  type AparelhoDoPrimeiroAcesso,
   type AvisoDeCincoErros,
   type ContasDaPessoaSemEmail,
   type DecisaoDoPrimeiroAcesso,
@@ -38,21 +39,28 @@ function cofreFalso() {
   };
 }
 
-function repositorioFalso() {
+const APARELHO: AparelhoDoPrimeiroAcesso = { aparelhoId: 'aparelho-do-teste', agente: 'Navegador de teste' };
+
+function repositorioFalso(perfilLido: PessoaSemEmail['perfil'] = 'vaqueiro') {
   const criadas: PessoaSemEmail[] = [];
   const consumidas: string[] = [];
+  const aparelhos: AparelhoDoPrimeiroAcesso[] = [];
   const trocadas: string[] = [];
+  const expiracoes: string[] = [];
   const repo = {
-    criar: (pedido: { readonly pessoa: PessoaSemEmail }) => {
+    criar: (pedido: { readonly pessoa: PessoaSemEmail; readonly expiraEm: string }) => {
       criadas.push(pedido.pessoa);
+      expiracoes.push(pedido.expiraEm);
       return Promise.resolve({ ok: true as const, valor: null });
     },
-    trocarCodigo: (usuarioId: string) => {
+    trocarCodigo: (usuarioId: string, _codigoHash?: string, expiraEm?: string) => {
       trocadas.push(usuarioId);
+      if (expiraEm !== undefined) expiracoes.push(expiraEm);
       return Promise.resolve({ ok: true as const, valor: null });
     },
-    consumirCodigo: (usuarioId: string) => {
+    consumirCodigo: (usuarioId: string, aparelho: AparelhoDoPrimeiroAcesso) => {
       consumidas.push(usuarioId);
+      aparelhos.push(aparelho);
       return Promise.resolve({ ok: true as const, valor: null });
     },
     lerPessoa: () =>
@@ -64,12 +72,12 @@ function repositorioFalso() {
           nome: 'João',
           nomeDeUsuario: 'joao',
           emailInterno: 'joao@sem-email.central.invalid',
-          perfil: 'vaqueiro' as const,
+          perfil: perfilLido,
           retiros: [],
         },
       }),
   } satisfies RepositorioDePessoasSemEmail;
-  return { repo, criadas, consumidas, trocadas };
+  return { repo, criadas, consumidas, aparelhos, trocadas, expiracoes };
 }
 
 function contasFalsas(falha: 'criacao' | 'senha' | 'sessoes' | 'nenhuma' = 'nenhuma', passos: string[] = []) {
@@ -128,6 +136,17 @@ describe('criar pessoa sem e-mail (B3)', () => {
 
     expect(resultado.ok && resultado.valor).toEqual({ nomeDeUsuario: 'joao', codigo: '123456' });
     expect(criadas[0]?.emailInterno).toBe('joao@sem-email.central.invalid');
+  });
+
+  it('D-1039 · o código do vaqueiro vence em sete dias e o do dono em 24 horas', async () => {
+    const { repo, expiracoes } = repositorioFalso();
+    const { contas } = contasFalsas();
+    const criar = criarPessoaSemEmail({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    await criar(DONO, PEDIDO);
+    await criar(DONO, { ...PEDIDO, nomeDeUsuario: 'dono.novo', perfil: 'admin' });
+
+    expect(expiracoes).toEqual(['2026-12-16T12:00:00.000Z', '2026-12-10T12:00:00.000Z']);
   });
 
   it('sugere o nome de usuário a partir do nome quando ele não vem', async () => {
@@ -210,8 +229,8 @@ function decisorFalso(decisao: DecisaoDoPrimeiroAcesso): DecisorDoPrimeiroAcesso
 const NOTIFICADOR_VAZIO: NotificadorDoDono = { avisarCincoErros: () => Promise.resolve({ ok: true, valor: null }) };
 
 describe('primeiro acesso (B3)', () => {
-  it('com o código certo grava a senha nova para a pessoa certa e apaga o código', async () => {
-    const { repo, consumidas } = repositorioFalso();
+  it('com o código certo grava a senha nova para a pessoa certa e apaga o código com o aparelho', async () => {
+    const { repo, consumidas, aparelhos } = repositorioFalso();
     const { contas, senhasGravadas } = contasFalsas();
     const primeiroAcesso = criarPrimeiroAcesso({
       decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
@@ -227,11 +246,13 @@ describe('primeiro acesso (B3)', () => {
       codigo: '123456',
       novaSenha: 'senha-nova-forte',
       redeHash: 'rede:1',
+      aparelho: APARELHO,
     });
 
     expect(resultado.ok).toBe(true);
     expect(senhasGravadas).toEqual([{ usuarioId: 'usuario-1', senha: 'senha-nova-forte' }]);
     expect(consumidas).toEqual(['usuario-1']);
+    expect(aparelhos).toEqual([APARELHO]);
   });
 
   it('recusa com o mesmo erro quando o código está errado e avisa o dono no quinto erro', async () => {
@@ -264,6 +285,7 @@ describe('primeiro acesso (B3)', () => {
       codigo: '999999',
       novaSenha: 'senha-nova-forte',
       redeHash: 'rede:1',
+      aparelho: APARELHO,
     });
 
     expect(resultado.ok).toBe(false);
@@ -291,6 +313,7 @@ describe('primeiro acesso (B3)', () => {
       codigo: '123456',
       novaSenha: 'senha-nova-forte',
       redeHash: 'rede:1',
+      aparelho: APARELHO,
     });
 
     expect(resultado.ok).toBe(false);
@@ -316,6 +339,7 @@ describe('primeiro acesso (B3)', () => {
       codigo: '123456',
       novaSenha: 'senha-forte-123',
       redeHash: 'rede:1',
+      aparelho: APARELHO,
     });
 
     expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('senha_fraca');
@@ -345,6 +369,7 @@ describe('primeiro acesso (B3)', () => {
       codigo: '999999',
       novaSenha: 'senha-nova-forte',
       redeHash: 'rede:1',
+      aparelho: APARELHO,
     });
 
     expect(resultado.ok).toBe(false);
@@ -367,6 +392,7 @@ describe('primeiro acesso (B3)', () => {
         codigo: '123456',
         novaSenha: 'senha-nova-forte',
         redeHash: 'rede:1',
+        aparelho: APARELHO,
       });
       expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('primeiro_acesso_recusado');
     }
@@ -395,6 +421,7 @@ describe('primeiro acesso (B3)', () => {
       codigo: '12345',
       novaSenha: 'senha-nova-forte',
       redeHash: 'rede:1',
+      aparelho: APARELHO,
     });
 
     expect(resultado.ok).toBe(false);
@@ -444,6 +471,25 @@ describe('gerar nova senha provisória (B3)', () => {
     expect(resultado.ok).toBe(true);
     expect(passos).toEqual(['senha:usuario-1', 'sessoes:usuario-1', 'codigo:usuario-1']);
     expect(senhasGravadas).toEqual([{ usuarioId: 'usuario-1', senha: 'senha-provisoria-longa' }]);
+  });
+
+  it('D-1039 · a nova senha provisória do dono vence em 24 horas e a do vaqueiro em sete dias', async () => {
+    const dono = repositorioFalso('admin');
+    const vaqueiro = repositorioFalso('vaqueiro');
+    const { contas } = contasFalsas();
+    const dependencias = { contas, cofre: cofreFalso(), relogio: RELOGIO };
+
+    await criarGerarNovaSenhaProvisoria({ ...dependencias, pessoas: dono.repo })(DONO, {
+      fazendaId: FAZENDA,
+      usuarioId: 'usuario-1',
+    });
+    await criarGerarNovaSenhaProvisoria({ ...dependencias, pessoas: vaqueiro.repo })(DONO, {
+      fazendaId: FAZENDA,
+      usuarioId: 'usuario-1',
+    });
+
+    expect(dono.expiracoes).toEqual(['2026-12-10T12:00:00.000Z']);
+    expect(vaqueiro.expiracoes).toEqual(['2026-12-16T12:00:00.000Z']);
   });
 
   it('se as sessões não forem encerradas, falha e não entrega código novo', async () => {

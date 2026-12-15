@@ -130,6 +130,7 @@ async function pessoaQueJaEntrou(cliente: ClienteDoServidor, servidor: ReturnTyp
     codigo: criada.valor.codigo,
     novaSenha: senhaEscolhida,
     redeHash: geradorDeIdDoServidor.gerar(),
+    aparelho: { aparelhoId: `aparelho-${sufixo()}`, agente: 'Contrato B3' },
   });
   assert.deepEqual(primeiro, { ok: true, valor: { concluido: true } });
   const emailInterno = emailInternoDoUsuario(nomeDeUsuario);

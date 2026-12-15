@@ -118,7 +118,45 @@ SELECT pg_temp.confere('B3 · depois da nova senha provisória o código anterio
 SELECT pg_temp.confere('B3 · o código novo da nova senha provisória vale', 'ok',
   (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria-novo', 'rede-5', now() + interval '12 hours 10 minutes', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 
+SELECT pg_temp.confere('D-1039 · o código do dono não vale 25 horas', '23514', pg_temp.tenta(format(
+  'INSERT INTO central.codigo_provisorio (usuario_id, codigo_hash, expira_em) VALUES (%L, %L, %L)',
+  :'adm', 'hash-dono', now() + interval '25 hours')));
+SELECT pg_temp.confere('D-1039 · o código do dono vale 23 horas', 'ok', pg_temp.tenta(format(
+  'INSERT INTO central.codigo_provisorio (usuario_id, codigo_hash, expira_em) VALUES (%L, %L, %L)',
+  :'adm', 'hash-dono', now() + interval '23 hours')));
+SELECT pg_temp.confere('D-1039 · a nova senha provisória do dono também não passa de 24 horas', '23514',
+  pg_temp.tenta(format('SELECT central.trocar_codigo_provisorio(%L, %L, %L)', :'adm', 'hash-dono-2', now() + interval '7 days')));
+SELECT pg_temp.confere('D-1039 · a troca recusada mantém o código do dono', 'hash-dono',
+  (SELECT codigo_hash FROM central.codigo_provisorio WHERE usuario_id = :'adm'));
+SELECT pg_temp.confere('D-1039 · o código do vaqueiro não vale oito dias', '23514',
+  pg_temp.tenta(format('SELECT central.trocar_codigo_provisorio(%L, %L, %L)', :'pes1', 'hash-joao-8d', now() + interval '8 days')));
+SELECT pg_temp.confere('D-1039 · o código do vaqueiro vale seis dias', 'ok',
+  pg_temp.tenta(format('SELECT central.trocar_codigo_provisorio(%L, %L, %L)', :'pes1', 'hash-joao-6d', now() + interval '6 days')));
+
+SELECT pg_temp.confere('D-1039 · o primeiro acesso consome o código e registra o aparelho', 'ok',
+  pg_temp.tenta(format('SELECT central.registrar_primeiro_acesso(%L, %L, %L)',
+    :'pes3', 'aparelho-b3-teste', 'Navegador B3 ' || repeat('x', 500))));
+SELECT pg_temp.confere('D-1039 · depois do primeiro acesso o mesmo código é recusado', 'desconhecido',
+  (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria-novo', 'rede-6', now() + interval '12 hours 20 minutes', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
+SELECT pg_temp.confere('D-1039 · registrar de novo o primeiro acesso falha com no_data_found', 'P0002',
+  pg_temp.tenta(format('SELECT central.registrar_primeiro_acesso(%L, %L, %L)', :'pes3', 'outro-aparelho', 'Outro')));
+
 RESET ROLE;
+
+SELECT pg_temp.confere('D-1039 · a auditoria guarda uma linha com usuário, aparelho e agente, sem o resumo do código',
+  '1|' || :'pes3' || '|aparelho-b3-teste|Navegador B3 x|300|false|false|app',
+  (SELECT format('%s|%s|%s|%s|%s|%s|%s|%s',
+    count(*),
+    max(autor_id::text),
+    max(antes->>'aparelho_id'),
+    max(left(antes->>'agente', 14)),
+    max(length(antes->>'agente')),
+    bool_or(antes ? 'codigo_hash'),
+    bool_or(antes::text LIKE '%hash-maria%'),
+    max(via))
+   FROM central.auditoria
+   WHERE tabela = 'codigo_provisorio' AND registro_id = :'pes3' AND operacao = 'delete'
+     AND antes->>'evento' = 'primeiro_acesso'));
 
 INSERT INTO auth.sessions (id, user_id) VALUES (:'ses1', :'pes1'), (:'ses2', :'pes1'), (:'ses3', :'pes3');
 INSERT INTO auth.refresh_tokens (token, user_id, revoked, session_id) VALUES
@@ -147,6 +185,8 @@ SELECT pg_temp.confere('B3 · o cliente não lê a espera por rede', '42501',
 SELECT pg_temp.confere('B3 · o cliente não cria pessoa sem e-mail', '42501',
   pg_temp.tenta(format('SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
     :'pes2', :'faz', :'adm', 'Pessoa 2', 'pessoa2', 'pessoa2@sem-email.central.invalid', 'vaqueiro', '{}', 'h', now() + interval '7 days')));
+SELECT pg_temp.confere('D-1039 · o cliente não registra primeiro acesso', '42501',
+  pg_temp.tenta(format('SELECT central.registrar_primeiro_acesso(%L, %L, %L)', :'pes1', 'aparelho', 'agente')));
 SELECT pg_temp.confere('B3 · o cliente não encerra sessões de ninguém', '42501',
   pg_temp.tenta(format('SELECT central.encerrar_sessoes_do_usuario(%L)', :'pes3')));
 RESET ROLE;

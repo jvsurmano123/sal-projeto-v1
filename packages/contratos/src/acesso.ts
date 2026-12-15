@@ -6,6 +6,7 @@ const TAMANHO_DO_EMAIL = 254;
 const TAMANHO_DA_SENHA = 72;
 const RETIROS_POR_CONVITE = 50;
 const TAMANHO_DO_TOKEN = 43;
+const TAMANHO_MAXIMO_DO_ID_DO_APARELHO = 80;
 
 const nome = z.string().trim().min(1).max(TAMANHO_DO_NOME);
 const token = z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${String(TAMANHO_DO_TOKEN)}}$`));
@@ -82,6 +83,7 @@ export const esquemaDoPrimeiroAcesso = z.strictObject({
   usuario: z.string().trim().min(1).max(32),
   codigo: z.string().regex(/^\d{6}$/),
   novaSenha: z.string().min(TAMANHO_MINIMO_DA_SENHA).max(TAMANHO_DA_SENHA),
+  aparelhoId: z.string().trim().min(1).max(TAMANHO_MAXIMO_DO_ID_DO_APARELHO).optional(),
 });
 
 export const esquemaDoPrimeiroAcessoConcluido = z.strictObject({ concluido: z.literal(true) });

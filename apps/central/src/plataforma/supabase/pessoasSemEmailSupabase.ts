@@ -7,7 +7,10 @@ import {
 import { sucesso } from '@central/dominio';
 import { chamar, type ChamadorDeFuncao } from './chamadaDeFuncao.ts';
 
-export function criarCanalDasPessoasSemEmail(cliente: ChamadorDeFuncao): CanalDasPessoasSemEmail {
+export function criarCanalDasPessoasSemEmail(
+  cliente: ChamadorDeFuncao,
+  idDoAparelho: () => string,
+): CanalDasPessoasSemEmail {
   return {
     criar: async ({ fazendaId, nome, nomeDeUsuario, perfil, retiros }) => {
       const usuario = nomeDeUsuario?.trim() ?? '';
@@ -22,7 +25,7 @@ export function criarCanalDasPessoasSemEmail(cliente: ChamadorDeFuncao): CanalDa
       return feito.ok ? sucesso({ nomeDeUsuario: feito.valor.nomeDeUsuario, codigo: feito.valor.codigo }) : feito;
     },
     primeiroAcesso: async ({ usuario, codigo, novaSenha }) => {
-      const corpo = { usuario: usuario.trim(), codigo, novaSenha };
+      const corpo = { usuario: usuario.trim(), codigo, novaSenha, aparelhoId: idDoAparelho() };
       const feito = await chamar(cliente, { funcao: 'primeiro-acesso', corpo }, esquemaDoPrimeiroAcessoConcluido);
       return feito.ok ? sucesso(null) : feito;
     },

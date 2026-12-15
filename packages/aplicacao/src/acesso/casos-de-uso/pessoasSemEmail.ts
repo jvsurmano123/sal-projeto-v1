@@ -17,6 +17,7 @@ import {
 } from '@central/dominio';
 import type { Relogio } from '../../compartilhado/portas.ts';
 import type {
+  AparelhoDoPrimeiroAcesso,
   DecisaoDoPrimeiroAcesso as Decisao,
   DependenciasDaPessoaSemEmail,
   DependenciasDoPrimeiroAcesso,
@@ -39,6 +40,7 @@ export type PedidoDePrimeiroAcesso = {
   readonly codigo: string;
   readonly novaSenha: string;
   readonly redeHash: string;
+  readonly aparelho: AparelhoDoPrimeiroAcesso;
 };
 
 export type PedidoDeNovaSenhaProvisoria = {
@@ -83,11 +85,11 @@ function conferirPedido(
   return sucesso({ nomeDeUsuario: nome.valor, perfil: pedido.perfil, retiros: perfil.valor });
 }
 
-async function prepararCredenciais(dependencias: DependenciasComRelogio) {
+async function prepararCredenciais(dependencias: DependenciasComRelogio, perfil: PerfilDaFazenda) {
   const senha = await dependencias.cofre.sortearSenha();
   const codigo = dependencias.cofre.sortearCodigo();
   const codigoHash = await dependencias.cofre.resumirCodigo(codigo);
-  const expiraEm = expiraEmDoCodigoProvisorio(agoraEmTexto(dependencias.relogio));
+  const expiraEm = expiraEmDoCodigoProvisorio(agoraEmTexto(dependencias.relogio), perfil);
   return { senha, codigo, codigoHash, expiraEm };
 }
 
@@ -108,7 +110,7 @@ async function criarContaEGravar(
   contexto: ContextoDaCriacao,
 ): Promise<Resultado<{ readonly nomeDeUsuario: string; readonly codigo: string }, ErroDaCriacaoDaPessoaSemEmail>> {
   const { dependencias, autor, conferida } = contexto;
-  const { senha, codigo, codigoHash, expiraEm } = await prepararCredenciais(dependencias);
+  const { senha, codigo, codigoHash, expiraEm } = await prepararCredenciais(dependencias, conferida.perfil);
   const emailInterno = emailInternoDoUsuario(conferida.nomeDeUsuario);
   const conta = await dependencias.contas.criarConta(emailInterno, senha);
   if (!conta.ok) return conta.erro.codigo === 'conta_existente' ? falha({ codigo: 'usuario_em_uso' }) : conta;
@@ -178,7 +180,7 @@ export function criarPrimeiroAcesso(dependencias: DependenciasDoPrimeiroAcesso &
     if (decisao.valor.situacao !== 'ok') return tratarRecusa(dependencias, decisao.valor, pedido.usuario);
     const senha = await dependencias.contas.atualizarSenha(decisao.valor.usuarioId, pedido.novaSenha);
     if (!senha.ok) return senha;
-    const consumido = await dependencias.pessoas.consumirCodigo(decisao.valor.usuarioId);
+    const consumido = await dependencias.pessoas.consumirCodigo(decisao.valor.usuarioId, pedido.aparelho);
     if (!consumido.ok) {
       return consumido.erro.codigo === 'sem_conexao'
         ? falha({ codigo: 'sem_conexao' })
@@ -207,7 +209,7 @@ export function criarGerarNovaSenhaProvisoria(
     if (!encerradas.ok) return encerradas;
     const codigo = dependencias.cofre.sortearCodigo();
     const codigoHash = await dependencias.cofre.resumirCodigo(codigo);
-    const expiraEm = expiraEmDoCodigoProvisorio(agoraEmTexto(dependencias.relogio));
+    const expiraEm = expiraEmDoCodigoProvisorio(agoraEmTexto(dependencias.relogio), pessoa.valor.perfil);
     const trocado = await dependencias.pessoas.trocarCodigo(pedido.usuarioId, codigoHash, expiraEm);
     return trocado.ok ? sucesso({ codigo }) : trocado;
   };

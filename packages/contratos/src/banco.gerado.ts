@@ -7777,6 +7777,10 @@ export type Database = {
         };
         Returns: string;
       };
+      registrar_primeiro_acesso: {
+        Args: { p_agente?: string; p_aparelho_id?: string; p_usuario_id: string };
+        Returns: undefined;
+      };
       registrar_vedacao_do_pasto: {
         Args: {
           p_autor_id: string;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { criarPrimeiroAcesso, type DecisaoDoPrimeiroAcesso } from '@central/aplicacao';
+import { criarPrimeiroAcesso, type AparelhoDoPrimeiroAcesso, type DecisaoDoPrimeiroAcesso } from '@central/aplicacao';
 import { paraInstante } from '@central/dominio';
 import { criarDependenciasEmMemoria } from '../_compartilhado/testes/dependenciasEmMemoria.ts';
 import { criarManipuladorPublico } from '../_compartilhado/manipuladorPublico.ts';
@@ -11,13 +11,15 @@ type Pedido = Parameters<ServidorDePessoasSemEmail['primeiroAcesso']>[0];
 function montar(decisao: DecisaoDoPrimeiroAcesso) {
   const recebidos: Pedido[] = [];
   const consumidos: string[] = [];
+  const aparelhos: AparelhoDoPrimeiroAcesso[] = [];
   const avisos: string[] = [];
   const senhas: Array<{ readonly usuarioId: string; readonly senha: string }> = [];
   const primeiroAcesso = criarPrimeiroAcesso({
     decisor: { decidir: () => Promise.resolve({ ok: true, valor: decisao }) },
     pessoas: {
-      consumirCodigo: (usuarioId: string) => {
+      consumirCodigo: (usuarioId: string, aparelho: AparelhoDoPrimeiroAcesso) => {
         consumidos.push(usuarioId);
+        aparelhos.push(aparelho);
         return Promise.resolve({ ok: true, valor: null });
       },
       lerPessoa: () => Promise.resolve({ ok: true, valor: null }),
@@ -64,7 +66,7 @@ function montar(decisao: DecisaoDoPrimeiroAcesso) {
     const corpo: unknown = await resposta.json();
     return { status: resposta.status, corpo };
   };
-  return { chamar, recebidos, consumidos, avisos, senhas };
+  return { chamar, recebidos, consumidos, avisos, senhas, aparelhos };
 }
 
 const PEDIDO = { usuario: 'joao', codigo: '123456', novaSenha: 'senha-nova-forte' };
@@ -84,6 +86,25 @@ Deno.test('primeiro-acesso com o código certo grava a senha nova da pessoa cert
   assert.equal(resposta.status, 200);
   assert.deepEqual(senhas, [{ usuarioId: 'usuario-7', senha: 'outra-senha-escolhida' }]);
   assert.deepEqual(consumidos, ['usuario-7']);
+});
+
+Deno.test('D-1039 · primeiro-acesso leva o aparelho e o agente do navegador até o consumo do código', async () => {
+  const { chamar, aparelhos } = montar({ situacao: 'ok', usuarioId: 'usuario-7' });
+  const resposta = await chamar(
+    { ...PEDIDO, aparelhoId: 'aparelho-0190f3a2' },
+    { 'x-forwarded-for': '203.0.113.10', 'user-agent': 'Mozilla/5.0 (Linux; Android 10) Navegador de teste' },
+  );
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(aparelhos, [
+    { aparelhoId: 'aparelho-0190f3a2', agente: 'Mozilla/5.0 (Linux; Android 10) Navegador de teste' },
+  ]);
+});
+
+Deno.test('D-1039 · primeiro-acesso sem aparelho nem agente registra os dois vazios', async () => {
+  const { chamar, aparelhos } = montar({ situacao: 'ok', usuarioId: 'usuario-7' });
+  const resposta = await chamar(PEDIDO);
+  assert.equal(resposta.status, 200);
+  assert.deepEqual(aparelhos, [{ aparelhoId: null, agente: null }]);
 });
 
 Deno.test('primeiro-acesso recusado não grava senha nenhuma', async () => {

@@ -78,10 +78,14 @@ function trocarCodigoNoBanco(cliente: ClienteDoServidor) {
   };
 }
 
-function consumirCodigoNoBanco(cliente: ClienteDoServidor) {
-  return async (usuarioId: string) => {
+function consumirCodigoNoBanco(cliente: ClienteDoServidor): RepositorioDePessoasSemEmail['consumirCodigo'] {
+  return async (usuarioId, aparelho) => {
     try {
-      const { error } = await cliente.rpc('consumir_codigo_provisorio', { p_usuario_id: usuarioId });
+      const { error } = await cliente.rpc('registrar_primeiro_acesso', {
+        p_usuario_id: usuarioId,
+        ...(aparelho.aparelhoId === null ? {} : { p_aparelho_id: aparelho.aparelhoId }),
+        ...(aparelho.agente === null ? {} : { p_agente: aparelho.agente }),
+      });
       return error === null ? sucesso(null) : falha(falhaDoBanco(error));
     } catch {
       return falha({ codigo: 'sem_conexao' as const });
