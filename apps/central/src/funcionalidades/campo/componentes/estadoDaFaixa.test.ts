@@ -1,13 +1,20 @@
 import type { ItemDaFila } from '@central/aplicacao';
 import { describe, expect, it } from 'vitest';
-import { estadoDaFaixa, type EntradaDaFaixa } from './estadoDaFaixa.ts';
+import { estadoDaFaixa, filaDeOutrasPessoas, type EntradaDaFaixa } from './estadoDaFaixa.ts';
 
 const AGORA = Date.parse('2026-12-03T12:00:00.000Z');
 
-function item(situacao: ItemDaFila['situacao'], registradoEm = '2026-12-03T11:00:00.000Z', autorId = 'eu'): ItemDaFila {
+type Autor = { readonly id: string; readonly nome: string | null };
+
+function item(
+  situacao: ItemDaFila['situacao'],
+  registradoEm = '2026-12-03T11:00:00.000Z',
+  autor: Autor = { id: 'eu', nome: null },
+): ItemDaFila {
   return {
     situacao,
-    autorId,
+    autorId: autor.id,
+    autorNome: autor.nome,
     fazendaId: 'f',
     ordem: 1,
     hoje: '2026-12-03',
@@ -89,7 +96,30 @@ describe('T-501 · faixa de sincronização', () => {
     expect(estadoDaFaixa(entrada([velho], { online: false }))).toEqual({ tipo: 'aviso_forte', dias: 6, pendentes: 1 });
   });
 
-  it('não conta o que é de outra pessoa no mesmo aparelho', () => {
-    expect(estadoDaFaixa(entrada([item('recusado', undefined, 'outro')])).tipo).toBe('tudo_enviado');
+  it('D-956 · o que é de outra pessoa não entra na conta de quem está logado, mas aparece como aviso', () => {
+    const fila = [item('em_revisao', undefined, { id: 'outro', nome: 'Antônio' })];
+    expect(estadoDaFaixa(entrada(fila)).tipo).toBe('tudo_enviado');
+    expect(filaDeOutrasPessoas(fila, 'eu')).toEqual([
+      { autorId: 'outro', nome: 'Antônio', aguardando: 0, emRevisao: 1, itens: fila },
+    ]);
+  });
+
+  it('D-956 · D-986 · separa a fila por pessoa, com o nome guardado no aparelho', () => {
+    const doAntonio = [
+      item('aguardando_envio', '2026-12-03T10:00:00.000Z', { id: 'antonio', nome: 'Antônio' }),
+      item('aguardando_envio', '2026-12-03T10:01:00.000Z', { id: 'antonio', nome: 'Antônio' }),
+      item('em_revisao', '2026-12-03T10:02:00.000Z', { id: 'antonio', nome: 'Antônio' }),
+    ];
+    const daMaria = [item('recusado', '2026-12-03T10:03:00.000Z', { id: 'maria', nome: null })];
+    const fila = [
+      ...doAntonio,
+      item('aguardando_envio'),
+      item('aceito', undefined, { id: 'antonio', nome: 'Antônio' }),
+      ...daMaria,
+    ];
+    expect(filaDeOutrasPessoas(fila, 'eu')).toEqual([
+      { autorId: 'antonio', nome: 'Antônio', aguardando: 2, emRevisao: 1, itens: doAntonio },
+      { autorId: 'maria', nome: null, aguardando: 0, emRevisao: 0, itens: daMaria },
+    ]);
   });
 });

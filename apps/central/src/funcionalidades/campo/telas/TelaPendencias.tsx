@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
+import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
+import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
@@ -93,18 +95,6 @@ function BotaoDeEnviar() {
   );
 }
 
-function AvisoDeOutros({ quantidade }: { readonly quantidade: number }) {
-  if (quantidade === 0) return null;
-  return (
-    <div className="flex flex-col gap-1 border-l-3 border-status-warning bg-status-warning-soft p-4">
-      <p className="text-base leading-5.5 font-semibold">
-        {`Há ${String(quantidade)} ${quantidade === 1 ? 'lançamento de outra pessoa' : 'lançamentos de outra pessoa'} neste aparelho.`}
-      </p>
-      <p className="text-base leading-5.5">Eles só sobem quando ela entrar de novo neste celular.</p>
-    </div>
-  );
-}
-
 function useDescarte() {
   const { perfil, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
@@ -168,9 +158,7 @@ export function TelaPendencias() {
   const navegar = useNavigate();
   const descarte = useDescarte();
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
-  const deOutros = campo.fila.filter(
-    ({ autorId, situacao }) => autorId !== perfil.usuarioId && situacao === 'aguardando_envio',
-  );
+  const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
   const aguardando = meus.filter(({ situacao }) => situacao === 'aguardando_envio').length;
   const problemas = meus.filter(({ situacao }) => situacao === 'recusado' || situacao === 'rejeitado').length;
   return (
@@ -191,7 +179,6 @@ export function TelaPendencias() {
       <FaixaDoResumo aguardando={aguardando} problemas={problemas} />
       <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
         <BotaoDeEnviar />
-        <AvisoDeOutros quantidade={deOutros.length} />
         {meus.length === 0 ? (
           <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
             Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
@@ -203,6 +190,7 @@ export function TelaPendencias() {
             ))}
           </ul>
         )}
+        <FilaDeOutrasPessoas pessoas={deOutros} />
         {meus.length === 0 ? null : <ExportarNoRodape />}
         {descarte.confirmar === null ? null : (
           <ConfirmarDescarte

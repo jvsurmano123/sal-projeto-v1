@@ -54,3 +54,34 @@ export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
   if (pendentes.length >= LIMITE_DE_ACUMULADOS) return { tipo: 'muitos_acumulados', pendentes: pendentes.length };
   return situacaoDoEnvio(pendentes.length, entrada) ?? { tipo: 'tudo_enviado', ultimoEnvioEm };
 }
+
+export type FilaDeOutraPessoa = {
+  readonly autorId: string;
+  readonly nome: string | null;
+  readonly aguardando: number;
+  readonly emRevisao: number;
+  readonly itens: ReadonlyArray<ItemDaFila>;
+};
+
+function nomeGuardado(itens: ReadonlyArray<ItemDaFila>): string | null {
+  const nomes = itens.map(({ autorNome }) => autorNome?.trim() ?? '').filter((nome) => nome !== '');
+  return nomes.at(-1) ?? null;
+}
+
+export function filaDeOutrasPessoas(
+  fila: ReadonlyArray<ItemDaFila>,
+  autorId: string,
+): ReadonlyArray<FilaDeOutraPessoa> {
+  const porPessoa = new Map<string, ItemDaFila[]>();
+  for (const item of fila) {
+    if (item.autorId === autorId || item.situacao === 'aceito') continue;
+    porPessoa.set(item.autorId, [...(porPessoa.get(item.autorId) ?? []), item]);
+  }
+  return [...porPessoa].map(([outro, itens]) => ({
+    autorId: outro,
+    nome: nomeGuardado(itens),
+    aguardando: itens.filter(({ situacao }) => situacao === 'aguardando_envio').length,
+    emRevisao: itens.filter(({ situacao }) => situacao === 'em_revisao').length,
+    itens,
+  }));
+}

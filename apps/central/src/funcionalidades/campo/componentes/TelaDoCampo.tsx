@@ -6,7 +6,8 @@ import { FaixaDoAmbienteDeValidacao } from '../../casca/componentes/FaixaDoAmbie
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useFotosPendentes } from '../dados/useFotosPendentes.ts';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
-import { estadoDaFaixa } from './estadoDaFaixa.ts';
+import { estadoDaFaixa, filaDeOutrasPessoas } from './estadoDaFaixa.ts';
+import { FaixaDeOutrasPessoas } from './FaixaDeOutrasPessoas.tsx';
 import { FaixaDeSincronizacao, FaixaDoModoCorrecao } from './FaixaDeSincronizacao.tsx';
 import { diaCurto } from './formatos.ts';
 
@@ -40,6 +41,10 @@ export function FaixasDoCampo() {
         momento={{ agora: agora(), semSinalDesde }}
         para={`/campo/${fazendaId}/pendencias`}
         fotos={fotos.length}
+      />
+      <FaixaDeOutrasPessoas
+        pessoas={filaDeOutrasPessoas(campo.fila, perfil.usuarioId)}
+        para={`/campo/${fazendaId}/pendencias`}
       />
       {modoCorrecao === null ? null : <FaixaDoModoCorrecao dia={diaCurto(modoCorrecao)} />}
     </>

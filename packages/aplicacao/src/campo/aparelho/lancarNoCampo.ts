@@ -31,6 +31,7 @@ export type ComandoDeLancarNoCampo = {
   readonly fazendaId: string;
   readonly diaFato: string;
   readonly fato: FatoDoCampo;
+  readonly autorNome?: string | null;
 };
 
 export type ErroDeLancarNoCampo = ErroDoCampo | RecusaNaFazenda | { readonly codigo: 'sem_pacote_no_aparelho' };
@@ -76,6 +77,7 @@ export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancar
       fazendaId,
       lancamento,
       autorId: usuario.id,
+      autorNome: comando.autorNome ?? null,
       hoje,
       decisao: autorizado.valor,
       situacao: 'aguardando_envio',
