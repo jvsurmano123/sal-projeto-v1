@@ -140,7 +140,7 @@ SELECT pg_temp.confere('E16.1.1 · D-1044 · o acesso à fazenda do pedido fecho
   (SELECT nome || '|' || ativo::text || '|' || coalesce(email, 'nulo') FROM central.usuario WHERE id = :'unico')
   || '|' || (SELECT ativo::text FROM central.usuario_fazenda WHERE usuario_id = :'unico' AND fazenda_id = :'faz1')
   || '|' || (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'unico' AND fazenda_id = :'faz1'));
-SELECT pg_temp.confere('E16.1.1 · a exclusão não mexe nas linhas de outra fazenda', 'true|1|2|3',
+SELECT pg_temp.confere('E16.1.1 · a exclusão não mexe nas linhas de outra fazenda, nem nos vínculos da equipe Máxima', 'true|1|2|4',
   (SELECT ativo::text FROM central.usuario_fazenda WHERE usuario_id = :'unico' AND fazenda_id = :'faz3')
   || '|' || (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'unico' AND fazenda_id = :'faz3')
   || '|' || (SELECT count(*)::text FROM central.usuario_fazenda WHERE fazenda_id = :'faz3' AND ativo)
