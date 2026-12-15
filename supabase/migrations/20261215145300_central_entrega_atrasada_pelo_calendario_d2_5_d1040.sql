@@ -74,6 +74,7 @@ AS $$
           JOIN central.documento_versao dv ON dv.documento_id = d.id
           JOIN central.entrega e ON e.documento_versao_id = dv.id
           WHERE d.visita_id = v.id
+            AND d.tipo = 'relatorio_visita'
         )
       ) ORDER BY v.dia, v.id)
       FROM central.visita v

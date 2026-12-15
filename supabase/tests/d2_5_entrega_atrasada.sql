@@ -88,6 +88,14 @@ SELECT pg_temp.confere(
   (SELECT concat_ws('|', e -> 'visitas', e -> 'meses_fechados', e -> 'anos_com_pan_entregue')
    FROM central.entregas_para_o_motor(:'fazenda', DATE '2026-12-15') e));
 
+SELECT pg_temp.confere('D-1040 · outro documento da mesma visita não fecha o relatório: o banco recusa ligá-lo à visita e ela segue sem relatório',
+  '23514|false',
+  concat_ws('|',
+    pg_temp.tenta(format($q$INSERT INTO central.documento (id, fazenda_id, tipo, ano, visita_id)
+      VALUES (gen_random_uuid(), %L, 'pan', 2027, %L)$q$, :'fazenda', :'vis_sem')),
+    (SELECT v ->> 'relatorio_entregue' FROM central.entregas_para_o_motor(:'fazenda', DATE '2026-12-15') e
+       CROSS JOIN LATERAL jsonb_array_elements(e -> 'visitas') v WHERE v ->> 'visita_id' = :'vis_sem')));
+
 SELECT pg_temp.confere('D-191 · a tabela aceita os três alertas de entrega atrasada e segue recusando tipo inventado',
   'ok|ok|ok|23514',
   concat_ws('|',
