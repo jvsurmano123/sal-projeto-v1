@@ -5,13 +5,24 @@ import { SENHA_LOCAL_DO_SEED } from '../../../../../../scripts/semear-banco.mjs'
 import { codigoDoAutenticador } from '../../../../tests/acesso/codigoDoAutenticador';
 import { relogioDoAparelho } from '../../relogio';
 import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase';
+import { diaDeHoje } from '../leitorDaRegiaoSupabase.ts';
 import { criarLeitoresDaPaginaDoRebanho } from './index.ts';
 
-const FAZENDA_SEM_REBANHO = 'a6e50000-0000-4000-8000-000000000001';
-const DOCUMENTO = 'a6e50000-0000-4000-8000-000000000002';
-const VERSAO = 'a6e50000-0000-4000-8000-000000000003';
-const VINCULO = 'a6e50000-0000-4000-8000-000000000004';
+type FazendaDaProva = { readonly prefixo: string; readonly nome: string };
+
+const SEM_REBANHO: FazendaDaProva = { prefixo: 'a6e50000-0000-4000-8000-0000000', nome: 'Fazenda A6.3 sem rebanho' };
+const COM_REBANHO: FazendaDaProva = { prefixo: 'a6e50000-0000-4000-8000-0000001', nome: 'Fazenda A6.3 com rebanho' };
+const CABECAS_DO_PLANO = 100;
+const CABECAS_REAIS = 40;
 const CONSULTOR = 'consultor@maxima.test';
+
+function idDa(fazenda: FazendaDaProva, numero: number): string {
+  return `${fazenda.prefixo}${String(numero).padStart(5, '0')}`;
+}
+
+function anoDaFazenda(): number {
+  return Number(diaDeHoje(relogioDoAparelho).slice(0, 4));
+}
 
 type Servico = SupabaseClient<Database, 'central'>;
 const fatores: Array<{ readonly cliente: ClienteSupabase; readonly id: string }> = [];
@@ -63,7 +74,7 @@ async function consultorId(cliente: Servico): Promise<string> {
   return consultor.id;
 }
 
-async function criarFazendaDaProva(cliente: Servico): Promise<void> {
+async function criarFazendaDaProva(cliente: Servico, fazenda: FazendaDaProva): Promise<void> {
   const clienteDoSeed = await cliente
     .from('fazenda')
     .select('cliente_id')
@@ -71,54 +82,64 @@ async function criarFazendaDaProva(cliente: Servico): Promise<void> {
     .maybeSingle();
   if (clienteDoSeed.error !== null || clienteDoSeed.data === null) throw new Error('O seed não tem o cliente B.');
   const criada = await cliente.from('fazenda').insert({
-    id: FAZENDA_SEM_REBANHO,
+    id: idDa(fazenda, 1),
     cliente_id: clienteDoSeed.data.cliente_id,
-    nome: 'Fazenda A6.3 sem rebanho',
+    nome: fazenda.nome,
     municipio: 'Cuiabá',
     uf: 'MT',
     fuso: 'America/Cuiaba',
   });
   if (criada.error !== null) throw new Error(`Fazenda da prova: ${criada.error.message}`);
+}
+
+async function vincularConsultor(cliente: Servico, fazenda: FazendaDaProva): Promise<void> {
   const vinculo = await cliente.from('vinculo_fazenda').insert({
-    id: VINCULO,
+    id: idDa(fazenda, 4),
     usuario_id: await consultorId(cliente),
-    fazenda_id: FAZENDA_SEM_REBANHO,
+    fazenda_id: idDa(fazenda, 1),
     papel_vinculo: 'consultor_responsavel',
     origem: 'atribuicao_cliente',
   });
   if (vinculo.error !== null) throw new Error(`Vínculo da prova: ${vinculo.error.message}`);
 }
 
-async function publicarPan(cliente: Servico): Promise<void> {
+async function categoriaDaVaca(cliente: Servico): Promise<string> {
   const categoria = await cliente
     .from('categoria_animal_vigente')
     .select('id')
     .eq('codigo', 'vaca_com_cria')
     .maybeSingle();
   if (categoria.error !== null || categoria.data === null) throw new Error('Sem categoria vaca_com_cria.');
-  const ano = new Date(relogioDoAparelho.agora()).getUTCFullYear();
+  return categoria.data.id;
+}
+
+async function publicarPan(cliente: Servico, fazenda: FazendaDaProva): Promise<void> {
+  const FAZENDA = idDa(fazenda, 1);
+  const DOCUMENTO = idDa(fazenda, 2);
+  const VERSAO = idDa(fazenda, 3);
+  const ano = anoDaFazenda();
   const documento = await cliente
     .from('documento')
-    .insert({ id: DOCUMENTO, fazenda_id: FAZENDA_SEM_REBANHO, tipo: 'pan', ano, estado: 'rascunho' });
+    .insert({ id: DOCUMENTO, fazenda_id: FAZENDA, tipo: 'pan', ano, estado: 'rascunho' });
   if (documento.error !== null) throw new Error(`Documento PAN: ${documento.error.message}`);
   const versao = await cliente.from('documento_versao').insert({
     id: VERSAO,
-    fazenda_id: FAZENDA_SEM_REBANHO,
+    fazenda_id: FAZENDA,
     documento_id: DOCUMENTO,
     numero: 1,
     estado: 'rascunho',
     regra_versao: '1.0.0',
-    resumo_impacto: 'PAN da prova A6.3',
+    resumo_impacto: `PAN da prova A6.3 · ${fazenda.nome}`,
   });
   if (versao.error !== null) throw new Error(`Versão PAN: ${versao.error.message}`);
-  const categoriaId = categoria.data.id;
+  const categoriaId = await categoriaDaVaca(cliente);
   const itens = Array.from({ length: 12 }, (_valor, indice) => ({
-    id: `a6e50000-0000-4000-8000-${String(100 + indice).padStart(12, '0')}`,
-    fazenda_id: FAZENDA_SEM_REBANHO,
+    id: idDa(fazenda, 100 + indice),
+    fazenda_id: FAZENDA,
     documento_versao_id: VERSAO,
     categoria_id: categoriaId,
     mes: indice + 1,
-    cabecas: 100,
+    cabecas: CABECAS_DO_PLANO,
   }));
   const rebanho = await cliente.from('pan_rebanho_planejado').insert(itens);
   if (rebanho.error !== null) throw new Error(`Rebanho do PAN: ${rebanho.error.message}`);
@@ -139,29 +160,86 @@ async function publicarPan(cliente: Servico): Promise<void> {
   if (marcado.error !== null) throw new Error(`Publicação do PAN: ${marcado.error.message}`);
 }
 
+async function criarLoteReal(cliente: Servico, fazenda: FazendaDaProva): Promise<void> {
+  const FAZENDA = idDa(fazenda, 1);
+  const ano = anoDaFazenda();
+  const criadoEm = `${String(ano - 1)}-12-01`;
+  const composicao = { categoria_id: await categoriaDaVaca(cliente), sexo: 'femea', era: `${String(ano - 5)}-01-01` };
+  const evento = await cliente.from('evento').insert({
+    id: idDa(fazenda, 5),
+    fazenda_id: FAZENDA,
+    tipo: 'lote_criado',
+    dia_fato: criadoEm,
+    registrado_em: `${criadoEm}T12:00:00.000Z`,
+    autor_id: await consultorId(cliente),
+    origem: 'central',
+    payload: { codigo: 'L-0001', nome: 'Vacas da prova', local_tipo: 'pasto', local_id: idDa(fazenda, 6) },
+    payload_versao: 1,
+    situacao: 'aceito',
+    regra_versao: '1.0.0',
+  });
+  if (evento.error !== null) throw new Error(`Evento do lote: ${evento.error.message}`);
+  const lote = await cliente.from('lote').insert({
+    id: idDa(fazenda, 7),
+    fazenda_id: FAZENDA,
+    codigo: 'L-0001',
+    nome: 'Vacas da prova',
+    local_tipo: 'pasto',
+    local_id: idDa(fazenda, 6),
+    criado_por_evento_id: idDa(fazenda, 5),
+    criado_em: `${criadoEm}T12:00:00.000Z`,
+  });
+  if (lote.error !== null) throw new Error(`Lote da prova: ${lote.error.message}`);
+  const linha = await cliente.from('lote_composicao').insert({
+    id: idDa(fazenda, 8),
+    fazenda_id: FAZENDA,
+    lote_id: idDa(fazenda, 7),
+    ...composicao,
+    cabecas: CABECAS_REAIS,
+  });
+  if (linha.error !== null) throw new Error(`Composição do lote: ${linha.error.message}`);
+}
+
+async function lerProjecao(cliente: ClienteSupabase, fazenda: FazendaDaProva) {
+  const leitores = criarLeitoresDaPaginaDoRebanho(cliente, relogioDoAparelho);
+  if (leitores.projecao === undefined) throw new Error('Leitor da projeção não ligado.');
+  return valorOk(await leitores.projecao(idDa(fazenda, 1))).conteudo;
+}
+
 afterAll(async () => {
   await Promise.all(fatores.map(({ cliente, id }) => cliente.auth.mfa.unenroll({ factorId: id })));
 });
 
-describe('A6.3 · sem rebanho apurado, a projeção não mostra o planejado como real', () => {
+describe('A6.3 · a projeção não mostra o planejado como real', () => {
   let cliente: ClienteSupabase;
 
   beforeAll(async () => {
     const banco = servico();
-    await criarFazendaDaProva(banco);
-    await publicarPan(banco);
+    await criarFazendaDaProva(banco, SEM_REBANHO);
+    await criarFazendaDaProva(banco, COM_REBANHO);
+    await vincularConsultor(banco, SEM_REBANHO);
+    await vincularConsultor(banco, COM_REBANHO);
+    await publicarPan(banco, SEM_REBANHO);
+    await publicarPan(banco, COM_REBANHO);
+    await criarLoteReal(banco, COM_REBANHO);
     cliente = await entrarComo(CONSULTOR);
   });
 
   it('os meses sem rebanho real saem como sem base, nunca com o total do plano', async () => {
-    const leitores = criarLeitoresDaPaginaDoRebanho(cliente, relogioDoAparelho);
-    if (leitores.projecao === undefined) throw new Error('Leitor da projeção não ligado.');
-    const projecao = valorOk(await leitores.projecao(FAZENDA_SEM_REBANHO)).conteudo;
-    expect(projecao.serie).toHaveLength(12);
-    expect(projecao.serie.every((ponto) => ponto.origem === 'sem-base')).toBe(true);
-    expect(projecao.serie.every((ponto) => ponto.atual === null)).toBe(true);
-    expect(projecao.serie.some((ponto) => ponto.original > 0)).toBe(true);
-    expect(projecao.serie.some((ponto) => ponto.atual === ponto.original)).toBe(false);
+    const projecao = await lerProjecao(cliente, SEM_REBANHO);
+    expect(projecao.serie.map(({ origem, atual, original }) => ({ origem, atual, original }))).toEqual(
+      Array.from({ length: 12 }, () => ({ origem: 'sem-base', atual: null, original: CABECAS_DO_PLANO })),
+    );
     expect(projecao.categorias.length).toBeGreaterThan(0);
+  });
+
+  it('com rebanho real, janeiro mostra as 40 cabeças apuradas contra as 100 do plano, e a diferença é de verdade', async () => {
+    const projecao = await lerProjecao(cliente, COM_REBANHO);
+    expect(projecao.serie[0]).toMatchObject({ atual: CABECAS_REAIS, original: CABECAS_DO_PLANO, origem: 'real' });
+    const passados = projecao.serie.slice(0, projecao.mesAtual + 1);
+    expect(passados.every((ponto) => ponto.origem === 'real' && ponto.atual === CABECAS_REAIS)).toBe(true);
+    expect(passados.every((ponto) => ponto.atual !== ponto.original)).toBe(true);
+    const futuros = projecao.serie.slice(projecao.mesAtual + 1);
+    expect(futuros.every((ponto) => ponto.origem === 'reprojetado')).toBe(true);
   });
 });
