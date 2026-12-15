@@ -11,7 +11,7 @@ const TELAS = [
   ['/gestao/carteira', 'Carteira da região', 'gestor'],
   ['/gestao/previsao-de-nucleo', 'Previsão de núcleo', 'gestor'],
   ['/gestao/aprovacoes', 'Aprovações', 'gestor'],
-  ['/gestao/capacidade', 'Capacidade e custo por cliente', 'gestor'],
+  ['/gestao/capacidade', 'Capacidade, horas e despesas por cliente', 'gestor'],
   ['/gestao/satisfacao', 'Satisfação', 'gestor'],
   ['/gestao/distribuir-carteira', 'Distribuir carteira', 'gestor'],
   ['/gestao/relatorio-gerencial', 'Relatório gerencial', 'gestor'],
@@ -68,11 +68,20 @@ describe('T-300 a T-309 · telas da gestão com dados de exemplo', () => {
     expect(screen.getByText(/Exemplo: nada foi gravado/)).toBeTruthy();
   });
 
-  it('T-305 · o gestor não vê mensalidade nem margem; a diretoria vê na tela de margem', async () => {
+  it('D-1038 · T-305 · o gestor vê só horas e despesas: sem custo do mês, mensalidade nem margem', async () => {
     abrir('gestor', '/gestao/capacidade');
-    await screen.findByRole('table', { name: 'Custo por cliente' });
+    await screen.findByRole('table', { name: 'Horas e despesas por cliente' });
+    expect(screen.getByRole('columnheader', { name: /Horas visita/ })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: /Despesas da Máxima/ })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: /Custo do mês/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: /Mensalidade/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
+  });
+
+  it('D-1038 · T-305 · a diretoria vê o custo do mês na capacidade', async () => {
+    abrir('diretoria', '/gestao/capacidade');
+    await screen.findByRole('table', { name: 'Custo por cliente' });
+    expect(screen.getByRole('columnheader', { name: /Custo do mês/ })).toBeTruthy();
   });
 
   it('T-305 · a tela de margem mostra a mensalidade, a margem e o selo "só diretoria"', async () => {

@@ -10,7 +10,8 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { anoDe, mesDe } from './apoioDosAlertasDoMotorSupabase.ts';
 import { lerCategoriasSemPlanoNoPan } from './categoriasDoPanDoMotorSupabase.ts';
 import { lerEstoques } from './estoquesDoMotorSupabase.ts';
-import { lerLimites } from './limitesDoMotorSupabase.ts';
+import { lerEntregas } from './entregasDoMotorSupabase.ts';
+import { lerLimites, type LimitesLidos } from './limitesDoMotorSupabase.ts';
 import { lerMortes, lerRebanho } from './mortesDoMotorSupabase.ts';
 import { lerRotina } from './rotinaDoMotorSupabase.ts';
 import { lerSanidades } from './sanidadesDoMotorSupabase.ts';
@@ -58,6 +59,26 @@ function carregarEstoques({
   return limites === null ? Promise.resolve(sucesso(SEM_ESTOQUES)) : lerEstoques(cliente, fazendaId, hoje);
 }
 
+async function carregarRotinaEEntregas({
+  cliente,
+  fazendaId,
+  hoje,
+  limites,
+}: {
+  readonly cliente: ClienteDoServidor;
+  readonly fazendaId: string;
+  readonly hoje: DiaDaFazenda;
+  readonly limites: LimitesLidos;
+}): Promise<Resultado<Pick<FontesDosAlertas, 'rotina' | 'entregas'>, FalhaDeConexao>> {
+  const [rotina, entregas] = await Promise.all([
+    lerRotina(cliente, fazendaId, limites.rotina),
+    lerEntregas({ cliente, fazendaId, hoje, prazos: limites.prazos }),
+  ]);
+  if (!rotina.ok) return rotina;
+  if (!entregas.ok) return entregas;
+  return sucesso({ rotina: rotina.valor, entregas: entregas.valor });
+}
+
 export async function lerFontesDosAlertas(
   cliente: ClienteDoServidor,
   fazendaId: string,
@@ -65,18 +86,18 @@ export async function lerFontesDosAlertas(
 ): Promise<Resultado<FontesDosAlertas, FalhaDeConexao>> {
   const limites = await lerLimites(cliente, fazendaId);
   if (!limites.ok) return limites;
-  const [mortesERebanho, estoques, sanidades, categorias, rotina] = await Promise.all([
+  const [mortesERebanho, estoques, sanidades, categorias, rotinaEEntregas] = await Promise.all([
     carregarMortesERebanho({ cliente, fazendaId, hoje, limites: limites.valor.alertas }),
     carregarEstoques({ cliente, fazendaId, hoje, limites: limites.valor.alertas }),
     lerSanidades(cliente, fazendaId, anoDe(hoje)),
     lerCategoriasSemPlanoNoPan({ cliente, fazendaId, ano: anoDe(hoje), mes: mesDe(hoje) }),
-    lerRotina(cliente, fazendaId, limites.valor.rotina),
+    carregarRotinaEEntregas({ cliente, fazendaId, hoje, limites: limites.valor }),
   ]);
   if (!mortesERebanho.ok) return mortesERebanho;
   if (!estoques.ok) return estoques;
   if (!sanidades.ok) return sanidades;
   if (!categorias.ok) return categorias;
-  if (!rotina.ok) return rotina;
+  if (!rotinaEEntregas.ok) return rotinaEEntregas;
   return sucesso({
     mortes: mortesERebanho.valor.mortes,
     rebanho: mortesERebanho.valor.rebanho,
@@ -84,6 +105,6 @@ export async function lerFontesDosAlertas(
     sanidades: sanidades.valor,
     categoriasSemPlanoNoPan: categorias.valor,
     limites: limites.valor.alertas,
-    rotina: rotina.valor,
+    ...rotinaEEntregas.valor,
   });
 }

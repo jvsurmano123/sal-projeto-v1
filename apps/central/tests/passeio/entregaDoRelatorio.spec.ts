@@ -30,7 +30,11 @@ test('E2 · D-173 · D-174 · D-317 · o consultor entrega o relatório da visit
   await expect(relatorio).toBeVisible({ timeout: 15_000 });
   await expect(relatorio.getByText('Nova · não aberta')).toBeVisible();
   await relatorio.click();
+  const leituraGravada = dono.waitForResponse(
+    (resposta) => resposta.url().includes('/rpc/marcar_entrega_lida') && resposta.request().method() === 'POST',
+  );
   await dono.getByRole('button', { name: /^Abrir Relatório de visita \d{4}$/ }).click();
+  expect((await leituraGravada).ok()).toBe(true);
   await expect(relatorio.getByText('v1 · vigente')).toBeVisible();
   await expect(dono.getByText('Não deu para registrar a leitura. Tente de novo.')).toHaveCount(0);
 

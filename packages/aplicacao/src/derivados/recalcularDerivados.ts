@@ -146,6 +146,7 @@ async function reconciliar({
     categoriasSemPlanoNoPan: lidas.valor.fontes.categoriasSemPlanoNoPan,
     limites: lidas.valor.fontes.limites,
     rotina: lidas.valor.fontes.rotina,
+    entregas: lidas.valor.fontes.entregas ?? null,
   });
   const { abrir, fechar } = reconciliarAlertasDaFazenda({ existentes: lidas.valor.existentes, esperados });
   return gravarReconciliacao({ dependencias, fazendaId: fazenda.id, agora, abrir, fechar });

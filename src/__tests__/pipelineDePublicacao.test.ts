@@ -104,6 +104,25 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toContain('::error::');
   });
 
+  it('confere a cota diária da Vercel antes de mexer no banco, em cada ambiente', () => {
+    const homologacao = publicar.slice(publicar.indexOf('\n  homologacao:'), publicar.indexOf('\n  producao-avaliar:'));
+    const producao = publicar.slice(publicar.indexOf('\n  producao:'));
+    for (const [trecho, necessarios] of [
+      [homologacao, 2],
+      [producao, 1],
+    ] as const) {
+      const cota = trecho.indexOf(`node scripts/cota-de-deploys-na-vercel.mjs ${necessarios}`);
+      expect(cota).toBeGreaterThan(0);
+      expect(cota).toBeLessThan(trecho.indexOf('scripts/aplicar-migrations-nucleo.mjs --aplicar'));
+    }
+  });
+
+  it('o limite diário da Vercel vira um erro com a causa, e o código do deploy não se perde no tee', () => {
+    expect(publicar.match(/codigo="\$\{PIPESTATUS\[0\]\}"/g)).toHaveLength(2);
+    expect(publicar.match(/grep -q 'api-deployments-free-per-day'/g)).toHaveLength(2);
+    expect(publicar.match(/2>"\$RUNNER_TEMP\/site-erro\.txt" \| tee "\$RUNNER_TEMP\/site\.txt"/g)).toHaveLength(2);
+  });
+
   it('só publica quando a execução ainda é a ponta da main', () => {
     expect(publicar).toMatch(/id: ponta/);
     expect(publicar).toContain('git ls-remote origin refs/heads/main');
