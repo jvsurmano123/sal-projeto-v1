@@ -7,14 +7,25 @@ import { TIPO_DO_EVENTO } from './rotulosDoRebanho.ts';
 import { DecisaoDaRevisao, type AoDecidirOEvento } from './DecisaoDaRevisao.tsx';
 import { SeloDoLote } from './SeloDoLote.tsx';
 
-export type DecisaoNoHistorico = { readonly enviando: 'sim' | 'nao'; readonly aoDecidir: AoDecidirOEvento };
+export type DecisaoNoHistorico = {
+  readonly enviando: 'sim' | 'nao';
+  readonly aoDecidir: AoDecidirOEvento;
+  readonly podeDecidir: (evento: EventoDoRebanhoDaTelaDeRebanho) => boolean;
+};
 
 function colunaDaRevisao(decisao: DecisaoNoHistorico): ColunaDeLeitura<EventoDoRebanhoDaTelaDeRebanho> {
   return {
     id: 'revisao',
     titulo: 'Revisão',
     tipo: 'texto',
-    celula: (evento) => <DecisaoDaRevisao evento={evento} enviando={decisao.enviando} aoDecidir={decisao.aoDecidir} />,
+    celula: (evento) => (
+      <DecisaoDaRevisao
+        evento={evento}
+        enviando={decisao.enviando}
+        aoDecidir={decisao.aoDecidir}
+        podeDecidir={decisao.podeDecidir}
+      />
+    ),
   };
 }
 

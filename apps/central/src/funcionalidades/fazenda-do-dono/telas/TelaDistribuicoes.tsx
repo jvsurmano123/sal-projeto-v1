@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { AvisoDeRegra } from '../../comum';
+import { AvisoDeRegra } from '../../comum/componentes/AvisoDeRegra.tsx';
 import { AcoesDasDistribuicoes } from '../componentes/AcoesDasDistribuicoes.tsx';
 import {
   exportarDoHistorico,

@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { ChipDeFiltro, FaixaDeNumeros, Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
 import { inteiro } from '../componentes/formatar.ts';
-import { AvisoDeRegra, AvisoDoEnvio, useEnvio } from '../../comum';
+import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { AvisoDeRegra } from '../../comum/componentes/AvisoDeRegra.tsx';
 import type { AoDecidirOEvento } from '../componentes/DecisaoDaRevisao.tsx';
+import { useQuemDecideARevisao } from '../dados/useQuemDecideARevisao.ts';
 import { BotaoDeExportar, type OrigemDosDados } from '../componentes/BotaoDeExportar.tsx';
 import { MesDoHistorico, type DecisaoNoHistorico } from '../componentes/MesDoHistorico.tsx';
 import { abasDaPlanilhaDosHistoricos, NOME_DA_PLANILHA_DOS_HISTORICOS } from '../componentes/planilhaDosHistoricos.ts';
@@ -134,13 +136,14 @@ export function TelaHistoricos() {
   const { situacao, enviar } = useEnvio(leitura.tentarDeNovo);
   const origem = leitura.estado.tipo === 'pronta' ? leitura.estado.origem : 'exemplo';
   const decidirLancamento = gestao.decidirLancamento;
+  const podeDecidir = useQuemDecideARevisao(leitura.fazendaId);
   const aoDecidir: AoDecidirOEvento = (evento, decisao) => {
     if (decidirLancamento === undefined) return;
     enviar(decidirLancamento, { id: evento.id, comando: { fazendaId: leitura.fazendaId, decisao, motivo: null } });
   };
   const decisao: DecisaoNoHistorico | null =
     origem === 'real' && decidirLancamento !== undefined
-      ? { enviando: situacao.tipo === 'enviando' ? 'sim' : 'nao', aoDecidir }
+      ? { enviando: situacao.tipo === 'enviando' ? 'sim' : 'nao', aoDecidir, podeDecidir }
       : null;
   return (
     <PaginaDaAba titulo="Rebanho" leitura={leitura}>
