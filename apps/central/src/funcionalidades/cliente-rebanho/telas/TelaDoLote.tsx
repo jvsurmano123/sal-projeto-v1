@@ -7,7 +7,6 @@ import { Link, useParams } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { enderecoDaFazenda, FalhaDaLeitura } from '../../carteira/index.ts';
 import { AvisoDeDadosDeExemplo, CabecalhoDaAba, MolduraDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoDeRegra } from '../../comum';
 import {
   CochosDoLote,
   ComposicaoDoLote,
@@ -16,12 +15,9 @@ import {
   LinhaDoTempoDoLote,
 } from '../componentes/SecoesDoLote.tsx';
 import { SeloDoLote } from '../componentes/SeloDoLote.tsx';
+import { LancadoPelaFazenda } from '../componentes/LancadoPelaFazenda.tsx';
 
 export const prancheta = 'T-211' as const;
-
-export const TITULO_DO_AVISO_DO_LOTE = 'Quem lança o rebanho é a fazenda';
-export const TEXTO_DO_AVISO_DO_LOTE =
-  'Transferência, morte e pesagem são lançadas pela fazenda, no campo ou no app da fazenda. Aqui a equipe Máxima acompanha os números do lote e planeja.';
 
 function CabecalhoDoLote(props: {
   readonly lote: LoteDaTelaDeRebanho;
@@ -46,7 +42,7 @@ function ConteudoDoLote(props: { readonly loteId: string; readonly conjunto: Dad
   return (
     <>
       <CabecalhoDoLote lote={lote} detalhe={detalhe} />
-      <AvisoDeRegra titulo={TITULO_DO_AVISO_DO_LOTE} texto={TEXTO_DO_AVISO_DO_LOTE} />
+      <LancadoPelaFazenda acao="Editar, encerrar, transferir, registrar morte e lançar pesagem não são feitos por esta tela." />
       <IndicadoresDoLote detalhe={detalhe} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">

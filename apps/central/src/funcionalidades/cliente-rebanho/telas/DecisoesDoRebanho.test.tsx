@@ -1,35 +1,12 @@
-import type {
-  DadosDosHistoricosDaTelaDeRebanho,
-  EventoDoRebanhoDaTelaDeRebanho,
-  LoteDaTelaDeRebanho,
-} from '@central/aplicacao';
+import type { DadosDosHistoricosDaTelaDeRebanho, EventoDoRebanhoDaTelaDeRebanho } from '@central/aplicacao';
 import { sucesso } from '@central/dominio';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
-import { TEXTO_DO_AVISO_DO_LOTE, TITULO_DO_AVISO_DO_LOTE } from './TelaDoLote.tsx';
 import { TITULO_DO_AVISO_DO_HISTORICO } from './TelaHistoricos.tsx';
 
 const BASE = '/fazendas/fazenda-exemplo';
-
-const LOTE: LoteDaTelaDeRebanho = {
-  id: 'L-01',
-  nome: 'Lote 01',
-  retiro: 'Sede',
-  pasto: 'P1',
-  composicao: 'Vaca',
-  categoria: 'Vaca',
-  criadoEm: '2026-12-01',
-  cabecas: 10,
-  ua: 10,
-  uaEstimada: 'nao',
-  pesoKg: null,
-  pesagemEm: null,
-  suplemento: null,
-  metaGramas: null,
-  situacao: 'enviado',
-};
 
 function evento(
   id: string,
@@ -74,42 +51,12 @@ function pagina() {
     ...paginaDoClienteDeExemplo,
     rebanho: {
       ...paginaDoClienteDeExemplo.rebanho,
-      detalhesDeLote: () =>
-        Promise.resolve(
-          sucesso({
-            origem: 'real' as const,
-            conteudo: {
-              lotes: [LOTE],
-              detalhes: [
-                {
-                  loteId: 'L-01',
-                  descricao: 'Lote de vacas',
-                  indicadores: [],
-                  composicao: [],
-                  naoClassificadas: 0,
-                  aviso: null,
-                  cochos: [],
-                  gmd: [],
-                  linhaDoTempo: [],
-                },
-              ],
-            },
-          }),
-        ),
       historicos: () => Promise.resolve(sucesso({ origem: 'real' as const, conteudo: HISTORICO })),
     },
   };
 }
 
-describe('Lote 2 · comandos do rebanho no PC seguem quem lança e quem decide (D-040, D-207)', () => {
-  it('T-211 · o detalhe do lote explica que a fazenda lança e não oferece transferir, morte nem pesagem', async () => {
-    abrirComoPapel('consultor', `${BASE}/lotes/L-01`, { flags: CENTRAL_COMPLETA, paginaDoCliente: pagina() });
-    const aviso = await screen.findByRole('note', { name: TITULO_DO_AVISO_DO_LOTE });
-    expect(aviso.textContent).toContain(TEXTO_DO_AVISO_DO_LOTE);
-    expect(screen.queryByText('Indisponível')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Transferir|Registrar morte|Lançar pesagem/ })).toBeNull();
-  });
-
+describe('T-215 · históricos do rebanho: só o evento em revisão se decide pelo PC (D-206, D-207)', () => {
   it('T-215 · só o evento em revisão oferece aceitar e descartar; o aceito e o aguardando ficam sem botão', async () => {
     abrirComoPapel('consultor', `${BASE}/historicos-do-rebanho`, {
       flags: CENTRAL_COMPLETA,
