@@ -28,6 +28,18 @@ export function nomesDaConsulta(
   return new Map((resposta.data ?? []).map((linha) => [linha.id, linha.nome]));
 }
 
+function lerLotes(cliente: ClienteDoServidor, fazendaId: string) {
+  return juntarTodasAsPaginas((de, ate) =>
+    cliente.from('lote').select('id, nome, situacao, criado_em').eq('fazenda_id', fazendaId).order('id').range(de, ate),
+  );
+}
+
+function lerComposicoes(cliente: ClienteDoServidor, fazendaId: string) {
+  return juntarTodasAsPaginas((de, ate) =>
+    cliente.from('lote_composicao').select('lote_id, cabecas').eq('fazenda_id', fazendaId).order('id').range(de, ate),
+  );
+}
+
 async function consultasDoCadastro(
   cliente: ClienteDoServidor,
   fazendaId: string,
@@ -39,22 +51,8 @@ async function consultasDoCadastro(
       cliente.from('pasto').select('id, nome, retiro_id').eq('fazenda_id', fazendaId),
       cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId),
       cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-      juntarTodasAsPaginas((de, ate) =>
-        cliente
-          .from('lote')
-          .select('id, nome, situacao, criado_em')
-          .eq('fazenda_id', fazendaId)
-          .order('id')
-          .range(de, ate),
-      ),
-      juntarTodasAsPaginas((de, ate) =>
-        cliente
-          .from('lote_composicao')
-          .select('lote_id, cabecas')
-          .eq('fazenda_id', fazendaId)
-          .order('id')
-          .range(de, ate),
-      ),
+      lerLotes(cliente, fazendaId),
+      lerComposicoes(cliente, fazendaId),
       cliente.from('configuracao_da_fazenda').select('peso_do_saco_kg').eq('fazenda_id', fazendaId).maybeSingle(),
       cliente.from('suplemento').select('id, consumo_referencia_g').eq('fazenda_id', fazendaId),
       cliente.from('embalagem').select('suplemento_id, peso_kg').eq('fazenda_id', fazendaId).eq('ativo', true),
