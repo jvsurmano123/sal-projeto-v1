@@ -16,6 +16,8 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
     'Esta pessoa entra com e-mail, não com nome de usuário. Para trocar a senha, ela usa "Esqueci a senha" na tela de entrar.',
   pessoa_em_outra_fazenda:
     'Esta pessoa também está em outra fazenda, e a conta dela é uma só. Para trocar a senha, fale com a diretoria ou o suporte da Máxima.',
+  pessoa_da_equipe_maxima:
+    'Esta conta é da equipe da Máxima. A senha dela não se troca pela fazenda: fale com a diretoria ou o suporte da Máxima.',
   pessoa_inativa: 'Esta pessoa está com o acesso desativado. Reative o acesso antes de gerar uma nova senha.',
   acao_fora_do_perfil: 'Só o dono ou o admin da fazenda gera uma nova senha provisória.',
   acao_fora_do_papel_na_equipe: 'Só o dono ou o admin da fazenda gera uma nova senha provisória.',
@@ -26,6 +28,7 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
 const RECUSAS_QUE_NAO_SE_RESOLVEM_DE_NOVO = new Set([
   'pessoa_nao_encontrada',
   'pessoa_em_outra_fazenda',
+  'pessoa_da_equipe_maxima',
   'pessoa_inativa',
   'acao_fora_do_perfil',
   'acao_fora_do_papel_na_equipe',

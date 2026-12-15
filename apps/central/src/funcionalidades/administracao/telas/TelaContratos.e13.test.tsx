@@ -21,16 +21,22 @@ const GESTOR: UsuarioParaAutorizar = {
   vinculos: [{ papel: 'gestor_regiao', fazendaId: 'fazenda-exemplo' }],
 };
 
-function abrirContratos() {
-  abrirComoPapel('gestor', '/gestao/contratos', {
+const DIRETORA: UsuarioParaAutorizar = {
+  id: 'diretora',
+  equipeMaxima: ['diretoria'],
+  vinculos: [{ papel: 'diretoria', fazendaId: 'fazenda-exemplo' }],
+};
+
+function abrirContratos(papel: 'gestor' | 'diretoria' = 'gestor') {
+  abrirComoPapel(papel, '/gestao/contratos', {
     flags: CENTRAL_COMPLETA,
-    gestao: { autor: GESTOR, contratos: [CONTRATO] },
+    gestao: { autor: papel === 'gestor' ? GESTOR : DIRETORA, contratos: [CONTRATO] },
   });
 }
 
-async function abrirDetalhe() {
+async function abrirDetalhe(secao = 'Histórico do valor') {
   fireEvent.click(await screen.findByRole('button', { name: /Vence em 43 dias/ }));
-  return screen.findByRole('region', { name: 'Histórico do valor' });
+  return screen.findByRole('region', { name: secao });
 }
 
 describe('T-304 · D-624 · D-1035 · prazo de renovação vindo do padrão de alertas', () => {
@@ -51,9 +57,9 @@ describe('T-304 · D-624 · D-1035 · prazo de renovação vindo do padrão de a
   });
 });
 
-describe('T-304 · D-623 · reajuste do contrato', () => {
+describe('T-304 · D-623 · D-1038 · reajuste do contrato pela diretoria', () => {
   it('o reajuste gera uma versão nova com a data de vigência e a anterior fica no histórico', async () => {
-    abrirContratos();
+    abrirContratos('diretoria');
     const historico = await abrirDetalhe();
     expect(within(historico).getByText('desde 15/01/2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reajustar valor' }));
@@ -68,7 +74,7 @@ describe('T-304 · D-623 · reajuste do contrato', () => {
   });
 
   it('o reajuste fora da vigência do contrato não é enviado', async () => {
-    abrirContratos();
+    abrirContratos('diretoria');
     await abrirDetalhe();
     fireEvent.click(screen.getByRole('button', { name: 'Reajustar valor' }));
     fireEvent.change(screen.getByLabelText('Vale a partir de'), { target: { value: '2027-02-01' } });
@@ -80,8 +86,7 @@ describe('T-304 · D-623 · reajuste do contrato', () => {
 describe('T-304 · D-622 · PDF assinado do contrato', () => {
   it('o gestor envia o PDF assinado e passa a poder baixá-lo', async () => {
     abrirContratos();
-    await abrirDetalhe();
-    const secao = screen.getByRole('region', { name: 'PDF assinado' });
+    const secao = await abrirDetalhe('PDF assinado');
     expect(within(secao).getByText('Nenhum PDF assinado guardado.')).toBeTruthy();
     const pdf = new File(['%PDF-1.7\n%assinado\n'], 'contrato.pdf', { type: 'application/pdf' });
     fireEvent.change(within(secao).getByLabelText('Escolher o PDF assinado'), { target: { files: [pdf] } });
@@ -92,8 +97,7 @@ describe('T-304 · D-622 · PDF assinado do contrato', () => {
 
   it('arquivo que não é PDF é recusado com o motivo', async () => {
     abrirContratos();
-    await abrirDetalhe();
-    const secao = screen.getByRole('region', { name: 'PDF assinado' });
+    const secao = await abrirDetalhe('PDF assinado');
     const imagem = new File(['GIF89a imagem'], 'foto.gif', { type: 'image/gif' });
     fireEvent.change(within(secao).getByLabelText('Escolher o PDF assinado'), { target: { files: [imagem] } });
     fireEvent.click(within(secao).getByRole('button', { name: 'Enviar PDF assinado' }));

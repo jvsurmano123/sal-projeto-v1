@@ -4988,6 +4988,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -5000,6 +5001,7 @@ export type Database = {
           inicio: string;
           motivo: string;
           pasto_id: string;
+          realizado_em?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -5011,6 +5013,7 @@ export type Database = {
           inicio?: string;
           motivo?: string;
           pasto_id?: string;
+          realizado_em?: string | null;
         };
         Relationships: [
           {
@@ -5682,6 +5685,7 @@ export type Database = {
           criado_em: string;
           id: string;
           nome: string;
+          usuario_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -5689,12 +5693,14 @@ export type Database = {
           criado_em?: string;
           id: string;
           nome: string;
+          usuario_id?: string | null;
         };
         Update: {
           cliente_id?: string;
           criado_em?: string;
           id?: string;
           nome?: string;
+          usuario_id?: string | null;
         };
         Relationships: [
           {
@@ -5702,6 +5708,13 @@ export type Database = {
             columns: ['cliente_id'];
             isOneToOne: false;
             referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'socio_do_cliente_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
             referencedColumns: ['id'];
           },
         ];
@@ -6989,6 +7002,7 @@ export type Database = {
         Returns: undefined;
       };
       criar_regiao: { Args: { p_autor_id: string; p_id: string; p_nome: string }; Returns: undefined };
+      cuida_dos_socios_do_cliente: { Args: { p_cliente_id: string }; Returns: boolean };
       custo_das_horas_por_cliente: {
         Args: { p_competencia: string };
         Returns: {
@@ -7099,6 +7113,7 @@ export type Database = {
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       eh_admin_ativo_da_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       eh_da_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      eh_socio_na_fazenda: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       encerrar_sessoes_do_usuario: { Args: { p_usuario_id: string }; Returns: undefined };
       enfileirar_distribuicao_de_avisos: { Args: Record<PropertyKey, never>; Returns: number };
       enfileirar_recalculo_das_fazendas: { Args: Record<PropertyKey, never>; Returns: number };
@@ -7530,6 +7545,7 @@ export type Database = {
         }[];
       };
       liberar_carteira_do_membro: { Args: { p_usuario_id: string }; Returns: Json };
+      ligar_socio_do_cliente: { Args: { p_socio_id: string; p_usuario_id?: string }; Returns: undefined };
       link_pelo_hash: { Args: { p_token_hash: string }; Returns: Json };
       lotes_da_formula: {
         Args: { p_fazenda_id: string; p_lotes: string[]; p_suplemento_id: string };
@@ -7600,6 +7616,7 @@ export type Database = {
         Returns: string[];
       };
       pessoas_do_lado_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
+      pessoas_do_pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
@@ -7613,6 +7630,7 @@ export type Database = {
       };
       pode_criar_admin_da_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      pode_ser_socio_do_cliente: { Args: { p_cliente_id: string; p_usuario_id: string }; Returns: boolean };
       pode_ver_acao_do_plano: {
         Args: { p_fazenda_id: string; p_responsavel_id: string; p_retiro_id: string };
         Returns: boolean;
@@ -7891,6 +7909,7 @@ export type Database = {
           servico: string;
         }[];
       };
+      socios_do_cliente_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       sou_do_suporte: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
@@ -7937,6 +7956,7 @@ export type Database = {
           usado_bytes: number;
         }[];
       };
+      vinculo_excluido_por_lgpd: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

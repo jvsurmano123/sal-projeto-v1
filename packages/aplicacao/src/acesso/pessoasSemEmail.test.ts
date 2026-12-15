@@ -76,7 +76,8 @@ function repositorioFalso(perfilLido: PessoaSemEmail['perfil'] = 'vaqueiro') {
           retiros: [],
         },
       }),
-    lerAlcance: () => Promise.resolve({ ok: true as const, valor: { ativa: true, emOutraFazenda: false } }),
+    lerAlcance: () =>
+      Promise.resolve({ ok: true as const, valor: { ativa: true, emOutraFazenda: false, daEquipeMaxima: false } }),
   } satisfies RepositorioDePessoasSemEmail;
   return { repo, criadas, consumidas, aparelhos, trocadas, expiracoes };
 }

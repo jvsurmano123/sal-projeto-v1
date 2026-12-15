@@ -138,7 +138,12 @@ function vedacoesPlanejadas(linhas: ReadonlyArray<LinhaDaVedacaoPlanejada>) {
   });
 }
 
-type LinhaDaVedacaoRealizada = { readonly inicio: string; readonly fim: string; readonly motivo: string };
+type LinhaDaVedacaoRealizada = {
+  readonly inicio: string;
+  readonly fim: string;
+  readonly motivo: string;
+  readonly realizado_em: string | null;
+};
 
 type LinhasDaFicha = {
   readonly avaliacoes: ReadonlyArray<LinhaDoEvento>;
@@ -174,7 +179,7 @@ async function consultarLinhasDaFicha(
       .limit(LIMITE_DA_FICHA),
     cliente
       .from('periodo_vedacao')
-      .select('inicio, fim, motivo')
+      .select('inicio, fim, motivo, realizado_em')
       .eq('fazenda_id', fazendaId)
       .eq('pasto_id', pastoId)
       .eq('ativo', true)
@@ -215,16 +220,17 @@ function montarFicha(linhas: LinhasDaFicha, operacoes: ReadonlyMap<string, strin
     return convertido === undefined ? [] : [convertido];
   });
   const listaDeVedacoes = vedacoesRealizadas(linhas.vedacoes);
+  const realizadasNoCampo = vedacoesRealizadas(linhas.vedacoes.filter(({ realizado_em }) => realizado_em !== null));
   const listaDePlanejadas = vedacoesPlanejadas(linhas.planejadas);
   return {
     ultimaAvaliacao: listaDeAvaliacoes[0] ?? null,
     tratos: listaDeTratos,
     linhaDoTempo: eventosDaFicha({ avaliacoes: listaDeAvaliacoes, tratos: listaDeTratos, vedacoes: listaDeVedacoes }),
     vedacoesPlanejadas: listaDePlanejadas,
-    vedacoesRealizadas: listaDeVedacoes,
+    vedacoesRealizadas: realizadasNoCampo,
     comparacaoDaVedacao: compararVedacaoPlanejada(
       listaDePlanejadas[0] ?? null,
-      listaDeVedacoes.map(({ inicio, fim }) => ({ inicio, fim })),
+      realizadasNoCampo.map(({ inicio, fim }) => ({ inicio, fim })),
     ),
     ocupacao: {
       lotes: linhas.lotes.map((linha) => ({

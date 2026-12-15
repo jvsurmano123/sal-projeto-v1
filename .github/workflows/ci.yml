@@ -402,6 +402,17 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
           cd supabase/functions
           deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY _compartilhado/adaptadores/publicarFechamentoSupabase.contrato.ts
+      - name: Contrato da mensalidade lida pelo servidor na renovação do gestor (E13.1, D-1038)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$SUPABASE_ANON_KEY"
+          cd supabase/functions
+          deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY _compartilhado/adaptadores/contratoDoGestorSupabase.contrato.ts
       - name: Contrato do corte de sessão da equipe Máxima contra o Auth local (B2, D-942, D-986)
         run: |
           eval "$(pnpm -s banco:status -o env)"

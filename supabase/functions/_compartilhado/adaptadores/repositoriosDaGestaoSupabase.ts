@@ -33,6 +33,7 @@ const FALHA_PELO_CODIGO: Readonly<Partial<Record<string, FalhaDaGravacaoDaGestao
   '40001': { codigo: 'registro_desatualizado' },
   '23503': { codigo: 'registro_recusado' },
   '23514': { codigo: 'registro_recusado' },
+  LG005: { codigo: 'registro_recusado' },
 };
 const UNICIDADE = '23505';
 const SO_PELA_UNICIDADE_DO_CONTRATO = 'contrato_um_vigente_por_cliente_uq';
@@ -162,7 +163,7 @@ export function criarRepositorioDosContratosSupabase(cliente: ClienteDoServidor)
           .maybeSingle(),
       ]);
       if (valor.error !== null) return falha(falhaDoSupabase(valor.status));
-      const mensalidade = valor.data?.mensalidade ?? 0;
+      const mensalidade = valor.data?.mensalidade ?? null;
       return converter(contrato, (linha) => ({ ...esquemaDaLinhaDoContrato.parse(linha), mensalidade }));
     },
     jaGravou: criarConsultaDaChave(cliente),

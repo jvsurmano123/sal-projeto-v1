@@ -1,6 +1,19 @@
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
-import type { PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
+import type { Permissao } from './papeisDaMatriz.ts';
 import { VISITAR_FAZENDA } from './acoesDeVisita.ts';
+import {
+  CONFIRMACAO_NO_CAMPO,
+  LANCAMENTO_DO_CAMPO,
+  PLANEJAMENTO_DO_CONSULTOR,
+  PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
+  SO_A_DIRETORIA_TECNICA,
+  SO_A_FAZENDA,
+  SUPLEMENTO_E_INSUMO,
+  TODA_A_MAXIMA,
+  type LinhaDaMatriz,
+} from './linhasDaMatriz.ts';
+
+export type { LinhaDaMatriz } from './linhasDaMatriz.ts';
 
 export type { PapelDaMaxima, PapelNaMatriz, Permissao } from './papeisDaMatriz.ts';
 export type { PerfilDaFazenda } from './perfilDaFazenda.ts';
@@ -25,6 +38,7 @@ export type TipoDeAcao =
   | 'ajustar_parametros_do_pasto'
   | 'ajustar_padrao_da_fazenda'
   | 'registrar_vedacao'
+  | 'confirmar_vedacao'
   | 'cadastrar_pasto'
   | 'corrigir_categoria_do_lote'
   | 'corrigir_evento'
@@ -51,77 +65,6 @@ export type TipoDeAcao =
   | 'visitar_fazenda';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
-
-export type LinhaDaMatriz = Readonly<Record<PapelNaMatriz, Permissao>>;
-
-const PLANEJAMENTO_DO_CONSULTOR = {
-  admin: 'nao_pode',
-  gerente: 'nao_pode',
-  capataz: 'nao_pode',
-  vaqueiro: 'nao_pode',
-  suplementador: 'nao_pode',
-  leitura: 'nao_pode',
-  dono_cliente: 'nao_pode',
-  consultor_responsavel: 'pode',
-  consultor_secundario: 'pode',
-  gestor_regiao: 'nao_pode',
-  diretoria: 'nao_pode',
-  diretoria_tecnica: 'nao_pode',
-  suporte: 'nao_pode',
-} as const satisfies LinhaDaMatriz;
-
-const PUBLICACAO_DO_CONSULTOR_RESPONSAVEL = {
-  ...PLANEJAMENTO_DO_CONSULTOR,
-  consultor_secundario: 'nao_pode',
-} as const satisfies LinhaDaMatriz;
-
-const SO_A_DIRETORIA_TECNICA = {
-  consultor: 'nao_pode',
-  gestor: 'nao_pode',
-  diretoria: 'nao_pode',
-  diretoria_tecnica: 'pode',
-  suporte: 'nao_pode',
-} as const satisfies Readonly<Record<PapelNaEquipeMaxima, Permissao>>;
-
-const SO_A_FAZENDA = {
-  admin: 'nao_pode',
-  gerente: 'nao_pode',
-  capataz: 'nao_pode',
-  vaqueiro: 'nao_pode',
-  suplementador: 'nao_pode',
-  leitura: 'nao_pode',
-  dono_cliente: 'pode',
-  consultor_responsavel: 'nao_pode',
-  consultor_secundario: 'nao_pode',
-  gestor_regiao: 'nao_pode',
-  diretoria: 'nao_pode',
-  diretoria_tecnica: 'nao_pode',
-  suporte: 'nao_pode',
-} as const satisfies LinhaDaMatriz;
-
-const LANCAMENTO_DO_CAMPO = {
-  ...SO_A_FAZENDA,
-  admin: 'pode',
-  gerente: 'pode',
-  capataz: 'so_nos_retiros_dele',
-  vaqueiro: 'pode',
-} as const satisfies LinhaDaMatriz;
-
-const SUPLEMENTO_E_INSUMO = {
-  ...SO_A_FAZENDA,
-  admin: 'pode',
-  gerente: 'pode',
-  suplementador: 'pode',
-} as const satisfies LinhaDaMatriz;
-
-const TODA_A_MAXIMA = {
-  consultor_responsavel: 'pode',
-  consultor_secundario: 'pode',
-  gestor_regiao: 'pode',
-  diretoria: 'pode',
-  diretoria_tecnica: 'pode',
-  suporte: 'nao_pode',
-} as const;
 
 export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ver_a_fazenda: {
@@ -171,6 +114,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ajustar_parametros_do_pasto: PLANEJAMENTO_DO_CONSULTOR,
   ajustar_padrao_da_fazenda: PLANEJAMENTO_DO_CONSULTOR,
   registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,
+  confirmar_vedacao: CONFIRMACAO_NO_CAMPO,
   cadastrar_pasto: PLANEJAMENTO_DO_CONSULTOR,
   corrigir_categoria_do_lote: PLANEJAMENTO_DO_CONSULTOR,
   corrigir_evento: {

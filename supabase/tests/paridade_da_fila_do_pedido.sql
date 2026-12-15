@@ -53,10 +53,19 @@ BEGIN
       END
     );
 
-    IF v_perfil IN ('admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura') THEN
+    IF v_perfil IN ('dono_admin', 'socio_admin') THEN
+      INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+      VALUES (gen_random_uuid(), v_usuario, v_fazenda, 'dono_cliente', 'cliente_socio');
+    END IF;
+    IF v_perfil = 'socio_admin' THEN
+      INSERT INTO central.socio_do_cliente (id, cliente_id, nome, usuario_id)
+      VALUES (gen_random_uuid(), v_cliente, 'Sócia da paridade', v_usuario);
+    END IF;
+
+    IF v_perfil IN ('admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura', 'dono_admin', 'socio_admin') THEN
       INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, excecoes)
       VALUES (
-        gen_random_uuid(), v_usuario, v_fazenda, v_perfil,
+        gen_random_uuid(), v_usuario, v_fazenda, regexp_replace(v_perfil, '^(dono|socio)_', ''),
         CASE
           WHEN v_excecao = 'nenhuma' THEN '[]'::jsonb
           ELSE jsonb_build_array(jsonb_build_object('permissao', 'aprovar', 'estado', v_excecao))
@@ -116,8 +125,8 @@ END $$;
 RESET ROLE;
 
 SELECT pg_temp.confere(
-  'B5.2.1 · a tabela tem as 125 linhas de perfil, tipo e exceção',
-  '125',
+  'B5.2.1 · a tabela tem as 135 linhas de perfil, tipo e exceção',
+  '135',
   (jsonb_array_length(current_setting('paridade.casos')::jsonb -> 'casos'))::text
 );
 

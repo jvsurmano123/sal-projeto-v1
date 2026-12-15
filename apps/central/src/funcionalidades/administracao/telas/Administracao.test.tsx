@@ -284,13 +284,13 @@ describe('T-304 · D-622 · contratos', () => {
     vinculos: [{ papel: 'gestor_regiao', fazendaId: 'fazenda-exemplo' }],
   };
 
-  it('o gestor vê a vigência e o valor, e encerra o contrato', async () => {
+  it('D-1038 · o gestor vê a vigência sem o valor, e encerra o contrato', async () => {
     abrirComoPapel('gestor', '/gestao/contratos', {
       flags: CENTRAL_COMPLETA,
       gestao: { autor, contratos: [CONTRATO] },
     });
     expect(await screen.findByText('Vence em 43 dias')).toBeTruthy();
-    expect(screen.getAllByText(/9\.800,00/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/9\.800,00/)).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: /Vence em 43 dias/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Registrar renovação' }));
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar contrato' }));

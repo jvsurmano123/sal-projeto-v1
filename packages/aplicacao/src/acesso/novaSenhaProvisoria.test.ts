@@ -62,7 +62,7 @@ function cenario(alcance: AlcanceDaPessoaSemEmail) {
 
 describe('B3 · revisão do PR 634 · a nova senha provisória não toma a conta em outra fazenda', () => {
   it('pessoa também ligada à fazenda B: o admin da A é recusado e nenhuma senha muda', async () => {
-    const { passos, gerar } = cenario({ ativa: true, emOutraFazenda: true });
+    const { passos, gerar } = cenario({ ativa: true, emOutraFazenda: true, daEquipeMaxima: false });
 
     const resultado = await gerar();
 
@@ -70,8 +70,17 @@ describe('B3 · revisão do PR 634 · a nova senha provisória não toma a conta
     expect(passos).toEqual([]);
   });
 
+  it('alvo da equipe Máxima com linha em usuario_fazenda: recusa e nenhuma senha muda', async () => {
+    const { passos, gerar } = cenario({ ativa: true, emOutraFazenda: false, daEquipeMaxima: true });
+
+    const resultado = await gerar();
+
+    expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('pessoa_da_equipe_maxima');
+    expect(passos).toEqual([]);
+  });
+
   it('pessoa inativa: recusa e nenhuma senha muda', async () => {
-    const { passos, gerar } = cenario({ ativa: false, emOutraFazenda: false });
+    const { passos, gerar } = cenario({ ativa: false, emOutraFazenda: false, daEquipeMaxima: false });
 
     const resultado = await gerar();
 
@@ -80,7 +89,7 @@ describe('B3 · revisão do PR 634 · a nova senha provisória não toma a conta
   });
 
   it('pessoa ativa só nesta fazenda: troca a senha, encerra as sessões e gera o código', async () => {
-    const { passos, gerar } = cenario({ ativa: true, emOutraFazenda: false });
+    const { passos, gerar } = cenario({ ativa: true, emOutraFazenda: false, daEquipeMaxima: false });
 
     const resultado = await gerar();
 

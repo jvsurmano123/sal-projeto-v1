@@ -1,6 +1,6 @@
 {
   "sobre": "Pedido de outra pessoa, na mesma fazenda, pendente. A coluna le e o que a RLS deixa ver; decide e o que o dominio deixa decidir. Linhas com proposito verdadeiro tem o motivo e a decisao que justifica ler mais que decidir.",
-  "excecao": "A excecao aprovar so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente e equipe Maxima aparecem so com nenhuma. Suporte nao tem vinculo_fazenda (a constraint nao o aceita), entao cai em sem_vinculo.",
+  "excecao": "A excecao aprovar so existe no vinculo de usuario_fazenda (usuario_fazenda.excecoes); dono_cliente e equipe Maxima aparecem so com nenhuma. Suporte nao tem vinculo_fazenda (a constraint nao o aceita), entao cai em sem_vinculo. dono_admin e socio_admin sao o admin que tambem tem o vinculo de dono, com aprovar desligado na linha: o socio_admin esta ligado a um socio do cliente (socio_do_cliente.usuario_id) e o desliga nao vale para ele (D-1042); o dono_admin nao e socio e perde a fila (D-1037).",
   "casos": [
     {
       "perfil": "admin",
@@ -1251,6 +1251,106 @@
       "proposito": false,
       "motivo": "",
       "decisao": "D-716"
+    },
+    {
+      "perfil": "socio_admin",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1042"
+    },
+    {
+      "perfil": "dono_admin",
+      "tipo": "transferencia",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1037"
+    },
+    {
+      "perfil": "socio_admin",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1042"
+    },
+    {
+      "perfil": "dono_admin",
+      "tipo": "compra_venda",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1037"
+    },
+    {
+      "perfil": "socio_admin",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1042"
+    },
+    {
+      "perfil": "dono_admin",
+      "tipo": "abate",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1037"
+    },
+    {
+      "perfil": "socio_admin",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": true,
+      "decide": true,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1042"
+    },
+    {
+      "perfil": "dono_admin",
+      "tipo": "ajuste_estoque",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1037"
+    },
+    {
+      "perfil": "socio_admin",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1042"
+    },
+    {
+      "perfil": "dono_admin",
+      "tipo": "entrega",
+      "excecao": "desliga",
+      "le": false,
+      "decide": false,
+      "proposito": false,
+      "motivo": "",
+      "decisao": "D-1037"
     }
   ]
 }

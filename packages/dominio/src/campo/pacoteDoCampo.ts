@@ -1,4 +1,6 @@
 import type { ConteudoDoRoteiroDeVisita } from '../padroes/padroesDocumentais.ts';
+import type { PessoaDoCampo } from './pessoaDoCampo.ts';
+import type { VedacaoPlanejadaDoCampo } from './tipoDaVedacaoPlanejada.ts';
 
 export type SexoDoAnimal = 'macho' | 'femea';
 
@@ -49,6 +51,7 @@ export type VedacaoDoCampo = {
   readonly inicio: string;
   readonly fim: string;
   readonly motivo: string;
+  readonly realizadoEm?: string | null | undefined;
 };
 
 export type CochoDoCampo = {
@@ -182,6 +185,7 @@ export type EventoDoPacote = {
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
   readonly payload: Readonly<Record<string, unknown>>;
+  readonly correcoes?: ReadonlyArray<string> | undefined;
 };
 
 export type VisitaDaAgendaDoConsultor = {
@@ -214,6 +218,7 @@ export type PacoteDoCampo = {
   readonly sistemasDeTerminacao: ReadonlyArray<SistemaDeTerminacaoDoCampo>;
   readonly capatazes: ReadonlyArray<CapatazDoCampo>;
   readonly vedacoes: ReadonlyArray<VedacaoDoCampo>;
+  readonly vedacoesPlanejadas?: ReadonlyArray<VedacaoPlanejadaDoCampo> | undefined;
   readonly cochos: ReadonlyArray<CochoDoCampo>;
   readonly cochosDosLotes: ReadonlyArray<CochoDoLote>;
   readonly categorias: ReadonlyArray<CategoriaDoCampo>;
@@ -232,4 +237,5 @@ export type PacoteDoCampo = {
   readonly acoes: ReadonlyArray<AcaoDoCampo>;
   readonly eventos: ReadonlyArray<EventoDoPacote>;
   readonly consultor?: PacoteDoConsultor | undefined;
+  readonly pessoas?: ReadonlyArray<PessoaDoCampo> | undefined;
 };

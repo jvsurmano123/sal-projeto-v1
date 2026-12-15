@@ -3,6 +3,7 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, Entrada, Gaveta, lerDecimal, somarDias, textoDoDia, useEnvio } from '../../comum';
+import { useVisaoDoValor } from '../valorSoDaDiretoria.ts';
 
 const DIAS_DO_ANO = 365;
 
@@ -17,6 +18,8 @@ export function RenovacaoDoContrato(props: {
   const [fim, setFim] = useState(() => somarDias(contrato.fim, DIAS_DO_ANO));
   const [texto, setTexto] = useState(String(contrato.mensalidade ?? '').replace('.', ','));
   const mensalidade = lerDecimal(texto);
+  const comValor = useVisaoDoValor() === 'com_valor';
+  const faltaValor = comValor && mensalidade === null;
   return (
     <Gaveta
       titulo="Renovar contrato"
@@ -32,11 +35,12 @@ export function RenovacaoDoContrato(props: {
             Encerrar contrato
           </Botao>
           <Botao
-            disabled={mensalidade === null}
+            disabled={faltaValor}
             carregando={situacao.tipo === 'enviando'}
             onClick={() => {
-              if (mensalidade === null) return;
-              enviar(gestao.enviarContrato, { id: contrato.id, comando: { tipo: 'renovar', fim, mensalidade } });
+              if (faltaValor) return;
+              const valor = comValor && mensalidade !== null ? { mensalidade } : {};
+              enviar(gestao.enviarContrato, { id: contrato.id, comando: { tipo: 'renovar', fim, ...valor } });
             }}
           >
             Registrar renovação
@@ -46,7 +50,9 @@ export function RenovacaoDoContrato(props: {
     >
       <p className="text-sm">A nova vigência começa em {textoDoDia(contrato.fim)}.</p>
       <Entrada rotulo="Novo fim" type="date" valor={fim} aoMudar={setFim} />
-      <Entrada rotulo="Nova mensalidade (R$)" inputMode="decimal" valor={texto} aoMudar={setTexto} />
+      {comValor ? (
+        <Entrada rotulo="Nova mensalidade (R$)" inputMode="decimal" valor={texto} aoMudar={setTexto} />
+      ) : null}
       <AvisoDoEnvio situacao={situacao} />
     </Gaveta>
   );

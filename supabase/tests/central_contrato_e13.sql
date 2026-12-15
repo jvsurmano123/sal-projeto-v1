@@ -90,8 +90,15 @@ SELECT pg_temp.confere('D-622 · consultor não cadastra contrato nem no banco',
   pg_temp.guardar(gen_random_uuid()::text, :'cons', 0, '{"tipo":"criar"}', 1, 1000));
 SELECT pg_temp.confere('D-622 · gestor de outra região não cadastra o contrato da região', '42501',
   pg_temp.guardar(gen_random_uuid()::text, :'gest_o', 0, '{"tipo":"criar"}', 1, 1000));
-SELECT pg_temp.confere('D-622 · gestor da região da fazenda cadastra o contrato', 'ok',
-  pg_temp.guardar(:'k1', :'gest', 0, '{"tipo":"criar"}', 1, 1000));
+SELECT pg_temp.confere('D-1038 · o gestor da região não cadastra o contrato com mensalidade', '42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'gest', 0, '{"tipo":"criar"}', 1, 1000));
+SELECT pg_temp.confere('D-1038 · o gestor da região cadastra o contrato sem mensalidade e nenhum valor é gravado', 'ok|0',
+  pg_temp.tenta(format('SELECT central.guardar_contrato(%L, %L, 0, %L, %L)', gen_random_uuid(), :'gest', '{"tipo":"criar"}',
+    replace(replace(pg_temp.linha(1, NULL), 'c1340000-0000-0000-0000-000000000001', 'c1340000-0000-0000-0000-0000000000b2'),
+      '"vigente"', '"encerrado"')))
+  || '|' || (SELECT count(*) FROM central.contrato_valor WHERE contrato_id = 'c1340000-0000-0000-0000-0000000000b2'));
+SELECT pg_temp.confere('D-1038 · a diretoria cadastra o contrato com a mensalidade', 'ok',
+  pg_temp.guardar(:'k1', :'dire', 0, '{"tipo":"criar"}', 1, 1000));
 SELECT pg_temp.confere('D-623 · o primeiro valor vale desde o início do contrato', '1:1000.00:2026-01-15', pg_temp.historico());
 
 SELECT pg_temp.confere('D-622 · consultor não reajusta', '42501', pg_temp.guardar(gen_random_uuid()::text, :'cons', 1,
@@ -120,6 +127,15 @@ SELECT pg_temp.confere('D-622 · editar o contrato com outro valor é aceito, ma
   pg_temp.guardar(gen_random_uuid()::text, :'gest', 3, '{"tipo":"editar"}', 4, 1120));
 SELECT pg_temp.confere('D-623 · o valor só muda por reajuste: a edição mantém o valor e a vigência da versão anterior',
   '1:1000.00:2026-01-15|2:1100.00:2026-07-01|3:1100.00:2026-07-01|4:1100.00:2026-07-01', pg_temp.historico());
+SELECT pg_temp.confere('D-1038 · o gestor da região não reajusta, nem repetindo o valor', '42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'gest', 4, '{"tipo":"reajustar","mensalidade":1100,"vigenteDesde":"2026-08-01"}', 5, 1100));
+SELECT pg_temp.confere('D-1038 · o gestor da região não renova com outra mensalidade', '42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'gest', 4, '{"tipo":"renovar","fim":"2028-01-15","mensalidade":1200}', 5, 1200));
+SELECT pg_temp.confere('D-1038 · o gestor da região renova e a mensalidade vigente se mantém', 'ok',
+  pg_temp.guardar(gen_random_uuid()::text, :'gest', 4, '{"tipo":"renovar","fim":"2028-01-15"}', 5, 1100));
+SELECT pg_temp.confere('D-1038 · a renovação do gestor repete o valor vigente na versão nova',
+  '1:1000.00:2026-01-15|2:1100.00:2026-07-01|3:1100.00:2026-07-01|4:1100.00:2026-07-01|5:1100.00:2026-07-01',
+  pg_temp.historico());
 SELECT pg_temp.confere('D-625 · o valor do reajuste não entra na auditoria', '0',
   (SELECT count(*)::text FROM central.auditoria WHERE coalesce(depois, antes) ? 'mensalidade'));
 
@@ -145,6 +161,12 @@ INSERT INTO storage.objects (bucket_id, name) VALUES
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.como(:'gest');
+SELECT pg_temp.confere('D-1038 · o gestor da região não lê nenhuma mensalidade', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
+SELECT pg_temp.como(:'dire');
+SELECT pg_temp.confere('D-1038 · a diretoria lê as mensalidades do contrato', '1100.00',
+  (SELECT mensalidade::text FROM central.contrato_valor WHERE contrato_id = :'con' ORDER BY contrato_versao DESC LIMIT 1));
+SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-622 · gestor da região lê o registro e o PDF, e só o PDF registrado', '1|1', pg_temp.o_que_le());
 SELECT pg_temp.como(:'dire');
 SELECT pg_temp.confere('D-622 · diretoria lê o registro e o PDF', '1|1', pg_temp.o_que_le());
@@ -162,7 +184,7 @@ SELECT pg_temp.confere('D-825 · ninguém escreve direto nem chama as funções 
   pg_temp.tenta(format('INSERT INTO central.contrato_arquivo (id, contrato_id, cliente_id, caminho, sha256, bytes, enviado_por)
     VALUES (gen_random_uuid(), %L, %L, %L, %L, 1, %L)', :'con', :'cli_a', 'x', repeat('a', 64), :'gest')) || '|' ||
   pg_temp.arquivo(gen_random_uuid()::text, :'gest', repeat('a', 64)) || '|' ||
-  pg_temp.guardar(gen_random_uuid()::text, :'gest', 3, '{"tipo":"reajustar","mensalidade":1,"vigenteDesde":"2026-08-01"}', 4, 1));
+  pg_temp.guardar(gen_random_uuid()::text, :'gest', 5, '{"tipo":"reajustar","mensalidade":1,"vigenteDesde":"2026-08-01"}', 6, 1));
 RESET ROLE;
 
 \ir replica_local/fim.sql

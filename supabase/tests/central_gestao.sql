@@ -155,14 +155,14 @@ $$;
 SELECT pg_temp.confere('contrato com fazenda de outro cliente é recusado', '23503', pg_temp.tenta(format(
   'SELECT central.guardar_contrato(%L, %L, 0, %L, %L)', gen_random_uuid(), :'gest', '{}',
   pg_temp.linha_do_contrato(:'con', 1, :'faz_b', 9800)::text)));
-SELECT pg_temp.confere('contrato novo é gravado', 'ok', pg_temp.tenta(format(
-  'SELECT central.guardar_contrato(%L, %L, 0, %L, %L)', :'k3', :'gest', '{}',
+SELECT pg_temp.confere('contrato novo é gravado pela diretoria, com a mensalidade (D-1038)', 'ok', pg_temp.tenta(format(
+  'SELECT central.guardar_contrato(%L, %L, 0, %L, %L)', :'k3', :'dire', '{}',
   pg_temp.linha_do_contrato(:'con', 1, :'faz_a', 9800)::text)));
 SELECT pg_temp.confere('D-622 · segundo contrato vigente do mesmo cliente é recusado', '23505', pg_temp.tenta(format(
   'SELECT central.guardar_contrato(%L, %L, 0, %L, %L)', gen_random_uuid(), :'gest', '{}',
-  pg_temp.linha_do_contrato(gen_random_uuid()::text, 1, :'faz_a', 1)::text)));
+  pg_temp.linha_do_contrato(gen_random_uuid()::text, 1, :'faz_a', NULL)::text)));
 SELECT pg_temp.confere('mudar o contrato guarda o valor novo e mantém o velho', 'ok', pg_temp.tenta(format(
-  'SELECT central.guardar_contrato(%L, %L, 1, %L, %L)', :'k4', :'gest', '{}',
+  'SELECT central.guardar_contrato(%L, %L, 1, %L, %L)', :'k4', :'dire', '{}',
   pg_temp.linha_do_contrato(:'con', 2, :'faz_a', 10500)::text)));
 SELECT pg_temp.confere('D-625 · o valor nunca entra na auditoria, que todo consultor lê', '0',
   (SELECT count(*)::text FROM central.auditoria WHERE coalesce(depois, antes) ? 'mensalidade'));
@@ -181,7 +181,7 @@ SELECT pg_temp.confere('D-740 · consultor sem segundo fator não lê nada', '0|
 SELECT pg_temp.confere('D-740 · nem o comentário da ação', '0', (SELECT count(*)::text FROM central.acao_comentario));
 SELECT pg_temp.confere('D-740 · nem os nomes da equipe da fazenda', '0', (SELECT count(*)::text FROM central.pessoas_da_fazenda(:'faz_a')));
 SELECT pg_temp.como(:'gest');
-SELECT pg_temp.confere('D-625 · gestor da região lê o contrato com o valor das duas versões', '1|1|1|1|1|2', pg_temp.o_que_le());
+SELECT pg_temp.confere('D-1038 · gestor da região lê o contrato, mas nenhuma mensalidade', '1|1|1|1|1|0', pg_temp.o_que_le());
 SELECT pg_temp.como(:'dire');
 SELECT pg_temp.confere('D-625 · diretoria lê o contrato com o valor', '1|1|1|1|1|2', pg_temp.o_que_le());
 SELECT pg_temp.como(:'adm');
