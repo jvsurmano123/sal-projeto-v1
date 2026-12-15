@@ -7595,6 +7595,7 @@ export type Database = {
         Args: { p_fazenda_id: string; p_papeis: string[]; p_perfis: string[] };
         Returns: string[];
       };
+      pessoas_do_pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {

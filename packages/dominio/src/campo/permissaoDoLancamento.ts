@@ -52,10 +52,7 @@ function acoesDaTransferencia(
 }
 
 const ACOES: AcoesPorTipo = {
-  distribuicao: (pacote, { modo, cochoId }) =>
-    modo === 'retroativo'
-      ? sucesso([{ tipo: 'lancar_distribuicao_retroativa' }])
-      : noRetiro('lancar_distribuicao', retiroDoCocho(pacote, cochoId)),
+  distribuicao: acoesDaDistribuicao,
   batida: fixa({ tipo: 'lancar_batida' }),
   estoque_entrada: fixa({ tipo: 'lancar_entrada_e_baixa_de_insumo' }),
   estoque_baixa: fixa({ tipo: 'lancar_entrada_e_baixa_de_insumo' }),
@@ -84,6 +81,18 @@ const ACOES: AcoesPorTipo = {
   visita_encerrada: fixa({ tipo: 'visitar_fazenda' }),
   acao_gerada: fixa({ tipo: 'visitar_fazenda' }),
 };
+
+function acoesDaDistribuicao(pacote: PacoteDoCampo, payload: PayloadsDoCampo['distribuicao']): Acoes {
+  const { modo, cochoId, corrigeLancamentoId } = payload;
+  const lancar: Acoes =
+    modo === 'retroativo'
+      ? sucesso([{ tipo: 'lancar_distribuicao_retroativa' }])
+      : noRetiro('lancar_distribuicao', retiroDoCocho(pacote, cochoId));
+  if (!lancar.ok || corrigeLancamentoId === undefined) return lancar;
+  const anterior = pacote.eventos.find(({ id }) => id === corrigeLancamentoId);
+  if (anterior === undefined) return recusar('lancamento_anterior_nao_encontrado', 'corrigeLancamentoId');
+  return sucesso([...lancar.valor, { tipo: 'corrigir_evento', autorId: anterior.autorId, mes: 'aberto' }]);
+}
 
 function retiroDoCocho(pacote: PacoteDoCampo, cochoId: string): string | undefined {
   return retiroDoPasto(pacote, pacote.cochos.find(({ id }) => id === cochoId)?.pastoId ?? null);

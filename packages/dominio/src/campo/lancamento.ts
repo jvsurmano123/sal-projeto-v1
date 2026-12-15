@@ -40,6 +40,7 @@ export type PayloadsDoCampo = {
     readonly instrucaoSacos: number | null;
     readonly modo: 'hoje' | 'retroativo';
     readonly detalhes: DetalhesDaDistribuicao;
+    readonly corrigeLancamentoId?: string | undefined;
   };
   readonly batida: {
     readonly suplementoId: string;
@@ -209,6 +210,8 @@ export type CodigoDoErroDoCampo =
   | 'item_nao_encontrado'
   | 'linha_nao_encontrada'
   | 'lote_a_caminho'
+  | 'lancamento_anterior_diferente'
+  | 'lancamento_anterior_nao_encontrado'
   | 'lote_nao_encontrado'
   | 'milimetros_invalidos'
   | 'motivo_obrigatorio'

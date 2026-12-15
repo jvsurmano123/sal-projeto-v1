@@ -23,6 +23,7 @@ export const esquemasDoEstoque = {
       observacao: textoOuNulo,
       local: local.nullable(),
     }),
+    corrigeLancamentoId: id.optional(),
   }),
   batida: z.strictObject({
     suplementoId: id,

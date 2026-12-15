@@ -1,4 +1,5 @@
 import type { ConteudoDoRoteiroDeVisita } from '../padroes/padroesDocumentais.ts';
+import type { PessoaDoCampo } from './pessoaDoCampo.ts';
 import type { VedacaoPlanejadaDoCampo } from './vedacaoPlanejadaDoCampo.ts';
 
 export type SexoDoAnimal = 'macho' | 'femea';
@@ -184,6 +185,7 @@ export type EventoDoPacote = {
   readonly autorId: string;
   readonly situacao: SituacaoDoEvento;
   readonly payload: Readonly<Record<string, unknown>>;
+  readonly correcoes?: ReadonlyArray<string> | undefined;
 };
 
 export type VisitaDaAgendaDoConsultor = {
@@ -235,4 +237,5 @@ export type PacoteDoCampo = {
   readonly acoes: ReadonlyArray<AcaoDoCampo>;
   readonly eventos: ReadonlyArray<EventoDoPacote>;
   readonly consultor?: PacoteDoConsultor | undefined;
+  readonly pessoas?: ReadonlyArray<PessoaDoCampo> | undefined;
 };

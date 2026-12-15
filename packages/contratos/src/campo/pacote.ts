@@ -135,6 +135,7 @@ const esquemaBase = z.object({
   ...estoque,
   ...esquemasDaRotinaNoPacote,
   consultor: esquemaDoPacoteDoConsultor.optional(),
+  pessoas: z.array(z.object({ usuarioId: z.string(), nome: z.string() })).default([]),
 });
 
 export const esquemaDoPacoteDoCampo: z.ZodType<PacoteDoCampo, z.input<typeof esquemaBase>> = esquemaBase;
