@@ -1,6 +1,6 @@
 import {
+  permissoesDoDono,
   permissoesEfetivas,
-  PERMISSOES_DA_FAZENDA,
   type ExcecaoDePermissao,
   type PapelDaPessoaNaFazenda,
   type PermissaoDaFazenda,
@@ -10,5 +10,5 @@ export function permissoesDaPessoaNaFazenda(
   papel: PapelDaPessoaNaFazenda,
   excecoes: ReadonlyArray<ExcecaoDePermissao> = [],
 ): ReadonlyArray<PermissaoDaFazenda> {
-  return papel === 'dono_cliente' ? PERMISSOES_DA_FAZENDA : permissoesEfetivas(papel, excecoes);
+  return papel === 'dono_cliente' ? permissoesDoDono(excecoes) : permissoesEfetivas(papel, excecoes);
 }

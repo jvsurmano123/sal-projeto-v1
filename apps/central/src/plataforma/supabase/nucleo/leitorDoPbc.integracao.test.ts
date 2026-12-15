@@ -5,6 +5,10 @@ import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase';
 import { criarLeitorDoPbc } from './leitorDoPbc';
 
 const FAZENDA = '5eed0003-0000-4000-8000-000000000001';
+const SEM_ACESSO = {
+  ok: false,
+  erro: { codigo: 'indisponivel', motivo: 'Seu acesso não inclui o PBC desta fazenda.' },
+};
 
 function exigir(nome: string): string {
   const valor = process.env[nome];
@@ -35,7 +39,15 @@ describe('ENG-115 · o PBC pelo leitor real no banco do CI', () => {
     const doAdmin = await pbcDoAdmin(FAZENDA);
     expect(doAdmin.ok).toBe(true);
 
-    const doCapataz = await pbcDoCapataz(FAZENDA);
-    expect(doCapataz.ok).toBe(false);
+    expect(await pbcDoCapataz(FAZENDA)).toEqual(SEM_ACESSO);
+  });
+
+  it('D-716 · o gerente com ver_pbc desligado recebe a recusa do PBC, e não uma falha qualquer', async () => {
+    const pbcDoGerente = criarLeitorDoPbc({
+      cliente: await entrarComo('gerente-sem-pbc@serradourada.test'),
+      relogio: relogioDoAparelho,
+    });
+
+    expect(await pbcDoGerente(FAZENDA)).toEqual(SEM_ACESSO);
   });
 });
