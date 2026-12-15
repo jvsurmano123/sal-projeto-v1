@@ -2,7 +2,7 @@ import { falha } from '@central/dominio';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { abrirComoPapel } from '../../../app/cenarioDeTeste';
-import { criarSociosDoClienteEmMemoria } from '../../../plataforma/memoria/sociosDoClienteEmMemoria.ts';
+import { criarSociosDoClienteEmMemoria } from '../../../app/composicaoDeExemplo';
 import type { LigacaoDosSocios } from '../portas.ts';
 
 const CAMINHO = '/fazendas/fazenda-exemplo/socios';

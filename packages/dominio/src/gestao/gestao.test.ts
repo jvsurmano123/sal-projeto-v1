@@ -443,15 +443,15 @@ describe('D-053 · D-716 · equipe da fazenda: perfil e exceções', () => {
       { permissao: 'lancar_cocho', estado: 'desliga' },
       { permissao: 'lancar_batida', estado: 'liga' },
     ] as const;
-    expect(excecoesQueValem(desligadas, true)).toEqual([
+    expect(excecoesQueValem(desligadas, 'socio')).toEqual([
       { permissao: 'lancar_cocho', estado: 'desliga' },
       { permissao: 'lancar_batida', estado: 'liga' },
     ]);
-    expect(excecoesQueValem(desligadas, false)).toEqual(desligadas);
-    expect(permissoesDoDono(excecoesQueValem(desligadas, true))).toEqual(
+    expect(excecoesQueValem(desligadas, 'nao_socio')).toEqual(desligadas);
+    expect(permissoesDoDono(excecoesQueValem(desligadas, 'socio'))).toEqual(
       expect.arrayContaining(['ver_valores', 'ver_pbc', 'aprovar']),
     );
-    expect(permissoesEfetivas('gerente', excecoesQueValem(desligadas, true))).not.toContain('lancar_cocho');
+    expect(permissoesEfetivas('gerente', excecoesQueValem(desligadas, 'socio'))).not.toContain('lancar_cocho');
   });
 
   it('o dono perde só o que a própria pessoa desligou, e o liga não tira nada (B4.1, D-716)', () => {

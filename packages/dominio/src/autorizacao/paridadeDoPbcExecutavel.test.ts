@@ -56,7 +56,7 @@ function excecoesDaLinha(caso: Caso): ReadonlyArray<ExcecaoDePermissao> {
 }
 
 function excecoesDoCaso(caso: Caso): ReadonlyArray<ExcecaoDePermissao> {
-  return excecoesQueValem(excecoesDaLinha(caso), caso.papel.startsWith('socio_'));
+  return excecoesQueValem(excecoesDaLinha(caso), caso.papel.startsWith('socio_') ? 'socio' : 'nao_socio');
 }
 
 function autorDoCaso(caso: Caso): UsuarioParaAutorizar {

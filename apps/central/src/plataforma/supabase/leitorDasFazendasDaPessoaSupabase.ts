@@ -50,7 +50,10 @@ export function fazendasDosVinculos(
       const base = { fazendaId: fazenda.id, nome: fazenda.nome, clienteNome: fazenda.cliente.nome };
       const linha = perfilDe.get(fazenda.id);
       const perfil = PERFIS_DA_FAZENDA.find((conhecido) => conhecido === linha?.perfil);
-      const excecoes = excecoesQueValem(excecoesDaLinha(linha?.excecoes), clientesDoSocio.includes(fazenda.cliente_id));
+      const excecoes = excecoesQueValem(
+        excecoesDaLinha(linha?.excecoes),
+        clientesDoSocio.includes(fazenda.cliente_id) ? 'socio' : 'nao_socio',
+      );
       const doPerfil = perfil === undefined ? {} : { perfil, excecoes: excecoesParaAutorizar(excecoes) };
       if (vinculo === 'dono_cliente') {
         return [{ ...base, papel: 'dono_cliente', permissoes: permissoesDoDono(excecoes), ...doPerfil }];

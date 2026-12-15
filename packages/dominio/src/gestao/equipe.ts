@@ -73,15 +73,19 @@ export function permissoesDoDono(excecoes: ReadonlyArray<ExcecaoDePermissao>): R
   );
 }
 
-export const PERMISSOES_QUE_O_SOCIO_NAO_PERDE = ['ver_valores', 'ver_pbc', 'aprovar'] as const satisfies ReadonlyArray<
-  PermissaoDaFazenda
->;
+export const PERMISSOES_QUE_O_SOCIO_NAO_PERDE = [
+  'ver_valores',
+  'ver_pbc',
+  'aprovar',
+] as const satisfies ReadonlyArray<PermissaoDaFazenda>;
+
+export type SocioDoCliente = 'socio' | 'nao_socio';
 
 export function excecoesQueValem(
   excecoes: ReadonlyArray<ExcecaoDePermissao>,
-  socio: boolean,
+  quem: SocioDoCliente,
 ): ReadonlyArray<ExcecaoDePermissao> {
-  if (!socio) return excecoes;
+  if (quem === 'nao_socio') return excecoes;
   return excecoes.filter(
     ({ permissao, estado }) =>
       estado !== 'desliga' || !PERMISSOES_QUE_O_SOCIO_NAO_PERDE.some((imune) => imune === permissao),

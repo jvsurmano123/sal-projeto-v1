@@ -66,7 +66,7 @@ function autorDoCaso(caso: Caso): UsuarioParaAutorizar {
     return { id: caso.perfil, equipeMaxima: [], vinculos: [{ papel: caso.perfil, fazendaId: FAZENDA }] };
   }
   if (caso.perfil === 'dono_admin' || caso.perfil === 'socio_admin') {
-    const socio = caso.perfil === 'socio_admin';
+    const quem = caso.perfil === 'socio_admin' ? 'socio' : 'nao_socio';
     return {
       id: caso.perfil,
       equipeMaxima: [],
@@ -76,7 +76,7 @@ function autorDoCaso(caso: Caso): UsuarioParaAutorizar {
           fazendaId: FAZENDA,
           perfil: 'admin',
           retiros: [],
-          excecoes: excecoesParaAutorizar(excecoesQueValem([{ permissao: 'aprovar', estado: 'desliga' }], socio)),
+          excecoes: excecoesParaAutorizar(excecoesQueValem([{ permissao: 'aprovar', estado: 'desliga' }], quem)),
         },
         { papel: 'dono_cliente', fazendaId: FAZENDA },
       ],

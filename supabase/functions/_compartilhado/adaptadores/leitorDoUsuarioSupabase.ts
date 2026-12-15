@@ -80,7 +80,7 @@ function vinculoDaLinha(
       excecoes: excecoesParaAutorizar(
         excecoesQueValem(
           excecoesDaLinha(perfil.excecoes),
-          clientesDoSocio.some((clienteId) => clienteId === linha.fazenda?.cliente_id),
+          clientesDoSocio.some((clienteId) => clienteId === linha.fazenda?.cliente_id) ? 'socio' : 'nao_socio',
         ),
       ),
     },
