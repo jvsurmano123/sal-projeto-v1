@@ -1,4 +1,5 @@
 import type { ClienteDaCarteira } from '@central/aplicacao';
+import { emRisco } from '../../comum/risco.ts';
 import type { AreaDaSaude } from '@central/dominio';
 import { SeloDeStatus, type ColunaDaTabela, type EstadoDoSelo } from '@central/ui';
 import { Link } from 'react-router';
@@ -40,11 +41,6 @@ const COR_DA_RENOVACAO = {
 
 const MS_POR_DIA = 86_400_000;
 
-export function emRisco(cliente: ClienteDaCarteira): boolean {
-  const saudeBaixa = cliente.faixa === 'amarelo' || cliente.faixa === 'vermelho';
-  return saudeBaixa && cliente.renovacaoTom !== 'neutro';
-}
-
 export function ehArea(valor: string): valor is AreaDaSaude {
   return AREAS.some((area) => area.id === valor);
 }
@@ -67,7 +63,7 @@ function ColunaDaSaude(): ColunaDaTabela<ClienteDaCarteira> {
     celula: (cliente) =>
       cliente.saude === null ? (
         <span className="text-sm text-muted-foreground">
-          {cliente.faixa === 'em_implantacao' ? 'sem base ainda' : 'sem nota'}
+          {cliente.faixa === 'em_implantacao' ? 'em implantação · sem base ainda' : 'sem nota ainda'}
         </span>
       ) : (
         <span className="flex items-center justify-end gap-2">

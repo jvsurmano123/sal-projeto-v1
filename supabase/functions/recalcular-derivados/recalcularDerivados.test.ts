@@ -175,7 +175,7 @@ Deno.test('D-993 · recalcular-derivados · contrato da função de serviço', a
       notaSemSatisfacao: 86,
       faixa: 'verde',
       faixaSemSatisfacao: 'verde',
-      areas: { nutricao: 'sem_base', pastagem: 'sem_base', sanidade: 'sem_base', rebanho: 'verde', rotina: 'sem_base' },
+      areas: { nutricao: 'sem_base', pastagem: 'sem_base', sanidade: 'sem_base', rebanho: 'verde', rotina: 'verde' },
       componentes: { alertas: 72, rotina: 79, resultados: 100, satisfacao: 100 },
       regraVersao: '1',
     });

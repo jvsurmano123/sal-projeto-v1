@@ -7012,6 +7012,7 @@ export type Database = {
           suplemento_id: string;
         }[];
       };
+      decide_compra_e_abate: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       decidir_despesa: {
         Args: { p_chave: string; p_decisao: string; p_decisor_id: string; p_despesa_id: string; p_motivo: string };
         Returns: undefined;
@@ -7147,6 +7148,7 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_comando: Json; p_usuario_id: string };
         Returns: Json;
       };
+      gestores_da_regiao_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
       giros_do_plano_tatico: {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {
@@ -7592,6 +7594,7 @@ export type Database = {
         Args: { p_fazenda_id: string; p_papeis: string[]; p_perfis: string[] };
         Returns: string[];
       };
+      pessoas_do_lado_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
@@ -7902,7 +7905,10 @@ export type Database = {
       };
       ultima_entrega_do_relatorio: { Args: { p_visita_id: string }; Returns: Json };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
+      ve_pbc_da_pessoa: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
+      ve_pedido_da_pessoa: { Args: { p_fazenda_id: string; p_tipo: string; p_usuario_id: string }; Returns: boolean };
+      ve_pedido_de_aprovacao: { Args: { p_fazenda_id: string; p_tipo: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais_da_pessoa: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       ve_valores_em_reais_do_cliente: { Args: { p_cliente_id: string }; Returns: boolean };

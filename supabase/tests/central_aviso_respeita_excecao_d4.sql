@@ -73,8 +73,8 @@ SELECT pg_temp.confere('D4 · D-716 · o pedido avisa quem aprova, menos quem de
 
 INSERT INTO central.pedido_de_aprovacao (id, fazenda_id, versao, tipo, titulo, detalhe, solicitante_id, solicitado_em, situacao)
 VALUES (:'ped2', :'faz', 1, 'compra_venda', 'Venda de bezerros', 'Só o admin aprova', :'sol', now(), 'pendente');
-SELECT pg_temp.confere('D4 · D-716 · na compra e venda o admin que desligou "aprovar" também fica de fora',
-  'b_dono,d_admin', pg_temp.quem_recebeu('pedido_de_aprovacao', :'ped2'));
+SELECT pg_temp.confere('D4 · D-716 · na compra e venda o admin que desligou "aprovar" fica de fora, e o gerente que vê na fila recebe',
+  'b_dono,d_admin,f_gerente_sem_pbc', pg_temp.quem_recebeu('pedido_de_aprovacao', :'ped2'));
 
 UPDATE central.pedido_de_aprovacao SET situacao = 'aprovado', versao = versao + 1, decidido_por = :'adm', decidido_em = now()
 WHERE id = :'ped';

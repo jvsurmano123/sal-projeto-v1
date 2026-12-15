@@ -25,3 +25,4 @@ export { MotivoDaDecisao } from './componentes/MotivoDaDecisao.tsx';
 export { Indisponivel } from './componentes/Indisponivel.tsx';
 export { lerDecimal } from './numeros.ts';
 export { EquivalenteEmSacos } from './componentes/EquivalenteEmSacos.tsx';
+export { emRisco, type ClienteEmRisco } from './risco.ts';
