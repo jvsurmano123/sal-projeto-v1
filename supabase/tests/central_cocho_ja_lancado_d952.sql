@@ -8,6 +8,8 @@ BEGIN;
 \set correcao 'd9520000-0000-4000-8000-000000000006'
 \set orfa 'd9520000-0000-4000-8000-000000000007'
 \set inexistente 'd9520000-0000-4000-8000-000000000008'
+\set estranho 'd9520000-0000-4000-8000-000000000011'
+\set adiantada 'd9520000-0000-4000-8000-000000000012'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -30,6 +32,9 @@ INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, 
   (gen_random_uuid(), :'autor', :'fazenda', 'usuario_fazenda', 'usuario_fazenda');
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros, ativo) VALUES
   (gen_random_uuid(), :'autor', :'fazenda', 'capataz', '{}', true);
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'estranho', 'estranho@cocho.teste', now());
+INSERT INTO central.usuario (id, nome, email, tipo, ativo) VALUES
+  (:'estranho', 'Pessoa de fora', 'estranho@cocho.teste', 'fazenda', true);
 
 CREATE FUNCTION pg_temp.evento(p_id uuid, p_sacos integer, p_corrige uuid) RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object(
@@ -76,14 +81,26 @@ SELECT pg_temp.confere('D-952 · correção de lançamento que não existe vai p
    FROM central.evento e JOIN central.evento_revisao er ON er.evento_id = e.id
    WHERE e.id = :'orfa'));
 
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, aparelho_id,
+  payload, payload_versao, situacao, corrige_evento_id, regra_versao)
+SELECT :'adiantada', e.fazenda_id, 'correcao', e.dia_fato, now(), now() - interval '1 hour', e.autor_id,
+  'app_campo', 'celular-adiantado', jsonb_set(e.payload, '{sacos}', '4'), e.payload_versao, 'aceito', :'anterior', e.regra_versao
+FROM central.evento e WHERE e.id = :'correcao';
+
+SELECT pg_temp.confere('D-952 · vale a correção que chegou por último ao servidor, não a do relógio do aparelho', '7',
+  (SELECT d.payload ->> 'sacos' FROM central.distribuicao_valendo d WHERE d.id = :'anterior'));
+
 SET ROLE authenticated;
+SELECT pg_temp.como(:'estranho');
+SELECT pg_temp.confere('D-952 · quem não tem vínculo com a fazenda não recebe os nomes das pessoas', '[]',
+  central.pessoas_do_pacote_do_campo(:'fazenda')::text);
 SELECT pg_temp.como(:'autor');
 SELECT pg_temp.confere('D-952 · o pacote do campo traz as pessoas da fazenda com o nome',
   :'autor' || '|João do cocho',
   (SELECT string_agg((p ->> 'usuarioId') || '|' || (p ->> 'nome'), ',')
    FROM jsonb_array_elements(central.pacote_do_campo(:'fazenda') -> 'pessoas') p));
 SELECT pg_temp.confere('D-952 · o pacote do campo traz o payload vigente e não traz a correção solta',
-  '7|0|["' || :'correcao' || '"]|0',
+  '7|0|["' || :'adiantada' || '", "' || :'correcao' || '"]|0',
   (WITH eventos AS (SELECT jsonb_array_elements(central.pacote_do_campo(:'fazenda') -> 'eventos') AS e)
    SELECT (SELECT e -> 'payload' ->> 'sacos' FROM eventos WHERE e ->> 'id' = :'anterior') || '|' ||
      (SELECT count(*)::text FROM eventos WHERE e ->> 'tipo' = 'correcao') || '|' ||
