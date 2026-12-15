@@ -5,10 +5,12 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Filtros, Vazio } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
-import { useIndisponivel } from '../../comum';
 import { GraficoDoNucleo } from '../componentes/GraficoDoNucleo.tsx';
 import { TabelaDoNucleo, totaisPorMes } from '../componentes/TabelaDoNucleo.tsx';
+import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
+import { abasDaPlanilhaDoNucleo } from '../componentes/planilhaDoNucleo.ts';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import { useExportacaoDaGestao } from '../componentes/useExportacaoDaGestao.tsx';
 import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { AgrupamentoDoNucleo, NucleoDaRegiaoDeExemplo } from '../tipos.ts';
 import { useLeituraDaGestao } from '../componentes/useLeituraDaGestao.ts';
@@ -75,7 +77,8 @@ function ConteudoDoNucleo({ nucleo }: { readonly nucleo: NucleoDaRegiaoDeExemplo
 export function TelaNucleoDaRegiao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeituraDaGestao(exemplos.gestao.lerNucleoDaRegiao);
-  const indisponivel = useIndisponivel('A planilha da previsão de núcleo ainda não está disponível. Nada é simulado.');
+  const exportacao = useExportacaoDaGestao();
+  const pronta = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor : null;
   const topo = topoDaLeitura(leitura.situacao, () => ' · só previsão (D-118)');
   return (
     <MolduraDaPagina>
@@ -85,8 +88,14 @@ export function TelaNucleoDaRegiao() {
         titulo="Previsão de núcleo"
         acao={
           <Botao
+            disabled={exportacao.gerando}
+            aria-busy={exportacao.gerando}
             onClick={() => {
-              indisponivel.tentar();
+              exportacao.exportar({
+                origem: pronta?.origem ?? null,
+                nome: nomeDaPlanilhaDaGestao('previsao-de-nucleo', pronta?.janela ?? ''),
+                abas: () => (pronta === null ? [] : abasDaPlanilhaDoNucleo(pronta)),
+              });
             }}
           >
             <Download aria-hidden="true" className="size-4" />
@@ -95,7 +104,7 @@ export function TelaNucleoDaRegiao() {
         }
       />
       <AbasDaHome />
-      {indisponivel.aviso}
+      {exportacao.aviso}
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a previsão…">
         {(nucleo) => <ConteudoDoNucleo nucleo={nucleo} />}
       </ConteudoDaLeitura>

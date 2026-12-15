@@ -262,12 +262,3 @@ export type PerfilDoConsultor = {
   readonly funcao: string;
   readonly pendentes: number | null;
 };
-
-export type AgenteConectado = {
-  readonly id: string;
-  readonly nome: string;
-  readonly desde: string;
-  readonly ultimoUso: string;
-  readonly permissoes: ReadonlyArray<string>;
-  readonly acoes: number;
-};

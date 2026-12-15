@@ -52,7 +52,7 @@ function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
       <Numero
         rotulo={total.contratadas === null ? 'Visitas feitas no mês' : 'Visitas feitas × contratadas'}
         valor={
-          total.contratadas === null ? String(total.feitas) : `${String(total.feitas)} de ${String(total.contratadas)}`
+          total.contratadas === null ? String(total.feitas) : `${String(total.feitas)} de ${total.contratadas.toLocaleString('pt-BR')}`
         }
         detalhe={
           equipe.visitasAtrasadas === 0

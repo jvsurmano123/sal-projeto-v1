@@ -1,8 +1,8 @@
-import { sucesso } from '@central/dominio';
+import { sucesso, type Resultado } from '@central/dominio';
 import { Abas } from '@central/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { SeloDeExemplo, textoDaFalha, Vazio } from '../../comum';
+import { Indisponivel, SeloDeExemplo, textoDaFalha, Vazio, type ErroDaLeitura } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { CasosDaBase, MateriaisDaBase, NovosNaBase } from '../componentes/NovosNaBase.tsx';
 import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
@@ -13,7 +13,25 @@ export const prancheta = 'T-109' as const;
 
 type IdDaAba = 'trilha' | 'materiais' | 'casos';
 
-type Conhecimento = { readonly trilha: TrilhaDoConsultor; readonly base: ConhecimentoDoConsultor };
+type BaseDoConhecimento =
+  | { readonly tipo: 'pronta'; readonly valor: ConhecimentoDoConsultor }
+  | { readonly tipo: 'indisponivel'; readonly motivo: string };
+
+type Conhecimento = { readonly trilha: TrilhaDoConsultor; readonly base: BaseDoConhecimento };
+
+const MOTIVO_DA_BASE = 'Materiais técnicos e casos de clientes ainda não vêm do banco. Nada é simulado.';
+const FALHA_NA_BASE = 'Não foi possível abrir materiais técnicos e casos agora. Tente de novo.';
+
+function baseLida(resultado: Resultado<ConhecimentoDoConsultor, ErroDaLeitura>): BaseDoConhecimento {
+  return resultado.ok
+    ? { tipo: 'pronta', valor: resultado.valor }
+    : {
+        tipo: 'indisponivel',
+        motivo:
+          resultado.erro.motivo ??
+          (resultado.erro.codigo === 'indisponivel' ? MOTIVO_DA_BASE : FALHA_NA_BASE),
+      };
+}
 
 function useConcluirModulo(trilha: TrilhaDoConsultor) {
   const { consultor } = useCasosDeUso();
@@ -41,11 +59,16 @@ function useConcluirModulo(trilha: TrilhaDoConsultor) {
   return { modulos, aviso, falha, concluir };
 }
 
-function DaBaseDeExemplo(props: { readonly trilha: TrilhaDoConsultor; readonly children: ReactNode }) {
+function DaBaseDeExemplo(props: {
+  readonly trilha: TrilhaDoConsultor;
+  readonly base: BaseDoConhecimento;
+  readonly children: (base: ConhecimentoDoConsultor) => ReactNode;
+}) {
+  if (props.base.tipo === 'indisponivel') return <Indisponivel motivo={props.base.motivo} />;
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {props.trilha.origem === 'banco' ? <SeloDeExemplo /> : null}
-      {props.children}
+      {props.children(props.base.valor)}
     </div>
   );
 }
@@ -61,7 +84,7 @@ function PainelDaTrilha({ conhecimento }: { readonly conhecimento: Conhecimento 
           {falha}
         </p>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+      <div className={`grid items-start gap-6 ${base.tipo === 'pronta' ? 'lg:grid-cols-[1fr_400px]' : ''}`}>
         {modulos.length === 0 ? (
           <Vazio titulo="Trilha ainda não publicada">
             A diretoria técnica publica a trilha de formação em Padrões Máxima. Quando sair, os artigos aparecem aqui.
@@ -69,9 +92,11 @@ function PainelDaTrilha({ conhecimento }: { readonly conhecimento: Conhecimento 
         ) : (
           <TrilhaDeFormacao titulo={trilha.titulo} modulos={modulos} aoConcluir={concluir} />
         )}
-        <DaBaseDeExemplo trilha={trilha}>
-          <NovosNaBase materiais={base.materiais} casos={base.casos} />
-        </DaBaseDeExemplo>
+        {base.tipo === 'pronta' ? (
+          <DaBaseDeExemplo trilha={trilha} base={base}>
+            {({ materiais, casos }) => <NovosNaBase materiais={materiais} casos={casos} />}
+          </DaBaseDeExemplo>
+        ) : null}
       </div>
     </>
   );
@@ -80,10 +105,12 @@ function PainelDaTrilha({ conhecimento }: { readonly conhecimento: Conhecimento 
 function CorpoDoConhecimento({ conhecimento }: { readonly conhecimento: Conhecimento }) {
   const [ativa, setAtiva] = useState<IdDaAba>('trilha');
   const { trilha, base } = conhecimento;
+  const quantos = (lista: (valor: ConhecimentoDoConsultor) => ReadonlyArray<unknown>) =>
+    base.tipo === 'pronta' ? ` · ${String(lista(base.valor).length)}` : '';
   const abas = [
     { id: 'trilha', rotulo: 'Trilha de formação' },
-    { id: 'materiais', rotulo: `Materiais técnicos · ${String(base.materiais.length)}` },
-    { id: 'casos', rotulo: `Casos de clientes · ${String(base.casos.length)}` },
+    { id: 'materiais', rotulo: `Materiais técnicos${quantos(({ materiais }) => materiais)}` },
+    { id: 'casos', rotulo: `Casos de clientes${quantos(({ casos }) => casos)}` },
   ] as const;
   return (
     <Abas
@@ -96,13 +123,13 @@ function CorpoDoConhecimento({ conhecimento }: { readonly conhecimento: Conhecim
     >
       <div className="flex flex-col gap-4 pt-6">
         {ativa === 'materiais' ? (
-          <DaBaseDeExemplo trilha={trilha}>
-            <MateriaisDaBase materiais={base.materiais} />
+          <DaBaseDeExemplo trilha={trilha} base={base}>
+            {({ materiais }) => <MateriaisDaBase materiais={materiais} />}
           </DaBaseDeExemplo>
         ) : null}
         {ativa === 'casos' ? (
-          <DaBaseDeExemplo trilha={trilha}>
-            <CasosDaBase casos={base.casos} />
+          <DaBaseDeExemplo trilha={trilha} base={base}>
+            {({ casos }) => <CasosDaBase casos={casos} />}
           </DaBaseDeExemplo>
         ) : null}
         {ativa === 'trilha' ? <PainelDaTrilha conhecimento={conhecimento} /> : null}
@@ -118,8 +145,7 @@ export function TelaConhecimento() {
     () => async () => {
       const [trilha, base] = await Promise.all([lerTrilha(), lerConhecimento()]);
       if (!trilha.ok) return trilha;
-      if (!base.ok) return base;
-      return sucesso<Conhecimento>({ trilha: trilha.valor, base: base.valor });
+      return sucesso<Conhecimento>({ trilha: trilha.valor, base: baseLida(base) });
     },
     [lerTrilha, lerConhecimento],
   );

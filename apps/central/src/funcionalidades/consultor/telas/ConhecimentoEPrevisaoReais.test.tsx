@@ -64,8 +64,20 @@ function consultorReal(concluir: (artigo: ArtigoConcluido) => void): ConsultorRe
   };
 }
 
-async function abrir(caminho: string, concluir: (artigo: ArtigoConcluido) => void = vi.fn()) {
-  abrirComoPapel('consultor', caminho, { flags: CENTRAL_COMPLETA, consultor: consultorReal(concluir) });
+const BASE_INDISPONIVEL = {
+  lerConhecimento: () => Promise.resolve(falha({ codigo: 'indisponivel', motivo: 'A base ainda não vem do banco.' })),
+};
+
+async function abrir(
+  caminho: string,
+  concluir: (artigo: ArtigoConcluido) => void = vi.fn(),
+  exemplosDoConsultor?: typeof BASE_INDISPONIVEL,
+) {
+  abrirComoPapel('consultor', caminho, {
+    flags: CENTRAL_COMPLETA,
+    consultor: consultorReal(concluir),
+    ...(exemplosDoConsultor === undefined ? {} : { exemplosDoConsultor }),
+  });
   await waitFor(() => {
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
@@ -86,6 +98,22 @@ describe('T-109 e T-113 · conhecimento e previsão lidos do banco', () => {
     await abrir('/conhecimento');
     expect(await screen.findByRole('heading', { name: 'Novos na base' })).toBeTruthy();
     expect(screen.getAllByText('Dados de exemplo')).toHaveLength(1);
+  });
+
+  it('T-109 · sem leitor da base, a trilha real abre e só Materiais e Casos ficam Indisponível', async () => {
+    const concluir = vi.fn();
+    await abrir('/conhecimento', concluir, BASE_INDISPONIVEL);
+    expect(await screen.findByText('1 de 2')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Novos na base' })).toBeNull();
+    expect(screen.queryByText('Indisponível')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como concluído: Montar o PAN da seca' }));
+    expect(await screen.findByText('2 de 2')).toBeTruthy();
+    expect(concluir).toHaveBeenCalledWith({ versaoId: 'versao-2', artigoId: 'pan-seca' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Materiais técnicos' }));
+    expect(await screen.findByText('A base ainda não vem do banco.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Casos de clientes' }));
+    expect(await screen.findByText('A base ainda não vem do banco.')).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 
   it('T-113 · cliente sem PAN fica "sem plano" e núcleo sem embalagem não vira saco inventado', async () => {

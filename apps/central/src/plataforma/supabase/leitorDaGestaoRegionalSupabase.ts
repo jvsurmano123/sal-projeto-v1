@@ -14,55 +14,27 @@ import {
   type BaseDaEntregaDaRegiao,
   type PedidoDaEntregaComDocumento,
 } from './baseDasEntregasDaRegiao.ts';
-import { capacidadeEMargemDaRegiao, cargaDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
+import { capacidadeEMargemDaRegiao, cargaDaRegiao } from './cargaDaRegiao.ts';
 import { distribuicaoDaRegiao } from './distribuicaoDaRegiao.ts';
 import { equipeComCarga } from './equipeComCarga.ts';
+import { equipeComIndicadores } from './indicadoresDaEquipe.ts';
+import {
+  lerCarga,
+  lerCargaComCusto,
+  lerCargaEIndicadores,
+  lerCargaERespostas,
+  lerRespostasENotas,
+} from './leiturasDaGestaoRegional.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { diaDeHoje, lerLinhasDaRegiao } from './leitorDaRegiaoSupabase.ts';
 import type { LinhasDoNucleo } from './consumoDoPan.ts';
 import { nucleoDaRegiao } from './nucleoDaRegiao.ts';
 import { equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
-import { lerCustoDoMes } from './custoDoMesSupabase.ts';
 import { todas, type FalhaDaConsultaDaGestao as Falha } from './consultaDaGestao.ts';
-import { todasAsLinhasDosValores } from './valoresDoContratoSupabase.ts';
-import { satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
+import { satisfacaoDaRegiao } from './satisfacaoDaRegiao.ts';
 
 const BUCKET_DOS_ANEXOS = 'anexos';
 const VALIDADE_DA_URL_EM_SEGUNDOS = 3600;
-
-async function lerCarga(cliente: ClienteSupabase): Promise<Resultado<LinhasDaCarga, Falha>> {
-  const [visitas, capacidades, contratos, valores] = await Promise.all([
-    todas(cliente.from('visita').select('consultor_id, fazenda_id, dia, situacao, checkin_em, checkout_em')),
-    todas(cliente.from('capacidade_do_consultor').select('usuario_id, horas_por_mes, vigente_desde')),
-    todas(cliente.from('contrato').select('id, cliente_id, versao')),
-    todasAsLinhasDosValores(cliente),
-  ]);
-  if (!visitas.ok) return visitas;
-  if (!capacidades.ok) return capacidades;
-  if (!contratos.ok) return contratos;
-  if (!valores.ok) return valores;
-  return sucesso({
-    visitas: visitas.valor,
-    capacidades: capacidades.valor,
-    contratos: contratos.valor,
-    valores: valores.valor,
-  });
-}
-
-async function lerCargaComCusto(cliente: ClienteSupabase, hoje: string) {
-  const [carga, custo] = await Promise.all([lerCarga(cliente), lerCustoDoMes(cliente, hoje)]);
-  if (!carga.ok) return carga;
-  if (!custo.ok) return custo;
-  return sucesso({ ...carga.valor, custo: custo.valor });
-}
-
-function lerRespostas(cliente: ClienteSupabase) {
-  return todas<LinhaDaResposta>(
-    cliente
-      .from('resposta_de_satisfacao')
-      .select('id, cliente_id, respondente_id, nota, comentario, respondido_em, trimestre'),
-  );
-}
 
 async function lerNucleo(cliente: ClienteSupabase): Promise<Resultado<LinhasDoNucleo, Falha>> {
   const [fazendas, documentos, itens, rebanho, suplementos] = await Promise.all([
@@ -199,13 +171,6 @@ function leitorComLinhas(cliente: ClienteSupabase, relogio: Relogio) {
   };
 }
 
-async function lerCargaERespostas(cliente: ClienteSupabase) {
-  const [carga, respostas] = await Promise.all([lerCarga(cliente), lerRespostas(cliente)]);
-  if (!carga.ok) return carga;
-  if (!respostas.ok) return respostas;
-  return sucesso({ carga: carga.valor, respostas: respostas.valor });
-}
-
 export type LeitoresDaGestaoRegional = Pick<
   ExemplosDaGestao,
   | 'lerEquipe'
@@ -226,8 +191,13 @@ export function criarLeitorDaGestaoRegionalSupabase(
   return {
     lerEquipe: (recorte) =>
       comLinhas(
-        () => lerCargaComCusto(cliente, diaDeHoje(relogio)),
-        (linhas, carga) => equipeComCarga(equipeDaRegiao(linhas), cargaDaRegiao(linhas, carga)),
+        () => lerCargaEIndicadores(cliente, diaDeHoje(relogio)),
+        (linhas, lido) =>
+          equipeComIndicadores(
+            equipeComCarga(equipeDaRegiao(linhas), cargaDaRegiao(linhas, lido.carga)),
+            linhas,
+            lido.indicadores,
+          ),
         recorte,
       ),
     lerNucleoDaRegiao: (recorte) => comLinhas(() => lerNucleo(cliente), nucleoDaRegiao, recorte),
@@ -241,7 +211,12 @@ export function criarLeitorDaGestaoRegionalSupabase(
     },
     lerCapacidadeEMargem: (recorte) =>
       comLinhas(() => lerCargaComCusto(cliente, diaDeHoje(relogio)), capacidadeEMargemDaRegiao, recorte),
-    lerSatisfacao: (recorte) => comLinhas(() => lerRespostas(cliente), satisfacaoDaRegiao, recorte),
+    lerSatisfacao: (recorte) =>
+      comLinhas(
+        () => lerRespostasENotas(cliente, diaDeHoje(relogio)),
+        (linhas, lido) => satisfacaoDaRegiao(linhas, lido.respostas, lido.notas),
+        recorte,
+      ),
     lerDistribuicao: (recorte) => comLinhas(() => lerCarga(cliente), distribuicaoDaRegiao, recorte),
     lerRelatorioGerencial: (recorte) =>
       comLinhas(

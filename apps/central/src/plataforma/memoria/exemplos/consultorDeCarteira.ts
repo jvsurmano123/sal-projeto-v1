@@ -1,5 +1,4 @@
 import type {
-  AgenteConectado,
   CadastroDeClientes,
   ImplantacaoDaFazenda,
   NotificacoesDoConsultor,
@@ -145,14 +144,3 @@ export const PERFIL: PerfilDoConsultor = {
   funcao: 'Consultora · Centro-Oeste',
   pendentes: 4,
 };
-
-export const AGENTES: ReadonlyArray<AgenteConectado> = [
-  {
-    id: 'ag1',
-    nome: 'Assistente de planilhas',
-    desde: '12/11/2026',
-    ultimoUso: 'ontem, 16:40',
-    permissoes: ['Lê dados da carteira', 'Lança com a marca "via agente"', 'Não vê valores em R$', 'Não aprova'],
-    acoes: 38,
-  },
-];

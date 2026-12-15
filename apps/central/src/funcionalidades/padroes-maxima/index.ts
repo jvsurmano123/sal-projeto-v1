@@ -1,4 +1,3 @@
-export type { ExemplosDosPadroes } from './portas.ts';
 export { TelaCategorias } from './telas/TelaCategorias.tsx';
 export { TelaCausasERacas } from './telas/TelaCausasERacas.tsx';
 export { TelaFatores } from './telas/TelaFatores.tsx';

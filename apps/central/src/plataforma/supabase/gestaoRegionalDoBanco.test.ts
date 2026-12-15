@@ -257,7 +257,7 @@ describe('T-306 · satisfação (D-641, D-642)', () => {
       resposta('4', 8, 'c2'),
     ]);
     expect(tela.nps).toBe(25);
-    expect(tela.notasBaixas).toBe(1);
+    expect(tela.notasBaixas).toBeNull();
     expect(tela.respondentes).toBe(4);
     expect(tela.consultores).toEqual([
       { nome: 'Paula Menezes', nps: null, visita: null, observacao: '1 resposta, poucas para mostrar' },
