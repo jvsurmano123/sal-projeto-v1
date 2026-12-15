@@ -7592,6 +7592,7 @@ export type Database = {
         Args: { p_fazenda_id: string; p_papeis: string[]; p_perfis: string[] };
         Returns: string[];
       };
+      pessoas_do_lado_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
       pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
@@ -7902,7 +7903,10 @@ export type Database = {
       };
       ultima_entrega_do_relatorio: { Args: { p_visita_id: string }; Returns: Json };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
+      ve_pbc_da_pessoa: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
+      ve_pedido_da_pessoa: { Args: { p_fazenda_id: string; p_tipo: string; p_usuario_id: string }; Returns: boolean };
+      ve_pedido_de_aprovacao: { Args: { p_fazenda_id: string; p_tipo: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais_da_pessoa: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       ve_valores_em_reais_do_cliente: { Args: { p_cliente_id: string }; Returns: boolean };
