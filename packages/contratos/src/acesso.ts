@@ -84,6 +84,8 @@ export const esquemaDoPrimeiroAcesso = z.strictObject({
   novaSenha: z.string().min(TAMANHO_MINIMO_DA_SENHA).max(TAMANHO_DA_SENHA),
 });
 
+export const esquemaDoPrimeiroAcessoConcluido = z.strictObject({ concluido: z.literal(true) });
+
 export const esquemaDaNovaSenhaProvisoria = z.strictObject({
   fazendaId: z.uuid(),
   usuarioId: z.uuid(),

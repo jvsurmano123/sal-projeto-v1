@@ -81,6 +81,10 @@ export type ContasDaPessoaSemEmail = {
   ) => Promise<Resultado<null, FalhaDeConexao | { readonly codigo: 'senha_fraca' }>>;
 };
 
+export type SessoesDaPessoaSemEmail = {
+  readonly encerrarSessoes: (usuarioId: string) => Promise<Resultado<null, FalhaDeConexao>>;
+};
+
 export type AvisoDeCincoErros = {
   readonly usuarioId: string;
   readonly donoId: string | null;

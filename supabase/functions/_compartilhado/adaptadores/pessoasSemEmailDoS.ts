@@ -2,10 +2,8 @@ import { criarGerarNovaSenhaProvisoria, criarPessoaSemEmail, criarPrimeiroAcesso
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDeLogin, criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarCofreDeCredenciaisDoServidor } from './credenciaisDoS.ts';
-import {
-  criarContasDaPessoaSemEmailSupabase,
-  criarRepositorioDePessoasSemEmailSupabase,
-} from './pessoasSemEmailSupabase.ts';
+import { criarContasDaPessoaSemEmailSupabase } from './contasDaPessoaSemEmailSupabase.ts';
+import { criarRepositorioDePessoasSemEmailSupabase } from './pessoasSemEmailSupabase.ts';
 import { relogioDoServidor } from './relogio.ts';
 
 export function comporPessoasSemEmail(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {

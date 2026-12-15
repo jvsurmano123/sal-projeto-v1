@@ -10,6 +10,7 @@ import {
   type NotificadorDoDono,
   type PessoaSemEmail,
   type RepositorioDePessoasSemEmail,
+  type SessoesDaPessoaSemEmail,
 } from './index.ts';
 import type { ContasDeAcesso } from './portas.ts';
 import { paraInstante, type UsuarioParaAutorizar } from '@central/dominio';
@@ -71,7 +72,8 @@ function repositorioFalso() {
   return { repo, criadas, consumidas, trocadas };
 }
 
-function contasFalsas(falha: 'criacao' | 'senha' | 'nenhuma' = 'nenhuma') {
+function contasFalsas(falha: 'criacao' | 'senha' | 'sessoes' | 'nenhuma' = 'nenhuma', passos: string[] = []) {
+  const senhasGravadas: Array<{ readonly usuarioId: string; readonly senha: string }> = [];
   const contas = {
     criarConta: () =>
       Promise.resolve(
@@ -83,14 +85,27 @@ function contasFalsas(falha: 'criacao' | 'senha' | 'nenhuma' = 'nenhuma') {
     desfazerConta: () => Promise.resolve(),
   } satisfies ContasDeAcesso;
   const contasDaPessoa = {
-    atualizarSenha: () =>
-      Promise.resolve(
+    atualizarSenha: (usuarioId: string, senha: string) => {
+      passos.push(`senha:${usuarioId}`);
+      senhasGravadas.push({ usuarioId, senha });
+      return Promise.resolve(
         falha === 'senha'
           ? { ok: false as const, erro: { codigo: 'falha_no_servidor' as const } }
           : { ok: true as const, valor: null },
-      ),
+      );
+    },
   } satisfies ContasDaPessoaSemEmail;
-  return { contas: { ...contas, ...contasDaPessoa } };
+  const sessoes = {
+    encerrarSessoes: (usuarioId: string) => {
+      passos.push(`sessoes:${usuarioId}`);
+      return Promise.resolve(
+        falha === 'sessoes'
+          ? { ok: false as const, erro: { codigo: 'falha_no_servidor' as const } }
+          : { ok: true as const, valor: null },
+      );
+    },
+  } satisfies SessoesDaPessoaSemEmail;
+  return { contas: { ...contas, ...contasDaPessoa, ...sessoes }, senhasGravadas };
 }
 
 const RELOGIO = criarRelogioEmMemoria(paraInstante(Date.parse(AGORA)));
@@ -195,9 +210,9 @@ function decisorFalso(decisao: DecisaoDoPrimeiroAcesso): DecisorDoPrimeiroAcesso
 const NOTIFICADOR_VAZIO: NotificadorDoDono = { avisarCincoErros: () => Promise.resolve({ ok: true, valor: null }) };
 
 describe('primeiro acesso (B3)', () => {
-  it('com o código certo grava a senha e apaga o código', async () => {
+  it('com o código certo grava a senha nova para a pessoa certa e apaga o código', async () => {
     const { repo, consumidas } = repositorioFalso();
-    const { contas } = contasFalsas();
+    const { contas, senhasGravadas } = contasFalsas();
     const primeiroAcesso = criarPrimeiroAcesso({
       decisor: decisorFalso({ situacao: 'ok', usuarioId: 'usuario-1' }),
       pessoas: repo,
@@ -215,6 +230,7 @@ describe('primeiro acesso (B3)', () => {
     });
 
     expect(resultado.ok).toBe(true);
+    expect(senhasGravadas).toEqual([{ usuarioId: 'usuario-1', senha: 'senha-nova-forte' }]);
     expect(consumidas).toEqual(['usuario-1']);
   });
 
@@ -398,13 +414,46 @@ describe('gerar nova senha provisória (B3)', () => {
     expect(trocadas).toEqual(['usuario-1']);
   });
 
-  it('recusa quem não é dono ou admin', async () => {
+  it('recusa quem não é dono ou admin sem trocar senha nem encerrar sessões', async () => {
     const { repo } = repositorioFalso();
-    const { contas } = contasFalsas();
+    const passos: string[] = [];
+    const { contas } = contasFalsas('nenhuma', passos);
     const gerar = criarGerarNovaSenhaProvisoria({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
 
     const resultado = await gerar(VAQUEIRO, { fazendaId: FAZENDA, usuarioId: 'usuario-1' });
 
     expect(resultado.ok).toBe(false);
+    expect(passos).toEqual([]);
+  });
+
+  it('troca a senha, depois encerra as sessões da pessoa e só então gera o código novo', async () => {
+    const passos: string[] = [];
+    const { repo } = repositorioFalso();
+    const pessoas = {
+      ...repo,
+      trocarCodigo: (usuarioId: string) => {
+        passos.push(`codigo:${usuarioId}`);
+        return repo.trocarCodigo(usuarioId);
+      },
+    };
+    const { contas, senhasGravadas } = contasFalsas('nenhuma', passos);
+    const gerar = criarGerarNovaSenhaProvisoria({ pessoas, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await gerar(DONO, { fazendaId: FAZENDA, usuarioId: 'usuario-1' });
+
+    expect(resultado.ok).toBe(true);
+    expect(passos).toEqual(['senha:usuario-1', 'sessoes:usuario-1', 'codigo:usuario-1']);
+    expect(senhasGravadas).toEqual([{ usuarioId: 'usuario-1', senha: 'senha-provisoria-longa' }]);
+  });
+
+  it('se as sessões não forem encerradas, falha e não entrega código novo', async () => {
+    const { repo, trocadas } = repositorioFalso();
+    const { contas } = contasFalsas('sessoes');
+    const gerar = criarGerarNovaSenhaProvisoria({ pessoas: repo, contas, cofre: cofreFalso(), relogio: RELOGIO });
+
+    const resultado = await gerar(DONO, { fazendaId: FAZENDA, usuarioId: 'usuario-1' });
+
+    expect(resultado.ok ? 'ok' : resultado.erro.codigo).toBe('falha_no_servidor');
+    expect(trocadas).toEqual([]);
   });
 });

@@ -1,11 +1,8 @@
 import {
-  conferirPerfilERetiros,
   falha,
   PREFERENCIAS_SEM_ESCOLHA,
   sucesso,
-  sugerirNomeDeUsuario,
   TAMANHO_MINIMO_DA_SENHA,
-  validarNomeDeUsuario,
   type PreferenciasDoUsuario,
   type SituacaoDoConvite,
   type SituacaoDoEmail,
@@ -15,16 +12,15 @@ import {
 import { mascararEmail } from '../acesso/casos-de-uso/convites.ts';
 import type {
   AdaptadoresDoAcesso,
-  CanalDasPessoasSemEmail,
   CanalDosConvites,
   CofreDeTokens,
   ContasDeAcesso,
   ConviteDaLista,
   DetalhesDoConvite,
-  PedidoDaPessoaSemEmailNaFazenda,
   PreferenciasDaConta,
   RepositorioDeConvites,
 } from '../acesso/portas.ts';
+import { criarCanalDasPessoasSemEmailEmMemoria, criarPessoasSemEmailEmMemoria } from './pessoasSemEmailEmMemoria.ts';
 
 export const TERMO_EM_MEMORIA: TermoDeUso = {
   versao: 3,
@@ -133,6 +129,7 @@ export function criarRepositorioDeConvitesEmMemoria(
 export type OpcoesDoAcessoEmMemoria = {
   readonly convites?: ReadonlyArray<[string, DetalhesDoConvite]>;
   readonly termo?: SituacaoDoTermo['tipo'];
+  readonly pessoasSemEmail?: ReadonlyArray<string>;
 };
 
 function situacaoDoTermo(tipo: SituacaoDoTermo['tipo']): SituacaoDoTermo {
@@ -199,24 +196,6 @@ function criarCanalDosConvitesEmMemoria(convites: ConvitesPorChave): CanalDosCon
   };
 }
 
-const CODIGO_PROVISORIO_EM_MEMORIA = '482913';
-
-function criarCanalDasPessoasSemEmailEmMemoria(criadas: PedidoDaPessoaSemEmailNaFazenda[]): CanalDasPessoasSemEmail {
-  return {
-    criar: (pedido) => {
-      const conferido = conferirPerfilERetiros(pedido.perfil, pedido.retiros);
-      if (!conferido.ok) return Promise.resolve(conferido);
-      const nome = validarNomeDeUsuario(pedido.nomeDeUsuario ?? sugerirNomeDeUsuario(pedido.nome));
-      if (!nome.ok) return Promise.resolve(nome);
-      if (criadas.some((criada) => criada.nomeDeUsuario === nome.valor)) {
-        return Promise.resolve(falha({ codigo: 'usuario_em_uso' }));
-      }
-      criadas.push({ ...pedido, nomeDeUsuario: nome.valor });
-      return Promise.resolve(sucesso({ nomeDeUsuario: nome.valor, codigo: CODIGO_PROVISORIO_EM_MEMORIA }));
-    },
-  };
-}
-
 function criarPreferenciasEmMemoria(): PreferenciasDaConta {
   let guardadas: PreferenciasDoUsuario = PREFERENCIAS_SEM_ESCOLHA;
   return {
@@ -234,7 +213,7 @@ function criarPreferenciasEmMemoria(): PreferenciasDaConta {
 export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
   const convites: ConvitesPorChave = new Map(opcoes.convites ?? []);
   const estado = { termo: opcoes.termo ?? 'aceito', senhaTrocada: '', linksPedidos: new Array<string>() };
-  const pessoasSemEmail: PedidoDaPessoaSemEmailNaFazenda[] = [];
+  const pessoasSemEmail = criarPessoasSemEmailEmMemoria(opcoes.pessoasSemEmail);
   const adaptadores: AdaptadoresDoAcesso = {
     convites: criarCanalDosConvitesEmMemoria(convites),
     pessoasSemEmail: criarCanalDasPessoasSemEmailEmMemoria(pessoasSemEmail),
@@ -258,5 +237,5 @@ export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
     },
     preferencias: criarPreferenciasEmMemoria(),
   };
-  return { adaptadores, convites, estado, pessoasSemEmail };
+  return { adaptadores, convites, estado, pessoasSemEmail: pessoasSemEmail.criadas, semEmail: pessoasSemEmail };
 }

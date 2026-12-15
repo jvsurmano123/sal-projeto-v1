@@ -23,6 +23,7 @@ import type {
   ErroDaCriacaoDaPessoaSemEmail,
   PessoaSemEmail,
   ErroDoPrimeiroAcesso,
+  SessoesDaPessoaSemEmail,
 } from '../pessoasSemEmail.ts';
 
 export type PedidoDeCriacaoDaPessoaSemEmail = {
@@ -48,7 +49,9 @@ export type PedidoDeNovaSenhaProvisoria = {
 type DependenciasComRelogio = DependenciasDaPessoaSemEmail & { readonly relogio: Relogio };
 
 export type DependenciasDaNovaSenhaProvisoria = Pick<DependenciasDaPessoaSemEmail, 'pessoas' | 'cofre' | 'contas'> & {
-  readonly contas: DependenciasDaPessoaSemEmail['contas'] & DependenciasDoPrimeiroAcesso['contas'];
+  readonly contas: DependenciasDaPessoaSemEmail['contas'] &
+    DependenciasDoPrimeiroAcesso['contas'] &
+    SessoesDaPessoaSemEmail;
 };
 
 type PessoaConferida = {
@@ -200,6 +203,8 @@ export function criarGerarNovaSenhaProvisoria(
     const senha = await dependencias.cofre.sortearSenha();
     const atualizada = await dependencias.contas.atualizarSenha(pedido.usuarioId, senha);
     if (!atualizada.ok) return atualizada;
+    const encerradas = await dependencias.contas.encerrarSessoes(pedido.usuarioId);
+    if (!encerradas.ok) return encerradas;
     const codigo = dependencias.cofre.sortearCodigo();
     const codigoHash = await dependencias.cofre.resumirCodigo(codigo);
     const expiraEm = expiraEmDoCodigoProvisorio(agoraEmTexto(dependencias.relogio));

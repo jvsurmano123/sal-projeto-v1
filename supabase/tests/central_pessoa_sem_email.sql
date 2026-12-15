@@ -7,6 +7,9 @@ BEGIN;
 \set cli    'b3200000-0000-0000-0000-0000000000a1'
 \set faz    'b3300000-0000-0000-0000-0000000000a1'
 \set ret    'b3400000-0000-0000-0000-0000000000a1'
+\set ses1   'b3500000-0000-0000-0000-0000000000a1'
+\set ses2   'b3500000-0000-0000-0000-0000000000a2'
+\set ses3   'b3500000-0000-0000-0000-0000000000a3'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -109,7 +112,31 @@ SELECT central.trocar_codigo_provisorio(:'pes1', 'hash-certo', now() + interval 
 SELECT pg_temp.confere('B3 · código vencido é recusado',
   'vencido', (SELECT central.decidir_primeiro_acesso('joao', 'hash-certo', 'rede-2', now() + interval '30 days', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
 
+SELECT central.trocar_codigo_provisorio(:'pes3', 'hash-maria-novo', now() + interval '7 days');
+SELECT pg_temp.confere('B3 · depois da nova senha provisória o código anterior deixa de valer', 'recusado',
+  (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria', 'rede-4', now() + interval '12 hours', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
+SELECT pg_temp.confere('B3 · o código novo da nova senha provisória vale', 'ok',
+  (SELECT central.decidir_primeiro_acesso('maria', 'hash-maria-novo', 'rede-5', now() + interval '12 hours 10 minutes', ARRAY[1, 5, 15, 60, 240])->>'situacao'));
+
 RESET ROLE;
+
+INSERT INTO auth.sessions (id, user_id) VALUES (:'ses1', :'pes1'), (:'ses2', :'pes1'), (:'ses3', :'pes3');
+INSERT INTO auth.refresh_tokens (token, user_id, revoked, session_id) VALUES
+  ('b3-renovacao-1', :'pes1', false, :'ses1'),
+  ('b3-renovacao-2', :'pes1', false, :'ses2'),
+  ('b3-renovacao-3', :'pes3', false, :'ses3');
+
+SET ROLE service_role;
+SELECT pg_temp.confere('B3 · o servidor encerra as sessões da pessoa na nova senha provisória', 'ok',
+  pg_temp.tenta(format('SELECT central.encerrar_sessoes_do_usuario(%L)', :'pes1')));
+RESET ROLE;
+
+SELECT pg_temp.confere('B3 · somem as sessões e os tokens de renovação da pessoa; os da outra pessoa ficam', '0|0|1|1',
+  (SELECT format('%s|%s|%s|%s',
+    (SELECT count(*) FROM auth.sessions WHERE user_id = :'pes1'),
+    (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'pes1'),
+    (SELECT count(*) FROM auth.sessions WHERE user_id = :'pes3'),
+    (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'pes3'))));
 
 SET ROLE authenticated;
 SELECT pg_temp.como(:'adm');
@@ -120,6 +147,11 @@ SELECT pg_temp.confere('B3 · o cliente não lê a espera por rede', '42501',
 SELECT pg_temp.confere('B3 · o cliente não cria pessoa sem e-mail', '42501',
   pg_temp.tenta(format('SELECT central.criar_pessoa_sem_email(%L, %L, %L, %L, %L, %L, %L, %L::uuid[], %L, %L)',
     :'pes2', :'faz', :'adm', 'Pessoa 2', 'pessoa2', 'pessoa2@sem-email.central.invalid', 'vaqueiro', '{}', 'h', now() + interval '7 days')));
+SELECT pg_temp.confere('B3 · o cliente não encerra sessões de ninguém', '42501',
+  pg_temp.tenta(format('SELECT central.encerrar_sessoes_do_usuario(%L)', :'pes3')));
 RESET ROLE;
+
+SELECT pg_temp.confere('B3 · a tentativa do cliente não encerrou a sessão da outra pessoa', '1',
+  (SELECT count(*)::text FROM auth.sessions WHERE user_id = :'pes3'));
 
 \ir replica_local/fim.sql
