@@ -5,6 +5,7 @@
  * - período inicial = mês corrente no relógio local (às 22h30 do dia 30 ainda é dia 30).
  */
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { resetIdbStore, mockSupabase } from './setup';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, ADMIN_A } from './helpers/bancoLocalDeTeste';
@@ -45,7 +46,7 @@ function servidor(linhasDistribuicoes: unknown[]) {
     b.lt = (col: string, v: unknown) => { if (tabela === 'distributions' && col === 'delivery_date') filtros.lt = v; return b; };
     b.then = (ok: (r: unknown) => unknown, falha?: (e: unknown) => unknown) =>
       Promise.resolve({ data: dados[tabela] ?? [], error: null }).then(ok, falha);
-    return b;
+    return respeitarRange(b);
   });
 }
 

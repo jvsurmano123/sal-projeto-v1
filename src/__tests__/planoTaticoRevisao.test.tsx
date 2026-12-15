@@ -3,6 +3,7 @@
  * mensagens de vínculo (23503) e reenvio sem duplicar (revisão do PR #136).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { resetIdbStore, mockSupabase } from './setup';
@@ -82,7 +83,7 @@ function servidorResponde(leituras: Record<string, unknown[]>, escritas: Record<
         : { data: leituras[tabela] ?? [], error: null };
       return Promise.resolve(resposta).then(ok, falha);
     };
-    return builder;
+    return respeitarRange(builder);
   });
 }
 
@@ -217,7 +218,7 @@ describe('erros de escrita', () => {
         escrita ? { data: null, error: { message: 'tempo esgotado' } }
           : { data: tabela === 'sistemas_terminacao' ? SISTEMAS : tabela === 'entradas_planejadas' ? ENTRADAS : [], error: null },
       ).then(ok);
-      return b;
+      return respeitarRange(b);
     });
     render(<PlanoTaticoPage profile={perfil('admin')} />);
     await screen.findByText('mar/2026');

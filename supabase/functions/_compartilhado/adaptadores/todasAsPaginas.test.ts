@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { LINHAS_POR_PAGINA, lerTodasAsPaginas, type PaginaDaConsulta } from './todasAsPaginas.ts';
 
-function bancoCom(total: number) {
+function bancoCom(total: number, maxRows = LINHAS_POR_PAGINA) {
   const pedidos: Array<readonly [number, number]> = [];
   const pagina = (de: number, ate: number): Promise<PaginaDaConsulta<number>> => {
     pedidos.push([de, ate]);
-    const fim = Math.min(ate + 1, total);
+    const fim = Math.min(ate + 1, total, de + maxRows);
     const data = Array.from({ length: Math.max(fim - de, 0) }, (_, indice) => de + indice);
     return Promise.resolve({ data, error: null, status: 200 });
   };
@@ -13,7 +13,7 @@ function bancoCom(total: number) {
 }
 
 Deno.test('lerTodasAsPaginas não perde linhas no corte de 1000 do PostgREST (D2.4.2)', async (t) => {
-  await t.step('com 2500 linhas pede três páginas e devolve todas', async () => {
+  await t.step('com 2500 linhas pede páginas até a vazia e devolve todas', async () => {
     const banco = bancoCom(2500);
     const lido = await lerTodasAsPaginas(banco.pagina);
     assert.ok(lido.ok);
@@ -22,7 +22,17 @@ Deno.test('lerTodasAsPaginas não perde linhas no corte de 1000 do PostgREST (D2
       [0, 999],
       [1000, 1999],
       [2000, 2999],
+      [2500, 3499],
     ]);
+  });
+
+  await t.step('com o servidor cortando em 500 por página, ainda traz as 1179 linhas', async () => {
+    const banco = bancoCom(1179, 500);
+    const lido = await lerTodasAsPaginas(banco.pagina);
+    assert.ok(lido.ok);
+    assert.equal(lido.valor.length, 1179);
+    assert.equal(new Set(lido.valor).size, 1179);
+    assert.deepEqual(banco.pedidos[1], [500, 1499]);
   });
 
   await t.step('com exatamente uma página cheia confere a próxima, que vem vazia', async () => {

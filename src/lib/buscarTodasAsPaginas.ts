@@ -4,7 +4,8 @@
  * O Supabase devolve no máximo 1000 linhas por requisição (`max-rows`). Sem
  * paginar, uma consulta maior volta cortada SEM erro, e os registros que
  * ficam de fora somem de gráficos e relatórios. Esta função pede páginas com
- * `.range()` até vir uma página incompleta.
+ * `.range()` a partir do total já lido e só para na página vazia, então
+ * funciona mesmo se o servidor estiver configurado com menos de 1000 por página.
  *
  * A consulta de cada página precisa ter ordem estável (inclua `.order('id')`
  * como desempate): sem isso o Postgres pode repetir ou pular linhas entre
@@ -42,12 +43,13 @@ export async function buscarTodasAsPaginas<T>(
   const maxLinhas = opcoes.maxLinhas ?? MAX_LINHAS_PADRAO;
   const linhas: T[] = [];
 
-  for (let de = 0; ; de += tamanho) {
+  for (;;) {
+    const de = linhas.length;
     const { data, error } = await pagina(de, de + tamanho - 1);
     if (error) throw error;
     const lote = (data ?? []) as T[];
+    if (lote.length === 0) return linhas;
     linhas.push(...lote);
-    if (lote.length < tamanho) return linhas;
-    if (linhas.length >= maxLinhas) throw new LimiteDeLinhasError(maxLinhas);
+    if (linhas.length > maxLinhas) throw new LimiteDeLinhasError(maxLinhas);
   }
 }

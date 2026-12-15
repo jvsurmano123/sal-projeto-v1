@@ -6,6 +6,7 @@
  * fica offline e o supabase lança erro em qualquer consulta.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { renderHook, waitFor, act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { resetIdbStore, mockSupabase } from './setup';
@@ -61,7 +62,7 @@ function servidorResponde(respostas: Record<string, { data: unknown[] | null; er
     }
     builder.then = (ok: (r: unknown) => unknown, falha?: (e: unknown) => unknown) =>
       Promise.resolve(resposta).then(ok, falha);
-    return builder;
+    return respeitarRange(builder);
   });
 }
 

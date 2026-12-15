@@ -3,6 +3,7 @@
  * o rebanho com mortes e nascimentos (a mesma reconstrução do Dashboard).
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, ADMIN_A } from './helpers/bancoLocalDeTeste';
 import { renderHook, waitFor } from '@testing-library/react';
 import { mockSupabase } from './setup';
@@ -89,7 +90,7 @@ describe('Dashboard online: card de consumo lê as mortes do servidor (listar_mo
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'eq', 'in', 'gte', 'lte', 'order', 'range']) b[m] = () => b;
     b.then = (ok: (v: unknown) => unknown, falha: (e: unknown) => unknown) => Promise.resolve({ data, error: null }).then(ok, falha);
-    return b;
+    return respeitarRange(b);
   }
 
   it('100 cabeças, 10 mortes em 10/11, 486 kg de 01 a 18/11 = 283 g/cab/dia (e não 300)', async () => {

@@ -4,6 +4,7 @@
  * DISTINTOS com entrega no período; entrega de lote sem pasto (pasto excluído) não conta.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { renderHook, waitFor, render, screen } from '@testing-library/react';
 import { resetIdbStore, mockSupabase } from './setup';
 import { usarBancoLocalDeTeste } from './helpers/bancoLocalDeTeste';
@@ -75,7 +76,7 @@ function servidor() {
     for (const m of ['select', 'eq', 'in', 'gte', 'lte', 'lt', 'is', 'order', 'range', 'abortSignal', 'limit']) b[m] = () => b;
     b.then = (ok: (r: unknown) => unknown, falha?: (e: unknown) => unknown) =>
       Promise.resolve({ data: dados[tabela] ?? [], error: null }).then(ok, falha);
-    return b;
+    return respeitarRange(b);
   });
 }
 

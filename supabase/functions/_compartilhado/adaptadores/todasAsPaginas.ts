@@ -14,12 +14,13 @@ type ConsultaDaPagina<L> = (de: number, ate: number) => PromiseLike<PaginaDaCons
 
 export async function juntarTodasAsPaginas<L>(pagina: ConsultaDaPagina<L>): Promise<PaginaDaConsulta<L>> {
   const linhas: L[] = [];
-  for (let de = 0; ; de += LINHAS_POR_PAGINA) {
+  for (;;) {
+    const de = linhas.length;
     const resposta = await pagina(de, de + LINHAS_POR_PAGINA - 1);
     if (resposta.error !== null) return { data: null, error: resposta.error, status: resposta.status };
     const lote = resposta.data ?? [];
+    if (lote.length === 0) return { data: linhas, error: null, status: resposta.status };
     linhas.push(...lote);
-    if (lote.length < LINHAS_POR_PAGINA) return { data: linhas, error: null, status: resposta.status };
   }
 }
 

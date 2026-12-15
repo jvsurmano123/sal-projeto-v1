@@ -8,6 +8,7 @@
  * - apagar sistema com entradas (23503) mostra a orientação de desativar.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { respeitarRange } from './helpers/rangeDoPostgrest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { resetIdbStore, mockSupabase } from './setup';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, ADMIN_A } from './helpers/bancoLocalDeTeste';
@@ -82,7 +83,7 @@ function servidorResponde(leituras: Record<string, unknown[]>, escritas: Record<
         : { data: leituras[tabela] ?? [], error: null };
       return Promise.resolve(resposta).then(ok, falha);
     };
-    return builder;
+    return respeitarRange(builder);
   });
 }
 
