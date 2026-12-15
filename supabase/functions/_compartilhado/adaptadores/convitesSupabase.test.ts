@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { AMBIENTE_DO_POSTGREST_FALSO, comPostgrestFalso } from '../testes/postgrestFalso.ts';
+import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import {
   cofreDeTokensDoServidor,
   conferirSenhaComClienteDescartavel,
+  criarRepositorioDeConvitesSupabase,
   detalhesDoJson,
   linhaDoConvite,
 } from './convitesSupabase.ts';
@@ -103,5 +106,17 @@ Deno.test('convitesSupabase', async (t) => {
       },
     }));
     assert.deepEqual(await entrar('a@b.com', 'errada'), { ok: false, erro: { codigo: 'senha_invalida' } });
+  });
+});
+
+Deno.test('E16.4.1 · D-1044 · aceitar convite para a fazenda da exclusão LGPD vira registro_recusado', async () => {
+  const respostas = {
+    'rpc/aceitar_convite': () => Response.json({ code: 'LG005', message: 'exclusão LGPD' }, { status: 400 }),
+  };
+  await comPostgrestFalso(respostas, async (url) => {
+    const cliente = criarClienteDoServidor({ urlDoSupabase: url, ...AMBIENTE_DO_POSTGREST_FALSO });
+    const aceito = await criarRepositorioDeConvitesSupabase(cliente).aceitar('c1', 'u1', 'Nome');
+    if (aceito.ok) throw new Error('deveria recusar');
+    assert.equal(aceito.erro.codigo, 'registro_recusado');
   });
 });

@@ -7931,6 +7931,7 @@ export type Database = {
           usado_bytes: number;
         }[];
       };
+      vinculo_excluido_por_lgpd: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;
