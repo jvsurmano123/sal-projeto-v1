@@ -191,3 +191,19 @@ describe('ENG-152 · D-1000 · o DSN do Sentry é opcional e o ambiente separa h
     expect(lerAmbiente({ ...COMPLETO, PROD: false }).rastreio?.ambiente).toBe('homologacao');
   });
 });
+
+describe('D5 · a chave pública do push é opcional', () => {
+  it('sem VITE_PUSH_CHAVE_PUBLICA o push fica indisponível', () => {
+    expect(lerAmbiente(COMPLETO).chavePublicaDoPush).toBeUndefined();
+    expect(lerAmbiente({ ...COMPLETO, VITE_PUSH_CHAVE_PUBLICA: '  ' }).chavePublicaDoPush).toBeUndefined();
+  });
+
+  it('lê a chave em base64url', () => {
+    const chave = `B${'A'.repeat(86)}`;
+    expect(lerAmbiente({ ...COMPLETO, VITE_PUSH_CHAVE_PUBLICA: ` ${chave} ` }).chavePublicaDoPush).toBe(chave);
+  });
+
+  it('recusa chave fora do formato', () => {
+    expect(() => lerAmbiente({ ...COMPLETO, VITE_PUSH_CHAVE_PUBLICA: 'curta+/=' })).toThrow(/VITE_PUSH_CHAVE_PUBLICA/);
+  });
+});

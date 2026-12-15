@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,8 +49,20 @@ describe('D-703 · PWA da Central com service worker que abre sem rede', () => {
   });
 
   it('o service worker guarda o app inteiro e responde qualquer rota com o index.html quando não há rede', () => {
-    expect(opcoesDoPwa.workbox.globPatterns).toEqual(['**/*.{js,css,html}']);
-    expect(opcoesDoPwa.workbox.navigateFallback).toBe('index.html');
+    expect(opcoesDoPwa.strategies).toBe('injectManifest');
+    expect(opcoesDoPwa.injectManifest.globPatterns).toEqual(['**/*.{js,css,html}']);
+    const servico = readFileSync(join(PASTA_DO_APP, 'src', opcoesDoPwa.filename), 'utf8');
+    expect(servico).toContain('precacheAndRoute(self.__WB_MANIFEST)');
+    expect(servico).toContain("createHandlerBoundToURL('index.html')");
+  });
+
+  it('D5 · C2 · a versão nova só assume com o pedido SKIP_WAITING, como no generateSW com script-defer', () => {
+    expect(opcoesDoPwa.registerType).toBe('autoUpdate');
+    expect(opcoesDoPwa.injectRegister).toBe('script-defer');
+    const servico = readFileSync(join(PASTA_DO_APP, 'src', opcoesDoPwa.filename), 'utf8');
+    expect(servico).toContain("'SKIP_WAITING'");
+    expect(servico.match(/self\.skipWaiting\(\)/g)).toHaveLength(1);
+    expect(servico).not.toContain('clientsClaim');
   });
 });
 

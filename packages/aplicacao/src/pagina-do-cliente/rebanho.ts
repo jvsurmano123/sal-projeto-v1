@@ -209,6 +209,7 @@ export type TipoDeOperacaoDaTelaDeRebanho = 'Compra' | 'Venda' | 'Abate';
 export type OperacaoDeAnimaisDaTelaDeRebanho = {
   readonly id: string;
   readonly data: string;
+  readonly ano: string;
   readonly mes: string;
   readonly tipo: TipoDeOperacaoDaTelaDeRebanho;
   readonly lote: string;
@@ -222,8 +223,11 @@ export type OperacaoDeAnimaisDaTelaDeRebanho = {
   readonly aprovada: 'sim' | 'nao';
 };
 
+export type PeriodoDasComprasDaTelaDeRebanho = { readonly ano: string | null; readonly rotulo: string };
+
 export type DadosDeComprasEVendasDaTelaDeRebanho = {
-  readonly periodos: readonly string[];
+  readonly podeVerReais: 'sim' | 'nao';
+  readonly periodos: readonly PeriodoDasComprasDaTelaDeRebanho[];
   readonly meses: readonly string[];
   readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[];
 };

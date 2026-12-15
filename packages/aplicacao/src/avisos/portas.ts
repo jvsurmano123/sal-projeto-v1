@@ -1,4 +1,4 @@
-import type { CanalDoAviso, CanaisPorTipoDeAviso, Resultado, TipoDeAviso } from '@central/dominio';
+import type { CanalDoAviso, CanaisPorTipoDeAviso, Resultado, TipoDeAviso, TipoDePessoaDoAviso } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 
 export type AvisoPendente = {
@@ -11,6 +11,9 @@ export type AvisoPendente = {
   readonly texto: string;
   readonly canais: CanaisPorTipoDeAviso;
   readonly email: string | null;
+  readonly fazendaId: string | null;
+  readonly tipoDaPessoa: TipoDePessoaDoAviso | null;
+  readonly reservaPorEmail: boolean;
   readonly entregues: ReadonlyArray<CanalDoAviso>;
 };
 
@@ -25,4 +28,5 @@ export type RepositorioDosAvisos = {
     canal: CanalDoAviso,
     situacao: SituacaoDaEntrega,
   ) => Promise<Resultado<null, FalhaDeConexao>>;
+  readonly marcarPushSemInscricao: (avisoId: string) => Promise<Resultado<null, FalhaDeConexao>>;
 };

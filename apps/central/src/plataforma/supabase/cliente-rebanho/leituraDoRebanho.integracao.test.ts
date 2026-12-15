@@ -78,6 +78,7 @@ describe('D-715 · ENG-104 · leitura de rebanho e nutrição do cliente com o R
     expect(detalhes.conteudo.detalhes.length).toBeGreaterThan(0);
     expect(historicos.origem).toBe('real');
     expect(compras.origem).toBe('real');
+    expect(compras.conteudo.podeVerReais).toBe('sim');
     expect(encerrados.origem).toBe('real');
     expect(cadastro.conteudo.pastos.length).toBeGreaterThan(0);
     expect(Array.isArray(projecao.conteudo.categorias)).toBe(true);
@@ -233,6 +234,7 @@ describe('D-715 · ENG-104 · leitura de rebanho e nutrição do cliente com o R
     expect(detalhes.conteudo.detalhes).toEqual([]);
     expect(historicos.conteudo.eventos).toEqual([]);
     expect(compras.conteudo.operacoes).toEqual([]);
+    expect(compras.conteudo.podeVerReais).toBe('nao');
     expect(encerrados.conteudo.encerrados).toEqual([]);
     expect(cadastro.conteudo.pastos).toEqual([]);
     expect(formulas.conteudo.suplementos).toEqual([]);

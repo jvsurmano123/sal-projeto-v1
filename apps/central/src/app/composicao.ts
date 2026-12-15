@@ -27,11 +27,11 @@ import {
   type SegundoFator,
   type ServidorDoCampo,
 } from '@central/aplicacao';
-import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { idDoAparelho } from '../plataforma/campo/idDoAparelho.ts';
 import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
 import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
+import { comporAvisoNoAparelho, ligarSaidaDaCentral } from '../plataforma/push/composicaoDoPush.ts';
 import {
   ajudaIndisponivel,
   exemplosIndisponiveis,
@@ -133,6 +133,7 @@ export type AdaptadoresDaCentral = {
   readonly ajuda?: typeof ajudaIndisponivel;
   readonly suporte?: typeof suporteIndisponivel;
   readonly reportarProblema?: ReturnType<typeof criarReportarProblemaNoNavegador>;
+  readonly avisoNoAparelho?: ReturnType<typeof comporAvisoNoAparelho>;
 };
 
 export type LeitoresDaRegiao = Partial<
@@ -151,7 +152,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     usarCodigoDeReserva: criarUsarCodigoDeReserva({ autenticador, segundoFator }),
     acesso: adaptadores.acesso,
     agora: () => adaptadores.relogio.agora(),
-    sairDaCentral: autenticador.sair,
+    ...ligarSaidaDaCentral(autenticador, adaptadores.avisoNoAparelho),
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
@@ -246,14 +247,13 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     ajuda: criarLeitorDaAjudaSupabase(cliente),
     suporte: criarSuporteSupabase(cliente),
     reportarProblema: criarReportarProblemaNoNavegador(cliente, window, ambiente.rastreio?.versao ?? 'local'),
+    avisoNoAparelho: comporAvisoNoAparelho(cliente, ambiente),
   });
   return { ...casosDeUso, ...real.comandos };
 }
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
 
-export function comporCampo(ambiente: Ambiente, janela: Window) {
-  return comporCampoNoAparelho(clienteSupabaseCompartilhado(ambiente.supabase), janela);
-}
+export { comporCampoComOAvisoNoAparelho as comporCampo } from '../plataforma/push/composicaoDoPush.ts';
 
 export { comporRastreio } from '../plataforma/rastreio/comporRastreio.ts';

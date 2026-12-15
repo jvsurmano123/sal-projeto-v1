@@ -43,6 +43,7 @@ describe('T-216 · compras e vendas calculadas dos eventos (D-073)', () => {
         evento({ id: 'e3', tipo: 'morte', payload: { loteId: 'lote-1', cabecas: 1 } }),
       ],
       LOTES,
+      'sim',
     );
 
     expect(resultado.operacoes).toHaveLength(2);
@@ -58,12 +59,34 @@ describe('T-216 · compras e vendas calculadas dos eventos (D-073)', () => {
     });
     expect(resultado.operacoes[1]).toMatchObject({ tipo: 'Venda', cabecas: 100, pesoMedioKg: 198, documento: '—' });
     expect(resultado.meses).toHaveLength(12);
-    expect(resultado.periodos).toEqual(['2026 · todos os retiros']);
+    expect(resultado.periodos).toEqual([{ ano: '2026', rotulo: '2026 · todos os retiros' }]);
+    expect(resultado.podeVerReais).toBe('sim');
   });
 
   it('sem operações devolve período neutro e nenhuma linha', () => {
-    const resultado = mapearComprasEVendas([], LOTES);
+    const resultado = mapearComprasEVendas([], LOTES, 'nao');
     expect(resultado.operacoes).toEqual([]);
-    expect(resultado.periodos).toEqual(['Todos os anos']);
+    expect(resultado.periodos).toEqual([{ ano: null, rotulo: 'Todos os anos' }]);
+  });
+
+  it('com mais de um ano, oferece cada ano do mais recente e "Todos os anos", e cada operação leva o seu ano', () => {
+    const resultado = mapearComprasEVendas(
+      [
+        evento({ id: 'e1', tipo: 'compra', dia_fato: '2025-03-02', payload: { loteId: 'lote-1', linhas: [] } }),
+        evento({ id: 'e2', tipo: 'venda', dia_fato: '2026-04-02', payload: { loteId: 'lote-1', linhas: [] } }),
+      ],
+      LOTES,
+      'nao',
+    );
+    expect(resultado.periodos).toEqual([
+      { ano: '2026', rotulo: '2026 · todos os retiros' },
+      { ano: '2025', rotulo: '2025 · todos os retiros' },
+      { ano: null, rotulo: 'Todos os anos' },
+    ]);
+    expect(resultado.operacoes.map((operacao) => operacao.ano)).toEqual(['2025', '2026']);
+    expect(resultado.podeVerReais).toBe('nao');
+    expect(resultado.operacoes.every((operacao) => operacao.precoArroba === null && operacao.frete === null)).toBe(
+      true,
+    );
   });
 });
