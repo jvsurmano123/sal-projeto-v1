@@ -2,13 +2,16 @@ import type { FalhaDeConexao } from '@central/aplicacao';
 import {
   aplicarAjustesDaRotina,
   aplicarAjustesDosLimites,
+  aplicarAjustesDosPrazos,
   falha,
   limitesDaRotinaDoPadrao,
   limitesDoPadraoDeAlertas,
+  prazosDasEntregasDoPadrao,
   SEM_LIMITES_DA_ROTINA,
   sucesso,
   type LimitesDaRotina,
   type LimitesDosAlertas,
+  type PrazosDasEntregas,
   type Resultado,
 } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
@@ -33,9 +36,10 @@ async function lerAjustes(
 export type LimitesLidos = {
   readonly alertas: LimitesDosAlertas | null;
   readonly rotina: LimitesDaRotina;
+  readonly prazos: PrazosDasEntregas | null;
 };
 
-const SEM_LIMITES: LimitesLidos = { alertas: null, rotina: SEM_LIMITES_DA_ROTINA };
+const SEM_LIMITES: LimitesLidos = { alertas: null, rotina: SEM_LIMITES_DA_ROTINA, prazos: null };
 
 export async function lerLimites(
   cliente: ClienteDoServidor,
@@ -55,5 +59,6 @@ export async function lerLimites(
   return sucesso({
     alertas: base === null ? null : aplicarAjustesDosLimites(base, ajustes.valor),
     rotina: aplicarAjustesDaRotina(limitesDaRotinaDoPadrao(conteudo), ajustes.valor),
+    prazos: aplicarAjustesDosPrazos(prazosDasEntregasDoPadrao(conteudo), ajustes.valor),
   });
 }

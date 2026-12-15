@@ -1,8 +1,11 @@
-import type { LimitesDaRotina, LimitesDosAlertas } from './tipos.ts';
+import type { LimitesDaRotina, LimitesDosAlertas, PrazosDasEntregas } from './tipos.ts';
 
 const PERCENTUAL = /(\d+(?:[.,]\d+)?)\s*%/u;
 const MESES = /(\d+)\s*m[eê]s/iu;
 const DIAS = /(\d+)\s*dias?/iu;
+const DIA_DO_MES = /dia\s*(\d+)/iu;
+const ULTIMO_DIA_SEGURO_DO_MES = 28;
+const ULTIMO_DIA_DE_JANEIRO = 31;
 const DIAS_POR_MES = 30;
 const DIAS_POR_ANO = 365;
 const MESES_POR_ANO = 12;
@@ -120,5 +123,37 @@ export function aplicarAjustesDaRotina(
               limites.frequencia.toleranciaDias,
             ),
           },
+  };
+}
+
+function diaDoMesDoItem(encontrado: ItemDoPadrao | null): number | null {
+  if (encontrado === null || typeof encontrado.limite !== 'string') return null;
+  const dia = DIA_DO_MES.exec(encontrado.limite)?.[1];
+  return dia === undefined ? null : Number(dia);
+}
+
+export function prazosDasEntregasDoPadrao(conteudo: unknown): PrazosDasEntregas | null {
+  if (!ehRegistro(conteudo) || conteudo['tipo'] !== 'alertas') return null;
+  const relatorioDias = diasDoItem(item(conteudo, 'entrega-relatorio-da-visita'));
+  const fechamentoDia = diaDoMesDoItem(item(conteudo, 'entrega-fechamento'));
+  const panDia = diaDoMesDoItem(item(conteudo, 'entrega-pan'));
+  if (relatorioDias === null || fechamentoDia === null || panDia === null) return null;
+  return { relatorioDias, fechamentoDia, panDia };
+}
+
+function diaEntre(valor: number | undefined, padrao: number, maximo: number): number {
+  const lido = inteiroPositivo(valor, padrao);
+  return lido > maximo ? padrao : lido;
+}
+
+export function aplicarAjustesDosPrazos(
+  prazos: PrazosDasEntregas | null,
+  ajustes: Readonly<Record<string, number>>,
+): PrazosDasEntregas | null {
+  if (prazos === null) return null;
+  return {
+    relatorioDias: inteiroPositivo(ajustes['entrega.relatorio_dias'], prazos.relatorioDias),
+    fechamentoDia: diaEntre(ajustes['entrega.fechamento_dia'], prazos.fechamentoDia, ULTIMO_DIA_SEGURO_DO_MES),
+    panDia: diaEntre(ajustes['entrega.pan_dia'], prazos.panDia, ULTIMO_DIA_DE_JANEIRO),
   };
 }

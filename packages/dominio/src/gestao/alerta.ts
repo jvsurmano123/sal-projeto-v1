@@ -18,7 +18,12 @@ export const TIPOS_DO_ALERTA = [
   'categoria_sem_plano_no_pan',
   'renovacao_proxima',
   'visita_fora_da_frequencia',
+  'relatorio_atrasado',
+  'fechamento_atrasado',
+  'pan_atrasado',
 ] as const;
+
+export const TIPOS_DE_ENTREGA_ATRASADA = ['relatorio_atrasado', 'fechamento_atrasado', 'pan_atrasado'] as const;
 
 export type AlertaDaFazenda = {
   readonly id: string;
