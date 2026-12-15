@@ -278,7 +278,7 @@ describe('D-941 · D-988 · D-993 · a nota de saúde do motor', () => {
         pastagem: 'sem_base',
         sanidade: 'sem_base',
         rebanho: 'sem_base',
-        rotina: 'sem_base',
+        rotina: 'verde',
       },
       componentes: { alertas: 72, rotina: 79 },
       regraVersao: '1',
@@ -293,9 +293,10 @@ describe('D-941 · D-988 · D-993 · a nota de saúde do motor', () => {
     await c.recalcular({ fazendaId: FAZENDA });
 
     expect(c.escritas).toEqual(escritas);
+    expect(c.gravacoesDaSaude).toEqual(['completa+consultor']);
   });
 
-  it('regrava quando um componente muda a nota', async () => {
+  it('D-643 · quando só a satisfação muda, regrava a completa e não toca na nota do consultor', async () => {
     const c = cenario({ primeiroLancamentoEm: PRIMEIRO_LANCAMENTO });
     await c.recalcular({ fazendaId: FAZENDA });
 
@@ -304,6 +305,18 @@ describe('D-941 · D-988 · D-993 · a nota de saúde do motor', () => {
 
     expect(c.saude?.nota).toBe(80);
     expect(c.saude?.notaSemSatisfacao).toBe(76);
+    expect(c.gravacoesDaSaude).toEqual(['completa+consultor', 'completa']);
+  });
+
+  it('quando muda o que o consultor vê, regrava as duas notas', async () => {
+    const c = cenario({ primeiroLancamentoEm: PRIMEIRO_LANCAMENTO });
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    c.trocar({ indicadores: [{ area: 'rebanho', estado: 'danger', peso: 1 }] });
+    await c.recalcular({ fazendaId: FAZENDA });
+
+    expect(c.saude).toMatchObject({ notaSemSatisfacao: 42, areas: { rebanho: 'vermelho' } });
+    expect(c.gravacoesDaSaude).toEqual(['completa+consultor', 'completa+consultor']);
   });
 
   it('cliente novo fica em implantação até completar 30 dias de lançamentos', async () => {

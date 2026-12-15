@@ -1,75 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import {
-  abrirCentral,
-  CONSULTOR_DE_TESTE,
-  FAZENDA_EXEMPLO,
-  NUCLEO_LIGADO,
-  SESSAO_DO_CONSULTOR,
-} from '../../../app/cenarioDeTeste';
-import type { SaudeDaFazenda } from '@central/aplicacao';
+import { CONSULTOR_DE_TESTE, FAZENDA_EXEMPLO } from '../../../app/cenarioDeTeste';
+import { abrirCarteira, comDoisClientes, FAZENDA_EM_RISCO, SAUDE_NA_META, SEM_AREA } from './carteiraDeTeste.ts';
 
 const CONSULTOR_B = 'usuario-consultor-b';
-
-const FAZENDA_EM_RISCO = {
-  fazendaId: 'fazenda-rio-manso',
-  nome: 'Fazenda Rio Manso',
-  municipio: 'Nova Xavantina',
-  uf: 'MT',
-  clienteId: 'cliente-rio-manso',
-  clienteNome: 'Pecuária Rio Manso',
-};
-
-const SEM_AREA = {
-  nutricao: 'sem_base',
-  pastagem: 'sem_base',
-  sanidade: 'sem_base',
-  rebanho: 'sem_base',
-  rotina: 'sem_base',
-} as const;
-
-const SAUDE_EM_RISCO: SaudeDaFazenda = {
-  fazendaId: 'fazenda-rio-manso',
-  clienteId: 'cliente-rio-manso',
-  situacao: 'calculada',
-  nota: 41,
-  faixa: 'vermelho',
-  areas: { nutricao: 'vermelho', pastagem: 'amarelo', sanidade: 'verde', rebanho: 'amarelo', rotina: 'vermelho' },
-};
-
-const SAUDE_NA_META: SaudeDaFazenda = {
-  fazendaId: 'fazenda-exemplo',
-  clienteId: 'cliente-exemplo',
-  situacao: 'calculada',
-  nota: 84,
-  faixa: 'verde',
-  areas: { nutricao: 'verde', pastagem: 'verde', sanidade: 'verde', rebanho: 'verde', rotina: 'verde' },
-};
-
-function abrirCarteira(cenario: Parameters<typeof abrirCentral>[0] = {}) {
-  return abrirCentral({
-    ...SESSAO_DO_CONSULTOR,
-    flags: NUCLEO_LIGADO,
-    caminho: '/carteira',
-    carteiras: { [CONSULTOR_DE_TESTE.usuarioId]: [FAZENDA_EXEMPLO] },
-    ...cenario,
-  });
-}
-
-function comDoisClientes() {
-  return {
-    carteiras: { [CONSULTOR_DE_TESTE.usuarioId]: [FAZENDA_EXEMPLO, FAZENDA_EM_RISCO] },
-    resumoDaCarteira: {
-      saudes: [SAUDE_NA_META, SAUDE_EM_RISCO],
-      contratos: [{ clienteId: 'cliente-rio-manso', fim: '2027-01-31' }],
-      ultimasVisitas: [
-        { fazendaId: 'fazenda-rio-manso', dia: '2026-11-20' },
-        { fazendaId: 'fazenda-exemplo', dia: '2026-11-28' },
-      ],
-      alertas: [{ fazendaId: 'fazenda-rio-manso' }, { fazendaId: 'fazenda-rio-manso' }],
-    },
-  };
-}
 
 describe('D-155 · D-624 · T-101 · carteira por cliente com a nota de saúde', () => {
   it('mostra as colunas da prancheta e a nota de cada cliente', async () => {
@@ -77,7 +11,18 @@ describe('D-155 · D-624 · T-101 · carteira por cliente com a nota de saúde',
     await screen.findByText('41');
 
     const tabela = screen.getByRole('table');
-    for (const titulo of ['Cliente · fazendas', 'Saúde', 'Nutrição', 'Pastagem', 'Sanidade', 'Rebanho', 'Rotina']) {
+    const titulos = [
+      'Cliente · fazendas',
+      'Saúde',
+      'Nutrição',
+      'Pastagem',
+      'Sanidade',
+      'Rebanho',
+      'Rotina',
+      'Última visita',
+      'Renovação',
+    ];
+    for (const titulo of titulos) {
       expect(within(tabela).getByRole('columnheader', { name: new RegExp(titulo, 'u') })).toBeTruthy();
     }
     expect(within(tabela).getByRole('link', { name: 'Pecuária Rio Manso' })).toBeTruthy();
@@ -119,7 +64,7 @@ describe('D-155 · D-624 · T-101 · carteira por cliente com a nota de saúde',
     expect(screen.queryByText('Agropecuária Exemplo')).toBeNull();
   });
 
-  it('cliente em implantação aparece sem nota e com o aviso de 30 dias', async () => {
+  it('D-874 · cliente em implantação aparece sem nota e com o aviso de 30 dias', async () => {
     abrirCarteira({
       resumoDaCarteira: {
         saudes: [
@@ -128,7 +73,7 @@ describe('D-155 · D-624 · T-101 · carteira por cliente com a nota de saúde',
       },
     });
 
-    expect(await screen.findByText('sem base ainda')).toBeTruthy();
+    expect(await screen.findByText('em implantação · sem base ainda')).toBeTruthy();
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('1 fazenda · em implantação')).toBeTruthy();
   });

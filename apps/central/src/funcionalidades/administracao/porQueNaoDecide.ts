@@ -1,9 +1,11 @@
 import { autorNaFazendaDaPessoa, type FazendaDaPessoa } from '@central/aplicacao';
 import {
+  conferirQuemDecideOLancamento,
   recusaParaDecidirPedido,
-  type PapelNoComando,
+  type ErroDaAprovacao,
   type PedidoDeAprovacao,
   type RecusaDoPedido,
+  type TipoDecididoPeloDono,
   type TipoDoPedido,
 } from '@central/dominio';
 
@@ -26,23 +28,35 @@ const MOTIVO_DA_RECUSA: Readonly<Record<Exclude<RecusaDoPedido['codigo'], 'acao_
   registro_nao_encontrado: 'Este pedido não existe mais.',
 };
 
-export function porQueNaoDecideNoCampo(tipo: TipoDoPedido, papel: PapelNoComando): string | null {
-  if (tipo === 'transferencia') return 'A transferência é recebida pelo capataz do retiro de destino, no campo.';
-  const donoOuAdmin = papel === 'admin' || papel === 'dono_cliente';
-  if (tipo === 'compra_venda' || tipo === 'abate') {
-    return donoOuAdmin ? null : 'Só o admin ou o dono decide compra, venda e abate.';
-  }
-  if (tipo === 'ajuste_estoque') {
-    return donoOuAdmin || papel === 'gerente' ? null : 'Só o gerente, o admin ou o dono decide o ajuste de estoque.';
-  }
-  return 'Só o dono decide este tipo de pedido.';
+const TIPO_DO_LANCAMENTO: Readonly<Record<Exclude<TipoDoPedido, 'transferencia' | 'entrega'>, TipoDecididoPeloDono>> = {
+  compra_venda: 'compra',
+  abate: 'abate',
+  ajuste_estoque: 'estoque_ajuste',
+};
+
+const MOTIVO_NO_CAMPO: Readonly<Partial<Record<ErroDaAprovacao['codigo'], string>>> = {
+  nao_pode_decidir_o_proprio_lancamento: 'Você lançou este item: outra pessoa precisa decidir.',
+  acao_desligada_para_o_usuario: MOTIVO_DA_RECUSA.acao_desligada_para_o_usuario,
+  compra_venda_abate_so_admin_ou_dono: FORA_DO_PERFIL.compra_venda,
+  ajuste_de_estoque_so_gerente_ou_dono: FORA_DO_PERFIL.ajuste_estoque,
+};
+
+function porQueNaoDecideNoCampo(item: ItemDeAprovacao, eu: string | null, fazenda: FazendaDaPessoa): string | null {
+  const { tipo } = item.pedido;
+  if (tipo === 'transferencia') return 'A transferência é recebida no campo, na tela Gado chegando.';
+  if (tipo === 'entrega') return FORA_DO_PERFIL.entrega;
+  const conferido = conferirQuemDecideOLancamento({
+    usuario: autorNaFazendaDaPessoa(eu ?? '', fazenda),
+    fazendaId: item.pedido.fazendaId,
+    tipo: TIPO_DO_LANCAMENTO[tipo],
+    autorId: item.pedido.solicitanteId,
+  });
+  if (conferido.ok) return null;
+  return MOTIVO_NO_CAMPO[conferido.erro.codigo] ?? FORA_DO_PERFIL[tipo];
 }
 
 export function porQueNaoDecide(item: ItemDeAprovacao, eu: string | null, fazenda: FazendaDaPessoa): string | null {
-  if (item.origem === 'campo') {
-    if (item.pedido.solicitanteId === eu) return 'Você lançou este item: outra pessoa precisa decidir.';
-    return porQueNaoDecideNoCampo(item.pedido.tipo, fazenda.papel);
-  }
+  if (item.origem === 'campo') return porQueNaoDecideNoCampo(item, eu, fazenda);
   const recusa = recusaParaDecidirPedido(item.pedido, autorNaFazendaDaPessoa(eu ?? '', fazenda));
   if (recusa === null) return null;
   return recusa.codigo === 'acao_fora_do_perfil' ? FORA_DO_PERFIL[item.pedido.tipo] : MOTIVO_DA_RECUSA[recusa.codigo];

@@ -7012,6 +7012,7 @@ export type Database = {
           suplemento_id: string;
         }[];
       };
+      decide_compra_e_abate: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       decidir_despesa: {
         Args: { p_chave: string; p_decisao: string; p_decisor_id: string; p_despesa_id: string; p_motivo: string };
         Returns: undefined;
@@ -7147,6 +7148,7 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_comando: Json; p_usuario_id: string };
         Returns: Json;
       };
+      gestores_da_regiao_da_fazenda: { Args: { p_fazenda_id: string }; Returns: string[] };
       giros_do_plano_tatico: {
         Args: { p_ano: number; p_fazenda_id: string };
         Returns: {

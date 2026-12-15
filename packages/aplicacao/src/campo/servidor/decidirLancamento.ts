@@ -32,6 +32,7 @@ const CODIGOS_DE_NEGATIVA: ReadonlySet<string> = new Set([
   'transferencia_sem_retiro_de_destino',
   'compra_venda_abate_so_admin_ou_dono',
   'ajuste_de_estoque_so_gerente_ou_dono',
+  'acao_desligada_para_o_usuario',
   'lancamento_sem_aprovacao',
   'revisao_so_por_admin_ou_consultor',
 ]);

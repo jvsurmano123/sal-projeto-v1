@@ -1,8 +1,9 @@
 import {
-  autorizar,
   cabecasDoLote,
+  paraInstante,
   sugestoesDeCategoria,
   transferenciasPendentes,
+  transferenciasQueRecebe,
   type DecisaoDeAutorizacao,
 } from '@central/dominio';
 import { Info } from 'lucide-react';
@@ -50,8 +51,13 @@ export function TelaRebanho() {
   const cabecas = lotes.reduce((soma, lote) => soma + cabecasDoLote(lote), 0);
   const ids = lotes.map(({ id }) => id);
   const sugestoes = sugestoesDeCategoria(campo.foto, campo.hoje).filter(({ lote }) => ids.includes(lote.id)).length;
-  const pendentes = transferenciasPendentes(campo.foto).length;
-  const podeAprovar = autorizar(perfil.usuario, { tipo: 'aprovar' }, { id: fazendaId }).ok;
+  const pendentes = transferenciasQueRecebe({
+    usuario: perfil.usuario,
+    fazendaId,
+    pacote: campo.foto,
+    pendentes: transferenciasPendentes(campo.foto),
+    agora: paraInstante(Date.parse(campo.foto.geradoEm)),
+  }).length;
   return (
     <TelaDoCampo
       titulo="Rebanho"
@@ -61,7 +67,7 @@ export function TelaRebanho() {
         <h2 className="font-body text-base leading-5.5 font-semibold">O que aconteceu?</h2>
         <AcoesDoRebanho base={`/campo/${fazendaId}/rebanho`} comComercio={comercio !== null} sugestoes={sugestoes} />
       </section>
-      {podeAprovar && pendentes > 0 ? (
+      {pendentes > 0 ? (
         <Link
           to={`/campo/${fazendaId}/rebanho/transferencias`}
           className="flex min-h-14 items-center justify-between gap-2 border-2 border-foreground bg-card px-3.5 text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"

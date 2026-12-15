@@ -154,11 +154,12 @@ describe('D-941 · pesos e faixas vêm do padrão publicado', () => {
     const calculada = calcularSaudeDoCliente({
       hoje: HOJE,
       primeiroLancamentoEm: LANCAMENTO_ANTIGO,
-      notas: { resultados: 10, alertas: 10 },
+      notas: { resultados: 100, alertas: 0 },
       pesos: { resultados: 80, alertas: 20, rotina: 0, satisfacao: 0 },
-      faixas: { verde: 95, amarelo: 50 },
+      faixas: { verde: 95, amarelo: 85 },
     });
-    expect(calculada.nota).toBe(10);
+    expect(calculada.nota).toBe(80);
     expect(calculada.faixa).toBe('vermelho');
+    expect(saude({ notas: { resultados: 100, alertas: 0 } })).toMatchObject({ nota: 62, faixa: 'amarelo' });
   });
 });

@@ -1,6 +1,6 @@
 import {
   AREAS_DA_SAUDE,
-  areasDosIndicadores,
+  areasDaSaude,
   calcularSaudeDoCliente,
   COMPONENTES_DA_SAUDE,
   notasDosComponentes,
@@ -24,17 +24,37 @@ export type PedidoDaSaude = {
   readonly hoje: DiaDaFazenda;
 };
 
-export function assinaturaDaSaude(saude: SaudeDoCliente): string {
+const COMPONENTE_DA_SATISFACAO = 'satisfacao';
+
+function assinaturaDoConsultor(saude: SaudeDoCliente): string {
   return JSON.stringify([
     saude.situacao,
-    saude.nota,
     saude.notaSemSatisfacao,
-    saude.faixa,
     saude.faixaSemSatisfacao,
     AREAS_DA_SAUDE.map((area) => saude.areas[area]),
-    COMPONENTES_DA_SAUDE.map((componente) => saude.componentes[componente] ?? null),
+    COMPONENTES_DA_SAUDE.filter((componente) => componente !== COMPONENTE_DA_SATISFACAO).map(
+      (componente) => saude.componentes[componente] ?? null,
+    ),
     saude.regraVersao,
   ]);
+}
+
+export function assinaturaDaSaude(saude: SaudeDoCliente): string {
+  return JSON.stringify({
+    consultor: assinaturaDoConsultor(saude),
+    completa: [saude.nota, saude.faixa, saude.componentes[COMPONENTE_DA_SATISFACAO] ?? null],
+  });
+}
+
+export function parteDoConsultor(assinatura: string | null): string | null {
+  if (assinatura === null) return null;
+  try {
+    const lida: unknown = JSON.parse(assinatura);
+    if (typeof lida !== 'object' || lida === null || !('consultor' in lida)) return null;
+    return typeof lida.consultor === 'string' ? lida.consultor : null;
+  } catch {
+    return null;
+  }
 }
 
 function notasDaSaude({
@@ -87,13 +107,14 @@ function calculada({
   readonly padrao: PadraoDaSaude;
   readonly hoje: DiaDaFazenda;
 }): SaudeDoCliente {
+  const notas = notasDaSaude({ fontes, ultimoLancamentoEm, parametros: padrao.parametros, hoje });
   return calcularSaudeDoCliente({
     hoje,
     primeiroLancamentoEm: fontes.primeiroLancamentoEm,
-    notas: notasDaSaude({ fontes, ultimoLancamentoEm, parametros: padrao.parametros, hoje }),
+    notas,
     pesos: padrao.pesos,
     faixas: padrao.faixas,
-    areas: areasDosIndicadores(fontes.indicadores),
+    areas: areasDaSaude(fontes.indicadores, notas.rotina, padrao.faixas),
   });
 }
 
@@ -109,11 +130,13 @@ export async function gravarSaude({
   const atual = await dependencias.saude.registro.lerAssinatura(fazenda.id);
   if (!atual.ok) return atual;
   if (atual.valor === assinatura) return sucesso(false);
+  const consultor = parteDoConsultor(assinatura);
   const gravada = await dependencias.saude.registro.gravar({
     fazendaId: fazenda.id,
     clienteId: fazenda.clienteId,
     calculadoEm: agora,
     assinatura,
+    mudouParaOConsultor: consultor !== parteDoConsultor(atual.valor),
     ...saude.valor,
   });
   if (!gravada.ok) return gravada;
