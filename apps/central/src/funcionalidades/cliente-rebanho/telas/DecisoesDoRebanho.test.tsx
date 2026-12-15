@@ -1,8 +1,9 @@
 import type { DadosDosHistoricosDaTelaDeRebanho, EventoDoRebanhoDaTelaDeRebanho } from '@central/aplicacao';
-import { sucesso } from '@central/dominio';
+import { sucesso, type UsuarioParaAutorizar } from '@central/dominio';
+import { criarLeitorDeVinculosEmMemoria } from '@central/aplicacao/testes';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { abrirComoPapel, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
 import { paginaDoClienteDeExemplo } from '../../../app/composicaoDeExemplo';
 import { TITULO_DO_AVISO_DO_HISTORICO } from './TelaHistoricos.tsx';
 
@@ -12,6 +13,7 @@ function evento(
   id: string,
   envio: EventoDoRebanhoDaTelaDeRebanho['envio'],
   acao: EventoDoRebanhoDaTelaDeRebanho['acao'],
+  autorId = 'usuario-capataz',
 ) {
   return {
     id,
@@ -23,6 +25,7 @@ function evento(
     quantidade: 1,
     pasto: 'P1',
     registradoPor: 'Carlos',
+    autorId,
     envio,
     acao,
   };
@@ -64,7 +67,7 @@ describe('T-215 · históricos do rebanho: só o evento em revisão se decide pe
       canalDaGestao: { decidirLancamento: () => Promise.resolve(sucesso(null)) },
     });
     expect(await screen.findByRole('note', { name: TITULO_DO_AVISO_DO_HISTORICO })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^Aceitar o evento em revisão/ })).toHaveLength(1);
+    expect(await screen.findAllByRole('button', { name: /^Aceitar o evento em revisão/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /^Descartar o evento em revisão/ })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Aceitar o evento em revisão de 01/12 · L-01' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Reverter/ })).toBeNull();
@@ -87,5 +90,80 @@ describe('T-215 · históricos do rebanho: só o evento em revisão se decide pe
       );
     });
     expect(await screen.findByText('Gravado.')).toBeTruthy();
+  });
+});
+
+function comoPessoa(usuario: Omit<UsuarioParaAutorizar, 'id'>) {
+  return criarLeitorDeVinculosEmMemoria({
+    [CONSULTOR_DE_TESTE.usuarioId]: { id: CONSULTOR_DE_TESTE.usuarioId, ...usuario },
+  });
+}
+
+function abrirHistorico(cenario: Parameters<typeof abrirComoPapel>[2] = {}, conteudo = HISTORICO) {
+  abrirComoPapel('consultor', `${BASE}/historicos-do-rebanho`, {
+    flags: CENTRAL_COMPLETA,
+    paginaDoCliente: {
+      ...paginaDoClienteDeExemplo,
+      rebanho: {
+        ...paginaDoClienteDeExemplo.rebanho,
+        historicos: () => Promise.resolve(sucesso({ origem: 'real' as const, conteudo })),
+      },
+    },
+    canalDaGestao: { decidirLancamento: () => Promise.resolve(sucesso(null)) },
+    ...cenario,
+  });
+}
+
+const ACEITAR = /^Aceitar o evento em revisão/;
+
+describe('T-215 · os botões de decidir aparecem só para quem decide (conferirRevisaoDoLancamento, D-207)', () => {
+  it('o admin da fazenda decide', async () => {
+    abrirHistorico({
+      vinculos: comoPessoa({
+        equipeMaxima: [],
+        vinculos: [{ papel: 'usuario_fazenda', fazendaId: 'fazenda-exemplo', perfil: 'admin', retiros: [] }],
+      }),
+    });
+    expect(await screen.findAllByRole('button', { name: ACEITAR })).toHaveLength(1);
+  });
+
+  it('o consultor secundário decide', async () => {
+    abrirHistorico({
+      vinculos: comoPessoa({
+        equipeMaxima: ['consultor'],
+        vinculos: [{ papel: 'consultor_secundario', fazendaId: 'fazenda-exemplo' }],
+      }),
+    });
+    expect(await screen.findAllByRole('button', { name: ACEITAR })).toHaveLength(1);
+  });
+
+  it.each([
+    ['gestor de região', ['gestor'] as const],
+    ['diretoria', ['diretoria'] as const],
+  ])('%s vê só o rótulo, sem aceitar nem descartar', async (_perfil, equipeMaxima) => {
+    abrirHistorico({ vinculos: comoPessoa({ equipeMaxima: [...equipeMaxima], vinculos: [] }) });
+    expect(await screen.findByText('Decide o admin da fazenda ou o consultor')).toBeTruthy();
+    expect(screen.getByText('Com problema')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: ACEITAR })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Descartar o evento em revisão/ })).toBeNull();
+  });
+
+  it('o consultor não decide o evento que ele mesmo lançou', async () => {
+    abrirHistorico(
+      {},
+      {
+        ...HISTORICO,
+        eventos: [
+          evento(
+            '00000000-0000-4000-8000-000000000001',
+            'com-problema',
+            'decidir-revisao',
+            CONSULTOR_DE_TESTE.usuarioId,
+          ),
+        ],
+      },
+    );
+    expect(await screen.findByText('Decide o admin da fazenda ou o consultor')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: ACEITAR })).toBeNull();
   });
 });

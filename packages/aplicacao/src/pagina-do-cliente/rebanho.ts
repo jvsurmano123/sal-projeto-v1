@@ -178,6 +178,7 @@ export type EventoDoRebanhoDaTelaDeRebanho = {
   readonly quantidade: number;
   readonly pasto: string;
   readonly registradoPor: string;
+  readonly autorId: string;
   readonly envio: EnvioDoEventoDaTelaDeRebanho;
   readonly acao: 'decidir-revisao' | null;
 };

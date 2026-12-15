@@ -9,9 +9,13 @@ export function DecisaoDaRevisao(props: {
   readonly evento: EventoDoRebanhoDaTelaDeRebanho;
   readonly enviando: 'sim' | 'nao';
   readonly aoDecidir: AoDecidirOEvento;
+  readonly podeDecidir: (evento: EventoDoRebanhoDaTelaDeRebanho) => boolean;
 }) {
   const { evento } = props;
   if (evento.acao !== 'decidir-revisao') return null;
+  if (!props.podeDecidir(evento)) {
+    return <span className="text-[13px] text-muted-foreground">Decide o admin da fazenda ou o consultor</span>;
+  }
   const descricao = `${evento.dia} · ${evento.lote}`;
   return (
     <div className="flex flex-wrap gap-2">
