@@ -227,6 +227,7 @@ export function criarMotorDeDerivadosEmMemoria(inicial: DadosDoMotorEmMemoria) {
     get saude() {
       return motor.saudeEmMemoria.saude;
     },
+    gravacoesDaSaude: motor.saudeEmMemoria.gravacoes,
     trocar: (mudanca: Partial<DadosDoMotorEmMemoria>) => {
       motor.trocar(mudanca);
     },

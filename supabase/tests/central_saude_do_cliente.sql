@@ -94,8 +94,17 @@ SELECT pg_temp.confere('D-643 · a diretoria lê a nota sem satisfação', '76',
   (SELECT nota_sem_satisfacao::text FROM central.saude_do_cliente WHERE fazenda_id = :'faz'));
 
 SELECT pg_temp.como(:'dtec');
-SELECT pg_temp.confere('D-643 · a diretoria técnica conta como diretoria e lê a nota completa', '80',
-  (SELECT nota::text FROM central.saude_do_cliente_completa WHERE fazenda_id = :'faz'));
+SELECT pg_temp.confere('D-643 · a diretoria técnica não lê a nota completa nem a satisfação', '0',
+  (SELECT count(*)::text FROM central.saude_do_cliente_completa));
+SELECT pg_temp.confere('D-643 · a diretoria técnica lê a nota sem satisfação', '76',
+  (SELECT nota_sem_satisfacao::text FROM central.saude_do_cliente WHERE fazenda_id = :'faz'));
+
+SELECT pg_temp.como(:'ges', 'aal1');
+SELECT pg_temp.confere('D-643 · o gestor sem segundo fator não lê a nota completa', '0',
+  (SELECT count(*)::text FROM central.saude_do_cliente_completa));
+SELECT pg_temp.como(:'dir', 'aal1');
+SELECT pg_temp.confere('D-643 · a diretoria sem segundo fator não lê a nota completa', '0',
+  (SELECT count(*)::text FROM central.saude_do_cliente_completa));
 
 SELECT pg_temp.como(:'dono');
 SELECT pg_temp.confere('D-643 · a fazenda não lê a nota sem satisfação', '0',
