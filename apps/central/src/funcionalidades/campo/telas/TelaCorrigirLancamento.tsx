@@ -1,5 +1,5 @@
 import type { ItemDaFila } from '@central/aplicacao';
-import type { PacoteDoCampo, PayloadsDoCampo } from '@central/dominio';
+import { motivoDaRejeicao, type PacoteDoCampo, type PayloadsDoCampo } from '@central/dominio';
 import { cn } from '@central/ui';
 import { CircleCheck, X } from 'lucide-react';
 import { useState } from 'react';
@@ -101,15 +101,32 @@ function FormularioDaDistribuicao({ item, payload }: { readonly item: ItemDaFila
   );
 }
 
+function MotivoDoAprovador({ item, foto }: { readonly item: ItemDaFila; readonly foto: PacoteDoCampo }) {
+  const motivo = motivoDaRejeicao(foto, item.lancamento.id) ?? 'o servidor não aceitou.';
+  return (
+    <p className="border-l-3 border-status-danger bg-status-danger-soft p-3 text-base leading-5.5">
+      <strong>Motivo:</strong> {motivo}
+    </p>
+  );
+}
+
 function FormularioDoLancamento({ item }: { readonly item: ItemDaFila }) {
   const { lancamento } = item;
   if (lancamento.tipo === 'distribuicao') return <FormularioDaDistribuicao item={item} payload={lancamento.payload} />;
   if (['batida', 'estoque_entrada', 'estoque_baixa', 'estoque_ajuste'].includes(lancamento.tipo))
     return <CorrecaoDoEstoque item={item} lancamento={lancamento} />;
   if (
-    ['nascimento', 'morte', 'pesagem', 'desmama', 'mudanca_categoria', 'transferencia', 'venda', 'abate'].includes(
-      lancamento.tipo,
-    )
+    [
+      'nascimento',
+      'morte',
+      'pesagem',
+      'desmama',
+      'mudanca_categoria',
+      'transferencia',
+      'compra',
+      'venda',
+      'abate',
+    ].includes(lancamento.tipo)
   )
     return <CorrecaoDoRebanho item={item} lancamento={lancamento} />;
   return <CorrecaoDaRotina item={item} lancamento={lancamento} />;
@@ -121,7 +138,10 @@ export function TelaCorrigirLancamento() {
   const navegar = useNavigate();
   const voltar = `/campo/${fazendaId}/pendencias`;
   const item = campo.fila.find(({ lancamento }) => lancamento.id === id);
-  const recusado = item !== undefined && item.situacao === 'recusado' && item.autorId === perfil.usuarioId;
+  const recusado =
+    item !== undefined &&
+    (item.situacao === 'recusado' || item.situacao === 'rejeitado') &&
+    item.autorId === perfil.usuarioId;
   const lancamento = item?.lancamento;
   const corrigivel = lancamento !== undefined && podeCorrigir(lancamento.tipo);
   const subtitulo = lancamento === undefined ? '' : descricaoDoLancamento(campo.foto, lancamento).titulo;
@@ -131,8 +151,13 @@ export function TelaCorrigirLancamento() {
       <main id="conteudo" className="flex grow flex-col gap-4 p-4">
         {item !== undefined && recusado && corrigivel ? (
           <>
+            {item.erro === null ? <MotivoDoAprovador item={item} foto={campo.foto} /> : null}
             <FormularioDoLancamento item={item} />
-            <p className="text-base leading-5.5">A correção volta para a fila de envio.</p>
+            <p className="text-base leading-5.5">
+              {item.situacao === 'rejeitado'
+                ? 'A correção vai como uma nova versão, ligada à recusada no histórico.'
+                : 'A correção volta para a fila de envio.'}
+            </p>
           </>
         ) : (
           <EstadoDoCampo

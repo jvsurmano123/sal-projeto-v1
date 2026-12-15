@@ -165,4 +165,18 @@ describe('D-206 · situação do lote pelo livro de eventos', () => {
     );
     expect(situacoes.get('lote-1')).toBe('reversao-pendente');
   });
+
+  it('C4 · a transferência rejeitada e já reenviada não deixa o lote com problema para sempre', () => {
+    const rejeitada = evento({ id: 'e1', tipo: 'transferencia', situacao: 'rejeitado', payload: { loteId: 'lote-1' } });
+    const lotes = [lote({ id: 'lote-1', codigo: 'L-0001', nome: 'Garrotes' })];
+    expect(situacoesDosLotes(lotes, [rejeitada]).get('lote-1')).toBe('com-problema');
+    const reenvio = evento({
+      id: 'e2',
+      tipo: 'transferencia',
+      situacao: 'aguardando_aprovacao',
+      payload: { loteId: 'lote-1' },
+      corrige_evento_id: 'e1',
+    });
+    expect(situacoesDosLotes(lotes, [rejeitada, reenvio]).get('lote-1')).toBe('reversao-pendente');
+  });
 });

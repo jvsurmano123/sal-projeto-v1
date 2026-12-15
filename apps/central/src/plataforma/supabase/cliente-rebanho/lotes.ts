@@ -23,17 +23,25 @@ import {
 
 export type SituacaoPorLote = ReadonlyMap<string, SituacaoDoLoteDaTelaDeRebanho>;
 
+function temProblema(evento: LinhaDoEventoDaPagina, reenviados: ReadonlySet<string>): boolean {
+  if (evento.situacao === 'em_revisao') return true;
+  if (evento.situacao === 'rejeitado') return !reenviados.has(evento.id);
+  return evento.tipo === 'correcao' && evento.corrige_evento_id !== null;
+}
+
 export function situacoesDosLotes(
   lotes: ReadonlyArray<LinhaDoLoteDaPagina>,
   eventos: ReadonlyArray<LinhaDoEventoDaPagina>,
 ): SituacaoPorLote {
   const situacoes = new Map<string, SituacaoDoLoteDaTelaDeRebanho>();
+  const reenviados = new Set(
+    eventos.flatMap(({ tipo, corrige_evento_id }) =>
+      tipo !== 'correcao' && corrige_evento_id !== null ? [corrige_evento_id] : [],
+    ),
+  );
   for (const lote of lotes) {
     const doLote = linhasDoLote(eventos, lote.id, 'loteId');
-    const comProblema = doLote.some(
-      (evento) =>
-        evento.situacao === 'em_revisao' || evento.situacao === 'rejeitado' || evento.corrige_evento_id !== null,
-    );
+    const comProblema = doLote.some((evento) => temProblema(evento, reenviados));
     const aguardando = doLote.some((evento) => evento.situacao === 'aguardando_aprovacao');
     situacoes.set(lote.id, comProblema ? 'com-problema' : aguardando ? 'reversao-pendente' : 'enviado');
   }

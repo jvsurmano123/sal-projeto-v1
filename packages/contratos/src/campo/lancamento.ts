@@ -21,6 +21,7 @@ const envelope = {
   regraVersao: z.string().min(1),
   versoesConhecidas: z.record(z.string(), z.number().int().min(0)),
   autorId: z.uuid().optional(),
+  corrigeEventoId: z.uuid().optional(),
 };
 
 function lancamento<Tipo extends string, Payload extends z.ZodType>(tipo: Tipo, payload: Payload) {

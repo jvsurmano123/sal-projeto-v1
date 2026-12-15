@@ -119,3 +119,10 @@ export {
 } from './visitaNoAparelho.ts';
 export type { AreaDaAcaoGerada, LocalDoCampo, PayloadsDaVisita } from './payloadsDaVisita.ts';
 export type { PacoteDoConsultor, PessoaNaFazenda, VisitaDaAgendaDoConsultor } from './pacoteDoCampo.ts';
+export {
+  conferirReenvio,
+  foiRecebidoComAlocacao,
+  motivoDaRejeicao,
+  situacaoParaQuemLancou,
+  type ErroDoReenvio,
+} from './reenvioDoLancamento.ts';

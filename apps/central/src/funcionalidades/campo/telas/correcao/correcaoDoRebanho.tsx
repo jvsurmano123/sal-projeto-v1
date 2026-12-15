@@ -6,6 +6,7 @@ import { BotaoSalvar, CampoDeNumero, MotivoDaRecusa, Recusa, useSalvarCorrecao }
 import { nomeDaCategoriaDoCampo, nomeDoLote } from './nomes.ts';
 import { FormularioDaPesagem } from './correcaoDaPesagem.tsx';
 import { FormularioDaTransferencia } from './correcaoDaTransferencia.tsx';
+import { FormularioDaCompra } from './correcaoDaCompra.tsx';
 
 type Nascimento = Extract<LancamentoDoCampo, { tipo: 'nascimento' }>['payload'];
 type Morte = Extract<LancamentoDoCampo, { tipo: 'morte' }>['payload'];
@@ -202,8 +203,7 @@ function correcaoDoMovimento({ item, lancamento, foto }: PropsDaCorrecao) {
     return <FormularioDaMudanca item={item} lancamento={lancamento} foto={foto} />;
   if (lancamento.tipo === 'transferencia')
     return <FormularioDaTransferencia item={item} payload={lancamento.payload} foto={foto} />;
-  if (lancamento.tipo === 'compra')
-    return <p className="text-base leading-5">Compra: use “Tentar de novo” depois de conferir os dados.</p>;
+  if (lancamento.tipo === 'compra') return <FormularioDaCompra item={item} payload={lancamento.payload} foto={foto} />;
   if (lancamento.tipo === 'venda' || lancamento.tipo === 'abate')
     return <FormularioDaSaida item={item} lancamento={lancamento} foto={foto} />;
   return null;

@@ -148,6 +148,12 @@ function decidirEmMemoria({ estado, aplicar }: ServidorEmMemoria): RepositorioDo
     if (decisao === 'ajustado') estado.ajustes.push({ eventoId, decisorId, motivo, payloadAjustado, correcaoId });
 
     estado.gravados.set(eventoId, { ...gravado, situacao });
+    estado.pacote = {
+      ...estado.pacote,
+      eventos: estado.pacote.eventos.map((evento) =>
+        evento.id === eventoId ? { ...evento, situacao, motivo: decisao === 'rejeitado' ? motivo : null } : evento,
+      ),
+    };
     if (situacao === 'aceito') aplicar({ ...gravado, efeitos, agregados }, gravado.autorId);
     return Promise.resolve(sucesso(situacao));
   };
