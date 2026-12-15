@@ -67,6 +67,12 @@ export function permissoesEfetivas(
   });
 }
 
+export function permissoesDoDono(excecoes: ReadonlyArray<ExcecaoDePermissao>): ReadonlyArray<PermissaoDaFazenda> {
+  return PERMISSOES_DA_FAZENDA.filter(
+    (permissao) => !excecoes.some((excecao) => excecao.permissao === permissao && excecao.estado === 'desliga'),
+  );
+}
+
 export function ehPermissaoPadrao(perfil: PerfilDaFazenda, permissao: PermissaoDaFazenda): boolean {
   return PERMISSOES_PADRAO[perfil].includes(permissao);
 }
