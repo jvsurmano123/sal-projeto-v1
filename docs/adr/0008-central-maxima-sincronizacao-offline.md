@@ -21,6 +21,7 @@ A Central multiplica as exigências:
 5. **Rascunhos de planos têm trava** por usuário; quem libera a trava é o gestor (D-208, D-222).
 6. **Fotos e áudios** são comprimidos e enviados em segundo plano (D-729).
 7. **Toda sincronização é observável** no painel de saúde por fazenda e aparelho (D-733).
+8. **Entre correções da mesma distribuição, vale a que chegou por último ao servidor** (`sincronizado_em`), e não a que foi registrada por último no aparelho. Os relógios dos aparelhos não são confiáveis, e um aparelho que passou dias sem sinal não pode sobrescrever uma correção mais nova que já chegou. Adendo de 15/12/2026, do #639 (C5).
 
 ## Decisão
 **Evoluir a fila própria** (outbox + Dexie) para eventos com versão da entidade (D-894). A opção B (motor pronto, ex.: PowerSync) foi descartada pelo dono: o caminho já está claro, e ela traria dependência e custo mensal.
