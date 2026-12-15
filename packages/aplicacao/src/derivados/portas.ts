@@ -6,6 +6,7 @@ import type {
   CategoriaSemPlanoNoPan,
   DiaDaFazenda,
   AlertaVigente,
+  EntregasParaAlerta,
   EstoqueParaAlerta,
   FatoDeAvisoDoMotor,
   ClienteDoNps,
@@ -42,6 +43,7 @@ export type FontesDosAlertas = {
   readonly categoriasSemPlanoNoPan: ReadonlyArray<CategoriaSemPlanoNoPan>;
   readonly limites: LimitesDosAlertas | null;
   readonly rotina: RotinaParaAlerta;
+  readonly entregas?: EntregasParaAlerta | null;
 };
 
 export type LeitorDaFazendaDoMotor = {

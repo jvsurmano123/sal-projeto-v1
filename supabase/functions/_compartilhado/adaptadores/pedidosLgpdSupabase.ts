@@ -65,7 +65,7 @@ async function registrar(
 function linhaDoPedido(cliente: Cliente, pedidoId: string) {
   return cliente
     .from('pedido_lgpd')
-    .select('tipo, situacao, titular_id, prazo_em, fazenda_id, banco_anonimizado_em, resumo')
+    .select('tipo, situacao, titular_id, prazo_em, fazenda_id, banco_anonimizado_em, cadastro_anonimizado, resumo')
     .eq('id', pedidoId)
     .maybeSingle();
 }
@@ -150,18 +150,6 @@ async function atendenteDoPedido({ cliente, pedidoId, usuarioId, nivelDaSessao }
   return { codigo: 'acao_fora_do_perfil' };
 }
 
-async function titularValido(cliente: Cliente, titularId: string, fazendaId: string): Promise<boolean> {
-  const usuario = await cliente.from('usuario').select('tipo').eq('id', titularId).maybeSingle();
-  if (usuario.error !== null || usuario.data === null || usuario.data.tipo !== 'fazenda') return false;
-  const vinculo = await cliente
-    .from('vinculo_fazenda')
-    .select('id')
-    .eq('usuario_id', titularId)
-    .eq('fazenda_id', fazendaId)
-    .in('papel_vinculo', ['usuario_fazenda', 'dono_cliente']);
-  return vinculo.error === null && vinculo.data.length > 0;
-}
-
 type PedidoEmAberto = NonNullable<Awaited<ReturnType<typeof linhaDoPedido>>['data']>;
 
 type Atendimento = {
@@ -174,7 +162,10 @@ type Atendimento = {
 
 async function empecilhoParaAtender(atendimento: Atendimento, pedido: PedidoEmAberto): Promise<ErroDoCasoDeUso | null> {
   const { cliente, usuarioId } = atendimento;
-  if (pedido.banco_anonimizado_em === null && !(await titularValido(cliente, pedido.titular_id, pedido.fazenda_id))) {
+  if (
+    pedido.banco_anonimizado_em === null &&
+    !(await ehPessoaDaFazenda(cliente, pedido.titular_id, pedido.fazenda_id))
+  ) {
     return { codigo: 'titular_invalido' };
   }
   if (pedido.titular_id === usuarioId) return { codigo: 'acao_fora_do_perfil' };
@@ -218,7 +209,13 @@ async function concluirAtendimento(atendimento: Atendimento, pedido: PedidoEmAbe
     const erro = await chamarEtapa(atendimento, 'anonimizar_titular_na_sessao');
     if (erro !== null) return erro;
   }
-  if (!(await atendimento.conta.reescrever(pedido.titular_id))) return { codigo: 'falha_no_servidor' };
+  const relido = await linhaDoPedido(atendimento.cliente, atendimento.pedidoId);
+  if (relido.error !== null || relido.data === null || relido.data.banco_anonimizado_em === null) {
+    return { codigo: 'falha_no_servidor' };
+  }
+  if (relido.data.cadastro_anonimizado !== false && !(await atendimento.conta.reescrever(pedido.titular_id))) {
+    return { codigo: 'falha_no_servidor' };
+  }
   return chamarEtapa(atendimento, 'concluir_pedido_lgpd_na_sessao');
 }
 

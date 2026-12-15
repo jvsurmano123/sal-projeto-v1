@@ -51,14 +51,28 @@ const CUSTO: CapacidadeEMargemDeExemplo = {
   },
 };
 
-function abaDa(visao: 'capacidade' | 'margem') {
+function abaDa(visao: 'horas' | 'capacidade' | 'margem') {
   const aba = abasDaPlanilhaDoCusto(CUSTO, visao)[0];
   if (aba === undefined) throw new Error('planilha sem aba');
   return aba;
 }
 
 describe('T-305 · D-210 · planilha do custo por cliente', () => {
-  it('o gestor recebe as colunas de custo, com o escritório marcado como estimado, e sem mensalidade nem margem', () => {
+  it('D-1038 · o gestor recebe só horas e despesas, sem custo do mês, mensalidade nem margem', () => {
+    const aba = abaDa('horas');
+    expect(aba.colunas.map(({ titulo }) => titulo)).toEqual([
+      'Cliente',
+      'Consultor',
+      'Horas de visita',
+      'Horas de escritório (≈ estimado)',
+      'Despesas da Máxima (R$)',
+      'Repassado ao cliente (R$)',
+    ]);
+    expect(aba.linhas[0]).toEqual(['Cliente A', 'Consultora A', 4, 6, 100, 50]);
+    expect(aba.nome).toBe('Horas por cliente');
+  });
+
+  it('a diretoria recebe na capacidade o custo do mês, com o escritório marcado como estimado, e sem mensalidade nem margem', () => {
     const titulos = abaDa('capacidade').colunas.map(({ titulo }) => titulo);
     expect(titulos).toEqual([
       'Cliente',
