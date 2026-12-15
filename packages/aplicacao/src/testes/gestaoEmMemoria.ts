@@ -40,6 +40,7 @@ export type GestaoEmMemoria = {
   readonly visitas?: ReadonlyArray<Visita>;
   readonly pedidos?: ReadonlyArray<PedidoDeAprovacao>;
   readonly equipe?: ReadonlyArray<PessoaDaFazenda>;
+  readonly socios?: ReadonlyArray<string>;
   readonly contratos?: ReadonlyArray<Contrato>;
   readonly comentarios?: ReadonlyArray<ComentarioDaAcao>;
   readonly satisfacao?: ReadonlyArray<RespostaDeSatisfacao>;
@@ -110,6 +111,7 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
     lerVisita: (id) => pronto(colecoes.visitas.todos().find((visita) => visita.id === id) ?? null),
     lerPedidos: (fazendaId) => pronto(colecoes.pedidos.todos().filter((pedido) => pedido.fazendaId === fazendaId)),
     lerEquipe: (fazendaId) => pronto(colecoes.equipe.todos().filter((pessoa) => pessoa.fazendaId === fazendaId)),
+    ...(gestao.socios === undefined ? {} : { lerSociosDaFazenda: () => pronto(gestao.socios ?? []) }),
     lerNomes: () => pronto(gestao.nomes ?? []),
     lerRetiros: () => pronto(gestao.retiros ?? []),
     lerContratos: () => pronto(colecoes.contratos.todos()),

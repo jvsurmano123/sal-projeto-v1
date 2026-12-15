@@ -163,7 +163,7 @@ export function criarRepositorioDosContratosSupabase(cliente: ClienteDoServidor)
           .maybeSingle(),
       ]);
       if (valor.error !== null) return falha(falhaDoSupabase(valor.status));
-      const mensalidade = valor.data?.mensalidade ?? 0;
+      const mensalidade = valor.data?.mensalidade ?? null;
       return converter(contrato, (linha) => ({ ...esquemaDaLinhaDoContrato.parse(linha), mensalidade }));
     },
     jaGravou: criarConsultaDaChave(cliente),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autorizar, type PerfilDaFazenda, type UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { PapelDaMaxima } from '../autorizacao/papeisDaMatriz.ts';
-import { permissoesDoDono, permissoesEfetivas, type ExcecaoDePermissao } from '../gestao/equipe.ts';
+import { excecoesQueValem, permissoesDoDono, permissoesEfetivas, type ExcecaoDePermissao } from '../gestao/equipe.ts';
 import { excecoesParaAutorizar } from '../gestao/excecoesParaAutorizar.ts';
 import tabela from './paridade/casosDoPbc.json' with { type: 'json' };
 
@@ -30,7 +30,12 @@ const PAPEIS_DA_MAXIMA: ReadonlyArray<PapelDaMaxima> = [
   'diretoria',
   'diretoria_tecnica',
 ];
-const DONOS_COM_PERFIL: Readonly<Record<string, PerfilDaFazenda>> = { dono_admin: 'admin', dono_capataz: 'capataz' };
+const DONOS_COM_PERFIL: Readonly<Record<string, PerfilDaFazenda>> = {
+  dono_admin: 'admin',
+  dono_capataz: 'capataz',
+  socio_admin: 'admin',
+};
+const SOCIOS_SEM_DONO: Readonly<Record<string, PerfilDaFazenda>> = { socio_gerente: 'gerente' };
 const EXCECOES: ReadonlyArray<'nenhuma' | 'liga' | 'desliga'> = ['nenhuma', 'liga', 'desliga'];
 const AAL: ReadonlyArray<'aal2' | 'aal1'> = ['aal2', 'aal1'];
 
@@ -44,10 +49,14 @@ function ehPapelDaMaxima(papel: string): papel is PapelDaMaxima {
   return PAPEIS_DA_MAXIMA.some((conhecido) => conhecido === papel);
 }
 
-function excecoesDoCaso(caso: Caso): ReadonlyArray<ExcecaoDePermissao> {
+function excecoesDaLinha(caso: Caso): ReadonlyArray<ExcecaoDePermissao> {
   if (caso.excecao === 'nenhuma') return [];
   if (caso.excecao !== 'liga' && caso.excecao !== 'desliga') throw new Error(`exceção desconhecida: ${caso.excecao}`);
   return [{ permissao: 'ver_pbc', estado: caso.excecao }];
+}
+
+function excecoesDoCaso(caso: Caso): ReadonlyArray<ExcecaoDePermissao> {
+  return excecoesQueValem(excecoesDaLinha(caso), caso.papel.startsWith('socio_') ? 'socio' : 'nao_socio');
 }
 
 function autorDoCaso(caso: Caso): UsuarioParaAutorizar {
@@ -64,9 +73,10 @@ function autorDoCaso(caso: Caso): UsuarioParaAutorizar {
     const naFazenda = caso.vinculo === 'ativo' ? vinculosDoPerfil(caso, perfilDoDono) : [];
     return { id: 'pessoa', equipeMaxima: [], vinculos: [...naFazenda, { papel: 'dono_cliente', fazendaId: FAZENDA }] };
   }
-  if (!ehPerfilDaFazenda(caso.papel)) throw new Error(`papel desconhecido na tabela: ${caso.papel}`);
+  const perfil = SOCIOS_SEM_DONO[caso.papel] ?? caso.papel;
+  if (!ehPerfilDaFazenda(perfil)) throw new Error(`papel desconhecido na tabela: ${caso.papel}`);
   if (caso.vinculo !== 'ativo') return semVinculo;
-  return { id: 'pessoa', equipeMaxima: [], vinculos: vinculosDoPerfil(caso, caso.papel) };
+  return { id: 'pessoa', equipeMaxima: [], vinculos: vinculosDoPerfil(caso, perfil) };
 }
 
 function vinculosDoPerfil(caso: Caso, perfil: PerfilDaFazenda): UsuarioParaAutorizar['vinculos'] {
@@ -85,9 +95,8 @@ function permissoesDaCasca(caso: Caso): ReadonlyArray<string> | undefined {
   if (DONOS_COM_PERFIL[caso.papel] !== undefined) {
     return permissoesDoDono(caso.vinculo === 'ativo' ? excecoesDoCaso(caso) : []);
   }
-  if (ehPerfilDaFazenda(caso.papel) && caso.vinculo === 'ativo') {
-    return permissoesEfetivas(caso.papel, excecoesDoCaso(caso));
-  }
+  const perfil = SOCIOS_SEM_DONO[caso.papel] ?? (ehPerfilDaFazenda(caso.papel) ? caso.papel : undefined);
+  if (perfil !== undefined && caso.vinculo === 'ativo') return permissoesEfetivas(perfil, excecoesDoCaso(caso));
   return undefined;
 }
 
@@ -114,7 +123,7 @@ describe('B6.1.1 · paridade executável de quem vê PBC e documentos', () => {
       ...PAPEIS_DA_MAXIMA.flatMap((papel) => AAL.map((aal) => `${papel}|nenhuma|ativo|${aal}`)),
       'suporte|nenhuma|ativo|aal2',
       'suporte|nenhuma|ativo|aal1',
-      ...Object.keys(DONOS_COM_PERFIL).flatMap((papel) =>
+      ...[...Object.keys(DONOS_COM_PERFIL), ...Object.keys(SOCIOS_SEM_DONO)].flatMap((papel) =>
         EXCECOES.flatMap((excecao) => ['ativo', 'inativo'].map((vinculo) => `${papel}|${excecao}|${vinculo}|aal2`)),
       ),
       'dono_cliente|nenhuma|ativo|aal2',

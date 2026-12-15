@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PerfilDaFazenda, UsuarioParaAutorizar } from '../autorizacao/autorizar.ts';
 import type { PapelDaMaxima } from '../autorizacao/matrizDePermissoes.ts';
 import { decidirPedido, type PedidoDeAprovacao, type TipoDoPedido } from './aprovacao.ts';
+import { excecoesQueValem } from './equipe.ts';
+import { excecoesParaAutorizar } from './excecoesParaAutorizar.ts';
 import tabela from './paridade/casosDaFilaDoPedido.json' with { type: 'json' };
 
 type Excecao = 'nenhuma' | 'liga' | 'desliga';
@@ -63,6 +65,23 @@ function autorDoCaso(caso: Caso): UsuarioParaAutorizar {
   if (ehPapelDaMaxima(caso.perfil)) {
     return { id: caso.perfil, equipeMaxima: [], vinculos: [{ papel: caso.perfil, fazendaId: FAZENDA }] };
   }
+  if (caso.perfil === 'dono_admin' || caso.perfil === 'socio_admin') {
+    const quem = caso.perfil === 'socio_admin' ? 'socio' : 'nao_socio';
+    return {
+      id: caso.perfil,
+      equipeMaxima: [],
+      vinculos: [
+        {
+          papel: 'usuario_fazenda',
+          fazendaId: FAZENDA,
+          perfil: 'admin',
+          retiros: [],
+          excecoes: excecoesParaAutorizar(excecoesQueValem([{ permissao: 'aprovar', estado: 'desliga' }], quem)),
+        },
+        { papel: 'dono_cliente', fazendaId: FAZENDA },
+      ],
+    };
+  }
   if (!ehPerfilDaFazenda(caso.perfil)) throw new Error(`perfil desconhecido na tabela: ${caso.perfil}`);
   if (!ehExcecao(caso.excecao)) throw new Error(`exceção desconhecida na tabela: ${caso.excecao}`);
   return {
@@ -117,6 +136,7 @@ describe('B5.2.1 · paridade entre ler a fila e decidir o pedido', () => {
       ...['dono_cliente', ...PAPEIS_DA_MAXIMA, 'sem_vinculo'].flatMap((perfil) =>
         TIPOS.map((tipo) => `${perfil}|${tipo}|nenhuma`),
       ),
+      ...['dono_admin', 'socio_admin'].flatMap((perfil) => TIPOS.map((tipo) => `${perfil}|${tipo}|desliga`)),
     ].sort();
     const naTabela = CASOS.map((caso) => `${caso.perfil}|${caso.tipo}|${caso.excecao}`).sort();
 

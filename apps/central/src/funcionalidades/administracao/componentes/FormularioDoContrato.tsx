@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, Entrada, Escolha, Gaveta, lerDecimal, Marcador, somarDias, useEnvio } from '../../comum';
 import { ROTULO_DA_FREQUENCIA, ROTULO_DA_RENOVACAO } from '../textos.ts';
+import { useVisaoDoValor } from '../valorSoDaDiretoria.ts';
 
 const DIAS_DO_ANO = 365;
 
@@ -17,8 +18,8 @@ type Props = {
 
 function iniciais({ contrato, fazendas }: Props, id: string, hoje: string): DadosDoContrato {
   if (contrato !== null) {
-    const { clienteId, inicio, fim, renovacao, fazendas: cobertas, mensalidade } = contrato;
-    return { id: contrato.id, clienteId, inicio, fim, renovacao, fazendas: cobertas, mensalidade: mensalidade ?? 0 };
+    const { clienteId, inicio, fim, renovacao, fazendas: cobertas } = contrato;
+    return { id: contrato.id, clienteId, inicio, fim, renovacao, fazendas: cobertas };
   }
   return {
     id,
@@ -27,7 +28,6 @@ function iniciais({ contrato, fazendas }: Props, id: string, hoje: string): Dado
     fim: somarDias(hoje, DIAS_DO_ANO),
     renovacao: 'manual',
     fazendas: [],
-    mensalidade: 0,
   };
 }
 
@@ -123,12 +123,42 @@ function EscolhaDoCliente({ valores, aoMudar, fazendas, contrato }: Edicao & Pic
   );
 }
 
+function CampoDaMensalidade(props: {
+  readonly texto: string;
+  readonly aoMudar: (texto: string) => void;
+  readonly contrato: ContratoLido | null;
+}) {
+  const editando = props.contrato !== null;
+  return (
+    <>
+      <Entrada
+        rotulo="Mensalidade (R$)"
+        inputMode="decimal"
+        valor={props.texto}
+        aoMudar={props.aoMudar}
+        disabled={editando}
+      />
+      {editando ? (
+        <p className="text-[13px] leading-5 text-muted-foreground">
+          Para mudar o valor, use Reajustar valor: ele cria uma versão nova com data de vigência (D-623).
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function textoInicial(contrato: ContratoLido | null): string {
+  return contrato === null ? '' : String(contrato.mensalidade ?? 0).replace('.', ',');
+}
+
 export function FormularioDoContrato(props: Props) {
   const { gestao } = useCasosDeUso();
+  const comValor = useVisaoDoValor() === 'com_valor';
   const { situacao, enviar } = useEnvio(props.aoGravar);
   const [valores, setValores] = useState(() => iniciais(props, gestao.novoId(), gestao.hoje()));
-  const [texto, setTexto] = useState(props.contrato === null ? '' : String(valores.mensalidade).replace('.', ','));
+  const [texto, setTexto] = useState(() => textoInicial(props.contrato));
   const mensalidade = lerDecimal(texto);
+  const faltaValor = comValor && mensalidade === null;
   const edicao = {
     valores,
     aoMudar: (mudanca: Partial<DadosDoContrato>) => {
@@ -136,9 +166,10 @@ export function FormularioDoContrato(props: Props) {
     },
   };
   const gravar = () => {
-    if (mensalidade === null) return;
+    if (faltaValor) return;
     const tipo = props.contrato === null ? 'criar' : 'editar';
-    enviar(gestao.enviarContrato, { id: valores.id, comando: { tipo, contrato: { ...valores, mensalidade } } });
+    const contrato = comValor && mensalidade !== null ? { ...valores, mensalidade } : valores;
+    enviar(gestao.enviarContrato, { id: valores.id, comando: { tipo, contrato } });
   };
   return (
     <Gaveta
@@ -146,7 +177,7 @@ export function FormularioDoContrato(props: Props) {
       aoFechar={props.aoFechar}
       rodape={
         <Botao
-          disabled={mensalidade === null || valores.fazendas.length === 0}
+          disabled={faltaValor || valores.fazendas.length === 0}
           carregando={situacao.tipo === 'enviando'}
           onClick={gravar}
         >
@@ -156,18 +187,7 @@ export function FormularioDoContrato(props: Props) {
     >
       <EscolhaDoCliente {...edicao} fazendas={props.fazendas} contrato={props.contrato} />
       <Vigencia {...edicao} />
-      <Entrada
-        rotulo="Mensalidade (R$)"
-        inputMode="decimal"
-        valor={texto}
-        aoMudar={setTexto}
-        disabled={props.contrato !== null}
-      />
-      {props.contrato === null ? null : (
-        <p className="text-[13px] leading-5 text-muted-foreground">
-          Para mudar o valor, use Reajustar valor: ele cria uma versão nova com data de vigência (D-623).
-        </p>
-      )}
+      {comValor ? <CampoDaMensalidade texto={texto} aoMudar={setTexto} contrato={props.contrato} /> : null}
       <FazendasCobertas {...edicao} fazendas={props.fazendas} />
       <AvisoDoEnvio situacao={situacao} />
     </Gaveta>

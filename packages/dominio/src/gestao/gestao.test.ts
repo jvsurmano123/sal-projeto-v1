@@ -6,7 +6,13 @@ import { decidirAcao, type AcaoDoPlano, type ComandoDaAcao } from './acao.ts';
 import { decidirAlerta, type AlertaDaFazenda } from './alerta.ts';
 import { decidirPedido, podeDecidirPedido, type PedidoDeAprovacao } from './aprovacao.ts';
 import { decidirContrato, diasAteRenovar, estaPertoDeRenovar, type Contrato } from './contrato.ts';
-import { decidirEquipe, permissoesDoDono, permissoesEfetivas, type PessoaDaFazenda } from './equipe.ts';
+import {
+  decidirEquipe,
+  excecoesQueValem,
+  permissoesDoDono,
+  permissoesEfetivas,
+  type PessoaDaFazenda,
+} from './equipe.ts';
 import { decidirVisita, type Visita } from './visita.ts';
 
 const FAZENDA = 'fazenda-1';
@@ -429,6 +435,25 @@ describe('D-053 · D-716 · equipe da fazenda: perfil e exceções', () => {
     expect(permissoesEfetivas('leitura', [{ permissao: 'ver_pbc', estado: 'desliga' }])).toEqual([]);
   });
 
+  it('D-1042 · o sócio não perde ver valores, ver PBC nem aprovar; os lançamentos desligados continuam valendo', () => {
+    const desligadas = [
+      { permissao: 'ver_valores', estado: 'desliga' },
+      { permissao: 'ver_pbc', estado: 'desliga' },
+      { permissao: 'aprovar', estado: 'desliga' },
+      { permissao: 'lancar_cocho', estado: 'desliga' },
+      { permissao: 'lancar_batida', estado: 'liga' },
+    ] as const;
+    expect(excecoesQueValem(desligadas, 'socio')).toEqual([
+      { permissao: 'lancar_cocho', estado: 'desliga' },
+      { permissao: 'lancar_batida', estado: 'liga' },
+    ]);
+    expect(excecoesQueValem(desligadas, 'nao_socio')).toEqual(desligadas);
+    expect(permissoesDoDono(excecoesQueValem(desligadas, 'socio'))).toEqual(
+      expect.arrayContaining(['ver_valores', 'ver_pbc', 'aprovar']),
+    );
+    expect(permissoesEfetivas('gerente', excecoesQueValem(desligadas, 'socio'))).not.toContain('lancar_cocho');
+  });
+
   it('o dono perde só o que a própria pessoa desligou, e o liga não tira nada (B4.1, D-716)', () => {
     const semPbc = permissoesDoDono([{ permissao: 'ver_pbc', estado: 'desliga' }]);
     expect(semPbc).not.toContain('ver_pbc');
@@ -457,21 +482,58 @@ const CONTRATO: Contrato = {
   situacao: 'vigente',
 };
 
+const DADOS_SEM_VALOR = {
+  id: CONTRATO.id,
+  clienteId: CONTRATO.clienteId,
+  inicio: CONTRATO.inicio,
+  fim: CONTRATO.fim,
+  renovacao: CONTRATO.renovacao,
+  fazendas: CONTRATO.fazendas,
+};
+
 describe('D-622 · D-625 · contrato do cliente', () => {
   const gestor = por(daMaxima('gestor_regiao'));
+  const diretoria = por(daMaxima('diretoria'));
 
   it.each([
     ['gestor', daMaxima('gestor_regiao'), 'ok'],
     ['diretoria', daMaxima('diretoria'), 'ok'],
     ['consultor', daMaxima('consultor_responsavel'), 'acao_fora_do_perfil'],
     ['dono', daFazenda('admin'), 'acao_fora_do_perfil'],
-  ])('criar por %s', (_nome, autor, esperado) => {
-    expect(codigo(decidirContrato(null, { tipo: 'criar', contrato: CONTRATO }, por(autor)))).toBe(esperado);
+  ])('criar sem valor por %s', (_nome, autor, esperado) => {
+    expect(codigo(decidirContrato(null, { tipo: 'criar', contrato: DADOS_SEM_VALOR }, por(autor)))).toBe(esperado);
+  });
+
+  it('D-1038 · só a diretoria define a mensalidade: o gestor que manda valor ao criar, renovar ou reajustar é recusado', () => {
+    expect(
+      codigo(decidirContrato(null, { tipo: 'criar', contrato: { ...DADOS_SEM_VALOR, mensalidade: 9800 } }, gestor)),
+    ).toBe('acao_fora_do_perfil');
+    expect(codigo(decidirContrato(CONTRATO, { tipo: 'renovar', fim: '2028-01-15', mensalidade: 10500 }, gestor))).toBe(
+      'acao_fora_do_perfil',
+    );
+    expect(
+      codigo(decidirContrato(CONTRATO, { tipo: 'reajustar', mensalidade: 10500, vigenteDesde: '2026-06-01' }, gestor)),
+    ).toBe('acao_fora_do_perfil');
+  });
+
+  it('D-1038 · o gestor cria sem valor e renova mantendo o valor vigente; a diretoria cria com valor e reajusta', () => {
+    expect(decidirContrato(null, { tipo: 'criar', contrato: DADOS_SEM_VALOR }, gestor)).toMatchObject({
+      valor: { mensalidade: null },
+    });
+    expect(decidirContrato(CONTRATO, { tipo: 'renovar', fim: '2028-01-15' }, gestor)).toMatchObject({
+      valor: { inicio: '2027-01-15', fim: '2028-01-15', mensalidade: 9800 },
+    });
+    expect(
+      decidirContrato(null, { tipo: 'criar', contrato: { ...DADOS_SEM_VALOR, mensalidade: 9800 } }, diretoria),
+    ).toMatchObject({ valor: { mensalidade: 9800 } });
+    expect(
+      decidirContrato(CONTRATO, { tipo: 'reajustar', mensalidade: 10500, vigenteDesde: '2026-06-01' }, diretoria),
+    ).toMatchObject({ valor: { mensalidade: 10500, versao: 2 } });
   });
 
   it('precisa de fazenda, de fim depois do início e de contrato vigente', () => {
-    const criar = (parte: Partial<Contrato>) =>
-      codigo(decidirContrato(null, { tipo: 'criar', contrato: { ...CONTRATO, ...parte } }, gestor));
+    const criar = (parte: Partial<typeof DADOS_SEM_VALOR>) =>
+      codigo(decidirContrato(null, { tipo: 'criar', contrato: { ...DADOS_SEM_VALOR, ...parte } }, gestor));
     expect(criar({ fazendas: [] })).toBe('contrato_sem_fazenda');
     expect(criar({ fim: CONTRATO.inicio })).toBe('contrato_com_fim_antes_do_inicio');
     expect(criar({ fazendas: [{ fazendaId: 'outra', frequencia: 'mensal' }] })).toBe('sem_vinculo_com_a_fazenda');
@@ -482,11 +544,11 @@ describe('D-622 · D-625 · contrato do cliente', () => {
   });
 
   it('renovar começa no fim anterior; editar mantém o cliente e o valor (D-623: o valor só muda por reajuste); encerrar fecha', () => {
-    expect(decidirContrato(CONTRATO, { tipo: 'renovar', fim: '2028-01-15', mensalidade: 10500 }, gestor)).toMatchObject(
-      {
-        valor: { inicio: '2027-01-15', fim: '2028-01-15', mensalidade: 10500, versao: 2 },
-      },
-    );
+    expect(
+      decidirContrato(CONTRATO, { tipo: 'renovar', fim: '2028-01-15', mensalidade: 10500 }, diretoria),
+    ).toMatchObject({
+      valor: { inicio: '2027-01-15', fim: '2028-01-15', mensalidade: 10500, versao: 2 },
+    });
     expect(
       decidirContrato(
         CONTRATO,

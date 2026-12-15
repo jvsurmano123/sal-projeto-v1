@@ -10,6 +10,7 @@ import { SeloDeStatus } from '@central/ui';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { textoDoDia, textoEmReais, useLeitura } from '../../comum';
+import type { VisaoDoValor } from '../valorSoDaDiretoria.ts';
 import { PdfsDoContrato } from './PdfsDoContrato.tsx';
 
 function useHistoricoDoContrato(contratoId: string) {
@@ -85,7 +86,15 @@ function ValoresDoContrato(props: {
   );
 }
 
-export function HistoricoDoContrato({ contrato, hoje }: { readonly contrato: ContratoLido; readonly hoje: string }) {
+export function HistoricoDoContrato({
+  contrato,
+  hoje,
+  visao,
+}: {
+  readonly contrato: ContratoLido;
+  readonly hoje: string;
+  readonly visao: VisaoDoValor;
+}) {
   const leitura = useHistoricoDoContrato(contrato.id);
   const { situacao } = leitura;
   if (situacao.tipo === 'carregando') {
@@ -108,7 +117,9 @@ export function HistoricoDoContrato({ contrato, hoje }: { readonly contrato: Con
   if (situacao.valor === null) return null;
   return (
     <>
-      <ValoresDoContrato valores={situacao.valor.valores} hoje={hoje} inicio={contrato.inicio} />
+      {visao === 'com_valor' ? (
+        <ValoresDoContrato valores={situacao.valor.valores} hoje={hoje} inicio={contrato.inicio} />
+      ) : null}
       <PdfsDoContrato contratoId={contrato.id} arquivos={situacao.valor.arquivos} aoEnviar={leitura.atualizar} />
     </>
   );

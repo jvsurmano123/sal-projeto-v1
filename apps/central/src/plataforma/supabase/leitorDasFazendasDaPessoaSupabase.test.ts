@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { fazendasDosVinculos } from './leitorDasFazendasDaPessoaSupabase.ts';
 
 function vinculo(id: string, papel = 'usuario_fazenda', situacao: 'ativa' | 'inativa' = 'ativa') {
-  const fazenda = { id, nome: `Fazenda ${id}`, ativa: situacao === 'ativa', cliente: { nome: 'Cliente' } };
+  const fazenda = {
+    id,
+    nome: `Fazenda ${id}`,
+    ativa: situacao === 'ativa',
+    cliente_id: 'c1',
+    cliente: { nome: 'Cliente' },
+  };
   return { papel_vinculo: papel, fazenda };
 }
 
@@ -52,5 +58,39 @@ describe('B4.1 · o desliga da pessoa vence o vínculo de dono na casca', () => 
   it('o dono sem exceção segue com todas as permissões da fazenda', () => {
     const [lida] = fazendasDosVinculos([vinculo('a', 'dono_cliente')], []);
     expect(lida?.permissoes).toContain('ver_pbc');
+  });
+});
+
+describe('D-1042 · o sócio de verdade não perde o que desligaram na linha dele', () => {
+  const TUDO_DESLIGADO = [
+    { permissao: 'ver_valores', estado: 'desliga' },
+    { permissao: 'ver_pbc', estado: 'desliga' },
+    { permissao: 'aprovar', estado: 'desliga' },
+  ];
+
+  it('a admin sócia do cliente segue com R$, PBC e aprovar; o admin não sócio perde os três', () => {
+    const [socia] = fazendasDosVinculos(
+      [vinculo('a', 'dono_cliente')],
+      [{ fazenda_id: 'a', perfil: 'admin', excecoes: TUDO_DESLIGADO }],
+      ['c1'],
+    );
+    const [naoSocio] = fazendasDosVinculos(
+      [vinculo('a', 'dono_cliente')],
+      [{ fazenda_id: 'a', perfil: 'admin', excecoes: TUDO_DESLIGADO }],
+      [],
+    );
+    expect(socia?.permissoes).toEqual(expect.arrayContaining(['ver_valores', 'ver_pbc', 'aprovar']));
+    expect(socia?.excecoes).toEqual({});
+    expect(naoSocio?.permissoes).not.toContain('ver_valores');
+    expect(naoSocio?.permissoes).not.toContain('aprovar');
+  });
+
+  it('o sócio de outro cliente não ganha nada nesta fazenda', () => {
+    const [lida] = fazendasDosVinculos(
+      [vinculo('a')],
+      [{ fazenda_id: 'a', perfil: 'gerente', excecoes: TUDO_DESLIGADO }],
+      ['outro-cliente'],
+    );
+    expect(lida?.permissoes).not.toContain('ver_pbc');
   });
 });

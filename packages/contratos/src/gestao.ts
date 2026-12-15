@@ -128,14 +128,14 @@ const camposDoContrato = {
   fim: dia,
   renovacao: z.enum(['automatica', 'manual']),
   fazendas: fazendasDoContrato,
-  mensalidade: reais,
+  mensalidade: reais.optional(),
 };
 
 export const esquemaDoPedidoDoContrato = pedidoCom(
   z.discriminatedUnion('tipo', [
     z.strictObject({ tipo: z.literal('criar'), contrato: z.strictObject(camposDoContrato) }),
     z.strictObject({ tipo: z.literal('editar'), contrato: z.strictObject(camposDoContrato) }),
-    z.strictObject({ tipo: z.literal('renovar'), fim: dia, mensalidade: reais }),
+    z.strictObject({ tipo: z.literal('renovar'), fim: dia, mensalidade: reais.optional() }),
     z.strictObject({ tipo: z.literal('reajustar'), mensalidade: reais, vigenteDesde: dia }),
     z.strictObject({ tipo: z.literal('encerrar') }),
   ]),

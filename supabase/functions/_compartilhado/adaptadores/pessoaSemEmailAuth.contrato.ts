@@ -202,3 +202,22 @@ Deno.test('B3 · revisão do PR 634 · pessoa desativada na fazenda não recebe 
   assert.equal(nova.ok ? 'ok' : nova.erro.codigo, 'pessoa_inativa');
   assert.notEqual((await entrar(emailInterno, senhaEscolhida)).data.session, null);
 });
+
+Deno.test('B3 · alvo da equipe Máxima com linha em usuario_fazenda: o admin da fazenda não troca a senha', async () => {
+  const cliente = criarClienteDoServidor(AMBIENTE);
+  const servidor = comporPessoasSemEmail(AMBIENTE);
+  const { fazendaId, autor, nomeDeUsuario, emailInterno, senhaEscolhida } = await pessoaQueJaEntrou(cliente, servidor);
+  const usuarioId = await idDaPessoa(cliente, nomeDeUsuario);
+  exigir(
+    (
+      await cliente
+        .from('equipe_maxima')
+        .insert({ id: geradorDeIdDoServidor.gerar(), usuario_id: usuarioId, papel: 'consultor', ativo: true })
+    ).error,
+  );
+
+  const nova = await servidor.novaSenhaProvisoria(autor, { fazendaId, usuarioId });
+
+  assert.equal(nova.ok ? 'ok' : nova.erro.codigo, 'pessoa_da_equipe_maxima');
+  assert.notEqual((await entrar(emailInterno, senhaEscolhida)).data.session, null);
+});
