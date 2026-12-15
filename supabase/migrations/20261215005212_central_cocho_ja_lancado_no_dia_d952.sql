@@ -404,6 +404,16 @@ BEGIN
   IF v_evento.situacao NOT IN ('em_revisao', 'aguardando_aprovacao') THEN
     RETURN jsonb_build_object('situacao', v_evento.situacao, 'repetido', true);
   END IF;
+  IF v_evento.situacao = 'aguardando_aprovacao' AND v_evento.autor_id = p_decisor_id THEN
+    RAISE EXCEPTION 'nao_pode_decidir_o_proprio_lancamento: outra pessoa precisa decidir este lançamento'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF v_evento.situacao = 'aguardando_aprovacao'
+    AND v_evento.tipo IN ('compra', 'venda', 'abate', 'estoque_ajuste')
+    AND central.pessoa_desligou_na_fazenda(p_decisor_id, p_fazenda_id, 'aprovar') THEN
+    RAISE EXCEPTION 'acao_desligada_para_o_usuario: a permissão de aprovar está desligada para esta pessoa na fazenda'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM central.vinculo_fazenda vf
     JOIN central.usuario u ON u.id = vf.usuario_id AND u.ativo
