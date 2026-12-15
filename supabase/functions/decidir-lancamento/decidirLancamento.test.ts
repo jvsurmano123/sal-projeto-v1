@@ -191,6 +191,26 @@ Deno.test('D-971 · ajuste de estoque', async (t) => {
   });
 });
 
+Deno.test('C4 · B4.1 · a exceção aprovar vale para os lançamentos do campo', async (t) => {
+  await t.step('o admin com aprovar desligado é recusado, e a negativa entra na auditoria', async () => {
+    const desligado = como(usuarioDoCampo('admin', [I.retiroNorte], { aprovar: 'desliga' }), 'admin-desligado');
+    const { funcao, pedido, lancamentos } = await comPendente(VENDA, { usuario: desligado });
+    const { status, corpo } = await chamarFuncao(funcao, pedido);
+    assert.equal(status, 403);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'acao_desligada_para_o_usuario' }] });
+    assert.equal(lancamentos.negativas().at(-1)?.codigo, 'acao_desligada_para_o_usuario');
+  });
+
+  await t.step('D-1014 · o gerente com aprovar ligado decide a venda e o capataz, o ajuste', async () => {
+    const ligado = como(usuarioDoCampo('gerente', [I.retiroNorte], { aprovar: 'liga' }), 'gerente-ligado');
+    const venda = await comPendente(VENDA, { usuario: ligado });
+    assert.equal((await chamarFuncao(venda.funcao, venda.pedido)).status, 200);
+    const capataz = como(usuarioDoCampo('capataz', [I.retiroNorte], { aprovar: 'liga' }), 'capataz-ligado');
+    const ajuste = await comPendente(AJUSTE, { usuario: capataz, autor: usuarioDoCampo('gerente') });
+    assert.equal((await chamarFuncao(ajuste.funcao, ajuste.pedido)).status, 200);
+  });
+});
+
 Deno.test('D-991 · negativa e lote a caminho', async (t) => {
   await t.step('a negativa entra na auditoria', async () => {
     const { funcao, pedido, lancamentos } = await comPendente(TRANSFERENCIA, { usuario: OUTRO_CAPATAZ });

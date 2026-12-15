@@ -18,6 +18,7 @@ export type ErroDaAprovacao =
   | { readonly codigo: 'transferencia_sem_retiro_de_destino' }
   | { readonly codigo: 'compra_venda_abate_so_admin_ou_dono' }
   | { readonly codigo: 'ajuste_de_estoque_so_gerente_ou_dono' }
+  | { readonly codigo: 'acao_desligada_para_o_usuario' }
   | { readonly codigo: 'lancamento_sem_aprovacao' }
   | { readonly codigo: 'revisao_so_por_admin_ou_consultor' };
 
@@ -96,22 +97,49 @@ function conferirTransferencia(contexto: Contexto): Resultado<null, ErroDaAprova
   return destinoTemCapataz(pacote, retiroId) ? recebeComCapataz(contexto, retiroId) : recebeSemCapataz(contexto);
 }
 
-function conferirCompraVendaAbate(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
-  const { usuario, fazendaId } = contexto;
-  return ehDonoOuAdmin(usuario, fazendaId) ? sucesso(null) : falha({ codigo: 'compra_venda_abate_so_admin_ou_dono' });
+export type TipoDecididoPeloDono = 'compra' | 'venda' | 'abate' | 'estoque_ajuste';
+
+function excecaoDeAprovar(usuario: UsuarioParaAutorizar, fazendaId: string): 'liga' | 'desliga' | undefined {
+  const estados = vinculosNaFazenda(usuario, fazendaId).map((vinculo) =>
+    vinculo.papel === 'usuario_fazenda' ? vinculo.excecoes?.aprovar : undefined,
+  );
+  if (estados.includes('desliga')) return 'desliga';
+  return estados.includes('liga') ? 'liga' : undefined;
 }
 
-function conferirAjusteDeEstoque(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
-  const { usuario, fazendaId } = contexto;
+function decidePeloPerfil(
+  usuario: UsuarioParaAutorizar,
+  fazendaId: string,
+  tipo: TipoDecididoPeloDono,
+): Resultado<null, ErroDaAprovacao> {
+  if (tipo !== 'estoque_ajuste') {
+    return ehDonoOuAdmin(usuario, fazendaId) ? sucesso(null) : falha({ codigo: 'compra_venda_abate_so_admin_ou_dono' });
+  }
   return ehDonoOuAdmin(usuario, fazendaId) || perfilDaFazenda(usuario, fazendaId) === 'gerente'
     ? sucesso(null)
     : falha({ codigo: 'ajuste_de_estoque_so_gerente_ou_dono' });
 }
 
+export function conferirQuemDecideOLancamento(pedido: {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly fazendaId: string;
+  readonly tipo: TipoDecididoPeloDono;
+  readonly autorId: string;
+}): Resultado<null, ErroDaAprovacao> {
+  const { usuario, fazendaId, tipo, autorId } = pedido;
+  if (autorId === usuario.id) return falha({ codigo: 'nao_pode_decidir_o_proprio_lancamento' });
+  const excecao = excecaoDeAprovar(usuario, fazendaId);
+  if (excecao === 'desliga') return falha({ codigo: 'acao_desligada_para_o_usuario' });
+  if (excecao === 'liga') return sucesso(null);
+  return decidePeloPerfil(usuario, fazendaId, tipo);
+}
+
 function conferirPorTipo(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
-  const { tipo } = contexto.lancamento;
-  if (tipo === 'compra' || tipo === 'venda' || tipo === 'abate') return conferirCompraVendaAbate(contexto);
-  if (tipo === 'estoque_ajuste') return conferirAjusteDeEstoque(contexto);
+  const { usuario, fazendaId, autorId, lancamento } = contexto;
+  const { tipo } = lancamento;
+  if (tipo === 'compra' || tipo === 'venda' || tipo === 'abate' || tipo === 'estoque_ajuste') {
+    return conferirQuemDecideOLancamento({ usuario, fazendaId, tipo, autorId });
+  }
   if (tipo === 'transferencia') return conferirTransferencia(contexto);
   return falha({ codigo: 'lancamento_sem_aprovacao' });
 }
@@ -142,6 +170,17 @@ export function conferirDecisaoDaTransferencia(pedido: {
     agora: pedido.agora,
   };
   return destinoTemCapataz(pedido.pacote, retiroId) ? recebeComCapataz(contexto, retiroId) : recebeSemCapataz(contexto);
+}
+
+export function transferenciasQueRecebe(pedido: {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly fazendaId: string;
+  readonly pacote: PacoteDoCampo;
+  readonly pendentes: ReadonlyArray<TransferenciaPendente>;
+  readonly agora: Instante;
+}): ReadonlyArray<TransferenciaPendente> {
+  const { pendentes, ...contexto } = pedido;
+  return pendentes.filter((pendente) => conferirDecisaoDaTransferencia({ ...contexto, pendente }).ok);
 }
 
 export function conferirDecisaoDoLancamento(contexto: Contexto): Resultado<null, ErroDaAprovacao> {
