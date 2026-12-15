@@ -47,6 +47,37 @@ function paginaComLote() {
   };
 }
 
+function paginaComDetalheDoLote() {
+  return {
+    ...paginaDoClienteDeExemplo,
+    rebanho: {
+      ...paginaDoClienteDeExemplo.rebanho,
+      detalhesDeLote: () =>
+        Promise.resolve(
+          sucesso({
+            origem: 'real' as const,
+            conteudo: {
+              lotes: [LOTE_SEMEADO],
+              detalhes: [
+                {
+                  loteId: 'L-01',
+                  descricao: 'Sede · P1',
+                  indicadores: [],
+                  composicao: [],
+                  naoClassificadas: 0,
+                  aviso: null,
+                  cochos: [],
+                  gmd: [],
+                  linhaDoTempo: [],
+                },
+              ],
+            },
+          }),
+        ),
+    },
+  };
+}
+
 function paginaComOperacao() {
   return {
     ...paginaDoClienteDeExemplo,
@@ -85,6 +116,14 @@ function paginaComOperacao() {
   };
 }
 
+function avisoDaFazenda(acao: string) {
+  const aviso = screen.getByRole('complementary', { name: 'Onde lançar' });
+  expect(aviso.textContent).toContain('Lançado pela fazenda');
+  expect(aviso.textContent).toContain(acao);
+  expect(aviso.textContent).toContain('lançados pela fazenda, no campo ou no app da fazenda');
+  return aviso;
+}
+
 async function abrirTela(caminho: string, titulo: string) {
   abrirComoPapel('consultor', `${BASE}/${caminho}`);
   expect(await screen.findByRole('heading', { level: 2, name: titulo })).toBeTruthy();
@@ -92,10 +131,11 @@ async function abrirTela(caminho: string, titulo: string) {
 }
 
 describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem gravação simulada', () => {
-  it('T-210 · lotes sem cadastro mostra o vazio real e não oferece gravação simulada', async () => {
+  it('T-210 · lotes sem cadastro mostra o vazio real e diz que a fazenda lança lote e nascimento', async () => {
     await abrirTela('lotes', 'Rebanho');
     expect(await screen.findByText('Nenhum lote com esses filtros.')).toBeTruthy();
-    expect(screen.getByText('Indisponível')).toBeTruthy();
+    expect(avisoDaFazenda('Novo lote, nascimento e cadastro em massa não são feitos por esta tela.')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Registrar nascimento' })).toBeNull();
     expect(screen.queryByRole('button', { name: '+ Novo lote' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Exportar Excel' })).toBeNull();
@@ -104,6 +144,7 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
   it('T-210 · com um lote na lista, as ações simuladas por linha e por lote não voltam', async () => {
     abrirComoPapel('consultor', `${BASE}/lotes`, { flags: CENTRAL_COMPLETA, paginaDoCliente: paginaComLote() });
     expect(await screen.findByRole('link', { name: 'Lote 01' })).toBeTruthy();
+    expect(avisoDaFazenda('Novo lote, nascimento e cadastro em massa não são feitos por esta tela.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Mais ações do lote L-01/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Registrar nascimento' })).toBeNull();
@@ -118,22 +159,35 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 
+  it('T-211 · detalhe de lote real mostra os dados e diz que a fazenda edita e encerra', async () => {
+    abrirComoPapel('consultor', `${BASE}/lotes/L-01`, {
+      flags: CENTRAL_COMPLETA,
+      paginaDoCliente: paginaComDetalheDoLote(),
+    });
+    expect(await screen.findByRole('heading', { name: 'L-01 · Lote 01' })).toBeTruthy();
+    expect(avisoDaFazenda('Editar, encerrar, transferir, registrar morte e lançar pesagem')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Editar|Encerrar/ })).toBeNull();
+  });
+
   it('T-212 · projeção sem PAN publicado mostra o vazio real', async () => {
     abrirComoPapel('consultor', `${BASE}/projecao-de-rebanho`);
     expect(await screen.findByRole('heading', { level: 2, name: 'Ainda não há projeção para projetar' })).toBeTruthy();
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 
-  it('T-213 · lotes encerrados sem registro não oferece reabrir simulado', async () => {
+  it('T-213 · lotes encerrados sem registro diz que a fazenda reabre, sem reabrir simulado', async () => {
     await abrirTela('lotes-encerrados', 'Rebanho');
     expect(await screen.findByText('Nenhum lote encerrado.')).toBeTruthy();
-    expect(screen.getByText('Indisponível')).toBeTruthy();
+    expect(avisoDaFazenda('Reabrir um lote encerrado não é feito por esta tela.')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
     expect(screen.queryByRole('button', { name: /Reabrir/ })).toBeNull();
   });
 
-  it('T-214 · cadastro em massa mostra Indisponível em vez da gravação simulada', async () => {
+  it('T-214 · cadastro em massa explica que a fazenda lança, sem gravação simulada', async () => {
     await abrirTela('lotes-em-massa', 'Cadastro de lotes em massa');
-    expect(screen.getByText('Indisponível')).toBeTruthy();
+    expect(avisoDaFazenda('O cadastro de lotes em massa não é feito por esta tela.')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
     expect(screen.queryByRole('button', { name: /Cadastrar/ })).toBeNull();
   });
 
@@ -144,12 +198,12 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
     expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(true);
   });
 
-  it('T-216 · compras e vendas sem operações não oferece registrar simulado', async () => {
+  it('T-216 · compras e vendas sem operações diz que a fazenda registra, sem registro simulado', async () => {
     await abrirTela('compras-e-vendas', 'Rebanho');
     expect(await screen.findByText('Nenhuma compra ou venda no período.')).toBeTruthy();
-    expect(screen.getByText('Indisponível')).toBeTruthy();
+    expect(avisoDaFazenda('Registrar compra ou venda não é feito por esta tela.')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
     expect(screen.queryByRole('button', { name: /Registrar compra ou venda/ })).toBeNull();
-    expect(screen.getByText('Registrar compra ou venda ainda não grava no banco. Nada é simulado.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(true);
   });
 
@@ -159,6 +213,7 @@ describe('T-210 a T-216 · telas da aba Rebanho contra o estado real, sem grava�
       paginaDoCliente: paginaComOperacao(),
     });
     expect(await screen.findByText('GTA 123')).toBeTruthy();
+    expect(avisoDaFazenda('Registrar compra ou venda não é feito por esta tela.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Exportar planilha' }).hasAttribute('disabled')).toBe(false);
   });
 });

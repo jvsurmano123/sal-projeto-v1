@@ -1,7 +1,6 @@
 import type { DadosDeComprasEVendasDaTelaDeRebanho, OperacaoDeAnimaisDaTelaDeRebanho } from '@central/aplicacao';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Indisponivel } from '../../comum';
 import {
   FaixaDeNumeros,
   Numero,
@@ -21,6 +20,7 @@ import {
   ordenarOperacoes,
   situacaoDaOperacao,
 } from '../componentes/planilhaDasComprasEVendas.ts';
+import { LancadoPelaFazenda } from '../componentes/LancadoPelaFazenda.tsx';
 
 export const prancheta = 'T-216' as const;
 
@@ -180,7 +180,7 @@ function Compras({
           />
         </div>
       </div>
-      <Indisponivel motivo="Registrar compra ou venda ainda não grava no banco. Nada é simulado." />
+      <LancadoPelaFazenda acao="Registrar compra ou venda não é feito por esta tela." />
       <Indicadores operacoes={operacoes} podeVerReais={podeVerReais} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <GraficoDeVolume meses={conjunto.meses} operacoes={operacoes} />

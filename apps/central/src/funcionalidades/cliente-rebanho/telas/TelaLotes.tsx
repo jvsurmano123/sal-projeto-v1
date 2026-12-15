@@ -2,9 +2,9 @@ import type { DadosDosLotesDaTelaDeRebanho, SituacaoDoLoteDaTelaDeRebanho } from
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
-import { Indisponivel } from '../../comum';
 import { CartoesDosLotes, TabelaDosLotes } from '../componentes/TabelaDosLotes.tsx';
 import { ResumoDosLotes } from '../componentes/ResumoDosLotes.tsx';
+import { LancadoPelaFazenda } from '../componentes/LancadoPelaFazenda.tsx';
 
 export const prancheta = 'T-210' as const;
 
@@ -94,7 +94,7 @@ function ConteudoDosLotes(props: { readonly lotes: DadosDosLotesDaTelaDeRebanho;
   const visiveis = filtrar(props.lotes, filtros);
   return (
     <>
-      <Indisponivel motivo="Novo lote, nascimento, cadastro em massa e as ações do lote ainda não gravam no banco. Nada é simulado." />
+      <LancadoPelaFazenda acao="Novo lote, nascimento e cadastro em massa não são feitos por esta tela." />
       <ResumoDosLotes lotes={props.lotes.lotes} consumoTotalKgDia={props.lotes.consumoTotalKgDia} />
       <FiltrosDosLotes lotes={props.lotes} filtros={filtros} aoMudar={setFiltros} />
       <div className="hidden lg:block">
