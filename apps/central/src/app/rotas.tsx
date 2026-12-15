@@ -1,13 +1,7 @@
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
 import { rotasDoCampo } from '../funcionalidades/campo';
-import {
-  ABA_INICIAL,
-  ContadorDaCarteira,
-  PaginaDaFazenda,
-  ProvedorDaCarteira,
-  TelaCarteira,
-} from '../funcionalidades/carteira';
+import { ABA_INICIAL, ContadorDaCarteira, PaginaDaFazenda, ProvedorDaCarteira } from '../funcionalidades/carteira';
 import {
   CAMINHO_DA_CARTEIRA,
   CAMINHO_DAS_FAZENDAS,
@@ -41,6 +35,7 @@ const PASTOS = '/src/funcionalidades/pastos/index.ts';
 const PADROES = '/src/funcionalidades/padroes/index.ts';
 const REVISAO = '/src/funcionalidades/revisao-da-importacao/telas/TelaRevisaoDaImportacao.tsx';
 const ENTREGA = '/src/funcionalidades/entrega/telas/TelaEntregarDocumento.tsx';
+const CARTEIRA = '/src/funcionalidades/carteira/telas/TelaCarteira.tsx';
 
 function rotasDaPaginaDaFazenda(): RouteObject[] {
   return [
@@ -81,7 +76,7 @@ function rotasDosPadroesDaCentral(): RouteObject[] {
 
 function rotasDaRotinaDoNucleo(): RouteObject {
   return daArea('rotina', [
-    { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
+    { path: CAMINHO_DA_CARTEIRA, ...telaSobDemanda(CARTEIRA, 'TelaCarteira') },
     paginaDaFazenda(),
     ...rotasDosPadroesDaCentral(),
   ]);
