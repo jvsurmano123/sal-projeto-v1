@@ -1,6 +1,6 @@
 import type { ConteudoDoRoteiroDeVisita } from '../padroes/padroesDocumentais.ts';
 import type { PessoaDoCampo } from './pessoaDoCampo.ts';
-import type { VedacaoPlanejadaDoCampo } from './vedacaoPlanejadaDoCampo.ts';
+import type { VedacaoPlanejadaDoCampo } from './tipoDaVedacaoPlanejada.ts';
 
 export type SexoDoAnimal = 'macho' | 'femea';
 
