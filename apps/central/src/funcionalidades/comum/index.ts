@@ -24,3 +24,4 @@ export { diaEHora, diasDaSemanaDe, diasEntre, nomeDoDia, somarDias } from './dia
 export { MotivoDaDecisao } from './componentes/MotivoDaDecisao.tsx';
 export { Indisponivel } from './componentes/Indisponivel.tsx';
 export { lerDecimal } from './numeros.ts';
+export { emRisco, type ClienteEmRisco } from './risco.ts';

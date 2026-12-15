@@ -118,7 +118,7 @@ function abrir(caminho: string, cenario: CenarioDaCentral = {}) {
 }
 
 async function cartaoDosRiscos(): Promise<HTMLElement> {
-  const titulo = await screen.findByRole('heading', { name: 'Cliente em risco' });
+  const titulo = await screen.findByRole('heading', { name: 'Clientes em risco' });
   const cartao = titulo.closest('section');
   if (cartao === null) throw new Error('O cartão de clientes em risco sumiu.');
   return cartao;

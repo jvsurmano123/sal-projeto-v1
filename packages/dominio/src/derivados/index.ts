@@ -10,6 +10,13 @@ export {
   type EntradaDosComponentesDaSaude,
   type IndicadorRealizado,
 } from './componentesDaSaude.ts';
+export {
+  AREA_DO_INDICADOR_DE_META,
+  areasDaSaude,
+  indicadoresDaSaude,
+  PESO_DO_INDICADOR_NA_SAUDE,
+  type IndicadorDeMetaParaSaude,
+} from './indicadoresDaSaude.ts';
 export { padraoDaSaudeDeConteudo, PADRAO_DA_SAUDE_INICIAL, type PadraoDaSaude } from './padraoDaSaude.ts';
 export {
   AREAS_DA_SAUDE,

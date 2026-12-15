@@ -1,4 +1,4 @@
-import { conferirDecisaoDaTransferencia, paraInstante, transferenciasPendentes } from '@central/dominio';
+import { transferenciasQueRecebe, paraInstante, transferenciasPendentes } from '@central/dominio';
 import { cn } from '@central/ui';
 import { CircleCheck, Clock } from 'lucide-react';
 import { useState } from 'react';
@@ -67,16 +67,13 @@ export function TelaAprovarAlocacao() {
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const agora = paraInstante(Date.parse(campo.foto.geradoEm));
   const todas = transferenciasPendentes(campo.foto);
-  const pendentes = todas.filter(
-    (pendente) =>
-      conferirDecisaoDaTransferencia({
-        usuario: perfil.usuario,
-        fazendaId,
-        pacote: campo.foto,
-        pendente,
-        agora,
-      }).ok,
-  );
+  const pendentes = transferenciasQueRecebe({
+    usuario: perfil.usuario,
+    fazendaId,
+    pacote: campo.foto,
+    pendentes: todas,
+    agora,
+  });
   const selecionada = pendentes.find(({ eventoId }) => eventoId === escolhido);
   const voltarPara = `/campo/${fazendaId}/rebanho`;
   if (todas.length === 0) return <SemPendencia voltarPara={voltarPara} />;

@@ -3,9 +3,12 @@ export { agregadosDoLancamento, versoesConhecidas } from './agregadosDoLancament
 export {
   conferirDecisaoDaTransferencia,
   conferirDecisaoDoLancamento,
+  conferirQuemDecideOLancamento,
   conferirRevisaoDoLancamento,
   DIAS_PARA_O_GERENTE_RECEBER,
+  transferenciasQueRecebe,
   type ErroDaAprovacao,
+  type TipoDecididoPeloDono,
 } from './aprovacaoDoLancamento.ts';
 export { cabecasDoLote, idDerivado, retiroDoPasto } from './apoio.ts';
 export { controlaProdutoPronto, formulaVigente, quilosDaBatida, quilosDaEntrada } from './aplicarEstoque.ts';
