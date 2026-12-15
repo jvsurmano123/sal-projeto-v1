@@ -5,21 +5,23 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 
 export type PodeDecidirARevisao = (evento: EventoDoRebanhoDaTelaDeRebanho) => boolean;
 
+type UsuarioLido = { readonly fazendaId: string; readonly usuario: UsuarioParaAutorizar | null };
+
 const NINGUEM: PodeDecidirARevisao = () => false;
 
 export function useQuemDecideARevisao(fazendaId: string): PodeDecidirARevisao {
   const { lerUsuarioNaFazenda } = useCasosDeUso();
-  const [usuario, setUsuario] = useState<UsuarioParaAutorizar | null>(null);
+  const [lido, setLido] = useState<UsuarioLido | null>(null);
   useEffect(() => {
     let vigente = true;
-    setUsuario(null);
-    void lerUsuarioNaFazenda(fazendaId).then((lido) => {
-      if (vigente) setUsuario(lido.ok ? lido.valor : null);
+    void lerUsuarioNaFazenda(fazendaId).then((resultado) => {
+      if (vigente) setLido({ fazendaId, usuario: resultado.ok ? resultado.valor : null });
     });
     return () => {
       vigente = false;
     };
   }, [lerUsuarioNaFazenda, fazendaId]);
+  const usuario = lido?.fazendaId === fazendaId ? lido.usuario : null;
   if (usuario === null) return NINGUEM;
   return (evento) => conferirRevisaoDoLancamento({ usuario, fazendaId, autorId: evento.autorId }).ok;
 }

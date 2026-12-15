@@ -13,7 +13,6 @@ function evento(
   id: string,
   envio: EventoDoRebanhoDaTelaDeRebanho['envio'],
   acao: EventoDoRebanhoDaTelaDeRebanho['acao'],
-  autorId = 'usuario-capataz',
 ) {
   return {
     id,
@@ -25,7 +24,7 @@ function evento(
     quantidade: 1,
     pasto: 'P1',
     registradoPor: 'Carlos',
-    autorId,
+    autorId: 'usuario-capataz',
     envio,
     acao,
   };
@@ -154,12 +153,10 @@ describe('T-215 · os botões de decidir aparecem só para quem decide (conferir
       {
         ...HISTORICO,
         eventos: [
-          evento(
-            '00000000-0000-4000-8000-000000000001',
-            'com-problema',
-            'decidir-revisao',
-            CONSULTOR_DE_TESTE.usuarioId,
-          ),
+          {
+            ...evento('00000000-0000-4000-8000-000000000001', 'com-problema', 'decidir-revisao'),
+            autorId: CONSULTOR_DE_TESTE.usuarioId,
+          },
         ],
       },
     );
