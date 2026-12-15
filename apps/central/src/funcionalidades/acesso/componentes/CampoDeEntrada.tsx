@@ -3,7 +3,7 @@ import { useId, useState, type ComponentProps } from 'react';
 export type PropsCampoDeEntrada = Omit<ComponentProps<'input'>, 'type' | 'children'> & {
   readonly rotulo: string;
   readonly erro?: string | undefined;
-  readonly tipo: 'email' | 'senha';
+  readonly tipo: 'email' | 'senha' | 'texto';
 };
 
 type Visibilidade = 'escondida' | 'visivel';
@@ -29,7 +29,7 @@ export function CampoDeEntrada(props: PropsCampoDeEntrada) {
   const idDoErro = `${idDoCampo}-erro`;
   const [visibilidade, setVisibilidade] = useState<Visibilidade>('escondida');
   const caixa = erro === undefined ? 'border border-input' : 'border-2 border-destructive';
-  const tipoDoInput = tipo === 'email' ? 'email' : visibilidade === 'visivel' ? 'text' : 'password';
+  const tipoDoInput = tipo === 'email' ? 'email' : tipo === 'texto' || visibilidade === 'visivel' ? 'text' : 'password';
 
   return (
     <div className="flex flex-col gap-1.5 font-body">

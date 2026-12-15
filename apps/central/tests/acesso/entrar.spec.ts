@@ -43,7 +43,7 @@ test.describe('D-832 · D-910 · D-740 · T-002 · T-004 · T-009 · entrar na C
     await page.goto('/');
     await entrar(page, 'consultor@maxima.test', 'senha-errada');
 
-    await expect(page.getByRole('alert')).toContainText('E-mail ou senha errados');
+    await expect(page.getByRole('alert')).toContainText('Usuário, e-mail ou senha errados');
   });
 
   test('o admin da fazenda, sem papel na equipe Máxima, vê que o acesso é pelo app atual', async ({ page }) => {

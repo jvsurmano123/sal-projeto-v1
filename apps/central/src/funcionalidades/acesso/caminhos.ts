@@ -1,9 +1,7 @@
 export const CAMINHO_DE_ENTRAR = '/entrar';
 
 export const CAMINHOS_DE_EXEMPLO_DO_ACESSO = {
-  celular: '/entrar/celular',
   convite: '/convite',
-  cadastrarCelular: '/primeiro-acesso/celular',
   termo: '/termo-de-uso',
   cadastroAntigo: '/signup',
 } as const;
@@ -37,4 +35,5 @@ export function motivoDeEntrar(parametros: URLSearchParams): MotivoDeEntrar | un
 export const CAMINHOS_DA_SENHA = {
   esqueci: '/entrar/esqueci-a-senha',
   nova: '/entrar/nova-senha',
+  primeiroAcesso: '/entrar/crie-sua-senha',
 } as const;

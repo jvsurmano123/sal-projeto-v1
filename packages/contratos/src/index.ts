@@ -206,6 +206,7 @@ export {
   esquemaDaPessoaSemEmailCriada,
   esquemaDoPedidoDaPessoaSemEmail,
   esquemaDoPrimeiroAcesso,
+  esquemaDoPrimeiroAcessoConcluido,
   type AceiteDoConvite,
   type NovaSenhaProvisoriaGerada,
   type PedidoDaNovaSenhaProvisoria,
