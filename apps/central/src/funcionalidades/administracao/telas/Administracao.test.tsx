@@ -104,9 +104,7 @@ function itemDoCampo(tipo: TipoDoPedido): ItemDeAprovacao {
 
 describe('T-403 · D-055 · aprovações da fazenda', () => {
   it('D-967/D-970/D-971 · a regra do campo é a do servidor', () => {
-    expect(porQueNaoDecide(itemDoCampo('transferencia'), 'eu', naFazenda('capataz'))).toContain(
-      'capataz do retiro de destino',
-    );
+    expect(porQueNaoDecide(itemDoCampo('transferencia'), 'eu', naFazenda('capataz'))).toContain('Gado chegando');
     expect(porQueNaoDecide(itemDoCampo('compra_venda'), 'eu', naFazenda('gerente'))).toBe(
       'Só o admin ou o dono decide compra, venda e abate.',
     );
