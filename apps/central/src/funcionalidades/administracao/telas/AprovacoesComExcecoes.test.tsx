@@ -3,8 +3,8 @@ import { excecoesDaLinha } from '@central/contratos';
 import {
   decidirPedido,
   excecoesParaAutorizar,
+  permissoesDoDono,
   permissoesEfetivas,
-  PERMISSOES_DA_FAZENDA,
   TIPOS_DO_PEDIDO,
   type PedidoDeAprovacao,
   type PerfilDaFazenda,
@@ -18,7 +18,7 @@ import { porQueNaoDecide } from '../porQueNaoDecide.ts';
 
 const EU = ADMIN_DA_FAZENDA_DE_TESTE.usuarioId;
 const FAZENDA = 'f1';
-const DESLIGADO = 'A permissão de aprovar está desligada para você nesta fazenda.';
+const FECHADA = 'As aprovações não estão liberadas para você';
 
 function pedido(tipo: TipoDoPedido, solicitanteId = 'capataz'): PedidoDeAprovacao {
   return {
@@ -45,7 +45,7 @@ function fazendaLidaDoBanco(perfil: PerfilDaFazenda, excecoes: unknown, dono: Do
   const lidas = excecoesDaLinha(excecoes);
   const base = { ...SERRA, perfil, excecoes: excecoesParaAutorizar(lidas) };
   return dono === 'tambem_dono'
-    ? { ...base, papel: 'dono_cliente', permissoes: PERMISSOES_DA_FAZENDA }
+    ? { ...base, papel: 'dono_cliente', permissoes: permissoesDoDono(lidas) }
     : { ...base, papel: perfil, permissoes: permissoesEfetivas(perfil, lidas) };
 }
 
@@ -82,18 +82,18 @@ const DESLIGA_APROVAR = [{ permissao: 'aprovar', estado: 'desliga' }];
 const LIGA_APROVAR = [{ permissao: 'aprovar', estado: 'liga' }];
 
 describe('T-403 · D-716 · D-963 · o botão de decidir segue as exceções', () => {
-  it('o gerente com aprovar desligado não vê o botão de transferência nem de ajuste de estoque', async () => {
+  it('D-1043 · o gerente com aprovar desligado não abre a área nem vê o botão', async () => {
     abrirAprovacoes(fazendaLidaDoBanco('gerente', DESLIGA_APROVAR), [
       pedido('transferencia'),
       pedido('ajuste_estoque'),
     ]);
-    expect(await screen.findAllByText(DESLIGADO)).toHaveLength(2);
+    expect(await screen.findByRole('heading', { name: FECHADA })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
   });
 
-  it('B4.1 · o admin que também é dono, com aprovar desligado, não vê o botão', async () => {
+  it('B4.1 · o admin que também é dono, com aprovar desligado, não abre a área nem vê o botão', async () => {
     abrirAprovacoes(fazendaLidaDoBanco('admin', DESLIGA_APROVAR, 'tambem_dono'), [pedido('abate')]);
-    expect(await screen.findByText(DESLIGADO)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: FECHADA })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Aprovar' })).toBeNull();
   });
 
