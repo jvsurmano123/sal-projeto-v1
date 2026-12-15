@@ -112,19 +112,27 @@ SELECT pg_temp.como(:'dire', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator nem a diretoria lê o custo-hora', '0', pg_temp.custos_que_le());
 
 SELECT pg_temp.como(:'gest');
-SELECT pg_temp.confere('D-640 e D-1030 · o gestor recebe só o custo do cliente no mês, com a taxa vigente em cada dia',
-  '1050.00', pg_temp.custo_das_horas());
-SELECT pg_temp.confere('D-050 · o custo do gestor não inclui a fazenda do mesmo cliente em outra região', '1050.00',
+SELECT pg_temp.confere('D-1038 · o gestor da região não recebe o custo das horas de nenhum cliente', 'vazio',
   pg_temp.custo_das_horas());
 SELECT pg_temp.confere('a competência é o mês inteiro: um dia solto é recusado', '22023',
   pg_temp.tenta('SELECT * FROM central.custo_das_horas_por_cliente(''2026-12-05'')'));
-SELECT pg_temp.confere('trocar a competência não lê taxa de fora dela: novembro sem custo-hora vigente fica sem base', '-',
-  pg_temp.custo_das_horas('2026-11-01'));
+SELECT pg_temp.como(:'gest_o');
+SELECT pg_temp.confere('D-1038 · o gestor de outra região também não recebe custo', 'vazio', pg_temp.custo_das_horas());
 SELECT pg_temp.como(:'dire');
 SELECT pg_temp.confere('a diretoria recebe o cliente inteiro; consultor sem custo-hora deixa o custo sem base', '-',
   pg_temp.custo_das_horas());
-SELECT pg_temp.como(:'gest_o');
-SELECT pg_temp.confere('o gestor de outra região só recebe a fazenda da região dele, sem custo-hora', '-', pg_temp.custo_das_horas());
+SELECT pg_temp.confere('trocar a competência não lê taxa de fora dela: novembro sem custo-hora vigente fica sem base', '-',
+  pg_temp.custo_das_horas('2026-11-01'));
+RESET ROLE;
+SELECT pg_temp.confere('a diretoria define o custo-hora do consultor da outra região', 'ok',
+  pg_temp.definir('guardar_custo_hora_do_consultor', :'dire', :'cons_o', 50));
+SET ROLE authenticated;
+SELECT pg_temp.como(:'dire');
+SELECT pg_temp.confere(
+  'D-1038 · a diretoria recebe o custo das horas com a taxa vigente em cada dia: 2,5 h × 100 + 4 h × 200 + 1 h × 50',
+  '1100.00', pg_temp.custo_das_horas());
+SELECT pg_temp.como(:'dire', 'aal1');
+SELECT pg_temp.confere('D-740 · sem segundo fator nem a diretoria recebe custo', 'vazio', pg_temp.custo_das_horas());
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('o consultor não recebe custo', 'vazio', pg_temp.custo_das_horas());
 SELECT pg_temp.como(:'gest', 'aal1');

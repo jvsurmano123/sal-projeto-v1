@@ -1,6 +1,7 @@
 import { Botao, TabelaDensa } from '@central/ui';
 import { Download } from 'lucide-react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
+import { usePapeisDaSessao } from '../../acesso';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura } from '../../comum';
 import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
@@ -43,13 +44,35 @@ function CargaPorConsultor({ exemplo }: { readonly exemplo: CapacidadeEMargemDeE
   );
 }
 
+const TITULO_DO_CARTAO: Readonly<Record<VisaoDoCusto, string>> = {
+  horas: 'Horas e despesas por cliente',
+  capacidade: 'Custo por cliente',
+  margem: 'Custo por cliente',
+};
+
+const COMO_O_CUSTO_E_CONTADO =
+  'Custo = horas × custo-hora do consultor + despesas aprovadas (D-637, D-640). Horas de escritório são estimadas (≈). Sem custo-hora, tempo padrão de escritório ou despesa aprovada, o valor aparece como "sem base".';
+
+const NOTA_DA_VISAO: Readonly<Record<VisaoDoCusto, string>> = {
+  horas:
+    'Horas de escritório são estimadas (≈). Sem tempo padrão de escritório ou despesa aprovada, o valor aparece como "sem base". Custo das horas, mensalidade e margem aparecem só para a diretoria (D-1038).',
+  capacidade: `${COMO_O_CUSTO_E_CONTADO} Mensalidade e margem aparecem só na margem por cliente.`,
+  margem: `${COMO_O_CUSTO_E_CONTADO} Margem abaixo de 20% fica Crítico (padrão da diretoria).`,
+};
+
+const TITULO_DA_TELA: Readonly<Record<VisaoDoCusto, string>> = {
+  horas: 'Capacidade, horas e despesas por cliente',
+  capacidade: 'Capacidade e custo por cliente',
+  margem: 'Margem por cliente',
+};
+
 function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; readonly visao: VisaoDoCusto }) {
   return (
     <>
       <CargaPorConsultor exemplo={props.exemplo} />
-      <Cartao titulo="Custo por cliente" acao={props.visao === 'margem' ? <SeloSoDiretoria /> : undefined}>
+      <Cartao titulo={TITULO_DO_CARTAO[props.visao]} acao={props.visao === 'margem' ? <SeloSoDiretoria /> : undefined}>
         <TabelaDensa
-          rotulo="Custo por cliente"
+          rotulo={TITULO_DO_CARTAO[props.visao]}
           colunas={colunasDoCusto(props.visao)}
           linhas={props.exemplo.clientes}
           chaveDaLinha={({ id }) => id}
@@ -59,13 +82,7 @@ function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; 
           total={() => totalDoCusto(props.exemplo.total, props.visao)}
         />
       </Cartao>
-      <p className="text-[13px] leading-5 text-muted-foreground">
-        Custo = horas × custo-hora do consultor + despesas aprovadas (D-637, D-640). Horas de escritório são estimadas
-        (≈). Sem custo-hora, tempo padrão de escritório ou despesa aprovada, o valor aparece como "sem base".{' '}
-        {props.visao === 'margem'
-          ? 'Margem abaixo de 20% fica Crítico (padrão da diretoria).'
-          : 'Mensalidade e margem aparecem só para a diretoria.'}
-      </p>
+      <p className="text-[13px] leading-5 text-muted-foreground">{NOTA_DA_VISAO[props.visao]}</p>
     </>
   );
 }
@@ -74,7 +91,7 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeituraDaGestao(exemplos.gestao.lerCapacidadeEMargem);
   const exportacao = useExportacaoDaGestao();
-  const titulo = visao === 'margem' ? 'Margem por cliente' : 'Capacidade e custo por cliente';
+  const titulo = TITULO_DA_TELA[visao];
   const area = visao === 'margem' ? 'Diretoria' : 'Gestão';
   const pronta = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor : null;
   return (
@@ -109,7 +126,9 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
 }
 
 export function TelaCapacidade() {
-  return <TelaDoCusto visao="capacidade" />;
+  const papeis = usePapeisDaSessao();
+  const daDiretoria = papeis.includes('diretoria') || papeis.includes('diretoria_tecnica');
+  return <TelaDoCusto visao={daDiretoria ? 'capacidade' : 'horas'} />;
 }
 
 export function TelaMargem() {

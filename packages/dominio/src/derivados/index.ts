@@ -66,8 +66,11 @@ export {
 export {
   aplicarAjustesDaRotina,
   aplicarAjustesDosLimites,
+  aplicarAjustesDosPrazos,
   limitesDaRotinaDoPadrao,
   limitesDoPadraoDeAlertas,
+  prazosDasEntregasDoPadrao,
   SEM_LIMITES_DA_ROTINA,
 } from './limites.ts';
+export { entregasAtrasadas } from './regras/entregas.ts';
 export * from './tipos.ts';

@@ -2,6 +2,7 @@ import { TIPOS_DO_ALERTA } from '../gestao/alerta.ts';
 import { DIAS_SEM_LANCAMENTO_PADRAO, formatarDiaBrasileiro } from './datas.ts';
 import { categoriasSemPlanoNoPan as alertasDeCategoriasSemPlanoNoPan } from './regras/categoriaSemPlanoNoPan.ts';
 import { estoqueAcabando as alertasDeEstoqueAcabando } from './regras/estoque.ts';
+import { entregasAtrasadas } from './regras/entregas.ts';
 import { visitaForaDaFrequencia } from './regras/frequencia.ts';
 import { mortalidadeAnormal as alertaDeMortalidadeAnormal } from './regras/mortalidade.ts';
 import { renovacaoProxima } from './regras/renovacao.ts';
@@ -74,6 +75,7 @@ export function condicoesDeAlertaDaFazenda(entrada: EntradaDosAlertasDaFazenda):
     ...alertasDeCategoriasSemPlanoNoPan({ categorias }),
     ...renovacaoProxima({ rotina, hoje: entrada.hoje }),
     ...visitaForaDaFrequencia({ rotina, hoje: entrada.hoje }),
+    ...entregasAtrasadas({ entregas: entrada.entregas, hoje: entrada.hoje }),
   ];
 }
 

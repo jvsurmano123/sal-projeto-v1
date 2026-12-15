@@ -56,6 +56,25 @@ describe('T-401 · entregas recebidas vêm do banco', () => {
     expect(lida).toMatchObject({ id: 'e1', titulo: 'PAN 2027', tipo: 'PAN', vigente: 'sim', autora: 'Renata' });
   });
 
+  it('E2 · vigente e lida não dependem do dia da entrega nem da leitura; só o detalhe muda', () => {
+    const dias = ['2026-12-14T23:50:00Z', '2026-12-15T00:45:00Z', '2026-12-15T03:59:00Z', '2027-01-01T04:01:00Z'];
+    const lidas = dias.map((entregue_em) => {
+      const [unica] = entregasDaFazenda({
+        ...ENTREGAS,
+        entregas: ENTREGAS.entregas.filter((linha) => linha.id === 'e1').map((linha) => ({ ...linha, entregue_em })),
+        leituras: [{ entrega_id: 'e1', lida_em: entregue_em }],
+      });
+      return unica;
+    });
+    expect(lidas.map((entrega) => [entrega?.vigente, entrega?.nova])).toEqual(dias.map(() => ['sim', 'nao']));
+    expect(lidas.map((entrega) => entrega?.detalhe)).toEqual([
+      'v1 · entregue 14/12',
+      'v1 · entregue 14/12',
+      'v1 · entregue 14/12',
+      'v1 · entregue 01/01',
+    ]);
+  });
+
   it('D-174 · a leitura da pessoa marca a entrega como lida no dia da fazenda', () => {
     expect(nova).toMatchObject({ nova: 'sim', lidaEm: null });
     expect(lida).toMatchObject({ nova: 'nao', lidaEm: '10/11' });
