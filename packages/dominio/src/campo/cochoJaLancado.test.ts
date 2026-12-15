@@ -147,6 +147,18 @@ describe('D-952 · cocho já lançado no dia · corrigir a anterior', () => {
     }
   });
 
+  it('duas correções seguidas do mesmo original deixam o saldo de sacos prontos pela última quantidade', () => {
+    const segunda = lancamentoDeTeste(
+      { tipo: 'distribuicao', payload: { ...DISTRIBUICAO, sacos: 10, corrigeLancamentoId: ANTERIOR } },
+      { registradoEm: '2026-12-03T14:00:00.000Z' },
+    );
+    const foto = fotoDoAparelho(pacoteComAnterior(), [naFila(correcao(7), JOAO), naFila(segunda, JOAO)]);
+    expect(distribuicoesDoCochoNoDia(foto, I.cochoBuriti, HOJE_NO_CAMPO)).toMatchObject([{ id: ANTERIOR, sacos: 10 }]);
+    expect(foto.eventos).toHaveLength(1);
+    expect(foto.eventos[0]?.correcoes).toHaveLength(2);
+    expect(sacosProntos(foto)).toBe(11);
+  });
+
   it('a correção aceita substitui a quantidade do anterior no histórico', () => {
     const foto = fotoDoAparelho(pacoteComAnterior(), [naFila(correcao(7), JOAO)]);
     expect(foto.eventos[0]?.payload).not.toHaveProperty('corrigeLancamentoId');
