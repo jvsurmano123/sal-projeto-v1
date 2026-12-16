@@ -27,7 +27,7 @@ async function entrar(email: string): Promise<ClienteSupabase> {
   return cliente;
 }
 
-async function comSegundoFator(email: string): Promise<ClienteSupabase> {
+async function inscreverSegundoFator(email: string): Promise<ClienteSupabase> {
   const cliente = await entrar(email);
   const inscricao = await cliente.auth.mfa.enroll({
     factorType: 'totp',
@@ -41,6 +41,16 @@ async function comSegundoFator(email: string): Promise<ClienteSupabase> {
   if (confirmacao.error !== null) throw new Error(`Não confirmou o 2º fator de ${email}: ${confirmacao.error.message}`);
   fatores.push({ cliente, id: inscricao.data.id });
   return cliente;
+}
+
+const comSegundoFatorJa = new Map<string, Promise<ClienteSupabase>>();
+
+function comSegundoFator(email: string): Promise<ClienteSupabase> {
+  const existente = comSegundoFatorJa.get(email);
+  if (existente !== undefined) return existente;
+  const nova = inscreverSegundoFator(email);
+  comSegundoFatorJa.set(email, nova);
+  return nova;
 }
 
 function desde(): string {
