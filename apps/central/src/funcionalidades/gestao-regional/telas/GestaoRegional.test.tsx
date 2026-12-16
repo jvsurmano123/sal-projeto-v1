@@ -156,6 +156,7 @@ describe('T-300 e T-301 · equipe e carteira lidas do banco', () => {
         visitasContratadas: null,
         entregasEmDia: null,
         entregasPrevistas: null,
+        entregasVencidas: null,
         alertas: null,
         clientesNoVermelho: null,
         horas: null,

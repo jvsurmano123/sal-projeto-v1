@@ -24,6 +24,7 @@ const ACIMA: ConsultorDaEquipe = {
   visitasContratadas: 6,
   entregasEmDia: 4,
   entregasPrevistas: 5,
+  entregasVencidas: 5,
   alertas: 2,
   clientesNoVermelho: 1,
   horas: 150,

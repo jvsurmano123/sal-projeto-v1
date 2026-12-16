@@ -70,7 +70,7 @@ export function totalDaEquipe(consultores: ReadonlyArray<ConsultorDaEquipe>) {
     ),
     entregas: deOuSemBase(
       soma((c) => c.entregasEmDia),
-      soma((c) => c.entregasPrevistas),
+      soma((c) => c.entregasVencidas),
     ),
     alertas: ouSemBase(soma((c) => c.alertas)),
     vermelho: ouSemBase(soma((c) => c.clientesNoVermelho)),
@@ -149,9 +149,9 @@ export function colunasDaEquipe(aoAbrir: (consultor: ConsultorDaEquipe) => void)
     },
     {
       id: 'entregas',
-      titulo: 'Entregas em dia',
+      titulo: 'Entregas em dia (das vencidas)',
       tipo: 'numero',
-      celula: (c) => deOuSemBase(c.entregasEmDia, c.entregasPrevistas),
+      celula: (c) => deOuSemBase(c.entregasEmDia, c.entregasVencidas),
     },
     {
       id: 'alertas',
@@ -179,5 +179,6 @@ export function totalDosIndicadores(consultores: ReadonlyArray<ConsultorDaEquipe
     contratadas: soma((c) => c.visitasContratadas),
     emDia: soma((c) => c.entregasEmDia),
     previstas: soma((c) => c.entregasPrevistas),
+    vencidas: soma((c) => c.entregasVencidas),
   };
 }

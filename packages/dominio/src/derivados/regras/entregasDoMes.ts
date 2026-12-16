@@ -29,13 +29,16 @@ export type EntregaDoMes = {
   readonly consultorId: string | null;
   readonly prazo: DiaDaFazenda;
   readonly prevista: boolean;
+  readonly vencida: boolean;
   readonly emDia: boolean;
   readonly aVencer: boolean;
 };
 
 type Mes = { readonly ano: number; readonly indice: number };
 
-type Obrigacao = Omit<EntregaDoMes, 'prevista' | 'emDia' | 'aVencer'> & { readonly entregueEm: DiaDaFazenda | null };
+type Obrigacao = Omit<EntregaDoMes, 'prevista' | 'vencida' | 'emDia' | 'aVencer'> & {
+  readonly entregueEm: DiaDaFazenda | null;
+};
 
 function diaEmUtc(ano: number, indiceDoMes: number, dia: number): DiaDaFazenda {
   return paraDiaDaFazenda(paraInstante(Date.UTC(ano, indiceDoMes, dia)), FUSO_UTC);
@@ -121,6 +124,7 @@ export function entregasDoMes({
       return {
         ...obrigacao,
         prevista,
+        vencida: prevista && obrigacao.prazo < hoje,
         emDia: prevista && entregueEm !== null && entregueEm <= obrigacao.prazo,
         aVencer: entregueEm === null && obrigacao.prazo >= hoje && obrigacao.prazo <= limite,
       };
