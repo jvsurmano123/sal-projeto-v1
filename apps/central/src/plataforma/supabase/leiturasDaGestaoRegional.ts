@@ -3,6 +3,7 @@ import { type LinhasDaCarga } from './cargaDaRegiao.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { todas, type FalhaDaConsultaDaGestao as Falha } from './consultaDaGestao.ts';
 import { lerCustoDoMes } from './custoDoMesSupabase.ts';
+import { lerEntregasDaRegiao, SEM_ENTREGAS } from './entregasDaEquipe.ts';
 import { lerIndicadoresDaEquipe } from './indicadoresDaEquipe.ts';
 import { lerNotasRapidas } from './notasRapidasDaRegiao.ts';
 import type { LinhaDaResposta } from './satisfacaoDaRegiao.ts';
@@ -35,10 +36,18 @@ export async function lerCargaComCusto(cliente: ClienteSupabase, hoje: string) {
 }
 
 export async function lerCargaEIndicadores(cliente: ClienteSupabase, hoje: string) {
-  const [carga, indicadores] = await Promise.all([lerCargaComCusto(cliente, hoje), lerIndicadoresDaEquipe(cliente)]);
+  const [carga, indicadores, entregas] = await Promise.all([
+    lerCargaComCusto(cliente, hoje),
+    lerIndicadoresDaEquipe(cliente),
+    lerEntregasDaRegiao(cliente, hoje),
+  ]);
   if (!carga.ok) return carga;
   if (!indicadores.ok) return indicadores;
-  return sucesso({ carga: carga.valor, indicadores: indicadores.valor });
+  return sucesso({
+    carga: carga.valor,
+    indicadores: indicadores.valor,
+    entregas: entregas.ok ? entregas.valor : SEM_ENTREGAS,
+  });
 }
 
 export function lerRespostas(cliente: ClienteSupabase) {

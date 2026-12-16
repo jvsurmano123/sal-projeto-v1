@@ -73,4 +73,11 @@ export {
   SEM_LIMITES_DA_ROTINA,
 } from './limites.ts';
 export { entregasAtrasadas } from './regras/entregas.ts';
+export {
+  DIAS_PARA_A_ENTREGA_A_VENCER,
+  entregasDoMes,
+  type EntregaDoMes,
+  type FazendaParaEntregasDoMes,
+  type TipoDaEntregaDoMes,
+} from './regras/entregasDoMes.ts';
 export * from './tipos.ts';
