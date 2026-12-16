@@ -17,6 +17,7 @@ import {
 import { capacidadeEMargemDaRegiao, cargaDaRegiao } from './cargaDaRegiao.ts';
 import { distribuicaoDaRegiao } from './distribuicaoDaRegiao.ts';
 import { equipeComCarga } from './equipeComCarga.ts';
+import { equipeComEntregas } from './entregasDaEquipe.ts';
 import { equipeComIndicadores } from './indicadoresDaEquipe.ts';
 import {
   lerCarga,
@@ -193,10 +194,14 @@ export function criarLeitorDaGestaoRegionalSupabase(
       comLinhas(
         () => lerCargaEIndicadores(cliente, diaDeHoje(relogio)),
         (linhas, lido) =>
-          equipeComIndicadores(
-            equipeComCarga(equipeDaRegiao(linhas), cargaDaRegiao(linhas, lido.carga)),
+          equipeComEntregas(
+            equipeComIndicadores(
+              equipeComCarga(equipeDaRegiao(linhas), cargaDaRegiao(linhas, lido.carga)),
+              linhas,
+              lido.indicadores,
+            ),
             linhas,
-            lido.indicadores,
+            lido.entregas,
           ),
         recorte,
       ),

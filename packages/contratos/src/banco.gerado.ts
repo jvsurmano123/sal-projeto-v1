@@ -7139,6 +7139,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      entregas_da_regiao: { Args: { p_desde: string }; Returns: Json };
       entregas_para_o_motor: { Args: { p_fazenda_id: string; p_hoje: string }; Returns: Json };
       enviar_despesas_do_mes: { Args: { p_autor_id: string; p_chave: string; p_mes: string }; Returns: undefined };
       enviar_sugestao_do_consultor: {

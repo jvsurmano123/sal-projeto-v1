@@ -45,6 +45,19 @@ function textoOuNulo(valor: number | null, texto: (numero: number) => string) {
   return valor === null ? null : texto(valor);
 }
 
+function detalheDasEntregas(
+  equipe: EquipeDeExemplo,
+  total: { readonly emDia: number | null; readonly previstas: number | null },
+): string {
+  if (equipe.entregasPercentual === null) {
+    return total.previstas === 0 ? 'Nenhuma entrega prevista no mês' : 'Entregas ainda não lidas do banco';
+  }
+  const contagem = `${String(total.emDia ?? 0)} de ${String(total.previstas ?? 0)}`;
+  return equipe.entregasAlvo === null
+    ? `${contagem} · alvo sem base`
+    : `Na meta · ${contagem} · alvo ${String(equipe.entregasAlvo)}%`;
+}
+
 function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
   const total = totalDosIndicadores(equipe.consultores);
   return (
@@ -66,12 +79,8 @@ function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
       <NumeroDaEquipe
         rotulo="Entregas em dia"
         valor={textoOuNulo(equipe.entregasPercentual, (n) => `${String(n)}%`)}
-        detalhe={
-          equipe.entregasPercentual === null || equipe.entregasAlvo === null
-            ? 'Entregas ainda não lidas do banco'
-            : `Na meta · ${String(total.emDia ?? 0)} de ${String(total.previstas ?? 0)} · alvo ${String(equipe.entregasAlvo)}%`
-        }
-        tom="ok"
+        detalhe={detalheDasEntregas(equipe, total)}
+        tom={equipe.entregasAlvo === null ? 'neutro' : 'ok'}
       />
       <NumeroDaEquipe
         rotulo="Clientes no vermelho"
