@@ -21,7 +21,7 @@ const GRUPOS_DA_PAGINA = [
   'cadastro',
 ] as const;
 
-const GRUPOS_DE_EXEMPLOS = ['acesso', 'consultor', 'fazenda', 'gestao', 'padroes'] as const;
+const GRUPOS_DE_EXEMPLOS = ['consultor', 'fazenda', 'gestao'] as const;
 
 describe('D-963 · D-982 · a composição de produção devolve Indisponível para cada leitor sem banco', () => {
   it('confere todos os leitores que continuam sendo o fallback de indisponível', async () => {
@@ -61,10 +61,7 @@ describe('D-963 · D-982 · a composição de produção devolve Indisponível p
         'documentos.cofre',
         'documentos.dossie',
         'documentos.retrospectiva',
-        'cadastro.importacao',
         'consultor.lerConhecimento',
-        'consultor.lerConversa',
-        'consultor.lerAgentes',
       ]),
     );
   });

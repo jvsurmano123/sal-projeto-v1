@@ -16,12 +16,10 @@ export const exemplosDoConsultorIndisponiveis: ExemplosDoConsultor = {
   lerDespesas: leitura(),
   lerConhecimento: leitura(),
   lerTrilha: leitura(),
-  lerConversa: leitura(),
   lerBusca: leitura(),
   lerNotificacoes: leitura(),
   lerPrevisaoDeNucleo: leitura(),
   lerCadastroDeClientes: leitura(),
   lerImplantacao: leituraDaFazenda(),
   lerPerfil: leitura(),
-  lerAgentes: leitura(),
 };

@@ -30,11 +30,11 @@ function Proporcao(props: { readonly feitas: number; readonly previstas: number 
       </span>
     );
   }
-  const largura = props.previstas === 0 ? 0 : Math.round((props.feitas / props.previstas) * 100);
+  const largura = props.previstas === 0 ? 0 : Math.min(100, Math.round((props.feitas / props.previstas) * 100));
   return (
     <span className="flex flex-col gap-1">
       <span>
-        {String(props.feitas)} de {String(props.previstas)}
+        {String(props.feitas)} de {props.previstas.toLocaleString('pt-BR')}
       </span>
       <span className="block h-1 w-28 bg-secondary">
         <span className="block h-1 bg-status-ok" style={{ width: `${String(largura)}%` }} />
@@ -50,7 +50,11 @@ function somaConhecida(consultores: ReadonlyArray<ConsultorDaEquipe>, campo: (c:
 }
 
 function deOuSemBase(feitas: number | null, previstas: number | null) {
-  return feitas === null || previstas === null ? <SemBase /> : `${String(feitas)} de ${String(previstas)}`;
+  return feitas === null || previstas === null ? (
+    <SemBase />
+  ) : (
+    `${feitas.toLocaleString('pt-BR')} de ${previstas.toLocaleString('pt-BR')}`
+  );
 }
 
 export function totalDaEquipe(consultores: ReadonlyArray<ConsultorDaEquipe>) {

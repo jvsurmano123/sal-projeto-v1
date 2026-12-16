@@ -116,5 +116,4 @@ export type LeitorCadastro = {
   readonly contrato: LeitorDaTela<DadosDoContratoDaTelaDeCadastro>;
   readonly configuracoes: LeitorDaTela<DadosDasConfiguracoesDaTelaDeCadastro>;
   readonly gravacaoDasConfiguracoes?: GravadorDasConfiguracoesDaFazenda;
-  readonly importacao: LeitorDaTela<DadosDaImportacaoDaTelaDeCadastro>;
 };

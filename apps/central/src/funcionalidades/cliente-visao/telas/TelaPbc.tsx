@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { useIndisponivel } from '../../comum';
 import { AcoesDoPbc } from '../componentes/AcoesDoPbc.tsx';
 import { BlocoDoPbc, type VisaoDoPbc } from '../componentes/BlocoDoPbc.tsx';
 import { ConsolidadoDoCliente } from '../componentes/ConsolidadoDoCliente.tsx';
@@ -21,7 +20,7 @@ import { baixarPdfDoPbc } from '../dados/baixarPdfDoPbc.ts';
 
 export const prancheta = 'T-200' as const;
 
-type Painel = ModoDaGaveta | 'periodo';
+type Painel = ModoDaGaveta;
 
 const SEM_PERMISSAO_PARA_NOTA = new Set(['acao_fora_do_perfil', 'sem_vinculo_com_a_fazenda']);
 
@@ -206,9 +205,6 @@ export function TelaPbc() {
   const leitura = useDadosDaTela(paginaDoCliente.visao.pbc);
   const [visao, setVisao] = useState<VisaoDoPbc>('equipe');
   const [comparar, setComparar] = useState<'sim' | 'nao'>('nao');
-  const outroPeriodo = useIndisponivel(
-    'Escolher outro período ainda não está disponível: o PBC mostra o período lido do banco. Nada é simulado.',
-  );
   const exportacao = useExportacaoDoPbc(gravador);
   const pronto = leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo : undefined;
   const periodoAtual = pronto?.periodo ?? 'Período';
@@ -232,7 +228,6 @@ export function TelaPbc() {
           visao={visao}
           comparar={comparar}
           exportando={exportacao.exportando}
-          aoPeriodo={outroPeriodo.tentar}
           aoComparar={() => {
             setComparar(comparar === 'sim' ? 'nao' : 'sim');
           }}
@@ -245,7 +240,6 @@ export function TelaPbc() {
     >
       {(pbc) => (
         <>
-          {outroPeriodo.aviso}
           <FalhaDoPdf texto={exportacao.falha} />
           {consolidado === undefined ? null : <ConsolidadoDoCliente leitor={consolidado} visao={visao} />}
           <PbcCarregado pbc={pbc} visao={visao} comparar={comparar} fazendaId={leitura.fazendaId} gravador={gravador} />

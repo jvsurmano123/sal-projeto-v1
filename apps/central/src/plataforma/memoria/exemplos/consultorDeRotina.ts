@@ -1,6 +1,5 @@
 import type {
   ConhecimentoDoConsultor,
-  ConversaDoAssistente,
   TrilhaDoConsultor,
   BuscaDoConsultor,
 } from '../../../funcionalidades/consultor/tipos.ts';
@@ -37,34 +36,6 @@ export const CONHECIMENTO: ConhecimentoDoConsultor = {
       resumo: 'Raio em pasto de aroeira; cerca e pouso revistos com o gerente.',
       data: '15/11',
     },
-  ],
-};
-
-export const CONVERSA: ConversaDoAssistente = {
-  contexto: 'Pecuária Rio Manso › Faz. Rio Manso',
-  cotaUsada: 142,
-  cotaTotal: 200,
-  renovaEm: '01/12',
-  pergunta: 'Por que a saúde do Rio Manso caiu de 58 para 41 em novembro?',
-  resposta: [
-    'A nota caiu 17 pontos por três motivos (sem contar satisfação):',
-    '1. Alertas (−8): estoque de proteinado 0,3% furando e lotação acima do suporte no Pasto Aroeira 3.',
-    '2. Rotina (−6): 3 ações vencidas e a visita de novembro não aconteceu.',
-    '3. Resultados (−3): consumo 18% abaixo do PAN em outubro.',
-  ],
-  fontes: [
-    { id: '1', rotulo: 'Alertas abertos · Rio Manso', detalhe: '2 alertas · atualizado há 5 min' },
-    { id: '2', rotulo: 'Plano de ação · Rio Manso', detalhe: '11 ações · 3 vencidas' },
-    { id: '3', rotulo: 'Fechamento de consumo · out. · v1', detalhe: 'Entregue em 08/11' },
-  ],
-  acaoSugerida: {
-    titulo: 'Criar ação: "Comprar 120 sacos de proteinado 0,3% até 02/12"',
-    detalhes: 'Responsável: gerente (Marcos) · área Nutrição · origem: Assistente',
-  },
-  perguntasProntas: [
-    'Quais lotes estão fora da meta de consumo?',
-    'Resuma o mês da Santa Luzia para o PBC',
-    'Há lançamento suspeito nesta semana?',
   ],
 };
 

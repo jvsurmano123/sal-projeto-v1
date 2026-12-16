@@ -6,7 +6,6 @@ export function AcoesDoPbc(props: {
   readonly periodo: string;
   readonly visao: VisaoDoPbc;
   readonly comparar: 'sim' | 'nao';
-  readonly aoPeriodo: () => void;
   readonly aoComparar: () => void;
   readonly aoVisao: () => void;
   readonly aoExportar?: () => void;
@@ -16,10 +15,13 @@ export function AcoesDoPbc(props: {
   const ComparaIcone = props.comparar === 'sim' ? Check : Square;
   return (
     <>
-      <Botao variante="secundario" onClick={props.aoPeriodo}>
-        <Calendar aria-hidden="true" className="size-4" />
-        {props.periodo}
-      </Botao>
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Calendar aria-hidden="true" className="size-4 shrink-0" />
+        <span>
+          <span className="font-medium text-foreground">{props.periodo}</span> · O PBC mostra o período atual; outros
+          períodos virão numa próxima versão.
+        </span>
+      </p>
       <Botao variante="secundario" aria-pressed={props.comparar === 'sim'} onClick={props.aoComparar}>
         <ComparaIcone aria-hidden="true" className="size-4" />
         Comparar com a entrada

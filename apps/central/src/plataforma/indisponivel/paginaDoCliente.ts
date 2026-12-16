@@ -58,6 +58,5 @@ export const paginaDoClienteIndisponivel: PaginaDoCliente = {
     estrutura: leitor(),
     contrato: leitor(),
     configuracoes: leitor(),
-    importacao: leitor(),
   },
 };

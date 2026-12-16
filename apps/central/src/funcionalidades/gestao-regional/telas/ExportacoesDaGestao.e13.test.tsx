@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sucesso } from '@central/dominio';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 import type { AbaDaPlanilha } from '../../comum/exportacao/planilha.ts';
-import type { ConsultorDaEquipe, EquipeDeExemplo } from '../tipos.ts';
+import type { ConsultorDaEquipe, EquipeDeExemplo, NucleoDaRegiaoDeExemplo } from '../tipos.ts';
 import type { CapacidadeEMargemDeExemplo } from '../tiposDosCustos.ts';
 
 const planilha = vi.hoisted(() => ({
@@ -78,8 +78,24 @@ const CUSTO: CapacidadeEMargemDeExemplo = {
   },
 };
 
+const NUCLEO: NucleoDaRegiaoDeExemplo = {
+  origem: 'banco',
+  regiao: 'Região X',
+  janela: 'dez 2026 a nov 2027',
+  meses: ['dez'],
+  epocas: ['aguas'],
+  clientesSemPlano: 1,
+  agrupamentos: {
+    nucleo: [{ id: 'n1', nome: 'Núcleo Recria 40', detalhe: '2 clientes', toneladas: [3] }],
+    consultor: [],
+    cliente: [],
+    regiao: [],
+  },
+};
+
 const regiao = {
   lerEquipe: () => Promise.resolve(sucesso(EQUIPE)),
+  lerNucleoDaRegiao: () => Promise.resolve(sucesso(NUCLEO)),
   lerCapacidadeEMargem: () => Promise.resolve(sucesso(CUSTO)),
 };
 
@@ -132,5 +148,19 @@ describe('D-210 · as listas da gestão exportam dados do banco com o filtro apl
     const { nome, abas } = chamada();
     expect(nome).toBe('margem-por-cliente-dezembro-2026.xlsx');
     expect(titulos(abas)).toContain('Margem (%)');
+  });
+
+  it('T-302 · a previsão de núcleo do banco exporta a planilha por agrupamento', async () => {
+    abrirComoPapel('gestor', '/gestao/previsao-de-nucleo', { flags: CENTRAL_COMPLETA, regiao });
+    await screen.findByText('Núcleo Recria 40');
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar planilha' }));
+    await waitFor(() => {
+      expect(planilha.baixar).toHaveBeenCalledTimes(1);
+    });
+    const { nome, abas } = chamada();
+    expect(nome).toBe('previsao-de-nucleo-dez-2026-a-nov-2027.xlsx');
+    expect(abas[1]?.linhas[0]).toEqual(['Núcleo Recria 40', '2 clientes', 3, 3]);
+    expect(await screen.findByText('Planilha gerada com os filtros aplicados.')).toBeTruthy();
+    expect(screen.queryByText('Indisponível')).toBeNull();
   });
 });
