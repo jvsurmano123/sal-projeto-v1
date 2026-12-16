@@ -25,10 +25,11 @@ function visita(id: string, dia: string, entregueEm: string | null) {
 
 function resumo(hoje: string, parcial: Partial<FazendaParaEntregasDoMes>) {
   return entregasDoMes({ fazendas: [fazenda(parcial)], hoje: diaDeTeste(hoje) }).map(
-    ({ tipo, prazo, prevista, emDia, aVencer, consultorId }) => ({
+    ({ tipo, prazo, prevista, vencida, emDia, aVencer, consultorId }) => ({
       tipo,
       prazo,
       prevista,
+      vencida,
       emDia,
       aVencer,
       consultorId,
@@ -49,13 +50,30 @@ describe('D-1040 · entregas do mês: prevista, em dia e a vencer, pelos prazos 
     });
     const relatorios = lidas.filter(({ tipo }) => tipo === 'relatorio');
     expect(relatorios).toEqual([
-      { tipo: 'relatorio', prazo: '2026-12-08', prevista: true, emDia: true, aVencer: false, consultorId: 'renata' },
-      { tipo: 'relatorio', prazo: '2026-12-09', prevista: true, emDia: false, aVencer: false, consultorId: 'renata' },
+      {
+        tipo: 'relatorio',
+        prazo: '2026-12-08',
+        prevista: true,
+        vencida: true,
+        emDia: true,
+        aVencer: false,
+        consultorId: 'renata',
+      },
+      {
+        tipo: 'relatorio',
+        prazo: '2026-12-09',
+        prevista: true,
+        vencida: true,
+        emDia: false,
+        aVencer: false,
+        consultorId: 'renata',
+      },
     ]);
     expect(lidas).toContainEqual({
       tipo: 'fechamento',
       prazo: '2026-12-10',
       prevista: true,
+      vencida: true,
       emDia: true,
       aVencer: false,
       consultorId: null,
@@ -84,5 +102,16 @@ describe('D-1040 · entregas do mês: prevista, em dia e a vencer, pelos prazos 
     expect(resumo('2026-12-20', { inicioDoContrato: null, visitas: [] })).toEqual([]);
     const novo = resumo('2026-12-20', { inicioDoContrato: diaDeTeste('2026-12-05') });
     expect(novo.some(({ tipo }) => tipo === 'fechamento')).toBe(false);
+  });
+
+  it('vencida: só a prevista cujo prazo já passou; o prazo de hoje ainda não venceu', () => {
+    const lidas = resumo('2026-12-10', {
+      visitas: [visita('v1', '2026-12-02', null), visita('v2', '2026-12-03', null), visita('v3', '2026-12-05', null)],
+    });
+    expect(lidas.filter(({ tipo }) => tipo === 'relatorio').map(({ prazo, vencida }) => [prazo, vencida])).toEqual([
+      ['2026-12-09', true],
+      ['2026-12-10', false],
+      ['2026-12-12', false],
+    ]);
   });
 });

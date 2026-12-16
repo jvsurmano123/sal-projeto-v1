@@ -111,7 +111,8 @@ function comEntregas(linhas: LinhasDaRegiao, entregas: ReadonlyArray<EntregaDoMe
   return {
     ...consultor,
     entregasPrevistas: dele.filter(({ prevista }) => prevista).length,
-    entregasEmDia: dele.filter(({ emDia }) => emDia).length,
+    entregasVencidas: dele.filter(({ vencida }) => vencida).length,
+    entregasEmDia: dele.filter(({ vencida, emDia }) => vencida && emDia).length,
     entregasAVencer: dele.filter(({ aVencer }) => aVencer).length,
   };
 }
@@ -130,12 +131,12 @@ export function equipeComEntregas(
     hoje: doHoje,
   });
   const consultores = equipe.consultores.map((consultor) => comEntregas(linhas, entregas, consultor));
-  const previstas = consultores.reduce((soma, { entregasPrevistas }) => soma + entregasPrevistas, 0);
+  const vencidas = consultores.reduce((soma, { entregasVencidas }) => soma + entregasVencidas, 0);
   const emDia = consultores.reduce((soma, { entregasEmDia }) => soma + entregasEmDia, 0);
   return {
     ...equipe,
     entregasAlvo: null,
-    entregasPercentual: previstas === 0 ? null : Math.round((emDia / previstas) * 100),
+    entregasPercentual: vencidas === 0 ? null : Math.round((emDia / vencidas) * 100),
     consultores,
   };
 }

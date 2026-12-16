@@ -5,7 +5,7 @@ import { equipeDaRegiao } from './regiaoDaGestao.ts';
 
 const LINHAS: LinhasDaRegiao = {
   eu: 'gestor',
-  hoje: '2026-12-03',
+  hoje: '2026-12-08',
   equipe: [
     { usuario_id: 'gestor', papel: 'gestor', regiao_id: 'co', ativo: true },
     { usuario_id: 'renata', papel: 'consultor', regiao_id: 'co', ativo: true },
@@ -88,9 +88,19 @@ function porNome(lidas: LinhasDasEntregas) {
 describe('T-300 · D-1040 · entregas da equipe pelos prazos do padrão de alertas', () => {
   it('relatório conta para quem visitou; fechamento conta para o responsável; só fazendas da região', () => {
     const { equipe, consultores } = porNome(LIDAS);
-    expect(consultores['Renata Alves']).toMatchObject({ entregasPrevistas: 1, entregasEmDia: 1, entregasAVencer: 0 });
-    expect(consultores['Paula Menezes']).toMatchObject({ entregasPrevistas: 2, entregasEmDia: 0, entregasAVencer: 2 });
-    expect(equipe.entregasPercentual).toBe(33);
+    expect(consultores['Renata Alves']).toMatchObject({
+      entregasPrevistas: 1,
+      entregasVencidas: 1,
+      entregasEmDia: 1,
+      entregasAVencer: 0,
+    });
+    expect(consultores['Paula Menezes']).toMatchObject({
+      entregasPrevistas: 2,
+      entregasVencidas: 1,
+      entregasEmDia: 0,
+      entregasAVencer: 1,
+    });
+    expect(equipe.entregasPercentual).toBe(50);
     expect(equipe.entregasAlvo).toBeNull();
   });
 
@@ -107,6 +117,16 @@ describe('T-300 · D-1040 · entregas da equipe pelos prazos do padrão de alert
     const { equipe, consultores } = porNome(SEM_ENTREGAS);
     expect(equipe.entregasPercentual).toBeNull();
     expect(consultores['Renata Alves']).toMatchObject({ entregasPrevistas: null, entregasEmDia: null });
+  });
+
+  it('previstas que ainda não venceram não puxam o percentual: sem base vencida, fica sem base', () => {
+    const { equipe, consultores } = porNome({ ...LIDAS, visitas: [] });
+    expect(equipe.entregasPercentual).toBeNull();
+    expect(consultores['Paula Menezes']).toMatchObject({
+      entregasPrevistas: 1,
+      entregasVencidas: 0,
+      entregasAVencer: 1,
+    });
   });
 
   it('nenhuma entrega prevista no mês deixa o percentual sem base, sem inventar 0% nem 100%', () => {

@@ -13,6 +13,7 @@ const CONSULTORA: ConsultorDaEquipe = {
   visitasContratadas: 4,
   entregasEmDia: 1,
   entregasPrevistas: 3,
+  entregasVencidas: 3,
   alertas: 0,
   clientesNoVermelho: 0,
   horas: null,
@@ -51,7 +52,7 @@ describe('T-300 · D-1040 · entregas em dia lidas do banco', () => {
   it('mostra o percentual, o "X de Y" e diz que o alvo não tem base no padrão', async () => {
     abrir(equipe({}));
     expect(await screen.findByText('33%')).toBeTruthy();
-    expect(screen.getByText('1 de 3 · alvo sem base')).toBeTruthy();
+    expect(screen.getByText('1 de 3 vencidas · 3 previstas · alvo sem base')).toBeTruthy();
     expect(screen.queryByText('Entregas ainda não lidas do banco')).toBeNull();
   });
 
@@ -60,5 +61,15 @@ describe('T-300 · D-1040 · entregas em dia lidas do banco', () => {
       equipe({ entregasPercentual: null, consultores: [{ ...CONSULTORA, entregasEmDia: 0, entregasPrevistas: 0 }] }),
     );
     expect(await screen.findByText('Nenhuma entrega prevista no mês')).toBeTruthy();
+  });
+
+  it('com previstas e nenhuma vencida, o percentual fica sem base e diz quantas estão previstas', async () => {
+    abrir(
+      equipe({
+        entregasPercentual: null,
+        consultores: [{ ...CONSULTORA, entregasEmDia: 0, entregasVencidas: 0, entregasPrevistas: 3 }],
+      }),
+    );
+    expect(await screen.findByText('Nenhuma entrega vencida no mês · 3 previstas')).toBeTruthy();
   });
 });

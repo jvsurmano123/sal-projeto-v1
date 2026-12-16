@@ -185,6 +185,7 @@ function consultorDaEquipe(linhas: LinhasDaRegiao, id: string): ConsultorDaEquip
     visitasContratadas: null,
     entregasEmDia: null,
     entregasPrevistas: null,
+    entregasVencidas: null,
     alertas: null,
     clientesNoVermelho: null,
     horas: null,

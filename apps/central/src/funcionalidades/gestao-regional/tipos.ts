@@ -13,6 +13,7 @@ export type ConsultorDaEquipe = {
   readonly visitasContratadas: number | null;
   readonly entregasEmDia: number | null;
   readonly entregasPrevistas: number | null;
+  readonly entregasVencidas: number | null;
   readonly alertas: number | null;
   readonly clientesNoVermelho: number | null;
   readonly horas: number | null;

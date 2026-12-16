@@ -47,12 +47,15 @@ function textoOuNulo(valor: number | null, texto: (numero: number) => string) {
 
 function detalheDasEntregas(
   equipe: EquipeDeExemplo,
-  total: { readonly emDia: number | null; readonly previstas: number | null },
+  total: { readonly emDia: number | null; readonly previstas: number | null; readonly vencidas: number | null },
 ): string {
   if (equipe.entregasPercentual === null) {
-    return total.previstas === 0 ? 'Nenhuma entrega prevista no mês' : 'Entregas ainda não lidas do banco';
+    if (total.previstas === 0) return 'Nenhuma entrega prevista no mês';
+    return total.vencidas === 0
+      ? `Nenhuma entrega vencida no mês · ${String(total.previstas ?? 0)} previstas`
+      : 'Entregas ainda não lidas do banco';
   }
-  const contagem = `${String(total.emDia ?? 0)} de ${String(total.previstas ?? 0)}`;
+  const contagem = `${String(total.emDia ?? 0)} de ${String(total.vencidas ?? 0)} vencidas · ${String(total.previstas ?? 0)} previstas`;
   return equipe.entregasAlvo === null
     ? `${contagem} · alvo sem base`
     : `Na meta · ${contagem} · alvo ${String(equipe.entregasAlvo)}%`;

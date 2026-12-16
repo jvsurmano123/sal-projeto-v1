@@ -11,6 +11,7 @@ const ACIMA: ConsultorDaEquipe = {
   visitasContratadas: 6,
   entregasEmDia: 4,
   entregasPrevistas: 5,
+  entregasVencidas: 5,
   alertas: 2,
   clientesNoVermelho: 1,
   horas: 150,
@@ -27,6 +28,7 @@ const SEM_REGISTRO: ConsultorDaEquipe = {
   visitasContratadas: null,
   entregasEmDia: null,
   entregasPrevistas: null,
+  entregasVencidas: null,
   alertas: null,
   clientesNoVermelho: null,
   horas: null,
@@ -59,6 +61,7 @@ describe('T-300 · D-210 · planilha da equipe', () => {
       'Visitas contratadas',
       'Entregas em dia',
       'Entregas previstas',
+      'Entregas vencidas',
       'Alertas',
       'Clientes no vermelho',
       'Horas no mês',
@@ -66,12 +69,13 @@ describe('T-300 · D-210 · planilha da equipe', () => {
       'Carga (%)',
       'Situação',
     ]);
-    expect(aba?.linhas[0]).toEqual(['Consultora A', '3 clientes', 5, 6, 4, 5, 2, 1, 150, 100, 150, 'Sobrecarga']);
+    expect(aba?.linhas[0]).toEqual(['Consultora A', '3 clientes', 5, 6, 4, 5, 5, 2, 1, 150, 100, 150, 'Sobrecarga']);
   });
 
   it('sem registro sai "sem base", nunca zero', () => {
     const [aba] = abasDaPlanilhaDaEquipe(EQUIPE, 'todos');
     expect(aba?.linhas[1]?.slice(3)).toEqual([
+      'sem base',
       'sem base',
       'sem base',
       'sem base',
