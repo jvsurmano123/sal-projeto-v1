@@ -43,4 +43,5 @@ export default defineConfig({
   plugins: [validarAmbienteNaPartida(), react(), tailwindcss(), VitePWA(opcoesDoPwa)],
   server: { port: PORTA_DE_DESENVOLVIMENTO, strictPort: true },
   preview: { port: PORTA_DA_PREVIA, strictPort: true },
+  build: { rolldownOptions: { experimental: { chunkOptimization: false } } },
 });
