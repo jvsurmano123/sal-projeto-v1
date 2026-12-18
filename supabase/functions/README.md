@@ -141,6 +141,15 @@ A função `mcp` deixa um app de IA (Claude, ChatGPT, Cursor) usar a Central em 
 - **Descoberta:** sem token, a função responde 401 com `WWW-Authenticate: Bearer resource_metadata=".../mcp/.well-known/oauth-protected-resource"`. Os metadados apontam para o Auth do projeto (`/auth/v1`), que faz a autorização com PKCE e o registro dinâmico.
 - **Pessoa e segundo fator:** confere a pessoa ativa. Para a equipe Máxima, vincula a sessão do agente à confirmação com o código feita no consentimento (`vincular_sessao_do_agente`, D-1048). Sem vínculo, a função responde 401 e o app conecta de novo.
 - **Ferramentas:** a lista segue as áreas da pessoa (`visivelPara`). Uma escrita é a mesma `DefinicaoDaFuncao` da Edge Function (`daFuncao`), com o mesmo `autorizar` e o mesmo caso de uso. A `chave` de idempotência é opcional para o agente: se faltar, o servidor gera uma.
+- **Catálogo por nível** (`mcp/funcoesDoMcp.ts`): 61 Edge Functions viram ferramentas, mais as 3 comuns.
+  - `ferramentasDaFazenda.ts`: aprovações, sugestões, chuva, estoque, equipe, estrutura, configuração, extrato.
+  - `ferramentasDoCampo.ts`: lançamentos do campo, visitas, ações, alertas, pastos.
+  - `ferramentasDoConsultor.ts`: documentos técnicos, entrega, implantação, despesas.
+  - `ferramentasDaGestao.ts`: equipe Máxima, carteira, contratos, padrões, chamados.
+  - A entrega pelo agente recusa a prévia em PDF (`semPreviaEmPdf`).
+  - `mcp/foraDoMcp.ts` lista, com o motivo, as que ficam fora: credencial, aparelho, LGPD, serviço do banco e arquivo em base64.
+  - `catalogo.test.ts` obriga toda função nova a cair numa das duas listas.
+  - `catalogoReal.contrato.ts` (CI, job do banco) monta o catálogo real com o ambiente do servidor.
 - **Diário:** cada chamada vai para `central.chamada_de_agente`, com pessoa, app, sessão, ferramenta, fazenda e resultado.
 - **Transporte:** HTTP sem estado, só com respostas JSON (`mcp/transporte.ts`). Do SDK oficial, só o `Server` (export `./server`) é usado: o Deno 2.1.4 não resolve os tipos do export curinga `./*` do pacote.
 
