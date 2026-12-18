@@ -18,6 +18,7 @@ CREATE TABLE central.chamada_de_agente (
 );
 CREATE INDEX chamada_de_agente_usuario_id_chamada_em_ix ON central.chamada_de_agente (usuario_id, chamada_em DESC);
 CREATE INDEX chamada_de_agente_cliente_oauth_id_ix ON central.chamada_de_agente (cliente_oauth_id);
+CREATE INDEX chamada_de_agente_fazenda_id_ix ON central.chamada_de_agente (fazenda_id);
 
 ALTER TABLE central.chamada_de_agente ENABLE ROW LEVEL SECURITY;
 CREATE POLICY chamada_de_agente_le_a_propria ON central.chamada_de_agente
