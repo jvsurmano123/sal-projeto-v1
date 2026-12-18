@@ -36,13 +36,34 @@ function validarAmbienteNaPartida(): Plugin {
   };
 }
 
+export const NOME_DO_PLUGIN_SEM_MAPA = 'central:dependencias-sem-mapa-no-desenvolvimento';
+
+export function semMapaDaDependencia(codigo: string, id: string): { code: string; map: { mappings: '' } } | null {
+  if (!id.includes('/node_modules/.vite/deps/')) return null;
+  return { code: codigo, map: { mappings: '' } };
+}
+
+export function dependenciasSemMapaNoDesenvolvimento(): Plugin {
+  return {
+    name: NOME_DO_PLUGIN_SEM_MAPA,
+    apply: 'serve',
+    enforce: 'post',
+    transform: semMapaDaDependencia,
+  };
+}
+
 export default defineConfig({
   define: {
     'import.meta.env.VITE_VERSAO_DO_APP': JSON.stringify(process.env['VERCEL_GIT_COMMIT_SHA'] ?? 'local'),
   },
-  plugins: [validarAmbienteNaPartida(), react(), tailwindcss(), VitePWA(opcoesDoPwa)],
+  plugins: [
+    validarAmbienteNaPartida(),
+    react(),
+    tailwindcss(),
+    VitePWA(opcoesDoPwa),
+    dependenciasSemMapaNoDesenvolvimento(),
+  ],
   server: { port: PORTA_DE_DESENVOLVIMENTO, strictPort: true },
-  optimizeDeps: { include: ['lucide-react', 'react-dom', 'react-dom/client'] },
   preview: { port: PORTA_DA_PREVIA, strictPort: true },
   build: { rolldownOptions: { experimental: { chunkOptimization: false } } },
 });

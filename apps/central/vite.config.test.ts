@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import configuracao, { opcoesDoPwa, PORTA_DA_PREVIA, PORTA_DE_DESENVOLVIMENTO } from './vite.config';
+import configuracao, {
+  dependenciasSemMapaNoDesenvolvimento,
+  NOME_DO_PLUGIN_SEM_MAPA,
+  opcoesDoPwa,
+  PORTA_DA_PREVIA,
+  PORTA_DE_DESENVOLVIMENTO,
+  semMapaDaDependencia,
+} from './vite.config';
 
 const PASTA_DO_APP = dirname(fileURLToPath(import.meta.url));
 const SAIDA_DESCARTAVEL = mkdtempSync(join(tmpdir(), 'central-build-'));
@@ -92,4 +99,28 @@ describe('ENG-170 · D-731 · o build da Central valida o ambiente antes de empa
     },
     MILISSEGUNDOS_PARA_O_BUILD_RECUSAR,
   );
+});
+
+describe('D-743 · o dev server do vite 8.1 serve as dependências sem o mapa embutido', () => {
+  const plugin = dependenciasSemMapaNoDesenvolvimento();
+
+  it('roda só no dev, depois dos outros plugins, e está na configuração', () => {
+    expect(plugin.apply).toBe('serve');
+    expect(plugin.enforce).toBe('post');
+    const nomes = (configuracao.plugins ?? [])
+      .flat()
+      .flatMap((item) => (typeof item === 'object' && item !== null && 'name' in item ? [item.name] : []));
+    expect(nomes).toContain(NOME_DO_PLUGIN_SEM_MAPA);
+  });
+
+  it('descarta o mapa das dependências pré-empacotadas e mantém o código', () => {
+    expect(semMapaDaDependencia('export const a = 1;', '/app/node_modules/.vite/deps/lucide-react.js?v=abc')).toEqual({
+      code: 'export const a = 1;',
+      map: { mappings: '' },
+    });
+  });
+
+  it('não toca no código do próprio app', () => {
+    expect(semMapaDaDependencia('export const a = 1;', '/app/src/main.tsx')).toBeNull();
+  });
 });

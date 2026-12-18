@@ -38,7 +38,6 @@ export default defineConfig({
     {
       command: 'pnpm --filter @central/app dev',
       port: PORTA_DE_DESENVOLVIMENTO,
-      stdout: 'pipe',
       reuseExistingServer: false,
       env: AMBIENTE_DO_CAMPO,
       timeout: MINUTOS_PARA_SUBIR_O_SERVIDOR * MILISSEGUNDOS_POR_MINUTO,
