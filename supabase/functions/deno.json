@@ -9,6 +9,7 @@
     "@central/dominio": "../../packages/dominio/src/index.ts",
     "@central/dominio/": "../../packages/dominio/src/",
     "@central/dominio/testes": "../../packages/dominio/src/testes/index.ts",
+    "@modelcontextprotocol/sdk/server": "npm:@modelcontextprotocol/sdk@1.32.2/server",
     "@pdf-lib/fontkit": "npm:@pdf-lib/fontkit@1.1.1",
     "@sentry/deno": "npm:@sentry/deno@10.78.0",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.103.0",

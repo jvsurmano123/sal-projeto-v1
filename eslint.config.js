@@ -37,6 +37,7 @@ const ENVELOPE_DA_RESPOSTA = [
   'supabase/functions/**/*.test.ts',
 ]
 const ESCRITOR_DE_LOG_DO_SERVIDOR = ['supabase/functions/_compartilhado/adaptadores/escritorDeLogNoConsole*.ts']
+const SERVIDOR_DE_BAIXO_NIVEL_DO_MCP = ['supabase/functions/mcp/servidorMcp.ts']
 
 const NOMES_VAZIOS = ['dados', 'info', 'tmp', 'obj', 'item2', 'helper', 'utils', 'manager', 'service', 'qtd', 'lt', 'cab']
 
@@ -237,6 +238,12 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/consistent-type-assertions': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+  {
+    files: SERVIDOR_DE_BAIXO_NIVEL_DO_MCP,
+    rules: {
+      '@typescript-eslint/no-deprecated': 'off',
     },
   },
   {

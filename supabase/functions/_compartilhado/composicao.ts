@@ -259,3 +259,4 @@ export { comporChamados } from './adaptadores/chamadosDoServidor.ts';
 export { comporConfiguracaoDaFazenda } from './adaptadores/configuracaoDaFazendaSupabase.ts';
 
 export { comporPessoasSemEmail, type ServidorDePessoasSemEmail } from './adaptadores/pessoasSemEmailDoS.ts';
+export { comporAgente, comporLeiturasDoAgente } from './adaptadores/agenteDoServidor.ts';
