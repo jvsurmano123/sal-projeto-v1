@@ -17,6 +17,7 @@ import { CONVITES_NA_LISTA, decidirSituacaoDoTermo, falha, sucesso, type Situaca
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { chamar } from './chamadaDeFuncao.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { criarConexoesDeAgenteSupabase } from './conexoesDeAgenteSupabase.ts';
 import { criarCanalDasPessoasSemEmail } from './pessoasSemEmailSupabase.ts';
 import { criarPreferenciasDaContaSupabase } from './preferenciasDaContaSupabase.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
@@ -207,5 +208,6 @@ export function criarAcessoSupabase(cliente: ClienteSupabase, idDoAparelho: () =
     termo: criarTermo(cliente),
     conta: criarConta(cliente),
     preferencias: criarPreferenciasDaContaSupabase(cliente),
+    ...criarConexoesDeAgenteSupabase(cliente),
   };
 }

@@ -20,6 +20,7 @@ import type {
   PreferenciasDaConta,
   RepositorioDeConvites,
 } from '../acesso/portas.ts';
+import { criarConexoesDeAgenteEmMemoria, type OpcoesDasConexoesEmMemoria } from './conexoesDeAgenteEmMemoria.ts';
 import { criarCanalDasPessoasSemEmailEmMemoria, criarPessoasSemEmailEmMemoria } from './pessoasSemEmailEmMemoria.ts';
 
 export const TERMO_EM_MEMORIA: TermoDeUso = {
@@ -131,6 +132,7 @@ export type OpcoesDoAcessoEmMemoria = {
   readonly termo?: SituacaoDoTermo['tipo'];
   readonly pessoasSemEmail?: ReadonlyArray<string>;
   readonly leituraDosServicos?: 'confirma' | 'falha';
+  readonly conexoes?: OpcoesDasConexoesEmMemoria;
 };
 
 function situacaoDoTermo(tipo: SituacaoDoTermo['tipo']): SituacaoDoTermo {
@@ -241,6 +243,7 @@ export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
       sairDosOutrosAparelhos: () => Promise.resolve(sucesso(null)),
     },
     preferencias: criarPreferenciasEmMemoria(opcoes.leituraDosServicos ?? 'confirma'),
+    ...criarConexoesDeAgenteEmMemoria(opcoes.conexoes).adaptadores,
   };
   return { adaptadores, convites, estado, pessoasSemEmail: pessoasSemEmail.criadas, semEmail: pessoasSemEmail };
 }

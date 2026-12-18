@@ -1,5 +1,7 @@
 export const CAMINHO_DE_ENTRAR = '/entrar';
 
+export const CAMINHO_DO_CONSENTIMENTO = '/oauth/consentir';
+
 export const CAMINHOS_DE_EXEMPLO_DO_ACESSO = {
   convite: '/convite',
   termo: '/termo-de-uso',
