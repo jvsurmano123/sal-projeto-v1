@@ -108,6 +108,11 @@
       "motivo": "Transitiva de @tailwindcss/vite. Só roda no build, nunca no site publicado (ENG-207)."
     },
     {
+      "pacote": "vite",
+      "advisories": ["GHSA-p4f5-76q4-ffq7"],
+      "motivo": "Exceção temporária, vence em 25/12/2026. O alerta é do servidor de desenvolvimento exposto na rede; o site publicado é build estático e o dev server só roda na máquina de quem desenvolve e no CI. A subida para o vite 8.1.7 segue no PR #665, que remove esta exceção (ENG-207)."
+    },
+    {
       "pacote": "cross-spawn",
       "advisories": ["GHSA-ghv9-86vm-4v8m", "GHSA-m6qr-m48x-3xhh", "GHSA-w3gc-668g-rf8f"],
       "motivo": "Transitiva de vite-plugin-pwa. Só roda no build (ENG-207)."
