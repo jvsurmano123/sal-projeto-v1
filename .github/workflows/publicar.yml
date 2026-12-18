@@ -2,6 +2,11 @@ name: Publicar
 
 on:
   workflow_dispatch:
+    inputs:
+      pular_homologacao:
+        description: Publicar direto na produção, sem passar pela homologação
+        type: boolean
+        default: false
 
 concurrency:
   group: publicar-v2
@@ -20,7 +25,7 @@ env:
 
 jobs:
   homologacao-avaliar:
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.pular_homologacao }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: homologacao
@@ -195,7 +200,7 @@ jobs:
 
   producao-avaliar:
     needs: homologacao
-    if: ${{ !cancelled() && needs.homologacao.result == 'success' }}
+    if: ${{ !cancelled() && (needs.homologacao.result == 'success' || (inputs.pular_homologacao && needs.homologacao.result == 'skipped' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: producao
@@ -207,6 +212,22 @@ jobs:
           ref: ${{ github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
+      - name: Conferir se a execução sem homologação é a ponta da main
+        if: ${{ inputs.pular_homologacao }}
+        run: |
+          ponta="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$ponta" != "$SHA_DA_EXECUCAO" ]; then
+            echo "::error::$SHA_DA_EXECUCAO não é mais a ponta da main ($ponta): uma run antiga não publica; a execução da ponta cobre."
+            exit 1
+          fi
+          echo "::warning::Publicação sem homologação (pular_homologacao): a produção recebe direto o SHA $SHA_DA_EXECUCAO."
+      - name: Conferências do checklist da publicação, só leitura
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: producao
+          MIGRATIONS_EXECUCAO: ${{ env.EXECUCAO_DO_PIPELINE }}
+        run: node scripts/conferir-antes-da-producao.mjs
       - name: Classificar as migrations pendentes contra a lista de permitidos
         id: classificar
         env:

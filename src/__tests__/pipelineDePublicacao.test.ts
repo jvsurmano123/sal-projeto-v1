@@ -16,8 +16,8 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar).toMatch(/^name: Publicar$/m);
     expect(publicar).toMatch(/^on:\n {2}workflow_dispatch:$/m);
     expect(publicar).not.toMatch(/workflow_run/);
-    expect(publicar).not.toMatch(/^\s+inputs:/m);
-    expect(publicar).toMatch(/if: \$\{\{ github\.ref == 'refs\/heads\/main' \}\}/);
+    expect(publicar.match(/^ {6}[a-z_]+:$/gm)).toEqual(['      pular_homologacao:']);
+    expect(publicar).toMatch(/if: \$\{\{ github\.ref == 'refs\/heads\/main' && !inputs\.pular_homologacao \}\}/);
   });
 
   it('roda em fila, sem cancelar a execução em curso', () => {
@@ -86,7 +86,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(publicar.match(/id: tem_fumaca/g)).toHaveLength(2);
     expect(publicar.match(/presente=true/g)).toHaveLength(2);
     expect(publicar.match(/steps\.tem_fumaca\.outputs\.presente/g)).toHaveLength(4);
-    expect(publicar.match(/::warning::/g)?.length).toBe(4);
+    expect(publicar.match(/::warning::/g)?.length).toBe(5);
     expect(publicar).toContain('FUMACA_URL: ${{ steps.site.outputs.endereco }}');
   });
 
@@ -134,7 +134,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
 
   it('cada job de publicação confere de novo a ponta da main depois do checkout', () => {
     expect(publicar.match(/name: Conferir de novo se a execução é a ponta da main/g)).toHaveLength(2);
-    expect(publicar.match(/uma run antiga não publica; a execução da ponta cobre\./g)).toHaveLength(2);
+    expect(publicar.match(/uma run antiga não publica; a execução da ponta cobre\./g)).toHaveLength(3);
     const recortes: Array<[string, string]> = [
       ['\n  homologacao:\n', '\n  producao-avaliar:\n'],
       ['\n  producao:\n', ''],
@@ -205,7 +205,7 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     );
     expect(producaoAvaliar).toContain('needs: homologacao');
     expect(producaoAvaliar).toContain(
-      "if: ${{ !cancelled() && needs.homologacao.result == 'success' }}",
+      "if: ${{ !cancelled() && (needs.homologacao.result == 'success' || (inputs.pular_homologacao && needs.homologacao.result == 'skipped' && github.ref == 'refs/heads/main')) }}",
     );
     expect(producaoAvaliar).not.toMatch(/^ {4}if: \$\{\{ success\(\)/m);
   });
@@ -243,13 +243,13 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
 
   it('o disparo é só na main e a consulta do Vault mostra só o SQLSTATE', () => {
     expect(publicar).toContain("github.ref == 'refs/heads/main'");
-    expect(publicar.match(/git ls-remote origin refs\/heads\/main/g)).toHaveLength(3);
+    expect(publicar.match(/git ls-remote origin refs\/heads\/main/g)).toHaveLength(4);
     expect(ler('scripts/gravar-vault-do-pg-net.mjs')).toContain('SQLSTATE');
   });
 
   it('não lê o segredo antigo PRODUCAO_BANCO_URL', () => {
     expect(publicar).not.toContain('PRODUCAO_BANCO_URL');
-    expect(publicar.match(/secrets\.BANCO_URL/g)).toHaveLength(6);
+    expect(publicar.match(/secrets\.BANCO_URL/g)).toHaveLength(7);
     expect(publicar).toContain('vars.SUPABASE_PROJECT_REF');
   });
 
@@ -267,5 +267,37 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     };
     expect(raiz.ignoreCommand).toBeDefined();
     expect(raiz.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
+  });
+
+  it('pular_homologacao publica direto na produção, com as mesmas travas', () => {
+    expect(publicar).toMatch(
+      /pular_homologacao:\n {8}description: .+\n {8}type: boolean\n {8}default: false\n/,
+    );
+    expect(publicar).toContain("if: ${{ github.ref == 'refs/heads/main' && !inputs.pular_homologacao }}");
+    const producaoAvaliar = publicar.slice(
+      publicar.indexOf('\n  producao-avaliar:\n'),
+      publicar.indexOf('\n  producao-aprovar-destrutivas:\n'),
+    );
+    const ponta = producaoAvaliar.indexOf('name: Conferir se a execução sem homologação é a ponta da main');
+    expect(producaoAvaliar.slice(ponta, ponta + 200)).toContain('if: ${{ inputs.pular_homologacao }}');
+    const producao = publicar.slice(publicar.indexOf('\n  producao:'));
+    expect(producao).toContain('Conferir de novo se a execução é a ponta da main');
+    expect(producao).toContain('node scripts/cota-de-deploys-na-vercel.mjs 1');
+    expect(producao).toContain('node scripts/sondar-funcoes.mjs');
+    expect(publicar).toMatch(/\n {2}producao-aprovar-destrutivas:\n[\s\S]*?environment: producao-destrutiva/);
+  });
+
+  it('as conferências do checklist rodam na produção antes de classificar e de aplicar', () => {
+    const producaoAvaliar = publicar.slice(
+      publicar.indexOf('\n  producao-avaliar:\n'),
+      publicar.indexOf('\n  producao-aprovar-destrutivas:\n'),
+    );
+    const conferir = producaoAvaliar.indexOf('run: node scripts/conferir-antes-da-producao.mjs');
+    expect(conferir).toBeGreaterThan(0);
+    expect(conferir).toBeLessThan(producaoAvaliar.indexOf('scripts/classificar-migrations.mjs'));
+    expect(producaoAvaliar.slice(producaoAvaliar.lastIndexOf('- name:', conferir), conferir)).toContain(
+      'MIGRATIONS_AMBIENTE: producao',
+    );
+    expect(publicar.match(/scripts\/conferir-antes-da-producao\.mjs/g)).toHaveLength(1);
   });
 });
