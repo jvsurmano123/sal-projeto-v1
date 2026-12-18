@@ -146,6 +146,10 @@ propaga o "skipped" pela cadeia de `needs`, mesmo transitivamente: foi o que fez
 homologação não pedia aprovação de migration destrutiva (A2.2). Os jobs `*-aprovar-destrutivas` podem ser pulados,
 e quem depende deles aceita `success` **ou** `skipped`.
 
+**Sem homologação:** o disparo com `pular_homologacao` marcado pula os três jobs `homologacao*`; a produção confere a ponta da `main`, a cota, as aprovações e a sonda como sempre.
+**Conferências do checklist (itens 1 e 2):** antes de classificar, `producao-avaliar` roda `scripts/conferir-antes-da-producao.mjs`, só leitura: barra com km duplicado por visita (o índice único do #590 falharia) ou alerta publicado com vigência futura.
+O log mostra só a contagem; se a tabela ainda não existe (migration pendente), a conferência passa.
+
 A homologação é um job, e a produção só começa quando ela inteira termina. O resumo da execução tem só nomes de
 passo, códigos e totais: nenhum nome de fazenda, pessoa ou valor.
 
