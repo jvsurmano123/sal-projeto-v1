@@ -41,11 +41,7 @@ export default defineConfig({
     'import.meta.env.VITE_VERSAO_DO_APP': JSON.stringify(process.env['VERCEL_GIT_COMMIT_SHA'] ?? 'local'),
   },
   plugins: [validarAmbienteNaPartida(), react(), tailwindcss(), VitePWA(opcoesDoPwa)],
-  server: {
-    port: PORTA_DE_DESENVOLVIMENTO,
-    strictPort: true,
-    warmup: { clientFiles: ['./src/main.tsx'] },
-  },
+  server: { port: PORTA_DE_DESENVOLVIMENTO, strictPort: true },
   optimizeDeps: { include: ['lucide-react', 'react-dom', 'react-dom/client'] },
   preview: { port: PORTA_DA_PREVIA, strictPort: true },
   build: { rolldownOptions: { experimental: { chunkOptimization: false } } },
