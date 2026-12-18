@@ -3,7 +3,7 @@ import { comporLeiturasDoAgente } from '../_compartilhado/composicao.ts';
 import { montarCatalogo } from './catalogo.ts';
 import { FUNCOES_DO_MCP } from './funcoesDoMcp.ts';
 
-const FERRAMENTAS_COMUNS = 3;
+const FERRAMENTAS_COMUNS = 6;
 
 Deno.test('ADR 0011 · o catálogo real do MCP monta toda ferramenta com o ambiente do servidor', () => {
   const catalogo = montarCatalogo({ leituras: comporLeiturasDoAgente(), funcoes: FUNCOES_DO_MCP });

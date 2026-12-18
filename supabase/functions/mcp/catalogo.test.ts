@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
-import { sucesso, type UsuarioParaAutorizar } from '@central/dominio';
+import type { UsuarioParaAutorizar } from '@central/dominio';
 import { FUNCOES_FORA_DO_MCP } from './foraDoMcp.ts';
 import { FUNCOES_DO_MCP } from './funcoesDoMcp.ts';
-import { semPreviaEmPdf } from './semPreviaEmPdf.ts';
-import { z } from 'zod';
-import { criarRegistrador } from '../_compartilhado/log.ts';
-import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 
 const FAZENDA = '0190f3a2-7c4e-7a10-9b1d-0000000000fa';
 
@@ -55,16 +51,18 @@ Deno.test('ADR 0011 · toda Edge Function está no MCP ou na lista de fora, com 
   assert.equal(noMcp.size, FUNCOES_DO_MCP.length);
 });
 
-Deno.test('ENG-179 · credencial, aparelho e LGPD ficam fora do MCP', () => {
-  for (const pasta of [
+Deno.test('ADR 0011 · só fica fora do MCP o que não tem pessoa conectada', () => {
+  assert.deepEqual(Object.keys(FUNCOES_FORA_DO_MCP).sort(), [
+    'abrir-entrega',
     'aceitar-convite',
+    'distribuir-avisos',
     'primeiro-acesso',
-    'gerar-nova-senha-provisoria',
-    'criar-pessoa-sem-email',
+    'recalcular-derivados',
     'registrar-aparelho',
-    'atender-pedido-lgpd',
-  ]) {
-    assert.ok(pasta in FUNCOES_FORA_DO_MCP, pasta);
+  ]);
+  const nomes = FUNCOES_DO_MCP.map((ferramenta) => ferramenta.nome);
+  for (const nome of ['gerar_nova_senha_provisoria', 'atender_pedido_lgpd', 'guardar_foto', 'exportar_pbc']) {
+    assert.ok(nomes.includes(nome), nome);
   }
 });
 
@@ -121,27 +119,4 @@ Deno.test('D-1046 · cada nível vê as ferramentas do seu trabalho', async (t) 
     assert.ok(lista.includes('responder_chamado'));
     assert.ok(!lista.includes('publicar_documento'));
   });
-});
-
-Deno.test('a entrega pelo agente recusa a prévia em PDF e segue no modo de entrega', async () => {
-  const chamadas: string[] = [];
-  const definicao: DefinicaoDaFuncao<{ readonly modo: string }, { readonly feito: true }> = {
-    nome: 'entregar-documento',
-    entrada: z.strictObject({ modo: z.string() }),
-    executar: (entrada) => {
-      chamadas.push(entrada.modo);
-      return Promise.resolve(sucesso({ feito: true }));
-    },
-  };
-  const filtrada = semPreviaEmPdf(definicao);
-  const campos = { funcao: 'mcp', requisicaoId: 'r', origem: null, versaoApp: null, aparelhoId: null };
-  const contexto = {
-    usuario: { id: 'pessoa', nivelDaSessao: 'aal1' as const },
-    log: criarRegistrador(() => undefined, campos),
-  };
-  const previa = await filtrada.executar({ modo: 'previa' }, contexto);
-  assert.equal(previa.ok, false);
-  assert.equal(previa.erro.erros[0].codigo, 'previa_so_no_app');
-  assert.deepEqual(await filtrada.executar({ modo: 'entregar' }, contexto), { ok: true, valor: { feito: true } });
-  assert.deepEqual(chamadas, ['entregar']);
 });

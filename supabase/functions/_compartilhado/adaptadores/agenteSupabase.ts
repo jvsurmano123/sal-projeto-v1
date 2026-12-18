@@ -8,6 +8,7 @@ import { ErroInterno } from '@central/dominio';
 import { z } from 'zod';
 import type { DiarioDoAgente, LeiturasDoAgente, VinculoDaSessaoDoAgente } from '../agente.ts';
 import type { AmbienteDoServidor } from './ambiente.ts';
+import { criarBancoDoAgente } from './bancoDoAgente.ts';
 import { criarClienteDoUsuario, type ClienteDoServidor } from './clienteDoServidor.ts';
 
 type AmbienteDoUsuario = Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveAnonima'>;
@@ -52,8 +53,9 @@ async function buscar(cliente: ClienteDoServidor, pedido: BuscarPeloAgente) {
   return linhasValidas(esquemaDaLinhaDaBuscaNaCentral, data, 'busca do agente');
 }
 
-export function criarLeiturasDoAgenteSupabase(ambiente: AmbienteDoUsuario): LeiturasDoAgente {
+export function criarLeiturasDoAgenteSupabase(ambiente: AmbienteDoServidor): LeiturasDoAgente {
   return {
+    ...criarBancoDoAgente(ambiente),
     minhasFazendas: async (token) => {
       const { data, error } = await criarClienteDoUsuario(ambiente, token)
         .from('fazenda')

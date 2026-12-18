@@ -442,6 +442,7 @@ jobs:
           test -n "$SUPABASE_ANON_KEY"
           cd supabase/functions
           deno test --allow-env --allow-read=. mcp/catalogoReal.contrato.ts
+          deno test --allow-env --allow-read=. --allow-net=127.0.0.1,localhost mcp/bancoDoAgente.contrato.ts
       - name: Contrato da pessoa sem e-mail contra o Auth local (B3, D-986)
         run: |
           eval "$(pnpm -s banco:status -o env)"

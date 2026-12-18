@@ -30,7 +30,6 @@ import { definirRegistrarDespesa } from '../registrar-despesa/registrarDespesa.t
 import { definirSalvarFormula } from '../salvar-formula/salvarFormula.ts';
 import { definirSalvarRascunho } from '../salvar-rascunho/salvarRascunho.ts';
 import { visivelPara } from './ferramentas.ts';
-import { semPreviaEmPdf } from './semPreviaEmPdf.ts';
 import { comFuncao, type FerramentaDaFuncao } from './ferramentaDaFuncao.ts';
 
 export const FERRAMENTAS_DO_CONSULTOR: ReadonlyArray<FerramentaDaFuncao> = [
@@ -60,10 +59,10 @@ export const FERRAMENTAS_DO_CONSULTOR: ReadonlyArray<FerramentaDaFuncao> = [
   {
     nome: 'entregar_documento',
     titulo: 'Entregar documento ao cliente',
-    descricao: 'Entrega ao cliente um documento publicado ou o relatório da visita. A prévia em PDF fica só no app.',
+    descricao: 'Entrega ao cliente um documento publicado ou o relatório da visita; no modo prévia, devolve o PDF.',
     visivel: visivelPara.naMaxima('rotina'),
     destrutiva: true,
-    ligar: comFuncao(() => semPreviaEmPdf(definirEntregarDocumento(comporEntregas()))),
+    ligar: comFuncao(() => definirEntregarDocumento(comporEntregas())),
   },
   {
     nome: 'enviar_sugestao',

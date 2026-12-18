@@ -3,6 +3,7 @@ import { falha, type Resultado } from '@central/dominio';
 import { z } from 'zod';
 import type { DependenciasDoAgente } from '../_compartilhado/agente.ts';
 import { falhaNaFuncao, type FalhaNaFuncao, type TipoDeFalha } from '../_compartilhado/resposta.ts';
+import { conteudoDoResultado, type ConteudoDoMcp } from './conteudo.ts';
 import type { ContextoDoAgente, EsquemaJson, FerramentaDoAgente } from './ferramentas.ts';
 import { uuidEm, type SessaoDoAgente } from './sessao.ts';
 
@@ -34,7 +35,7 @@ const pedidoDaChamada = z.object({
 });
 
 type ResultadoDaFerramenta = {
-  readonly content: Array<{ readonly type: 'text'; readonly text: string }>;
+  readonly content: Array<ConteudoDoMcp>;
   readonly isError?: boolean;
 };
 
@@ -75,7 +76,7 @@ export function mensagemDaFalha(falhaDaFerramenta: FalhaNaFuncao): string {
 }
 
 function paraResultado(resultado: Resultado<unknown, FalhaNaFuncao>): ResultadoDaFerramenta {
-  if (resultado.ok) return { content: [{ type: 'text', text: JSON.stringify(resultado.valor ?? null) }] };
+  if (resultado.ok) return { content: [...conteudoDoResultado(resultado.valor)] };
   return { isError: true, content: [{ type: 'text', text: mensagemDaFalha(resultado.erro) }] };
 }
 
