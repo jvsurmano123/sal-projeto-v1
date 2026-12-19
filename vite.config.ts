@@ -94,6 +94,9 @@ export default defineConfig(({ command }) => ({
     // scripts/verificar-bundle.mjs (`pnpm run verificar:bundle`).
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {
+      experimental: {
+        chunkOptimization: false,
+      },
       output: {
         // Bibliotecas pesadas em chunks próprios e estáveis: um deploy de correção no app não
         // invalida o hash delas, e nenhuma entra no bundle inicial (só via import()).

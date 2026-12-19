@@ -103,11 +103,6 @@
       "motivo": "Transitiva de @tailwindcss/vite. Só roda no build do CSS (ENG-207)."
     },
     {
-      "pacote": "vite",
-      "advisories": ["GHSA-587h-7wmj-h5pm"],
-      "motivo": "Transitiva de @tailwindcss/vite. Só roda no build, nunca no site publicado (ENG-207)."
-    },
-    {
       "pacote": "cross-spawn",
       "advisories": ["GHSA-ghv9-86vm-4v8m", "GHSA-m6qr-m48x-3xhh", "GHSA-w3gc-668g-rf8f"],
       "motivo": "Transitiva de vite-plugin-pwa. Só roda no build (ENG-207)."
