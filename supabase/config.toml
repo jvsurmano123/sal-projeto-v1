@@ -49,6 +49,11 @@ max_enrolled_factors = 10
 enroll_enabled = true
 verify_enabled = true
 
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consentir"
+allow_dynamic_registration = true
+
 [edge_runtime]
 enabled = true
 policy = "per_worker"
