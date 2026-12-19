@@ -1,0 +1,38 @@
+name: Gerar link de senha (cifrado)
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: E-mail da conta
+        type: string
+        required: true
+      chave_publica:
+        description: Chave pública (PEM em base64) para cifrar o link
+        type: string
+        required: true
+
+concurrency:
+  group: gerar-link-de-senha
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gerar:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: producao
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Gerar o link cifrado
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: node scripts/gerar-link-de-senha-cifrado.mjs
