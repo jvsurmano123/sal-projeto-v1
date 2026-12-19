@@ -12,6 +12,7 @@ const FUNCOES_PUBLICAS_SEM_JWT = [
   'recalcular-derivados',
   'primeiro-acesso',
   'abrir-entrega',
+  'mcp',
 ] as const;
 
 type SecaoDaFuncao = { readonly nome: string; readonly linhas: ReadonlyArray<string> };

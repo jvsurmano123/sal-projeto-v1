@@ -133,6 +133,17 @@ As três funções do cadastro seguem o mesmo molde, com o `ServidorDoCadastroDo
 
 Nas três, a função do banco marca o autor e `via = 'api'` na transação (`central.autor_id`, `central.via`) para o gatilho de auditoria, e repetir a mesma chave com o mesmo conteúdo devolve o instante já gravado sem gravar nem auditar de novo; a mesma chave com **outro conteúdo** (outro pasto, lote, período, fração, ajuste ou categoria) é recusada no banco (`unique_violation`) e a função responde **409 `chave_reutilizada`**, nunca 200 com valores que não foram gravados (D-924). A vedação que se sobrepõe a outra ativa do mesmo pasto é recusada (trava por pasto + `exclusion_violation`) e a função responde **422 `vedacao_sobreposta`** (D-331, D-924); a regra é `vedacoesSeSobrepoem` do domínio. As leituras do servidor são `central.ler_lote_para_revisar` (categoria do lote e situação da revisão da importação), o `pasto` ativo com área oficial (sem área, o pasto não serve para o ajuste) e o leitor do padrão do pasto (forrageira na última versão publicada e o padrão de manejo vigente com o ajuste da fazenda).
 
+## Servidor MCP (`mcp`, ADR 0011)
+
+A função `mcp` deixa um app de IA (Claude, ChatGPT, Cursor) usar a Central em nome da pessoa conectada. O endereço é `https://<projeto>.supabase.co/functions/v1/mcp`.
+
+- **Entrada:** só token OAuth emitido para agente (com `client_id`). A sessão do app recebe 403 `token_sem_app`.
+- **Descoberta:** sem token, a função responde 401 com `WWW-Authenticate: Bearer resource_metadata=".../mcp/.well-known/oauth-protected-resource"`. Os metadados apontam para o Auth do projeto (`/auth/v1`), que faz a autorização com PKCE e o registro dinâmico.
+- **Pessoa e segundo fator:** confere a pessoa ativa. Para a equipe Máxima, vincula a sessão do agente à confirmação com o código feita no consentimento (`vincular_sessao_do_agente`, D-1048). Sem vínculo, a função responde 401 e o app conecta de novo.
+- **Ferramentas:** a lista segue as áreas da pessoa (`visivelPara`). Uma escrita é a mesma `DefinicaoDaFuncao` da Edge Function (`daFuncao`), com o mesmo `autorizar` e o mesmo caso de uso. A `chave` de idempotência é opcional para o agente: se faltar, o servidor gera uma.
+- **Diário:** cada chamada vai para `central.chamada_de_agente`, com pessoa, app, sessão, ferramenta, fazenda e resultado.
+- **Transporte:** HTTP sem estado, só com respostas JSON (`mcp/transporte.ts`). Do SDK oficial, só o `Server` (export `./server`) é usado: o Deno 2.1.4 não resolve os tipos do export curinga `./*` do pacote.
+
 ## Pastas
 
 - `_compartilhado/servir.ts`: a entrada de toda função.

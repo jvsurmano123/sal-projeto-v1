@@ -7,7 +7,7 @@ const SEM_USUARIO_LOGADO = [
   'distribuir-avisos',
   'recalcular-derivados',
 ];
-const PASSA_PELO_MANIPULADOR = /\bservirFuncao\(|\bcriarManipulador\(/;
+const PASSA_PELO_MANIPULADOR = /\bservirFuncao\(|\bcriarManipulador\(|\bcriarManipuladorDoMcp\(/;
 
 async function funcoes(): Promise<ReadonlyArray<string>> {
   const nomes: string[] = [];
