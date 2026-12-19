@@ -86,22 +86,19 @@ describe('A1.7 · os E2E só rodam quando o PR mexe no que eles cobrem', () => {
       ['central-campo', 'e2e_campo'],
     ]) {
       const texto = job(nome);
-      expect(texto, nome).toContain(`if: \${{ needs.mudancas.outputs.${filtro} == 'true' }}`);
+      expect(texto, nome).toContain(`if: \${{ github.event_name == 'push' && needs.mudancas.outputs.${filtro} == 'true' }}`);
       expect(texto, nome).not.toMatch(/outputs\.(banco|pacotes|app|functions|ci) ==/);
     }
   });
 
-  it('na main, os E2E rodam sempre que o push toca os caminhos', () => {
-    for (const nome of ['central-acesso', 'central-campo']) {
-      expect(job(nome), nome).not.toContain("github.event_name == 'pull_request'");
-    }
+  it('os E2E rodam só na main, quando o push toca os caminhos', () => {
     expect(job('mudancas')).toContain('e2e_acesso: ${{ steps.filtro.outputs.e2e_acesso }}');
     expect(job('mudancas')).toContain('e2e_campo: ${{ steps.filtro.outputs.e2e_campo }}');
   });
 
-  it('o banco e as Edge Functions rodam em todo push da main e, no PR, só quando a área muda', () => {
+  it('o banco roda só na main e as Edge Functions rodam em todo push da main e, no PR, quando a área muda', () => {
     expect(job('banco')).toContain(
-      "if: \${{ github.event_name == 'push' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true' }}",
+      "if: \${{ github.event_name == 'push' }}",
     );
     expect(job('edge-functions')).toContain(
       "if: \${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true' }}",

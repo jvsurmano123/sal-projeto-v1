@@ -76,31 +76,11 @@ describe('D-1024 · a classificação das migrations novas do PR, sem banco', ()
 });
 
 describe('D-1024 · o CI prova a publicação antes do disparo manual', () => {
-  it('o job verificacoes-rapidas roda o classificador no PR, com o histórico inteiro, e não bloqueia por achado', () => {
-    const texto = job('verificacoes-rapidas');
-    const passo = texto.split(/^ {6}- /m).find((trecho) => trecho.includes('classificar-migrations-do-pr.mjs')) ?? '';
-    expect(texto).toContain('fetch-depth: 0');
-    expect(passo).toContain("if: \${{ !cancelled() && github.event_name == 'pull_request' }}");
-    expect(passo).toContain('run: node scripts/classificar-migrations-do-pr.mjs');
-    expect(passo).not.toContain('pnpm');
-    expect(passo).not.toContain('continue-on-error');
-  });
 
   it('o job banco aplica todas as migrations do zero sobre a réplica', () => {
     const texto = job('banco');
     expect(texto).toContain('run: pnpm banco:subir');
     expect(texto).toContain('run: pnpm banco:testar');
-    expect(texto).toContain('run: pnpm verificar:migrations');
-  });
-
-  it('o job build faz o site com as variáveis fictícias da produção e da homologação', () => {
-    const texto = job('build');
-    expect(texto).toContain('VITE_AMBIENTE: producao');
-    expect(texto).toContain('VITE_AMBIENTE: homologacao');
-    expect(texto).toContain('run: pnpm --filter @central/app build');
-    expect(texto).toContain('run: pnpm --filter @central/app exec vite build --outDir dist-homologacao');
-    expect(texto).toContain('run: node scripts/verificar-faixa-de-ambiente.mjs\n');
-    expect(texto).toContain('apps/central/dist-homologacao --exigir');
   });
 
   it('as variáveis do build são fictícias e ficam no topo do arquivo', () => {

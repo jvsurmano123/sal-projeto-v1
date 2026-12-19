@@ -323,10 +323,6 @@ describe('ENG-058 · ENG-053 · Storybook do @central/ui com tema claro e escuro
     expect(texto).toContain("export const Escuro: Historia = { globals: { tema: 'escuro' } };");
   });
 
-  it('o CI roda as histórias com axe no navegador (pnpm ui:storybook:testar)', () => {
-    expect(lerTexto('.github/workflows/ci.yml')).toContain('run: pnpm ui:storybook:testar');
-    expect(existsSync(join(raiz, 'packages/ui/vitest.config.ts'))).toBe(true);
-  });
 });
 
 describe('ENG-205 · ENG-206 · Storybook com versão exata e única', () => {

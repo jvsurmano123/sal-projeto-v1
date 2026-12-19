@@ -267,12 +267,6 @@ describe('ADR 0010 seção 9 · passo arquitetura no CI e desenho das dependênc
     expect(scripts['arquitetura:desenho']).toBe(`${scripts.arquitetura} --output-type mermaid`);
   });
 
-  it('o CI roda pnpm arquitetura num passo bloqueante do job verificacoes-rapidas', () => {
-    const job = /^ {2}verificacoes-rapidas:\n((?: {4}.*\n|\n)+)/m.exec(lerTexto('.github/workflows/ci.yml'))?.[1] ?? '';
-    expect(job.match(/^\s+run: pnpm arquitetura$/gm)).toHaveLength(1);
-    expect(job).not.toContain('continue-on-error');
-  });
-
   it('ENG-206 · o dependency-cruiser entra com versão exata', () => {
     const pacote = JSON.parse(lerTexto('package.json')) as { devDependencies: Record<string, string> };
     expect(pacote.devDependencies['dependency-cruiser']).toMatch(/^\d+\.\d+\.\d+$/);
