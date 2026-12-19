@@ -6,12 +6,13 @@
  * de campo). As chaves levam a fazenda e o usuário: nunca mistura fazendas.
  *
  * Escrita SÓ ONLINE, direto no Supabase (ver `services/planoTaticoService.ts`).
- * Depois de gravar, recarrega sistemas e entradas.
+ * Depois de gravar, recarrega sistemas e entradas e atualiza o pacote do aparelho.
  */
 import { useCallback, useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
+import { atualizarPacoteDeCampo } from '@/lib/pacoteDeCampo';
 import { semEscopo } from '@/lib/gestaoLocal';
 import { podeEditarPlanoTatico } from '@/features/auth/permissoes';
 import type { Profile, Retiro } from '@/types';
@@ -99,9 +100,13 @@ export function usePlanoTatico(profile: Profile | null) {
   const gravar = useCallback(
     async (acao: () => Promise<void>) => {
       await acao();
+      // A gravação vai direto ao servidor: baixa o pacote de novo para o aparelho
+      // mostrar o plano atual se o sinal cair. Em segundo plano e sem erro na tela
+      // (`atualizarPacoteDeCampo` devolve o resultado, não rejeita).
+      if (farmId && usuarioId) void atualizarPacoteDeCampo({ farmId, userId: usuarioId }, { forcar: true });
       await recarregar();
     },
-    [recarregar],
+    [farmId, usuarioId, recarregar],
   );
 
   const actions = useMemo(
