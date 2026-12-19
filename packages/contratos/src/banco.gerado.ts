@@ -1087,6 +1087,51 @@ export type Database = {
           },
         ];
       };
+      chamada_de_agente: {
+        Row: {
+          chamada_em: string;
+          cliente_oauth_id: string;
+          fazenda_id: string | null;
+          ferramenta: string;
+          id: string;
+          requisicao_id: string;
+          resultado: string;
+          sessao_id: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chamada_em?: string;
+          cliente_oauth_id: string;
+          fazenda_id?: string | null;
+          ferramenta: string;
+          id?: string;
+          requisicao_id: string;
+          resultado: string;
+          sessao_id: string;
+          usuario_id: string;
+        };
+        Update: {
+          chamada_em?: string;
+          cliente_oauth_id?: string;
+          fazenda_id?: string | null;
+          ferramenta?: string;
+          id?: string;
+          requisicao_id?: string;
+          resultado?: string;
+          sessao_id?: string;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'chamada_de_agente_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       chamado: {
         Row: {
           autor_id: string;
