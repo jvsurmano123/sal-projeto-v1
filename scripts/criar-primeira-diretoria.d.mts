@@ -16,6 +16,13 @@ export declare function sqlDaConferencia(email: string): string;
 
 export declare function sqlDaGravacao(dados: { usuarioId: string; nome: string; email: string }): string;
 
+export declare function lerPedidoDoEvento(
+  caminho: string,
+  ler?: (caminho: string, codificacao: 'utf8') => string,
+): { email: string | undefined; nome: string | undefined };
+
+export declare function linhasDeMascara(pedido: { email: string | undefined; nome: string | undefined }): string[];
+
 export declare function criarPrimeiraDiretoria(entrada: {
   url: string | undefined;
   ambiente?: Record<string, string | undefined>;

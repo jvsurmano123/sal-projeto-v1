@@ -30,10 +30,6 @@ jobs:
     timeout-minutes: 10
     environment: producao
     steps:
-      - name: Esconder o e-mail no log
-        env:
-          PRIMEIRA_DIRETORIA_EMAIL: ${{ inputs.email }}
-        run: echo "::add-mask::$PRIMEIRA_DIRETORIA_EMAIL"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
@@ -48,6 +44,7 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           MIGRATIONS_AMBIENTE: producao
           MIGRATIONS_EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          PRIMEIRA_DIRETORIA_EMAIL: ${{ inputs.email }}
-          PRIMEIRA_DIRETORIA_NOME: ${{ inputs.nome }}
         run: node scripts/criar-primeira-diretoria.mjs
+      - name: Lembrete de uso único
+        if: ${{ always() }}
+        run: echo "::notice::Uso único: depois da primeira diretoria, este workflow deve ser removido do repositório; a equipe entra por convite (B1)."

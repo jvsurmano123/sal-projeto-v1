@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   criarPrimeiraDiretoria,
+  lerPedidoDoEvento,
+  linhasDeMascara,
   sqlDaGravacao,
   validarPedido,
   type Buscar,
@@ -177,5 +181,35 @@ describe('primeira diretoria · o log é público', () => {
     for (const segredo of [CHAVE, SENHA_DO_BANCO, ID_DA_CONTA, 'dono@maxima.com.br', 'token']) {
       expect(texto.toLowerCase()).not.toContain(segredo.toLowerCase());
     }
+  });
+});
+
+describe('primeira diretoria · e-mail e nome nunca passam pelo env do workflow', () => {
+  const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/criar-primeira-diretoria.yml'), 'utf8');
+
+  it('nenhuma linha do YAML fora do bloco de inputs usa inputs.*', () => {
+    const passos = workflow.slice(workflow.indexOf('jobs:'));
+    expect(passos).not.toMatch(/inputs\./);
+    expect(passos).not.toMatch(/github\.event\.inputs/);
+  });
+
+  it('lê e-mail e nome do evento do disparo', () => {
+    const evento = JSON.stringify({ inputs: { email: 'a@b.com', nome: 'Ana' } });
+    expect(lerPedidoDoEvento('/evento.json', () => evento)).toEqual({ email: 'a@b.com', nome: 'Ana' });
+    expect(
+      lerPedidoDoEvento('/sem-evento', () => {
+        throw new Error('sem arquivo');
+      }),
+    ).toEqual({ email: undefined, nome: undefined });
+  });
+
+  it('mascara o e-mail (como digitado e normalizado) e o nome', () => {
+    expect(linhasDeMascara({ email: ' Dono@Maxima.com ', nome: 'Dono da Máxima' })).toEqual([
+      '::add-mask:: Dono@Maxima.com ',
+      '::add-mask::Dono@Maxima.com',
+      '::add-mask::dono@maxima.com',
+      '::add-mask::Dono da Máxima',
+    ]);
+    expect(linhasDeMascara({ email: undefined, nome: '' })).toEqual([]);
   });
 });

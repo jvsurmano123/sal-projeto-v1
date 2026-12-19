@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJETO_DE_PRODUCAO, resolverDestinoDasMigrations } from './aplicar-migrations-nucleo.mjs';
@@ -144,12 +145,33 @@ export async function criarPrimeiraDiretoria({ url, ambiente = {}, email, nome, 
   return { ok: true, emailEnviado };
 }
 
+export function lerPedidoDoEvento(caminho, ler = readFileSync) {
+  try {
+    const entradas = JSON.parse(ler(caminho, 'utf8'))?.inputs ?? {};
+    return {
+      email: typeof entradas.email === 'string' ? entradas.email : undefined,
+      nome: typeof entradas.nome === 'string' ? entradas.nome : undefined,
+    };
+  } catch {
+    return { email: undefined, nome: undefined };
+  }
+}
+
+export function linhasDeMascara({ email, nome }) {
+  return [email, email?.trim(), email?.trim().toLowerCase(), nome, nome?.trim()]
+    .filter((valor) => typeof valor === 'string' && valor !== '' && !/[\r\n]/.test(valor))
+    .filter((valor, indice, todos) => todos.indexOf(valor) === indice)
+    .map((valor) => `::add-mask::${valor}`);
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const pedido = lerPedidoDoEvento(process.env.GITHUB_EVENT_PATH ?? '');
+  for (const linha of linhasDeMascara(pedido)) console.log(linha);
   const resultado = await criarPrimeiraDiretoria({
     url: process.env.BANCO_URL,
     ambiente: process.env,
-    email: process.env.PRIMEIRA_DIRETORIA_EMAIL,
-    nome: process.env.PRIMEIRA_DIRETORIA_NOME,
+    email: pedido.email,
+    nome: pedido.nome,
     chave: process.env.SUPABASE_SECRET_KEY,
   });
   if (!resultado.ok) {
