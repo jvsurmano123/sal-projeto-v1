@@ -1416,6 +1416,39 @@ export type Database = {
           },
         ];
       };
+      confirmacao_de_agente: {
+        Row: {
+          autorizacao_id: string;
+          cliente_oauth_id: string;
+          confirmada_em: string;
+          id: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autorizacao_id: string;
+          cliente_oauth_id: string;
+          confirmada_em?: string;
+          id?: string;
+          usuario_id: string;
+        };
+        Update: {
+          autorizacao_id?: string;
+          cliente_oauth_id?: string;
+          confirmada_em?: string;
+          id?: string;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'confirmacao_de_agente_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       consumo_de_servico: {
         Row: {
           confirmado_em: string | null;
@@ -5646,6 +5679,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      sessao_de_agente: {
+        Row: {
+          cliente_oauth_id: string;
+          confirmacao_id: string;
+          sessao_id: string;
+          usuario_id: string;
+          vinculada_em: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_oauth_id: string;
+          confirmacao_id: string;
+          sessao_id: string;
+          usuario_id: string;
+          vinculada_em?: string;
+        };
+        Update: {
+          cliente_oauth_id?: string;
+          confirmacao_id?: string;
+          sessao_id?: string;
+          usuario_id?: string;
+          vinculada_em?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sessao_de_agente_confirmacao_id_fk';
+            columns: ['confirmacao_id'];
+            isOneToOne: true;
+            referencedRelation: 'confirmacao_de_agente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sessao_de_agente_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       sistema_de_terminacao: {
         Row: {
           ativo: boolean;
@@ -6956,6 +7029,7 @@ export type Database = {
       conferir_link_que_vejo: { Args: { p_link_id: string }; Returns: boolean };
       conferir_plano_tatico: { Args: { p_entrada: Json; p_fazenda_id: string }; Returns: undefined };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
+      confirmar_conexao_de_agente: { Args: { p_autorizacao: string }; Returns: string };
       confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
       consultor_da_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       consultor_grava_a_formula: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: undefined };
@@ -7899,6 +7973,7 @@ export type Database = {
         Returns: string[];
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sessao_de_agente_confirmada: { Args: Record<PropertyKey, never>; Returns: boolean };
       sessao_de_pessoa_ativa: { Args: Record<PropertyKey, never>; Returns: boolean };
       situacao_do_saldo_inicial: {
         Args: { p_fazenda_id: string; p_insumo_id: string };
@@ -7943,6 +8018,7 @@ export type Database = {
       };
       ultima_entrega_do_relatorio: { Args: { p_visita_id: string }; Returns: Json };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
+      uuid_da_sessao: { Args: { p_claim: string }; Returns: string };
       ve_pbc_da_pessoa: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
       ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_pedido_da_pessoa: { Args: { p_fazenda_id: string; p_tipo: string; p_usuario_id: string }; Returns: boolean };
@@ -7962,6 +8038,7 @@ export type Database = {
           usado_bytes: number;
         }[];
       };
+      vincular_sessao_do_agente: { Args: Record<PropertyKey, never>; Returns: boolean };
       vinculo_excluido_por_lgpd: { Args: { p_fazenda_id: string; p_usuario_id: string }; Returns: boolean };
     };
     Enums: {
