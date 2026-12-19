@@ -141,6 +141,19 @@ A função `mcp` deixa um app de IA (Claude, ChatGPT, Cursor) usar a Central em 
 - **Descoberta:** sem token, a função responde 401 com `WWW-Authenticate: Bearer resource_metadata=".../mcp/.well-known/oauth-protected-resource"`. Os metadados apontam para o Auth do projeto (`/auth/v1`), que faz a autorização com PKCE e o registro dinâmico.
 - **Pessoa e segundo fator:** confere a pessoa ativa. Para a equipe Máxima, vincula a sessão do agente à confirmação com o código feita no consentimento (`vincular_sessao_do_agente`, D-1048). Sem vínculo, a função responde 401 e o app conecta de novo.
 - **Ferramentas:** a lista segue as áreas da pessoa (`visivelPara`). Uma escrita é a mesma `DefinicaoDaFuncao` da Edge Function (`daFuncao`), com o mesmo `autorizar` e o mesmo caso de uso. A `chave` de idempotência é opcional para o agente: se faltar, o servidor gera uma.
+- **Catálogo** (`mcp/funcoesDoMcp.ts`): 71 Edge Functions viram ferramentas, mais 6 próprias do MCP.
+  - **Comuns:** `quem_sou_eu`, `minhas_fazendas`, `buscar_na_central`.
+  - **Genéricas, com o token da pessoa e sob o RLS:**
+    - `listar_dados`: tabelas, visões e funções do schema `central`, pela descrição OpenAPI do PostgREST;
+    - `consultar_dados`: lê qualquer tabela ou visão com filtros, ordem e paginação;
+    - `chamar_funcao_do_banco`: qualquer RPC que o app pode chamar.
+  - **Por nível:** `ferramentasDaFazenda.ts`, `ferramentasDoCampo.ts`, `ferramentasDoConsultor.ts`, `ferramentasDaGestao.ts` e `ferramentasDeContasEArquivos.ts`.
+  - **Arquivos:** PDF em base64 na resposta volta como recurso anexo (`mcp/conteudo.ts`).
+  - **Fora** (`mcp/foraDoMcp.ts`): só o que não tem pessoa conectada (convite, primeiro acesso, link público, serviços do banco) e o registro do celular do campo.
+  - **Testes:**
+    - `catalogo.test.ts` obriga toda função nova a cair numa das duas listas;
+    - `catalogoReal.contrato.ts` monta o catálogo real no CI;
+    - `bancoDoAgente.contrato.ts` testa as genéricas no CI contra o PostgREST local.
 - **Diário:** cada chamada vai para `central.chamada_de_agente`, com pessoa, app, sessão, ferramenta, fazenda e resultado.
 - **Transporte:** HTTP sem estado, só com respostas JSON (`mcp/transporte.ts`). Do SDK oficial, só o `Server` (export `./server`) é usado: o Deno 2.1.4 não resolve os tipos do export curinga `./*` do pacote.
 
