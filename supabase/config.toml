@@ -305,3 +305,4 @@ verify_jwt = false
 [functions.mcp]
 import_map = "./functions/deno.json"
 verify_jwt = false
+static_files = ["./functions/_compartilhado/adaptadores/pdf-da-entrega/fontes/*.ttf"]
