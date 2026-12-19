@@ -47,4 +47,5 @@ jobs:
         run: node scripts/criar-primeira-diretoria.mjs
       - name: Lembrete de uso único
         if: ${{ always() }}
-        run: echo "::notice::Uso único: depois da primeira diretoria, este workflow deve ser removido do repositório; a equipe entra por convite (B1)."
+        run: |
+          echo "::notice::Uso único: depois da primeira diretoria, este workflow deve ser removido do repositório; a equipe entra por convite (B1)."
