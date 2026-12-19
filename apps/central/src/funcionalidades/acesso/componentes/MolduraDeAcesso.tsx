@@ -11,7 +11,7 @@ export function MolduraDeAcesso({ children }: { readonly children: ReactNode }) 
         {children}
       </main>
       <footer className="flex justify-center border-t border-border pt-2 md:self-stretch md:justify-start md:border-t-0 md:pt-0">
-        <p className="text-xs text-muted-foreground">© 2026 Máxima Agronegócios · Rio Verde (GO)</p>
+        <p className="text-xs text-muted-foreground">© 2026 Máxima Agronegócios · Goiânia (GO)</p>
       </footer>
     </div>
   );
