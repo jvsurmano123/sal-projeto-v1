@@ -18,6 +18,7 @@ export type {
   PedidoDeNovaSenhaProvisoria,
   PedidoDePrimeiroAcesso,
 } from './casos-de-uso/pessoasSemEmail.ts';
+export { criarAbrirPedidoDeConexao } from './casos-de-uso/conexaoDeAgente.ts';
 export type * from './pessoasSemEmail.ts';
 export type * from './portas.ts';
 export type * from './conviteDeAdmin.ts';

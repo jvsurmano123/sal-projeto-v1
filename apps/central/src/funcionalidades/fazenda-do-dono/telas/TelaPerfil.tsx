@@ -1,6 +1,6 @@
 import type { PapelDaPessoaNaFazenda } from '@central/dominio';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { BotaoSair, CartaoDasPreferencias } from '../../acesso';
+import { BotaoSair, CartaoDasPreferencias, CartaoDosAppsConectados } from '../../acesso';
 import { Cartao } from '../../comum';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 import type { OrigemDaLeitura } from '../portas.ts';
@@ -40,6 +40,7 @@ function CorpoDoPerfil(props: { readonly preferencias: PreferenciasDaPessoa; rea
         </div>
       </Cartao>
       <CartaoDasPreferencias origem={props.origem === 'banco' ? 'banco' : 'exemplo'} avisoNoCelular="esconder" />
+      {props.origem === 'banco' ? <CartaoDosAppsConectados /> : null}
       <Cartao titulo="Conta">
         <p className="text-sm text-muted-foreground">
           {textoDosPendentes(props.preferencias.pendentes)}Sair não apaga o que está guardado no aparelho.

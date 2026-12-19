@@ -21,6 +21,16 @@ Entrar na Central com o e-mail e a senha do app atual (T-002), pedir o segundo f
 - Código de reserva (`central.usar_codigo_de_reserva`) vale uma vez, desliga o app autenticador perdido e leva ao QR code para ligar outro, com códigos novos.
 - Sair encerra a sessão no Supabase (e, sem rede, ao menos no aparelho) e volta para `/entrar`.
 
+## Apps de IA (MCP, ADR 0011)
+
+- **`/oauth/consentir`** (`telas/TelaConsentirAgente.tsx`): o Auth do Supabase manda para cá o `authorization_id` quando um app de IA pede para conectar.
+  - A rota fica dentro do `PortaoDeAcesso`, então login e segundo fator já valem; fica fora da casca, na moldura de acesso.
+  - Com sessão `aal2`, a tela confirma o segundo fator do pedido **antes** de abrir os detalhes (`abrirPedidoDeConexao`, D-1048), porque o Auth reaprova sozinho o app que já tinha consentimento.
+  - Mostra o nome do app, o que ele vai poder fazer e para onde volta, com **Permitir** e **Recusar**.
+- **Apps de IA conectados** (`componentes/AppsConectados.tsx`): cartão no perfil do consultor e no perfil da fazenda, só com dados do banco. Lista os apps (`listGrants`) e desliga na hora (`revokeGrant`).
+- Portas `PedidosDeConexao` e `AppsConectados` em `@central/aplicacao`; adaptador `plataforma/supabase/conexoesDeAgenteSupabase.ts`, validado pelos contratos `conexaoDeAgente.ts`.
+- Testes: `telas/TelaConsentirAgente.test.tsx` (portas em memória) e `plataforma/supabase/conexoesDeAgente.integracao.test.ts` (Auth local).
+
 ## Caminho (ENG-217)
 
 Camadas completas: (a) regra de acesso e do segundo fator no domínio e (c) serviço externo de autenticação atrás das portas `Autenticador` e `SegundoFator`. Casos de uso em `@central/aplicacao`; adaptadores do Supabase em `src/plataforma/supabase/`, ligados em `src/app/composicao.ts`.

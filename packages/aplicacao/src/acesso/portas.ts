@@ -160,10 +160,45 @@ export type PreferenciasDaConta = {
   >;
 };
 
+export type NivelDaSessaoDoApp = 'aal1' | 'aal2';
+
+export type AppDeIa = { readonly id: string; readonly nome: string; readonly site: string | null };
+
+export type PedidoDeConexao =
+  | { readonly tipo: 'perguntar'; readonly app: AppDeIa; readonly retorno: string }
+  | { readonly tipo: 'ja_aprovado'; readonly destino: string };
+
+export type DecisaoDaConexao = 'aprovar' | 'recusar';
+
+export type FalhaDaConexaoDeAgente =
+  | FalhaDeConexao
+  | { readonly codigo: 'sem_sessao' }
+  | { readonly codigo: 'pedido_vencido' }
+  | { readonly codigo: 'segundo_fator_pendente' };
+
+export type PedidosDeConexao = {
+  readonly nivelDaSessao: () => Promise<NivelDaSessaoDoApp>;
+  readonly confirmarComSegundoFator: (autorizacaoId: string) => Promise<Resultado<null, FalhaDaConexaoDeAgente>>;
+  readonly lerPedido: (autorizacaoId: string) => Promise<Resultado<PedidoDeConexao, FalhaDaConexaoDeAgente>>;
+  readonly decidir: (
+    autorizacaoId: string,
+    decisao: DecisaoDaConexao,
+  ) => Promise<Resultado<string, FalhaDaConexaoDeAgente>>;
+};
+
+export type AppConectado = { readonly app: AppDeIa; readonly conectadoEm: string };
+
+export type AppsConectados = {
+  readonly listar: () => Promise<Resultado<ReadonlyArray<AppConectado>, FalhaDaConexaoDeAgente>>;
+  readonly desligar: (appId: string) => Promise<Resultado<null, FalhaDaConexaoDeAgente>>;
+};
+
 export type AdaptadoresDoAcesso = {
   readonly convites: CanalDosConvites;
   readonly pessoasSemEmail: CanalDasPessoasSemEmail;
   readonly termo: TermoDaCentral;
   readonly conta: ContaDaSessao;
   readonly preferencias: PreferenciasDaConta;
+  readonly pedidosDeConexao: PedidosDeConexao;
+  readonly appsConectados: AppsConectados;
 };
