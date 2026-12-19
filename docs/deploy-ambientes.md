@@ -449,5 +449,4 @@ ingestão, acrescente só o domínio dela; nada além dos domínios de ingestão
 
 - A chave anon é pública por desenho (a proteção do banco é o RLS) e continua no histórico antigo do git.
   Trocar a chave não é obrigatório; se o repositório virar público, vale rotacionar.
-- CI: o pipeline está em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) e o desenho dos jobs,
-  runners e o passo final de proteção da `main` em [`docs/ci/README.md`](ci/README.md).
+- CI: o pipeline está em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
