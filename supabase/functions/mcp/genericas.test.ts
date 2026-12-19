@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { esquemaDoOpenApiDoBanco } from '@central/contratos';
 import { falha, sucesso } from '@central/dominio';
 import { conteudoDoResultado } from './conteudo.ts';
-import { respostaDaFerramenta, resumirOpenApi } from './genericas.ts';
+import { detalhesNoBanco, nomesNoBanco, respostaDaFerramenta } from './genericas.ts';
 
 const OPEN_API = esquemaDoOpenApiDoBanco.parse({
   definitions: {
@@ -21,13 +21,13 @@ const OPEN_API = esquemaDoOpenApiDoBanco.parse({
 
 Deno.test('ADR 0011 · listar_dados resume a descrição do banco', async (t) => {
   await t.step('sem filtro: só os nomes das tabelas e das funções', () => {
-    const resumo = resumirOpenApi(OPEN_API, undefined);
+    const resumo = nomesNoBanco(OPEN_API);
     assert.deepEqual(resumo.tabelas, ['fazenda', 'lote']);
     assert.deepEqual(resumo.funcoes, ['buscar_na_central']);
   });
 
   await t.step('com filtro: as colunas e os parâmetros do que casa', () => {
-    assert.deepEqual(resumirOpenApi(OPEN_API, 'Fazenda'), {
+    assert.deepEqual(detalhesNoBanco(OPEN_API, 'Fazenda'), {
       tabelas: [
         {
           nome: 'fazenda',
@@ -39,7 +39,7 @@ Deno.test('ADR 0011 · listar_dados resume a descrição do banco', async (t) =>
       ],
       funcoes: [],
     });
-    assert.deepEqual(resumirOpenApi(OPEN_API, 'buscar').funcoes, [
+    assert.deepEqual(detalhesNoBanco(OPEN_API, 'buscar').funcoes, [
       { nome: 'buscar_na_central', parametros: [{ nome: 'p_termo', tipo: 'text' }] },
     ]);
   });

@@ -31,7 +31,7 @@ function parametrosDaFuncao(operacao: unknown): ReadonlyArray<Campo> {
   return (lida.data.post?.parameters ?? []).flatMap((parametro) => camposDe(parametro.schema?.properties ?? {}));
 }
 
-export function resumirOpenApi(openApi: OpenApiDoBanco, filtro: string | undefined) {
+function lerDescricao(openApi: OpenApiDoBanco) {
   const tabelas = Object.entries(openApi.definitions).map(([nome, definicao]) => ({
     nome,
     colunas: camposDe(definicao.properties),
@@ -42,18 +42,29 @@ export function resumirOpenApi(openApi: OpenApiDoBanco, filtro: string | undefin
       nome: caminho.slice(PREFIXO_DA_RPC.length),
       parametros: parametrosDaFuncao(operacao),
     }));
-  if (filtro === undefined) {
-    return {
-      tabelas: tabelas.map(({ nome }) => nome),
-      funcoes: funcoes.map(({ nome }) => nome),
-      dica: 'Chame listar_dados com um filtro para ver as colunas das tabelas e os parâmetros das funções.',
-    };
-  }
+  return { tabelas, funcoes };
+}
+
+export function nomesNoBanco(openApi: OpenApiDoBanco) {
+  const { tabelas, funcoes } = lerDescricao(openApi);
+  return {
+    tabelas: tabelas.map(({ nome }) => nome),
+    funcoes: funcoes.map(({ nome }) => nome),
+    dica: 'Chame listar_dados com um filtro para ver as colunas das tabelas e os parâmetros das funções.',
+  };
+}
+
+export function detalhesNoBanco(openApi: OpenApiDoBanco, filtro: string) {
+  const { tabelas, funcoes } = lerDescricao(openApi);
   const procurado = filtro.toLowerCase();
   return {
     tabelas: tabelas.filter(({ nome }) => nome.includes(procurado)),
     funcoes: funcoes.filter(({ nome }) => nome.includes(procurado)),
   };
+}
+
+export function resumirOpenApi(openApi: OpenApiDoBanco, filtro: string | undefined) {
+  return filtro === undefined ? nomesNoBanco(openApi) : detalhesNoBanco(openApi, filtro);
 }
 
 function tipoDaFalhaDoBanco(status: number): TipoDeFalha {
