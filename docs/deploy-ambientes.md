@@ -282,6 +282,16 @@ disparo é manual (D-1024), não há fila de merges; e se o SHA de um disparo an
 primeiro job desiste sem publicar. Cada execução aplica **todas** as migrations pendentes e publica o site do próprio
 SHA.
 
+### Primeira diretoria (uso único)
+
+O workflow `Criar a primeira diretoria` (manual, só na `main`, environment `producao` com a aprovação do dono) recebe `email` e `nome` e roda `scripts/criar-primeira-diretoria.mjs` com as travas do `resolverDestinoDasMigrations`.
+Recusa se já houver diretoria ativa em `central.equipe_maxima`: daí em diante a equipe entra por convite (B1).
+Cria a conta no Auth e grava `central.usuario` e `central.equipe_maxima` como o aceite do convite da equipe (2FA obrigatório); depois pede ao Auth o e-mail de recuperação, que leva a `/entrar/nova-senha` (modelo acima).
+O log público só mostra "diretoria criada" ou o motivo da recusa: o script lê e-mail e nome do evento do disparo (`GITHUB_EVENT_PATH`), nunca do `env:`, e mascara os dois antes de qualquer saída; nenhum link ou token passa pelo script.
+Se o runner morrer entre a criação da conta e a gravação, sobra uma conta órfã no Auth: Authentication > Users > o e-mail > Delete user (ela não tem linha em `central.usuario`), e o workflow pode rodar de novo.
+É de uso único: depois do primeiro disparo com sucesso, o workflow sai do repositório.
+Se o e-mail não chegar (SMTP padrão do Supabase só entrega para membros da organização), cadastre o SMTP do Brevo no Auth e a pessoa usa "Esqueci a senha" na Central; ou o dono, no painel, usa Authentication > Users > Send password recovery.
+
 ### Volta atrás
 
 O app atual não depende de nada da Central: projeto da Vercel separado, e os schemas do núcleo não são referenciados

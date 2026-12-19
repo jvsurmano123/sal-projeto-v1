@@ -1,0 +1,50 @@
+name: Criar a primeira diretoria
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: E-mail da pessoa da diretoria (recebe o link de primeiro acesso)
+        type: string
+        required: true
+      nome:
+        description: Nome da pessoa da diretoria
+        type: string
+        required: true
+
+concurrency:
+  group: criar-primeira-diretoria
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  criar:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: producao
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Conferir o psql do runner
+        run: psql --version
+      - name: Criar a primeira diretoria
+        env:
+          BANCO_URL: ${{ secrets.BANCO_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATIONS_AMBIENTE: producao
+          MIGRATIONS_EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/criar-primeira-diretoria.mjs
+      - name: Lembrete de uso único
+        if: ${{ always() }}
+        run: echo "::notice::Uso único: depois da primeira diretoria, este workflow deve ser removido do repositório; a equipe entra por convite (B1)."
