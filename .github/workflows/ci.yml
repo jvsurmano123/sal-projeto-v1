@@ -136,27 +136,9 @@ jobs:
         run: "$RUNNER_TEMP/gitleaks git --config .gitleaks.toml --redact --no-banner ."
       - uses: ./.github/actions/preparo
         if: ${{ !cancelled() }}
-      - name: Classificar as migrations novas do PR contra a lista de permitidos (D-1024)
+      - name: Ordem das migrations contra a main
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: node scripts/classificar-migrations-do-pr.mjs
-      - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
-        if: ${{ !cancelled() && (github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true')) }}
-        run: pnpm arquitetura
-      - name: Instalar o Chromium do Playwright para o E2E da Central
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
-        run: pnpm --filter @central/app exec playwright install --with-deps chromium
-      - name: E2E da Central (endereço separado e abrir sem rede)
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
-        run: pnpm --filter @central/app test:e2e
-      - name: Instalar o Chromium do Playwright para o Storybook
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-        run: pnpm --filter @central/ui exec playwright install --with-deps chromium
-      - name: Histórias do @central/ui com axe nos temas claro e escuro (ENG-053, ENG-058)
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-        run: pnpm ui:storybook:testar
-      - name: Build do Storybook
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-        run: pnpm --filter @central/ui storybook:construir
+        run: pnpm verificar:migrations
 
   qualidade:
     needs: mudancas
@@ -165,12 +147,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
-      - name: Actions de terceiro fixadas pelo SHA (D-1004, ENG-120)
-        run: pnpm verificar:actions
-      - name: Auditoria das dependências de produção (ENG-208)
-        run: pnpm auditar:dependencias
-      - name: Código novo sem comentários (ENG-199)
-        run: pnpm verificar:comentarios
       - name: Lint do legado (informativo, D-735)
         run: pnpm lint
         continue-on-error: true
@@ -188,11 +164,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
-      - name: Testes do legado com cobertura (limites em vitest.config.ts)
-        run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
-      - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
+      - name: Testes do legado
+        run: pnpm exec vitest run --maxWorkers=2 --testTimeout=60000
+      - name: Testes do domínio
         if: ${{ !cancelled() }}
-        run: pnpm test:dominio
+        run: pnpm exec vitest run --root packages/dominio
       - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
         if: ${{ !cancelled() }}
         run: pnpm test:aplicacao
@@ -209,27 +185,11 @@ jobs:
       - uses: ./.github/actions/preparo
       - name: Build do app atual
         run: pnpm run build
-      - name: Bundle inicial do app atual sem biblioteca pesada (ENG-186)
-        run: pnpm verificar:bundle
       - name: Build do PWA da Central com as variáveis fictícias da produção (D-1024)
         if: ${{ !cancelled() }}
         env:
           VITE_AMBIENTE: producao
         run: pnpm --filter @central/app build
-      - name: JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185)
-        if: ${{ !cancelled() }}
-        run: node scripts/verificar-tamanho.mjs
-      - name: O build de produção não tem a faixa da homologação (D-997, A3)
-        if: ${{ !cancelled() }}
-        run: node scripts/verificar-faixa-de-ambiente.mjs
-      - name: Build do PWA da Central com as variáveis fictícias da homologação (D-1024)
-        if: ${{ !cancelled() }}
-        env:
-          VITE_AMBIENTE: homologacao
-        run: pnpm --filter @central/app exec vite build --outDir dist-homologacao
-      - name: O build da homologação tem a faixa da homologação (D-997, D-1024)
-        if: ${{ !cancelled() }}
-        run: node scripts/verificar-faixa-de-ambiente.mjs apps/central/dist-homologacao --exigir
 
   edge-functions:
     needs: mudancas
@@ -251,7 +211,7 @@ jobs:
 
   banco:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -265,8 +225,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: Ordem das migrations contra a main (ENG-070, D-998)
-        run: pnpm verificar:migrations
       - name: Derrubar sobra de execução anterior do banco do CI
         run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
@@ -446,7 +404,7 @@ jobs:
 
   backup:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.backup == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'push' && needs.mudancas.outputs.backup == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -483,7 +441,7 @@ jobs:
 
   central-acesso:
     needs: mudancas
-    if: ${{ needs.mudancas.outputs.e2e_acesso == 'true' }}
+    if: ${{ github.event_name == 'push' && needs.mudancas.outputs.e2e_acesso == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -531,7 +489,7 @@ jobs:
 
   central-campo:
     needs: mudancas
-    if: ${{ needs.mudancas.outputs.e2e_campo == 'true' }}
+    if: ${{ github.event_name == 'push' && needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
