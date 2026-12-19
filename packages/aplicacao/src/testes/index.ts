@@ -173,6 +173,13 @@ export {
   type OpcoesDoAcessoEmMemoria,
 } from './acessoEmMemoria.ts';
 export { CODIGO_PROVISORIO_EM_MEMORIA, NOVO_CODIGO_PROVISORIO_EM_MEMORIA } from './pessoasSemEmailEmMemoria.ts';
+export {
+  APP_DE_IA_EM_MEMORIA,
+  criarConexoesDeAgenteEmMemoria,
+  RETORNO_DO_APP_EM_MEMORIA,
+  type EstadoDasConexoesEmMemoria,
+  type OpcoesDasConexoesEmMemoria,
+} from './conexoesDeAgenteEmMemoria.ts';
 export { CONTEUDOS_DA_VERSAO_1_DOS_PADROES, padroesDocumentaisNaVersao1 } from './padroesDocumentaisNaVersao1.ts';
 export { criarRastreadorEmMemoria, type ErroRastreado, type RastreadorEmMemoria } from './rastreioEmMemoria.ts';
 export { verificarContratoDoMedidorDeUso } from './contratoDoMedidorDeUso.ts';

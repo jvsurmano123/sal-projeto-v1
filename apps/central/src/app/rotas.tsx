@@ -1,5 +1,5 @@
 import { Navigate, Outlet, type RouteObject } from 'react-router';
-import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
+import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR, CAMINHO_DO_CONSENTIMENTO } from '../funcionalidades/acesso';
 import { rotasDoCampo } from '../funcionalidades/campo';
 import { ABA_INICIAL, ContadorDaCarteira, PaginaDaFazenda, ProvedorDaCarteira } from '../funcionalidades/carteira';
 import {
@@ -153,7 +153,13 @@ export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas)
           handle: { prancheta: 'T-009' },
           element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
           HydrateFallback: Carregando,
-          children: rotasDoInicio(flags),
+          children: [
+            {
+              path: CAMINHO_DO_CONSENTIMENTO,
+              ...telaSobDemanda('/src/funcionalidades/acesso/telas/TelaConsentirAgente.tsx', 'TelaConsentirAgente'),
+            },
+            ...rotasDoInicio(flags),
+          ],
         },
       ],
     },

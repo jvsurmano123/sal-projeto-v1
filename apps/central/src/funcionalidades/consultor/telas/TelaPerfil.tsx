@@ -1,5 +1,5 @@
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { CartaoDasPreferencias } from '../../acesso';
+import { CartaoDasPreferencias, CartaoDosAppsConectados } from '../../acesso';
 import { CartaoDaConta, CartaoDaIdentidade } from '../componentes/CartoesDoPerfil.tsx';
 import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { PerfilDoConsultor } from '../tipos.ts';
@@ -11,6 +11,7 @@ function CorpoDoPerfil({ perfil }: { readonly perfil: PerfilDoConsultor }) {
     <>
       <CartaoDaIdentidade perfil={perfil} />
       <CartaoDasPreferencias origem={perfil.origem} avisoNoCelular="mostrar" />
+      {perfil.origem === 'banco' ? <CartaoDosAppsConectados /> : null}
       <CartaoDaConta perfil={perfil} />
     </>
   );
