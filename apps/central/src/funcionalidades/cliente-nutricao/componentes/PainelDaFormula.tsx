@@ -2,13 +2,14 @@ import type { SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { Link } from 'react-router';
 import { Cartao, Seletor } from '../../cliente/index.ts';
-import { inteiro, somaDaFormulaConfere, somar } from './formatar.ts';
+import { formatarKgPorT, inteiro, somaDaFormulaConfere, somar } from './formatar.ts';
 import type { LinhaDaFormula } from '../tiposDaFormula.ts';
 
 function LinhaDoIngrediente(props: {
   readonly linha: LinhaDaFormula;
   readonly referenciaGramas: number | undefined;
   readonly aoMudar: (nome: string, kgPorT: number) => void;
+  readonly aoRemover?: ((nome: string) => void) | undefined;
 }) {
   const { linha } = props;
   return (
@@ -21,6 +22,7 @@ function LinhaDoIngrediente(props: {
         <input
           type="number"
           min={0}
+          step="any"
           aria-label={`kg/t de ${linha.nome}`}
           value={linha.kgPorT}
           onChange={(evento) => {
@@ -32,6 +34,18 @@ function LinhaDoIngrediente(props: {
       {props.referenciaGramas === undefined ? null : (
         <td className="px-3 text-right tabular-nums">{inteiro((props.referenciaGramas * linha.kgPorT) / 1000)}</td>
       )}
+      {props.aoRemover === undefined ? null : (
+        <td className="px-3 text-right">
+          <Botao
+            variante="texto"
+            className="h-9"
+            aria-label={`Remover ${linha.nome}`}
+            onClick={() => props.aoRemover?.(linha.nome)}
+          >
+            Remover
+          </Botao>
+        </td>
+      )}
     </tr>
   );
 }
@@ -40,6 +54,7 @@ function Ingredientes(props: {
   readonly linhas: readonly LinhaDaFormula[];
   readonly referenciaGramas?: number;
   readonly aoMudar: (nome: string, kgPorT: number) => void;
+  readonly aoRemover?: ((nome: string) => void) | undefined;
 }) {
   const totalKg = somar(props.linhas.map((linha) => linha.kgPorT));
   const totalGramas = props.referenciaGramas === undefined ? null : (props.referenciaGramas * totalKg) / 1000;
@@ -59,6 +74,11 @@ function Ingredientes(props: {
               g/cab/dia
             </th>
           )}
+          {props.aoRemover === undefined ? null : (
+            <th scope="col" className="px-3 py-2 text-right font-semibold">
+              Ações
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -68,6 +88,7 @@ function Ingredientes(props: {
             linha={linha}
             referenciaGramas={props.referenciaGramas}
             aoMudar={props.aoMudar}
+            aoRemover={props.aoRemover}
           />
         ))}
       </tbody>
@@ -75,7 +96,7 @@ function Ingredientes(props: {
         <tr className="border-t-2 border-foreground font-semibold">
           <td className="px-3 py-2">Total</td>
           <td className="px-3 text-right tabular-nums">
-            {inteiro(totalKg)}
+            {formatarKgPorT(totalKg)}
             {totalGramas === null ? ` kg/t ${status}` : null}
           </td>
           {totalGramas === null ? null : (
@@ -181,6 +202,7 @@ export function PainelDaPrimeiraFormula(props: {
   readonly paraEstoque: string;
   readonly aoMudar: (nome: string, kgPorT: number) => void;
   readonly aoAdicionar: (nome: string) => void;
+  readonly aoRemover: (nome: string) => void;
 }) {
   return (
     <Cartao>
@@ -198,7 +220,7 @@ export function PainelDaPrimeiraFormula(props: {
         </p>
       ) : (
         <>
-          <Ingredientes linhas={props.linhas} aoMudar={props.aoMudar} />
+          <Ingredientes linhas={props.linhas} aoMudar={props.aoMudar} aoRemover={props.aoRemover} />
           {props.candidatos.length === 0 ? null : (
             <Seletor
               rotulo="+ Adicionar ingrediente do estoque"
