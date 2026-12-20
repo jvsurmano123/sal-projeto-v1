@@ -1,7 +1,7 @@
 import type { DadosDasFormulasDaTelaDeNutricao, SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { useState } from 'react';
 import type { LinhaDaFormula, PedidoDeNovoSuplemento } from '../tiposDaFormula.ts';
-import { somaDaFormulaConfere } from '../componentes/formatar.ts';
+import { formatarKgPorT, somaDaFormulaConfere } from '../componentes/formatar.ts';
 import { useFormulaDaFazenda } from './useFormulaDaFazenda.ts';
 
 const GRAMAS_POR_QUILO = 1000;
@@ -34,7 +34,7 @@ function validarIngredientes(contexto: ContextoDeGravacao) {
   }
   const totalKg = contexto.linhas.reduce((soma, linha) => soma + linha.kgPorT, 0);
   if (somaDaFormulaConfere(totalKg)) return ingredientes;
-  contexto.avisar(`A fórmula precisa somar 1.000 kg/t (soma atual: ${String(totalKg)} kg/t).`);
+  contexto.avisar(`A fórmula precisa somar 1.000 kg/t (soma atual: ${formatarKgPorT(totalKg)} kg/t).`);
   return null;
 }
 
@@ -110,6 +110,9 @@ function useLinhasDaFormula(conteudo: DadosDasFormulasDaTelaDeNutricao) {
         ...linhas,
         { insumoFazendaId: ingrediente.insumoFazendaId, nome, origem: ingrediente.origem, kgPorT: 0 },
       ]);
+    },
+    remover: (nome: string) => {
+      definir(linhas.filter((linha) => linha.nome !== nome));
     },
     cancelar: () => {
       if (selecionado !== undefined) definir(selecionado.ingredientes);
