@@ -2,7 +2,7 @@ import type { SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { Link } from 'react-router';
 import { Cartao, Seletor } from '../../cliente/index.ts';
-import { inteiro, somar } from './formatar.ts';
+import { inteiro, somaDaFormulaConfere, somar } from './formatar.ts';
 import type { LinhaDaFormula } from '../tiposDaFormula.ts';
 
 function LinhaDoIngrediente(props: {
@@ -43,7 +43,7 @@ function Ingredientes(props: {
 }) {
   const totalKg = somar(props.linhas.map((linha) => linha.kgPorT));
   const totalGramas = props.referenciaGramas === undefined ? null : (props.referenciaGramas * totalKg) / 1000;
-  const status = totalKg === 1000 ? '✓' : '≠ 1.000 kg/t';
+  const status = somaDaFormulaConfere(totalKg) ? '✓' : '≠ 1.000 kg/t';
   return (
     <table aria-label="Ingredientes da fórmula" className="w-full border border-border text-left text-sm leading-5">
       <thead className="bg-secondary text-xs leading-4">
