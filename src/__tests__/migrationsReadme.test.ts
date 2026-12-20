@@ -26,4 +26,16 @@ describe('supabase/migrations/README.md', () => {
     const ausentes = arquivosListados().filter((f) => !existsSync(resolve(DIR, f)));
     expect(ausentes).toEqual([]);
   });
+
+  it('não tem marcador de conflito do git', () => {
+    const marcadores = readFileSync(README, 'utf8')
+      .split('\n')
+      .filter((l) => /^(<{7}|={7}|>{7})( |$)/.test(l));
+    expect(marcadores).toEqual([]);
+  });
+
+  it('lista as migrations na ordem em que são aplicadas', () => {
+    const lista = arquivosListados();
+    expect(lista).toEqual([...lista].sort());
+  });
 });
