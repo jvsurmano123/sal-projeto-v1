@@ -143,9 +143,26 @@ describe('SAA-83 · BLQ-01 · primeira fórmula com insumos do estoque (fazenda 
     fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/pelo menos um ingrediente/i);
     adicionarIngrediente('Milho moído', 600);
+    adicionarIngrediente('Núcleo mineral', 300);
     fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/1\.000 kg\/t/);
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'A fórmula precisa somar 1.000 kg/t (soma atual: 900 kg/t).',
+    );
     expect(duplo.salvos).toEqual([]);
+  });
+  it('C5 · regressão decimal: 512,3 + 487,4 + 0,3 kg/t confere e cria a 1ª fórmula', async () => {
+    duplo.salvos = [];
+    abrirFormulas({
+      ...conteudoFazendaNova(),
+      insumosDaFazenda: [...INSUMOS, { id: 'insumo-sal', nome: 'Sal branco', origem: 'estoque' }],
+    });
+    const formulario = await preencherNovaFormula();
+    adicionarIngrediente('Milho moído', 512.3);
+    adicionarIngrediente('Núcleo mineral', 487.4);
+    adicionarIngrediente('Sal branco', 0.3);
+    expect(screen.getByRole('table', { name: 'Ingredientes da fórmula' }).textContent).toContain('✓');
+    fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
+    await expect.poll(() => duplo.salvos.length).toBe(1);
   });
   it('C4 · candidatos incluem insumos ativos fora das fórmulas; sem insumos orienta Estoque', async () => {
     abrirFormulas(conteudoDasFormulas());
