@@ -16,6 +16,6 @@ describe('T-512 · rota do dia', () => {
     expect(await screen.findByText('Na ordem da rota')).toBeTruthy();
     expect(screen.getByText('Próxima')).toBeTruthy();
     expect(screen.getByText('1 saco de Sal mineral 80')).toBeTruthy();
-    expect(screen.getByText('1 faltam')).toBeTruthy();
+    expect(screen.getByText('1 falta')).toBeTruthy();
   });
 });
