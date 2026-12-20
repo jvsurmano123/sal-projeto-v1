@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       pular_homologacao:
-        description: Publicar direto na produção, sem passar pela homologação
+        description: Publicar direto na produção, sem passar pela homologação (padrão; homologação desativada)
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: publicar-v2
