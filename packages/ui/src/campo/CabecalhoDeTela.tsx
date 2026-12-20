@@ -22,7 +22,7 @@ export function CabecalhoDeTela({ titulo, subtitulo, aoVoltar, aoAbrirComoFazer,
       </button>
       <div className="flex min-w-0 grow flex-col">
         <h1 className="font-body text-lg leading-5.5 font-semibold text-foreground">{titulo}</h1>
-        {subtitulo === undefined ? null : <p className="text-sm leading-4.5 text-foreground">{subtitulo}</p>}
+        {subtitulo === undefined ? null : <p className="text-base leading-4.5 text-foreground">{subtitulo}</p>}
       </div>
       {acao}
       {aoAbrirComoFazer === undefined ? null : (

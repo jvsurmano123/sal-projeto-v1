@@ -14,7 +14,7 @@ export function TileDoCampo({ rotulo, icone: Icone, para, legenda, contador }: P
   return (
     <Link
       to={para}
-      className="relative flex h-28 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-2 border-2 border-foreground bg-card text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary active:bg-secondary"
+      className="relative flex min-h-28 w-full min-w-0 flex-col items-center justify-center gap-2 rounded-none border-2 border-foreground bg-card px-2 text-center text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary active:bg-secondary"
     >
       <Icone aria-hidden="true" size={32} strokeWidth={2} />
       <span className="text-base leading-5 font-semibold">{rotulo}</span>
@@ -24,8 +24,8 @@ export function TileDoCampo({ rotulo, icone: Icone, para, legenda, contador }: P
           <span
             aria-hidden="true"
             className={cn(
-              'absolute top-1.5 right-1.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-rotulo font-bold tabular-nums text-primary-foreground',
-              contador.atrasado ? 'bg-destructive' : 'bg-status-warning',
+              'absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full px-1.5 text-base leading-none font-bold tabular-nums',
+              contador.atrasado ? 'bg-status-danger text-status-danger-soft' : 'bg-status-warning text-status-warning-soft',
             )}
           >
             {contador.quantidade}

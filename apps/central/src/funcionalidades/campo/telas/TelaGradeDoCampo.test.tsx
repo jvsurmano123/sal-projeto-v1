@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../testes/renderizarNoCampo.tsx';
 
 describe('T-500 · grade de módulos por perfil (D-058)', () => {
@@ -52,5 +52,72 @@ describe('T-500 · grade de módulos por perfil (D-058)', () => {
   it('aparelho sem dados leva a preparar para o campo', async () => {
     await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, pacote: null });
     expect(await screen.findByText('O aparelho ainda não tem os dados da fazenda')).toBeTruthy();
+  });
+});
+
+describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
+  });
+
+  it('grade em CSS grid 2/3 colunas traz só módulos; utilitários ficam em Ações de apoio >= 56px', async () => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const modulos = await screen.findByRole('navigation', { name: 'Módulos do campo' });
+    expect(modulos.className).toContain('grid');
+    expect(modulos.className).toContain('grid-cols-2');
+    expect(modulos.className).toContain('min-[380px]:grid-cols-3');
+    expect(modulos.textContent).toContain('Distribuição');
+    expect(modulos.textContent).not.toContain('Sincronizar');
+    expect(modulos.textContent).not.toContain('Como fazer');
+    const contador = within(modulos)
+      .getAllByText('1')
+      .find((elemento) => elemento.getAttribute('aria-hidden') === 'true');
+    expect(contador?.className).toContain('text-base');
+    const apoio = screen.getByRole('navigation', { name: 'Ações de apoio' });
+    expect(apoio.textContent).toContain('Sincronizar');
+    expect(apoio.textContent).toContain('Como fazer');
+    for (const item of within(apoio).getAllByRole('link')) expect(item.className).toContain('min-h-14');
+  });
+
+  it('sem sinal, "Como fazer" fica tracejado, com "só online" 16px, aria-disabled e sem navegar', async () => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const apoio = await screen.findByRole('navigation', { name: 'Ações de apoio' });
+    const comoFazer = within(apoio).getByText(/Como fazer/).closest('[aria-disabled="true"]');
+    expect(comoFazer instanceof HTMLElement).toBe(true);
+    if (!(comoFazer instanceof HTMLElement)) throw new Error('Como fazer deveria estar desabilitado offline');
+    expect(comoFazer.hasAttribute('href')).toBe(false);
+    expect(comoFazer.className).toContain('border-dashed');
+    expect(within(comoFazer).getByText('só online').className).toContain('text-base');
+    expect(within(apoio).getByRole('link', { name: /Sincronizar/ }).getAttribute('href')).toBe(
+      `/campo/${I.fazenda}/pendencias`,
+    );
+  });
+
+  it('com sinal, "Como fazer" navega e não mostra "só online"', async () => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte], online: true });
+    const apoio = await screen.findByRole('navigation', { name: 'Ações de apoio' });
+    expect(within(apoio).getByRole('link', { name: /Como fazer/ }).getAttribute('href')).toBe(
+      `/campo/${I.fazenda}/como-fazer`,
+    );
+    expect(apoio.textContent).not.toContain('só online');
+  });
+
+  it('cabeçalho e T-501 compartilham bloco sticky; voz tem safe-area e subtítulo usa 16px', async () => {
+    const tela = await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}`,
+      perfil: 'capataz',
+      retiros: [I.retiroNorte],
+      online: true,
+    });
+    const topo = (await screen.findByText('Tudo enviado')).closest('.sticky');
+    expect(topo?.className).toContain('top-0');
+    expect(topo?.contains(screen.getByRole('banner'))).toBe(true);
+    const voz = screen.getByRole('link', { name: /Lançar falando/ });
+    expect(voz.className).toContain('env(safe-area-inset-bottom)');
+    expect(voz.className).toContain('min-h-16');
+    tela.unmount();
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/distribuicao`, perfil: 'capataz', retiros: [I.retiroNorte] });
+    expect((await screen.findByText(/Retiro Norte · /)).className).toContain('text-base');
   });
 });
