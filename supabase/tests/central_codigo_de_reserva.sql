@@ -22,11 +22,23 @@ CREATE FUNCTION pg_temp.como(p_uid text, p_aal text) RETURNS void LANGUAGE sql A
     json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
 $$;
 
+CREATE FUNCTION pg_temp.como_sessao(p_uid text, p_aal text, p_sessao text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal, 'session_id', p_sessao)::text, true);
+$$;
+
 CREATE FUNCTION pg_temp.como_agente(p_uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
     json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2',
       'session_id', '11111111-1111-4111-8111-111111111111',
       'client_id', '22222222-2222-4222-8222-222222222222')::text, true);
+$$;
+
+CREATE FUNCTION pg_temp.como_agente_invalido(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2',
+      'session_id', '11111111-1111-4111-8111-111111111111',
+      'client_id', 'agente-oauth-sem-uuid')::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
@@ -57,10 +69,14 @@ INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, c
   ('d7400000-0000-0000-0000-000000000003', :'limite', NULL, 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP');
 INSERT INTO auth.sessions (id, user_id) VALUES
   ('d7400000-0000-0000-0000-0000000000a1', :'cons'),
-  ('d7400000-0000-0000-0000-0000000000a2', :'outro');
+  ('d7400000-0000-0000-0000-0000000000a2', :'outro'),
+  ('d7400000-0000-0000-0000-0000000000a3', :'cons'),
+  ('d7400000-0000-0000-0000-0000000000a4', :'limite');
 INSERT INTO auth.refresh_tokens (token, user_id, revoked, session_id) VALUES
   ('reserva-renovacao-1', :'cons', false, 'd7400000-0000-0000-0000-0000000000a1'),
-  ('reserva-renovacao-2', :'outro', false, 'd7400000-0000-0000-0000-0000000000a2');
+  ('reserva-renovacao-2', :'outro', false, 'd7400000-0000-0000-0000-0000000000a2'),
+  ('reserva-renovacao-3', :'cons', false, 'd7400000-0000-0000-0000-0000000000a3'),
+  ('reserva-renovacao-4', :'limite', false, 'd7400000-0000-0000-0000-0000000000a4');
 
 SET LOCAL ROLE authenticated;
 
@@ -103,7 +119,7 @@ SELECT pg_temp.confere('rate-limit · primeira falha conta 1 erro, cria espera e
     FROM seguranca.tentativa_do_codigo_de_reserva WHERE usuario_id = :'cons'));
 UPDATE seguranca.tentativa_do_codigo_de_reserva SET espera_ate = now() - interval '1 second' WHERE usuario_id = :'cons';
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.como(:'cons', 'aal1');
+SELECT pg_temp.como_sessao(:'cons', 'aal1', 'd7400000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.confere('T-004 · código de reserva certo, em minúsculas e sem hífen, é aceito',
   'true', central.usar_codigo_de_reserva(lower(replace((SELECT codigo FROM codigos WHERE geracao = 2 OFFSET 1 LIMIT 1), '-', '')))::text);
 SELECT pg_temp.confere('T-004 · ainda há outro código de reserva válido',
@@ -121,6 +137,11 @@ SELECT pg_temp.confere('auditoria · geração e uso registrados em central.audi
   (SELECT (count(*) FILTER (WHERE operacao = 'insert') > 0
     AND count(*) FILTER (WHERE operacao = 'update') > 0)::text
    FROM central.auditoria WHERE tabela = 'codigo_de_reserva' AND autor_id = :'cons'));
+SELECT pg_temp.confere('auditoria · uso registra outras_sessoes_encerradas em vez de sessoes_encerradas', 'true|false',
+  (SELECT coalesce(bool_or(depois ->> 'outras_sessoes_encerradas' = 'true'), false)::text || '|' ||
+          coalesce(bool_or(depois ? 'sessoes_encerradas'), false)::text
+   FROM central.auditoria
+   WHERE tabela = 'codigo_de_reserva' AND autor_id = :'cons' AND depois ->> 'resultado' = 'usado'));
 SELECT pg_temp.confere('auditoria · sem o código em texto puro, resumo ou hash', '0',
   (SELECT count(*)::text FROM central.auditoria a
    WHERE a.tabela = 'codigo_de_reserva' AND a.autor_id = :'cons'
@@ -132,10 +153,12 @@ SELECT pg_temp.confere('auditoria · nenhum código real aparece na trilha', '0'
 SELECT pg_temp.confere('rate-limit · sucesso zera erros e espera', '0|true',
   (SELECT erros || '|' || (espera_ate IS NULL)::text
    FROM seguranca.tentativa_do_codigo_de_reserva WHERE usuario_id = :'cons'));
-SELECT pg_temp.confere('uso do código de reserva encerra sessões da pessoa e preserva as de outra pessoa', '0|0|1|1',
-  (SELECT format('%s|%s|%s|%s',
-    (SELECT count(*) FROM auth.sessions WHERE user_id = :'cons'),
-    (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'cons'),
+SELECT pg_temp.confere('uso do código preserva a sessão atual, encerra só a outra sessão da pessoa e preserva a de outra pessoa', '1|0|1|0|1|1',
+  (SELECT format('%s|%s|%s|%s|%s|%s',
+    (SELECT count(*) FROM auth.sessions WHERE id = 'd7400000-0000-0000-0000-0000000000a1' AND user_id = :'cons'),
+    (SELECT count(*) FROM auth.sessions WHERE id = 'd7400000-0000-0000-0000-0000000000a3' AND user_id = :'cons'),
+    (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'cons' AND session_id = 'd7400000-0000-0000-0000-0000000000a1'),
+    (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'cons' AND session_id = 'd7400000-0000-0000-0000-0000000000a3'),
     (SELECT count(*) FROM auth.sessions WHERE user_id = :'outro'),
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'outro'))));
 SET LOCAL ROLE authenticated;
@@ -144,6 +167,10 @@ SELECT pg_temp.confere('T-004 · o mesmo código de reserva não serve duas veze
   'false', central.usar_codigo_de_reserva((SELECT codigo FROM codigos WHERE geracao = 2 OFFSET 1 LIMIT 1))::text);
 
 -- Agente OAuth (client_id no JWT) não usa nem gera códigos de reserva (ADR 0011 §5).
+SELECT pg_temp.como_agente_invalido(:'agente');
+SELECT pg_temp.confere('ADR 0011 §5 · client_id não vazio fora do formato UUID também é recusado em gerar e usar', '42501|42501',
+  pg_temp.tenta('SELECT central.gerar_codigos_de_reserva()') || '|' ||
+  pg_temp.tenta('SELECT central.usar_codigo_de_reserva(''AAAAA-BBBBB'')'));
 SELECT pg_temp.como(:'agente', 'aal2');
 INSERT INTO codigos SELECT 3, unnest(central.gerar_codigos_de_reserva());
 SELECT pg_temp.como_agente(:'agente');
@@ -205,6 +232,9 @@ SELECT pg_temp.como(:'limite', 'aal2');
 SELECT pg_temp.confere('limite · após cumprir a espera, código válido é aceito', 'true',
   central.usar_codigo_de_reserva((SELECT codigo FROM codigos WHERE geracao = 4 LIMIT 1))::text);
 RESET ROLE;
+SELECT pg_temp.confere('sem session_id no JWT, uso do código encerra todas as sessões da pessoa (fail-closed)', '0|0',
+  (SELECT (SELECT count(*) FROM auth.sessions WHERE user_id = :'limite')::text || '|' ||
+    (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'limite')::text));
 SELECT pg_temp.confere('limite · sucesso zera erros e remove fator', '0|true|0',
   (SELECT erros || '|' || (espera_ate IS NULL)::text || '|' ||
     (SELECT count(*) FROM auth.mfa_factors WHERE user_id = :'limite')::text

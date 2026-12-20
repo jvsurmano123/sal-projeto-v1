@@ -27,7 +27,7 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = v_usuario AND u.ativo) THEN
     RAISE EXCEPTION 'Entre na Central com uma pessoa ativa para gerar os códigos de reserva.' USING ERRCODE = '42501';
   END IF;
-  IF central.uuid_da_sessao('client_id') IS NOT NULL THEN
+  IF nullif(btrim(coalesce(auth.jwt() ->> 'client_id', '')), '') IS NOT NULL THEN
     RAISE EXCEPTION 'Códigos de reserva não aceitam sessão de agente OAuth; use o app da Central.' USING ERRCODE = '42501';
   END IF;
   IF coalesce(auth.jwt() ->> 'aal', '') <> 'aal2' THEN
@@ -80,7 +80,7 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = v_usuario AND u.ativo) THEN
     RAISE EXCEPTION 'Entre na Central com uma pessoa ativa para usar um código de reserva.' USING ERRCODE = '42501';
   END IF;
-  IF central.uuid_da_sessao('client_id') IS NOT NULL THEN
+  IF nullif(btrim(coalesce(auth.jwt() ->> 'client_id', '')), '') IS NOT NULL THEN
     RAISE EXCEPTION 'Códigos de reserva não aceitam sessão de agente OAuth; use o app da Central.' USING ERRCODE = '42501';
   END IF;
   INSERT INTO seguranca.tentativa_do_codigo_de_reserva (usuario_id) VALUES (v_usuario)
@@ -112,7 +112,10 @@ BEGIN
   UPDATE seguranca.codigo_de_reserva SET usado_em = now() WHERE id = v_id;
   DELETE FROM auth.mfa_factors WHERE user_id = v_usuario;
   GET DIAGNOSTICS v_removidos = ROW_COUNT;
-  PERFORM central.encerrar_sessoes_do_usuario(v_usuario);
+  DELETE FROM auth.sessions
+  WHERE user_id = v_usuario AND id IS DISTINCT FROM central.uuid_da_sessao('session_id');
+  DELETE FROM auth.refresh_tokens
+  WHERE user_id = v_usuario::text AND session_id IS DISTINCT FROM central.uuid_da_sessao('session_id');
   UPDATE seguranca.tentativa_do_codigo_de_reserva
   SET erros = 0, espera_ate = NULL, ultima_geracao_em = NULL, atualizado_em = now()
   WHERE usuario_id = v_usuario;
@@ -120,7 +123,7 @@ BEGIN
   VALUES ('codigo_de_reserva', v_usuario, 'update',
     jsonb_build_object('evento', 'uso_codigo_de_reserva', 'resultado', 'codigo_valido'),
     jsonb_build_object('evento', 'uso_codigo_de_reserva', 'resultado', 'usado',
-      'fatores_mfa_removidos', v_removidos, 'sessoes_encerradas', true),
+      'fatores_mfa_removidos', v_removidos, 'outras_sessoes_encerradas', true),
     v_usuario, 'app');
   RETURN true;
 END
