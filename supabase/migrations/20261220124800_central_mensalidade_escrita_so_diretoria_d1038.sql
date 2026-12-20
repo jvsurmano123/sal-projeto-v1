@@ -81,11 +81,13 @@ BEGIN
     IF v_ultimo.vigente_desde IS NOT NULL AND v_desde < v_ultimo.vigente_desde THEN
       RAISE EXCEPTION 'central.contrato_valor: o reajuste não pode valer antes do último' USING ERRCODE = 'check_violation';
     END IF;
-  ELSIF v_ultimo.id IS NOT NULL AND (p_conteudo ->> 'tipo' <> 'renovar' OR v_ultimo.mensalidade = v_mensalidade) THEN
+  ELSIF p_conteudo ->> 'tipo' = 'renovar' AND v_mensalidade IS NOT NULL
+    AND v_mensalidade IS DISTINCT FROM v_ultimo.mensalidade THEN
+    v_desde := greatest(coalesce(v_ultimo.vigente_desde, v_linha.inicio), v_linha.inicio);
+  ELSE
+    -- editar, encerrar e renovar sem valor novo nunca definem mensalidade: repetem a vigente (ou nenhuma).
     v_mensalidade := v_ultimo.mensalidade;
     v_desde := v_ultimo.vigente_desde;
-  ELSE
-    v_desde := greatest(coalesce(v_ultimo.vigente_desde, v_linha.inicio), v_linha.inicio);
   END IF;
   UPDATE central.contrato t SET versao = v_linha.versao,
     inicio = v_linha.inicio,

@@ -6,6 +6,9 @@ BEGIN;
 \set dire   'c1300000-0000-0000-0000-0000000000c3'
 \set gest_o 'c1300000-0000-0000-0000-0000000000c4'
 \set dtec   'c1300000-0000-0000-0000-0000000000c5'
+\set dire_eq 'c1300000-0000-0000-0000-0000000000c6'
+\set dire_us 'c1300000-0000-0000-0000-0000000000c7'
+\set sem_valor 'c1340000-0000-0000-0000-0000000000b3'
 \set dtec_con 'c1340000-0000-0000-0000-0000000000e1'
 \set reg    'c1310000-0000-0000-0000-000000000001'
 \set reg_o  'c1310000-0000-0000-0000-000000000002'
@@ -40,11 +43,12 @@ $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'k' || right(u, 4) || '@contrato.teste', now()
-FROM unnest(ARRAY[:'adm', :'cons', :'gest', :'dire', :'gest_o', :'dtec']) AS u;
+FROM unnest(ARRAY[:'adm', :'cons', :'gest', :'dire', :'gest_o', :'dtec', :'dire_eq', :'dire_us']) AS u;
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'adm', 'Dono A', 'fazenda', false), (:'cons', 'Consultor', 'maxima', true), (:'gest', 'Gestor', 'maxima', true),
   (:'dire', 'Diretoria', 'maxima', true), (:'gest_o', 'Gestor de outra região', 'maxima', true),
-  (:'dtec', 'Diretoria técnica', 'maxima', true);
+  (:'dtec', 'Diretoria técnica', 'maxima', true),
+  (:'dire_eq', 'Diretoria com equipe inativa', 'maxima', true), (:'dire_us', 'Diretoria com usuário inativo', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região do contrato'), (:'reg_o', 'Outra região do contrato');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Cliente do contrato', '11222333000181', 'juridica'),
@@ -60,7 +64,10 @@ FROM central.usuario_fazenda uf WHERE uf.fazenda_id = :'faz_a';
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'cons', 'consultor', :'reg'), (gen_random_uuid(), :'gest', 'gestor', :'reg'),
   (gen_random_uuid(), :'dire', 'diretoria', NULL), (gen_random_uuid(), :'gest_o', 'gestor', :'reg_o'),
-  (gen_random_uuid(), :'dtec', 'diretoria_tecnica', NULL);
+  (gen_random_uuid(), :'dtec', 'diretoria_tecnica', NULL),
+  (gen_random_uuid(), :'dire_eq', 'diretoria', NULL), (gen_random_uuid(), :'dire_us', 'diretoria', NULL);
+UPDATE central.equipe_maxima SET ativo = false WHERE usuario_id = :'dire_eq';
+UPDATE central.usuario SET ativo = false WHERE id = :'dire_us';
 INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio) VALUES
   (gen_random_uuid(), :'cli_a', :'cons', 'responsavel', '2026-01-01');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
@@ -83,6 +90,13 @@ $$;
 CREATE FUNCTION pg_temp.guardar(p_chave text, p_autor text, p_esperada int, p_conteudo text, p_versao int, p_valor numeric)
 RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.guardar_em(p_chave, p_autor, p_esperada, p_conteudo, 'c1340000-0000-0000-0000-000000000001', p_versao, p_valor)
+$$;
+CREATE FUNCTION pg_temp.guardar_sem_valor(p_autor text, p_esperada int, p_conteudo text, p_versao int, p_valor numeric)
+RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.tenta(format('SELECT central.guardar_contrato(%L, %L, %s, %L, %L)', gen_random_uuid(), p_autor, p_esperada, p_conteudo,
+    replace(replace(pg_temp.linha_do('c1340000-0000-0000-0000-0000000000b3', p_versao, p_valor),
+      'c1330000-0000-0000-0000-0000000000a1', 'c1330000-0000-0000-0000-0000000000b1'),
+      'c1320000-0000-0000-0000-0000000000a1', 'c1320000-0000-0000-0000-0000000000b1')))
 $$;
 CREATE FUNCTION pg_temp.historico() RETURNS text LANGUAGE sql AS $$
   SELECT string_agg(contrato_versao || ':' || mensalidade || ':' || coalesce(vigente_desde::text, '-'), '|' ORDER BY contrato_versao)
@@ -163,6 +177,31 @@ SELECT pg_temp.confere('D-1038 · a diretoria técnica não renova com nova mens
   pg_temp.guardar(gen_random_uuid()::text, :'dtec', 5, '{"tipo":"renovar","fim":"2028-01-15","mensalidade":1200}', 6, 1200));
 SELECT pg_temp.confere('D-1038 · a tentativa de renovação da diretoria técnica não altera o contrato nem o histórico', '5|5',
   (SELECT versao FROM central.contrato WHERE id = :'con') || '|' || (SELECT count(*) FROM central.contrato_valor WHERE contrato_id = :'con'));
+SELECT pg_temp.confere('D-1038 · o gestor renova sem mandar a mensalidade e a versão nova mantém o valor vigente', 'ok',
+  pg_temp.guardar(gen_random_uuid()::text, :'gest', 5, '{"tipo":"renovar","fim":"2028-01-15"}', 6, NULL));
+SELECT pg_temp.confere('D-1038 · a diretoria renova com nova mensalidade', 'ok',
+  pg_temp.guardar(gen_random_uuid()::text, :'dire', 6, '{"tipo":"renovar","fim":"2028-01-15","mensalidade":1300}', 7, 1300));
+SELECT pg_temp.confere('D-1038 · as renovações guardam o valor mantido e o valor novo da diretoria',
+  '1:1000.00:2026-01-15|2:1100.00:2026-07-01|3:1100.00:2026-07-01|4:1100.00:2026-07-01|5:1100.00:2026-07-01|6:1100.00:2026-07-01|7:1300.00:2026-07-01',
+  pg_temp.historico());
+SELECT pg_temp.confere('D-1038 · diretoria com equipe inativa não reajusta nem renova com nova mensalidade', '42501|42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'dire_eq', 7, '{"tipo":"reajustar","mensalidade":1400,"vigenteDesde":"2026-08-01"}', 8, 1400)
+  || '|' || pg_temp.guardar(gen_random_uuid()::text, :'dire_eq', 7, '{"tipo":"renovar","fim":"2028-01-15","mensalidade":1400}', 8, 1400));
+SELECT pg_temp.confere('D-1038 · diretoria com usuário inativo não reajusta nem renova com nova mensalidade', '42501|42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'dire_us', 7, '{"tipo":"reajustar","mensalidade":1400,"vigenteDesde":"2026-08-01"}', 8, 1400)
+  || '|' || pg_temp.guardar(gen_random_uuid()::text, :'dire_us', 7, '{"tipo":"renovar","fim":"2028-01-15","mensalidade":1400}', 8, 1400));
+SELECT pg_temp.confere('D-1038 · as tentativas da diretoria inativa não criam versão nem valor', '7|7',
+  (SELECT versao FROM central.contrato WHERE id = :'con') || '|' || (SELECT count(*) FROM central.contrato_valor WHERE contrato_id = :'con'));
+SELECT pg_temp.confere('D-1038 · o gestor da outra região cadastra um contrato sem mensalidade', 'ok',
+  pg_temp.guardar_sem_valor(:'gest_o', 0, '{"tipo":"criar"}', 1, NULL));
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não edita contrato sem valor de outro cliente', '42501',
+  pg_temp.guardar_sem_valor(:'dtec', 1, '{"tipo":"editar"}', 2, 1500));
+SELECT pg_temp.confere('D-1038 · o gestor edita e encerra mandando mensalidade em contrato sem valor', 'ok|ok',
+  pg_temp.guardar_sem_valor(:'gest_o', 1, '{"tipo":"editar"}', 2, 1500)
+  || '|' || pg_temp.guardar_sem_valor(:'gest_o', 2, '{"tipo":"encerrar"}', 3, 1500));
+SELECT pg_temp.confere('D-1038 · editar ou encerrar sem ser diretoria não grava mensalidade em contrato sem valor', '3|0',
+  (SELECT versao FROM central.contrato WHERE id = :'sem_valor')
+  || '|' || (SELECT count(*) FROM central.contrato_valor WHERE contrato_id = :'sem_valor'));
 SELECT pg_temp.confere('D-625 · o valor do reajuste não entra na auditoria', '0',
   (SELECT count(*)::text FROM central.auditoria WHERE coalesce(depois, antes) ? 'mensalidade'));
 
@@ -191,10 +230,16 @@ SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-1038 · o gestor da região não lê nenhuma mensalidade', '0',
   (SELECT count(*)::text FROM central.contrato_valor));
 SELECT pg_temp.como(:'dire');
-SELECT pg_temp.confere('D-1038 · a diretoria lê as mensalidades do contrato', '1100.00',
+SELECT pg_temp.confere('D-1038 · a diretoria lê as mensalidades do contrato', '1300.00',
   (SELECT mensalidade::text FROM central.contrato_valor WHERE contrato_id = :'con' ORDER BY contrato_versao DESC LIMIT 1));
 SELECT pg_temp.como(:'dire', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator nem a diretoria lê a mensalidade', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
+SELECT pg_temp.como(:'dire_eq');
+SELECT pg_temp.confere('D-1038 · diretoria com equipe inativa não lê mensalidade', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
+SELECT pg_temp.como(:'dire_us');
+SELECT pg_temp.confere('D-1038 · diretoria com usuário inativo não lê mensalidade', '0',
   (SELECT count(*)::text FROM central.contrato_valor));
 SELECT pg_temp.como(:'dtec');
 SELECT pg_temp.confere('D-1038 · a diretoria técnica não lê mensalidade, mesmo com vínculo legado de diretoria', '0',
