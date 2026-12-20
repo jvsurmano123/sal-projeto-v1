@@ -73,19 +73,15 @@ function PlanoDoCocho(props: {
   );
 }
 
-function ConteudoDoFormulario({
-  parada,
-  valores,
-  aoMudar,
-  situacao,
-  cocho,
-}: {
+type PropsDoConteudo = {
   readonly parada: ParadaDaRota;
   readonly valores: ValoresDoCocho;
   readonly aoMudar: (valores: ValoresDoCocho) => void;
   readonly situacao: SituacaoDoSalvamento;
   readonly cocho: CochoNoDia;
-}) {
+};
+
+function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho }: PropsDoConteudo) {
   const plano = parada.instrucao.tipo === 'sacos' ? parada.instrucao.sacos : null;
   const dicaId = useId();
   const [anuncio, setAnuncio] = useState('');
