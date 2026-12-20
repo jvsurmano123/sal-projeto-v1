@@ -52,12 +52,13 @@ export function EscolhaDoCochoJaLancado({
 }: {
   readonly jaLancado: CochoJaLancado;
   readonly fuso: string;
-  readonly sacos: number;
+  readonly sacos: number | null;
   readonly escolha: EscolhaNoCocho | null;
   readonly aoEscolher: (escolha: EscolhaNoCocho) => void;
 }) {
   const idDoMotivo = useId();
   const { ultimo, naoPodeCorrigir } = jaLancado;
+  const textoQuantidade = sacos === null ? 'a quantidade informada' : sacosPorExtenso(sacos);
   return (
     <section aria-label="Cocho já lançado hoje" className="flex flex-col gap-3">
       <p
@@ -74,7 +75,7 @@ export function EscolhaDoCochoJaLancado({
         <OpcaoDoCocho
           marcada={escolha === 'segunda'}
           rotulo="Segunda distribuição"
-          detalhe={`Soma ${sacosPorExtenso(sacos)} ao que já foi lançado.`}
+          detalhe={`Soma ${textoQuantidade} ao que já foi lançado.`}
           aoEscolher={() => {
             aoEscolher('segunda');
           }}
@@ -82,7 +83,7 @@ export function EscolhaDoCochoJaLancado({
         <OpcaoDoCocho
           marcada={escolha === 'corrigir'}
           rotulo="Corrigir a anterior"
-          detalhe={`Troca os ${sacosPorExtenso(ultimo.sacos)} do último lançamento por ${sacosPorExtenso(sacos)}.`}
+          detalhe={`Troca os ${sacosPorExtenso(ultimo.sacos)} do último lançamento por ${textoQuantidade}.`}
           aoEscolher={() => {
             aoEscolher('corrigir');
           }}
