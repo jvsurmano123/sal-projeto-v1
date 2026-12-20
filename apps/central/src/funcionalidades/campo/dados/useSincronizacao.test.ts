@@ -1,5 +1,5 @@
 import type { CasosDeUsoDoCampo } from '@central/aplicacao';
-import { sucesso, type UsuarioParaAutorizar } from '@central/dominio';
+import { paraInstante, sucesso, type Instante, type UsuarioParaAutorizar } from '@central/dominio';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,13 +8,13 @@ import { ProvedorDoCampo } from './ProvedorDoCampo.tsx';
 import { useSincronizacao } from './useSincronizacao.ts';
 
 const USUARIO: UsuarioParaAutorizar = { id: 'usuario-do-campo', vinculos: [], equipeMaxima: [] };
-const T1 = Date.parse('2026-12-20T10:00:00.000Z');
-const T2 = Date.parse('2026-12-20T10:01:00.000Z');
-const T3 = Date.parse('2026-12-20T10:02:00.000Z');
+const T1 = paraInstante(Date.parse('2026-12-20T10:00:00.000Z'));
+const T2 = paraInstante(Date.parse('2026-12-20T10:01:00.000Z'));
+const T3 = paraInstante(Date.parse('2026-12-20T10:02:00.000Z'));
 type ResultadoDoSincronizar = Awaited<ReturnType<CasosDeUsoDoCampo['sincronizarCampo']>>;
 type ResultadoDasFotos = Awaited<ReturnType<CasosDeUsoDoCampo['enviarFotosDoCampo']>>;
 
-function prepararCampo({ agora = T1 }: { agora?: number } = {}) {
+function prepararCampo({ agora = T1 }: { agora?: Instante } = {}) {
   const { campo } = criarCampoDeTeste({ online: false });
   let agoraAtual = agora;
   vi.spyOn(campo, 'agora').mockImplementation(() => agoraAtual);
@@ -25,7 +25,7 @@ function prepararCampo({ agora = T1 }: { agora?: number } = {}) {
   return {
     sincronizarCampo,
     enviarFotosDoCampo,
-    definirAgora: (novo: number) => {
+    definirAgora: (novo: Instante) => {
       agoraAtual = novo;
     },
     renderizar: (pendentes = 3) =>
@@ -81,18 +81,28 @@ describe('useSincronizacao · trava emAndamento e falhas inesperadas (SAA-19)', 
     const pendente = new Promise<ResultadoDasFotos>((_, reject) => {
       rejeitar = reject;
     });
-    campo.enviarFotosDoCampo.mockReturnValueOnce(pendente).mockResolvedValueOnce(sucesso({ enviadas: 0, restantes: 0 }));
+    campo.enviarFotosDoCampo
+      .mockReturnValueOnce(pendente)
+      .mockResolvedValueOnce(sucesso({ enviadas: 0, restantes: 0 }));
     let chamada: Promise<void> | undefined;
     await act(async () => {
       chamada = result.current.sincronizar();
       await Promise.resolve();
     });
-    expect(result.current.envio).toEqual({ tipo: 'enviando', ultimoEnvioEm: new Date(T1).toISOString(), totalNoInicio: 2 });
+    expect(result.current.envio).toEqual({
+      tipo: 'enviando',
+      ultimoEnvioEm: new Date(T1).toISOString(),
+      totalNoInicio: 2,
+    });
     await act(async () => {
       rejeitar(new Error('Falha inesperada ao enviar fotos'));
       await chamada;
     });
-    expect(result.current.envio).toEqual({ tipo: 'falhou', ultimoEnvioEm: new Date(T1).toISOString(), motivo: 'falha_no_servidor' });
+    expect(result.current.envio).toEqual({
+      tipo: 'falhou',
+      ultimoEnvioEm: new Date(T1).toISOString(),
+      motivo: 'falha_no_servidor',
+    });
     campo.definirAgora(T3);
     await act(async () => {
       await result.current.sincronizar();
