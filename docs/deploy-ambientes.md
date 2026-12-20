@@ -106,7 +106,7 @@ fixada por versão exata no próprio workflow (`vercel@68.9.0`). Toda action de 
 
 ### Environments e nomes cadastrados
 
-Os environments ativos restritos à `main` são `producao` e `producao-destrutiva`; o antigo `homologacao` está desativado e não deve receber deploy. `producao` **não** tem revisor (D-998); `producao-destrutiva` tem o dono como revisor e **nenhum segredo** — é só a trava.
+Os environments ativos restritos à `main` são `producao` e `producao-destrutiva`; o antigo `homologacao` está desativado e não deve receber deploy. Pela API do GitHub, **os dois têm `required_reviewers` (a conta do dono)**. Pela regra do dono (manual-maxima v8, §3 item 10), o Boss aprova o environment `producao` automaticamente em nome do dono; `producao-destrutiva` continua exigindo o OK explícito do dono e **nenhum segredo** — é só a trava.
 
 | Nome | Tipo | `producao` |
 | --- | --- | --- |
