@@ -8,4 +8,5 @@
 !/supabase/functions
 !/tsconfig.base.json
 node_modules
+/scripts/baseline-lint-legado.json
 /supabase/functions/deno.lock
