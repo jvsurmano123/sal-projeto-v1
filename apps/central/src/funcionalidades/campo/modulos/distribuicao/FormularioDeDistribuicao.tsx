@@ -88,7 +88,6 @@ function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho }: Pro
   const usarOPlano = (sacosDoPlano: number) => {
     aoMudar({ ...valores, sacos: sacosDoPlano });
     setAnuncio(`Quantidade preenchida com o plano: ${sacosPorExtenso(sacosDoPlano)}`);
-    // O botão some ao igualar o plano: o foco volta ao campo, como pede a spec §5.1.
     document.getElementById(CAMPO_DE_SACOS)?.focus();
   };
   return (
