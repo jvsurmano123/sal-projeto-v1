@@ -60,7 +60,6 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
     window.localStorage.clear();
     window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
   });
-
   it('grade em CSS grid 2/3 colunas traz só módulos; utilitários ficam em Ações de apoio >= 56px', async () => {
     await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte] });
     const modulos = await screen.findByRole('navigation', { name: 'Módulos do campo' });
@@ -79,14 +78,12 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
     expect(apoio.textContent).toContain('Como fazer');
     for (const item of within(apoio).getAllByRole('link')) expect(item.className).toContain('min-h-14');
   });
-
   it('sem sinal, "Como fazer" fica tracejado, com "só online" 16px, aria-disabled e sem navegar', async () => {
     await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte] });
     const apoio = await screen.findByRole('navigation', { name: 'Ações de apoio' });
     const comoFazer = within(apoio)
       .getByText(/Como fazer/)
       .closest('[aria-disabled="true"]');
-    expect(comoFazer instanceof HTMLElement).toBe(true);
     if (!(comoFazer instanceof HTMLElement)) throw new Error('Como fazer deveria estar desabilitado offline');
     expect(comoFazer.hasAttribute('href')).toBe(false);
     expect(comoFazer.className).toContain('border-dashed');
@@ -97,7 +94,6 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
         .getAttribute('href'),
     ).toBe(`/campo/${I.fazenda}/pendencias`);
   });
-
   it('com sinal, "Como fazer" navega e não mostra "só online"', async () => {
     await renderizarNoCampo({
       caminho: `/campo/${I.fazenda}`,
@@ -113,7 +109,6 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
     ).toBe(`/campo/${I.fazenda}/como-fazer`);
     expect(apoio.textContent).not.toContain('só online');
   });
-
   it('cabeçalho e T-501 compartilham bloco sticky; voz tem safe-area e subtítulo usa 16px', async () => {
     const tela = await renderizarNoCampo({
       caminho: `/campo/${I.fazenda}`,
