@@ -57,6 +57,7 @@ function CorpoDaFormula(props: {
             paraEstoque={paraEstoque}
             aoMudar={edicao.mudar}
             aoAdicionar={edicao.adicionar}
+            aoRemover={edicao.remover}
           />
         ) : (
           <PainelDaFormula

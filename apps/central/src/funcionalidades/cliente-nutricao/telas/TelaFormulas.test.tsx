@@ -170,6 +170,53 @@ describe('SAA-83 · BLQ-01 · primeira fórmula com insumos do estoque (fazenda 
   });
 });
 
+describe('SAA-91 · UX de decimais e remoção na primeira fórmula', () => {
+  it('C1 · soma decimal inválida aparece em pt-BR no rodapé e no alerta, sem ruído nem arredondamento', async () => {
+    duplo.salvos = [];
+    abrirFormulas(conteudoFazendaNova());
+    const formulario = await preencherNovaFormula();
+    adicionarIngrediente('Milho moído', 512.3);
+    adicionarIngrediente('Núcleo mineral', 487.4);
+    const tabela = screen.getByRole('table', { name: 'Ingredientes da fórmula' });
+    expect(tabela.textContent).toContain('999,7 kg/t ≠ 1.000 kg/t');
+    expect(tabela.textContent).not.toContain('999.7');
+    expect(tabela.textContent).not.toContain('999,699999');
+    fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'A fórmula precisa somar 1.000 kg/t (soma atual: 999,7 kg/t).',
+    );
+    expect(duplo.salvos).toEqual([]);
+  });
+
+  it('C2 · campo kg/t aceita decimal com step="any" e sem stepMismatch', async () => {
+    abrirFormulas(conteudoFazendaNova());
+    await preencherNovaFormula();
+    adicionarIngrediente('Milho moído', 512.3);
+    const campo = screen.getByLabelText<HTMLInputElement>('kg/t de Milho moído');
+    expect(campo.step).toBe('any');
+    expect(campo.validity.stepMismatch).toBe(false);
+    expect(campo.validity.valid).toBe(true);
+  });
+
+  it('C3 · remove linha adicionada por engano, recalcula o total e devolve o insumo ao seletor', async () => {
+    duplo.salvos = [];
+    abrirFormulas(conteudoFazendaNova());
+    const formulario = await preencherNovaFormula();
+    adicionarIngrediente('Milho moído', 600);
+    adicionarIngrediente('Núcleo mineral', 300);
+    expect(screen.queryByRole('option', { name: 'Núcleo mineral' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover Núcleo mineral' }));
+    expect(screen.queryByLabelText('kg/t de Núcleo mineral')).toBeNull();
+    expect(screen.getByRole('option', { name: 'Núcleo mineral' })).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Ingredientes da fórmula' }).textContent).toContain(
+      '600 kg/t ≠ 1.000 kg/t',
+    );
+    fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('soma atual: 600 kg/t');
+    expect(duplo.salvos).toEqual([]);
+  });
+});
+
 describe('T-222 · D-085 · salvar como vN grava a próxima versão da fórmula', () => {
   it('manda a versão esperada e o motivo manual com os ingredientes do painel', async () => {
     duplo.salvos = [];
