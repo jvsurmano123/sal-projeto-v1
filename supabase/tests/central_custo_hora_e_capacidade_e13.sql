@@ -5,6 +5,8 @@ BEGIN;
 \set gest   'e1360000-0000-0000-0000-0000000000c2'
 \set gest_o 'e1360000-0000-0000-0000-0000000000c3'
 \set dire   'e1360000-0000-0000-0000-0000000000c4'
+\set dtec   'e1360000-0000-0000-0000-0000000000c6'
+\set cli    'e1360000-0000-0000-0000-0000000000c7'
 \set reg    'e1361000-0000-0000-0000-000000000001'
 \set reg_o  'e1361000-0000-0000-0000-000000000002'
 \set cli_a  'e1362000-0000-0000-0000-0000000000a1'
@@ -46,11 +48,12 @@ $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'h' || right(u, 4) || '@custo.teste', now()
-FROM unnest(ARRAY[:'cons', :'cons_o', :'gest', :'gest_o', :'dire']) AS u;
+FROM unnest(ARRAY[:'cons', :'cons_o', :'gest', :'gest_o', :'dire', :'dtec', :'cli']) AS u;
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'cons', 'Consultora', 'maxima', true), (:'cons_o', 'Consultor de outra região', 'maxima', true),
   (:'gest', 'Gestor', 'maxima', true), (:'gest_o', 'Gestor de outra região', 'maxima', true),
-  (:'dire', 'Diretoria', 'maxima', true);
+  (:'dire', 'Diretoria', 'maxima', true), (:'dtec', 'Diretoria técnica', 'maxima', true),
+  (:'cli', 'Cliente', 'fazenda', false);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região do custo'), (:'reg_o', 'Outra região do custo');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES (:'cli_a', 'Cliente H', '48370521000191', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso, regiao_id) VALUES
@@ -59,7 +62,7 @@ INSERT INTO central.fazenda (id, cliente_id, nome, uf, fuso, regiao_id) VALUES
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'cons', 'consultor', :'reg'), (gen_random_uuid(), :'cons_o', 'consultor', :'reg_o'),
   (gen_random_uuid(), :'gest', 'gestor', :'reg'), (gen_random_uuid(), :'gest_o', 'gestor', :'reg_o'),
-  (gen_random_uuid(), :'dire', 'diretoria', NULL);
+  (gen_random_uuid(), :'dire', 'diretoria', NULL), (gen_random_uuid(), :'dtec', 'diretoria_tecnica', NULL);
 INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio) VALUES
   (gen_random_uuid(), :'cli_a', :'cons', 'responsavel', '2026-01-01');
 
@@ -90,6 +93,8 @@ SELECT pg_temp.confere('a capacidade gravada fica com o autor', '140.0|' || :'ge
 
 SELECT pg_temp.confere('D-1030 · o gestor não define o custo-hora', '42501',
   pg_temp.definir('guardar_custo_hora_do_consultor', :'gest', :'cons', 100));
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não define o custo-hora', '42501',
+  pg_temp.definir('guardar_custo_hora_do_consultor', :'dtec', :'cons', 100));
 SELECT pg_temp.confere('D-1030 · a diretoria define o custo-hora', 'ok',
   pg_temp.definir('guardar_custo_hora_do_consultor', :'dire', :'cons', 100));
 SELECT pg_temp.confere('custo-hora acima do limite é recusado', '23514',
@@ -106,6 +111,10 @@ SELECT pg_temp.como(:'dire');
 SELECT pg_temp.confere('D-1030 · a diretoria lê o custo-hora', '2', pg_temp.custos_que_le());
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-1030 · o gestor não lê a tabela do custo-hora', '0', pg_temp.custos_que_le());
+SELECT pg_temp.como(:'dtec');
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não lê a tabela do custo-hora', '0', pg_temp.custos_que_le());
+SELECT pg_temp.como(:'cli');
+SELECT pg_temp.confere('D-1038 · o cliente não lê a tabela do custo-hora', '0', pg_temp.custos_que_le());
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('D-1030 · o consultor não lê o próprio custo-hora', '0', pg_temp.custos_que_le());
 SELECT pg_temp.como(:'dire', 'aal1');
@@ -114,6 +123,11 @@ SELECT pg_temp.confere('D-740 · sem segundo fator nem a diretoria lê o custo-h
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-1038 · o gestor da região não recebe o custo das horas de nenhum cliente', 'vazio',
   pg_temp.custo_das_horas());
+SELECT pg_temp.como(:'dtec');
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não recebe o custo das horas de nenhum cliente', 'vazio',
+  pg_temp.custo_das_horas());
+SELECT pg_temp.como(:'cli');
+SELECT pg_temp.confere('D-1038 · o cliente não recebe o custo das horas', 'vazio', pg_temp.custo_das_horas());
 SELECT pg_temp.confere('a competência é o mês inteiro: um dia solto é recusado', '22023',
   pg_temp.tenta('SELECT * FROM central.custo_das_horas_por_cliente(''2026-12-05'')'));
 SELECT pg_temp.como(:'gest_o');

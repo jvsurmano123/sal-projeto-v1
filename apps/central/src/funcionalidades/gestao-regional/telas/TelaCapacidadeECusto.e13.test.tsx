@@ -77,4 +77,19 @@ describe('T-305 · D-973 e D-981 · custo, margem e contrato', () => {
     expect(screen.queryByRole('columnheader', { name: /Custo do mês/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
   });
+
+  it('D-1038 · a diretoria técnica não vê o custo das horas na capacidade', async () => {
+    abrirComoPapel('diretoria_tecnica', '/gestao/capacidade', { flags: CENTRAL_COMPLETA, regiao });
+    const linha = await linhaDo('Cliente sem contrato');
+    expect(linha.queryAllByText('contrato não cadastrado')).toHaveLength(0);
+    expect(screen.queryByRole('columnheader', { name: /Custo do mês/ })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
+  });
+
+  it('D-1038 · a diretoria técnica recebe recusa na margem por cliente', async () => {
+    abrirComoPapel('diretoria_tecnica', '/diretoria/margem', { flags: CENTRAL_COMPLETA, regiao });
+    expect(await screen.findByText(/só da diretoria/i)).toBeTruthy();
+    expect(screen.queryByText('Cliente com contrato')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
+  });
 });
