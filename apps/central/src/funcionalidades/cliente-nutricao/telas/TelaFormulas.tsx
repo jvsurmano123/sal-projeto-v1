@@ -11,7 +11,7 @@ import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { DialogoEscolherLotes } from '../componentes/DialogoEscolherLotes.tsx';
 import { DialogoExcluirSuplemento } from '../componentes/DialogoExcluirSuplemento.tsx';
 import { ListaDeSuplementos, NovoSuplemento } from '../componentes/ListaDeSuplementos.tsx';
-import { PainelDaFormula } from '../componentes/PainelDaFormula.tsx';
+import { PainelDaFormula, PainelDaPrimeiraFormula } from '../componentes/PainelDaFormula.tsx';
 import { useEdicaoDaFormula, type EdicaoDaFormula } from '../dados/useEdicaoDaFormula.ts';
 
 export const prancheta = 'T-222' as const;
@@ -27,8 +27,9 @@ function lotesIniciais(
 function CorpoDaFormula(props: {
   readonly conteudo: DadosDasFormulasDaTelaDeNutricao;
   readonly edicao: EdicaoDaFormula;
+  readonly paraEstoque: string;
 }) {
-  const { conteudo, edicao } = props;
+  const { conteudo, edicao, paraEstoque } = props;
   return (
     <>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-start">
@@ -49,7 +50,15 @@ function CorpoDaFormula(props: {
             aoExcluir={edicao.pedirExclusao}
           />
         </div>
-        {edicao.selecionado === undefined ? null : (
+        {edicao.selecionado === undefined ? (
+          <PainelDaPrimeiraFormula
+            linhas={edicao.linhas}
+            candidatos={edicao.candidatos}
+            paraEstoque={paraEstoque}
+            aoMudar={edicao.mudar}
+            aoAdicionar={edicao.adicionar}
+          />
+        ) : (
           <PainelDaFormula
             key={edicao.selecionado.id}
             suplemento={edicao.selecionado}
@@ -134,7 +143,11 @@ function Formulas(props: {
   return (
     <>
       <Introducao fazendaId={props.fazendaId} />
-      <CorpoDaFormula conteudo={props.conteudo} edicao={edicao} />
+      <CorpoDaFormula
+        conteudo={props.conteudo}
+        edicao={edicao}
+        paraEstoque={enderecoDaFazenda(props.fazendaId, 'saldos')}
+      />
       <DialogosDaFormula conteudo={props.conteudo} edicao={edicao} />
     </>
   );

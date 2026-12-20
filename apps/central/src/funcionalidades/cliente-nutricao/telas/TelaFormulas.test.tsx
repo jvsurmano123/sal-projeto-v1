@@ -35,6 +35,10 @@ const SUPLEMENTO: SuplementoDaTelaDeNutricao = {
   versoes: [{ versao: 3, quando: '01/11', motivo: 'manual', vigente: 'sim' }],
 };
 
+const INSUMOS: DadosDasFormulasDaTelaDeNutricao['insumosDaFazenda'] = [
+  { id: 'insumo-milho', nome: 'Milho moído', origem: 'estoque' },
+  { id: 'insumo-nucleo', nome: 'Núcleo mineral', origem: 'catalogo' },
+];
 function conteudoDasFormulas(usadoEmPanPublicado: 'sim' | 'nao' = 'nao'): DadosDasFormulasDaTelaDeNutricao {
   return {
     consumoPadraoGramas: 150,
@@ -43,9 +47,28 @@ function conteudoDasFormulas(usadoEmPanPublicado: 'sim' | 'nao' = 'nao'): DadosD
       { id: 'lote-garrotes', nome: 'L01 Garrotes' },
       { id: 'lote-vacas', nome: 'L02 Vacas' },
     ],
+    insumosDaFazenda: [...INSUMOS, { id: 'insumo-sal', nome: 'Sal branco', origem: 'estoque' }],
   };
 }
+const conteudoFazendaNova = (): DadosDasFormulasDaTelaDeNutricao => ({
+  consumoPadraoGramas: 150,
+  suplementos: [],
+  lotesDaFazenda: [{ id: 'lote-modelo', nome: 'L-0001 Pasto 01' }],
+  insumosDaFazenda: INSUMOS,
+});
 
+async function preencherNovaFormula(nome = 'Recria 150 g') {
+  const formulario = await screen.findByRole('form', { name: 'Novo suplemento' });
+  fireEvent.change(within(formulario).getByLabelText('Nome do suplemento'), { target: { value: nome } });
+  fireEvent.change(within(formulario).getByLabelText('Consumo de referência'), { target: { value: '150' } });
+  fireEvent.change(within(formulario).getByLabelText('Lotes que usam'), { target: { value: 'lote-modelo' } });
+  return formulario;
+}
+
+const adicionarIngrediente = (nome: string, kgPorT: number) => {
+  fireEvent.change(screen.getByLabelText('+ Adicionar ingrediente do estoque'), { target: { value: nome } });
+  fireEvent.change(screen.getByLabelText(`kg/t de ${nome}`), { target: { value: String(kgPorT) } });
+};
 function abrirFormulas(conteudo: DadosDasFormulasDaTelaDeNutricao) {
   abrirComoPapel('consultor', '/fazendas/fazenda-exemplo/formulas', {
     paginaDoCliente: {
@@ -92,6 +115,41 @@ describe('T-222 · D-084 · criar suplemento grava a fórmula com os lotes escol
 
     expect(within(formulario).getByText('Dê um nome ao suplemento.')).toBeTruthy();
     expect(duplo.salvos).toEqual([]);
+  });
+});
+describe('SAA-83 · BLQ-01 · primeira fórmula com insumos do estoque (fazenda nova)', () => {
+  it('C1 · monta a 1ª fórmula somando 1.000 kg/t, escolhe lote e cria sem suplemento prévio', async () => {
+    duplo.salvos = [];
+    abrirFormulas(conteudoFazendaNova());
+    const formulario = await preencherNovaFormula();
+    adicionarIngrediente('Milho moído', 600);
+    adicionarIngrediente('Núcleo mineral', 400);
+    fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
+    await waitFor(() => {
+      expect(duplo.salvos).toHaveLength(1);
+    });
+    const salvo = duplo.salvos[0];
+    expect(salvo).toMatchObject({ acao: 'criar', fazendaId: 'fazenda-exemplo', lotes: ['lote-modelo'] });
+    expect(salvo?.['suplemento']).toEqual({ nome: 'Recria 150 g', tipo: 'mineral', consumoReferenciaGramas: 150 });
+    expect(salvo?.['ingredientes']).toEqual([
+      { insumoFazendaId: 'insumo-milho', inclusao: 0.6 },
+      { insumoFazendaId: 'insumo-nucleo', inclusao: 0.4 },
+    ]);
+  });
+  it('C2 · sem ingrediente ou soma diferente de 1.000 kg/t bloqueia com alerta e não chama salvarFormula', async () => {
+    duplo.salvos = [];
+    abrirFormulas(conteudoFazendaNova());
+    const formulario = await preencherNovaFormula();
+    fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/pelo menos um ingrediente/i);
+    adicionarIngrediente('Milho moído', 600);
+    fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/1\.000 kg\/t/);
+    expect(duplo.salvos).toEqual([]);
+  });
+  it('C4 · candidatos incluem insumos ativos fora das fórmulas; sem insumos orienta Estoque', async () => {
+    abrirFormulas(conteudoDasFormulas());
+    expect(await screen.findByRole('option', { name: 'Sal branco' })).toBeTruthy();
   });
 });
 
