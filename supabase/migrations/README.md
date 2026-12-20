@@ -134,4 +134,5 @@ O teste `src/__tests__/migrationsReadme.test.ts` confere que o README existe e q
 20261127120000_plano_tatico.sql
 20261220120000_central_endurece_codigo_de_reserva_d740.sql
 20261220120100_central_custo_horas_so_diretoria_d1038.sql
+20261220124800_central_mensalidade_escrita_so_diretoria_d1038.sql
 ```
