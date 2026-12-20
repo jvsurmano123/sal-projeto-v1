@@ -7,8 +7,8 @@ Elas **não ficam mais no repositório** (o arquivo `.env` saiu do git). Cada am
 
 1. Copie o modelo: `cp .env.example .env.local`.
 2. Suba o Supabase local (`pnpm banco:subir` e `pnpm banco:testar`) e use `http://127.0.0.1:54321` com a chave anon do
-   `pnpm banco:status` (`Project Settings > API` no painel, quando for um projeto da nuvem). A homologação não é banco de
-   desenvolvimento, e a produção nunca é usada (D-997, ENG-082).
+   `pnpm banco:status` (`Project Settings > API` no painel, quando for um projeto da nuvem). Não há ambiente de
+   homologação; o banco de desenvolvimento é o Supabase local, e a produção nunca é usada (D-997, ENG-082).
 3. `pnpm install --frozen-lockfile` e `pnpm dev`.
 4. Em Ajustes > Perfil o app mostra "Conectado a: <projeto>.supabase.co". Confira antes de testar.
 
@@ -16,67 +16,15 @@ O `pnpm run build` roda antes `scripts/verificar-env.mjs`: se faltar variável, 
 `https://<projeto>.supabase.co` (ou `localhost`), ou se a chave for de serviço (`service_role`/`sb_secret_`),
 o build falha com a explicação. Os testes (`pnpm test:run`) usam valores fictícios e não dependem de `.env`.
 
-## Banco de desenvolvimento dos agentes e homologação
+## Sem homologação (regra do dono desde 20/12/2026)
 
-O projeto `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`, região `sa-east-1`, URL
-`https://znbkwjirbxcnujlgzkfa.supabase.co`) **é a homologação** (D-997), não o banco de desenvolvimento.
+O projeto `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`) está fora do ar e **não será recuperado**: não existe mais ambiente de homologação, e ninguém cria, semeia ou testa nele.
 
-- **Agentes nunca gravam na homologação.** Os dados de teste dela existem para o aceite da diretoria e para o treino da
-  equipe; experimento de agente sujaria os dois.
-- **O MCP do Supabase só lê a homologação** (`project_id` = `znbkwjirbxcnujlgzkfa`): consulta de estrutura, advisors e
-  logs. Nenhuma escrita, nenhuma migration aplicada por ele.
-- **Testes de banco rodam no Supabase local do CI**, que sobe a cada PR (`pnpm banco:subir` + `pnpm banco:testar`) e roda
-  o pgTAP, a semente, a importação e os E2E. Na VPS compartilhada, `supabase start` e `banco:subir` não rodam: o CI é a
-  prova. O Supabase local só sobe em máquina com folga.
-- **A produção nunca é usada por agente** — nem para teste, nem para leitura (`ayilvxvjutisbaukhmyw`). O app antigo
-  (`vyqhrmmhimrrmdufnzdn`) e o `omnbwnwskhckqgekqidx` também nunca são destino de migration, de Vault, de função ou de teste.
-
-## Homologação (D-997)
-
-O site de validação da diretoria e o banco de treino da equipe. É o mesmo projeto Supabase de teste, com um site próprio
-na Vercel: `central-maxima-homologacao` (`prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo`).
-
-| Peça | Como fica |
-| --- | --- |
-| Site | `central-maxima-homologacao`, publicado pelo `Publicar` manual (D-1024) |
-| Banco | `znbkwjirbxcnujlgzkfa` (`central-maxima-teste`, `sa-east-1`) |
-| `VITE_AMBIENTE` | `homologacao` no projeto da Vercel; `producao` no projeto de produção |
-| Flags | todas `ligada` na homologação, para o time treinar a Central completa |
-| Faixa | "Ambiente de validação" fixa em todas as cascas, só quando `VITE_AMBIENTE=homologacao` |
-
-### A faixa "Ambiente de validação"
-
-`apps/central/src/app/ambiente.ts` lê o `VITE_AMBIENTE` (`producao` ou `homologacao`; ausente é `producao`, valor
-desconhecido para a partida) e o build de produção recebe `producao`. A faixa é um componente pequeno da casca
-(`funcionalidades/casca/componentes/FaixaDoAmbienteDeValidacao.tsx`), com os tokens do DESIGN.md, no mesmo padrão da faixa
-de sincronização do campo. O job `build` do CI recusa o build da Central que ainda tenha o texto da faixa
-(`scripts/verificar-faixa-de-ambiente.mjs`): na produção, ela não existe no pacote publicado.
-
-### A semente da homologação
-
-`scripts/semear-homologacao.mjs` cria, pela **API de administração** do Supabase, as contas de teste num domínio `.test`, e
-grava o resto (`supabase/seed/homologacao.sql`): regiões e equipe Máxima (diretoria, diretoria técnica, gestor,
-consultores e suporte), três fazendas com retiros, pastos, cochos, lotes com composição, suplementos, insumos e estoque, e
-as pessoas de todos os perfis (dono, gerente, capataz, vaqueiro, suplementador e leitura). Todos os dados são fictícios:
-o repositório é público.
-
-- É **idempotente**: ids fixos e `ON CONFLICT DO NOTHING`, então rodar de novo não duplica nada. A prova é o job `banco` do
-  CI, que roda a semente duas vezes contra o banco local e compara as contagens.
-- Só roda em banco local ou na homologação: o script recusa a produção, o app antigo e qualquer outro projeto.
-- A senha das contas vem do segredo `HOMOLOGACAO_SENHA_CONTAS` do environment `homologacao`. Ela nunca é exibida nem
-  versionada; o script só confere que existe e tem pelo menos 12 caracteres.
-- O MCP do Supabase continua só para leitura; a semente é o único caminho de escrita na homologação.
-
-### Semear a homologação
-
-As contas de teste são `diretoria@homologacao.test` e as demais da equipe no mesmo domínio, mais
-`dono@valedocerrado.test`, `dono@rioclaro.test` e `dono@pedraalta.test` com as das suas fazendas.
-
-O workflow manual [`semear-homologacao.yml`](../.github/workflows/semear-homologacao.yml) roda no environment
-`homologacao`, sem entrada de texto livre, com as actions fixadas por SHA (D-1004). Ele executa a semente pelo
-`BANCO_URL`, `SUPABASE_SECRET_KEY` e `HOMOLOGACAO_SENHA_CONTAS` do environment e publica no resumo só as contagens por
-tabela. A conta de teste da fumaça (`FUMACA_*`) sai daqui: depois de semear, cadastre `FUMACA_EMAIL` e `FUMACA_SENHA` com
-uma das contas e `FUMACA_SEGREDO_TOTP` com o segredo do TOTP dela.
+- **Desenvolvimento e provas de banco:** rodam no Supabase local e no CI (`pnpm banco:subir` + `pnpm banco:testar`), aplicando as sementes apenas ao banco local. A produção (`ayilvxvjutisbaukhmyw`) nunca é usada por agente para teste, leitura ou escrita (D-997, ENG-082). O app antigo (`vyqhrmmhimrrmdufnzdn`) e o `omnbwnwskhckqgekqidx` também nunca são destino de migration, Vault, função ou teste.
+- **Produção:** é o único ambiente remoto e só recebe migration pelo `Publicar`, com aprovação explícita do dono.
+- **Prova antes do deploy:** como não há rede de segurança depois, o deploy direto exige CI verde no SHA com os jobs de banco e E2E rodados e aprovados naquele código (job pulado por filtro de caminho não conta), QA e Revisor aprovados, e migrations classificadas sem nenhuma fora da lista de permitidos.
+- **Pós-deploy:** a Infra confere site, login, Edge Functions e logs de erro da produção e reporta ao Boss com evidência; qualquer regressão vira incidente de risco alto com PR de reversão, e rollback só com OK do dono.
+- **Faixa "Ambiente de validação":** fica restrita ao código de `VITE_AMBIENTE=homologacao`; o build de produção não pode conter esse texto (`scripts/verificar-faixa-de-ambiente.mjs`).
 
 ## Para o dono: passo obrigatório na Vercel (ANTES de unir o PR do #10)
 
@@ -106,16 +54,18 @@ Edge Functions validam `SUPABASE_URL` e `SUPABASE_ANON_KEY`, injetadas pelo Supa
 ## Central Máxima em produção
 
 A Central publica num **projeto de produção próprio** (D-1002), num endereço da Vercel separado do app atual. A
-publicação é **manual, uma vez só**, por `workflow_dispatch` na `main`, quando o dono decide: primeiro a homologação e
-depois a produção, sempre com o mesmo SHA (D-998, D-1024).
+publicação é **manual**, por `workflow_dispatch` na `main`, quando o dono aprova e o Boss dispara. Desde 20/12/2026
+não há homologação: o deploy sai da `main` verde **direto para a produção** (regra v7, D-998, D-1024), com
+`pular_homologacao=true` — que já é o padrão do input no workflow.
 
 | Ambiente | Projeto Supabase | Projeto da Vercel |
 | --- | --- | --- |
-| Homologação (D-997) | `znbkwjirbxcnujlgzkfa` (`central-maxima-teste`, `sa-east-1`) | `central-maxima-homologacao` (`prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo`) |
 | Produção (D-1005, D-1006) | `ayilvxvjutisbaukhmyw` (`central-maxima-producao`, `us-west-2`) | `central-maxima` (`prj_4VjkuG2AoGiqcdcTy0jx6o1Vu8g4`) |
 
-O projeto do app antigo (`vyqhrmmhimrrmdufnzdn`) e o `omnbwnwskhckqgekqidx` **nunca** são destino de migration,
-de Vault nem de função: o aplicador e os scripts do pipeline recusam os dois pelo ref.
+O antigo projeto de homologação (`znbkwjirbxcnujlgzkfa`, `central-maxima-teste`) e o site `central-maxima-homologacao`
+(`prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo`) estão fora do ar e não são mais usados. O projeto do app antigo
+(`vyqhrmmhimrrmdufnzdn`) e o `omnbwnwskhckqgekqidx` **nunca** são destino de migration, de Vault nem de função: o
+aplicador e os scripts do pipeline recusam os dois pelo ref.
 
 ### O workflow de publicação
 
@@ -124,7 +74,7 @@ de Vault nem de função: o aplicador e os scripts do pipeline recusam os dois p
 do ambiente, em fila (`concurrency: publicar`, `cancel-in-progress: false`). O SHA é o do disparo, e o primeiro job
 confere se ele ainda é a ponta da `main`.
 
-Em cada ambiente, nesta ordem, e para no primeiro passo que falhar:
+Em produção, nesta ordem, e para no primeiro passo que falhar:
 
 1. **Classificar** as migrations pendentes contra a lista de permitidos (abaixo). Se alguma desvia, a execução para
    no job `*-aprovar-destrutivas`, que usa o environment `producao-destrutiva` e espera o dono aprovar.
@@ -134,7 +84,7 @@ Em cada ambiente, nesta ordem, e para no primeiro passo que falhar:
 4. **Expor o schema `central`** na API (`scripts/expor-schema-central.mjs`).
 5. **Publicar todas as Edge Functions** com a CLI fixada em `2.122.1`.
 6. **Build do site no Actions** e `vercel deploy --prebuilt --prod`, com `--meta sha_da_execucao=<sha>`.
-7. **Fumaça** (`FUMACA_*`), que na homologação bloqueia a produção.
+7. **Fumaça** (`FUMACA_*`) da produção, quando cadastrada; sem os segredos, o passo é pulado com aviso.
 8. **Sonda das funções**: cada função tem de responder 204 ou 401, nunca 404.
 
 Antes de tudo, o pipeline confere se o SHA da execução ainda é a **ponta da `main`** (`git ls-remote`). Se não for
@@ -142,40 +92,35 @@ Antes de tudo, o pipeline confere se o SHA da execução ainda é a **ponta da `
 não devolver funções e site a código velho.
 
 Cada job que tem `needs` traz um `if:` próprio, com `!cancelled()` e o resultado do job anterior. Sem isso o GitHub
-propaga o "skipped" pela cadeia de `needs`, mesmo transitivamente: foi o que fez a produção nunca rodar quando a
-homologação não pedia aprovação de migration destrutiva (A2.2). Os jobs `*-aprovar-destrutivas` podem ser pulados,
-e quem depende deles aceita `success` **ou** `skipped`.
+propaga o "skipped" pela cadeia de `needs`, mesmo transitivamente (A2.2). Os jobs `*-aprovar-destrutivas` podem ser pulados, e quem depende deles aceita `success` **ou** `skipped`.
 
-**Sem homologação:** o disparo com `pular_homologacao` marcado pula os três jobs `homologacao*`; a produção confere a ponta da `main`, a cota, as aprovações e a sonda como sempre.
+**Sem homologação (padrão):** o disparo com `pular_homologacao=true` — que é o default do input — pula os três jobs `homologacao*`; a produção confere a ponta da `main`, a cota, as aprovações e a sonda como sempre. Os jobs de homologação restam no arquivo apenas como legado desativado: não use `pular_homologacao=false`.
 **Conferências do checklist (itens 1 e 2):** antes de classificar, `producao-avaliar` roda `scripts/conferir-antes-da-producao.mjs`, só leitura: barra com km duplicado por visita (o índice único do #590 falharia) ou alerta publicado com vigência futura.
 O log mostra só a contagem; se a tabela ainda não existe (migration pendente), a conferência passa.
 
-A homologação é um job, e a produção só começa quando ela inteira termina. O resumo da execução tem só nomes de
-passo, códigos e totais: nenhum nome de fazenda, pessoa ou valor.
+Com o deploy direto, a produção não espera job de homologação. O resumo da execução tem só nomes de passo, códigos e
+totais: nenhum nome de fazenda, pessoa ou valor.
 
 A CLI do Supabase é a `2.122.1`, a mesma de `scripts/banco.sh` e do `supabase/functions/README.md`, e a da Vercel é
 fixada por versão exata no próprio workflow (`vercel@68.9.0`). Toda action de terceiro é fixada pelo SHA (D-1004).
 
 ### Environments e nomes cadastrados
 
-Os três environments existem, restritos à `main`. `producao` **não** tem revisor (D-998); `producao-destrutiva` tem o
-dono como revisor e **nenhum segredo** — é só a trava.
+Os environments ativos restritos à `main` são `producao` e `producao-destrutiva`; o antigo `homologacao` está desativado e não deve receber deploy. `producao` **não** tem revisor (D-998); `producao-destrutiva` tem o dono como revisor e **nenhum segredo** — é só a trava.
 
-| Nome | Tipo | `homologacao` | `producao` |
-| --- | --- | --- | --- |
-| `SUPABASE_ACCESS_TOKEN` | secret | token do projeto de homologação | token do projeto de produção |
-| `SUPABASE_PROJECT_REF` | variável | `znbkwjirbxcnujlgzkfa` | `ayilvxvjutisbaukhmyw` |
-| `BANCO_URL` | secret (Session pooler) | conexão do projeto de homologação | conexão do projeto de produção |
-| `SUPABASE_SECRET_KEY` | secret | chave secreta da homologação | chave secreta da produção |
-| `VERCEL_TOKEN` | secret | token do time | token do time |
-| `VERCEL_ORG_ID` | variável | `team_ndhFCg3fEeT54N5OMicQA9rw` | `team_ndhFCg3fEeT54N5OMicQA9rw` |
-| `VERCEL_PROJECT_ID` | variável | `prj_obqeOO1AiKKVMJYmyKsjM1yrvEIo` | `prj_4VjkuG2AoGiqcdcTy0jx6o1Vu8g4` |
-| `FUMACA_EMAIL`, `FUMACA_SENHA`, `FUMACA_SEGREDO_TOTP` | secret | conta de teste do A3 | conta de teste própria |
-| `FUMACA_FAZENDA` | variável (opcional) | fazenda que a fumaça abre | fazenda que a fumaça abre |
+| Nome | Tipo | `producao` |
+| --- | --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | secret | token do projeto de produção |
+| `SUPABASE_PROJECT_REF` | variável | `ayilvxvjutisbaukhmyw` |
+| `BANCO_URL` | secret (Session pooler) | conexão do projeto de produção |
+| `SUPABASE_SECRET_KEY` | secret | chave secreta da produção |
+| `VERCEL_TOKEN` | secret | token do time |
+| `VERCEL_ORG_ID` | variável | `team_ndhFCg3fEeT54N5OMicQA9rw` |
+| `VERCEL_PROJECT_ID` | variável | `prj_4VjkuG2AoGiqcdcTy0jx6o1Vu8g4` |
+| `FUMACA_EMAIL`, `FUMACA_SENHA`, `FUMACA_SEGREDO_TOTP` | secret | conta de teste própria (opcional) |
+| `FUMACA_FAZENDA` | variável (opcional) | fazenda que a fumaça abre |
 
-O segredo antigo `PRODUCAO_BANCO_URL` foi apagado; o aplicador lê `BANCO_URL`. Os `FUMACA_*` da homologação ainda não
-existem: **sem eles, o passo de fumaça é pulado com um aviso** (`::warning::`) e a publicação segue, nos dois
-ambientes. Assim que o A3 criar a conta de teste, basta cadastrar os três segredos.
+O segredo antigo `PRODUCAO_BANCO_URL` foi apagado; o aplicador lê `BANCO_URL`. **Sem os `FUMACA_*`, o passo de fumaça é pulado com um aviso** (`::warning::`) e a publicação segue; quando houver conta de teste, basta cadastrar os três segredos.
 
 Nenhuma função publicada usa segredo próprio hoje: `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são
 injetadas pelo runtime do Supabase. O adaptador de e-mail já lê `BREVO_API_KEY` e `EMAIL_REMETENTE` (seção
@@ -303,7 +248,7 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
 | Build do site falhou (variável faltando ou chave errada) | Nada a desfazer: a Vercel não publica e o deploy anterior continua no ar. Corrigir a variável e rodar o `Publicar` de novo |
 | Migration falhou no `aplicar` | Ela foi desfeita inteira (transação) e não entrou no histórico; as anteriores ficaram aplicadas. O resumo diz qual falhou. Corrigir com uma **migration nova** (nunca editar a antiga) e mergear |
 | Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo pipeline. Migration destrutiva exige a aprovação do dono |
-| A fumaça falhou na homologação | A produção não roda. Corrigir, mergear na `main` e disparar o `Publicar` de novo |
+| A fumaça falhou na produção | Corrigir, mergear na `main` e disparar o `Publicar` de novo; se o site já subiu com defeito, avaliar rollback |
 | Expor o `central` deixou a API pior | `PATCH` na Management API tirando o `central` da lista; a API deixa de servir o núcleo na hora, sem apagar dado |
 | Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos schemas expostos |
 
@@ -325,12 +270,9 @@ O passo a passo está em [`docs/backup-diario.md`](backup-diario.md):
 
 ### O que o dono faz uma vez
 
-1. Os três environments (`homologacao`, `producao`, `producao-destrutiva`) e os nomes da tabela acima — já feitos
-   em 08/12/2026.
-2. A conta de teste e os `FUMACA_*` da homologação, quando o A3 entregar a semente.
-3. O primeiro `vercel deploy` manual do projeto de produção, para criar o projeto e o domínio.
-4. Disparar o primeiro `Publicar` à mão, na `main`, quando a construção terminar; ele vai pedir a aprovação de
-   `producao-destrutiva` uma vez.
+1. Os environments ativos (`producao` e `producao-destrutiva`) e os nomes da tabela acima — já feitos em 08/12/2026; o antigo `homologacao` está desativado.
+2. O primeiro `vercel deploy` manual do projeto de produção, para criar o projeto e o domínio — já feito.
+3. Disparar o `Publicar` à mão, na `main`, quando o dono aprovar; o Boss dispara com `pular_homologacao=true` (padrão). O primeiro disparo pede a aprovação de `producao-destrutiva` uma vez, se houver migration fora da lista.
 
 ## E-mail (Brevo) e recuperação de senha
 
