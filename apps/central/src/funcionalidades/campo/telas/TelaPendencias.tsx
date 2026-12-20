@@ -19,36 +19,17 @@ const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visi
 const AVISO_OFFLINE =
   'flex items-start gap-2.5 border border-status-offline bg-status-offline-soft p-3 text-base leading-5 text-status-offline';
 const BOTAO_ENVIAR =
-  'flex h-16 w-full items-center justify-center gap-2.5 bg-primary text-lg leading-5.5 font-semibold text-primary-foreground active:scale-[0.98] active:bg-success disabled:opacity-85 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
+  'flex h-16 w-full items-center justify-center gap-2.5 bg-primary text-lg leading-5.5 font-semibold text-primary-foreground active:scale-[0.98] active:bg-success aria-disabled:opacity-85 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
 function AvisoDeEnvio() {
   const { online, envio, sincronizar } = useFazendaNoCampo();
   const enviando = envio.tipo === 'enviando';
-  if (!online) {
-    return (
-      <p role="status" className={AVISO_OFFLINE}>
-        <WifiOff aria-hidden="true" size={20} className="shrink-0" />
-        Tudo guardado. Enviamos sozinhos quando o sinal voltar.
-      </p>
-    );
-  }
+  if (!online) return <p role="status" className={AVISO_OFFLINE}><WifiOff aria-hidden="true" size={20} className="shrink-0" />Tudo guardado. Enviamos sozinhos quando o sinal voltar.</p>;
   return (
     <>
-      {envio.tipo === 'falhou' ? (
-        <p className="flex items-start gap-2 text-base leading-5 text-status-danger">
-          <CircleX aria-hidden="true" size={20} className="shrink-0" />O envio falhou. Tenta de novo sozinho; você pode
-          tentar agora.
-        </p>
-      ) : null}
-      <button
-        type="button"
-        disabled={enviando}
-        aria-busy={enviando || undefined}
-        onClick={() => void sincronizar()}
-        className={BOTAO_ENVIAR}
-      >
-        {enviando ? <LoaderCircle aria-hidden="true" size={24} className="motion-safe:animate-spin" /> : null}
-        {!enviando ? <CloudUpload aria-hidden="true" size={24} /> : null}
+      {envio.tipo === 'falhou' ? <p className="flex items-start gap-2 text-base leading-5 text-status-danger"><CircleX aria-hidden="true" size={20} className="shrink-0" />O envio falhou. Tenta de novo sozinho; você pode tentar agora.</p> : null}
+      <button type="button" aria-disabled={enviando || undefined} aria-busy={enviando || undefined} onClick={() => { if (!enviando) void sincronizar(); }} className={BOTAO_ENVIAR}>
+        {enviando ? <LoaderCircle aria-hidden="true" size={24} className="motion-safe:animate-spin" /> : <CloudUpload aria-hidden="true" size={24} />}
         {enviando ? 'Enviando…' : 'Enviar agora'}
       </button>
     </>
@@ -59,37 +40,25 @@ function useDescarte() {
   const { perfil, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
-  const [gatilhoAnterior, setGatilhoAnterior] = useState<HTMLElement | null>(null);
+  const [gatilhoAnterior, setGatilhoAnterior] = useState<HTMLButtonElement | null>(null);
   const [descartando, setDescartando] = useState(false);
   const [anuncio, setAnuncio] = useState({ id: 0, texto: '' });
   const comando = (id: string) => ({ fazendaId, id, autorId: perfil.usuarioId });
-  const anunciar = (texto: string) => {
-    setAnuncio((atual) => ({ id: atual.id + 1, texto }));
-  };
   return {
-    confirmar,
-    gatilhoAnterior,
-    descartando,
-    anuncio,
+    confirmar, gatilhoAnterior, descartando, anuncio,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
       corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
       aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
-      aoDescartar: () => {
-        setGatilhoAnterior(document.activeElement instanceof HTMLElement ? document.activeElement : null);
-        setConfirmar(lancamento.id);
-      },
+      aoDescartar: (gatilho: HTMLButtonElement) => { setGatilhoAnterior(gatilho); setConfirmar(lancamento.id); },
     }),
-    cancelar: () => {
-      if (!descartando) setConfirmar(null);
-    },
+    cancelar: () => { if (!descartando) setConfirmar(null); },
     descartar: () => {
       if (confirmar === null || descartando) return;
       const id = confirmar;
       setDescartando(true);
       void descartarDoCampo(comando(id)).then((resultado) => {
-        setDescartando(false);
-        setConfirmar(null);
-        anunciar(resultado.ok ? 'Lançamento descartado' : ERRO_AO_DESCARTAR[resultado.erro.codigo]);
+        setDescartando(false); setConfirmar(null);
+        setAnuncio((atual) => ({ id: atual.id + 1, texto: resultado.ok ? 'Lançamento descartado' : ERRO_AO_DESCARTAR[resultado.erro.codigo] }));
       });
     },
   };
@@ -123,29 +92,17 @@ export function TelaPendencias() {
     <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
       {temNoAparelho ? <AvisoDeEnvio /> : null}
       {meus.length === 0 ? (
-        <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
-          Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
-        </EstadoDoCampo>
+        <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">Os lançamentos que você fizer aparecem aqui até o servidor confirmar.</EstadoDoCampo>
       ) : (
         <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
-          {meus.map((item) => (
-            <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
-          ))}
+          {meus.map((item) => <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />)}
         </ul>
       )}
       <FilaDeOutrasPessoas pessoas={deOutros} />
       {meus.length === 0 ? null : <ExportarNoRodape />}
-      <p className="sr-only" role="status" aria-live="polite">
-        <span key={descarte.anuncio.id}>{descarte.anuncio.texto}</span>
-      </p>
+      <p className="sr-only" role="status" aria-live="polite"><span key={descarte.anuncio.id}>{descarte.anuncio.texto}</span></p>
       {itemParaDescartar === undefined ? null : (
-        <DialogoDescartar
-          item={itemParaDescartar}
-          gatilhoAnterior={descarte.gatilhoAnterior}
-          descartando={descarte.descartando}
-          aoCancelar={descarte.cancelar}
-          aoConfirmar={descarte.descartar}
-        />
+        <DialogoDescartar item={itemParaDescartar} gatilhoAnterior={descarte.gatilhoAnterior} descartando={descarte.descartando} aoCancelar={descarte.cancelar} aoConfirmar={descarte.descartar} />
       )}
     </TelaDoCampo>
   );

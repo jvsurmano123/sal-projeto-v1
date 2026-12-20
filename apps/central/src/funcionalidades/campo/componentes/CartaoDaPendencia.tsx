@@ -32,7 +32,7 @@ const TEXTO_DO_CONFLITO =
 
 export type AcoesDoCartao = {
   readonly aoTentarDeNovo: () => void;
-  readonly aoDescartar: () => void;
+  readonly aoDescartar: (gatilho: HTMLButtonElement) => void;
   readonly corrigirPara: string | null;
 };
 
@@ -64,7 +64,7 @@ function BotoesDoProblema({ aoTentarDeNovo, aoDescartar, corrigirPara }: AcoesDo
       <button
         type="button"
         aria-label="Descartar lançamento"
-        onClick={aoDescartar}
+        onClick={(evento) => { aoDescartar(evento.currentTarget); }}
         className={cn(
           'flex size-12 shrink-0 items-center justify-center border-2 border-destructive text-destructive active:bg-status-danger-soft',
           FOCO,
@@ -126,7 +126,7 @@ export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; 
       {item.situacao === 'rejeitado' ? (
         <button
           type="button"
-          onClick={acoes.aoDescartar}
+          onClick={(evento) => { acoes.aoDescartar(evento.currentTarget); }}
           className={cn(
             'flex h-12 items-center justify-center border-2 border-destructive text-base font-semibold text-destructive',
             FOCO,

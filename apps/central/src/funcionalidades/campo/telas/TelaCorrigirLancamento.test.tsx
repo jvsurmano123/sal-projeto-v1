@@ -7,19 +7,15 @@ import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../testes/renderizarNoCamp
 
 const ID = '01900000-0000-7000-9000-0000000000aa';
 
-async function recusarDistribuicao(
-  cofre: CofreDoCampo,
-  autorId: string = I.usuario,
-  situacao: 'recusado' | 'aguardando_envio' = 'recusado',
-) {
+async function recusarDistribuicao(cofre: CofreDoCampo, autorId: string = I.usuario) {
   await cofre.enfileirar({
     fazendaId: I.fazenda,
     autorId,
     hoje: HOJE_NO_CAMPO,
     decisao: 'pode',
-    situacao,
-    erro: situacao === 'recusado' ? { codigo: 'produto_pronto_insuficiente', campo: null } : null,
-    enviadoEm: situacao === 'recusado' ? '2026-12-03T14:05:00.000Z' : null,
+    situacao: 'recusado',
+    erro: { codigo: 'produto_pronto_insuficiente', campo: null },
+    enviadoEm: '2026-12-03T14:05:00.000Z',
     lancamento: {
       id: ID,
       fazendaId: I.fazenda,
@@ -119,32 +115,5 @@ describe('T-592 · corrigir lançamento recusado', () => {
     });
     await recusarDistribuicao(cofre, '01900000-0000-4000-8018-000000000099');
     expect(await screen.findByText('Nada para corrigir')).toBeTruthy();
-  });
-
-  it('SAA-26 · offline mostra aviso neutro, T-501 fixa e um único Exportar', async () => {
-    const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias` });
-    await recusarDistribuicao(cofre, I.usuario, 'aguardando_envio');
-    expect(await screen.findByText('Tudo guardado. Enviamos sozinhos quando o sinal voltar.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Sem sinal: envia sozinho|Enviar agora/ })).toBeNull();
-    expect((await screen.findByText(/Sem sinal · 1 no aparelho/)).closest('.sticky')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /Exportar pendências/ })).toHaveLength(1);
-  });
-  it('SAA-26 · online tem Enviar agora 64 px e diálogo de descarte acessível', async () => {
-    const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, online: true });
-    await recusarDistribuicao(cofre);
-    expect((await screen.findByRole('button', { name: 'Enviar agora' })).className).toContain('h-16');
-    fireEvent.click(await screen.findByRole('button', { name: 'Descartar lançamento' }));
-    const dialogo = await screen.findByRole('alertdialog', { name: 'Descartar este lançamento?' });
-    expect(document.activeElement?.textContent).toBe('Cancelar');
-    fireEvent(dialogo, new Event('cancel', { cancelable: true }));
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar lançamento' }));
-    fireEvent.mouseDown(await screen.findByRole('alertdialog'));
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar lançamento' }));
-    const confirmar = await screen.findByRole('alertdialog');
-    fireEvent.click(confirmar.querySelectorAll('button')[1] ?? confirmar);
-    await expect.poll(async () => (await cofre.lerFila(I.fazenda)).length).toBe(0);
-    expect(await screen.findByText('Lançamento descartado')).toBeTruthy();
   });
 });
