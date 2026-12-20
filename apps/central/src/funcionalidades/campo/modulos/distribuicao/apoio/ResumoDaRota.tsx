@@ -6,7 +6,6 @@ import { deuProblema, estaNoAparelho, foiLancada, type ItemDaRota, type Situacao
 type Balde = 'enviados' | 'noAparelho' | 'falharam' | 'faltam';
 type PropsLegenda = { readonly icone: typeof CircleCheck; readonly texto: string; readonly classe: string };
 
-// Cada item cai em um único balde: a soma dos 4 é sempre o total.
 function baldeDoItem(item: SituacaoDoItem): Balde {
   if (deuProblema(item)) return 'falharam';
   if (!foiLancada(item)) return 'faltam';

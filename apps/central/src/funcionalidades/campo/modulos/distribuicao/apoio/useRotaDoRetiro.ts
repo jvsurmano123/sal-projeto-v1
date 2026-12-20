@@ -34,7 +34,6 @@ export function estaNoAparelho({ situacao }: SituacaoDoItem): boolean {
 type FatoDoDia = { readonly id: string; readonly tipo: string; readonly diaFato: string; readonly situacao: string };
 type FatoComPayload = FatoDoDia & { readonly payload: Readonly<Record<string, unknown>> };
 
-// A foto deixa de fora o que falhou e a rota vê o cocho como "falta": a falha do dia vem da fila ou do pacote.
 function itemDaParada({ foto, fila }: CampoNoAparelho, parada: ParadaDaRota, dia: string): ItemDaRota {
   const naFila = fila.find(({ lancamento }) => lancamento.id === parada.lancamentoId);
   if (parada.lancamentoId !== null) return { parada, situacao: naFila?.situacao ?? null };
