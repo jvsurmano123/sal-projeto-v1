@@ -1,6 +1,3 @@
--- SAA-81 · D-1038 (20/12/2026): custo da equipe só para a diretoria geral.
--- Exclui diretoria_tecnica de custo_das_horas_por_cliente, da RLS de
--- custo_hora_do_consultor e da escrita guardar_custo_hora_do_consultor.
 CREATE OR REPLACE FUNCTION central.custo_das_horas_por_cliente(p_competencia date)
 RETURNS TABLE (cliente_id uuid, custo_das_horas numeric)
 LANGUAGE plpgsql
