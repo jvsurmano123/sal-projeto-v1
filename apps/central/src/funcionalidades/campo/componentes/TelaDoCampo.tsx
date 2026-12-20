@@ -59,7 +59,6 @@ export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, 
   useLayoutEffect(() => {
     const topo = topoRef.current;
     if (topo === null || typeof ResizeObserver === 'undefined') return;
-    // Quem rola é o viewport, não o <main>: a folga do topo fixo precisa ir na raiz.
     const raiz = document.documentElement;
     const folgaAnterior = raiz.style.scrollPaddingTop;
     const ajustar = () => {
