@@ -38,7 +38,7 @@ export function ReservatorioDoCocho(props: PropsReservatorioDoCocho) {
     <fieldset
       className="flex flex-col gap-2"
       onFocusCapture={(evento) => {
-        if (evento.target instanceof HTMLElement) rolarParaVisivel(evento.target);
+        if (evento.target instanceof HTMLInputElement) rolarParaVisivel(evento.target);
       }}
     >
       <legend className="mb-2 text-base leading-5 font-semibold">Tem reservatório?</legend>
