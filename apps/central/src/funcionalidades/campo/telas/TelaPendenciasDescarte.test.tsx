@@ -18,7 +18,9 @@ function lerTema(): string {
   for (const relativo of ['../../packages/ui/src/tema.css', 'packages/ui/src/tema.css']) {
     try {
       return readFileSync(resolve(process.cwd(), relativo), 'utf8');
-    } catch {}
+    } catch {
+      continue;
+    }
   }
   return '';
 }
