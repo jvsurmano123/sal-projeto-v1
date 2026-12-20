@@ -1,6 +1,3 @@
--- SAA-80 · Endurece códigos de reserva 2FA (D-740, ADR 0011 §5):
--- bloqueia sessão de agente OAuth (client_id), exige pessoa ativa, adiciona cooldown
--- na geração, limite de tentativas com espera progressiva no uso e auditoria sem o código.
 CREATE TABLE seguranca.tentativa_do_codigo_de_reserva (
   usuario_id uuid NOT NULL,
   erros integer NOT NULL DEFAULT 0,
@@ -134,8 +131,6 @@ REVOKE ALL ON FUNCTION central.usar_codigo_de_reserva(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION central.gerar_codigos_de_reserva() TO authenticated;
 GRANT EXECUTE ON FUNCTION central.usar_codigo_de_reserva(text) TO authenticated;
 
--- Baixa prioridade (mesmo PR, baixo risco): fecha chamada direta da RPC interna e
--- exige pessoa ativa em sou_da_diretoria() e na situação dos serviços.
 REVOKE EXECUTE ON FUNCTION central.regioes_que_gerencio() FROM authenticated;
 
 CREATE OR REPLACE FUNCTION central.sou_da_diretoria()
