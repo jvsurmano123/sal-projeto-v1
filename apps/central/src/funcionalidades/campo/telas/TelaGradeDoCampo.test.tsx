@@ -83,23 +83,34 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
   it('sem sinal, "Como fazer" fica tracejado, com "só online" 16px, aria-disabled e sem navegar', async () => {
     await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte] });
     const apoio = await screen.findByRole('navigation', { name: 'Ações de apoio' });
-    const comoFazer = within(apoio).getByText(/Como fazer/).closest('[aria-disabled="true"]');
+    const comoFazer = within(apoio)
+      .getByText(/Como fazer/)
+      .closest('[aria-disabled="true"]');
     expect(comoFazer instanceof HTMLElement).toBe(true);
     if (!(comoFazer instanceof HTMLElement)) throw new Error('Como fazer deveria estar desabilitado offline');
     expect(comoFazer.hasAttribute('href')).toBe(false);
     expect(comoFazer.className).toContain('border-dashed');
     expect(within(comoFazer).getByText('só online').className).toContain('text-base');
-    expect(within(apoio).getByRole('link', { name: /Sincronizar/ }).getAttribute('href')).toBe(
-      `/campo/${I.fazenda}/pendencias`,
-    );
+    expect(
+      within(apoio)
+        .getByRole('link', { name: /Sincronizar/ })
+        .getAttribute('href'),
+    ).toBe(`/campo/${I.fazenda}/pendencias`);
   });
 
   it('com sinal, "Como fazer" navega e não mostra "só online"', async () => {
-    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, perfil: 'capataz', retiros: [I.retiroNorte], online: true });
+    await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}`,
+      perfil: 'capataz',
+      retiros: [I.retiroNorte],
+      online: true,
+    });
     const apoio = await screen.findByRole('navigation', { name: 'Ações de apoio' });
-    expect(within(apoio).getByRole('link', { name: /Como fazer/ }).getAttribute('href')).toBe(
-      `/campo/${I.fazenda}/como-fazer`,
-    );
+    expect(
+      within(apoio)
+        .getByRole('link', { name: /Como fazer/ })
+        .getAttribute('href'),
+    ).toBe(`/campo/${I.fazenda}/como-fazer`);
     expect(apoio.textContent).not.toContain('só online');
   });
 
@@ -117,7 +128,11 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
     expect(voz.className).toContain('env(safe-area-inset-bottom)');
     expect(voz.className).toContain('min-h-16');
     tela.unmount();
-    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/distribuicao`, perfil: 'capataz', retiros: [I.retiroNorte] });
+    await renderizarNoCampo({
+      caminho: `/campo/${I.fazenda}/distribuicao`,
+      perfil: 'capataz',
+      retiros: [I.retiroNorte],
+    });
     expect((await screen.findByText(/Retiro Norte · /)).className).toContain('text-base');
   });
 });

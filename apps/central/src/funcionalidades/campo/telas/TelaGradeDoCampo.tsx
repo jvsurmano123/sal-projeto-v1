@@ -85,7 +85,15 @@ function BotaoDeVozDaGrade({ para }: { readonly para: string }) {
   );
 }
 
-function AcoesDeApoio({ base, naFila, conexao }: { readonly base: string; readonly naFila: number; readonly conexao: 'online' | 'offline' }) {
+function AcoesDeApoio({
+  base,
+  naFila,
+  conexao,
+}: {
+  readonly base: string;
+  readonly naFila: number;
+  readonly conexao: 'online' | 'offline';
+}) {
   const comoFazer = (
     <>
       <BookOpen aria-hidden="true" size={24} strokeWidth={2} />
@@ -106,7 +114,11 @@ function AcoesDeApoio({ base, naFila, conexao }: { readonly base: string; readon
           {comoFazer}
         </Link>
       ) : (
-        <span role="link" aria-disabled="true" className={cn(ACAO_DE_APOIO, 'border-dashed border-input bg-secondary', 'min-[480px]:flex-1')}>
+        <span
+          role="link"
+          aria-disabled="true"
+          className={cn(ACAO_DE_APOIO, 'border-dashed border-input bg-secondary', 'min-[480px]:flex-1')}
+        >
           {comoFazer}
           <span className="ml-auto text-base">só online</span>
         </span>

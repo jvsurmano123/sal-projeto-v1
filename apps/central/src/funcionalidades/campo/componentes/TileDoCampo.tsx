@@ -25,7 +25,9 @@ export function TileDoCampo({ rotulo, icone: Icone, para, legenda, contador }: P
             aria-hidden="true"
             className={cn(
               'absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full px-1.5 text-base leading-none font-bold tabular-nums',
-              contador.atrasado ? 'bg-status-danger text-status-danger-soft' : 'bg-status-warning text-status-warning-soft',
+              contador.atrasado
+                ? 'bg-status-danger text-status-danger-soft'
+                : 'bg-status-warning text-status-warning-soft',
             )}
           >
             {contador.quantidade}
