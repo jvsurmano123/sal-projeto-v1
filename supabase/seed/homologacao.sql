@@ -262,3 +262,35 @@ FROM semente_cliente cl
 JOIN semente_pessoa p ON p.n = cl.consultor_n
 JOIN semente_conta c ON c.email = p.email
 ON CONFLICT DO NOTHING;
+
+INSERT INTO central.formula (id, fazenda_id, suplemento_id)
+VALUES (pg_temp.hid(21, 1), pg_temp.hid(3, 1), pg_temp.hid(12, 2))
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.formula_versao (id, fazenda_id, formula_id, numero, vigente_desde, motivo, autor_id)
+SELECT pg_temp.hid(22, 1), f.fazenda_id, f.id, 1, current_date - 30, 'manual', c.id
+FROM central.formula f
+JOIN semente_pessoa p ON p.n = 4
+JOIN semente_conta c ON c.email = p.email
+WHERE f.fazenda_id = pg_temp.hid(3, 1)
+  AND f.suplemento_id = pg_temp.hid(12, 2)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.formula_ingrediente (id, fazenda_id, formula_versao_id, insumo_fazenda_id, inclusao)
+SELECT pg_temp.hid(23, i.n), f.fazenda_id, fv.id, pg_temp.hid(14, i.insumo_n), i.inclusao
+FROM (VALUES (1, 1, 0.300000::numeric(7, 6)), (2, 2, 0.700000::numeric(7, 6))) AS i(n, insumo_n, inclusao)
+JOIN central.formula f ON f.fazenda_id = pg_temp.hid(3, 1) AND f.suplemento_id = pg_temp.hid(12, 2)
+JOIN central.formula_versao fv ON fv.fazenda_id = f.fazenda_id AND fv.formula_id = f.id AND fv.numero = 1
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id, ativo)
+SELECT pg_temp.hid(24, 1), l.fazenda_id, l.id, co.id, su.id, true
+FROM central.lote l
+JOIN central.cocho co ON co.fazenda_id = l.fazenda_id AND co.nome = 'C-01' AND co.ativo
+JOIN central.pasto p ON p.id = co.pasto_id AND p.fazenda_id = co.fazenda_id AND p.nome = 'Pasto 01'
+JOIN central.suplemento su ON su.id = pg_temp.hid(12, 2) AND su.fazenda_id = l.fazenda_id AND su.ativo
+WHERE l.fazenda_id = pg_temp.hid(3, 1)
+  AND l.codigo = 'L-0001'
+  AND l.situacao = 'ativo'
+  AND p.retiro_id = pg_temp.hid(6, 1)
+ON CONFLICT DO NOTHING;

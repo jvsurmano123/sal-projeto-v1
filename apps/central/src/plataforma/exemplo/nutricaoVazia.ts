@@ -42,7 +42,7 @@ export const nutricaoVazia: LeitorNutricao = {
       sugestao: null,
       documento: DOCUMENTO_VAZIO,
     }),
-  formulas: () => vazio({ consumoPadraoGramas: 0, suplementos: [], lotesDaFazenda: [] }),
+  formulas: () => vazio({ consumoPadraoGramas: 0, suplementos: [], lotesDaFazenda: [], insumosDaFazenda: [] }),
   dietaPlanejada: () => vazio({ sistemas: [] }),
   confinamento: () =>
     vazio({

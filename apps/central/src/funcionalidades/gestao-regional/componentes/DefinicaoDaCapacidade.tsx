@@ -70,7 +70,7 @@ function CampoDaDefinicao(props: {
 
 export function DefinicaoDaCapacidade(props: { readonly consultorId: string; readonly aoGravar: () => void }) {
   const papeis = usePapeisDaSessao();
-  const daDiretoria = papeis.includes('diretoria') || papeis.includes('diretoria_tecnica');
+  const daDiretoria = papeis.includes('diretoria');
   if (!podeAbrirArea(papeis, 'gestao')) return null;
   return (
     <>
