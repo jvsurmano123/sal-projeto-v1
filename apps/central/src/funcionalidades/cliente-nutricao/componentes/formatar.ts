@@ -14,6 +14,10 @@ export function somar(valores: readonly number[]) {
   return valores.reduce((soma, valor) => soma + valor, 0);
 }
 
+export function formatarKgPorT(valor: number) {
+  return Number(valor.toFixed(9)).toLocaleString('pt-BR', { maximumFractionDigits: 9 });
+}
+
 export const somaDaFormulaConfere = (totalKg: number) => Math.abs(totalKg - 1000) <= 1e-6;
 
 export function percentualComSinal(valor: number) {
