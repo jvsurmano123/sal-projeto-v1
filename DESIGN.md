@@ -1,9 +1,9 @@
 ---
 name: "Máxima Agronegócios · Central Máxima"
-versao: "0.1 (onda 1, aguardando aprovação do dono)"
-fonte-de-verdade-visual: "paper.design · arquivo Central Máxima · página 01 · Design system"
+versao: "0.2 (onda 1, atualizada em 20/12/2026)"
+fonte-de-verdade-visual: "paper.design · arquivo Central Máxima · página 01 · Design system · tokens de packages/ui/src/tema.css"
 colors:
-  # Claro (:root) — valores atuais de src/index.css
+  # Claro (:root) — valores atuais de packages/ui/src/tema.css
   background: "#fafaf5"
   foreground: "#2b1f14"
   card: "#ffffff"
@@ -16,11 +16,11 @@ colors:
   muted: "#f0ede6"
   muted-foreground: "#6b5e4f"
   accent: "#c4943a"
-  accent-foreground: "#2b1f14"   # PROPOSTA (hoje #ffffff, 2.75:1, reprova)
+  accent-foreground: "#2b1f14"   # 5,8:1 sobre o dourado
   destructive: "#a83a2a"
   destructive-foreground: "#ffffff"
   border: "#d4cec2"
-  input: "#857c6d"               # PROPOSTA (hoje = border, 1.5:1, reprova 1.4.11)
+  input: "#857c6d"               # 3,9:1 (WCAG 1.4.11)
   ring: "#4a7c3f"
   # Escuro (.dark)
   dark-background: "#1a1814"
@@ -34,10 +34,10 @@ colors:
   dark-accent: "#c4943a"
   dark-accent-foreground: "#1a1814"
   dark-destructive: "#d4654f"
-  dark-destructive-foreground: "#1a1814"  # PROPOSTA (hoje #fafaf5, 3.47:1, reprova)
+  dark-destructive-foreground: "#1a1814"  # 4,9:1 sobre o perigo
   dark-border: "#3a3630"
-  dark-input: "#7a7264"                   # PROPOSTA
-status:                           # PROPOSTA de tokens novos (--status-*)
+  dark-input: "#7a7264"                   # 3,7:1 (WCAG 1.4.11)
+status:                           # Tokens implementados (--status-* em tema.css)
   ok:         { claro: ["#3d6b35", "#e6eedf"], escuro: ["#8fc47a", "#1f2a1b"] }
   warning:    { claro: ["#8a5a00", "#f7ecd2"], escuro: ["#e3b45c", "#2e2516"] }
   danger:     { claro: ["#a83a2a", "#f6e1dc"], escuro: ["#e88470", "#331d18"] }
@@ -46,7 +46,7 @@ status:                           # PROPOSTA de tokens novos (--status-*)
   offline:    { claro: ["#4f4a43", "#e6e3dd"], escuro: ["#c2bab0", "#2c2924"] }
   conflict:   { claro: ["#7a3b69", "#f2e4ee"], escuro: ["#d9a0ca", "#2d1d29"] }
   syncing:    "usa info + ícone girando"
-charts:                           # PROPOSTA (substitui chart-1…5)
+charts:                           # Paleta implementada (--chart-1…5)
   claro:  ["#3d6b35", "#9a6b22", "#3f6e8c", "#8a4f7d", "#6b5e4f"]
   escuro: ["#5c9a4a", "#d1a24a", "#7fb0d0", "#c48ab8", "#b8ad9a"]
 typography:
@@ -82,7 +82,7 @@ icons: "lucide-react"
 
 # Design system · Máxima Agronegócios (Central Máxima)
 
-> Versão 0.1 da **onda 1** (design system). Os valores vêm de `src/index.css` e do que foi desenhado no paper.design, no arquivo **Central Máxima**, página **01 · Design system**. Tudo marcado como **PROPOSTA** ainda não está no código: entra na onda de implementação depois da aprovação do dono (D-744).
+> Versão 0.2 da **onda 1** (design system, atualizada em 20/12/2026). Os valores de cor, status, gráficos, sombras e raio vêm de `packages/ui/src/tema.css` (importado por `apps/central/src/index.css`) e do que foi desenhado no paper.design, no arquivo **Central Máxima**, página **01 · Design system**. Os tokens que antes estavam marcados como PROPOSTA (`--input`, `--accent-foreground`, `--destructive-foreground`, `--status-*` e `--chart-*`) já estão implementados no código; o que ainda depende de implementação está apontado no texto.
 > Regras de código (tokens semânticos, sem cor fixa) estão no [`AGENTS.md`](AGENTS.md). Vocabulário obrigatório: [`GLOSSARY.md`](GLOSSARY.md).
 
 ## 1. Tema visual e atmosfera
@@ -105,7 +105,7 @@ A superfície é **plana e reta**: cantos de 0 px, bordas finas, quase nenhuma s
 
 ## 2. Paleta de cores e papéis
 
-Use **sempre a classe semântica do Tailwind** (`bg-primary`, `text-foreground`, `border-border`…). O hex só aparece neste documento e em `src/index.css`.
+Use **sempre a classe semântica do Tailwind** (`bg-primary`, `text-foreground`, `border-border`…). O hex só aparece neste documento e em `packages/ui/src/tema.css`.
 
 ### Superfícies
 
@@ -131,23 +131,23 @@ Use **sempre a classe semântica do Tailwind** (`bg-primary`, `text-foreground`,
 | `--primary-foreground` | `#ffffff` | `#1a1814` | Texto sobre o primário: 4.95:1 / 5.2:1 |
 | `--success` | `#3d6b35` | `#4a8a3f` | Confirmação, semáforo verde |
 | `--accent` | `#c4943a` | `#c4943a` | Dourado: avatar, voz, destaque. **Nunca como texto sobre creme** (2.6:1) |
-| `--accent-foreground` | **PROPOSTA** `#2b1f14` (hoje `#ffffff`, 2.75:1 ✕) | `#1a1814` (6.5:1) | Texto sobre o dourado |
+| `--accent-foreground` | `#2b1f14` (5,8:1) | `#1a1814` (6,5:1) | Texto sobre o dourado |
 | `--destructive` | `#a83a2a` | `#d4654f` | Perigo, erro, excluir |
-| `--destructive-foreground` | `#ffffff` (6.4:1) | **PROPOSTA** `#1a1814` (hoje `#fafaf5`, 3.47:1 ✕) | Texto sobre o perigo |
+| `--destructive-foreground` | `#ffffff` (6,4:1) | `#1a1814` (4,9:1) | Texto sobre o perigo |
 
 ### Bordas
 
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
 | `--border` | `#d4cec2` | `#3a3630` | Divisória **decorativa** (1.5:1). Não serve para delimitar controle |
-| `--input` | **PROPOSTA** `#857c6d` (3.9:1) | **PROPOSTA** `#7a7264` (3.7:1) | Borda de campo, botão secundário, checkbox. Hoje `--input` = `--border` e reprova WCAG 1.4.11 |
+| `--input` | `#857c6d` (3,9:1) | `#7a7264` (3,7:1) | Borda de campo, botão secundário, checkbox (WCAG 1.4.11) |
 
 ### Filosofia
 Uma cor de ação (verde), uma cor de marca (dourado), um texto (marrom) e o resto neutro. Cor extra só para **status** (seção 2.1) e **gráficos** (seção 2.2), e sempre de uma família controlada.
 
-### 2.1 Semântica de status (PROPOSTA: tokens `--status-*`)
+### 2.1 Semântica de status (tokens `--status-*`, implementados em `tema.css`)
 
-Oito estados. Cada um tem **uma cor, um ícone lucide e uma palavra**. O badge usa o fundo suave com o texto forte (`rounded-[3px]`).
+Oito estados. Cada um tem **uma cor, um ícone lucide e uma palavra**. O badge usa o fundo suave com o texto forte (`rounded-[3px]`). Os tokens `--status-*` e `--status-*-soft` já estão em `packages/ui/src/tema.css` (claro e escuro).
 
 | Estado | Palavra | Ícone (lucide) | Claro: texto / fundo | Escuro: texto / fundo | Contraste (claro / escuro) |
 |---|---|---|---|---|---|
@@ -166,7 +166,7 @@ Regras:
 - **Offline não é erro**: é neutro. Erro de envio é danger e conflito é conflict (pede decisão humana, D-206).
 - **Sincronizando** é o único ícone com animação infinita permitida. Com `prefers-reduced-motion`, fica parado e o texto termina em "…".
 
-### 2.2 Paleta de gráficos (PROPOSTA: substitui `--chart-1…5`)
+### 2.2 Paleta de gráficos (tokens `--chart-1…5`, implementados em `tema.css`)
 
 | Série | Claro | Escuro | Papel fixo |
 |---|---|---|---|
@@ -176,7 +176,7 @@ Regras:
 | 4 · ameixa | `#8a4f7d` (5.7) | `#c48ab8` (6.5) | Quarta série |
 | 5 · terra | `#6b5e4f` (6.0) | `#b8ad9a` (8.0) | Quinta série, "outros" |
 
-Todas têm ≥ 3:1 sobre o fundo (WCAG 1.4.11). O `--chart-5` atual (`#d4cec2`, 1.5:1) e o `--chart-3` atual (igual ao vermelho de perigo) saem.
+Todas têm ≥ 3:1 sobre o fundo (WCAG 1.4.11). Esta paleta já substituiu a anterior em `packages/ui/src/tema.css` (o antigo `--chart-5` era `#d4cec2`, 1,5:1, e o antigo `--chart-3` era igual ao vermelho de perigo).
 
 Pares padrão:
 - **Oferta × demanda** (planejamento alimentar): oferta = série 1 em **área** (opacidade 18%) + linha; demanda = `--foreground` em linha; déficit = faixa `--status-danger-soft` com rótulo.
@@ -189,7 +189,7 @@ Pares padrão:
 - **Display / títulos**: Newsreader (`font-display`), peso 600. Só em títulos ≥ 24 px.
 - **Interface e leitura**: Inter (`font-body`), pesos 400, 500 e 600 (700 só para número grande no campo).
 - **Números**: Inter com `font-variant-numeric: tabular-nums` (`tabular-nums`) em tabela, cartão de indicador e grade.
-- Fallback: `Georgia, serif` (display) e `Arial, sans-serif` (corpo), como em `src/index.css`.
+- Fallback: `Georgia, serif` (display) e `Arial, sans-serif` (corpo), como em `packages/ui/src/tema.css`.
 
 ### Hierarquia
 
@@ -264,9 +264,9 @@ Todos os componentes estão desenhados com estados na página **01 · Design sys
 
 ### 4.3 Campo (prancheta 08) · densidade "campo"
 
-**Faixa de sincronização** (T-501, D-733) · 48 px, no topo de toda tela de campo, fundo suave do status + traço inferior de 2 px + ícone + texto 15 px 600. Estados: Tudo enviado (ok, "há 4 min"); Enviando 3 de 12… (syncing); Sem sinal · 12 no aparelho (offline, com hora); 2 com problema · ver (danger); 1 conflito enviado para revisão (conflict); e o **aviso forte** após X dias sem enviar (D-209): bloco `bg-destructive` com texto branco e instrução ("Leve o celular até o Wi-Fi da sede hoje."). Tocar abre T-592.
+**Faixa de sincronização** (T-501, D-733) · altura mínima 48 px, **fixa no topo de toda tela de campo** abaixo do cabeçalho, fundo suave do status + traço inferior de 2 px + ícone + texto 16 px 600. Estados: Tudo enviado (ok, "há 4 min"); Enviando 3 de 12… (syncing); Sem sinal · 12 no aparelho (offline, com hora); 2 com problema · ver (danger); 1 conflito enviado para revisão (conflict); e o **aviso forte** após X dias sem enviar (D-209): bloco `bg-destructive` com texto claro e instrução ("Leve o celular até o Wi-Fi da sede hoje."). Tocar abre T-592.
 
-**Tile da grade de módulos** (T-500, D-842) · 3 colunas em 360 px, tiles de 112 px, borda 2 px `foreground`, ícone lucide de 32 px + rótulo de 16 px 600. Contador circular no canto (âmbar = a fazer, vermelho = atrasado). Pressionado = `bg-secondary`; foco = anel verde de 3 px; indisponível offline = tracejado + "só online" (ex.: POP, D-603). Módulo sem permissão **não aparece** (D-058).
+**Tile da grade de módulos** (T-500, D-842) · grade responsiva: **2 colunas abaixo de 380 px** (cobre 320 e 360 px; tile fluido com cerca de 140 px em 320 px e 160 px em 360 px) e **3 colunas a partir de 380 px** (tile fluido; cerca de 110–112 px de largura em 380–384 px), sempre com altura mínima de 112 px, vão de 8 px e margem lateral de 16 px. Borda 2 px `foreground`, ícone lucide de 32 px + rótulo de 16 px 600 com padding lateral de 8 px e até 2 linhas (sem truncar). Contador circular no canto com texto de **16 px** (âmbar = a fazer, vermelho = atrasado). Pressionado = `bg-secondary`; foco = anel verde de 3 px; indisponível offline = tracejado + "só online" em 16 px (ex.: POP e "Como fazer", D-603). **Sincronizar** e **Como fazer** ficam fora da grade, como ações largas de largura total (≥ 56 px de altura). Módulo sem permissão **não aparece** (D-058).
 
 **Botão de voz + gravação** (T-590, D-655, D-656) · repouso: círculo dourado de 56–64 px com `Mic`. Gravando: círculo `destructive` com quadrado de parar, anel suave, "Gravando · 0:07", onda e a transcrição parcial em itálico. Sem sinal: "Áudio guardado. Sem sinal: vira rascunho quando conectar." (offline). Rascunho pronto: bloco info "Rascunho preenchido pela voz · confira" + **Confirmar** / **Corrigir**. Nada entra sem confirmação.
 
@@ -312,9 +312,9 @@ Carregando (skeleton) · vazio (com ação para resolver) · offline (o que func
 - **Campo** (S-04): faixa de sincronização + grade de módulos; uma tarefa por tela.
 - Prefira informação direto na superfície a caixas dentro de caixas.
 
-### Raio de borda (decisão desta onda)
+### Raio de borda (implementado)
 Segue o **`AGENTS.md`**: `rounded-none` em tudo; `rounded-[3px]` em badge e chip; `rounded-full` só em avatar, switch, botão de voz e contador.
-**Conflito registrado:** `src/index.css` define `--radius: 4px` (e `--radius-sm…3xl` de 4 a 24 px). A onda de implementação deve alinhar o token (ex.: `--radius: 0px`) e revisar o uso de `rounded-md/lg` nos componentes shadcn.
+**Resolvido no código:** `packages/ui/src/tema.css` define `--raio: 0px`, e `--radius` e `--radius-xs` até `--radius-4xl` apontam todos para `var(--raio)`. `apps/central/src/index.css` só importa `@central/ui/tema.css`, então `rounded-md/lg/xl` também resultam em 0 px na Central. O legado em `src/` continua fora do design system novo até a virada.
 
 ## 6. Profundidade e elevação
 
@@ -357,6 +357,11 @@ Sombra sempre na cor do marrom da marca, nunca colorida. No escuro, a sombra qua
 
 O breakpoint `md` (768 px) já é usado em `.page-header` em `src/index.css`. Densidade **campo** não depende da largura: é ligada pela casca S-04 (`data-density="field"`), mesmo num tablet.
 
+### Grade do campo (T-500)
+- **Abaixo de 380 px** (320 e 360 px): **2 colunas**; tile com altura mínima de 112 px, largura fluida (cerca de 140 px em 320 px e 160 px em 360 px) e rótulo de até 2 linhas.
+- **A partir de 380 px**: **3 colunas**; tile com altura mínima de 112 px e largura fluida (cerca de 110–112 px em 380–384 px, crescendo com a tela).
+- Utilitários ("Sincronizar" e "Como fazer") ficam fora da grade, em ações largas (≥ 56 px); "Como fazer" fica tracejado com "só online" quando o aparelho está sem sinal.
+
 ### Alvos de toque
 - Mínimo 44 × 44 px em qualquer tela de toque; **48 px** no campo, com 8 px entre alvos.
 - Botão principal do campo: 72 px de altura, largura total.
@@ -371,9 +376,9 @@ O breakpoint `md` (768 px) já é usado em `.page-header` em `src/index.css`. De
 | Texto secundário / fundo | 6.0 | 6.2 | AA |
 | Primário (texto) / fundo | 4.7 | 5.2 | AA |
 | Texto sobre o primário | 4.95 | 5.2 | AA |
-| Texto sobre o dourado | 2.75 ✕ → **5.8 com a proposta** | 6.5 | — |
-| Texto sobre o perigo | 6.4 | 3.47 ✕ → **4.9 com a proposta** | — |
-| Borda de campo (1.4.11) | 1.5 ✕ → **3.9 com `--input` proposto** | 1.5 ✕ → **3.7** | — |
+| Texto sobre o dourado | 5,8 | 6,5 | AA |
+| Texto sobre o perigo | 6,4 | 4,9 | AA |
+| Borda de campo (1.4.11) | 3,9 (`--input` `#857c6d`) | 3,7 (`--input` `#7a7264`) | AA (≥ 3:1) |
 | Status (8 estados) | 5.1 a 6.9 | 6.0 a 7.9 | AA |
 | Séries de gráfico vs fundo | 4.5 a 6.0 | 5.2 a 8.0 | ≥ 3:1 |
 
@@ -441,7 +446,7 @@ Leve por regra (Android de entrada, D-743).
 
 ## 14. Modo escuro (D-402)
 
-Segue o aparelho (`prefers-color-scheme`) com opção manual (classe `.dark` em `<html>`, já suportada por `@custom-variant dark` em `src/index.css`).
+Segue o aparelho (`prefers-color-scheme`) com opção manual (classe `.dark` em `<html>`, já suportada por `@custom-variant dark` em `packages/ui/src/tema.css`).
 
 | Token | Claro | Escuro |
 |---|---|---|
@@ -450,7 +455,7 @@ Segue o aparelho (`prefers-color-scheme`) com opção manual (classe `.dark` em 
 | `--foreground` | `#2b1f14` | `#fafaf5` |
 | `--muted-foreground` | `#6b5e4f` | `#a09888` |
 | `--border` | `#d4cec2` | `#3a3630` |
-| `--input` (proposta) | `#857c6d` | `#7a7264` |
+| `--input` | `#857c6d` | `#7a7264` |
 | `--primary` | `#4a7c3f` | `#5c9a4a` |
 | `--primary-foreground` | `#ffffff` | `#1a1814` |
 | `--accent` | `#c4943a` | `#c4943a` |
@@ -466,14 +471,15 @@ Regras: o dourado não muda; o verde clareia; texto sobre verde e sobre vermelho
 - Fundo: `bg-background`; cartão: `bg-card`; faixa: `bg-secondary`.
 - Borda decorativa: `border-border`; borda de controle: `border-input`.
 - Perigo: `bg-destructive` / `text-destructive`.
-- Status: `--status-{ok|warning|danger|info|estimated|offline|conflict}` e `-soft` (após a implementação dos tokens).
+- Status: `--status-{ok|warning|danger|info|estimated|offline|conflict|syncing}` e `-soft` (tokens implementados em `tema.css`).
+- Gráficos: `--chart-1` a `--chart-5` (tokens implementados em `tema.css`).
 - Títulos: `font-display` 600; resto: `font-body`.
 - Raio: `rounded-none`; badge: `rounded-[3px]`; círculo: `rounded-full`.
 
 ### Exemplos de pedido
 > "Crie um cartão de indicador: `bg-card border border-border` com faixa superior de 3 px na cor do status; rótulo `text-sm font-medium text-muted-foreground`; valor `text-3xl font-semibold tabular-nums text-foreground` + unidade `text-sm text-muted-foreground`; badge de status `rounded-[3px]` com fundo `-soft` e texto forte; o cartão inteiro é um link para o detalhe."
 
-> "Crie a faixa de sincronização do campo: altura 48 px, fundo do status suave, borda inferior de 2 px na cor do status, ícone lucide de 20 px e texto 15 px 600; `role="status"`; tocar abre a fila (T-592)."
+> "Crie a faixa de sincronização do campo: fixa no topo, altura mínima 48 px, fundo do status suave, borda inferior de 2 px na cor do status, ícone lucide de 20 px e texto 16 px 600; `role="status"`; tocar abre a fila (T-592)."
 
 > "Crie a grade do PAN: tabela com coluna de categoria fixa e 12 meses, faixa de épocas acima, células com valor tabular e suplemento abaixo, estados alterado / editando / inválido / vazio; no celular, uma categoria por vez."
 
