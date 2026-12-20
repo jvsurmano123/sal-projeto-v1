@@ -51,6 +51,13 @@ describe('S-01 · S-02 · inventário 1.2 · menu da Máxima por papel', () => {
     expect(atalhos.map((atalho) => atalho.textContent)).toEqual(['Meu dia', 'Equipe', 'Aprovações', 'Alertas', 'Mais']);
   });
 
+  it('D-1038 · a diretoria técnica não vê o link de margem no menu lateral', async () => {
+    abrirMaxima('diretoria_tecnica', '/meu-dia');
+    const menu = await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(within(menu).getByRole('link', { name: 'Custo de IA' })).toBeTruthy();
+    expect(within(menu).queryByRole('link', { name: 'Margem por cliente' })).toBeNull();
+  });
+
   it.each(['/gestao/satisfacao', '/gestao/contratos', '/gestao/aprovacoes'])(
     'D-642 · o consultor que chega por link em %s é negado',
     async (caminho) => {
