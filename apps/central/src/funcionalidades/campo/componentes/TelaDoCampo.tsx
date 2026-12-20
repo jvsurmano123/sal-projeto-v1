@@ -55,20 +55,22 @@ export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, 
   const navegar = useNavigate();
   const { fazendaId } = useFazendaNoCampo();
   const topoRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const topo = topoRef.current;
-    const main = mainRef.current;
-    if (topo === null || main === null || typeof ResizeObserver === 'undefined') return;
+    if (topo === null || typeof ResizeObserver === 'undefined') return;
+    // Quem rola é o viewport, não o <main>: a folga do topo fixo precisa ir na raiz.
+    const raiz = document.documentElement;
+    const folgaAnterior = raiz.style.scrollPaddingTop;
     const ajustar = () => {
-      main.style.scrollPaddingTop = `${String(topo.getBoundingClientRect().height)}px`;
+      raiz.style.scrollPaddingTop = `${String(topo.getBoundingClientRect().height)}px`;
     };
     ajustar();
     const observador = new ResizeObserver(ajustar);
     observador.observe(topo);
     return () => {
       observador.disconnect();
+      raiz.style.scrollPaddingTop = folgaAnterior;
     };
   }, []);
 
@@ -89,7 +91,7 @@ export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, 
           ))}
         <FaixasDoCampo />
       </div>
-      <main id="conteudo" ref={mainRef} className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
+      <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
         {children}
       </main>
       {rodape === undefined ? null : <div className="sticky bottom-0">{rodape}</div>}

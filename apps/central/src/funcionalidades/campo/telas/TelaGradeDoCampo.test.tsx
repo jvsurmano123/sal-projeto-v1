@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../testes/renderizarNoCampo.tsx';
 
 describe('T-500 · grade de módulos por perfil (D-058)', () => {
@@ -73,6 +73,7 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
       .getAllByText('1')
       .find((elemento) => elemento.getAttribute('aria-hidden') === 'true');
     expect(contador?.className).toContain('text-base');
+    expect(contador?.className).toContain('h-7 min-w-7');
     const apoio = screen.getByRole('navigation', { name: 'Ações de apoio' });
     expect(apoio.textContent).toContain('Sincronizar');
     expect(apoio.textContent).toContain('Como fazer');
@@ -129,5 +130,22 @@ describe('SAA-24 · T-500 · grade do campo, ações de apoio e topo fixo', () =
       retiros: [I.retiroNorte],
     });
     expect((await screen.findByText(/Retiro Norte · /)).className).toContain('text-base');
+  });
+  it('o foco não se esconde sob o topo fixo: a folga vai no viewport e é desfeita ao sair', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    document.documentElement.style.scrollPaddingTop = '4px';
+    const tela = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, retiros: [I.retiroNorte] });
+    await screen.findByRole('navigation', { name: 'Ações de apoio' });
+    expect(document.documentElement.style.scrollPaddingTop).toBe('0px');
+    tela.unmount();
+    expect(document.documentElement.style.scrollPaddingTop).toBe('4px');
+    document.documentElement.style.scrollPaddingTop = '';
+    vi.unstubAllGlobals();
   });
 });
