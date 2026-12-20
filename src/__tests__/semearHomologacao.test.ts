@@ -124,3 +124,40 @@ describe('D-997 · A3 · a semente monta as contas e o SQL de dados', () => {
     expect(pkg.scripts['banco:semear-homologacao']).toBe('node scripts/semear-homologacao.mjs');
   });
 });
+
+function insertDaSemente(tabela: string): string {
+  const bloco = sql.match(new RegExp(`INSERT INTO central\\.${tabela}\\b[\\s\\S]*?;`, 'i'))?.[0];
+  expect(bloco, `falta INSERT em central.${tabela}`).toBeDefined();
+  return bloco ?? '';
+}
+
+describe('SAA-72 · semente mínima de fórmula publicada e vínculo lote-cocho', () => {
+  it('cria fórmula, versão vigente e ingredientes do estoque somando 1,0', () => {
+    const formula = insertDaSemente('formula');
+    const versao = insertDaSemente('formula_versao');
+    const ingredientes = insertDaSemente('formula_ingrediente');
+    expect(formula).toMatch(/pg_temp\.hid\(21,/);
+    expect(formula).toMatch(/pg_temp\.hid\(12, 2\)/);
+    expect(versao).toMatch(/pg_temp\.hid\(22,/);
+    expect(versao).toMatch(/current_date - 30/);
+    expect(versao).toContain("'manual'");
+    expect(ingredientes).toMatch(/pg_temp\.hid\(23,/);
+    expect(ingredientes).toMatch(/pg_temp\.hid\(14,/);
+    const inclusoes = [...ingredientes.matchAll(/0\.\d{6}/g)].map(([valor]) => Number(valor));
+    expect(inclusoes).toHaveLength(2);
+    expect(inclusoes.reduce((soma, valor) => soma + valor, 0)).toBe(1);
+    for (const bloco of [formula, versao, ingredientes]) expect(bloco).toMatch(/ON CONFLICT DO NOTHING;$/);
+  });
+
+  it('liga L-0001 ao C-01 ativo com o suplemento da semente e é idempotente', () => {
+    const vinculo = insertDaSemente('lote_cocho');
+    expect(vinculo).toMatch(/pg_temp\.hid\(24,/);
+    expect(vinculo).toContain("'L-0001'");
+    expect(vinculo).toContain("'C-01'");
+    expect(vinculo).toMatch(/\btrue\b/);
+    expect(vinculo).toMatch(/central\.cocho/);
+    expect(vinculo).toMatch(/central\.lote/);
+    expect(vinculo).toMatch(/pg_temp\.hid\(12, 2\)/);
+    expect(vinculo).toMatch(/ON CONFLICT DO NOTHING;$/);
+  });
+});
