@@ -1,12 +1,14 @@
 import type { ItemDaFila } from '@central/aplicacao';
 import { CabecalhoDeTela, cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
+import { descricaoDoLancamento } from '../componentes/descricaoDoLancamento.ts';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
+import { FaixasDoCampo } from '../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
@@ -16,82 +18,95 @@ import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 export const prancheta = 'T-592' as const;
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
+const AVISO_OFFLINE =
+  'flex items-start gap-2.5 border border-status-offline bg-status-offline-soft p-3 text-base leading-5 text-status-offline';
+const BOTAO_ENVIAR =
+  'flex h-16 w-full items-center justify-center gap-2.5 bg-primary text-lg leading-5.5 font-semibold text-primary-foreground active:scale-[0.98] active:bg-success disabled:opacity-85 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
-function ConfirmarDescarte({
-  aoCancelar,
-  aoConfirmar,
-}: {
-  readonly aoCancelar: () => void;
-  readonly aoConfirmar: () => void;
-}) {
-  return (
-    <div
-      role="alertdialog"
-      aria-label="Descartar lançamento"
-      className="flex flex-col gap-3 border-2 border-destructive bg-card p-4"
-    >
-      <p className="text-base">O lançamento sai do aparelho e não será enviado. Não tem como desfazer.</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={aoCancelar}
-          className={cn('h-12 grow border-2 border-foreground text-base font-semibold', FOCO)}
-        >
-          Cancelar
-        </button>
-        <button
-          type="button"
-          onClick={aoConfirmar}
-          className={cn('h-12 grow bg-destructive text-base font-semibold text-primary-foreground', FOCO)}
-        >
-          Descartar
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function FaixaDoResumo({ aguardando, problemas }: { readonly aguardando: number; readonly problemas: number }) {
-  const comProblema = problemas > 0;
-  return (
-    <p
-      role="status"
-      className={cn(
-        'flex min-h-12 items-center gap-2.5 border-b-2 px-4 text-base leading-5 font-semibold',
-        comProblema
-          ? 'border-status-danger bg-status-danger-soft text-status-danger'
-          : 'border-status-offline bg-status-offline-soft text-status-offline',
-      )}
-    >
-      {comProblema ? <CircleX aria-hidden="true" size={20} /> : <CloudUpload aria-hidden="true" size={20} />}
-      {comProblema
-        ? `${String(aguardando)} aguardando · ${String(problemas)} com problema`
-        : `${String(aguardando)} aguardando envio`}
-    </p>
-  );
-}
-
-function BotaoDeEnviar() {
+function AvisoDeEnvio() {
   const { online, envio, sincronizar } = useFazendaNoCampo();
   const enviando = envio.tipo === 'enviando';
+  if (!online) {
+    return (
+      <p role="status" className={AVISO_OFFLINE}>
+        <WifiOff aria-hidden="true" size={20} className="shrink-0" />
+        Tudo guardado. Enviamos sozinhos quando o sinal voltar.
+      </p>
+    );
+  }
   return (
-    <button
-      type="button"
-      disabled={!online || enviando}
-      onClick={() => void sincronizar()}
-      className={cn(
-        'flex h-16 items-center justify-center gap-2.5 text-lg leading-5.5 font-semibold active:scale-[0.98]',
-        FOCO,
-        online
-          ? 'bg-primary text-primary-foreground active:bg-success disabled:opacity-85'
-          : 'border-2 border-dashed border-input bg-secondary text-foreground',
-      )}
+    <>
+      {envio.tipo === 'falhou' ? (
+        <p className="flex items-start gap-2 text-base leading-5 text-status-danger">
+          <CircleX aria-hidden="true" size={20} className="shrink-0" />O envio falhou. Tenta de novo sozinho; você pode
+          tentar agora.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        disabled={enviando}
+        aria-busy={enviando || undefined}
+        onClick={() => void sincronizar()}
+        className={BOTAO_ENVIAR}
+      >
+        {enviando ? <LoaderCircle aria-hidden="true" size={24} className="motion-safe:animate-spin" /> : null}
+        {!enviando ? <CloudUpload aria-hidden="true" size={24} /> : null}
+        {enviando ? 'Enviando…' : 'Enviar agora'}
+      </button>
+    </>
+  );
+}
+
+type PropsDoDescarte = { readonly item: ItemDaFila; readonly aoCancelar: () => void; readonly aoConfirmar: () => void };
+const BOTAO_DESCARTE = 'min-h-14 flex-1 px-4 text-base font-semibold';
+const CANCELAR = cn(BOTAO_DESCARTE, 'border-2 border-foreground bg-card active:bg-secondary', FOCO);
+const DESCARTAR = cn(BOTAO_DESCARTE, 'bg-destructive text-destructive-foreground active:opacity-90', FOCO);
+const DIALOGO =
+  'm-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto border-0 border-t-2 border-foreground bg-card p-0 font-body text-base leading-5 text-foreground shadow-sobreposta backdrop:bg-veu sm:m-auto sm:w-[min(480px,calc(100vw-32px))] sm:border-2';
+function DialogoDescartar({ item, aoCancelar, aoConfirmar }: PropsDoDescarte) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { campo } = useFazendaNoCampo();
+  const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
+  useEffect(() => {
+    const dialogo = ref.current;
+    if (dialogo === null) return;
+    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (typeof dialogo.showModal === 'function') dialogo.showModal();
+    else dialogo.setAttribute('open', '');
+    dialogo.querySelector<HTMLElement>('button')?.focus();
+    return () => {
+      if (typeof dialogo.close === 'function') dialogo.close();
+      (anterior?.isConnected ? anterior : document.getElementById('titulo-tela'))?.focus();
+    };
+  }, [ref]);
+  return (
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby="titulo-descarte"
+      aria-describedby="impacto-descarte"
+      onCancel={aoCancelar}
+      onMouseDown={(evento) => {
+        if (evento.target === evento.currentTarget) aoCancelar();
+      }}
+      className={DIALOGO}
     >
-      {enviando ? <LoaderCircle aria-hidden="true" size={24} className="motion-safe:animate-spin" /> : null}
-      {!enviando && online ? <CloudUpload aria-hidden="true" size={24} /> : null}
-      {!enviando && !online ? <WifiOff aria-hidden="true" size={24} /> : null}
-      {enviando ? 'Enviando…' : online ? 'Enviar agora' : 'Sem sinal: envia sozinho quando conectar'}
-    </button>
+      <div className="flex flex-col gap-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+        <h2 id="titulo-descarte" className="font-display text-xl leading-6 font-semibold">
+          Descartar este lançamento?
+        </h2>
+        <p>{`${titulo} · ${detalhe}`}</p>
+        <p id="impacto-descarte">Sai do aparelho e não será enviado. Não dá para desfazer.</p>
+        <div className="flex flex-col-reverse gap-2 min-[380px]:flex-row">
+          <button type="button" autoFocus onClick={aoCancelar} className={CANCELAR}>
+            Cancelar
+          </button>
+          <button type="button" onClick={aoConfirmar} className={DESCARTAR}>
+            Descartar
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -99,9 +114,11 @@ function useDescarte() {
   const { perfil, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [anuncio, setAnuncio] = useState('');
   const comando = (id: string) => ({ fazendaId, id, autorId: perfil.usuarioId });
   return {
     confirmar,
+    anuncio,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
       corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
       aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
@@ -112,28 +129,12 @@ function useDescarte() {
     cancelar: () => {
       setConfirmar(null);
     },
-    descartar: (id: string) => {
-      void descartarDoCampo(comando(id));
+    descartar: () => {
+      void descartarDoCampo(comando(confirmar ?? ''));
       setConfirmar(null);
+      setAnuncio('Lançamento descartado');
     },
   };
-}
-
-function Exportar() {
-  const { campo, fazendaId } = useFazendaNoCampo();
-  const { agora } = useCasosDoCampo();
-  return (
-    <button
-      type="button"
-      aria-label="Exportar pendências"
-      onClick={() => {
-        baixarPendencias({ fazendaId, fila: campo.fila, agora: agora() });
-      }}
-      className={cn('flex size-12 shrink-0 items-center justify-center active:bg-secondary', FOCO)}
-    >
-      <Download aria-hidden="true" size={24} />
-    </button>
-  );
 }
 
 function ExportarNoRodape() {
@@ -159,8 +160,7 @@ export function TelaPendencias() {
   const descarte = useDescarte();
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
-  const aguardando = meus.filter(({ situacao }) => situacao === 'aguardando_envio').length;
-  const problemas = meus.filter(({ situacao }) => situacao === 'recusado' || situacao === 'rejeitado').length;
+  const itemParaDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   return (
     <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
       <CabecalhoDeTela
@@ -169,16 +169,13 @@ export function TelaPendencias() {
         aoVoltar={() => {
           void navegar(`/campo/${fazendaId}`);
         }}
-        acao={
-          <>
-            <Exportar />
-            <ApoioDaTela densidade="campo" />
-          </>
-        }
+        acao={<ApoioDaTela densidade="campo" />}
       />
-      <FaixaDoResumo aguardando={aguardando} problemas={problemas} />
+      <div className="sticky top-15 z-10 bg-background">
+        <FaixasDoCampo />
+      </div>
       <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
-        <BotaoDeEnviar />
+        {meus.length === 0 ? null : <AvisoDeEnvio />}
         {meus.length === 0 ? (
           <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
             Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
@@ -192,13 +189,11 @@ export function TelaPendencias() {
         )}
         <FilaDeOutrasPessoas pessoas={deOutros} />
         {meus.length === 0 ? null : <ExportarNoRodape />}
-        {descarte.confirmar === null ? null : (
-          <ConfirmarDescarte
-            aoCancelar={descarte.cancelar}
-            aoConfirmar={() => {
-              if (descarte.confirmar !== null) descarte.descartar(descarte.confirmar);
-            }}
-          />
+        <p className="sr-only" role="status" aria-live="polite">
+          {descarte.anuncio}
+        </p>
+        {itemParaDescartar === undefined ? null : (
+          <DialogoDescartar item={itemParaDescartar} aoCancelar={descarte.cancelar} aoConfirmar={descarte.descartar} />
         )}
       </main>
     </div>
