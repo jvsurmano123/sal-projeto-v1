@@ -1,12 +1,13 @@
 import type { SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
+import { Link } from 'react-router';
 import { Cartao, Seletor } from '../../cliente/index.ts';
-import { inteiro, somar } from './formatar.ts';
+import { inteiro, somaDaFormulaConfere, somar } from './formatar.ts';
 import type { LinhaDaFormula } from '../tiposDaFormula.ts';
 
 function LinhaDoIngrediente(props: {
   readonly linha: LinhaDaFormula;
-  readonly referenciaGramas: number;
+  readonly referenciaGramas: number | undefined;
   readonly aoMudar: (nome: string, kgPorT: number) => void;
 }) {
   const { linha } = props;
@@ -28,18 +29,21 @@ function LinhaDoIngrediente(props: {
           className="h-9 w-20 border border-input bg-card px-2 text-right tabular-nums"
         />
       </td>
-      <td className="px-3 text-right tabular-nums">{inteiro((props.referenciaGramas * linha.kgPorT) / 1000)}</td>
+      {props.referenciaGramas === undefined ? null : (
+        <td className="px-3 text-right tabular-nums">{inteiro((props.referenciaGramas * linha.kgPorT) / 1000)}</td>
+      )}
     </tr>
   );
 }
 
 function Ingredientes(props: {
-  readonly suplemento: SuplementoDaTelaDeNutricao;
   readonly linhas: readonly LinhaDaFormula[];
+  readonly referenciaGramas?: number;
   readonly aoMudar: (nome: string, kgPorT: number) => void;
 }) {
   const totalKg = somar(props.linhas.map((linha) => linha.kgPorT));
-  const totalGramas = (props.suplemento.referenciaGramas * totalKg) / 1000;
+  const totalGramas = props.referenciaGramas === undefined ? null : (props.referenciaGramas * totalKg) / 1000;
+  const status = somaDaFormulaConfere(totalKg) ? '✓' : '≠ 1.000 kg/t';
   return (
     <table aria-label="Ingredientes da fórmula" className="w-full border border-border text-left text-sm leading-5">
       <thead className="bg-secondary text-xs leading-4">
@@ -50,9 +54,11 @@ function Ingredientes(props: {
           <th scope="col" className="px-3 py-2 text-right font-semibold">
             kg/t
           </th>
-          <th scope="col" className="px-3 py-2 text-right font-semibold">
-            g/cab/dia
-          </th>
+          {totalGramas === null ? null : (
+            <th scope="col" className="px-3 py-2 text-right font-semibold">
+              g/cab/dia
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -60,7 +66,7 @@ function Ingredientes(props: {
           <LinhaDoIngrediente
             key={linha.nome}
             linha={linha}
-            referenciaGramas={props.suplemento.referenciaGramas}
+            referenciaGramas={props.referenciaGramas}
             aoMudar={props.aoMudar}
           />
         ))}
@@ -68,10 +74,15 @@ function Ingredientes(props: {
       <tfoot>
         <tr className="border-t-2 border-foreground font-semibold">
           <td className="px-3 py-2">Total</td>
-          <td className="px-3 text-right tabular-nums">{inteiro(totalKg)}</td>
           <td className="px-3 text-right tabular-nums">
-            {inteiro(totalGramas)} {totalKg === 1000 ? '✓' : '≠ 1.000 kg/t'}
+            {inteiro(totalKg)}
+            {totalGramas === null ? ` kg/t ${status}` : null}
           </td>
+          {totalGramas === null ? null : (
+            <td className="px-3 text-right tabular-nums">
+              {inteiro(totalGramas)} {status}
+            </td>
+          )}
         </tr>
       </tfoot>
     </table>
@@ -136,7 +147,7 @@ export function PainelDaFormula(props: {
         <h3 className="font-display text-titulo-2 font-semibold">{suplemento.nome}</h3>
         <SeloDeStatus estado="ok" palavra={`v${String(suplemento.versao)} · vale desde ${suplemento.valeDesde}`} />
       </div>
-      <Ingredientes suplemento={suplemento} linhas={props.linhas} aoMudar={props.aoMudar} />
+      <Ingredientes linhas={props.linhas} referenciaGramas={suplemento.referenciaGramas} aoMudar={props.aoMudar} />
       {props.candidatos.length === 0 ? null : (
         <Seletor
           rotulo="+ Adicionar ingrediente do estoque"
@@ -160,6 +171,47 @@ export function PainelDaFormula(props: {
           Salvar como v{suplemento.versao + 1}
         </Botao>
       </div>
+    </Cartao>
+  );
+}
+
+export function PainelDaPrimeiraFormula(props: {
+  readonly linhas: readonly LinhaDaFormula[];
+  readonly candidatos: readonly string[];
+  readonly paraEstoque: string;
+  readonly aoMudar: (nome: string, kgPorT: number) => void;
+  readonly aoAdicionar: (nome: string) => void;
+}) {
+  return (
+    <Cartao>
+      <h3 className="font-display text-titulo-2 font-semibold">Primeira fórmula</h3>
+      <p className="text-sm leading-5 text-muted-foreground">
+        Informe os kg/t até somar 1.000 kg/t antes de clicar em + Criar.
+      </p>
+      {props.linhas.length === 0 && props.candidatos.length === 0 ? (
+        <p role="status" className="text-sm leading-5 text-muted-foreground">
+          Sem insumos ativos no estoque. Cadastre em{' '}
+          <Link className="text-primary hover:underline" to={props.paraEstoque}>
+            Estoque →
+          </Link>
+          .
+        </p>
+      ) : (
+        <>
+          <Ingredientes linhas={props.linhas} aoMudar={props.aoMudar} />
+          {props.candidatos.length === 0 ? null : (
+            <Seletor
+              rotulo="+ Adicionar ingrediente do estoque"
+              valor=""
+              opcoes={[
+                { valor: '', rotulo: 'Escolha um ingrediente' },
+                ...props.candidatos.map((nome) => ({ valor: nome, rotulo: nome })),
+              ]}
+              aoMudar={props.aoAdicionar}
+            />
+          )}
+        </>
+      )}
     </Cartao>
   );
 }

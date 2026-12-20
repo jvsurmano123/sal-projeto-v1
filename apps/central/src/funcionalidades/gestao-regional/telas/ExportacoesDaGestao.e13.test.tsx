@@ -139,6 +139,19 @@ describe('D-210 · as listas da gestão exportam dados do banco com o filtro apl
     expect(titulos(chamada().abas).some((titulo) => /Custo do mês|Mensalidade|Margem/.test(titulo))).toBe(false);
   });
 
+  it('D-1038 · T-305 · a diretoria técnica exporta só horas e despesas, sem custo do mês, mensalidade nem margem', async () => {
+    abrirComoPapel('diretoria_tecnica', '/gestao/capacidade', { flags: CENTRAL_COMPLETA, regiao });
+    await screen.findByText('Cliente A');
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar planilha' }));
+    await waitFor(() => {
+      expect(planilha.baixar).toHaveBeenCalledTimes(1);
+    });
+    const { nome, abas } = chamada();
+    expect(nome).toBe('horas-por-cliente-dezembro-2026.xlsx');
+    expect(titulos(abas)).toContain('Horas de visita');
+    expect(titulos(abas).some((titulo) => /Custo do mês|Mensalidade|Margem/.test(titulo))).toBe(false);
+  });
+
   it('T-305 · a diretoria exporta a margem por cliente', async () => {
     abrirComoPapel('diretoria', '/diretoria/margem', { flags: CENTRAL_COMPLETA, regiao });
     await screen.findByText('Cliente A');
