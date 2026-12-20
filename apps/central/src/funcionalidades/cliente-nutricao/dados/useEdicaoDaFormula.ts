@@ -1,10 +1,12 @@
 import type { DadosDasFormulasDaTelaDeNutricao, SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { useState } from 'react';
 import type { LinhaDaFormula, PedidoDeNovoSuplemento } from '../tiposDaFormula.ts';
+import { somaDaFormulaConfere } from '../componentes/formatar.ts';
 import { useFormulaDaFazenda } from './useFormulaDaFazenda.ts';
 
 const GRAMAS_POR_QUILO = 1000;
 const TIPO_PADRAO_DO_SUPLEMENTO = 'mineral' as const;
+const CHAVE_NOVA_FORMULA = '__nova__';
 
 type Edicoes = Readonly<Record<string, readonly LinhaDaFormula[]>>;
 
@@ -24,16 +26,21 @@ function ingredientesDaFormula(linhas: readonly LinhaDaFormula[]) {
   );
 }
 
-async function criarSuplemento(contexto: ContextoDeGravacao, pedido: PedidoDeNovoSuplemento): Promise<boolean> {
-  if (contexto.selecionado === undefined) {
-    contexto.avisar('Escolha um suplemento que já existe para copiar os ingredientes da fórmula.');
-    return false;
-  }
+function validarIngredientes(contexto: ContextoDeGravacao) {
   const ingredientes = ingredientesDaFormula(contexto.linhas);
   if (ingredientes.length === 0) {
-    contexto.avisar('A fórmula copiada não tem ingredientes do estoque.');
-    return false;
+    contexto.avisar('Adicione pelo menos um ingrediente do estoque para montar a fórmula.');
+    return null;
   }
+  const totalKg = contexto.linhas.reduce((soma, linha) => soma + linha.kgPorT, 0);
+  if (somaDaFormulaConfere(totalKg)) return ingredientes;
+  contexto.avisar(`A fórmula precisa somar 1.000 kg/t (soma atual: ${String(totalKg)} kg/t).`);
+  return null;
+}
+
+async function criarSuplemento(contexto: ContextoDeGravacao, pedido: PedidoDeNovoSuplemento): Promise<boolean> {
+  const ingredientes = validarIngredientes(contexto);
+  if (ingredientes === null) return false;
   contexto.avisar(null);
   return contexto.formula.criar({
     fazendaId: contexto.fazendaId,
@@ -64,20 +71,26 @@ async function salvarVersaoDaFormula(contexto: ContextoDeGravacao): Promise<bool
   });
 }
 
+function ingredientesDisponiveis(conteudo: DadosDasFormulasDaTelaDeNutricao) {
+  const mapa = new Map<string, LinhaDaFormula>();
+  for (const insumo of conteudo.insumosDaFazenda)
+    mapa.set(insumo.nome, { insumoFazendaId: insumo.id, nome: insumo.nome, origem: insumo.origem, kgPorT: 0 });
+  for (const item of conteudo.suplementos.flatMap(({ ingredientes }) => ingredientes))
+    if (!mapa.has(item.nome)) mapa.set(item.nome, item);
+  return mapa;
+}
+
 function useLinhasDaFormula(conteudo: DadosDasFormulasDaTelaDeNutricao) {
   const [selecionadoId, setSelecionadoId] = useState(conteudo.suplementos[1]?.id ?? conteudo.suplementos[0]?.id ?? '');
   const [edicoes, setEdicoes] = useState<Edicoes>({});
   const selecionado =
     conteudo.suplementos.find((suplemento) => suplemento.id === selecionadoId) ?? conteudo.suplementos[0];
-  const linhas = selecionado === undefined ? [] : (edicoes[selecionado.id] ?? selecionado.ingredientes);
+  const chaveDasLinhas = selecionado === undefined ? CHAVE_NOVA_FORMULA : selecionado.id;
+  const linhas = edicoes[chaveDasLinhas] ?? (selecionado === undefined ? [] : selecionado.ingredientes);
   const definir = (novas: readonly LinhaDaFormula[]) => {
-    if (selecionado !== undefined) setEdicoes((atuais) => ({ ...atuais, [selecionado.id]: novas }));
+    setEdicoes((atuais) => ({ ...atuais, [chaveDasLinhas]: novas }));
   };
-  const ingredientesDaFazenda = new Map(
-    conteudo.suplementos
-      .flatMap((suplemento) => suplemento.ingredientes)
-      .map((ingrediente) => [ingrediente.nome, ingrediente] as const),
-  );
+  const ingredientesDaFazenda = ingredientesDisponiveis(conteudo);
   const candidatos = [...ingredientesDaFazenda.keys()].filter((nome) => !linhas.some((linha) => linha.nome === nome));
   return {
     selecionado,
