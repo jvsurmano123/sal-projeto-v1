@@ -134,10 +134,17 @@ export type SuplementoDaTelaDeNutricao = {
 
 export type LoteDaFazendaDaTelaDeNutricao = { readonly id: string; readonly nome: string };
 
+export type InsumoDaFazendaDaTelaDeNutricao = {
+  readonly id: string;
+  readonly nome: string;
+  readonly origem: 'catalogo' | 'estoque';
+};
+
 export type DadosDasFormulasDaTelaDeNutricao = {
   readonly consumoPadraoGramas: number;
   readonly suplementos: readonly SuplementoDaTelaDeNutricao[];
   readonly lotesDaFazenda: readonly LoteDaFazendaDaTelaDeNutricao[];
+  readonly insumosDaFazenda: readonly InsumoDaFazendaDaTelaDeNutricao[];
 };
 
 export type FaseDaDietaDaTelaDeNutricao = {

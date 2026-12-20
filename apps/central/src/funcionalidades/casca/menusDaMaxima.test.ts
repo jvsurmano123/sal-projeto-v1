@@ -36,6 +36,12 @@ describe('S-01 · menu lateral por papel (inventário 1.2)', () => {
     ]);
   });
 
+  it('D-1038 · a diretoria técnica não vê Margem por cliente no menu, mas continua com Custo de IA', () => {
+    expect(destinos('diretoria')).toContain(C.margem);
+    expect(destinos('diretoria_tecnica')).not.toContain(C.margem);
+    expect(destinos('diretoria_tecnica')).toContain(C.custoDeIa);
+  });
+
   it('D-999 · só o papel suporte vê o Suporte, no menu completo, no núcleo e nos atalhos', () => {
     expect(destinos('suporte')).toEqual([C.suporte]);
     expect(destinos('diretoria')).not.toContain(C.suporte);

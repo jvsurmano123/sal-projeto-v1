@@ -38,6 +38,11 @@ const LOTES = [
   { id: 'lote-2', codigo: 'L-0011', nome: 'Novilhas', lote_cocho: [{ suplemento_id: 'sup-2' }] },
 ];
 
+const INSUMOS = [
+  { id: 'insumo-1', nome: 'Núcleo Recria 40', insumo_catalogo_id: 'catalogo-1' },
+  { id: 'insumo-2', nome: 'Milho moído', insumo_catalogo_id: null },
+];
+
 const CABECAS = criarCabecas(100);
 const CONSUMO = criarGramasPorCabecaDia(340);
 const MES = criarMesDoAno(11);
@@ -63,7 +68,13 @@ const PAN = {
 
 describe('T-222 · fórmulas e versões lidas do banco', () => {
   it('usa a última versão da fórmula, separa catálogo de estoque e marca uso no PAN', () => {
-    const resultado = mapearFormulas({ suplementos: SUPLEMENTOS, formulas: FORMULAS, lotes: LOTES, pan: PAN });
+    const resultado = mapearFormulas({
+      suplementos: SUPLEMENTOS,
+      formulas: FORMULAS,
+      lotes: LOTES,
+      pan: PAN,
+      insumos: INSUMOS,
+    });
 
     expect(resultado.suplementos[0]).toMatchObject({
       id: 'sup-1',
@@ -84,5 +95,13 @@ describe('T-222 · fórmulas e versões lidas do banco', () => {
       { id: 'lote-1', nome: 'L-0007 Garrotes Mata' },
       { id: 'lote-2', nome: 'L-0011 Novilhas' },
     ]);
+    const esperados = [
+      { id: 'insumo-1', nome: 'Núcleo Recria 40', origem: 'catalogo' },
+      { id: 'insumo-2', nome: 'Milho moído', origem: 'estoque' },
+    ];
+    expect(resultado.insumosDaFazenda).toEqual(esperados);
+    const vazio = mapearFormulas({ suplementos: [], formulas: [], lotes: [], pan: null, insumos: INSUMOS });
+    expect(vazio.suplementos).toEqual([]);
+    expect(vazio.insumosDaFazenda).toEqual(esperados);
   });
 });
