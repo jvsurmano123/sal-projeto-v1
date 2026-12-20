@@ -1,15 +1,15 @@
 import { autorizar } from '@central/dominio';
-import { History, ListOrdered, Repeat, type LucideIcon } from 'lucide-react';
+import { ChevronDown, CircleX, History, ListOrdered, Repeat, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { EstadoDoCampo } from '../../componentes/EstadoDoCampo.tsx';
 import { diaCurto } from '../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
-import { CartaoDoCocho } from './apoio/CartaoDoCocho.tsx';
+import { CartaoDoCocho, CartaoProximo } from './apoio/CartaoDoCocho.tsx';
 import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { ResumoDaRota } from './apoio/ResumoDaRota.tsx';
-import { foiLancada, useRotaDoRetiro, type ItemDaRota } from './apoio/useRotaDoRetiro.ts';
+import { deuProblema, foiLancada, useRotaDoRetiro, type ItemDaRota } from './apoio/useRotaDoRetiro.ts';
 import { EscolherRetiro } from './EscolherRetiro.tsx';
 import { FormularioDeDistribuicao } from './FormularioDeDistribuicao.tsx';
 import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
@@ -30,6 +30,53 @@ function SecaoDeCochos({ titulo, itens, base }: PropsDaSecao) {
       {itens.map((item) => (
         <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
       ))}
+    </section>
+  );
+}
+
+const CABECALHO_FEITOS =
+  'flex min-h-12 w-full items-center gap-2 border-2 border-foreground bg-card px-3 text-left font-body text-base leading-5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary';
+
+function rolarAteFeitos() {
+  const secao = document.getElementById('feitos-hoje');
+  if (secao !== null && 'scrollIntoView' in secao) secao.scrollIntoView({ block: 'start' });
+}
+
+function SecaoFeitosHoje(props: { readonly itens: ReadonlyArray<ItemDaRota>; readonly base: string }) {
+  const { itens, base } = props;
+  const [abertos, setAbertos] = useState(false);
+  if (itens.length === 0) return null;
+  const falharam = itens.filter(deuProblema).length;
+  const textoFalha = `(${String(falharam)} ${falharam === 1 ? 'falhou' : 'falharam'})`;
+  return (
+    <section id="feitos-hoje" aria-label="Feitos hoje" className="flex flex-col gap-2">
+      <button
+        type="button"
+        id="botao-feitos-hoje"
+        aria-expanded={abertos}
+        aria-controls="feitos-hoje-conteudo"
+        onClick={() => {
+          setAbertos(!abertos);
+          rolarAteFeitos();
+        }}
+        className={CABECALHO_FEITOS}
+      >
+        <ChevronDown aria-hidden="true" size={20} className={abertos ? 'rotate-180' : ''} />
+        <span>{`Feitos hoje · ${String(itens.length)}`}</span>
+        {falharam > 0 ? (
+          <span className="ml-auto flex items-center gap-1 text-status-danger">
+            <CircleX aria-hidden="true" size={18} strokeWidth={2} />
+            {textoFalha}
+          </span>
+        ) : null}
+      </button>
+      {abertos ? (
+        <div id="feitos-hoje-conteudo" className="flex flex-col gap-2">
+          {itens.map((item) => (
+            <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -68,12 +115,18 @@ function AtalhosDaDistribuicao({ base, aoTrocar }: { readonly base: string; read
   );
 }
 
+const verFalhas = () => document.getElementById('botao-feitos-hoje')?.click();
+
+function separarItens(itens: ReadonlyArray<ItemDaRota>) {
+  const proxima = itens.find((item) => !foiLancada(item));
+  return { proxima, restantes: itens.filter((item) => !foiLancada(item) && item !== proxima) };
+}
+
 export function TelaListaDeCochos() {
   const rota = useRotaDoRetiro();
-  const { fazendaId } = useFazendaNoCampo();
+  const base = `/campo/${useFazendaNoCampo().fazendaId}/distribuicao`;
   const telaGrande = useTelaGrande();
   const [trocando, setTrocando] = useState(false);
-  const base = `/campo/${fazendaId}/distribuicao`;
   if (rota.tipo === 'sem_retiro_no_perfil') {
     return (
       <TelaDoCampo titulo="Distribuição">
@@ -81,7 +134,7 @@ export function TelaListaDeCochos() {
       </TelaDoCampo>
     );
   }
-  if (rota.tipo === 'escolher_retiro' || trocando) {
+  if (rota.tipo === 'escolher_retiro' || trocando)
     return (
       <EscolherRetiro
         aoEscolher={() => {
@@ -89,8 +142,7 @@ export function TelaListaDeCochos() {
         }}
       />
     );
-  }
-  const proxima = rota.itens.find((item) => !foiLancada(item));
+  const { proxima, restantes } = separarItens(rota.itens);
   return (
     <TelaDoCampo titulo="Distribuição" subtitulo={`${rota.retiroNome} · ${diaCurto(rota.dia)}`}>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
@@ -101,9 +153,12 @@ export function TelaListaDeCochos() {
             </EstadoDoCampo>
           ) : (
             <>
-              <ResumoDaRota itens={rota.itens} />
-              <SecaoDeCochos titulo="A fazer" itens={rota.itens.filter((item) => !foiLancada(item))} base={base} />
-              <SecaoDeCochos titulo="Feitos hoje" itens={rota.itens.filter(foiLancada)} base={base} />
+              <ResumoDaRota itens={rota.itens} aoVerFalhas={verFalhas} />
+              {proxima === undefined ? null : (
+                <CartaoProximo item={proxima} para={caminhoDaParada(base, proxima.parada)} />
+              )}
+              <SecaoDeCochos titulo="A fazer" itens={restantes} base={base} />
+              <SecaoFeitosHoje itens={rota.itens.filter(foiLancada)} base={base} />
             </>
           )}
           <AtalhosDaDistribuicao

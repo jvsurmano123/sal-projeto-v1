@@ -114,3 +114,35 @@ export function CartaoDoCocho({ item, para, destaque }: PropsDoCartao) {
     <CartaoFeito item={item} para={para} />
   );
 }
+
+const CTA_PROXIMO =
+  'flex min-h-14 items-center justify-center gap-2 border-2 border-primary bg-primary px-4 text-center text-xl leading-6 font-semibold text-primary-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-success';
+const SECAO_PROXIMO = 'flex flex-col gap-3 border-2 border-t-4 border-foreground border-t-primary bg-card p-4';
+
+export function CartaoProximo({ item, para }: { readonly item: ItemDaRota; readonly para: string }) {
+  const { parada } = item;
+  const { instrucao } = parada;
+  return (
+    <section aria-labelledby="titulo-proximo" className={SECAO_PROXIMO}>
+      <p aria-hidden="true" className="font-body text-base font-semibold tracking-widest uppercase">
+        Próximo
+      </p>
+      <h2 id="titulo-proximo" className="text-xl leading-6 font-bold">
+        {parada.cocho.nome}
+      </h2>
+      <div className="flex items-start gap-3">
+        <Detalhes item={item} />
+        <Instrucao item={item} />
+      </div>
+      {instrucao.tipo === 'sem_plano' ? <AvisoSemPlano /> : null}
+      {instrucao.tipo === 'sem_peso_do_saco' ? (
+        <AvisoDoCocho>O suplemento não tem o peso do saco cadastrado. Peça ao consultor para cadastrar.</AvisoDoCocho>
+      ) : null}
+      <Link to={para} className={CTA_PROXIMO}>
+        {instrucao.tipo === 'sacos'
+          ? `Lançar ${sacosPorExtenso(instrucao.sacos)} do ${parada.cocho.nome} →`
+          : `Abrir ${parada.cocho.nome} →`}
+      </Link>
+    </section>
+  );
+}

@@ -1,9 +1,21 @@
-import { fireEvent, screen } from '@testing-library/react';
+import type { EventoDoPacote } from '@central/dominio';
+import { HOJE_NO_CAMPO, pacoteDoCampoDeTeste } from '@central/dominio/testes';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../../testes/renderizarNoCampo.tsx';
+import { resumirRota } from './apoio/ResumoDaRota.tsx';
 
 const LISTA = `/campo/${I.fazenda}/distribuicao`;
 
+const FEITO_ANTES: EventoDoPacote = {
+  id: 'feito-1',
+  tipo: 'distribuicao',
+  diaFato: HOJE_NO_CAMPO,
+  registradoEm: '2026-12-03T11:12:00.000Z',
+  autorId: I.usuario,
+  situacao: 'aceito',
+  payload: { cochoId: I.cochoBuriti, loteId: I.loteGarrotes, sacos: 2 },
+};
 describe('T-510 · lista de cochos do retiro', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -49,5 +61,32 @@ describe('T-510 · lista de cochos do retiro', () => {
     await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte] });
     await screen.findByText('Cocho do Buriti');
     expect(screen.queryByRole('link', { name: 'Lançamento retroativo' })).toBeNull();
+  });
+  it('SAA-25a · cartão Próximo no topo com CTA >= 56px, sem repetir o cocho em A fazer', async () => {
+    window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
+    await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const proximo = await screen.findByRole('region', { name: 'Cocho do Buriti' });
+    expect(within(proximo).getByRole('link', { name: /Lançar 1 saco/ }).className).toContain('min-h-14');
+    expect(screen.getAllByText('Cocho do Buriti')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: /0 enviados, 0 no aparelho, 0 falharam, 1 falta/ })).toBeTruthy();
+  });
+  it('SAA-25a · Feitos hoje começa recolhido, mostra contagem e abre por botão acessível', async () => {
+    window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
+    const pacote = pacoteDoCampoDeTeste({ versoes: {}, eventos: [FEITO_ANTES] });
+    await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte], pacote });
+    const botao = await screen.findByRole('button', { name: /Feitos hoje · 1/ });
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(botao);
+    expect(await screen.findByText(/Cocho do Buriti/)).toBeTruthy();
+  });
+  it('SAA-25a · resumo separa enviados, no aparelho, falhou e faltam somando o total', () => {
+    expect(
+      resumirRota([
+        { parada: { lancamentoId: null }, situacao: null },
+        { parada: { lancamentoId: 'a' }, situacao: 'aguardando_envio' },
+        { parada: { lancamentoId: 'b' }, situacao: 'aceito' },
+        { parada: { lancamentoId: 'd' }, situacao: 'recusado' },
+      ]),
+    ).toEqual({ total: 4, enviados: 1, noAparelho: 1, falharam: 1, faltam: 1 });
   });
 });
