@@ -81,6 +81,10 @@ describe('D-638 e D-1030 · quem define capacidade-alvo e custo-hora', () => {
   it('só a diretoria define o custo-hora', () => {
     expect(conferirDefinicaoDaCapacidadeECustoHora(['diretoria'], { tipo: 'custo_hora', valor: 90 }).ok).toBe(true);
     expect(conferirDefinicaoDaCapacidadeECustoHora(['gestor'], { tipo: 'custo_hora', valor: 90 }).ok).toBe(false);
+    expect(conferirDefinicaoDaCapacidadeECustoHora(['diretoria_tecnica'], { tipo: 'custo_hora', valor: 90 })).toEqual({
+      ok: false,
+      erro: { codigo: 'acao_fora_do_papel_na_equipe' },
+    });
   });
 
   it('recusa valor zero ou acima do limite', () => {

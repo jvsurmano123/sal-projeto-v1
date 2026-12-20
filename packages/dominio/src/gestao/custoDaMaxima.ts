@@ -76,7 +76,7 @@ export type RecusaDaDefinicaoDaEquipe =
 
 const QUEM_DEFINE: Readonly<Record<TipoDaDefinicaoDaEquipe, ReadonlyArray<string>>> = {
   capacidade: ['gestor', 'diretoria', 'diretoria_tecnica'],
-  custo_hora: ['diretoria', 'diretoria_tecnica'],
+  custo_hora: ['diretoria'],
 };
 
 export function conferirDefinicaoDaCapacidadeECustoHora(

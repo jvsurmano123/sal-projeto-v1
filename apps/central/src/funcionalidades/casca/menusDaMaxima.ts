@@ -27,6 +27,7 @@ export type ItemDeMenu = {
   readonly rotulo: string;
   readonly icone: LucideIcon;
   readonly ativoTambemEm?: ReadonlyArray<string>;
+  readonly somentePara?: ReadonlyArray<PapelNaEquipeMaxima>;
 };
 
 export type GrupoDeMenu = {
@@ -74,7 +75,7 @@ const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
     titulo: 'Diretoria',
     area: 'diretoria',
     itens: [
-      { para: C.margem, rotulo: 'Margem por cliente', icone: Percent },
+      { para: C.margem, rotulo: 'Margem por cliente', icone: Percent, somentePara: ['diretoria'] },
       { para: C.custoDeIa, rotulo: 'Custo de IA', icone: Cpu },
     ],
   },
@@ -108,7 +109,12 @@ function paraARegiao(item: ItemDeMenu): ItemDeMenu {
 }
 
 export function gruposDoMenu(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<GrupoDeMenu> {
-  const grupos = GRUPOS.filter(({ area }) => podeAbrirArea(papeis, area));
+  const grupos = GRUPOS.filter(({ area }) => podeAbrirArea(papeis, area)).map((grupo) => ({
+    ...grupo,
+    itens: grupo.itens.filter(
+      ({ somentePara }) => somentePara === undefined || somentePara.some((papel) => papeis.includes(papel)),
+    ),
+  }));
   if (!podeAbrirArea(papeis, 'gestao')) return grupos;
   return grupos.map((grupo) => ({ ...grupo, itens: grupo.itens.map(paraARegiao) }));
 }
