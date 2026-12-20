@@ -29,14 +29,23 @@ export function useSincronizacao(fazendaId: string, pendentes: number, usuario: 
     emAndamento.current = true;
     const totalNoInicio = pendentesAgora.current;
     setEnvio((anterior) => ({ tipo: 'enviando', ultimoEnvioEm: anterior.ultimoEnvioEm, totalNoInicio }));
-    const resultado = await sincronizarCampo({ fazendaId, usuario });
-    if (resultado.ok && conexao.estaEmWifi()) await enviarFotosDoCampo({ fazendaId });
-    emAndamento.current = false;
-    setEnvio((anterior) =>
-      resultado.ok
-        ? { tipo: 'parado', ultimoEnvioEm: new Date(agora()).toISOString() }
-        : { tipo: 'falhou', ultimoEnvioEm: anterior.ultimoEnvioEm, motivo: resultado.erro.codigo },
-    );
+    try {
+      const resultado = await sincronizarCampo({ fazendaId, usuario });
+      if (resultado.ok && conexao.estaEmWifi()) await enviarFotosDoCampo({ fazendaId });
+      setEnvio((anterior) =>
+        resultado.ok
+          ? { tipo: 'parado', ultimoEnvioEm: new Date(agora()).toISOString() }
+          : { tipo: 'falhou', ultimoEnvioEm: anterior.ultimoEnvioEm, motivo: resultado.erro.codigo },
+      );
+    } catch {
+      setEnvio((anterior) => ({
+        tipo: 'falhou',
+        ultimoEnvioEm: anterior.ultimoEnvioEm,
+        motivo: 'falha_no_servidor',
+      }));
+    } finally {
+      emAndamento.current = false;
+    }
   }, [sincronizarCampo, enviarFotosDoCampo, conexao, fazendaId, usuario, agora]);
 
   useEffect(
