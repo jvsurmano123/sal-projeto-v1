@@ -14,6 +14,7 @@ import { lerFechamentoDaTela } from './fechamentoDaPagina.ts';
 import {
   mapearFormulas,
   type LinhaDaFormulaDaPagina,
+  type LinhaDoInsumoDaFazenda,
   type LinhaDoLoteComSuplemento,
   type LinhaDoSuplementoDaPagina,
 } from './formulas.ts';
@@ -30,7 +31,7 @@ async function lerFormulasDaTela(
   cliente: ClienteSupabase,
   fazendaId: string,
 ): Leitura<DadosDaTela<DadosDasFormulasDaTelaDeNutricao>> {
-  const [pan, suplementos, formulas, lotes] = await Promise.all([
+  const [pan, suplementos, formulas, lotes, insumos] = await Promise.all([
     lerUltimoPanPublicado(cliente, fazendaId),
     cliente
       .from('suplemento')
@@ -50,11 +51,18 @@ async function lerFormulasDaTela(
       .eq('lote_cocho.ativo', true)
       .eq('situacao', 'ativo')
       .order('codigo'),
+    cliente
+      .from('insumo_fazenda')
+      .select('id, nome, insumo_catalogo_id')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
   ]);
   if (!pan.ok) return falha(pan.erro);
   if (suplementos.error !== null) return falha(falhaDaConsulta(suplementos.status));
   if (formulas.error !== null) return falha(falhaDaConsulta(formulas.status));
   if (lotes.error !== null) return falha(falhaDaConsulta(lotes.status));
+  if (insumos.error !== null) return falha(falhaDaConsulta(insumos.status));
   return sucesso(
     comoTela(
       mapearFormulas({
@@ -62,6 +70,7 @@ async function lerFormulasDaTela(
         formulas: formulas.data satisfies ReadonlyArray<LinhaDaFormulaDaPagina>,
         lotes: lotes.data satisfies ReadonlyArray<LinhaDoLoteComSuplemento>,
         pan: pan.valor,
+        insumos: insumos.data satisfies ReadonlyArray<LinhaDoInsumoDaFazenda>,
       }),
     ),
   );

@@ -80,28 +80,48 @@ describe('A1.7 · os E2E só rodam quando o PR mexe no que eles cobrem', () => {
     expect(matcher(filtros.e2e_campo)(caminho), `e2e_campo: ${caminho}`).toBe(campo);
   });
 
-  it('a condição dos dois jobs usa o filtro novo, e não mais banco nem pacotes', () => {
+  it('a condição dos dois jobs usa o filtro novo, e não mais banco nem pacotes, também em PR do próprio repo', () => {
     for (const [nome, filtro] of [
       ['central-acesso', 'e2e_acesso'],
       ['central-campo', 'e2e_campo'],
     ]) {
       const texto = job(nome);
-      expect(texto, nome).toContain(`if: \${{ github.event_name == 'push' && needs.mudancas.outputs.${filtro} == 'true' }}`);
+      expect(texto, nome).toContain(
+        `if: \${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.${filtro} == 'true' }}`,
+      );
       expect(texto, nome).not.toMatch(/outputs\.(banco|pacotes|app|functions|ci) ==/);
     }
   });
 
-  it('os E2E rodam só na main, quando o push toca os caminhos', () => {
+  it('os E2E rodam em push e em pull_request do próprio repo quando o caminho muda', () => {
     expect(job('mudancas')).toContain('e2e_acesso: ${{ steps.filtro.outputs.e2e_acesso }}');
     expect(job('mudancas')).toContain('e2e_campo: ${{ steps.filtro.outputs.e2e_campo }}');
+    for (const nome of ['central-acesso', 'central-campo']) {
+      expect(job(nome), nome).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+      expect(job(nome), nome).toMatch(/needs\.mudancas\.outputs\.e2e_(acesso|campo) == 'true'/);
+    }
   });
 
-  it('o banco roda só na main e as Edge Functions rodam em todo push da main e, no PR, quando a área muda', () => {
+  it('o banco roda em push e em PR do próprio repo quando o filtro muda; Edge Functions mantêm a regra', () => {
     expect(job('banco')).toContain(
-      "if: \${{ github.event_name == 'push' }}",
+      "if: \${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.mudancas.outputs.banco == 'true') }}",
     );
     expect(job('edge-functions')).toContain(
       "if: \${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true' }}",
     );
+  });
+
+  it('SAA-79 · banco, central-acesso e central-campo nunca rodam em pull_request de fork', () => {
+    for (const [nome, filtro] of [
+      ['banco', 'banco'],
+      ['central-acesso', 'e2e_acesso'],
+      ['central-campo', 'e2e_campo'],
+    ] as const) {
+      const texto = job(nome);
+      const linha = texto.split('\n').find((item) => item.trim().startsWith('if:')) ?? '';
+      expect(linha, nome).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+      expect(linha, nome).toContain(`needs.mudancas.outputs.${filtro} == 'true'`);
+      expect(linha, nome).not.toContain('!= github.repository');
+    }
   });
 });

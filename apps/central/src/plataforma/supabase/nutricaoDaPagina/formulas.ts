@@ -32,6 +32,12 @@ export type LinhaDoLoteComSuplemento = {
   readonly lote_cocho: ReadonlyArray<{ readonly suplemento_id: string }>;
 };
 
+export type LinhaDoInsumoDaFazenda = {
+  readonly id: string;
+  readonly nome: string;
+  readonly insumo_catalogo_id: string | null;
+};
+
 const CONSUMO_PADRAO_GRAMAS = 150;
 const GRAMAS_POR_QUILO = 1000;
 
@@ -87,11 +93,13 @@ export function mapearFormulas({
   formulas,
   lotes,
   pan,
+  insumos,
 }: {
   readonly suplementos: ReadonlyArray<LinhaDoSuplementoDaPagina>;
   readonly formulas: ReadonlyArray<LinhaDaFormulaDaPagina>;
   readonly lotes: ReadonlyArray<LinhaDoLoteComSuplemento>;
   readonly pan: PanPublicado | null;
+  readonly insumos: ReadonlyArray<LinhaDoInsumoDaFazenda>;
 }): DadosDasFormulasDaTelaDeNutricao {
   const porSuplemento = new Map(formulas.map((formula) => [formula.suplemento_id, formula]));
   const usados = suplementosDoPan(pan);
@@ -108,5 +116,10 @@ export function mapearFormulas({
       suplementoDaPagina({ suplemento, formula: porSuplemento.get(suplemento.id), lotes, usados }),
     ),
     lotesDaFazenda: lotes.map((lote) => ({ id: lote.id, nome: `${lote.codigo} ${lote.nome}` })),
+    insumosDaFazenda: insumos.map((insumo) => ({
+      id: insumo.id,
+      nome: insumo.nome,
+      origem: insumo.insumo_catalogo_id === null ? 'estoque' : 'catalogo',
+    })),
   };
 }
