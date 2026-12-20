@@ -108,6 +108,12 @@ fixada por versão exata no próprio workflow (`vercel@68.9.0`). Toda action de 
 
 Os environments ativos restritos à `main` são `producao` e `producao-destrutiva`; o antigo `homologacao` está desativado e não deve receber deploy. Pela API do GitHub, **os dois têm `required_reviewers` (a conta do dono)**. Pela regra do dono (manual-maxima v8, §3 item 10), o Boss aprova o environment `producao` automaticamente em nome do dono; `producao-destrutiva` continua exigindo o OK explícito do dono e **nenhum segredo** — é só a trava.
 
+**A aprovação é por job, não por execução.** O `required_reviewers` do environment vale para cada job que o referencia. Em 20/12/2026, na execução `50597964050` (`1b82bb41`), `producao-avaliar` foi aprovado e terminou às 07:45:17 UTC, mas `producao` só começou às 07:55:19 UTC, depois de uma segunda aprovação: o job ficou cerca de 10 minutos em `waiting` porque os dois jobs usavam `environment: producao`. O runbook é aprovar cada job que pedir: o Boss aprova em nome do dono por script, em segundos — na execução `50623159244` (`95f50a57`), as duas aprovações por script levaram menos de 1 minuto e o run terminou `success`.
+
+**Não criar environment `producao-avaliar` sem revisor.** Em 20/12/2026 o Boss decidiu não cadastrar `BANCO_URL` num environment sem revisor: seria a credencial de escrita da produção fora da trava, e o usuário read-only não é compatível com o parser atual (`scripts/importacao-app-atual/destino.mjs` exige `postgres.<ref>` no Session pooler, e o host direto `db.<ref>.supabase.co` só resolve IPv6, que o runner do GitHub não tem). O environment vazio `producao-avaliar` criado durante a avaliação foi apagado; se no futuro houver um usuário read-only compatível, a proposta pode ser reaberta.
+
+Segredos e variáveis do environment `producao`:
+
 | Nome | Tipo | `producao` |
 | --- | --- | --- |
 | `SUPABASE_ACCESS_TOKEN` | secret | token do projeto de produção |
