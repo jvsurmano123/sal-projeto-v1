@@ -69,7 +69,10 @@ export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, 
           />
         ))}
       <FaixasDoCampo />
-      <main id="conteudo" className={`flex grow flex-col gap-4 px-4 pt-4 ${rodape === undefined ? 'pb-6' : 'pb-28'}`}>
+      <main
+        id="conteudo"
+        className={`flex grow flex-col gap-4 px-4 pt-4 ${rodape === undefined ? 'pb-6' : 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'}`}
+      >
         {children}
       </main>
       {rodape === undefined ? null : <div className="sticky bottom-0">{rodape}</div>}

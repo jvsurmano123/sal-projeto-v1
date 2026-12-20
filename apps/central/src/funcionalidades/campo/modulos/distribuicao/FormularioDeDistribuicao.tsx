@@ -1,13 +1,13 @@
 import { cochoJaLancadoNoDia, type CochoJaLancado, type ParadaDaRota } from '@central/dominio';
 import { RodapeDoFormulario } from '@central/ui';
 import { Check } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { CabecalhoDaInstrucao } from './apoio/CabecalhoDaInstrucao.tsx';
 import { CamposDoCocho } from './apoio/CamposDoCocho.tsx';
-import { ContadorDeSacos } from './apoio/ContadorDeSacos.tsx';
+import { CAMPO_DE_SACOS, ContadorDeSacos } from './apoio/ContadorDeSacos.tsx';
 import { ErroDoLancamento } from './apoio/ErroDoLancamento.tsx';
 import { EscolhaDoCochoJaLancado } from './apoio/EscolhaDoCochoJaLancado.tsx';
 import { fatoDaDistribuicao, type ValoresDoCocho } from './apoio/fatoDaDistribuicao.ts';
@@ -31,36 +31,35 @@ function faltaNoCocho({ instrucao }: ParadaDaRota, sacos: number | null, cocho: 
   return cocho.jaLancado !== null && cocho.escolha === null ? FALTA_A_ESCOLHA : undefined;
 }
 
-function DiferencaDoPlano({ sacos, plano }: { readonly sacos: number; readonly plano: number }) {
+function DiferencaDoPlano({ sacos, plano }: { readonly sacos: number | null; readonly plano: number }) {
+  const difere = sacos !== null && sacos > 0 && sacos !== plano;
   return (
     <p aria-live="polite" className="text-base leading-5">
-      {diferencaDeSacos(sacos, plano)}
+      {difere ? diferencaDeSacos(sacos, plano) : ''}
     </p>
   );
 }
 
 function PlanoDoCocho(props: {
+  readonly dicaId: string;
   readonly sacosDoPlano: number;
   readonly sacos: number | null;
-  readonly aoUsar: (sacos: number) => void;
+  readonly anuncio: string;
+  readonly aoUsar: () => void;
 }) {
-  const { sacosDoPlano, sacos, aoUsar } = props;
-  const [anuncio, setAnuncio] = useState('');
+  const { dicaId, sacosDoPlano, sacos, anuncio, aoUsar } = props;
   return (
     <div className="flex flex-col gap-1">
       {sacos === sacosDoPlano ? (
-        <p id="dica-do-plano" className="flex min-h-12 items-center gap-2 text-base leading-5">
+        <p id={dicaId} className="flex min-h-12 items-center gap-2 text-base leading-5">
           <Check aria-hidden="true" size={20} />
           Igual ao plano: {sacosPorExtenso(sacosDoPlano)}
         </p>
       ) : (
         <button
           type="button"
-          id="dica-do-plano"
-          onClick={() => {
-            aoUsar(sacosDoPlano);
-            setAnuncio(`Quantidade preenchida com o plano: ${sacosPorExtenso(sacosDoPlano)}`);
-          }}
+          id={dicaId}
+          onClick={aoUsar}
           className="flex min-h-12 items-center justify-center gap-2 border-2 border-input bg-secondary px-4 text-base leading-5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-card"
         >
           Do plano: {sacosPorExtenso(sacosDoPlano)} ·{' '}
@@ -88,6 +87,14 @@ function ConteudoDoFormulario({
   readonly cocho: CochoNoDia;
 }) {
   const plano = parada.instrucao.tipo === 'sacos' ? parada.instrucao.sacos : null;
+  const dicaId = useId();
+  const [anuncio, setAnuncio] = useState('');
+  const usarOPlano = (sacosDoPlano: number) => {
+    aoMudar({ ...valores, sacos: sacosDoPlano });
+    setAnuncio(`Quantidade preenchida com o plano: ${sacosPorExtenso(sacosDoPlano)}`);
+    // O botão some ao igualar o plano: o foco volta ao campo, como pede a spec §5.1.
+    document.getElementById(CAMPO_DE_SACOS)?.focus();
+  };
   return (
     <>
       <CabecalhoDaInstrucao parada={parada} />
@@ -95,21 +102,24 @@ function ConteudoDoFormulario({
         <ContadorDeSacos
           rotulo="Quantos sacos colocou no cocho?"
           sacos={valores.sacos}
-          dicaId={plano === null ? null : 'dica-do-plano'}
+          dicaId={plano === null ? null : dicaId}
           aoMudar={(sacos) => {
+            setAnuncio('');
             aoMudar({ ...valores, sacos });
           }}
         />
         {plano === null ? null : (
           <PlanoDoCocho
+            dicaId={dicaId}
             sacosDoPlano={plano}
             sacos={valores.sacos}
-            aoUsar={(sacos) => {
-              aoMudar({ ...valores, sacos });
+            anuncio={anuncio}
+            aoUsar={() => {
+              usarOPlano(plano);
             }}
           />
         )}
-        {plano !== null && valores.sacos !== null ? <DiferencaDoPlano sacos={valores.sacos} plano={plano} /> : null}
+        {plano === null ? null : <DiferencaDoPlano sacos={valores.sacos} plano={plano} />}
         <CamposDoCocho
           valores={valores}
           aoMudar={(parte) => {

@@ -99,8 +99,32 @@ describe('T-511 · lançar distribuição', () => {
     const grid = screen.getByLabelText('Tinha antes').closest('.grid');
     expect(grid?.className).toContain('grid-cols-1');
     expect(grid?.className).toContain('min-[380px]:grid-cols-2');
-    expect(document.querySelector('[data-rodape-formulario]')?.className).toContain(
-      'pb-[calc(1rem+env(safe-area-inset-bottom))]',
-    );
+    const rodape = screen.getByRole('button', { name: 'Lançar falando' }).parentElement;
+    expect(rodape?.className).toContain('pb-[calc(1rem+env(safe-area-inset-bottom))]');
+    expect(document.getElementById('conteudo')?.className).toContain('pb-[calc(7.5rem+env(safe-area-inset-bottom))]');
+    expect(screen.getByRole('banner').querySelector('p')?.className).toContain('text-base');
+  });
+
+  it('SAA-25b · atalho do plano mantém o foco no campo, não duplica a diferença e anuncia de novo', async () => {
+    await renderizarNoCampo({ caminho: COCHO, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const campo = await screen.findByLabelText('Quantos sacos colocou no cocho?');
+    const dica = () => document.getElementById(campo.getAttribute('aria-describedby') ?? '');
+    expect(campo.getAttribute('aria-describedby')).not.toBe('dica-do-plano');
+    expect(dica()?.textContent).toContain('Do plano: 1 saco');
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menos um saco' }));
+    expect(screen.queryByText(/que a instrução/)).toBeNull();
+    const atalho = screen.getByRole('button', { name: /Usar o 1/ });
+    atalho.focus();
+    fireEvent.click(atalho);
+    expect(document.activeElement).toBe(campo);
+    expect(dica()?.textContent).toContain('Igual ao plano: 1 saco');
+    expect(screen.queryByText('Igual à instrução.')).toBeNull();
+    expect(screen.getByText('Quantidade preenchida com o plano: 1 saco')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
+    expect(screen.queryByText('Quantidade preenchida com o plano: 1 saco')).toBeNull();
+    expect(screen.getByText(/1 a mais que a instrução/).getAttribute('aria-live')).toBe('polite');
+    fireEvent.click(screen.getByRole('button', { name: /Usar o 1/ }));
+    expect(screen.getByText('Quantidade preenchida com o plano: 1 saco')).toBeTruthy();
   });
 });

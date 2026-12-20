@@ -5,6 +5,8 @@ import { rolarParaVisivel } from './rolarParaVisivel.ts';
 const PASSO =
   'flex h-18 w-18 shrink-0 items-center justify-center border-2 border-foreground bg-card focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary aria-disabled:border-dashed aria-disabled:border-input aria-disabled:bg-secondary';
 
+export const CAMPO_DE_SACOS = 'sacos-do-cocho';
+
 export type PropsContadorDeSacos = {
   readonly rotulo: string;
   readonly sacos: number | null;
@@ -16,7 +18,7 @@ export function ContadorDeSacos({ rotulo, sacos, aoMudar, dicaId = null }: Props
   const semQuantidade = sacos === null || sacos <= 0;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="sacos-do-cocho" className="text-base leading-5 font-semibold">
+      <label htmlFor={CAMPO_DE_SACOS} className="text-base leading-5 font-semibold">
         {rotulo}
       </label>
       <div className="flex">
@@ -33,7 +35,7 @@ export function ContadorDeSacos({ rotulo, sacos, aoMudar, dicaId = null }: Props
         </button>
         <div className="flex min-w-0 grow items-center justify-center gap-2 border-y-2 border-foreground bg-card">
           <input
-            id="sacos-do-cocho"
+            id={CAMPO_DE_SACOS}
             inputMode="numeric"
             placeholder="—"
             aria-describedby={dicaId ?? undefined}
