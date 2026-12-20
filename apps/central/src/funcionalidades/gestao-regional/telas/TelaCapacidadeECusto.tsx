@@ -2,7 +2,7 @@ import { Botao, TabelaDensa } from '@central/ui';
 import { Download } from 'lucide-react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { usePapeisDaSessao } from '../../acesso';
-import { MolduraDaPagina } from '../../casca';
+import { MolduraDaPagina, TelaSemPermissao } from '../../casca';
 import { Cartao, ConteudoDaLeitura } from '../../comum';
 import { nomeDaPlanilhaDaGestao } from '../componentes/celulasDaPlanilha.ts';
 import { abasDaPlanilhaDoCusto, baseDoNomeDoCusto } from '../componentes/planilhaDoCusto.ts';
@@ -127,10 +127,17 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
 
 export function TelaCapacidade() {
   const papeis = usePapeisDaSessao();
-  const daDiretoria = papeis.includes('diretoria') || papeis.includes('diretoria_tecnica');
-  return <TelaDoCusto visao={daDiretoria ? 'capacidade' : 'horas'} />;
+  return <TelaDoCusto visao={papeis.includes('diretoria') ? 'capacidade' : 'horas'} />;
 }
 
 export function TelaMargem() {
+  const papeis = usePapeisDaSessao();
+  if (!papeis.includes('diretoria')) {
+    return (
+      <TelaSemPermissao titulo="A margem por cliente é só da diretoria">
+        A diretoria técnica não vê custo das horas, mensalidade nem margem (D-1038).
+      </TelaSemPermissao>
+    );
+  }
   return <TelaDoCusto visao="margem" />;
 }
