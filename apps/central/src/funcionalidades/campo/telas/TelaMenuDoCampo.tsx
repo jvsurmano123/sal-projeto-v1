@@ -141,7 +141,7 @@ function OpcaoDeTema({ valor, rotulo }: { readonly valor: TemaDoCampo; readonly 
         escolherTema(valor);
       }}
       className={cn(
-        'min-h-11 px-2.5 text-base leading-4.5 font-semibold',
+        'min-h-12 min-w-12 px-2.5 text-base leading-4.5 font-semibold',
         FOCO,
         tema === valor ? 'bg-foreground text-background' : 'text-foreground',
       )}

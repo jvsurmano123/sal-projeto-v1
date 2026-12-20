@@ -32,6 +32,23 @@ describe('D-745 · DESIGN.md 4.3 · cabeçalho de tela do campo', () => {
     expect(screen.getByText('Pasto Aroeira 3 · cocho 1 de 2')).toBeVisible();
   });
 
+  it('cresce com texto de duas linhas e reserva a área segura do topo', () => {
+    render(
+      <div style={{ width: 320 }}>
+        <CabecalhoDeTela
+          titulo="Lançar distribuição no cocho do retiro"
+          subtitulo="Retiro Norte · Pasto Aroeira 3 · cocho 1 de 2"
+          aoVoltar={() => undefined}
+          aoAbrirComoFazer={() => undefined}
+        />
+      </div>,
+    );
+    const cabecalho = screen.getByRole('banner');
+
+    expect(cabecalho.getBoundingClientRect().height).toBeGreaterThan(60);
+    expect(cabecalho.className).toContain('pt-[env(safe-area-inset-top)]');
+  });
+
   it('voltar e "Como fazer" são botões de 48 × 48 px com nome acessível', async () => {
     const aoVoltar = vi.fn();
     const aoAbrirComoFazer = vi.fn();
