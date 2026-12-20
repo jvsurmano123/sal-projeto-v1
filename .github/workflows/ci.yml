@@ -5,8 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+# Push na main usa o SHA para um push não cancelar o CI pendente de outro commit (SAA-20).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -211,7 +212,7 @@ jobs:
 
   banco:
     needs: mudancas
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.mudancas.outputs.banco == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -453,7 +454,7 @@ jobs:
 
   central-acesso:
     needs: mudancas
-    if: ${{ github.event_name == 'push' && needs.mudancas.outputs.e2e_acesso == 'true' }}
+    if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_acesso == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -501,7 +502,7 @@ jobs:
 
   central-campo:
     needs: mudancas
-    if: ${{ github.event_name == 'push' && needs.mudancas.outputs.e2e_campo == 'true' }}
+    if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:

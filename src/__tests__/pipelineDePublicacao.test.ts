@@ -269,10 +269,8 @@ describe('D-998 · D-1004 · o workflow de publicação', () => {
     expect(raiz.git?.deploymentEnabled).toEqual({ '*': false, '**': false, main: true });
   });
 
-  it('pular_homologacao publica direto na produção, com as mesmas travas', () => {
-    expect(publicar).toMatch(
-      /pular_homologacao:\n {8}description: .+\n {8}type: boolean\n {8}default: false\n/,
-    );
+  it('pular_homologacao é o padrão e publica direto na produção, com as mesmas travas', () => {
+    expect(publicar).toMatch(/pular_homologacao:\n {8}description: .+\n {8}type: boolean\n {8}default: true\n/);
     expect(publicar).toContain("if: ${{ github.ref == 'refs/heads/main' && !inputs.pular_homologacao }}");
     const producaoAvaliar = publicar.slice(
       publicar.indexOf('\n  producao-avaliar:\n'),
