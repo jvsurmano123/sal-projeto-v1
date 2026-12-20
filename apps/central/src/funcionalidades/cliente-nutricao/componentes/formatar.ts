@@ -14,6 +14,8 @@ export function somar(valores: readonly number[]) {
   return valores.reduce((soma, valor) => soma + valor, 0);
 }
 
+export const somaDaFormulaConfere = (totalKg: number) => Math.abs(totalKg - 1000) <= 1e-6;
+
 export function percentualComSinal(valor: number) {
   const arredondado = Math.round(valor);
   if (arredondado === 0) return '0%';

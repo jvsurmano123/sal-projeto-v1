@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { sucesso } from '@central/dominio';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import { equipeDeExemplo } from '../../../plataforma/memoria/exemplos/gestaoDaEquipe.ts';
 import type { CapacidadeEMargemDeExemplo, CustoDoCliente } from '../tiposDosCustos.ts';
 
 const COM_CONTRATO: CustoDoCliente = {
@@ -48,6 +49,10 @@ const TELA: CapacidadeEMargemDeExemplo = {
 };
 
 const regiao = { lerCapacidadeEMargem: () => Promise.resolve(sucesso(TELA)) };
+const regiaoComEquipe = {
+  ...regiao,
+  lerEquipe: () => Promise.resolve(sucesso({ ...equipeDeExemplo, origem: 'banco' as const })),
+};
 
 async function linhaDo(cliente: string) {
   const celula = await screen.findByText(cliente);
@@ -76,5 +81,33 @@ describe('T-305 · D-973 e D-981 · custo, margem e contrato', () => {
     expect(linha.queryAllByText('contrato não cadastrado')).toHaveLength(0);
     expect(screen.queryByRole('columnheader', { name: /Custo do mês/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
+  });
+
+  it('D-1038 · a diretoria técnica não vê o custo das horas na capacidade', async () => {
+    abrirComoPapel('diretoria_tecnica', '/gestao/capacidade', { flags: CENTRAL_COMPLETA, regiao });
+    const linha = await linhaDo('Cliente sem contrato');
+    expect(linha.queryAllByText('contrato não cadastrado')).toHaveLength(0);
+    expect(screen.queryByRole('columnheader', { name: /Custo do mês/ })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
+  });
+
+  it('D-1038 · a diretoria técnica recebe recusa na margem por cliente', async () => {
+    abrirComoPapel('diretoria_tecnica', '/diretoria/margem', { flags: CENTRAL_COMPLETA, regiao });
+    expect(await screen.findByText(/só da diretoria/i)).toBeTruthy();
+    expect(screen.queryByText('Cliente com contrato')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: /Margem/ })).toBeNull();
+  });
+
+  it('D-1038 · a diretoria técnica não vê o custo-hora na gaveta do consultor', async () => {
+    abrirComoPapel('diretoria_tecnica', '/gestao/equipe', {
+      flags: CENTRAL_COMPLETA,
+      regiao: regiaoComEquipe,
+      canalDaGestao: { definirCapacidadeECustoHora: () => Promise.resolve(sucesso(null)) },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir Renata Alves' }));
+    expect(await screen.findByText('Capacidade-alvo (h/mês)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gravar capacidade' })).toBeTruthy();
+    expect(screen.queryByText('Custo-hora (R$/h) · só diretoria')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Gravar custo-hora' })).toBeNull();
   });
 });
