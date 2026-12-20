@@ -1,19 +1,17 @@
 import type { ItemDaFila } from '@central/aplicacao';
-import { CabecalhoDeTela, cn } from '@central/ui';
+import { cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useState } from 'react';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
-import { descricaoDoLancamento } from '../componentes/descricaoDoLancamento.ts';
+import { DialogoDescartar, ERRO_AO_DESCARTAR } from '../componentes/DialogoDeDescarte.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
-import { FaixasDoCampo } from '../componentes/TelaDoCampo.tsx';
+import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
-import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 
 export const prancheta = 'T-592' as const;
 
@@ -57,82 +55,42 @@ function AvisoDeEnvio() {
   );
 }
 
-type PropsDoDescarte = { readonly item: ItemDaFila; readonly aoCancelar: () => void; readonly aoConfirmar: () => void };
-const BOTAO_DESCARTE = 'min-h-14 flex-1 px-4 text-base font-semibold';
-const CANCELAR = cn(BOTAO_DESCARTE, 'border-2 border-foreground bg-card active:bg-secondary', FOCO);
-const DESCARTAR = cn(BOTAO_DESCARTE, 'bg-destructive text-destructive-foreground active:opacity-90', FOCO);
-const DIALOGO =
-  'm-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto border-0 border-t-2 border-foreground bg-card p-0 font-body text-base leading-5 text-foreground shadow-sobreposta backdrop:bg-veu sm:m-auto sm:w-[min(480px,calc(100vw-32px))] sm:border-2';
-function DialogoDescartar({ item, aoCancelar, aoConfirmar }: PropsDoDescarte) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const { campo } = useFazendaNoCampo();
-  const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
-  useEffect(() => {
-    const dialogo = ref.current;
-    if (dialogo === null) return;
-    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (typeof dialogo.showModal === 'function') dialogo.showModal();
-    else dialogo.setAttribute('open', '');
-    dialogo.querySelector<HTMLElement>('button')?.focus();
-    return () => {
-      if (typeof dialogo.close === 'function') dialogo.close();
-      (anterior?.isConnected ? anterior : document.getElementById('titulo-tela'))?.focus();
-    };
-  }, [ref]);
-  return (
-    <dialog
-      ref={ref}
-      role="alertdialog"
-      aria-labelledby="titulo-descarte"
-      aria-describedby="impacto-descarte"
-      onCancel={aoCancelar}
-      onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) aoCancelar();
-      }}
-      className={DIALOGO}
-    >
-      <div className="flex flex-col gap-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
-        <h2 id="titulo-descarte" className="font-display text-xl leading-6 font-semibold">
-          Descartar este lançamento?
-        </h2>
-        <p>{`${titulo} · ${detalhe}`}</p>
-        <p id="impacto-descarte">Sai do aparelho e não será enviado. Não dá para desfazer.</p>
-        <div className="flex flex-col-reverse gap-2 min-[380px]:flex-row">
-          <button type="button" autoFocus onClick={aoCancelar} className={CANCELAR}>
-            Cancelar
-          </button>
-          <button type="button" onClick={aoConfirmar} className={DESCARTAR}>
-            Descartar
-          </button>
-        </div>
-      </div>
-    </dialog>
-  );
-}
-
 function useDescarte() {
   const { perfil, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
-  const [anuncio, setAnuncio] = useState('');
+  const [gatilhoAnterior, setGatilhoAnterior] = useState<HTMLElement | null>(null);
+  const [descartando, setDescartando] = useState(false);
+  const [anuncio, setAnuncio] = useState({ id: 0, texto: '' });
   const comando = (id: string) => ({ fazendaId, id, autorId: perfil.usuarioId });
+  const anunciar = (texto: string) => {
+    setAnuncio((atual) => ({ id: atual.id + 1, texto }));
+  };
   return {
     confirmar,
+    gatilhoAnterior,
+    descartando,
     anuncio,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
       corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
       aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
       aoDescartar: () => {
+        setGatilhoAnterior(document.activeElement instanceof HTMLElement ? document.activeElement : null);
         setConfirmar(lancamento.id);
       },
     }),
     cancelar: () => {
-      setConfirmar(null);
+      if (!descartando) setConfirmar(null);
     },
     descartar: () => {
-      void descartarDoCampo(comando(confirmar ?? ''));
-      setConfirmar(null);
-      setAnuncio('Lançamento descartado');
+      if (confirmar === null || descartando) return;
+      const id = confirmar;
+      setDescartando(true);
+      void descartarDoCampo(comando(id)).then((resultado) => {
+        setDescartando(false);
+        setConfirmar(null);
+        anunciar(resultado.ok ? 'Lançamento descartado' : ERRO_AO_DESCARTAR[resultado.erro.codigo]);
+      });
     },
   };
 }
@@ -155,47 +113,40 @@ function ExportarNoRodape() {
 }
 
 export function TelaPendencias() {
-  const { campo, perfil, fazendaId } = useFazendaNoCampo();
-  const navegar = useNavigate();
+  const { campo, perfil } = useFazendaNoCampo();
   const descarte = useDescarte();
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
+  const temNoAparelho = meus.length > 0 || campo.fila.some(({ situacao }) => situacao === 'aguardando_envio');
   const itemParaDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   return (
-    <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
-      <CabecalhoDeTela
-        titulo="Pendências de envio"
-        subtitulo="Na ordem em que vão subir"
-        aoVoltar={() => {
-          void navegar(`/campo/${fazendaId}`);
-        }}
-        acao={<ApoioDaTela densidade="campo" />}
-      />
-      <div className="sticky top-15 z-10 bg-background">
-        <FaixasDoCampo />
-      </div>
-      <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
-        {meus.length === 0 ? null : <AvisoDeEnvio />}
-        {meus.length === 0 ? (
-          <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
-            Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
-          </EstadoDoCampo>
-        ) : (
-          <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
-            {meus.map((item) => (
-              <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
-            ))}
-          </ul>
-        )}
-        <FilaDeOutrasPessoas pessoas={deOutros} />
-        {meus.length === 0 ? null : <ExportarNoRodape />}
-        <p className="sr-only" role="status" aria-live="polite">
-          {descarte.anuncio}
-        </p>
-        {itemParaDescartar === undefined ? null : (
-          <DialogoDescartar item={itemParaDescartar} aoCancelar={descarte.cancelar} aoConfirmar={descarte.descartar} />
-        )}
-      </main>
-    </div>
+    <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
+      {temNoAparelho ? <AvisoDeEnvio /> : null}
+      {meus.length === 0 ? (
+        <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
+          Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
+        </EstadoDoCampo>
+      ) : (
+        <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
+          {meus.map((item) => (
+            <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
+          ))}
+        </ul>
+      )}
+      <FilaDeOutrasPessoas pessoas={deOutros} />
+      {meus.length === 0 ? null : <ExportarNoRodape />}
+      <p className="sr-only" role="status" aria-live="polite">
+        <span key={descarte.anuncio.id}>{descarte.anuncio.texto}</span>
+      </p>
+      {itemParaDescartar === undefined ? null : (
+        <DialogoDescartar
+          item={itemParaDescartar}
+          gatilhoAnterior={descarte.gatilhoAnterior}
+          descartando={descarte.descartando}
+          aoCancelar={descarte.cancelar}
+          aoConfirmar={descarte.descartar}
+        />
+      )}
+    </TelaDoCampo>
   );
 }

@@ -1,5 +1,5 @@
 import { CabecalhoDeTela } from '@central/ui';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 import { FaixaDoAmbienteDeValidacao } from '../../casca/componentes/FaixaDoAmbienteDeValidacao.tsx';
@@ -54,21 +54,43 @@ export function FaixasDoCampo() {
 export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, children }: PropsTelaDoCampo) {
   const navegar = useNavigate();
   const { fazendaId } = useFazendaNoCampo();
+  const topoRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const topo = topoRef.current;
+    if (topo === null || typeof ResizeObserver === 'undefined') return;
+    // Quem rola é o viewport, não o <main>: a folga do topo fixo precisa ir na raiz.
+    const raiz = document.documentElement;
+    const folgaAnterior = raiz.style.scrollPaddingTop;
+    const ajustar = () => {
+      raiz.style.scrollPaddingTop = `${String(topo.getBoundingClientRect().height)}px`;
+    };
+    ajustar();
+    const observador = new ResizeObserver(ajustar);
+    observador.observe(topo);
+    return () => {
+      observador.disconnect();
+      raiz.style.scrollPaddingTop = folgaAnterior;
+    };
+  }, []);
+
   return (
     <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
       <FaixaDoAmbienteDeValidacao />
-      {cabecalho ??
-        (titulo === undefined ? null : (
-          <CabecalhoDeTela
-            titulo={titulo}
-            {...(subtitulo === undefined ? {} : { subtitulo })}
-            acao={<ApoioDaTela densidade="campo" />}
-            aoVoltar={() => {
-              void navegar(voltarPara ?? `/campo/${fazendaId}`);
-            }}
-          />
-        ))}
-      <FaixasDoCampo />
+      <div ref={topoRef} className="sticky top-0 z-20 bg-background">
+        {cabecalho ??
+          (titulo === undefined ? null : (
+            <CabecalhoDeTela
+              titulo={titulo}
+              {...(subtitulo === undefined ? {} : { subtitulo })}
+              acao={<ApoioDaTela densidade="campo" />}
+              aoVoltar={() => {
+                void navegar(voltarPara ?? `/campo/${fazendaId}`);
+              }}
+            />
+          ))}
+        <FaixasDoCampo />
+      </div>
       <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
         {children}
       </main>

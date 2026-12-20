@@ -16,13 +16,13 @@ const BOTAO_DE_48 =
 
 export function CabecalhoDeTela({ titulo, subtitulo, aoVoltar, aoAbrirComoFazer, acao }: PropsCabecalhoDeTela) {
   return (
-    <header className="sticky top-0 z-20 flex h-15 shrink-0 items-center gap-1 border-b-2 border-foreground bg-card pr-2 pl-1 font-body">
+    <header className="flex h-15 shrink-0 items-center gap-1 border-b-2 border-foreground bg-card pr-2 pl-1 font-body">
       <button type="button" aria-label="Voltar" onClick={aoVoltar} className={BOTAO_DE_48}>
         <ChevronLeft aria-hidden="true" size={24} strokeWidth={2.5} />
       </button>
       <div id="titulo-tela" tabIndex={-1} className="flex min-w-0 grow flex-col">
         <h1 className="font-body text-lg leading-5.5 font-semibold text-foreground">{titulo}</h1>
-        {subtitulo === undefined ? null : <p className="text-sm leading-4.5 text-foreground">{subtitulo}</p>}
+        {subtitulo === undefined ? null : <p className="text-base leading-4.5 text-foreground">{subtitulo}</p>}
       </div>
       {acao}
       {aoAbrirComoFazer === undefined ? null : (
