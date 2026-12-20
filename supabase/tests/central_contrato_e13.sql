@@ -5,6 +5,8 @@ BEGIN;
 \set gest   'c1300000-0000-0000-0000-0000000000c2'
 \set dire   'c1300000-0000-0000-0000-0000000000c3'
 \set gest_o 'c1300000-0000-0000-0000-0000000000c4'
+\set dtec   'c1300000-0000-0000-0000-0000000000c5'
+\set dtec_con 'c1340000-0000-0000-0000-0000000000e1'
 \set reg    'c1310000-0000-0000-0000-000000000001'
 \set reg_o  'c1310000-0000-0000-0000-000000000002'
 \set cli_a  'c1320000-0000-0000-0000-0000000000a1'
@@ -38,10 +40,11 @@ $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 SELECT u::uuid, 'k' || right(u, 4) || '@contrato.teste', now()
-FROM unnest(ARRAY[:'adm', :'cons', :'gest', :'dire', :'gest_o']) AS u;
+FROM unnest(ARRAY[:'adm', :'cons', :'gest', :'dire', :'gest_o', :'dtec']) AS u;
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'adm', 'Dono A', 'fazenda', false), (:'cons', 'Consultor', 'maxima', true), (:'gest', 'Gestor', 'maxima', true),
-  (:'dire', 'Diretoria', 'maxima', true), (:'gest_o', 'Gestor de outra região', 'maxima', true);
+  (:'dire', 'Diretoria', 'maxima', true), (:'gest_o', 'Gestor de outra região', 'maxima', true),
+  (:'dtec', 'Diretoria técnica', 'maxima', true);
 INSERT INTO central.regiao (id, nome) VALUES (:'reg', 'Região do contrato'), (:'reg_o', 'Outra região do contrato');
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Cliente do contrato', '11222333000181', 'juridica'),
@@ -56,20 +59,30 @@ SELECT gen_random_uuid(), uf.usuario_id, uf.fazenda_id, 'usuario_fazenda', 'usua
 FROM central.usuario_fazenda uf WHERE uf.fazenda_id = :'faz_a';
 INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
   (gen_random_uuid(), :'cons', 'consultor', :'reg'), (gen_random_uuid(), :'gest', 'gestor', :'reg'),
-  (gen_random_uuid(), :'dire', 'diretoria', NULL), (gen_random_uuid(), :'gest_o', 'gestor', :'reg_o');
+  (gen_random_uuid(), :'dire', 'diretoria', NULL), (gen_random_uuid(), :'gest_o', 'gestor', :'reg_o'),
+  (gen_random_uuid(), :'dtec', 'diretoria_tecnica', NULL);
 INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio) VALUES
   (gen_random_uuid(), :'cli_a', :'cons', 'responsavel', '2026-01-01');
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+VALUES (gen_random_uuid(), :'dtec', :'faz_a', 'diretoria', 'equipe_maxima');
 
-CREATE FUNCTION pg_temp.linha(p_versao int, p_valor numeric) RETURNS text LANGUAGE sql AS $$
-  SELECT jsonb_build_object('id', 'c1340000-0000-0000-0000-000000000001', 'cliente_id', 'c1320000-0000-0000-0000-0000000000a1',
+CREATE FUNCTION pg_temp.linha_do(p_id text, p_versao int, p_valor numeric) RETURNS text LANGUAGE sql AS $$
+  SELECT jsonb_build_object('id', p_id, 'cliente_id', 'c1320000-0000-0000-0000-0000000000a1',
     'versao', p_versao, 'inicio', '2026-01-15', 'fim', '2027-01-15', 'renovacao', 'manual', 'situacao', 'vigente',
     'mensalidade', p_valor,
     'fazendas', jsonb_build_array(jsonb_build_object('fazendaId', 'c1330000-0000-0000-0000-0000000000a1', 'frequencia', 'mensal')))::text
 $$;
-CREATE FUNCTION pg_temp.guardar(p_chave text, p_autor text, p_esperada int, p_conteudo text, p_versao int, p_valor numeric)
+CREATE FUNCTION pg_temp.linha(p_versao int, p_valor numeric) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.linha_do('c1340000-0000-0000-0000-000000000001', p_versao, p_valor)
+$$;
+CREATE FUNCTION pg_temp.guardar_em(p_chave text, p_autor text, p_esperada int, p_conteudo text, p_id text, p_versao int, p_valor numeric)
 RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.tenta(format('SELECT central.guardar_contrato(%L, %L, %s, %L, %L)',
-    p_chave, p_autor, p_esperada, p_conteudo, pg_temp.linha(p_versao, p_valor)))
+    p_chave, p_autor, p_esperada, p_conteudo, pg_temp.linha_do(p_id, p_versao, p_valor)))
+$$;
+CREATE FUNCTION pg_temp.guardar(p_chave text, p_autor text, p_esperada int, p_conteudo text, p_versao int, p_valor numeric)
+RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.guardar_em(p_chave, p_autor, p_esperada, p_conteudo, 'c1340000-0000-0000-0000-000000000001', p_versao, p_valor)
 $$;
 CREATE FUNCTION pg_temp.historico() RETURNS text LANGUAGE sql AS $$
   SELECT string_agg(contrato_versao || ':' || mensalidade || ':' || coalesce(vigente_desde::text, '-'), '|' ORDER BY contrato_versao)
@@ -92,6 +105,12 @@ SELECT pg_temp.confere('D-622 · gestor de outra região não cadastra o contrat
   pg_temp.guardar(gen_random_uuid()::text, :'gest_o', 0, '{"tipo":"criar"}', 1, 1000));
 SELECT pg_temp.confere('D-1038 · o gestor da região não cadastra o contrato com mensalidade', '42501',
   pg_temp.guardar(gen_random_uuid()::text, :'gest', 0, '{"tipo":"criar"}', 1, 1000));
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não cadastra contrato com mensalidade e nada é gravado', '42501|0|0',
+  pg_temp.guardar_em(gen_random_uuid()::text, :'dtec', 0, '{"tipo":"criar"}', :'dtec_con', 1, 1000)
+  || '|' || (SELECT count(*) FROM central.contrato WHERE id = :'dtec_con')
+  || '|' || (SELECT count(*) FROM central.contrato_valor WHERE contrato_id = :'dtec_con'));
+SELECT pg_temp.confere('D-1038 · o dono da fazenda não cadastra contrato com mensalidade', '42501',
+  pg_temp.guardar_em(gen_random_uuid()::text, :'adm', 0, '{"tipo":"criar"}', :'dtec_con', 1, 1000));
 SELECT pg_temp.confere('D-1038 · o gestor da região cadastra o contrato sem mensalidade e nenhum valor é gravado', 'ok|0',
   pg_temp.tenta(format('SELECT central.guardar_contrato(%L, %L, 0, %L, %L)', gen_random_uuid(), :'gest', '{"tipo":"criar"}',
     replace(replace(pg_temp.linha(1, NULL), 'c1340000-0000-0000-0000-000000000001', 'c1340000-0000-0000-0000-0000000000b2'),
@@ -115,6 +134,10 @@ SELECT pg_temp.confere('D-622 · a diretoria reajusta', 'ok', pg_temp.guardar(:'
   '{"tipo":"reajustar","mensalidade":1100,"vigenteDesde":"2026-07-01"}', 2, 1100));
 SELECT pg_temp.confere('D-623 · o reajuste gera versão nova com a data de vigência e a anterior fica no histórico',
   '1:1000.00:2026-01-15|2:1100.00:2026-07-01', pg_temp.historico());
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não reajusta contrato, mesmo com vínculo legado de diretoria', '42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'dtec', 2, '{"tipo":"reajustar","mensalidade":1200,"vigenteDesde":"2026-08-01"}', 3, 1200));
+SELECT pg_temp.confere('D-1038 · a tentativa de reajuste da diretoria técnica não cria versão nem valor', '2|1:1000.00:2026-01-15|2:1100.00:2026-07-01',
+  (SELECT versao FROM central.contrato WHERE id = :'con') || '|' || pg_temp.historico());
 SELECT pg_temp.confere('D-622 · gestor da região edita o contrato', 'ok',
   pg_temp.guardar(:'k3', :'gest', 2, '{"tipo":"editar"}', 3, 1100));
 SELECT pg_temp.confere('D-623 · editar sem mudar o valor mantém a data do reajuste',
@@ -136,6 +159,10 @@ SELECT pg_temp.confere('D-1038 · o gestor da região renova e a mensalidade vig
 SELECT pg_temp.confere('D-1038 · a renovação do gestor repete o valor vigente na versão nova',
   '1:1000.00:2026-01-15|2:1100.00:2026-07-01|3:1100.00:2026-07-01|4:1100.00:2026-07-01|5:1100.00:2026-07-01',
   pg_temp.historico());
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não renova com nova mensalidade', '42501',
+  pg_temp.guardar(gen_random_uuid()::text, :'dtec', 5, '{"tipo":"renovar","fim":"2028-01-15","mensalidade":1200}', 6, 1200));
+SELECT pg_temp.confere('D-1038 · a tentativa de renovação da diretoria técnica não altera o contrato nem o histórico', '5|5',
+  (SELECT versao FROM central.contrato WHERE id = :'con') || '|' || (SELECT count(*) FROM central.contrato_valor WHERE contrato_id = :'con'));
 SELECT pg_temp.confere('D-625 · o valor do reajuste não entra na auditoria', '0',
   (SELECT count(*)::text FROM central.auditoria WHERE coalesce(depois, antes) ? 'mensalidade'));
 
@@ -166,6 +193,18 @@ SELECT pg_temp.confere('D-1038 · o gestor da região não lê nenhuma mensalida
 SELECT pg_temp.como(:'dire');
 SELECT pg_temp.confere('D-1038 · a diretoria lê as mensalidades do contrato', '1100.00',
   (SELECT mensalidade::text FROM central.contrato_valor WHERE contrato_id = :'con' ORDER BY contrato_versao DESC LIMIT 1));
+SELECT pg_temp.como(:'dire', 'aal1');
+SELECT pg_temp.confere('D-740 · sem segundo fator nem a diretoria lê a mensalidade', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
+SELECT pg_temp.como(:'dtec');
+SELECT pg_temp.confere('D-1038 · a diretoria técnica não lê mensalidade, mesmo com vínculo legado de diretoria', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
+SELECT pg_temp.como(:'adm');
+SELECT pg_temp.confere('D-1038 · o dono da fazenda não lê mensalidade', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
+SELECT pg_temp.como(:'cons');
+SELECT pg_temp.confere('D-1038 · o consultor não lê mensalidade', '0',
+  (SELECT count(*)::text FROM central.contrato_valor));
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('D-622 · gestor da região lê o registro e o PDF, e só o PDF registrado', '1|1', pg_temp.o_que_le());
 SELECT pg_temp.como(:'dire');
