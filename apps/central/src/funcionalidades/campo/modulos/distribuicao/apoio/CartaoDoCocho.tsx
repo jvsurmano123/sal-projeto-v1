@@ -1,11 +1,12 @@
 import { cn } from '@central/ui';
 import { ChevronRight } from 'lucide-react';
+import { useId } from 'react';
 import { Link } from 'react-router';
 import { numero } from '../../../componentes/formatos.ts';
 import { SeloDaFila } from '../../../componentes/SeloDaFila.tsx';
 import { AvisoDoCocho, AvisoSemPlano } from './AvisoDoCocho.tsx';
 import { sacosPorExtenso } from './numeros.ts';
-import type { ItemDaRota } from './useRotaDoRetiro.ts';
+import { deuProblema, type ItemDaRota } from './useRotaDoRetiro.ts';
 
 const LINK =
   'flex flex-col gap-2.5 bg-card font-body text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary';
@@ -31,7 +32,7 @@ function CartaoFeito({ item, para }: { readonly item: ItemDaRota; readonly para:
       className={cn(
         LINK,
         'min-h-16 flex-row items-center gap-3 px-3.5 py-2.5',
-        situacao === 'recusado' ? 'border-2 border-status-danger' : 'border border-border',
+        deuProblema(item) ? 'border-2 border-status-danger' : 'border border-border',
       )}
     >
       <span className="flex min-w-0 grow flex-col">
@@ -122,16 +123,17 @@ const SECAO_PROXIMO = 'flex flex-col gap-3 border-2 border-t-4 border-foreground
 export function CartaoProximo({ item, para }: { readonly item: ItemDaRota; readonly para: string }) {
   const { parada } = item;
   const { instrucao } = parada;
+  const tituloId = useId();
   return (
-    <section aria-labelledby="titulo-proximo" className={SECAO_PROXIMO}>
-      <p aria-hidden="true" className="font-body text-base font-semibold tracking-widest uppercase">
-        Próximo
-      </p>
-      <h2 id="titulo-proximo" className="text-xl leading-6 font-bold">
+    <section aria-labelledby={tituloId} className={SECAO_PROXIMO}>
+      <p className="font-body text-base font-semibold tracking-widest uppercase">Próximo</p>
+      <h2 id={tituloId} className="font-body text-xl leading-6 font-semibold">
         {parada.cocho.nome}
       </h2>
       <div className="flex items-start gap-3">
-        <Detalhes item={item} />
+        <span className="min-w-0 grow">
+          <Detalhes item={item} />
+        </span>
         <Instrucao item={item} />
       </div>
       {instrucao.tipo === 'sem_plano' ? <AvisoSemPlano /> : null}

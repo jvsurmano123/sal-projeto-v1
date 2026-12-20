@@ -1,7 +1,12 @@
+import type { CampoNoAparelho } from '@central/aplicacao';
 import { rotaDoCampo, type ParadaDaRota, type SituacaoNaFila } from '@central/dominio';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 
 export type ItemDaRota = { readonly parada: ParadaDaRota; readonly situacao: SituacaoNaFila | null };
+export type SituacaoDoItem = {
+  readonly parada: { readonly lancamentoId: string | null };
+  readonly situacao: SituacaoNaFila | null;
+};
 
 export type RotaDoRetiro =
   | { readonly tipo: 'sem_retiro_no_perfil' }
@@ -14,26 +19,50 @@ export type RotaDoRetiro =
       readonly itens: ReadonlyArray<ItemDaRota>;
     };
 
-export function foiLancada({ parada }: ItemDaRota): boolean {
+export function foiLancada({ parada }: SituacaoDoItem): boolean {
   return parada.lancamentoId !== null;
 }
 
-export function deuProblema({ situacao }: ItemDaRota): boolean {
+export function deuProblema({ situacao }: SituacaoDoItem): boolean {
   return situacao === 'recusado' || situacao === 'rejeitado';
 }
 
-export function estaNoAparelho({ situacao }: ItemDaRota): boolean {
+export function estaNoAparelho({ situacao }: SituacaoDoItem): boolean {
   return situacao === 'aguardando_envio';
+}
+
+type FatoDoDia = { readonly id: string; readonly tipo: string; readonly diaFato: string; readonly situacao: string };
+type FatoComPayload = FatoDoDia & { readonly payload: Readonly<Record<string, unknown>> };
+
+// A foto deixa de fora o que falhou e a rota vê o cocho como "falta": a falha do dia vem da fila ou do pacote.
+function itemDaParada({ foto, fila }: CampoNoAparelho, parada: ParadaDaRota, dia: string): ItemDaRota {
+  const naFila = fila.find(({ lancamento }) => lancamento.id === parada.lancamentoId);
+  if (parada.lancamentoId !== null) return { parada, situacao: naFila?.situacao ?? null };
+  const fatos: ReadonlyArray<FatoComPayload> = [
+    ...fila.map((item) => ({ ...item.lancamento, ...item })),
+    ...foto.eventos,
+  ];
+  const falha = fatos.find(
+    ({ tipo, diaFato, payload, situacao }) =>
+      tipo === 'distribuicao' &&
+      diaFato === dia &&
+      payload['cochoId'] === parada.cocho.id &&
+      payload['loteId'] === parada.lote.id &&
+      (situacao === 'recusado' || situacao === 'rejeitado'),
+  );
+  if (falha === undefined) return { parada, situacao: null };
+  const sacos = falha.payload['sacos'];
+  const lancada = { ...parada, lancamentoId: falha.id, sacosLancados: typeof sacos === 'number' ? sacos : null };
+  return { parada: lancada, situacao: falha.situacao === 'recusado' ? 'recusado' : 'rejeitado' };
 }
 
 export function useRotaDoRetiro(): RotaDoRetiro {
   const { retiros, retiroId, campo, diaDoLancamento } = useFazendaNoCampo();
   if (retiros.length === 0) return { tipo: 'sem_retiro_no_perfil' };
   if (retiroId === null) return { tipo: 'escolher_retiro' };
-  const itens = rotaDoCampo(campo.foto, retiroId, diaDoLancamento).map((parada) => ({
-    parada,
-    situacao: campo.fila.find(({ lancamento }) => lancamento.id === parada.lancamentoId)?.situacao ?? null,
-  }));
+  const itens = rotaDoCampo(campo.foto, retiroId, diaDoLancamento).map((parada) =>
+    itemDaParada(campo, parada, diaDoLancamento),
+  );
   const retiroNome = campo.foto.retiros.find(({ id }) => id === retiroId)?.nome ?? 'Retiro';
   return { tipo: 'pronta', retiroId, retiroNome, dia: diaDoLancamento, itens };
 }

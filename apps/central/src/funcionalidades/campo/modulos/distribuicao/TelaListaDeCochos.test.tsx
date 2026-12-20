@@ -1,4 +1,5 @@
-import type { EventoDoPacote } from '@central/dominio';
+import type { CofreDoCampo } from '@central/aplicacao';
+import { VERSAO_DA_REGRA_DO_CAMPO, VERSAO_DO_PAYLOAD_DO_CAMPO, type EventoDoPacote } from '@central/dominio';
 import { HOJE_NO_CAMPO, pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -16,6 +17,36 @@ const FEITO_ANTES: EventoDoPacote = {
   situacao: 'aceito',
   payload: { cochoId: I.cochoBuriti, loteId: I.loteGarrotes, sacos: 2 },
 };
+const PAYLOAD = { cochoId: I.cochoBuriti, loteId: I.loteGarrotes, suplementoId: I.mineral, sacos: 6 };
+
+async function recusarNoServidor(cofre: CofreDoCampo) {
+  await cofre.enfileirar({
+    fazendaId: I.fazenda,
+    autorId: I.usuario,
+    hoje: HOJE_NO_CAMPO,
+    decisao: 'pode',
+    situacao: 'recusado',
+    erro: { codigo: 'produto_pronto_insuficiente', campo: null },
+    enviadoEm: '2026-12-03T14:05:00.000Z',
+    lancamento: {
+      id: '01900000-0000-7000-9000-0000000000ab',
+      fazendaId: I.fazenda,
+      diaFato: HOJE_NO_CAMPO,
+      registradoEm: '2026-12-03T14:00:00.000Z',
+      payloadVersao: VERSAO_DO_PAYLOAD_DO_CAMPO,
+      regraVersao: VERSAO_DA_REGRA_DO_CAMPO,
+      versoesConhecidas: {},
+      tipo: 'distribuicao',
+      payload: {
+        ...PAYLOAD,
+        instrucaoSacos: 1,
+        modo: 'hoje',
+        detalhes: { cochoRuim: false, reservatorio: null, observacao: null, local: null },
+      },
+    },
+  });
+}
+
 describe('T-510 · lista de cochos do retiro', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -88,5 +119,58 @@ describe('T-510 · lista de cochos do retiro', () => {
         { parada: { lancamentoId: 'd' }, situacao: 'recusado' },
       ]),
     ).toEqual({ total: 4, enviados: 1, noAparelho: 1, falharam: 1, faltam: 1 });
+  });
+  it('SAA-25a · recusado na fila conta como falhou, sai de faltam e "Ver o que falhou" abre sem recolher', async () => {
+    window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
+    const { cofre } = await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte] });
+    await screen.findByRole('region', { name: 'Cocho do Buriti' });
+    await recusarNoServidor(cofre);
+    expect(await screen.findByRole('group', { name: /0 enviados, 0 no aparelho, 1 falhou, 0 faltam/ })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Cocho do Buriti' })).toBeNull();
+    const feitos = screen.getByRole('button', { name: /Feitos hoje · 1/ });
+    const ver = screen.getByRole('button', { name: 'Ver o que falhou' });
+    fireEvent.click(ver);
+    expect(feitos.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(ver);
+    expect(feitos.getAttribute('aria-expanded')).toBe('true');
+    expect(feitos.getAttribute('aria-controls')).toBe(screen.getByText(/6 sacos/).closest('div')?.id);
+    expect(screen.getByRole('link', { name: /Cocho do Buriti · Garrotes/ }).className).toContain(
+      'border-status-danger',
+    );
+  });
+  it('SAA-25a · rejeitado no pacote também conta como falhou e ganha a borda de falha', async () => {
+    window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
+    const rejeitado: EventoDoPacote = { ...FEITO_ANTES, situacao: 'rejeitado', payload: PAYLOAD };
+    const pacote = pacoteDoCampoDeTeste({ versoes: {}, eventos: [rejeitado] });
+    await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte], pacote });
+    expect(await screen.findByRole('group', { name: /0 enviados, 0 no aparelho, 1 falhou, 0 faltam/ })).toBeTruthy();
+    const feitos = screen.getByRole('button', { name: /Feitos hoje · 1/ });
+    expect(feitos.getAttribute('aria-controls')).toBeNull();
+    fireEvent.click(feitos);
+    expect(screen.getByRole('link', { name: /Cocho do Buriti · Garrotes/ }).className).toContain(
+      'border-status-danger',
+    );
+  });
+  it('SAA-25a · Próximo legível, título em fonte de texto e barra sem traço de categoria vazia', async () => {
+    window.localStorage.setItem(`central:campo:retiro:${I.fazenda}`, I.retiroNorte);
+    await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const proximo = await screen.findByRole('region', { name: 'Cocho do Buriti' });
+    expect(within(proximo).getByText('Próximo').getAttribute('aria-hidden')).toBeNull();
+    const titulo = within(proximo).getByRole('heading', { name: 'Cocho do Buriti' });
+    expect([titulo.id === 'titulo-proximo', titulo.className]).toEqual([false, expect.stringContaining('font-body')]);
+    expect(titulo.className).toContain('font-semibold');
+    const resumo = screen.getByRole('region', { name: 'Resumo da rota' });
+    const segmentos = Array.from(resumo.querySelector('.h-3')?.children ?? []);
+    expect(segmentos.map(({ className }) => className.includes('border-l-2'))).toEqual([false]);
+    expect(within(resumo).getByText('0 falharam').className).not.toContain('text-status-danger');
+  });
+  it('SAA-25a · resumo nunca conta a mesma falha em dois baldes', () => {
+    expect(resumirRota([{ parada: { lancamentoId: null }, situacao: 'recusado' }])).toEqual({
+      total: 1,
+      enviados: 0,
+      noAparelho: 0,
+      falharam: 1,
+      faltam: 0,
+    });
   });
 });

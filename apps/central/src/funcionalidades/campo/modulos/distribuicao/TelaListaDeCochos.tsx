@@ -1,6 +1,6 @@
 import { autorizar } from '@central/dominio';
 import { ChevronDown, CircleX, History, ListOrdered, Repeat, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { EstadoDoCampo } from '../../componentes/EstadoDoCampo.tsx';
 import { diaCurto } from '../../componentes/formatos.ts';
@@ -37,27 +37,27 @@ function SecaoDeCochos({ titulo, itens, base }: PropsDaSecao) {
 const CABECALHO_FEITOS =
   'flex min-h-12 w-full items-center gap-2 border-2 border-foreground bg-card px-3 text-left font-body text-base leading-5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary';
 
-function rolarAteFeitos() {
-  const secao = document.getElementById('feitos-hoje');
-  if (secao !== null && 'scrollIntoView' in secao) secao.scrollIntoView({ block: 'start' });
-}
+type PropsFeitosHoje = {
+  readonly itens: ReadonlyArray<ItemDaRota>;
+  readonly base: string;
+  readonly abertos: boolean;
+  readonly aoAlternar: (abertos: boolean) => void;
+  readonly secaoRef: RefObject<HTMLElement | null>;
+};
 
-function SecaoFeitosHoje(props: { readonly itens: ReadonlyArray<ItemDaRota>; readonly base: string }) {
-  const { itens, base } = props;
-  const [abertos, setAbertos] = useState(false);
+function SecaoFeitosHoje({ itens, base, abertos, aoAlternar, secaoRef }: PropsFeitosHoje) {
+  const conteudoId = useId();
   if (itens.length === 0) return null;
   const falharam = itens.filter(deuProblema).length;
   const textoFalha = `(${String(falharam)} ${falharam === 1 ? 'falhou' : 'falharam'})`;
   return (
-    <section id="feitos-hoje" aria-label="Feitos hoje" className="flex flex-col gap-2">
+    <section ref={secaoRef} aria-label="Feitos hoje" className="flex scroll-mt-4 flex-col gap-2">
       <button
         type="button"
-        id="botao-feitos-hoje"
         aria-expanded={abertos}
-        aria-controls="feitos-hoje-conteudo"
+        aria-controls={abertos ? conteudoId : undefined}
         onClick={() => {
-          setAbertos(!abertos);
-          rolarAteFeitos();
+          aoAlternar(!abertos);
         }}
         className={CABECALHO_FEITOS}
       >
@@ -71,7 +71,7 @@ function SecaoFeitosHoje(props: { readonly itens: ReadonlyArray<ItemDaRota>; rea
         ) : null}
       </button>
       {abertos ? (
-        <div id="feitos-hoje-conteudo" className="flex flex-col gap-2">
+        <div id={conteudoId} className="flex flex-col gap-2">
           {itens.map((item) => (
             <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
           ))}
@@ -115,11 +115,34 @@ function AtalhosDaDistribuicao({ base, aoTrocar }: { readonly base: string; read
   );
 }
 
-const verFalhas = () => document.getElementById('botao-feitos-hoje')?.click();
-
 function separarItens(itens: ReadonlyArray<ItemDaRota>) {
   const proxima = itens.find((item) => !foiLancada(item));
   return { proxima, restantes: itens.filter((item) => !foiLancada(item) && item !== proxima) };
+}
+
+function ListaDaRota({ itens, base }: { readonly itens: ReadonlyArray<ItemDaRota>; readonly base: string }) {
+  const [feitosAbertos, setFeitosAbertos] = useState(false);
+  const feitosRef = useRef<HTMLElement>(null);
+  const verFalhas = () => {
+    setFeitosAbertos(true);
+    const secao = feitosRef.current;
+    if (secao !== null && 'scrollIntoView' in secao) secao.scrollIntoView({ block: 'start' });
+  };
+  const { proxima, restantes } = separarItens(itens);
+  return (
+    <>
+      <ResumoDaRota itens={itens} aoVerFalhas={verFalhas} />
+      {proxima === undefined ? null : <CartaoProximo item={proxima} para={caminhoDaParada(base, proxima.parada)} />}
+      <SecaoDeCochos titulo="A fazer" itens={restantes} base={base} />
+      <SecaoFeitosHoje
+        itens={itens.filter(foiLancada)}
+        base={base}
+        abertos={feitosAbertos}
+        aoAlternar={setFeitosAbertos}
+        secaoRef={feitosRef}
+      />
+    </>
+  );
 }
 
 export function TelaListaDeCochos() {
@@ -142,7 +165,7 @@ export function TelaListaDeCochos() {
         }}
       />
     );
-  const { proxima, restantes } = separarItens(rota.itens);
+  const { proxima } = separarItens(rota.itens);
   return (
     <TelaDoCampo titulo="Distribuição" subtitulo={`${rota.retiroNome} · ${diaCurto(rota.dia)}`}>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
@@ -152,14 +175,7 @@ export function TelaListaDeCochos() {
               Não há cocho ligado a lote neste retiro. Fale com o consultor se isso estiver errado.
             </EstadoDoCampo>
           ) : (
-            <>
-              <ResumoDaRota itens={rota.itens} aoVerFalhas={verFalhas} />
-              {proxima === undefined ? null : (
-                <CartaoProximo item={proxima} para={caminhoDaParada(base, proxima.parada)} />
-              )}
-              <SecaoDeCochos titulo="A fazer" itens={restantes} base={base} />
-              <SecaoFeitosHoje itens={rota.itens.filter(foiLancada)} base={base} />
-            </>
+            <ListaDaRota itens={rota.itens} base={base} />
           )}
           <AtalhosDaDistribuicao
             base={base}
