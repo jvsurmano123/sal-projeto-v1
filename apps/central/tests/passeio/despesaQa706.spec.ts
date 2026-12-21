@@ -36,8 +36,30 @@ type Resultado = {
   readonly skip: string;
 };
 
+const BANCO_DA_PROVA = { CENTRAL_BANCO_PROJETO: 'sal-ci-qa706', CENTRAL_BANCO_DESLOCAMENTO: '6000' };
+const BANCO_DO_JOB = {
+  CENTRAL_BANCO_PROJETO: process.env['CENTRAL_BANCO_PROJETO'],
+  CENTRAL_BANCO_DESLOCAMENTO: process.env['CENTRAL_BANCO_DESLOCAMENTO'],
+};
+const LIMITE_DA_SAIDA = 64 * 1024 * 1024;
+
+function banco(...argumentos: ReadonlyArray<string>): string {
+  return execFileSync('pnpm', ['-s', ...argumentos], {
+    cwd: join(process.cwd(), '..', '..'),
+    encoding: 'utf8',
+    env: { ...process.env, ...BANCO_DA_PROVA },
+    maxBuffer: LIMITE_DA_SAIDA,
+    stdio: 'pipe',
+  });
+}
+
 function semear(): void {
-  execFileSync('pnpm', ['banco:semear'], { cwd: join(process.cwd(), '..', '..'), stdio: 'pipe' });
+  banco('banco:semear');
+}
+
+function enderecoDaApi(): Record<string, string> {
+  const linhas = banco('banco:status', '-o', 'env').matchAll(/^(API_URL|ANON_KEY)="?([^"\n]+)"?$/gm);
+  return Object.fromEntries([...linhas].map(([, nome = '', valor = '']) => [nome, valor]));
 }
 
 function distanciaDaVisita(): string {
@@ -69,7 +91,13 @@ function rodar(cenario: string, arquivo: string): Resultado {
   const filho = spawnSync('pnpm', [...argumentos, `--timeout=${String(LIMITE_DO_FILHO_MS)}`, '--reporter=json'], {
     encoding: 'utf8',
     timeout: LIMITE_DO_PROCESSO_MS,
-    env: { ...process.env, CENTRAL_PORTA_DESENVOLVIMENTO: '5380', PLAYWRIGHT_JSON_OUTPUT_NAME: relatorio },
+    env: {
+      ...process.env,
+      ...BANCO_DA_PROVA,
+      ...enderecoDaApi(),
+      CENTRAL_PORTA_DESENVOLVIMENTO: '5380',
+      PLAYWRIGHT_JSON_OUTPUT_NAME: relatorio,
+    },
   });
   const resultado = lerResultado(relatorio, filho.status);
   process.stdout.write(`[QA706] ${cenario} | ${arquivo} | ${JSON.stringify(resultado)}\n`);
@@ -77,6 +105,19 @@ function rodar(cenario: string, arquivo: string): Resultado {
 }
 
 test.describe('QA #706 · prova independente', () => {
+  test.beforeAll(() => {
+    banco('banco:derrubar');
+    banco('banco:subir');
+    banco('banco:testar');
+    Object.assign(process.env, BANCO_DA_PROVA);
+    expect(Object.keys(enderecoDaApi()).sort()).toEqual(['ANON_KEY', 'API_URL']);
+  });
+
+  test.afterAll(() => {
+    banco('banco:derrubar');
+    Object.assign(process.env, BANCO_DO_JOB);
+  });
+
   test.beforeEach(() => {
     semear();
     expect(distanciaDaVisita(), 'a semente grava a visita em hoje − 2').toBe('2');
