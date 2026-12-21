@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { falha, sucesso, type FatoDoCampo } from '@central/dominio';
+import { falha, paraInstante, sucesso, type FatoDoCampo } from '@central/dominio';
 import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import {
   AGORA_NO_CAMPO,
@@ -41,9 +41,9 @@ const VENDA: FatoDoCampo = {
 const usuario = usuarioDoCampo('capataz');
 const OUTRA_PESSOA = '01900000-0000-4000-8018-000000000099';
 const SEGREDO_HASH = 'a'.repeat(64);
-type Rede = 'ligada' | 'caida' | 'resposta_perdida';
+type Rede = 'ligada' | 'caida' | 'resposta_perdida' | 'sem_pacote_novo';
 
-function montar() {
+function montar(relogioDoAparelho = criarRelogioEmMemoria(AGORA_NO_CAMPO)) {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
   const relogio = criarRelogioEmMemoria(AGORA_NO_CAMPO);
   const cofre = criarCofreDoCampoEmMemoria();
@@ -98,10 +98,15 @@ function montar() {
     cofre,
     lancamentos,
     lancar: (fato: FatoDoCampo) =>
-      criarLancarNoCampo({ cofre, relogio, ids })({ usuario, fazendaId: I.fazenda, diaFato: HOJE_NO_CAMPO, fato }),
-    sincronizar: () => criarSincronizarCampo({ cofre, servidor, relogio })({ fazendaId: I.fazenda }),
+      criarLancarNoCampo({ cofre, relogio: relogioDoAparelho, ids })({
+        usuario,
+        fazendaId: I.fazenda,
+        diaFato: HOJE_NO_CAMPO,
+        fato,
+      }),
+    sincronizar: () => criarSincronizarCampo({ cofre, servidor, relogio: relogioDoAparelho })({ fazendaId: I.fazenda }),
     ler: async () => {
-      const campo = await criarLerCampo({ cofre, relogio })(I.fazenda);
+      const campo = await criarLerCampo({ cofre, relogio: relogioDoAparelho })(I.fazenda);
       if (campo === null) throw new Error('sem_pacote');
       return campo;
     },
@@ -142,6 +147,19 @@ describe('D-202 · D-209 · D-713 · lançar sem internet e sincronizar depois',
     campo.trocarRede('ligada');
     await campo.sincronizar();
     expect(campo.lancamentos.gravados()).toHaveLength(1);
+    expect((await campo.ler()).foto.suplementos[0]?.sacos).toBe(7);
+  });
+
+  it('ADR-0013 · com o relógio atrasado, o aceito fica na foto até o pacote novo chegar', async () => {
+    const campo = montar(criarRelogioEmMemoria(paraInstante(Date.parse('2026-12-03T09:00:00.000Z'))));
+    await campo.sincronizar();
+    await campo.lancar(DISTRIBUICAO);
+    campo.trocarRede('sem_pacote_novo');
+    expect((await campo.sincronizar()).ok).toBe(false);
+    const aceito = await campo.ler();
+    expect([aceito.fila[0]?.situacao, aceito.foto.suplementos[0]?.sacos]).toEqual(['aceito', 7]);
+    campo.trocarRede('ligada');
+    await campo.sincronizar();
     expect((await campo.ler()).foto.suplementos[0]?.sacos).toBe(7);
   });
 

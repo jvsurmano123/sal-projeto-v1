@@ -3,6 +3,7 @@ import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTes
 import { anotarNoHistorico } from './aplicarLancamento.ts';
 import type { LancamentoNaFila } from './fotoDoAparelho.ts';
 import { fotoDoAparelho } from './fotoDoAparelho.ts';
+import { pacoteSemDados } from './pacoteSemDados.ts';
 import type { PayloadsDoCampo } from './lancamento.ts';
 
 const DISTRIBUICAO: PayloadsDoCampo['distribuicao'] = {
@@ -82,5 +83,49 @@ describe('D-206 · a foto do aparelho soma a fila de lançamentos', () => {
     });
     const pacote = pacoteDoCampoDeTeste();
     expect(fotoDoAparelho(pacote, [item])).toBe(pacote);
+  });
+});
+
+describe('ADR-0013 · o aceito que o pacote já traz não soma de novo', () => {
+  const ANTES_DO_PACOTE = '2026-12-03T09:59:00.000Z';
+  const DEPOIS_DO_PACOTE = '2026-12-03T10:01:00.000Z';
+
+  function aceito(enviadoEm: string | null, diaFato = HOJE_NO_CAMPO): LancamentoNaFila {
+    const lancamento = lancamentoDeTeste({ tipo: 'distribuicao', payload: DISTRIBUICAO }, { diaFato });
+    return naFila({ lancamento, hoje: diaFato, situacao: 'aceito', enviadoEm });
+  }
+
+  it('C1 · o aceito com mais de 62 dias não muda nenhum número, mesmo com o relógio do aparelho adiantado', () => {
+    const pacote = pacoteDoCampoDeTeste();
+    expect(fotoDoAparelho(pacote, [aceito('2026-10-01T12:00:00.000Z', '2026-10-01')])).toBe(pacote);
+    expect(fotoDoAparelho(pacote, [aceito(DEPOIS_DO_PACOTE, '2026-10-01')])).toBe(pacote);
+  });
+
+  it('C2 · o aceito antes do pacote ser gerado, ou sem hora de envio, não soma', () => {
+    const pacote = pacoteDoCampoDeTeste();
+    for (const enviadoEm of [ANTES_DO_PACOTE, pacote.geradoEm, null]) {
+      expect(fotoDoAparelho(pacote, [aceito(enviadoEm)])).toBe(pacote);
+    }
+  });
+
+  it('C3 · o aceito depois do pacote aparece uma vez, antes e depois do pacote novo chegar', () => {
+    const item = aceito(DEPOIS_DO_PACOTE);
+    const antes = fotoDoAparelho(pacoteDoCampoDeTeste(), [item]);
+    expect(antes.suplementos[0]?.sacos).toBe(11);
+    expect(antes.eventos).toHaveLength(1);
+    const novo = { ...antes, geradoEm: '2026-12-03T10:02:00.000Z' };
+    expect(fotoDoAparelho(novo, [item])).toBe(novo);
+  });
+
+  it('C3 · o aceito continua na foto enquanto a fazenda não tem pacote baixado', () => {
+    const observacao = lancamentoDeTeste({ tipo: 'observacao', payload: { visitaId: 'v', texto: 't', em: '08:00' } });
+    const vazio = pacoteSemDados(I.fazenda, 'Nova', 'America/Cuiaba');
+    const item = naFila({ lancamento: observacao, situacao: 'aceito', enviadoEm: DEPOIS_DO_PACOTE });
+    expect(fotoDoAparelho(vazio, [item]).eventos).toHaveLength(1);
+  });
+
+  it('C4 · o que aguarda envio continua somado, mesmo com mais de 62 dias', () => {
+    const antigo = { ...aceito(null, '2026-10-01'), situacao: 'aguardando_envio' } as const;
+    expect(fotoDoAparelho(pacoteDoCampoDeTeste(), [antigo]).suplementos[0]?.sacos).toBe(11);
   });
 });
