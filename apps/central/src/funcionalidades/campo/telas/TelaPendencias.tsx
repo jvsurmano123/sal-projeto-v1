@@ -1,8 +1,9 @@
-import type { ItemDaFila } from '@central/aplicacao';
+import type { ErroDeDescartar, ItemDaFila } from '@central/aplicacao';
 import { cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
+import { DialogoDeDescarte } from '../componentes/DialogoDeDescarte.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
@@ -20,39 +21,11 @@ const AVISO_OFFLINE =
 const BOTAO_ENVIAR =
   'flex h-16 w-full items-center justify-center gap-2.5 bg-primary text-lg leading-5.5 font-semibold text-primary-foreground active:scale-[0.98] active:bg-success aria-disabled:opacity-85 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
-function ConfirmarDescarte({
-  aoCancelar,
-  aoConfirmar,
-}: {
-  readonly aoCancelar: () => void;
-  readonly aoConfirmar: () => void;
-}) {
-  return (
-    <div
-      role="alertdialog"
-      aria-label="Descartar lançamento"
-      className="flex flex-col gap-3 border-2 border-destructive bg-card p-4"
-    >
-      <p className="text-base">O lançamento sai do aparelho e não será enviado. Não tem como desfazer.</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={aoCancelar}
-          className={cn('h-12 grow border-2 border-foreground text-base font-semibold', FOCO)}
-        >
-          Cancelar
-        </button>
-        <button
-          type="button"
-          onClick={aoConfirmar}
-          className={cn('h-12 grow bg-destructive text-base font-semibold text-primary-foreground', FOCO)}
-        >
-          Descartar
-        </button>
-      </div>
-    </div>
-  );
-}
+const ERRO_AO_DESCARTAR: Readonly<Record<ErroDeDescartar['codigo'], string>> = {
+  nao_encontrado: 'Esse lançamento já não está no aparelho.',
+  de_outra_pessoa: 'Só quem fez o lançamento pode descartar.',
+  so_o_que_foi_recusado: 'Só dá para descartar um lançamento recusado.',
+};
 
 function AvisoDeEnvio() {
   const { online, envio, sincronizar } = useFazendaNoCampo();
@@ -96,21 +69,39 @@ function useDescarte() {
   const { perfil, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
+  const descartando = useRef(false);
+  const [anuncio, setAnuncio] = useState({ numero: 0, texto: '', falhou: false });
+  const gatilho = useRef<HTMLElement | null>(null);
   const comando = (id: string) => ({ fazendaId, id, autorId: perfil.usuarioId });
   return {
     confirmar,
+    anuncio,
+    gatilho,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
       corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
       aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
-      aoDescartar: () => {
+      aoDescartar: ({ currentTarget }) => {
+        gatilho.current = currentTarget;
         setConfirmar(lancamento.id);
       },
     }),
     cancelar: () => {
-      setConfirmar(null);
+      if (!descartando.current) setConfirmar(null);
     },
-    descartar: (id: string) => {
-      void descartarDoCampo(comando(id));
+    descartar: async (id: string) => {
+      if (descartando.current) return;
+      descartando.current = true;
+      const erro = await descartarDoCampo(comando(id)).then(
+        (resultado) => (resultado.ok ? null : ERRO_AO_DESCARTAR[resultado.erro.codigo]),
+        () => 'Não deu para descartar. Tente de novo.',
+      );
+      if (erro === null) gatilho.current = null;
+      setAnuncio(({ numero }) => ({
+        numero: numero + 1,
+        texto: erro ?? 'Lançamento descartado',
+        falhou: erro !== null,
+      }));
+      descartando.current = false;
       setConfirmar(null);
     },
   };
@@ -137,11 +128,19 @@ export function TelaPendencias() {
   const { campo, perfil } = useFazendaNoCampo();
   const descarte = useDescarte();
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
+  const aDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
   const temNoAparelho = meus.length > 0 || campo.fila.some(({ situacao }) => situacao === 'aguardando_envio');
   return (
     <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
       {temNoAparelho ? <AvisoDeEnvio /> : null}
+      <p
+        role="status"
+        aria-live="polite"
+        className={descarte.anuncio.falhou ? 'text-base text-status-danger' : 'sr-only'}
+      >
+        <span key={descarte.anuncio.numero}>{descarte.anuncio.texto}</span>
+      </p>
       {meus.length === 0 ? (
         <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
           Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
@@ -155,12 +154,12 @@ export function TelaPendencias() {
       )}
       {meus.length === 0 ? null : <ExportarNoRodape />}
       <FilaDeOutrasPessoas pessoas={deOutros} />
-      {descarte.confirmar === null ? null : (
-        <ConfirmarDescarte
+      {aDescartar === undefined ? null : (
+        <DialogoDeDescarte
+          item={aDescartar}
+          gatilho={descarte.gatilho}
           aoCancelar={descarte.cancelar}
-          aoConfirmar={() => {
-            if (descarte.confirmar !== null) descarte.descartar(descarte.confirmar);
-          }}
+          aoDescartar={() => void descarte.descartar(aDescartar.lancamento.id)}
         />
       )}
     </TelaDoCampo>
