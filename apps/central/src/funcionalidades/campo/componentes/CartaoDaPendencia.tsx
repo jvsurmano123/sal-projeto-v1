@@ -2,7 +2,7 @@ import type { ItemDaFila } from '@central/aplicacao';
 import { motivoDaRejeicao } from '@central/dominio';
 import { cn } from '@central/ui';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
@@ -32,7 +32,7 @@ const TEXTO_DO_CONFLITO =
 
 export type AcoesDoCartao = {
   readonly aoTentarDeNovo: () => void;
-  readonly aoDescartar: () => void;
+  readonly aoDescartar: (evento: MouseEvent<HTMLButtonElement>) => void;
   readonly corrigirPara: string | null;
 };
 

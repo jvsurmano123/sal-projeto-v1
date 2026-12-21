@@ -1,21 +1,24 @@
 import type { ItemDaFila } from '@central/aplicacao';
-import { CabecalhoDeTela, cn } from '@central/ui';
+import { cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
+import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
-import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 
 export const prancheta = 'T-592' as const;
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
+const AVISO_OFFLINE =
+  'flex items-start gap-2.5 border border-status-offline bg-status-offline-soft p-3 text-base leading-5 text-status-offline';
+const BOTAO_ENVIAR =
+  'flex h-16 w-full items-center justify-center gap-2.5 bg-primary text-lg leading-5.5 font-semibold text-primary-foreground active:scale-[0.98] active:bg-success aria-disabled:opacity-85 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
 function ConfirmarDescarte({
   aoCancelar,
@@ -51,47 +54,41 @@ function ConfirmarDescarte({
   );
 }
 
-function FaixaDoResumo({ aguardando, problemas }: { readonly aguardando: number; readonly problemas: number }) {
-  const comProblema = problemas > 0;
-  return (
-    <p
-      role="status"
-      className={cn(
-        'flex min-h-12 items-center gap-2.5 border-b-2 px-4 text-base leading-5 font-semibold',
-        comProblema
-          ? 'border-status-danger bg-status-danger-soft text-status-danger'
-          : 'border-status-offline bg-status-offline-soft text-status-offline',
-      )}
-    >
-      {comProblema ? <CircleX aria-hidden="true" size={20} /> : <CloudUpload aria-hidden="true" size={20} />}
-      {comProblema
-        ? `${String(aguardando)} aguardando · ${String(problemas)} com problema`
-        : `${String(aguardando)} aguardando envio`}
-    </p>
-  );
-}
-
-function BotaoDeEnviar() {
+function AvisoDeEnvio() {
   const { online, envio, sincronizar } = useFazendaNoCampo();
   const enviando = envio.tipo === 'enviando';
+  if (!online)
+    return (
+      <p role="status" className={AVISO_OFFLINE}>
+        <WifiOff aria-hidden="true" size={20} className="shrink-0" />
+        Tudo guardado. Enviamos sozinhos quando o sinal voltar.
+      </p>
+    );
   return (
-    <button
-      type="button"
-      disabled={!online || enviando}
-      onClick={() => void sincronizar()}
-      className={cn(
-        'flex h-16 items-center justify-center gap-2.5 text-lg leading-5.5 font-semibold active:scale-[0.98]',
-        FOCO,
-        online
-          ? 'bg-primary text-primary-foreground active:bg-success disabled:opacity-85'
-          : 'border-2 border-dashed border-input bg-secondary text-foreground',
-      )}
-    >
-      {enviando ? <LoaderCircle aria-hidden="true" size={24} className="motion-safe:animate-spin" /> : null}
-      {!enviando && online ? <CloudUpload aria-hidden="true" size={24} /> : null}
-      {!enviando && !online ? <WifiOff aria-hidden="true" size={24} /> : null}
-      {enviando ? 'Enviando…' : online ? 'Enviar agora' : 'Sem sinal: envia sozinho quando conectar'}
-    </button>
+    <>
+      {envio.tipo === 'falhou' ? (
+        <p className="flex items-start gap-2 text-base leading-5 text-status-danger">
+          <CircleX aria-hidden="true" size={20} className="shrink-0" />O envio falhou. Tenta de novo sozinho; você pode
+          tentar agora.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        aria-disabled={enviando}
+        aria-busy={enviando}
+        onClick={() => {
+          if (!enviando) void sincronizar();
+        }}
+        className={BOTAO_ENVIAR}
+      >
+        {enviando ? (
+          <LoaderCircle aria-hidden="true" size={24} className="motion-safe:animate-spin" />
+        ) : (
+          <CloudUpload aria-hidden="true" size={24} />
+        )}
+        {enviando ? 'Enviando…' : 'Enviar agora'}
+      </button>
+    </>
   );
 }
 
@@ -119,23 +116,6 @@ function useDescarte() {
   };
 }
 
-function Exportar() {
-  const { campo, fazendaId } = useFazendaNoCampo();
-  const { agora } = useCasosDoCampo();
-  return (
-    <button
-      type="button"
-      aria-label="Exportar pendências"
-      onClick={() => {
-        baixarPendencias({ fazendaId, fila: campo.fila, agora: agora() });
-      }}
-      className={cn('flex size-12 shrink-0 items-center justify-center active:bg-secondary', FOCO)}
-    >
-      <Download aria-hidden="true" size={24} />
-    </button>
-  );
-}
-
 function ExportarNoRodape() {
   const { campo, fazendaId } = useFazendaNoCampo();
   const { agora } = useCasosDoCampo();
@@ -154,53 +134,35 @@ function ExportarNoRodape() {
 }
 
 export function TelaPendencias() {
-  const { campo, perfil, fazendaId } = useFazendaNoCampo();
-  const navegar = useNavigate();
+  const { campo, perfil } = useFazendaNoCampo();
   const descarte = useDescarte();
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
-  const aguardando = meus.filter(({ situacao }) => situacao === 'aguardando_envio').length;
-  const problemas = meus.filter(({ situacao }) => situacao === 'recusado' || situacao === 'rejeitado').length;
+  const temNoAparelho = meus.length > 0 || campo.fila.some(({ situacao }) => situacao === 'aguardando_envio');
   return (
-    <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
-      <CabecalhoDeTela
-        titulo="Pendências de envio"
-        subtitulo="Na ordem em que vão subir"
-        aoVoltar={() => {
-          void navegar(`/campo/${fazendaId}`);
-        }}
-        acao={
-          <>
-            <Exportar />
-            <ApoioDaTela densidade="campo" />
-          </>
-        }
-      />
-      <FaixaDoResumo aguardando={aguardando} problemas={problemas} />
-      <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
-        <BotaoDeEnviar />
-        {meus.length === 0 ? (
-          <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
-            Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
-          </EstadoDoCampo>
-        ) : (
-          <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
-            {meus.map((item) => (
-              <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
-            ))}
-          </ul>
-        )}
-        <FilaDeOutrasPessoas pessoas={deOutros} />
-        {meus.length === 0 ? null : <ExportarNoRodape />}
-        {descarte.confirmar === null ? null : (
-          <ConfirmarDescarte
-            aoCancelar={descarte.cancelar}
-            aoConfirmar={() => {
-              if (descarte.confirmar !== null) descarte.descartar(descarte.confirmar);
-            }}
-          />
-        )}
-      </main>
-    </div>
+    <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
+      {temNoAparelho ? <AvisoDeEnvio /> : null}
+      {meus.length === 0 ? (
+        <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
+          Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
+        </EstadoDoCampo>
+      ) : (
+        <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
+          {meus.map((item) => (
+            <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
+          ))}
+        </ul>
+      )}
+      {meus.length === 0 ? null : <ExportarNoRodape />}
+      <FilaDeOutrasPessoas pessoas={deOutros} />
+      {descarte.confirmar === null ? null : (
+        <ConfirmarDescarte
+          aoCancelar={descarte.cancelar}
+          aoConfirmar={() => {
+            if (descarte.confirmar !== null) descarte.descartar(descarte.confirmar);
+          }}
+        />
+      )}
+    </TelaDoCampo>
   );
 }

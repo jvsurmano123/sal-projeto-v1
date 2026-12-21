@@ -83,7 +83,6 @@ test.describe('C1.3.2 · D-956 · D-986 · a fila de quem foi desativado continu
     await page.goto(`/campo/${FAZENDA_ID}/pendencias`);
     const secao = page.getByRole('region', { name: `Lançamentos de ${NOME_DO_ANTONIO}` });
     await expect(secao).toBeVisible({ timeout: 60_000 });
-    await page.getByRole('button', { name: 'Enviar agora' }).click();
     await expect(secao).toContainText(`1 lançamento de ${NOME_DO_ANTONIO} foi para a revisão do dono ou do consultor`, {
       timeout: 180_000,
     });

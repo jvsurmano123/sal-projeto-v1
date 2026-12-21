@@ -58,17 +58,19 @@ export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, 
 
   useLayoutEffect(() => {
     const topo = topoRef.current;
-    if (topo === null || typeof ResizeObserver === 'undefined') return;
+    if (topo === null) return;
     const raiz = document.documentElement;
     const folgaAnterior = raiz.style.scrollPaddingTop;
     const ajustar = () => {
       raiz.style.scrollPaddingTop = `${String(topo.getBoundingClientRect().height)}px`;
     };
     ajustar();
-    const observador = new ResizeObserver(ajustar);
-    observador.observe(topo);
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(ajustar);
+    observador?.observe(topo);
+    window.addEventListener('resize', ajustar);
     return () => {
-      observador.disconnect();
+      observador?.disconnect();
+      window.removeEventListener('resize', ajustar);
       raiz.style.scrollPaddingTop = folgaAnterior;
     };
   }, []);
