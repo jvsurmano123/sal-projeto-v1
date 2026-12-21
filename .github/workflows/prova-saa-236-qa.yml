@@ -1,0 +1,60 @@
+name: Prova QA SAA-236
+on:
+  push:
+    branches: ['prova/SAA-236-qa']
+permissions:
+  contents: read
+jobs:
+  qa-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - name: shellcheck
+        if: ${{ !cancelled() }}
+        run: shellcheck --version && shellcheck .github/scripts/alvo-da-prova-pesada.sh && echo SHELLCHECK_OK
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        run: |
+          curl -sSLo "$RUNNER_TEMP/a.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/a.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/a.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/testes-sob-demanda.yml && echo ACTIONLINT_OK
+  qa-mutacao:
+    name: qa-mutacao-${{ matrix.nome }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: controle, alvo: W, sed: '' }
+          - { nome: suite-sem-lista, alvo: S, sed: 's/ \|\| recusar "suíte fora.*$/ || true/' }
+          - { nome: permissao-escrita, alvo: W, sed: 's/^  contents: read/  contents: write/' }
+          - { nome: interpola-no-run, alvo: W, sed: 's/case "\$SUITE" in/case "${{ inputs.suite }}" in/' }
+          - { nome: runner-proprio, alvo: W, sed: 's/runs-on: ubuntu-24.04/runs-on: self-hosted/' }
+          - { nome: cancel-false, alvo: W, sed: 's/cancel-in-progress: true/cancel-in-progress: false/' }
+          - { nome: grupo-fixo, alvo: W, sed: 's/^  group: .*/  group: prova-pesada/' }
+          - { nome: grupo-sem-ref, alvo: W, sed: 's/-\$\{\{ github.ref \}\}//' }
+          - { nome: grupo-sem-suite, alvo: W, sed: 's/-\$\{\{ inputs.suite \}\}//' }
+          - { nome: action-por-tag, alvo: W, sed: 's/checkout@[0-9a-f]+ # v4.4.0/checkout@v4/' }
+          - { nome: sem-conferir-sha, alvo: W, sed: 's/test "\$\(git rev-parse HEAD\)" = "\$SHA" \&\& //' }
+          - { nome: sempre-vale, alvo: S, sed: 's/veredito=.\*\*não vale.*$/true/' }
+    env:
+      SED: ${{ matrix.sed }}
+      ALVO: ${{ matrix.alvo }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: pnpm install --frozen-lockfile >/dev/null
+      - name: Mutar e testar
+        run: |
+          f=.github/workflows/testes-sob-demanda.yml; [ "$ALVO" = S ] && f=.github/scripts/alvo-da-prova-pesada.sh
+          if [ -n "$SED" ]; then sed -E -i "$SED" "$f"; git diff --quiet && { echo "QA_RESULTADO mutação não aplicada"; exit 1; }; git diff -U0 | tail -n +5; fi
+          pnpm exec vitest run src/__tests__/provaPesada.test.ts && t=VERDE || t=VERMELHO
+          pnpm verificar:actions && a=VERDE || a=VERMELHO
+          echo "QA_RESULTADO teste=$t verificar-actions=$a"
