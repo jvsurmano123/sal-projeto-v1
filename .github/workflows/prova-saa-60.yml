@@ -1,0 +1,23 @@
+name: Prova SAA-60
+
+on:
+  push:
+    branches: [prova/saa-60]
+
+permissions:
+  contents: read
+
+jobs:
+  cobertura-dominio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: bfec46592aadaedece1241f4d5301e8c29d0a5c9
+          persist-credentials: false
+      - uses: ./.github/actions/preparo
+      - name: Conferir o SHA
+        run: test "$(git rev-parse HEAD)" = "bfec46592aadaedece1241f4d5301e8c29d0a5c9"
+      - name: Cobertura do domínio
+        run: pnpm test:dominio
