@@ -94,7 +94,7 @@ describe('T-592 parte 1 · Pendências de envio', () => {
     expect(exportar[0]?.textContent).toContain('Exportar pendências (arquivo)');
     expect(document.getElementById('conteudo')?.contains(exportar[0] ?? null)).toBe(true);
     const secaoDeOutros = screen.getByRole('region', { name: /Lançamentos de / });
-    expect(exportar[0]?.compareDocumentPosition(secaoDeOutros) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect((exportar[0]?.compareDocumentPosition(secaoDeOutros) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('online mostra Enviando… e Enviar agora com 64 px, aria sem disabled e guarda contra duplo clique', async () => {
