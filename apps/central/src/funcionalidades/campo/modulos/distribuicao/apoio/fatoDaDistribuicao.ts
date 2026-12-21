@@ -3,7 +3,7 @@ import type { LocalDoLancamento } from './lerLocal.ts';
 import { lerQuantidade } from './numeros.ts';
 
 export type ValoresDoCocho = {
-  readonly sacos: number;
+  readonly sacos: number | null;
   readonly cochoRuim: boolean;
   readonly tem: boolean;
   readonly antes: string;
@@ -35,7 +35,7 @@ export function fatoDaDistribuicao(
       cochoId: parada.cocho.id,
       loteId: parada.lote.id,
       suplementoId: parada.suplemento.id,
-      sacos: valores.sacos,
+      sacos: valores.sacos ?? 0,
       instrucaoSacos: instrucao.tipo === 'sacos' ? instrucao.sacos : null,
       modo: contexto.modo,
       detalhes: {

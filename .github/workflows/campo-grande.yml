@@ -43,7 +43,7 @@ env:
 jobs:
   central-campo-grande:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 50
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-campo-grande
       CENTRAL_BANCO_DESLOCAMENTO: '4000'

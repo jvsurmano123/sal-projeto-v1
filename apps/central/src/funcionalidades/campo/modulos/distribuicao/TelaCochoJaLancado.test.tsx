@@ -46,6 +46,7 @@ describe('D-952 · cocho já lançado no dia', () => {
       pacote: PACOTE_COM_O_ANTERIOR,
     });
     expect(await screen.findByText('Este cocho já recebeu 9 sacos às 07:12, por João.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('button', { name: 'Escolha: segunda distribuição ou corrigir' }));
     expect(await cofre.lerFila(I.fazenda)).toHaveLength(0);
   });
@@ -70,6 +71,7 @@ describe('D-952 · cocho já lançado no dia', () => {
       pacote: PACOTE_COM_O_ANTERIOR,
     });
     fireEvent.click(await screen.findByRole('radio', { name: /Segunda distribuição/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar · 1 saco' }));
     await waitFor(async () => {
       expect(await cofre.lerFila(I.fazenda)).toHaveLength(1);
@@ -91,6 +93,7 @@ describe('D-952 · cocho já lançado no dia', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('radio', { name: /Corrigir a anterior/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar · 3 sacos' }));
     await waitFor(async () => {
@@ -111,6 +114,7 @@ describe('D-952 · cocho já lançado no dia', () => {
       retiros: [I.retiroNorte],
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Mais um saco' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar · 2 sacos' }));
     expect(await screen.findByText('Salvo · 2 sacos')).toBeTruthy();
     await act(async () => {
@@ -120,6 +124,7 @@ describe('D-952 · cocho já lançado no dia', () => {
       await roteador.navigate(COCHO);
     });
     expect(await screen.findByText('Este cocho já recebeu 2 sacos às 10:00, por você.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('radio', { name: /Corrigir a anterior/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Salvar ·/ }));
     await waitFor(async () => {

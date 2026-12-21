@@ -13,6 +13,7 @@ describe('T-511 · lançar distribuição', () => {
   it('salvar grava um item na fila do aparelho com o payload da distribuição', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: COCHO, perfil: 'capataz', retiros: [I.retiroNorte] });
     fireEvent.click(await screen.findByRole('button', { name: 'Mais um saco' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Sim' }));
     fireEvent.change(screen.getByLabelText('Tinha antes'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Colocou'), { target: { value: '4' } });
@@ -68,5 +69,62 @@ describe('T-511 · lançar distribuição', () => {
   it('cocho fora do retiro do capataz não abre', async () => {
     await renderizarNoCampo({ caminho: COCHO, perfil: 'capataz', retiros: [I.retiroSul] });
     expect(await screen.findByText('Esse cocho não está na rota de hoje')).toBeTruthy();
+  });
+
+  it('SAA-25b · quantidade começa vazia; + define 1; − tem aria-disabled; atalho do plano preenche e anuncia', async () => {
+    await renderizarNoCampo({ caminho: COCHO, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const campo = await screen.findByLabelText('Quantos sacos colocou no cocho?');
+    expect(campo).toHaveProperty('value', '');
+    expect(campo.getAttribute('inputmode')).toBe('numeric');
+    expect(screen.getByRole('button', { name: 'Informe a quantidade' })).toBeTruthy();
+    const menos = screen.getByRole('button', { name: 'Menos um saco' });
+    expect(menos.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
+    expect(campo).toHaveProperty('value', '1');
+    expect(screen.getByRole('button', { name: 'Salvar · 1 saco' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Menos um saco' }));
+    expect(campo).toHaveProperty('value', '0');
+    expect(screen.getByRole('button', { name: 'Informe a quantidade' })).toBeTruthy();
+    const atalho = screen.getByRole('button', { name: /Do plano: 1 saco · Usar o 1/ });
+    expect(atalho.className).toContain('min-h-12');
+    fireEvent.click(atalho);
+    expect(campo).toHaveProperty('value', '1');
+    expect(screen.getByText('Igual ao plano: 1 saco')).toBeTruthy();
+    expect(screen.getByText('Quantidade preenchida com o plano: 1 saco')).toBeTruthy();
+  });
+
+  it('SAA-25b · reservatório usa 1 coluna no estreito (2 a partir de 380px) e rodapé respeita safe-area', async () => {
+    await renderizarNoCampo({ caminho: COCHO, perfil: 'capataz', retiros: [I.retiroNorte] });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sim' }));
+    const grid = screen.getByLabelText('Tinha antes').closest('.grid');
+    expect(grid?.className).toContain('grid-cols-1');
+    expect(grid?.className).toContain('min-[380px]:grid-cols-2');
+    const rodape = screen.getByRole('button', { name: 'Lançar falando' }).parentElement;
+    expect(rodape?.className).toContain('pb-[calc(1rem+env(safe-area-inset-bottom))]');
+    expect(document.getElementById('conteudo')?.className).toContain('pb-[calc(7.5rem+env(safe-area-inset-bottom))]');
+    expect(screen.getByRole('banner').querySelector('p')?.className).toContain('text-base');
+  });
+
+  it('SAA-25b · atalho do plano mantém o foco no campo, não duplica a diferença e anuncia de novo', async () => {
+    await renderizarNoCampo({ caminho: COCHO, perfil: 'capataz', retiros: [I.retiroNorte] });
+    const campo = await screen.findByLabelText('Quantos sacos colocou no cocho?');
+    const dica = () => document.getElementById(campo.getAttribute('aria-describedby') ?? '');
+    expect(campo.getAttribute('aria-describedby')).not.toBe('dica-do-plano');
+    expect(dica()?.textContent).toContain('Do plano: 1 saco');
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menos um saco' }));
+    expect(screen.queryByText(/que a instrução/)).toBeNull();
+    const atalho = screen.getByRole('button', { name: /Usar o 1/ });
+    atalho.focus();
+    fireEvent.click(atalho);
+    expect(document.activeElement).toBe(campo);
+    expect(dica()?.textContent).toContain('Igual ao plano: 1 saco');
+    expect(screen.queryByText('Igual à instrução.')).toBeNull();
+    expect(screen.getByText('Quantidade preenchida com o plano: 1 saco')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais um saco' }));
+    expect(screen.queryByText('Quantidade preenchida com o plano: 1 saco')).toBeNull();
+    expect(screen.getByText(/1 a mais que a instrução/).getAttribute('aria-live')).toBe('polite');
+    fireEvent.click(screen.getByRole('button', { name: /Usar o 1/ }));
+    expect(screen.getByText('Quantidade preenchida com o plano: 1 saco')).toBeTruthy();
   });
 });

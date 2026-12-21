@@ -22,7 +22,7 @@ export function RodapeDoFormulario({
   confirmacao,
 }: PropsRodapeDoFormulario) {
   return (
-    <div className="flex items-center gap-3 border-t border-border bg-card px-4 pt-3 pb-4 font-body">
+    <div className="flex items-center gap-3 border-t-2 border-foreground bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] font-body">
       <button
         type="button"
         aria-label="Lançar falando"
