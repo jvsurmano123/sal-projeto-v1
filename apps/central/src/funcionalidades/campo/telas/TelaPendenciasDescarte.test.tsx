@@ -1,6 +1,6 @@
 import type { CofreDoCampo } from '@central/aplicacao';
 import { HOJE_NO_CAMPO, lancamentoDeTeste } from '@central/dominio/testes';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -37,26 +37,32 @@ async function abrirComRecusados(quantos = 1) {
   return cofre;
 }
 
-async function abrirDialogo() {
-  const [gatilho] = await screen.findAllByRole('button', { name: 'Descartar lançamento' });
-  if (gatilho === undefined) throw new Error('Nenhum cartão recusado na tela.');
+async function abrirDialogo(posicao = 0) {
+  const gatilho = await waitFor(() => {
+    const botao = screen.getAllByRole('button', { name: 'Descartar lançamento' })[posicao];
+    if (botao === undefined) throw new Error('Cartão recusado fora da tela.');
+    return botao;
+  });
   fireEvent.click(gatilho);
   const dialogo = screen.getByRole('alertdialog', { name: 'Descartar este lançamento?' });
   const [cancelar, descartar] = ['Cancelar', 'Descartar'].map((name) => within(dialogo).getByRole('button', { name }));
   if (cancelar === undefined || descartar === undefined) throw new Error('Diálogo sem as duas ações.');
   return { gatilho, dialogo, cancelar, descartar };
 }
-const fechou = () =>
+function tocar(botao: HTMLElement, ms = 500) {
+  fireEvent(botao, Object.defineProperty(createEvent.click(botao), 'timeStamp', { value: performance.now() + ms }));
+}
+const fechou = (foco = document.getElementById('titulo-tela')) =>
   waitFor(() => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect([document.activeElement, document.body.style.overflow]).toEqual([foco, '']);
   });
-const titulo = () => document.getElementById('titulo-tela');
 
 describe('T-592 parte 2 · Descarte acessível', () => {
   it('foca Cancelar, prende o Tab e cancela por botão, Esc, Voltar e véu sem descartar', async () => {
     const cofre = await abrirComRecusados();
     expect(altura(await screen.findByRole('button', { name: 'Enviar agora' }))).toBe(64);
-    const { dialogo, cancelar, descartar } = await abrirDialogo();
+    const { gatilho, dialogo, cancelar, descartar } = await abrirDialogo();
     expect([altura(cancelar), altura(descartar)]).toEqual([56, 56]);
     expect(descartar.querySelector('svg')).not.toBeNull();
     expect(dialogo.textContent).toContain('6 sacos');
@@ -72,18 +78,26 @@ describe('T-592 parte 2 · Descarte acessível', () => {
       expect(document.activeElement).toBe(alvo);
     }
     fireEvent.click(cancelar);
+    await fechou(gatilho);
     const saidas = [
       (alvo: HTMLElement) => fireEvent.keyDown(alvo, { key: 'Escape' }),
       (alvo: HTMLElement) => fireEvent(alvo, new Event('cancel', { cancelable: true })),
       (alvo: HTMLElement) => fireEvent.click(alvo),
     ];
     for (const sair of saidas) {
-      await fechou();
       const aberto = await abrirDialogo();
       sair(aberto.dialogo);
-      await fechou();
-      expect([document.activeElement, document.body.style.overflow]).toEqual([aberto.gatilho, '']);
+      await fechou(aberto.gatilho);
     }
+    expect(await cofre.lerFila(I.fazenda)).toHaveLength(1);
+  });
+
+  it('não descarta com toques repetidos do gesto que abriu o diálogo', async () => {
+    const cofre = await abrirComRecusados();
+    const { gatilho, cancelar, descartar } = await abrirDialogo();
+    for (const ms of [0, 400, 800]) tocar(descartar, ms);
+    fireEvent.click(cancelar);
+    await fechou(gatilho);
     expect(await cofre.lerFila(I.fazenda)).toHaveLength(1);
   });
 
@@ -97,10 +111,9 @@ describe('T-592 parte 2 · Descarte acessível', () => {
     const cofre = await abrirComRecusados();
     const { gatilho, descartar } = await abrirDialogo();
     falhar(cofre);
-    fireEvent.click(descartar);
-    await fechou();
+    tocar(descartar);
+    await fechou(gatilho);
     expect(screen.getByText(mensagem).closest('[role="status"]')?.className).not.toContain('sr-only');
-    expect(document.activeElement).toBe(gatilho);
     expect(await cofre.lerFila(I.fazenda)).toHaveLength(1);
   });
 
@@ -111,8 +124,8 @@ describe('T-592 parte 2 · Descarte acessível', () => {
     });
     const apagar = vi.spyOn(await abrirComRecusados(), 'descartar').mockReturnValue(pendente);
     const { dialogo, descartar } = await abrirDialogo();
-    fireEvent.click(descartar);
-    fireEvent.click(descartar);
+    tocar(descartar);
+    tocar(descartar, 1000);
     fireEvent.keyDown(dialogo, { key: 'Escape' });
     await waitFor(() => {
       expect(apagar).toHaveBeenCalledTimes(1);
@@ -120,21 +133,20 @@ describe('T-592 parte 2 · Descarte acessível', () => {
     expect(screen.getByRole('alertdialog')).toBe(dialogo);
     liberar();
     await fechou();
-    expect(document.activeElement).toBe(titulo());
   });
 
   it('dois descartes seguidos esvaziam a fila e renovam o nó do aria-live', async () => {
     const cofre = await abrirComRecusados(2);
     const anuncios: HTMLElement[] = [];
-    for (const restantes of [1, 0]) {
-      fireEvent.click((await abrirDialogo()).descartar);
+    const [primeiro] = await cofre.lerFila(I.fazenda);
+    for (const restantes of [[primeiro], []]) {
+      tocar((await abrirDialogo(restantes.length)).descartar);
       await fechou();
       anuncios.push(screen.getByText('Lançamento descartado'));
-      expect(document.activeElement).toBe(titulo());
       await waitFor(() => {
-        expect(screen.queryAllByRole('button', { name: 'Descartar lançamento' })).toHaveLength(restantes);
+        expect(screen.queryAllByRole('button', { name: 'Descartar lançamento' })).toHaveLength(restantes.length);
       });
-      expect(await cofre.lerFila(I.fazenda)).toHaveLength(restantes);
+      expect(await cofre.lerFila(I.fazenda)).toEqual(restantes);
     }
     expect(anuncios[1]?.closest('[aria-live="polite"]')).not.toBeNull();
     expect(anuncios[1]).not.toBe(anuncios[0]);

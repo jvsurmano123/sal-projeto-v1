@@ -9,6 +9,7 @@ const BOTAO =
   'flex min-h-14 flex-1 items-center justify-center gap-2 px-4 text-base font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 const DIALOGO =
   'm-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto border-0 border-t-2 border-foreground bg-card p-0 font-body text-base leading-5 text-foreground shadow-sobreposta backdrop:bg-veu sm:m-auto sm:w-[min(480px,calc(100vw-32px))] sm:border-2';
+const PAUSA_ENTRE_TOQUES_MS = 500;
 
 function ciclarFoco(evento: KeyboardEvent<HTMLDialogElement>) {
   if (evento.key !== 'Tab') return;
@@ -23,8 +24,9 @@ function devolverFoco({ current }: RefObject<HTMLElement | null>) {
   (current?.isConnected === true ? current : document.getElementById('titulo-tela'))?.focus();
 }
 
-function useDialogoModal(gatilho: RefObject<HTMLElement | null>) {
+function useDialogoModal(gatilho: RefObject<HTMLElement | null>, aoDescartar: () => void) {
   const referencia = useRef<HTMLDialogElement>(null);
+  const ultimoToque = useRef(0);
   useEffect(() => {
     const dialogo = referencia.current;
     if (dialogo === null) return;
@@ -33,13 +35,18 @@ function useDialogoModal(gatilho: RefObject<HTMLElement | null>) {
     if (typeof dialogo.showModal === 'function') dialogo.showModal();
     else dialogo.setAttribute('open', '');
     dialogo.querySelector('button')?.focus();
+    ultimoToque.current = performance.now();
     return () => {
       if (typeof dialogo.close === 'function') dialogo.close();
       document.body.style.overflow = rolagem;
       devolverFoco(gatilho);
     };
   }, [gatilho]);
-  return referencia;
+  const descartarComPausa = ({ timeStamp }: { readonly timeStamp: number }) => {
+    if (timeStamp - ultimoToque.current >= PAUSA_ENTRE_TOQUES_MS) aoDescartar();
+    ultimoToque.current = timeStamp;
+  };
+  return { referencia, descartarComPausa };
 }
 
 export function DialogoDeDescarte(props: {
@@ -49,7 +56,7 @@ export function DialogoDeDescarte(props: {
   readonly aoDescartar: () => void;
 }) {
   const { item, gatilho, aoCancelar, aoDescartar } = props;
-  const referencia = useDialogoModal(gatilho);
+  const { referencia, descartarComPausa } = useDialogoModal(gatilho, aoDescartar);
   const { campo } = useFazendaNoCampo();
   const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
   return (
@@ -89,7 +96,7 @@ export function DialogoDeDescarte(props: {
           </button>
           <button
             type="button"
-            onClick={aoDescartar}
+            onClick={descartarComPausa}
             className={cn(BOTAO, 'bg-destructive text-destructive-foreground active:bg-destructive-hover')}
           >
             <Trash2 aria-hidden="true" size={20} />
