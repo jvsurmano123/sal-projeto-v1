@@ -176,7 +176,6 @@ describe('D-160 · exportar o PBC em PDF pelo servidor', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: criar, revokeObjectURL: vi.fn() }));
     const clicar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const { pdfs } = abrirPbcComGravador();
-    // O botão de visão já aparece durante a leitura; o de PDF só existe com o PBC carregado.
     expect(await screen.findByRole('heading', { level: 2, name: 'Visão · PBC' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Exportar PDF' })).toBeTruthy();
 
