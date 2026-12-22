@@ -216,7 +216,7 @@ export async function lerEFazerComoDono(browser: Browser): Promise<void> {
   await pagina.getByRole('button', { name: new RegExp(`^${FEITA}`) }).click({ timeout: ESPERA });
   await pagina.getByRole('button', { name: `Marcar feita: ${FEITA}` }).click();
   await expect
-    .poll(() => consultar(`SELECT situacao FROM central.acao WHERE titulo = '${FEITA}'`), { timeout: ESPERA_LONGA })
+    .poll(() => consultar(`SELECT situacao FROM central.acao_do_plano WHERE titulo = '${FEITA}'`), { timeout: ESPERA_LONGA })
     .toBe('feita');
   await pagina.context().close();
 }
