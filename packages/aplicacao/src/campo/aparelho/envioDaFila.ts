@@ -5,7 +5,7 @@ import type { CofreDoCampo, ItemDaFila, ServidorDoCampo } from './portas.ts';
 
 export type DependenciasDoEnvioDaFila = {
   readonly cofre: CofreDoCampo;
-  readonly servidor: ServidorDoCampo;
+  readonly servidor: Pick<ServidorDoCampo, 'registrar'>;
   readonly relogio: Relogio;
 };
 
@@ -25,7 +25,7 @@ type Envio = {
   readonly andamento: Andamento;
 };
 
-const LANCAMENTOS_POR_ENVIO = 25;
+const LANCAMENTOS_POR_ENVIO = 40;
 const FALHAS_SOZINHAS_PARA_ADIAR = 3;
 const METADES = 2;
 const DIAS_ESPERANDO_O_RECUSADO = 7;
