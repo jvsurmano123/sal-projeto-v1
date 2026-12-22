@@ -8,7 +8,6 @@ import {
 } from '@central/dominio';
 import { z } from 'zod';
 import { medidasGravadas, medidasParaGravar } from './medidaDoRoteiro.ts';
-import { esquemaDoRoteiroDeVisita } from './padroesDocumentais.ts';
 import { valeDesdeQuando } from './roteirosPublicados.ts';
 
 const TAMANHO_DO_TITULO = 160;
@@ -18,13 +17,14 @@ const RESPOSTAS_POR_PEDIDO = 300;
 
 const resposta = z.enum(RESPOSTAS_DO_ROTEIRO).nullable();
 const observacao = z.string().max(TAMANHO_DO_TEXTO);
-const origemNoCelular = z.strictObject({
+const camposDaOrigem = {
   itemId: z.string().min(1),
   fotoRef: z.string().nullable(),
   em: z.iso.datetime({ offset: true }),
   recebidoEm: z.iso.datetime({ offset: true }).optional(),
   origem: z.enum(ORIGENS_DA_RESPOSTA).optional(),
-});
+};
+const origemNoCelular = z.strictObject(camposDaOrigem);
 const contaDasFotos = {
   quantidadeDeFotos: z.number().int().min(0).optional(),
   fotosDescartadas: z.number().int().min(0).optional(),
@@ -46,8 +46,9 @@ const itemDoCelularParaSalvar = z.strictObject({
   ...contaDasFotos,
 });
 
-const itemGravadoPeloCelular = origemNoCelular
-  .extend({
+const itemGravadoPeloCelular = z
+  .object({
+    ...camposDaOrigem,
     situacao: resposta,
     observacao: z.string().optional(),
     medidas: medidasGravadas.optional(),
@@ -99,8 +100,13 @@ type LinhaDaVersao = {
 };
 type LinhaDoDocumento = { readonly padrao_versao_id: string; readonly conteudo: unknown };
 
+const perguntasPublicadas = z.object({
+  tipo: z.literal('roteiro_visita'),
+  secoes: z.array(z.object({ itens: z.array(z.object({ id: z.string(), pergunta: z.string() })) })),
+});
+
 function perguntasDoDocumento(conteudo: unknown): ReadonlyMap<string, string> {
-  const lido = esquemaDoRoteiroDeVisita.safeParse(conteudo);
+  const lido = perguntasPublicadas.safeParse(conteudo);
   if (!lido.success) return new Map();
   return new Map(lido.data.secoes.flatMap(({ itens }) => itens.map(({ id, pergunta }) => [id, pergunta])));
 }
