@@ -7,14 +7,18 @@ import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../testes/renderizarNoCamp
 
 const ID = '01900000-0000-7000-9000-0000000000aa';
 
-async function recusarDistribuicao(cofre: CofreDoCampo, autorId: string = I.usuario) {
+async function recusarDistribuicao(
+  cofre: CofreDoCampo,
+  autorId: string = I.usuario,
+  codigo = 'produto_pronto_insuficiente',
+) {
   await cofre.enfileirar({
     fazendaId: I.fazenda,
     autorId,
     hoje: HOJE_NO_CAMPO,
     decisao: 'pode',
     situacao: 'recusado',
-    erro: { codigo: 'produto_pronto_insuficiente', campo: null },
+    erro: { codigo, campo: null },
     enviadoEm: '2026-12-03T14:05:00.000Z',
     lancamento: {
       id: ID,
@@ -62,11 +66,23 @@ async function recusarBaixa(cofre: CofreDoCampo) {
 }
 
 describe('T-592 · corrigir lançamento recusado', () => {
+  it('lançamento incompleto manda corrigir ou descartar', async () => {
+    const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, perfil: 'capataz' });
+    await recusarDistribuicao(cofre, I.usuario, 'lancamento_invalido');
+    fireEvent.click(await screen.findByRole('link', { name: 'Corrigir' }));
+    expect((await screen.findByText('Motivo:')).parentElement?.textContent).toBe(
+      'Motivo: O lançamento veio incompleto. Corrija ou descarte.',
+    );
+  });
+
   it('a distribuição que falhou abre a correção pelo cartão e volta para a fila com os sacos novos', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, perfil: 'capataz' });
     await recusarDistribuicao(cofre);
     fireEvent.click(await screen.findByRole('link', { name: 'Corrigir' }));
     expect(await screen.findByText('Motivo:')).toBeTruthy();
+    const subtitulo = screen.getByRole('heading', { level: 1 }).nextElementSibling;
+    expect(subtitulo?.textContent).toMatch(/^Distribuição/);
+    expect(subtitulo?.className).not.toContain('truncate');
     fireEvent.change(screen.getByLabelText('Sacos no cocho'), { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar correção' }));
     await waitFor(async () => {

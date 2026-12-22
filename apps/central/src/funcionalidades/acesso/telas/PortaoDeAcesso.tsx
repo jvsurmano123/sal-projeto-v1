@@ -1,13 +1,14 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import { enderecoDeEntrar } from '../caminhos';
 import { AcessoPeloAppAtual } from '../componentes/AcessoPeloAppAtual';
 import { EsperaDoAcesso } from '../componentes/EsperaDoAcesso';
-import { FalhaAoConferirAcesso } from '../componentes/FalhaAoConferirAcesso';
 import { MolduraDeAcesso } from '../componentes/MolduraDeAcesso';
 import { useAcessoACentral } from '../dados/useAcessoACentral';
 import { useSairDaCentral } from '../dados/useSairDaCentral';
 import { ProvedorDosPapeis } from '../papeisDaSessao.tsx';
+import { AcessoSemConferencia } from './AcessoSemConferencia';
+import { AcessoSemSessao } from './AcessoSemSessao';
 import { PortaoDoTermo } from './TelaTermoDeUso';
 
 export const prancheta = 'T-009' as const;
@@ -28,9 +29,11 @@ function Conteudo({ fazendaNaCentral }: { readonly fazendaNaCentral: 'ligada' | 
 export function PortaoDeAcesso({
   enderecoDoAppAtual,
   fazendaNaCentral = 'desligada',
+  caminhoDoCampo,
 }: {
   readonly enderecoDoAppAtual: string;
   readonly fazendaNaCentral?: 'ligada' | 'desligada';
+  readonly caminhoDoCampo?: string | undefined;
 }) {
   const { leitura, tentarDeNovo } = useAcessoACentral();
   const { situacao: saida, sair } = useSairDaCentral();
@@ -47,9 +50,9 @@ export function PortaoDeAcesso({
           </ProvedorDosPapeis>
         );
       case 'sem_sessao':
-        return <Navigate replace to={enderecoDeEntrar(aqui)} />;
+        return <AcessoSemSessao caminhoDoCampo={caminhoDoCampo} entrada={enderecoDeEntrar(aqui)} />;
       case 'sessao_expirada':
-        return <Navigate replace to={enderecoDeEntrar(aqui, 'sessao_expirada')} />;
+        return <AcessoSemSessao caminhoDoCampo={caminhoDoCampo} entrada={enderecoDeEntrar(aqui, 'sessao_expirada')} />;
       case 'segundo_fator':
         return (
           <MolduraDeAcesso>
@@ -76,13 +79,5 @@ export function PortaoDeAcesso({
         );
     }
   }
-  return (
-    <MolduraDeAcesso>
-      {leitura.tipo === 'falhou' ? (
-        <FalhaAoConferirAcesso erro={leitura.erro} aoTentarDeNovo={tentarDeNovo} />
-      ) : (
-        <EsperaDoAcesso />
-      )}
-    </MolduraDeAcesso>
-  );
+  return <AcessoSemConferencia leitura={leitura} caminhoDoCampo={caminhoDoCampo} aoTentarDeNovo={tentarDeNovo} />;
 }

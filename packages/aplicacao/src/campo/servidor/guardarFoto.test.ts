@@ -30,7 +30,7 @@ function repositorio(autor: string | null = usuario.id) {
   const gravadas: FotoParaGravar[] = [];
   const fotos: RepositorioDasFotos = {
     lerAutorDoEvento: () => Promise.resolve(sucesso(autor)),
-    existeFoto: (id) => Promise.resolve(sucesso(gravadas.some((gravada) => gravada.id === id))),
+    lerEventoDaFoto: (id) => Promise.resolve(sucesso(gravadas.find((gravada) => gravada.id === id)?.eventoId ?? null)),
     gravar: (gravacao) => {
       gravadas.push(gravacao);
       return Promise.resolve(sucesso(null));
@@ -52,6 +52,16 @@ describe('D-729 · guardar a foto do lançamento', () => {
     expect(gravadas.map(({ caminho, enviadaPor }) => [caminho, enviadaPor])).toEqual([
       ['fazenda/evento/foto-1.jpg', usuario.id],
     ]);
+  });
+
+  it('SAA-263 · a mesma foto em outro lançamento não é dada como guardada', async () => {
+    const { fotos, gravadas } = repositorio();
+    const guardar = criarGuardarFoto({ fotos });
+    await guardar({ usuario, foto: foto() });
+    expect(await guardar({ usuario, foto: foto({ eventoId: 'corrigido' }) })).toEqual(
+      falha({ codigo: 'foto_invalida' }),
+    );
+    expect(gravadas).toHaveLength(1);
   });
 
   it('só quem lançou anexa a foto, e o evento precisa já ter chegado', async () => {

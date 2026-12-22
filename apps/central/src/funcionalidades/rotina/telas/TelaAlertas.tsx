@@ -13,6 +13,7 @@ import {
   Vazio,
 } from '../../comum';
 import { FormularioDaAcao } from '../componentes/FormularioDaAcao.tsx';
+import { SoUmRegistro, useRegistroDoEndereco } from '../componentes/SoUmRegistro.tsx';
 import { useAlertas } from '../dados/leituras.ts';
 import { SELO_DA_GRAVIDADE } from '../textos.ts';
 
@@ -125,10 +126,49 @@ function PainelDoAlerta(props: {
   );
 }
 
+function AlertasFiltrados(props: {
+  readonly todos: ReadonlyArray<AlertaDaFazenda>;
+  readonly nomeDaFazenda: (id: string) => string;
+  readonly aoAbrir: (aberto: Aberto) => void;
+}) {
+  const { todos } = props;
+  const [filtro, setFiltro] = useState<Filtro>('abertos');
+  const { id, verTodos } = useRegistroDoEndereco('alerta');
+  const alertas = id === null ? filtrar(todos, filtro) : todos.filter((alerta) => alerta.id === id);
+  const filtros =
+    id === null ? (
+      <Filtros rotulo="Filtrar alertas" opcoes={opcoesDosFiltros(todos)} ativo={filtro} aoMudar={setFiltro} />
+    ) : (
+      <SoUmRegistro texto="Mostrando só o alerta que você abriu." rotulo="Ver todos os alertas" aoVerTodos={verTodos} />
+    );
+  if (alertas.length === 0) {
+    return (
+      <>
+        {filtros}
+        <Vazio titulo="Nenhum alerta aqui">Nada pede a sua atenção.</Vazio>
+      </>
+    );
+  }
+  return (
+    <>
+      {filtros}
+      <ul className="flex flex-col border border-border">
+        {alertas.map((alerta) => (
+          <CartaoDoAlerta
+            key={alerta.id}
+            alerta={alerta}
+            fazenda={props.nomeDaFazenda(alerta.fazendaId)}
+            aoAbrir={props.aoAbrir}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function TelaAlertas() {
   const leitura = useAlertas();
   const { nomeDaFazenda } = useFazendasDaCarteira();
-  const [filtro, setFiltro] = useState<Filtro>('abertos');
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const fechar = () => {
     setAberto(null);
@@ -140,35 +180,7 @@ export function TelaAlertas() {
         visitas fora da frequência contratada. Cada alerta traz a origem e o limite aplicado.
       </CabecalhoDaPagina>
       <ConteudoDaLeitura leitura={leitura} rotulo="Carregando os alertas">
-        {(todos) => {
-          const alertas = filtrar(todos, filtro);
-          const filtros = (
-            <Filtros rotulo="Filtrar alertas" opcoes={opcoesDosFiltros(todos)} ativo={filtro} aoMudar={setFiltro} />
-          );
-          if (alertas.length === 0) {
-            return (
-              <>
-                {filtros}
-                <Vazio titulo="Nenhum alerta aqui">Nada pede a sua atenção.</Vazio>
-              </>
-            );
-          }
-          return (
-            <>
-              {filtros}
-              <ul className="flex flex-col border border-border">
-                {alertas.map((alerta) => (
-                  <CartaoDoAlerta
-                    key={alerta.id}
-                    alerta={alerta}
-                    fazenda={nomeDaFazenda(alerta.fazendaId)}
-                    aoAbrir={setAberto}
-                  />
-                ))}
-              </ul>
-            </>
-          );
-        }}
+        {(todos) => <AlertasFiltrados todos={todos} nomeDaFazenda={nomeDaFazenda} aoAbrir={setAberto} />}
       </ConteudoDaLeitura>
       {aberto === null ? null : (
         <PainelDoAlerta

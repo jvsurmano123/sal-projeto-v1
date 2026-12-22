@@ -1,25 +1,35 @@
 import {
   autorizar,
+  conferirEntregaDoRelatorio,
+  congelarRelatorio,
   falha,
+  montarRelatorio,
+  novidadeDepoisDaEntrega,
+  paraDiaDaFazenda,
+  paraInstante,
+  podeEntregarORelatorio,
+  relatorioParaOCliente,
   sucesso,
+  type Instante,
   type RecusaNaFazenda,
+  type RelatorioLido,
+  type RelatorioMontado,
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
+import { dimensaoDoJpeg } from '../dimensaoDoJpeg.ts';
+import type { EntregaDoRelatorio, FontesDaEntrega, FotoAberta, ModoDoPedido } from '../entrega.ts';
 import type {
-  EntregaDoRelatorio,
-  ModoDoPedido,
-  RelatorioDaVisitaNaEntrega,
-  VisitaLidaParaEntrega,
-  VisitaParaEntrega,
-} from '../entrega.ts';
-import type {
-  ArquivoDosRelatorios,
+  ArquivoDosRelatoriosMontados,
   ChaveDaVisitaParaEntrega,
-  GeradorDoPdfDoRelatorioDaVisita,
-  LeitorDaVisitaParaEntrega,
+  EntregaDesatualizada,
+  FotosDoRelatorio,
+  GeradorDoPdfDoRelatorioMontado,
+  LeitorDasFontesDoRelatorio,
 } from '../portas.ts';
+
+export const MAXIMO_DE_BYTES_DO_RELATORIO = 10_485_760;
 
 export type ComandoDeEntregarRelatorioDaVisita = {
   readonly usuario: UsuarioParaAutorizar;
@@ -29,57 +39,111 @@ export type ComandoDeEntregarRelatorioDaVisita = {
 
 export type ErroDeEntregarRelatorioDaVisita =
   | RecusaNaFazenda
+  | EntregaDesatualizada
   | { readonly codigo: 'visita_inexistente'; readonly visitaId: string }
-  | { readonly codigo: 'visita_sem_checkout'; readonly visitaId: string };
+  | { readonly codigo: 'visita_sem_checkout'; readonly visitaId: string }
+  | { readonly codigo: 'resumo_obrigatorio' }
+  | { readonly codigo: 'foto_indisponivel'; readonly campo: string }
+  | { readonly codigo: 'fotos_sem_reducao' }
+  | { readonly codigo: 'relatorio_grande_demais' };
 
 export type RelatorioDaVisitaEntregue =
   | { readonly modo: 'previa'; readonly pdf: Uint8Array }
   | { readonly modo: 'entrega'; readonly entrega: EntregaDoRelatorio };
 
 export type DependenciasDeEntregarRelatorioDaVisita = {
-  readonly visitas: LeitorDaVisitaParaEntrega;
-  readonly pdf: GeradorDoPdfDoRelatorioDaVisita;
-  readonly relatorios: ArquivoDosRelatorios;
+  readonly fontes: LeitorDasFontesDoRelatorio;
+  readonly fotos: FotosDoRelatorio;
+  readonly pdf: GeradorDoPdfDoRelatorioMontado;
+  readonly relatorios: ArquivoDosRelatoriosMontados;
   readonly ids: GeradorDeId;
   readonly relogio: Relogio;
 };
 
-type Decisao = Promise<Resultado<RelatorioDaVisitaEntregue, ErroDeEntregarRelatorioDaVisita>>;
+type Falhou = ErroDeEntregarRelatorioDaVisita;
+type Decisao = Promise<Resultado<RelatorioDaVisitaEntregue, Falhou>>;
 
-function exigirConcluida(
-  lida: VisitaLidaParaEntrega | undefined,
-  visitaId: string,
-): Resultado<VisitaParaEntrega, ErroDeEntregarRelatorioDaVisita> {
-  if (lida === undefined) return falha({ codigo: 'visita_inexistente', visitaId });
-  if (lida.situacao === 'sem_checkout') return falha({ codigo: 'visita_sem_checkout', visitaId });
-  return sucesso(lida.visita);
+type VisitaMontada = FontesDaEntrega & {
+  readonly montado: RelatorioMontado;
+  readonly concluidaEm: Instante;
+  readonly agora: Instante;
+};
+
+type PedidoDoPdf = VisitaMontada & { readonly numero: number; readonly comentario: string | null };
+
+function autorizarPedido({
+  modo,
+  usuario,
+  visita,
+}: ComandoDeEntregarRelatorioDaVisita): Resultado<unknown, RecusaNaFazenda> {
+  return modo === 'entrega'
+    ? podeEntregarORelatorio(usuario, visita.fazendaId)
+    : autorizar(usuario, { tipo: 'visitar_fazenda' }, { id: visita.fazendaId });
 }
 
-type PedidoDoPdf = Omit<RelatorioDaVisitaNaEntrega, 'geradoEm'>;
-
-function gerarPdf(dependencias: DependenciasDeEntregarRelatorioDaVisita, pedido: PedidoDoPdf): Promise<Uint8Array> {
-  return dependencias.pdf.gerar({ ...pedido, geradoEm: pedido.visita.checkoutEm });
+async function montarVisita(
+  { fontes, relogio }: DependenciasDeEntregarRelatorioDaVisita,
+  chave: ChaveDaVisitaParaEntrega,
+): Promise<Resultado<VisitaMontada, Falhou>> {
+  const { fazendaId, visitaId } = chave;
+  const lidas = await fontes.lerFontes(chave);
+  if (lidas?.lido.fontes.visita.fazendaId !== fazendaId) return falha({ codigo: 'visita_inexistente', visitaId });
+  const { visita } = lidas.lido.fontes;
+  if (visita.situacao !== 'concluida' || visita.checkoutEm === null)
+    return falha({ codigo: 'visita_sem_checkout', visitaId });
+  const agora = relogio.agora();
+  const hoje = paraDiaDaFazenda(agora, lidas.fazenda.fuso);
+  const montado = montarRelatorio({ ...lidas.lido.fontes, hoje });
+  return sucesso({ ...lidas, montado, agora, concluidaEm: paraInstante(Date.parse(visita.checkoutEm)) });
 }
 
-async function mesmoRelatorio(
+function fotosQueVao({ vimos }: Pick<RelatorioMontado, 'vimos'>) {
+  return vimos.flatMap((item) => item.fotos.filter(({ vai }) => vai).map(({ id, caminho }) => ({ id, caminho })));
+}
+
+async function abrirFotos(
+  { fotos }: DependenciasDeEntregarRelatorioDaVisita,
+  { montado }: VisitaMontada,
+): Promise<Resultado<ReadonlyArray<FotoAberta>, Falhou>> {
+  const pedidas = fotosQueVao(montado);
+  const abertas = pedidas.length === 0 ? [] : await fotos.abrir(montado, pedidas);
+  const falta = pedidas.find(({ id }) => !abertas.some((foto) => foto.id === id && dimensaoDoJpeg(foto.jpeg) !== null));
+  return falta === undefined ? sucesso(abertas) : falha({ codigo: 'foto_indisponivel', campo: falta.id });
+}
+
+async function gerarPdf(
   dependencias: DependenciasDeEntregarRelatorioDaVisita,
-  ultima: EntregaDoRelatorio,
-  pedido: Omit<PedidoDoPdf, 'numero'>,
-): Promise<boolean> {
-  if (ultima.comentario !== pedido.comentario) return false;
-  const repetido = await gerarPdf(dependencias, { ...pedido, numero: ultima.numero });
-  return (await dependencias.relatorios.resumir(repetido)) === ultima.arquivo.sha256;
+  pedido: PedidoDoPdf,
+): Promise<Resultado<Uint8Array, Falhou>> {
+  const abertas = await abrirFotos(dependencias, pedido);
+  if (!abertas.ok) return abertas;
+  const pdf = await dependencias.pdf.gerar({
+    relatorio: relatorioParaOCliente(pedido.montado),
+    fazenda: pedido.fazenda,
+    concluidaEm: pedido.concluidaEm,
+    numero: pedido.numero,
+    geradoEm: pedido.agora,
+    comentario: pedido.comentario,
+    fotos: abertas.valor.map(({ id, jpeg }) => ({ id, jpeg })),
+  });
+  if (pdf.length <= MAXIMO_DE_BYTES_DO_RELATORIO) return sucesso(pdf);
+  const semReducao = abertas.valor.some(({ origem }) => origem === 'original');
+  return falha({ codigo: semReducao ? 'fotos_sem_reducao' : 'relatorio_grande_demais' });
 }
 
-async function entregaRepetida(
-  dependencias: DependenciasDeEntregarRelatorioDaVisita,
-  ultima: EntregaDoRelatorio | undefined,
-  pedido: Omit<PedidoDoPdf, 'numero'> & { readonly entregaId: string },
-): Promise<EntregaDoRelatorio | undefined> {
-  if (ultima === undefined) return undefined;
-  if (ultima.id === pedido.entregaId) return ultima;
-  const mesmo = await mesmoRelatorio(dependencias, ultima, { visita: pedido.visita, comentario: pedido.comentario });
-  return mesmo ? ultima : undefined;
+type Repeticao = {
+  readonly ultima: EntregaDoRelatorio | undefined;
+  readonly lido: RelatorioLido;
+  readonly montado: RelatorioMontado;
+  readonly entregaId: string;
+  readonly comentario: string | null;
+};
+
+function entregaRepetida({ ultima, lido, montado, entregaId, comentario }: Repeticao): EntregaDoRelatorio | undefined {
+  if (ultima === undefined || ultima.id === entregaId) return ultima;
+  const congelada = lido.entregas.find((entrega) => entrega.entregaId === ultima.id);
+  if (congelada === undefined || congelada.relatorio === null || ultima.comentario !== comentario) return undefined;
+  return novidadeDepoisDaEntrega(congelada, montado) === null ? ultima : undefined;
 }
 
 function proximaVersao(ultima: EntregaDoRelatorio | undefined, ids: GeradorDeId) {
@@ -87,46 +151,62 @@ function proximaVersao(ultima: EntregaDoRelatorio | undefined, ids: GeradorDeId)
   return { numero: ultima.numero + 1, documentoId: ultima.documentoId };
 }
 
+type PedidoDeEntrega = ComandoDeEntregarRelatorioDaVisita & { readonly modo: 'entrega' };
+
 async function registrarEntrega(
   dependencias: DependenciasDeEntregarRelatorioDaVisita,
-  comando: ComandoDeEntregarRelatorioDaVisita & { readonly modo: 'entrega' },
-  visita: VisitaParaEntrega,
+  comando: PedidoDeEntrega,
+  { pedido, documentoId }: { readonly pedido: PedidoDoPdf; readonly documentoId: string },
 ): Decisao {
-  const { comentario } = comando;
-  const ultima = await dependencias.relatorios.ultima(visita.id);
-  const repetida = await entregaRepetida(dependencias, ultima, { entregaId: comando.entregaId, visita, comentario });
-  if (repetida !== undefined) return sucesso({ modo: 'entrega', entrega: repetida });
-  const { numero, documentoId } = proximaVersao(ultima, dependencias.ids);
-  const pdf = await gerarPdf(dependencias, { visita, numero, comentario });
+  const pdf = await gerarPdf(dependencias, pedido);
+  if (!pdf.ok) return pdf;
   const entrega = await dependencias.relatorios.registrar(
     {
       id: comando.entregaId,
-      fazendaId: visita.fazendaId,
-      visitaId: visita.id,
+      fazendaId: pedido.montado.fazendaId,
+      visitaId: pedido.montado.visitaId,
       documentoId,
       documentoVersaoId: dependencias.ids.gerar(),
-      numero,
+      numero: pedido.numero,
       entreguePor: comando.usuario.id,
-      entregueEm: dependencias.relogio.agora(),
-      comentario,
+      entregueEm: pedido.agora,
+      comentario: comando.comentario,
+      relatorio: congelarRelatorio(pedido.montado),
     },
-    pdf,
+    pdf.valor,
   );
-  return sucesso({ modo: 'entrega', entrega });
+  return entrega.ok ? sucesso({ modo: 'entrega', entrega: entrega.valor }) : entrega;
+}
+
+async function entregar(
+  dependencias: DependenciasDeEntregarRelatorioDaVisita,
+  comando: PedidoDeEntrega,
+  visita: VisitaMontada,
+): Decisao {
+  const { montado, lido } = visita;
+  const { entregaId, comentario, usuario } = comando;
+  const ultima = await dependencias.relatorios.ultima(montado.visitaId);
+  const repetida = entregaRepetida({ ultima, lido, montado, entregaId, comentario });
+  if (repetida !== undefined) return sucesso({ modo: 'entrega', entrega: repetida });
+  const conferida = conferirEntregaDoRelatorio(usuario, lido.fontes.visita, montado);
+  if (!conferida.ok)
+    return conferida.erro.codigo === 'visita_sem_checkout'
+      ? falha({ codigo: 'visita_sem_checkout', visitaId: montado.visitaId })
+      : falha(conferida.erro);
+  const { numero, documentoId } = proximaVersao(ultima, dependencias.ids);
+  return registrarEntrega(dependencias, comando, { pedido: { ...visita, numero, comentario }, documentoId });
 }
 
 export function criarEntregarRelatorioDaVisita(dependencias: DependenciasDeEntregarRelatorioDaVisita) {
   return async function entregarRelatorioDaVisita(comando: ComandoDeEntregarRelatorioDaVisita): Decisao {
-    const { usuario, visita: chave } = comando;
-    const autorizacao = autorizar(usuario, { tipo: 'visitar_fazenda' }, { id: chave.fazendaId });
+    const autorizacao = autorizarPedido(comando);
     if (!autorizacao.ok) return autorizacao;
-    const concluida = exigirConcluida(await dependencias.visitas.lerVisita(chave), chave.visitaId);
-    if (!concluida.ok) return concluida;
-    if (comando.modo === 'entrega') return registrarEntrega(dependencias, comando, concluida.valor);
-    const visita = concluida.valor;
-    const ultima = await dependencias.relatorios.ultima(visita.id);
+    const montada = await montarVisita(dependencias, comando.visita);
+    if (!montada.ok) return montada;
+    if (comando.modo === 'entrega') return entregar(dependencias, comando, montada.valor);
+    const ultima = await dependencias.relatorios.ultima(montada.valor.montado.visitaId);
     const numero = ultima === undefined ? 1 : ultima.numero + 1;
-    const pdf = await gerarPdf(dependencias, { visita, numero, comentario: comando.comentario });
-    return sucesso({ modo: 'previa', pdf });
+    const pdf = await gerarPdf(dependencias, { ...montada.valor, numero, comentario: comando.comentario });
+    return pdf.ok ? sucesso({ modo: 'previa', pdf: pdf.valor }) : pdf;
   };
 }

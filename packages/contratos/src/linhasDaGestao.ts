@@ -12,12 +12,8 @@ import {
   TIPOS_DO_PEDIDO,
 } from '@central/dominio';
 import { z } from 'zod';
-import {
-  excecoesDaGestao as excecoes,
-  fazendasDoContrato,
-  perfilDaGestao as perfil,
-  roteiroDaGestao as roteiro,
-} from './gestao.ts';
+import { excecoesDaGestao as excecoes, fazendasDoContrato, perfilDaGestao as perfil } from './gestao.ts';
+import { roteiroDaLinha as roteiro } from './roteiroDaVisita.ts';
 
 const versao = z.number().int().min(1);
 const instante = z.string().nullable();
@@ -132,6 +128,7 @@ export const esquemaDaLinhaDaVisita = z
     checkout_em: instante,
     relatorio: z.string(),
     motivo: z.string().nullable(),
+    roteiro_versao_id: z.string().nullable().optional(),
   })
   .transform((linha) => ({
     id: linha.id,
@@ -149,7 +146,20 @@ export const esquemaDaLinhaDaVisita = z
     checkoutEm: linha.checkout_em,
     relatorio: linha.relatorio,
     motivo: linha.motivo,
+    ...(linha.roteiro_versao_id === undefined ? {} : { roteiroVersaoId: linha.roteiro_versao_id }),
   }));
+
+const VISITA_ILEGIVEL = { id: '', fazenda_id: '', dia: '', hora: '' };
+
+export const esquemaDaVisitaIlegivel = z
+  .object({
+    id: z.string().catch(''),
+    fazenda_id: z.string().catch(''),
+    dia: z.string().catch(''),
+    hora: z.string().catch(''),
+  })
+  .catch(VISITA_ILEGIVEL)
+  .transform((linha) => ({ id: linha.id, fazendaId: linha.fazenda_id, dia: linha.dia, hora: linha.hora }));
 
 export const esquemaDaLinhaDoPedido = z
   .object({

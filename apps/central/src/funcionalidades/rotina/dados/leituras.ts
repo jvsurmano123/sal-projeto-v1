@@ -26,11 +26,6 @@ export function useVisitas(inicio: string, fim: string) {
   return useLeitura(useCallback(() => gestao.lerVisitas({ inicio, fim }), [gestao, inicio, fim]));
 }
 
-export function useVisita(id: string) {
-  const { gestao } = useCasosDeUso();
-  return useLeitura(useCallback(() => gestao.lerVisita(id), [gestao, id]));
-}
-
 export function useMeuDia(hoje: string) {
   const { gestao } = useCasosDeUso();
   return useLeitura(
@@ -44,7 +39,7 @@ export function useMeuDia(hoje: string) {
       if (!visitas.ok) return visitas;
       if (!alertas.ok) return alertas;
       if (!acoes.ok) return acoes;
-      return sucesso({ visitas: visitas.valor, alertas: alertas.valor, acoes: acoes.valor });
+      return sucesso({ ...visitas.valor, alertas: alertas.valor, acoes: acoes.valor });
     }, [gestao, hoje]),
   );
 }
@@ -108,7 +103,10 @@ export function useFrequenciaDoMes(hoje: string) {
       if (!visitas.ok) return visitas;
       if (!contratos.ok) return contratos;
       if (!carteira.ok) return carteira;
-      return sucesso(frequenciaDoMes(visitas.valor, contratos.valor, carteira.valor.fazendas));
+      return sucesso({
+        clientes: frequenciaDoMes(visitas.valor.visitas, contratos.valor, carteira.valor.fazendas),
+        ilegiveis: visitas.valor.ilegiveis.length,
+      });
     }, [gestao, consultarCarteira, hoje]),
   );
 }

@@ -1,11 +1,11 @@
 import { FOTOS_PARA_AVISAR_DE_ESPACO, fotosQueCabem } from '@central/dominio';
 import { TriangleAlert } from 'lucide-react';
 import { useAparelhoDoCampo } from '../../dados/useAparelhoDoCampo.ts';
-import { useFotosPendentes } from '../../dados/useFotosPendentes.ts';
+import { useFotosDoCampo } from '../../dados/useFotosDoCampo.ts';
 
 export function AvisoDeEspaco() {
   const { aparelho } = useAparelhoDoCampo();
-  const fotosNaFila = useFotosPendentes().length;
+  const fotosNaFila = useFotosDoCampo().length;
   if (aparelho.cotaEmBytes === null || aparelho.usoEmBytes === null) return null;
   const cabem = fotosQueCabem(aparelho.cotaEmBytes - aparelho.usoEmBytes);
   if (cabem >= FOTOS_PARA_AVISAR_DE_ESPACO) return null;

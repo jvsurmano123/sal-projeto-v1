@@ -23,6 +23,8 @@ export type {
 export type { ContextoDoErro, GeradorDeId, RastreadorDeErros, Relogio } from './compartilhado/portas.ts';
 export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
 export * from './documento-versionado/casos-de-uso/entregarRelatorioDaVisita.ts';
+export * from './documento-versionado/casos-de-uso/registrarNaVisita.ts';
+export * from './documento-versionado/casos-de-uso/guardarFotoDoRelatorio.ts';
 export * from './documento-versionado/casos-de-uso/abrirLinkDaEntrega.ts';
 export type * from './documento-versionado/entrega.ts';
 export type * from './documento-versionado/portas.ts';

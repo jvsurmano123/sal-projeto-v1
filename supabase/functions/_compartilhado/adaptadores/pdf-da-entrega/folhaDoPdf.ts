@@ -143,10 +143,31 @@ export function escreverAlinhadoADireita(
   escreverTexto(folha, texto, { ...ponto, x: ponto.x - larguraDoTexto(folha, texto, ponto.estilo) });
 }
 
-export function quebrarEmLinhas(folha: Folha, texto: string, medida: { estilo: EstiloDoTexto; largura: number }) {
+const LETRAS_DE_PALAVRA_LONGA = 20;
+
+type MedidaDaLinha = { readonly estilo: EstiloDoTexto; readonly largura: number };
+
+function partesQueCabem(folha: Folha, palavra: string, medida: MedidaDaLinha): ReadonlyArray<string> {
+  const curta = palavra.length <= LETRAS_DE_PALAVRA_LONGA;
+  if (curta || larguraDoTexto(folha, palavra, medida.estilo) <= medida.largura) return [palavra];
+  const partes: string[] = [];
+  let atual = '';
+  for (const letra of palavra) {
+    if (atual !== '' && larguraDoTexto(folha, atual + letra, medida.estilo) > medida.largura) {
+      partes.push(atual);
+      atual = letra;
+    } else {
+      atual += letra;
+    }
+  }
+  return [...partes, atual];
+}
+
+export function quebrarEmLinhas(folha: Folha, texto: string, medida: MedidaDaLinha) {
   const linhas: string[] = [];
   let atual = '';
-  for (const palavra of texto.split(/\s+/).filter((parte) => parte !== '')) {
+  const palavras = texto.split(/\s+/).filter((parte) => parte !== '');
+  for (const palavra of palavras.flatMap((inteira) => partesQueCabem(folha, inteira, medida))) {
     const tentativa = atual === '' ? palavra : `${atual} ${palavra}`;
     if (atual !== '' && larguraDoTexto(folha, tentativa, medida.estilo) > medida.largura) {
       linhas.push(atual);

@@ -95,6 +95,7 @@ function criarServidor() {
       return sucesso(resultados);
     },
     decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    lerSituacoes: () => Promise.resolve(sucesso([])),
     fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   return {

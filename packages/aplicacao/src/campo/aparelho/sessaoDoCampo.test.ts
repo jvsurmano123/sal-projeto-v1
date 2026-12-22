@@ -4,8 +4,12 @@ import { usuarioDoCampo } from '@central/dominio/testes';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import {
   criarAbrirCampo,
+  criarGarantirRegistroDoAparelho,
+  criarLerRegistroDoAparelho,
+  criarRegistrarAparelhoDoCampo,
   criarSairDoCampo,
   type ErroDoPerfil,
+  type EstadoDoRegistro,
   type GuardaDoPerfil,
   type PerfilDoCampo,
 } from './sessaoDoCampo.ts';
@@ -29,12 +33,21 @@ function montar(resposta: PerfilDoCampo | ErroDoPerfil, opcoes: OpcoesDeMontagem
   let noAparelho = guardado;
   let saiu = false;
   let registros = 0;
+  const estados: EstadoDoRegistro[] = [];
+  const esperas: number[] = [];
   const guarda: GuardaDoPerfil = {
     lerUltimo: () => Promise.resolve(noAparelho),
     guardar: (perfil) => {
-      noAparelho = perfil;
+      const registroDoAparelho = noAparelho?.usuarioId === perfil.usuarioId ? noAparelho.registroDoAparelho : undefined;
+      noAparelho = { ...perfil, ...(registroDoAparelho === undefined ? {} : { registroDoAparelho }) };
       return Promise.resolve();
     },
+    marcarRegistro: (usuarioId, registroDoAparelho) => {
+      if (noAparelho?.usuarioId === usuarioId) noAparelho = { ...noAparelho, registroDoAparelho };
+      estados.push(registroDoAparelho);
+      return Promise.resolve();
+    },
+    observar: () => () => undefined,
     esquecer: () => {
       noAparelho = null;
       return Promise.resolve();
@@ -54,8 +67,17 @@ function montar(resposta: PerfilDoCampo | ErroDoPerfil, opcoes: OpcoesDeMontagem
       );
     },
   };
+  const esperar = (milissegundos: number) => {
+    esperas.push(milissegundos);
+    return Promise.resolve();
+  };
+  const registrarAparelho = criarRegistrarAparelhoDoCampo({ guarda, servidor, esperar });
   return {
-    abrir: criarAbrirCampo({ guarda, servidor }),
+    abrir: criarAbrirCampo({ guarda, servidor, registrarAparelho }),
+    garantir: criarGarantirRegistroDoAparelho({ guarda, registrarAparelho }),
+    lerRegistro: criarLerRegistroDoAparelho({ guarda }),
+    estados,
+    esperas,
     sair: criarSairDoCampo({ guarda, servidor }),
     noAparelho: () => noAparelho,
     saiu: () => saiu,
@@ -67,7 +89,7 @@ describe('abrir o campo', () => {
   it('com internet, lê o perfil no servidor e guarda no aparelho para abrir sem sinal depois', async () => {
     const campo = montar(PERFIL);
     expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
-    expect(campo.noAparelho()).toEqual(PERFIL);
+    expect(campo.noAparelho()).toMatchObject(PERFIL);
   });
 
   it('D-987 · no login com sinal, o aparelho é gravado no nome da pessoa', async () => {
@@ -155,5 +177,57 @@ describe('abrir o campo', () => {
     await campo.sair();
     expect(campo.noAparelho()).toBeNull();
     expect(campo.saiu()).toBe(true);
+  });
+});
+
+describe('SAA-263 · placar 2 · registro do aparelho é tentado de novo e fica guardado', () => {
+  it('tenta 5 vezes, com espera crescente, e guarda "registrado"', async () => {
+    const campo = montar(PERFIL, { falhasAoRegistrar: 4 });
+    await campo.abrir();
+    await vi.waitFor(async () => {
+      expect(await campo.lerRegistro()).toBe('registrado');
+    });
+    expect(campo.registros()).toBe(5);
+    expect(campo.esperas).toEqual([2000, 4000, 8000, 16_000]);
+    expect(campo.estados).toEqual(['tentando', 'registrado']);
+  });
+
+  it('guarda "falhou" e tenta de novo na próxima sincronização', async () => {
+    const campo = montar(PERFIL, { falhasAoRegistrar: 5 });
+    await campo.abrir();
+    await vi.waitFor(async () => {
+      expect(await campo.lerRegistro()).toBe('falhou');
+    });
+    await campo.garantir(PERFIL.usuarioId);
+    expect(await campo.lerRegistro()).toBe('registrado');
+    expect(campo.registros()).toBe(6);
+    expect(campo.estados).toEqual(['tentando', 'falhou', 'registrado']);
+  });
+
+  it('quem abriu sem sinal registra o aparelho quando o sinal volta', async () => {
+    const campo = montar({ codigo: 'sem_conexao' }, { guardado: PERFIL });
+    await campo.abrir();
+    expect(await campo.lerRegistro()).toBeNull();
+    await campo.garantir(PERFIL.usuarioId);
+    expect(await campo.lerRegistro()).toBe('registrado');
+  });
+
+  it('aparelho já registrado continua registrado se a nova conferência falhar', async () => {
+    const campo = montar(PERFIL, {
+      guardado: { ...PERFIL, registroDoAparelho: 'registrado' },
+      falhasAoRegistrar: 9,
+    });
+    await campo.abrir();
+    await vi.waitFor(() => {
+      expect(campo.registros()).toBe(5);
+    });
+    expect(await campo.lerRegistro()).toBe('registrado');
+    expect(campo.estados).not.toContain('falhou');
+  });
+
+  it('duas chamadas ao mesmo tempo usam a mesma tentativa', async () => {
+    const campo = montar({ codigo: 'sem_conexao' }, { guardado: PERFIL });
+    await Promise.all([campo.garantir(PERFIL.usuarioId), campo.garantir(PERFIL.usuarioId)]);
+    expect(campo.registros()).toBe(1);
   });
 });

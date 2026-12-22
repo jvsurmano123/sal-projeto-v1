@@ -10,7 +10,13 @@ import {
   type EventosRegistrados,
   type RegistrarEventos,
 } from '@central/contratos';
-import { sucesso, type LancamentoDoCampo, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
+import {
+  dependeDeAlgum,
+  sucesso,
+  type LancamentoDoCampo,
+  type Resultado,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
 import type { ServidorDosLancamentos } from '../_compartilhado/lancamentosDoCampo.ts';
 import type { ContextoDaRequisicao, DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
@@ -80,11 +86,24 @@ function lancamentoDoEvento(
   return convertido;
 }
 
+function lancamentoSemParados(
+  evento: EventoDaRemessa,
+  fazendaId: string,
+  parados: Set<string>,
+): EventoRegistradoNaResposta | LancamentoDoCampo {
+  const lido = lancamentoDoEvento(evento, fazendaId);
+  const espera = !('erro' in lido) && dependeDeAlgum(lido, parados);
+  const id = idInformado(evento.informado);
+  if (('erro' in lido || espera) && id !== null) parados.add(id);
+  return espera ? semGravar(evento, 'nao_processado', { codigo: 'falha_no_servidor', campo: null }) : lido;
+}
+
 function separarEventos(eventos: ReadonlyArray<unknown>, fazendaId: string) {
   const resultados = new Map<number, EventoRegistradoNaResposta>();
   const validos: Valido[] = [];
+  const parados = new Set<string>();
   for (const [posicao, informado] of eventos.entries()) {
-    const lido = lancamentoDoEvento({ posicao, informado }, fazendaId);
+    const lido = lancamentoSemParados({ posicao, informado }, fazendaId, parados);
     if ('erro' in lido) resultados.set(posicao, lido);
     else validos.push({ posicao, lancamento: lido });
   }
@@ -109,7 +128,8 @@ function montarResposta(
         semGravar({ posicao, informado: lancamento }, 'nao_processado', { codigo: 'falha_no_servidor', campo: null }),
       ];
     if (!gravado.ok) return [naoGravou({ posicao, informado: lancamento }, gravado.erro)];
-    return [{ posicao, id: lancamento.id, erro: null, ...gravado.valor }];
+    const { situacao, repeticao, causaDaRevisao = null } = gravado.valor;
+    return [{ posicao, id: lancamento.id, situacao, repeticao, erro: causaDaRevisao }];
   });
   return [...resultados.values(), ...doLote].sort((a, b) => a.posicao - b.posicao);
 }
@@ -121,6 +141,14 @@ function resultadosDaFalha(
   return [...resultados.values(), ...falhaDaRemessa(validos, 'falha_no_servidor')].sort(
     (a, b) => a.posicao - b.posicao,
   );
+}
+
+function relatarDefeito(log: Remessa['log']) {
+  return (erro: unknown): void => {
+    log.relatarErro('lançamento do campo com defeito', {
+      erroTipo: erro instanceof Error ? erro.name : typeof erro,
+    });
+  };
 }
 
 async function executarRemessa(
@@ -144,12 +172,11 @@ async function executarRemessa(
       aparelhoId,
       segredoHash: segredoHash ?? undefined,
       lancamentos: validos.map(({ lancamento }) => lancamento),
+      aoFalhar: relatarDefeito(log),
     });
     return sucesso({ resultados: montarResposta(resultados, validos, gravados) });
   } catch (erro) {
-    remessa.log.relatarErro('lançamento do campo com defeito', {
-      erroTipo: erro instanceof Error ? erro.name : typeof erro,
-    });
+    relatarDefeito(log)(erro);
     return sucesso({ resultados: resultadosDaFalha(resultados, validos) });
   }
 }

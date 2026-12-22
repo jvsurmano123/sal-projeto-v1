@@ -2,8 +2,9 @@ import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js
 import { falha, sucesso } from '@central/dominio';
 import type { Autenticador, ErroDeEntrarComEmail } from '@central/aplicacao';
 import type { ClienteSupabase } from './clienteSupabase';
+import { CHAVE_DA_SESSAO_ABERTA, encerrarSessaoNoAparelho, pessoaDaSessaoGuardada } from './sessaoGuardada.ts';
 
-export const CHAVE_DA_SESSAO_ABERTA = 'central:sessao-aberta';
+export { CHAVE_DA_SESSAO_ABERTA };
 
 const STATUS_DE_PEDIDO_RECUSADO = 400;
 
@@ -28,26 +29,25 @@ function criarEntrarComEmail(cliente: ClienteSupabase, marcador: MarcadorDeSessa
 
 function criarLerSessao(cliente: ClienteSupabase, marcador: MarcadorDeSessao): Autenticador['lerSessao'] {
   return async () => {
-    const { data } = await cliente.auth.getSession();
+    const { data, error } = await cliente.auth.getSession();
     if (data.session !== null) return { tipo: 'ativa', sessao: { usuarioId: data.session.user.id } };
+    if (isAuthRetryableFetchError(error)) return { tipo: 'sem_conexao' };
     if (marcador.getItem(CHAVE_DA_SESSAO_ABERTA) === null) return { tipo: 'sem_sessao' };
     marcador.removeItem(CHAVE_DA_SESSAO_ABERTA);
     return { tipo: 'expirada' };
   };
 }
 
-export function criarAutenticadorSupabase(cliente: ClienteSupabase, marcador: MarcadorDeSessao) {
+export function criarAutenticadorSupabase(cliente: ClienteSupabase, armazenamento: Storage) {
+  const marcador: MarcadorDeSessao = armazenamento;
   return {
     entrarComEmail: criarEntrarComEmail(cliente, marcador),
     lerSessao: criarLerSessao(cliente, marcador),
-    sair: async () => {
-      marcador.removeItem(CHAVE_DA_SESSAO_ABERTA);
-      const { error } = await cliente.auth.signOut();
-      if (error !== null) await cliente.auth.signOut({ scope: 'local' });
-    },
+    sair: () => encerrarSessaoNoAparelho(cliente.auth, armazenamento),
     observarFimDaSessao: (aoTerminar) => {
       const { data } = cliente.auth.onAuthStateChange((evento) => {
-        if (evento === 'SIGNED_OUT' && marcador.getItem(CHAVE_DA_SESSAO_ABERTA) !== null) aoTerminar();
+        if (evento !== 'SIGNED_OUT' || marcador.getItem(CHAVE_DA_SESSAO_ABERTA) === null) return;
+        if (pessoaDaSessaoGuardada(armazenamento) === null) aoTerminar();
       });
       return () => {
         data.subscription.unsubscribe();

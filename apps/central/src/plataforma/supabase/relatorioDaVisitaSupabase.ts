@@ -32,7 +32,7 @@ export function ultimaEntregaDoRelatorio(
   return { versao: versao.numero, entregueEm: ultima.entregue_em };
 }
 
-async function lerEntregaDoRelatorio(
+export async function lerEntregaDoRelatorio(
   cliente: ClienteSupabase,
   visitaId: string,
 ): Promise<Lido<RelatorioEntregue | null>> {

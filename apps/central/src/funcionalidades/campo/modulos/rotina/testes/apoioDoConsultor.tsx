@@ -3,6 +3,7 @@ import {
   AGORA_NO_CAMPO,
   criarCofreDeFotosEmMemoria,
   criarCofreDoCampoEmMemoria,
+  criarGuardaDoPerfilEmMemoria,
   criarRelogioEmMemoria,
   criarServidorDeFotosEmMemoria,
 } from '@central/aplicacao/testes';
@@ -47,13 +48,10 @@ export async function abrirComoConsultor(rota: string) {
       lerPacote: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
       registrar: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
       decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+      lerSituacoes: () => Promise.resolve(sucesso([])),
       fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
     },
-    guarda: {
-      lerUltimo: () => Promise.resolve(perfil),
-      guardar: () => Promise.resolve(),
-      esquecer: () => Promise.resolve(),
-    },
+    guarda: criarGuardaDoPerfilEmMemoria(perfil),
     perfil: servidorDoPerfilDeTeste(perfil),
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: {

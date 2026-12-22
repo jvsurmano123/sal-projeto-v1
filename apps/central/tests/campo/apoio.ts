@@ -116,7 +116,7 @@ export async function emularAparelhoDeEntrada(page: Page, taxaDeCpu: number = CP
 }
 
 async function prepararSePreciso(page: Page): Promise<void> {
-  const preparar = page.getByRole('button', { name: 'Preparar para o campo' });
+  const preparar = page.getByRole('button', { name: 'Baixar dados de hoje' });
   const grade = page.getByRole('heading', { name: 'O que vai lançar?' });
   await expect(preparar.or(grade)).toBeVisible({ timeout: 120_000 });
   if (await preparar.isVisible()) await preparar.click();

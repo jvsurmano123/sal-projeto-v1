@@ -10,6 +10,7 @@ import {
   Recusa,
   useSalvarCorrecao,
 } from './correcaoComum.tsx';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 type Compra = PayloadsDoCampo['compra'];
 
@@ -44,6 +45,7 @@ export function FormularioDaCompra({
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
+        oQueFalta={faltaEncurtar(gta)}
         aoSalvar={() => {
           const linhas = payload.linhas.map((linha, posicao) => ({
             ...linha,

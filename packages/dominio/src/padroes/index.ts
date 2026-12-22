@@ -29,6 +29,7 @@ export {
   type TabelaDeForrageirasVigente,
 } from './tabelaDeForrageiras.ts';
 export * from './padroesDocumentais.ts';
+export * from './medidaDoItem.ts';
 export {
   caminhoDeTelaValido,
   editarPadraoDocumental,

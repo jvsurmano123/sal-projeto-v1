@@ -66,6 +66,7 @@ function servidorDeTeste(situacao: ResultadoDoEnvio['situacao']) {
       return Promise.resolve(sucesso(lancamentos.map(({ id }) => ({ id, situacao, erro: null }))));
     },
     decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    lerSituacoes: () => Promise.resolve(sucesso([])),
     fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   return { servidor, registrados };

@@ -5,6 +5,8 @@ import type { CalculoDaEntrada, ValoresDaEntrada } from './calculosDaEntrada.ts'
 import { NUMERO_DE_CAMPO } from './classesDeCampo.ts';
 import { DiaDoLancamento } from './DiaDoLancamento.tsx';
 import { SeletorDeInsumo } from './SeletorDeInsumo.tsx';
+import { AvisoDoLimite } from '../../../componentes/AvisoDoLimite.tsx';
+import { marcasDoLimite } from '../../../componentes/limiteDoTexto.ts';
 
 type EmbalagemDoInsumo = PacoteDoCampo['embalagens'][number];
 
@@ -109,13 +111,15 @@ export function CamposDaEntrada({ insumos, embalagens, valores, calculo, aoMudar
         </label>
         <input
           id="observacao-da-entrada"
+          {...marcasDoLimite('observacao-da-entrada', valores.observacao)}
           value={valores.observacao}
           onChange={({ target }) => {
             aoMudar({ observacao: target.value });
           }}
           placeholder="Ex.: NF 1234, fornecedor"
-          className="h-14 border-2 border-input bg-card px-3.5 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
+          className="h-14 border-2 border-input aria-invalid:border-destructive bg-card px-3.5 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
         />
+        <AvisoDoLimite campoId="observacao-da-entrada" texto={valores.observacao} />
       </div>
     </>
   );

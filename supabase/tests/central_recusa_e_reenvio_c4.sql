@@ -20,6 +20,8 @@ BEGIN;
 \set ev_real 'c4f30000-0000-0000-0000-000000000022'
 \set ev_leg  'c4f30000-0000-0000-0000-000000000023'
 \set ev_legr 'c4f30000-0000-0000-0000-000000000024'
+\set ev_antigo 'c4f30000-0000-0000-0000-000000000041'
+\set ev_tarde  'c4f30000-0000-0000-0000-000000000042'
 \set segredo 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
@@ -39,6 +41,17 @@ CREATE FUNCTION pg_temp.reenviar(p_id uuid, p_corrige uuid) RETURNS jsonb LANGUA
       'corrigeEventoId', p_corrige),
     'c4f00000-0000-0000-0000-0000000000a1', 'c4f00000-0000-0000-0000-0000000000a1', 'celular-a',
     'aguardando_aprovacao', jsonb_build_object('autor_declarado', 'c4f00000-0000-0000-0000-0000000000a1'),
+    '{}'::text[], '{}'::jsonb, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 0)
+$$;
+
+CREATE FUNCTION pg_temp.enviar_de_70_dias(p_id uuid) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT central.gravar_lancamento_do_campo_em_nome(
+    jsonb_build_object(
+      'id', p_id, 'fazendaId', 'c4f20000-0000-0000-0000-000000000001', 'tipo', 'transferencia',
+      'diaFato', (now() AT TIME ZONE 'America/Cuiaba')::date - 70, 'registradoEm', now(),
+      'payload', '{}'::jsonb, 'payloadVersao', 3, 'regraVersao', '2', 'versoesConhecidas', '{}'::jsonb),
+    'c4f00000-0000-0000-0000-0000000000a1', 'c4f00000-0000-0000-0000-0000000000a1', 'celular-a',
+    'aceito', jsonb_build_object('autor_declarado', 'c4f00000-0000-0000-0000-0000000000a1'),
     '{}'::text[], '{}'::jsonb, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 0)
 $$;
 
@@ -116,6 +129,10 @@ INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor
   payload_versao, situacao, regra_versao, corrige_evento_id)
 VALUES (:'ev_legr', :'faz', 'transferencia', (now() AT TIME ZONE 'America/Cuiaba')::date, now(), :'adm', 'app_campo',
   'central', '{}', 3, 'aceito', '2', :'ev_leg');
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, aparelho_id, payload,
+  payload_versao, situacao, regra_versao)
+VALUES (:'ev_antigo', :'faz', 'transferencia', (now() AT TIME ZONE 'America/Cuiaba')::date - 70, now() - interval '70 days',
+  :'cap', 'app_campo', 'celular-a', '{}', 3, 'aceito', '2');
 INSERT INTO central.evento_aprovacao (fazenda_id, evento_id, decidido_por, decisao, motivo, decidido_em) VALUES
   (:'faz', :'ev_rej', :'ger', 'rejeitado', 'Faltou contar 2 garrotes', now());
 
@@ -123,6 +140,12 @@ SET LOCAL ROLE service_role;
 
 SELECT pg_temp.confere('C4 · D-967 · o pacote do campo leva o motivo da recusa a quem lançou', 'rejeitado|Faltou contar 2 garrotes',
   (SELECT (e ->> 'situacao') || '|' || (e ->> 'motivo') FROM pg_temp.evento_no_pacote(:'ev_rej') e));
+
+SELECT pg_temp.confere('SAA-263 · o aceito que volta depois de 62 dias responde aceito e repetido, sem gravar de novo', 'aceito|true|1',
+  (SELECT concat_ws('|', r ->> 'situacao', r ->> 'repetido') FROM pg_temp.enviar_de_70_dias(:'ev_antigo') r)
+  || '|' || (SELECT count(*) FROM central.evento WHERE id = :'ev_antigo')::text);
+SELECT pg_temp.confere('SAA-263 · o que nunca foi gravado e tem mais de 62 dias não entra', 'recusado|fora_da_janela_do_campo',
+  (SELECT concat_ws('|', r ->> 'situacao', r ->> 'erro') FROM pg_temp.enviar_de_70_dias(:'ev_tarde') r));
 
 SELECT pg_temp.confere('C4 · o reenvio da recusada pede aprovação de novo', 'aguardando_aprovacao',
   pg_temp.reenviar(:'ev_re1', :'ev_rej') ->> 'situacao');

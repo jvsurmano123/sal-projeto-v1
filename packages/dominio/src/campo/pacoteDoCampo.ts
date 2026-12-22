@@ -172,6 +172,8 @@ export type AcaoDoCampo = {
   readonly origem: string;
   readonly situacao: 'aberta' | 'feita';
   readonly feitaEm: string | null;
+  readonly validadaEm?: string | null | undefined;
+  readonly motivo?: string | null | undefined;
 };
 
 export type SituacaoDoEvento = 'aceito' | 'em_revisao' | 'aguardando_aprovacao' | 'rejeitado' | 'anulado';

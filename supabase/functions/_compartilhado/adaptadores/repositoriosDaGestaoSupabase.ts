@@ -8,6 +8,7 @@ import {
   esquemaDaLinhaDoContrato,
   esquemaDaLinhaDoPedido,
   linhaDoRegistro,
+  roteiroParaGravar,
   type Json,
 } from '@central/contratos';
 import {
@@ -47,14 +48,18 @@ function paraJson(valor: object): Json {
   return ehJson(json) ? json : null;
 }
 
-export function argumentos<T extends object>(gravacao: GravacaoDaGestao<T>) {
+export function argumentosComALinha(gravacao: Omit<GravacaoDaGestao<unknown>, 'registro'>, linha: object) {
   return {
     p_chave: gravacao.chave,
     p_autor_id: gravacao.autorId,
     p_versao_esperada: gravacao.versaoEsperada,
     p_conteudo: paraJson(gravacao.comando),
-    p_linha: paraJson(linhaDoRegistro(gravacao.registro)),
+    p_linha: paraJson(linha),
   };
+}
+
+export function argumentos<T extends object>(gravacao: GravacaoDaGestao<T>) {
+  return argumentosComALinha(gravacao, linhaDoRegistro(gravacao.registro));
 }
 
 export function resultadoDaGravacao(
@@ -110,7 +115,10 @@ export function criarRepositorioDasVisitasSupabase(cliente: ClienteDoServidor): 
       return converter(lida, (linha) => esquemaDaLinhaDaVisita.parse(linha));
     },
     jaGravou: criarConsultaDaChave(cliente),
-    guardar: async (gravacao) => resultadoDaGravacao(await cliente.rpc('guardar_visita', argumentos(gravacao))),
+    guardar: async (gravacao) => {
+      const registro = { ...gravacao.registro, roteiro: roteiroParaGravar(gravacao.registro.roteiro) };
+      return resultadoDaGravacao(await cliente.rpc('guardar_visita', argumentos({ ...gravacao, registro })));
+    },
   };
 }
 

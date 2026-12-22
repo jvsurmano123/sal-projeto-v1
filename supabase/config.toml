@@ -106,6 +106,9 @@ import_map = "./functions/deno.json"
 [functions.guardar-foto]
 import_map = "./functions/deno.json"
 
+[functions.guardar-foto-do-relatorio]
+import_map = "./functions/deno.json"
+
 [functions.registrar-vedacao]
 import_map = "./functions/deno.json"
 

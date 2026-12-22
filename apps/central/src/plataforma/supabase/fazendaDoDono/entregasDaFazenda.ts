@@ -8,6 +8,7 @@ export type LinhaDaEntrega = {
   readonly entregue_por: string;
   readonly entregue_em: string;
   readonly comentario_consultor: string | null;
+  readonly relatorio?: unknown;
 };
 
 export type LinhaDaVersao = {
@@ -22,6 +23,7 @@ export type LinhaDoDocumento = {
   readonly tipo: string;
   readonly ano: number | null;
   readonly versao_publicada_id: string | null;
+  readonly visita_id?: string | null;
 };
 
 export type LinhaDaLeitura = { readonly entrega_id: string; readonly lida_em: string };

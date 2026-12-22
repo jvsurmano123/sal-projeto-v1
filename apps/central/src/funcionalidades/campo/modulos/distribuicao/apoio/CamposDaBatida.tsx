@@ -6,6 +6,8 @@ import type { OpcaoDeBatida, ResumoDaBatida, ValoresDaBatida } from './calculosD
 import { NUMERO_DE_CAMPO } from './classesDeCampo.ts';
 import { ExtrasDaBatida } from './ExtrasDaBatida.tsx';
 import { TabelaDeIngredientes } from './TabelaDeIngredientes.tsx';
+import { AvisoDoLimite } from '../../../componentes/AvisoDoLimite.tsx';
+import { marcasDoLimite } from '../../../componentes/limiteDoTexto.ts';
 
 export type PropsCamposDaBatida = {
   readonly opcoes: ReadonlyArray<OpcaoDeBatida>;
@@ -123,13 +125,15 @@ export function CamposDaBatida(props: PropsCamposDaBatida) {
           <textarea
             id="observacao-da-batida"
             rows={1}
+            {...marcasDoLimite('observacao-da-batida', valores.observacao)}
             value={valores.observacao}
             onChange={({ target }) => {
               aoMudar({ observacao: target.value });
             }}
             placeholder="Detalhes, ajustes…"
-            className="min-h-14 resize-none border-2 border-input bg-card px-3.5 py-3.5 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
+            className="min-h-14 resize-none border-2 border-input aria-invalid:border-destructive bg-card px-3.5 py-3.5 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
           />
+          <AvisoDoLimite campoId="observacao-da-batida" texto={valores.observacao} />
         </div>
         <ResumoDosSacos opcao={opcao} resumo={resumo} />
         <AvisoDeFalta faltando={resumo.faltando} />

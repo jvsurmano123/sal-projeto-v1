@@ -6,7 +6,12 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { AutoresDoCampo, ErroDeRegistrarLancamento } from './portas.ts';
+import type {
+  AutoresDoCampo,
+  ComandoDeRegistrarLancamento,
+  ErroDeRegistrarLancamento,
+  RepositorioDosLancamentos,
+} from './portas.ts';
 
 export type Autor = {
   readonly usuario: UsuarioParaAutorizar;
@@ -41,6 +46,15 @@ export function autorIdDoLancamento(lancamento: LancamentoDoCampo, usuario: Usua
 
 export function jaGravadoNoPacote(pacote: PacoteDoCampo, lancamento: LancamentoDoCampo): boolean {
   return eventoJaNoPacote(pacote, lancamento.id);
+}
+
+export async function jaRegistradoPeloAutor(
+  lancamentos: Pick<RepositorioDosLancamentos, 'lerParaDecidir'>,
+  { usuario, lancamento }: Pick<ComandoDeRegistrarLancamento, 'usuario' | 'lancamento'>,
+): Promise<Resultado<boolean, ErroDeRegistrarLancamento>> {
+  const lido = await lancamentos.lerParaDecidir(lancamento.fazendaId, lancamento.id);
+  if (!lido.ok) return lido;
+  return { ok: true, valor: lido.valor?.autorId === autorIdDoLancamento(lancamento, usuario) };
 }
 
 export function autorParaGravacao(

@@ -8,7 +8,7 @@ import {
 } from '@central/dominio';
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
-import type { EstadoDoEnvio } from './useSincronizacao.ts';
+import type { EstadoDoEnvio } from './estadoDoEnvio.ts';
 
 export type FazendaNoCampo = {
   readonly perfil: PerfilDoCampo;
@@ -27,7 +27,10 @@ export type FazendaNoCampo = {
   readonly modoCorrecao: string | null;
   readonly ligarModoCorrecao: (dia: string | null) => void;
   readonly escolherDia: (dia: string | null) => void;
-  readonly lancar: (fato: FatoDoCampo) => Promise<Resultado<LancadoNoAparelho, ErroDeLancarNoCampo>>;
+  readonly lancar: (
+    fato: FatoDoCampo,
+    idReservado?: string,
+  ) => Promise<Resultado<LancadoNoAparelho, ErroDeLancarNoCampo>>;
 };
 
 const Contexto = createContext<FazendaNoCampo | null>(null);
@@ -88,9 +91,10 @@ export function ProvedorDaFazendaNoCampo({
   const diaDoLancamento = modoCorrecao ?? diaEscolhido ?? campo.hoje;
 
   const lancar = useCallback(
-    async (fato: FatoDoCampo) => {
+    async (fato: FatoDoCampo, idReservado?: string) => {
       const autor = { usuario: perfil.usuario, autorNome: perfil.nome ?? null };
-      const resultado = await lancarNoCampo({ ...autor, fazendaId, diaFato: diaDoLancamento, fato });
+      const reserva = idReservado === undefined ? {} : { idReservado };
+      const resultado = await lancarNoCampo({ ...autor, ...reserva, fazendaId, diaFato: diaDoLancamento, fato });
       if (resultado.ok && online) void sincronizar();
       return resultado;
     },

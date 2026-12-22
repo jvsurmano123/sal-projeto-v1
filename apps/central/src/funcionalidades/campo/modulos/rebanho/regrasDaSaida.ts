@@ -2,6 +2,7 @@ import type { FatoDoCampo, LinhaQueSai, LoteDoCampo } from '@central/dominio';
 import { numero } from '../../componentes/formatos.ts';
 import { lerNumero, textoOuNulo } from './apoioDoRebanho.ts';
 import { linhaAcima, linhasQueSaem, type Digitadas } from './linhasQueSaem.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 export type TipoDeSaida = 'venda' | 'abate';
 
@@ -57,7 +58,7 @@ export function situacaoDaSaida(
     linhas: linhasQueSaem(lote, valores.digitadas),
     rendimento: tipo === 'abate' ? rendimentoDoAbate(valores) : null,
   };
-  return { ...base, oQueFalta: oQueFalta(tipo, base, valores) };
+  return { ...base, oQueFalta: oQueFalta(tipo, base, valores) ?? faltaEncurtar(valores.gta) };
 }
 
 export function fatoDaSaida(tipo: TipoDeSaida, situacao: SituacaoDaSaida, valores: ValoresDaSaida): FatoDoCampo | null {

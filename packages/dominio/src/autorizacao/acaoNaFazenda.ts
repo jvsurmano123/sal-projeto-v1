@@ -42,4 +42,7 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'marcar_acao_como_feita'; readonly responsavelId: string }
   | { readonly tipo: 'lancar_distribuicao_retroativa' }
   | { readonly tipo: 'configurar_cocho' }
-  | { readonly tipo: 'visitar_fazenda' };
+  | { readonly tipo: 'visitar_fazenda' }
+  | { readonly tipo: 'validar_acao' }
+  | { readonly tipo: 'escrever_relatorio_da_visita'; readonly consultorId: string }
+  | { readonly tipo: 'entregar_relatorio_da_visita' };

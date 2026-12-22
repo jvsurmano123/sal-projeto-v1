@@ -18,38 +18,13 @@ import type {
   Resultado,
   Visita,
 } from '@central/dominio';
-import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
 import type { HistoricoDoContrato, PdfDoContratoParaEnviar } from './arquivoDoContrato.ts';
+import type { CanalDoRelatorioDaVisita, LeitorDoRelatorioDaVisita } from './portasDoRelatorioDaVisita.ts';
+import type { EnvioDaGestao, FalhaAoLerVisita, FalhaDoPedidoDeGestao } from './portasDaGravacao.ts';
 import type { CarteiraLiberada } from '../equipe-maxima/portas.ts';
 
-export type FalhaDaGravacaoDaGestao =
-  | FalhaDeConexao
-  | { readonly codigo: 'chave_reutilizada' }
-  | { readonly codigo: 'registro_desatualizado' }
-  | { readonly codigo: 'registro_recusado' };
-
-export type GravacaoDaGestao<T> = {
-  readonly chave: string;
-  readonly autorId: string;
-  readonly versaoEsperada: number;
-  readonly comando: object;
-  readonly registro: T;
-};
-
-export type RepositorioDaGestao<T> = {
-  readonly ler: (id: string) => Leitura<T | null>;
-  readonly jaGravou: (chave: string) => Leitura<'ja_gravou' | 'nova'>;
-  readonly guardar: (gravacao: GravacaoDaGestao<T>) => Promise<Resultado<null, FalhaDaGravacaoDaGestao>>;
-};
-
-export type FalhaDoPedidoDeGestao =
-  | FalhaDeConexao
-  | { readonly codigo: 'sem_permissao' }
-  | { readonly codigo: 'registro_desatualizado' }
-  | { readonly codigo: 'recusado'; readonly motivo: string };
-
-export type EnvioDaGestao = Promise<Resultado<null, FalhaDoPedidoDeGestao>>;
+export type * from './portasDaGravacao.ts';
 
 export type EnvioDaEquipeMaxima = Promise<Resultado<CarteiraLiberada, FalhaDoPedidoDeGestao>>;
 
@@ -62,7 +37,7 @@ export type PedidoDeDecisaoDaDespesa = {
   readonly motivo?: string;
 };
 
-export type CanalDaGestao = {
+export type CanalDaGestao = Partial<CanalDoRelatorioDaVisita> & {
   readonly enviarAcao: (pedido: ComAlvo<ComandoDaAcao>) => EnvioDaGestao;
   readonly enviarAlerta: (pedido: ComAlvo<ComandoDoAlerta>) => EnvioDaGestao;
   readonly enviarVisita: (pedido: ComAlvo<ComandoDaVisita>) => EnvioDaGestao;
@@ -199,11 +174,18 @@ export type NomeNaFazenda = { readonly usuarioId: string; readonly nome: string;
 
 export type ContratoLido = Omit<Contrato, 'mensalidade'> & { readonly mensalidade: number | null };
 
-export type LeitorDaGestao = {
+export type VisitaIlegivel = Pick<Visita, 'id' | 'fazendaId' | 'dia' | 'hora'>;
+
+export type VisitasDoPeriodo = {
+  readonly visitas: ReadonlyArray<Visita>;
+  readonly ilegiveis: ReadonlyArray<VisitaIlegivel>;
+};
+
+export type LeitorDaGestao = Partial<LeitorDoRelatorioDaVisita> & {
   readonly lerAcoes: (filtro: FiltroDaFazenda) => Leitura<ReadonlyArray<AcaoDoPlano>>;
   readonly lerAlertas: () => Leitura<ReadonlyArray<AlertaDaFazenda>>;
-  readonly lerVisitas: (periodo: PeriodoDasVisitas) => Leitura<ReadonlyArray<Visita>>;
-  readonly lerVisita: (id: string) => Leitura<Visita | null>;
+  readonly lerVisitas: (periodo: PeriodoDasVisitas) => Leitura<VisitasDoPeriodo>;
+  readonly lerVisita: (id: string) => Promise<Resultado<Visita | null, FalhaAoLerVisita>>;
   readonly lerPedidos: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
   readonly lerLancamentosAguardando?: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
   readonly lerSugestoesDaFazenda?: (fazendaId: string) => Leitura<ReadonlyArray<SugestaoParaAFazenda>>;

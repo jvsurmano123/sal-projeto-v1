@@ -1,7 +1,8 @@
-import { RESPOSTAS_DO_ROTEIRO, type ItemDoRoteiro } from '@central/dominio';
+import { RESPOSTAS_DO_ROTEIRO, roteiroAMostrar, type ItemDoRoteiro } from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { TextoLongo } from '../../comum';
+import { ROTEIRO_EM_BRANCO } from '../textos.ts';
 import type { PropsDaVisita } from './PassosDaVisita.tsx';
 
 type Resposta = (typeof RESPOSTAS_DO_ROTEIRO)[number];
@@ -112,24 +113,40 @@ function BarraDoRoteiro({ feitos, total }: { readonly feitos: number; readonly t
   );
 }
 
+function useRoteiroEditado(lido: ReadonlyArray<ItemDoRoteiro>) {
+  const [roteiro, setRoteiro] = useState(lido);
+  const [posicoes] = useState(() => {
+    const mostrados = new Set(roteiroAMostrar(lido));
+    return new Set(lido.flatMap((item, posicao) => (mostrados.has(item) ? [posicao] : [])));
+  });
+  return {
+    roteiro,
+    itens: roteiro.flatMap((item, posicao) => (posicoes.has(posicao) ? [{ item, posicao }] : [])),
+    mudarItem: (posicao: number, novo: ItemDoRoteiro) => {
+      setRoteiro(roteiro.map((atual, indice) => (indice === posicao ? novo : atual)));
+    },
+  };
+}
+
 export function RoteiroDaVisita(props: PropsDaVisita & { readonly aoGerarAcao: (titulo: string) => void }) {
-  const [roteiro, setRoteiro] = useState(props.visita.roteiro);
-  const [aberto, setAberto] = useState(() => roteiro.findIndex(({ resposta }) => resposta === null));
-  const feitos = roteiro.filter(({ resposta }) => resposta !== null).length;
-  const mudado = JSON.stringify(roteiro) !== JSON.stringify(props.visita.roteiro);
+  const lido = props.visita.roteiro.length === 0 ? ROTEIRO_EM_BRANCO : props.visita.roteiro;
+  const { roteiro, itens, mudarItem } = useRoteiroEditado(lido);
+  const [aberto, setAberto] = useState(() => itens.find(({ item }) => item.resposta === null)?.posicao);
+  const feitos = itens.filter(({ item }) => item.resposta !== null).length;
+  const mudado = JSON.stringify(roteiro) !== JSON.stringify(lido);
   return (
     <section className="flex max-w-[560px] flex-col gap-3">
       <div className="flex items-baseline justify-between">
         <h2 className="font-display text-titulo-2 font-semibold">Roteiro</h2>
         <p className="text-base font-semibold tabular-nums">
-          {feitos} de {roteiro.length}
+          {feitos} de {itens.length}
         </p>
       </div>
-      <BarraDoRoteiro feitos={feitos} total={roteiro.length} />
+      <BarraDoRoteiro feitos={feitos} total={itens.length} />
       <ul className="flex flex-col gap-3">
-        {roteiro.map((item, posicao) => (
+        {itens.map(({ item, posicao }) => (
           <ItemDaVisita
-            key={item.item}
+            key={item.doCelular === undefined ? item.item : `celular:${item.doCelular.itemId}`}
             item={item}
             aberto={aberto === posicao}
             aoAbrir={() => {
@@ -137,7 +154,7 @@ export function RoteiroDaVisita(props: PropsDaVisita & { readonly aoGerarAcao: (
             }}
             aoGerarAcao={props.aoGerarAcao}
             aoMudar={(novo) => {
-              setRoteiro(roteiro.map((atual, indice) => (indice === posicao ? novo : atual)));
+              mudarItem(posicao, novo);
             }}
           />
         ))}

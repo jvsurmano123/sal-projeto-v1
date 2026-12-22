@@ -12,8 +12,14 @@ const agenda = z.strictObject({
 
 const pessoa = z.strictObject({ usuarioId: z.uuid(), nome: z.string(), papel: z.string() });
 
+const semRoteiroPublicado = z.strictObject({}).transform((): z.infer<typeof esquemaDoRoteiroDeVisita> => ({
+  tipo: 'roteiro_visita',
+  tiposDeResposta: [],
+  secoes: [],
+}));
+
 export const esquemaDoPacoteDoConsultor = z.strictObject({
-  roteiro: esquemaDoRoteiroDeVisita,
+  roteiro: z.union([esquemaDoRoteiroDeVisita, semRoteiroPublicado]),
   agenda: z.array(agenda),
   acoes: z.array(esquemaDaAcaoDoPacote),
   pessoas: z.array(pessoa).default([]),

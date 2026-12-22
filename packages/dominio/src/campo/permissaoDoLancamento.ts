@@ -80,6 +80,8 @@ const ACOES: AcoesPorTipo = {
   odometro_final: fixa({ tipo: 'visitar_fazenda' }),
   visita_encerrada: fixa({ tipo: 'visitar_fazenda' }),
   acao_gerada: fixa({ tipo: 'visitar_fazenda' }),
+  acao_validada: fixa({ tipo: 'validar_acao' }),
+  acao_reaberta: fixa({ tipo: 'validar_acao' }),
 };
 
 function acoesDaDistribuicao(pacote: PacoteDoCampo, payload: PayloadsDoCampo['distribuicao']): Acoes {

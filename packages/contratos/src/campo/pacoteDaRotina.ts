@@ -14,6 +14,8 @@ const acao = z.object({
   origem: z.string(),
   situacao: z.enum(['aberta', 'feita']),
   feitaEm: textoOuNulo,
+  validadaEm: textoOuNulo.optional(),
+  motivo: textoOuNulo.optional(),
 });
 
 export const esquemaDaAcaoDoPacote = acao;

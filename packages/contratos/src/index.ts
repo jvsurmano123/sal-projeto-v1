@@ -163,11 +163,14 @@ export {
   esquemaDaLinhaDoComentario,
   esquemaDaLinhaDaEquipe,
   esquemaDaLinhaDaVisita,
+  esquemaDaVisitaIlegivel,
   esquemaDaLinhaDoAlerta,
   esquemaDaLinhaDoContrato,
   esquemaDaLinhaDoPedido,
   linhaDoRegistro,
 } from './linhasDaGestao.ts';
+export { roteiroParaGravar, versoesDoRoteiro } from './roteiroDaVisita.ts';
+export * from './preparoDaVisita.ts';
 export {
   esquemaDaLinhaDaSatisfacao,
   esquemaDoPedidoDaCarteira,

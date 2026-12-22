@@ -3,14 +3,19 @@ import { cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
+import { ConfirmarSegundaDistribuicao } from '../componentes/ConfirmarSegundaDistribuicao.tsx';
 import { DialogoDeDescarte } from '../componentes/DialogoDeDescarte.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
-import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
+import { esperaOutraConta, filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
+import { FotosNasPendencias } from '../componentes/FotosNasPendencias.tsx';
+import { useFocoNoTitulo } from '../componentes/pronto/useFocoNoTitulo.ts';
 import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
+import { useFotosDoCampo } from '../dados/useFotosDoCampo.ts';
+import { useTentarDeNovo, type TentativaDeEnvio } from '../dados/useTentarDeNovo.ts';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
 
 export const prancheta = 'T-592' as const;
@@ -27,14 +32,16 @@ const ERRO_AO_DESCARTAR: Readonly<Record<ErroDeDescartar['codigo'], string>> = {
   so_o_que_foi_recusado: 'Só dá para descartar um lançamento recusado.',
 };
 
-function AvisoDeEnvio() {
+type PropsDoAviso = { readonly sobeSozinho: boolean };
+
+function AvisoDeEnvio({ sobeSozinho }: PropsDoAviso) {
   const { online, envio, sincronizar } = useFazendaNoCampo();
   const enviando = envio.tipo === 'enviando';
   if (!online)
     return (
       <p role="status" className={AVISO_OFFLINE}>
         <WifiOff aria-hidden="true" size={20} className="shrink-0" />
-        Tudo guardado. Enviamos sozinhos quando o sinal voltar.
+        {sobeSozinho ? 'Tudo guardado. Enviamos sozinhos quando o sinal voltar.' : 'Tudo guardado neste aparelho.'}
       </p>
     );
   return (
@@ -65,9 +72,9 @@ function AvisoDeEnvio() {
   );
 }
 
-function useDescarte() {
+function useDescarte(aoTentarDeNovo: TentativaDeEnvio['tentar']) {
   const { perfil, fazendaId } = useFazendaNoCampo();
-  const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
+  const { descartarDoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const descartando = useRef(false);
   const [anuncio, setAnuncio] = useState({ numero: 0, texto: '', falhou: false });
@@ -79,7 +86,9 @@ function useDescarte() {
     gatilho,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
       corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
-      aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
+      aoTentarDeNovo: () => {
+        aoTentarDeNovo(lancamento.id);
+      },
       aoDescartar: ({ currentTarget }) => {
         gatilho.current = currentTarget;
         setConfirmar(lancamento.id);
@@ -124,44 +133,77 @@ function ExportarNoRodape() {
   );
 }
 
+function SegundaDistribuicao({ tentativa }: { readonly tentativa: TentativaDeEnvio }) {
+  const { campo } = useFazendaNoCampo();
+  const { aConfirmar, falhou, confirmar, cancelar } = tentativa;
+  const item = campo.fila.find(({ lancamento }) => lancamento.id === aConfirmar);
+  if (falhou)
+    return (
+      <p role="alert" className="text-base leading-5 text-status-danger">
+        Não deu para tentar de novo. Toque outra vez.
+      </p>
+    );
+  if (item === undefined) return null;
+  return (
+    <ConfirmarSegundaDistribuicao
+      lancamento={item.lancamento}
+      rotulo="Enviar esta também"
+      aoCancelar={cancelar}
+      aoConfirmar={() => {
+        confirmar(item.lancamento.id);
+      }}
+    />
+  );
+}
+
 export function TelaPendencias() {
   const { campo, perfil } = useFazendaNoCampo();
-  const descarte = useDescarte();
+  const tentativa = useTentarDeNovo();
+  const descarte = useDescarte(tentativa.tentar);
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
   const aDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
-  const temNoAparelho = meus.length > 0 || campo.fila.some(({ situacao }) => situacao === 'aguardando_envio');
+  const fotos = useFotosDoCampo();
+  const { onFocus, onBlur } = useFocoNoTitulo();
+  const naFila = campo.fila.filter(({ situacao }) => situacao === 'aguardando_envio');
+  const sobeSozinho = naFila.some((item) => item.autorId === perfil.usuarioId || !esperaOutraConta(item));
+  const temNoAparelho = meus.length > 0 || naFila.length > 0;
   return (
     <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
-      {temNoAparelho ? <AvisoDeEnvio /> : null}
-      <p
-        role="status"
-        aria-live="polite"
-        className={descarte.anuncio.falhou ? 'text-base text-status-danger' : 'sr-only'}
-      >
-        <span key={descarte.anuncio.numero}>{descarte.anuncio.texto}</span>
-      </p>
-      {meus.length === 0 ? (
-        <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
-          Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
-        </EstadoDoCampo>
-      ) : (
-        <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
-          {meus.map((item) => (
-            <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
-          ))}
-        </ul>
-      )}
-      {meus.length === 0 ? null : <ExportarNoRodape />}
-      <FilaDeOutrasPessoas pessoas={deOutros} />
-      {aDescartar === undefined ? null : (
-        <DialogoDeDescarte
-          item={aDescartar}
-          gatilho={descarte.gatilho}
-          aoCancelar={descarte.cancelar}
-          aoDescartar={() => void descarte.descartar(aDescartar.lancamento.id)}
-        />
-      )}
+      <div className="flex flex-col gap-4" onFocus={onFocus} onBlur={onBlur}>
+        {temNoAparelho ? <AvisoDeEnvio sobeSozinho={sobeSozinho} /> : null}
+        <p
+          role="status"
+          aria-live="polite"
+          className={descarte.anuncio.falhou ? 'text-base text-status-danger' : 'sr-only'}
+        >
+          <span key={descarte.anuncio.numero}>{descarte.anuncio.texto}</span>
+        </p>
+        {meus.length === 0 ? (
+          <EstadoDoCampo icone={Inbox} titulo={deOutros.length === 0 ? 'Nada para enviar' : 'Nada seu para enviar'}>
+            Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
+          </EstadoDoCampo>
+        ) : (
+          <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
+            {meus.map((item) => (
+              <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
+            ))}
+          </ul>
+        )}
+        {meus.length === 0 ? null : <ExportarNoRodape />}
+        <FotosNasPendencias fotos={fotos} />
+        <FilaDeOutrasPessoas pessoas={deOutros} />
+        <SegundaDistribuicao tentativa={tentativa} />
+        {aDescartar === undefined ? null : (
+          <DialogoDeDescarte
+            item={aDescartar}
+            fotos={fotos.filter(({ item }) => item?.lancamento.id === aDescartar.lancamento.id).length}
+            gatilho={descarte.gatilho}
+            aoCancelar={descarte.cancelar}
+            aoDescartar={() => void descarte.descartar(aDescartar.lancamento.id)}
+          />
+        )}
+      </div>
     </TelaDoCampo>
   );
 }

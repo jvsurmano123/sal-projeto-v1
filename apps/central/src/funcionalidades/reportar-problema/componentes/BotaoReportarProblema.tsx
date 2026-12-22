@@ -12,6 +12,8 @@ const TAMANHO: Readonly<Record<DensidadeDoReportarProblema, string>> = {
   campo: 'min-h-12 text-base',
 };
 
+const ROTULO = 'max-sm:sr-only';
+
 export function ReportarProblema(props: {
   readonly portas: PortasDoReportarProblema;
   readonly densidade: DensidadeDoReportarProblema;
@@ -28,7 +30,7 @@ export function ReportarProblema(props: {
         onClick={painel.abrir}
       >
         <LifeBuoy aria-hidden size={props.densidade === 'campo' ? 24 : 20} />
-        Reportar problema
+        <span className={ROTULO}>Reportar problema</span>
       </Botao>
       {painel.aberto ? <PainelDoChamado portas={props.portas} painel={painel} /> : null}
     </>
