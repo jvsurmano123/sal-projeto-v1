@@ -1,0 +1,688 @@
+name: Prova SAA-234 do validador (nao integrar)
+'on':
+  push:
+    branches:
+    - prova/SAA-234-validador
+permissions:
+  contents: read
+env:
+  CENTRAL_PORTA_DESENVOLVIMENTO: '5280'
+  CENTRAL_PORTA_PREVIA: '5281'
+  VITE_SUPABASE_URL: https://example.supabase.co
+  VITE_SUPABASE_ANON_KEY: dummy
+  VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
+  VITE_AMBIENTE: producao
+jobs:
+  banco:
+    name: banco (${{ matrix.relogio }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        relogio:
+        - 2027-01-01 02:00:00 UTC
+        - 2027-01-01 15:00:00 UTC
+        - 2027-01-02 15:00:00 UTC
+        - 2027-01-20 15:00:00 UTC
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        fetch-depth: 0
+    - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 22
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      if: ${{ !cancelled() }}
+    - name: Subir o Supabase local enxuto
+      run: pnpm banco:subir
+      if: ${{ !cancelled() }}
+    - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+      with:
+        deno-version: 2.1.4
+    - name: Cache do deno
+      run: cd supabase/functions && deno cache $(ls _compartilhado/adaptadores/*.contrato.ts mcp/*.contrato.ts) */index.ts
+    - name: Relogio em ${{ matrix.relogio }}
+      run: 'sudo timedatectl set-ntp false || true
+
+        sudo systemctl stop chrony systemd-timesyncd hv-kvp-daemon 2>/dev/null || true
+
+        sudo date -s ''${{ matrix.relogio }}''
+
+        '
+    - name: Réplica + migrations + supabase/tests/ no Supabase enxuto
+      run: pnpm banco:testar
+      if: ${{ !cancelled() }}
+    - name: Seed da fazenda típica, duas vezes, e login de cada perfil no Auth local (#207)
+      run: 'pnpm banco:semear
+
+        pnpm banco:semear
+
+        eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" node scripts/semear-banco.mjs --conferir-login
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Dados sintéticos do app atual (schema public), duas vezes (#313)
+      run: 'pnpm banco:semear-app-atual
+
+        pnpm banco:semear-app-atual
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Importação do app atual para o central, idempotente e sem escrever no public (#320)
+      run: pnpm banco:testar-importacao
+      if: ${{ !cancelled() }}
+    - name: Conferências C1, C2, C3, C9 e C10 e relatório de pendências da importação (#324)
+      env:
+        IMPORTACAO_AUTOR_EMAIL: consultor@maxima.test
+      run: 'pnpm importar:app-atual
+
+        pnpm importar:conferir --relatorio "$RUNNER_TEMP/pendencias-da-importacao.md"
+
+        cat "$RUNNER_TEMP/pendencias-da-importacao.md" >> "$GITHUB_STEP_SUMMARY"
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Semente da homologação, duas vezes, sem duplicar (D-997, A3)
+      env:
+        HOMOLOGACAO_SENHA_CONTAS: semente-da-homologacao-no-ci
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export API_URL
+
+        export SUPABASE_SECRET_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        pnpm banco:semear-homologacao
+
+        pnpm banco:contagens-homologacao > "$RUNNER_TEMP/contagens-1.json"
+
+        pnpm banco:semear-homologacao
+
+        pnpm banco:contagens-homologacao > "$RUNNER_TEMP/contagens-2.json"
+
+        diff -u "$RUNNER_TEMP/contagens-1.json" "$RUNNER_TEMP/contagens-2.json"
+
+        echo "ok: a semente da homologação não duplicou nada nas duas passadas"
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato de AutoresDoCampo contra o banco local (ENG-223)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/autoresDoCampoSupabase.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato do evento de rebanho do relatório contra o banco local (E16.2.1)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/eventosDoRebanhoSupabase.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato dos adaptadores do motor de derivados contra o banco local (ENG-223)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/motorDeDerivadosSupabase.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato do recálculo depois da publicação contra o banco local (D1.2)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/publicarDocumentoContrato.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato da publicação real de PAN e recálculo (D1.2.1)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/publicarPanContrato.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato dos leitores do D2 contra o banco local (D2.1)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/motorD2Contrato.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato da leitura sanitária com mais de 1000 linhas contra o banco local (D2.4.2)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/sanidadesComMilLinhas.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato do motor com renovação e frequência contra o banco local (D-624, D-1035)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/motorD2RotinaContrato.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato da entrega atrasada do motor contra o banco local (D2.5, D-1040)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/motorD2EntregasContrato.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato do repositório das fórmulas contra o banco local (D-084, D-085)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/repositorioDasFormulasSupabase.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato da publicação do fechamento e recálculo contra o banco local (D-307, D-993)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY _compartilhado/adaptadores/publicarFechamentoSupabase.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato da mensalidade lida pelo servidor na renovação do gestor (E13.1, D-1038)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        test -n "$SUPABASE_ANON_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_ANON_KEY _compartilhado/adaptadores/contratoDoGestorSupabase.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato do corte de sessão da equipe Máxima contra o Auth local (B2, D-942, D-986)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/equipeMaximaContrato.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Catálogo real do servidor MCP monta toda ferramenta (ADR 0011)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        export SUPABASE_ANON_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        test -n "$SUPABASE_ANON_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-env --allow-read=. mcp/catalogoReal.contrato.ts
+
+        deno test --allow-env --allow-read=. --allow-net=127.0.0.1,localhost mcp/bancoDoAgente.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Contrato da pessoa sem e-mail contra o Auth local (B3, D-986)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        export SUPABASE_URL="$API_URL"
+
+        export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+
+        test -n "$SUPABASE_URL"
+
+        test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+        cd supabase/functions
+
+        deno test --allow-net=127.0.0.1,localhost --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY _compartilhado/adaptadores/pessoaSemEmailAuth.contrato.ts
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Relogio no fim
+      if: always()
+      run: date -u; docker ps -q --filter name=supabase_db | head -1 | xargs -r -I{} docker exec {} psql -U postgres -tAc "select now()" || true
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-banco
+      CENTRAL_BANCO_DESLOCAMENTO: '1000'
+  acesso:
+    name: acesso (${{ matrix.relogio }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        relogio:
+        - 2027-01-01 02:00:00 UTC
+        - 2027-01-01 15:00:00 UTC
+        - 2027-01-02 15:00:00 UTC
+        - 2027-01-20 15:00:00 UTC
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: ./.github/actions/preparo
+    - name: Subir o Supabase local enxuto
+      run: pnpm banco:subir
+      if: ${{ !cancelled() }}
+    - name: Instalar o Chromium do Playwright
+      run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      if: ${{ !cancelled() }}
+    - name: Relogio em ${{ matrix.relogio }}
+      run: 'sudo timedatectl set-ntp false || true
+
+        sudo systemctl stop chrony systemd-timesyncd hv-kvp-daemon 2>/dev/null || true
+
+        sudo date -s ''${{ matrix.relogio }}''
+
+        '
+    - name: Réplica + migrations, com o schema central exposto na API local
+      run: pnpm banco:testar
+      if: ${{ !cancelled() }}
+    - name: Seed da fazenda típica
+      run: pnpm banco:semear
+      if: ${{ !cancelled() }}
+    - name: Leitura do núcleo com o RLS do usuário no seed (issue 341)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}" pnpm --filter @central/app test:integracao
+
+        '
+      if: ${{ !cancelled() }}
+    - name: E2E de acesso da Central com o seed (T-002, T-004, T-009,
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:acesso
+
+        '
+      if: ${{ !cancelled() }}
+    - name: E2E da casca do PC do Núcleo com o seed (S-01, D-841,
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:nucleo
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Passeio dos cinco papéis, com as três flags ligadas (D-963,
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:passeio
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Relogio no fim
+      if: always()
+      run: date -u; docker ps -q --filter name=supabase_db | head -1 | xargs -r -I{} docker exec {} psql -U postgres -tAc "select now()" || true
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-acesso
+      CENTRAL_BANCO_DESLOCAMENTO: '2000'
+  campo:
+    name: campo (${{ matrix.relogio }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        relogio:
+        - 2027-01-01 02:00:00 UTC
+        - 2027-01-01 15:00:00 UTC
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: ./.github/actions/preparo
+    - name: Subir o Supabase local enxuto com as Edge Functions
+      run: pnpm banco:subir
+      if: ${{ !cancelled() }}
+    - name: Confirmar que o Supabase local serve as Edge Functions para o E2E
+      run: "eval \"$(pnpm -s banco:status -o env)\"\nfor tentativa in 1 2 3 4 5 6; do\n  codigo=\"$(curl -s -o /dev/null -w '%{http_code}' -X POST \"$API_URL/functions/v1/registrar-eventos\" \\\n    -H\
+        \ \"apikey: $ANON_KEY\" -H \"Authorization: Bearer $ANON_KEY\" -H 'Content-Type: application/json' -d '{}')\"\n  echo \"tentativa $tentativa: registrar-eventos respondeu HTTP $codigo\"\n  if [ \"\
+        $codigo\" != \"404\" ]; then exit 0; fi\n  sleep 5\ndone\necho \"ERRO: o supabase start não serve as Edge Functions (D-990)\"\nexit 1\n"
+      if: ${{ !cancelled() }}
+    - name: Instalar o Chromium do Playwright
+      run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      if: ${{ !cancelled() }}
+    - name: Relogio em ${{ matrix.relogio }}
+      run: 'sudo timedatectl set-ntp false || true
+
+        sudo systemctl stop chrony systemd-timesyncd hv-kvp-daemon 2>/dev/null || true
+
+        sudo date -s ''${{ matrix.relogio }}''
+
+        '
+    - name: Réplica + migrations, com o schema central exposto na API local
+      run: pnpm banco:testar
+      if: ${{ !cancelled() }}
+    - name: Seed da fazenda típica
+      run: pnpm banco:semear
+      if: ${{ !cancelled() }}
+    - name: Prova offline do campo no navegador (D-990,
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Push no aparelho, da permissão à saída da conta (D5, D-956)
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:push
+
+        '
+      if: ${{ !cancelled() }}
+    - name: Relogio no fim
+      if: always()
+      run: date -u; docker ps -q --filter name=supabase_db | head -1 | xargs -r -I{} docker exec {} psql -U postgres -tAc "select now()" || true
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-campo
+      CENTRAL_BANCO_DESLOCAMENTO: '3000'
+  testes:
+    name: testes (${{ matrix.relogio }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        relogio:
+        - 2027-01-01 02:00:00 UTC
+        - 2027-01-01 15:00:00 UTC
+        - 2027-01-02 15:00:00 UTC
+        - 2027-01-20 15:00:00 UTC
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: ./.github/actions/preparo
+    - name: Relogio em ${{ matrix.relogio }}
+      run: 'sudo timedatectl set-ntp false || true
+
+        sudo systemctl stop chrony systemd-timesyncd hv-kvp-daemon 2>/dev/null || true
+
+        sudo date -s ''${{ matrix.relogio }}''
+
+        '
+    - name: Testes do legado
+      run: pnpm exec vitest run --maxWorkers=2 --testTimeout=60000
+      if: ${{ !cancelled() }}
+    - name: Testes do domínio
+      if: ${{ !cancelled() }}
+      run: pnpm exec vitest run --root packages/dominio
+    - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
+      if: ${{ !cancelled() }}
+      run: pnpm test:aplicacao
+    - name: Testes do app da Central
+      if: ${{ !cancelled() }}
+      run: pnpm --filter @central/app test
+    - name: Relogio no fim
+      if: always()
+      run: date -u; docker ps -q --filter name=supabase_db | head -1 | xargs -r -I{} docker exec {} psql -U postgres -tAc "select now()" || true
+  edge:
+    name: edge (${{ matrix.relogio }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        relogio:
+        - 2027-01-01 02:00:00 UTC
+        - 2027-01-02 15:00:00 UTC
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+      with:
+        deno-version: 2.1.4
+    - name: Cache do deno
+      run: deno task verificar; deno cache $(git ls-files "*.test.ts")
+    - name: Relogio em ${{ matrix.relogio }}
+      run: 'sudo timedatectl set-ntp false || true
+
+        sudo systemctl stop chrony systemd-timesyncd hv-kvp-daemon 2>/dev/null || true
+
+        sudo date -s ''${{ matrix.relogio }}''
+
+        '
+    - name: deno check do domínio, da aplicação, dos contratos e do _compartilhado (ENG-011)
+      run: deno task verificar
+      if: ${{ !cancelled() }}
+    - name: Testes de contrato das Edge Functions (ENG-103, ENG-156)
+      run: deno task testar
+      if: ${{ !cancelled() }}
+    - name: Relogio no fim
+      if: always()
+      run: date -u; docker ps -q --filter name=supabase_db | head -1 | xargs -r -I{} docker exec {} psql -U postgres -tAc "select now()" || true
+    defaults:
+      run:
+        working-directory: supabase/functions
+  controle-d2-antigo:
+    name: controle-d2-antigo (${{ matrix.relogio }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        relogio:
+        - 2027-01-01 15:00:00 UTC
+        - 2027-01-02 15:00:00 UTC
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: ./.github/actions/preparo
+    - name: Subir o Supabase local enxuto
+      run: pnpm banco:subir
+      if: ${{ !cancelled() }}
+    - name: d2 da main
+      run: git fetch origin main --depth=1 && git checkout FETCH_HEAD -- supabase/tests/d2_agregacoes_do_motor.sql && grep -n "aplicacao_sanitaria.*current_date" supabase/tests/d2_agregacoes_do_motor.sql
+    - name: Relogio em ${{ matrix.relogio }}
+      run: 'sudo timedatectl set-ntp false || true
+
+        sudo systemctl stop chrony systemd-timesyncd hv-kvp-daemon 2>/dev/null || true
+
+        sudo date -s ''${{ matrix.relogio }}''
+
+        '
+    - name: Suite
+      run: pnpm banco:testar
+    - name: Relogio no fim
+      if: always()
+      run: date -u; docker ps -q --filter name=supabase_db | head -1 | xargs -r -I{} docker exec {} psql -U postgres -tAc "select now()" || true
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-acesso
+      CENTRAL_BANCO_DESLOCAMENTO: '2000'
+  mutante-d2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-acesso
+      CENTRAL_BANCO_DESLOCAMENTO: '2000'
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: ./.github/actions/preparo
+    - name: Subir o Supabase local enxuto
+      run: pnpm banco:subir
+      if: ${{ !cancelled() }}
+    - name: 'Mutante: funcao trunca em 1000'
+      run: 'f=$(ls supabase/migrations/20261210120704*.sql); python3 - "$f" <<''P''
+
+        import sys,re
+
+        p=sys.argv[1];s=open(p).read()
+
+        n=re.sub(r'';?\s*\n\$\$;'',''\n  LIMIT 1000;\n$$;'',s,count=1)
+
+        assert n!=s;open(p,''w'').write(n)
+
+        P
+
+        git diff'
+    - name: Suite deve falhar
+      run: pnpm banco:testar
+  mutante-pan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-acesso
+      CENTRAL_BANCO_DESLOCAMENTO: '2000'
+    strategy:
+      fail-fast: false
+      matrix:
+        alvo:
+        - resumo
+        - aviso
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: ./.github/actions/preparo
+    - name: Subir o Supabase local enxuto
+      run: pnpm banco:subir
+      if: ${{ !cancelled() }}
+    - name: Instalar o Chromium do Playwright
+      run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      if: ${{ !cancelled() }}
+    - name: Réplica + migrations, com o schema central exposto na API local
+      run: pnpm banco:testar
+      if: ${{ !cancelled() }}
+    - name: Seed da fazenda típica
+      run: pnpm banco:semear
+      if: ${{ !cancelled() }}
+    - name: 'Mutante: ano errado na tela'
+      run: 'if [ ''${{ matrix.alvo }}'' = resumo ]; then sed -i ''s/Publicar o PAN ${String(ano)}/Publicar o PAN ${String(ano - 1)}/'' apps/central/src/funcionalidades/nutricao-pan/componentes/ResumoDaPublicacao.tsx
+
+        else sed -i ''s/avisar(`PAN ${String(ano)}/avisar(`PAN ${String(ano - 1)}/'' apps/central/src/funcionalidades/nutricao-pan/telas/usePublicacaoDoPan.ts; fi
+
+        git diff; ! git diff --quiet'
+    - name: E2E deve falhar
+      run: 'eval "$(pnpm -s banco:status -o env)"
+
+        API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app exec playwright test -c playwright.nucleo.config.ts fluxoDoConsultor -g D-820
+
+        '
