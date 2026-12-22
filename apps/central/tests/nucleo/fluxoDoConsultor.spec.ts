@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
 import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { consultar, FAZENDA_ID } from '../campo/apoio';
 import { PAGINA_DA_SERRA_DOURADA, varrerAsTelasDaPaginaDoCliente } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
@@ -10,6 +11,12 @@ const SERRA_DOURADA = PAGINA_DA_SERRA_DOURADA;
 const MINUTOS_DO_FLUXO = 4;
 const MINUTOS_DA_VARREDURA = 10;
 const MILISSEGUNDOS_POR_MINUTO = 60_000;
+
+function anoDoPanDaSemente(): string {
+  const ano = consultar(`SELECT ano FROM central.documento WHERE fazenda_id = '${FAZENDA_ID}' AND tipo = 'pan'`);
+  expect(ano, 'o banco não devolveu um único PAN da semente').toMatch(/^\d{4}$/);
+  return ano;
+}
 
 async function publicarComResumo(pagina: Page, versao: number, titulo: RegExp) {
   const rotulo = `Publicar v${String(versao)}`;
@@ -56,16 +63,18 @@ test('D-820 · D-310 · D-349 · D-080 · D-175 · pasto → lotação → plane
   await publicarDireto(page);
   await expect(page.getByText('Publicado v1')).toBeVisible();
 
-  await page.goto(`${SERRA_DOURADA}/pan?ano=2026`);
+  const ano = anoDoPanDaSemente();
+  const pan = `PAN ${ano}`;
+  await page.goto(`${SERRA_DOURADA}/pan?ano=${ano}`);
   const garrote = page.getByRole('textbox', { name: 'Garrote · jan · g/cab/dia' });
   await garrote.fill('90');
   await garrote.press('Enter');
   await expect(page.getByRole('button', { name: 'Publicar v2' })).toBeVisible();
-  await publicarComResumo(page, 2, /Publicar o PAN 2026 · v2/);
-  await expect(page.getByText('PAN 2026 · v2 publicado. Vale a partir de hoje.')).toBeVisible();
+  await publicarComResumo(page, 2, new RegExp(`Publicar o ${pan} · v2`));
+  await expect(page.getByText(`${pan} · v2 publicado. Vale a partir de hoje.`)).toBeVisible();
 
   await page.getByRole('link', { name: 'Entregar v2' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Entregar o PAN 2026 · v2' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: `Entregar o ${pan} · v2` })).toBeVisible();
   await page.getByRole('button', { name: 'Entregar v2' }).click();
   await expect(page.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled();
   const download = page.waitForEvent('download');
