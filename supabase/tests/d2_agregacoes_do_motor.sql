@@ -52,7 +52,7 @@ SELECT a.item_id, :'fazenda', 'c9200000-0000-0000-0000-000000000007',
 FROM aplicacoes_sanitarias a;
 INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao,
   situacao, regra_versao)
-SELECT gen_random_uuid(), :'fazenda', 'aplicacao_sanitaria', current_date - 10, now(), :'autor', 'api',
+SELECT gen_random_uuid(), :'fazenda', 'aplicacao_sanitaria', current_date, now(), :'autor', 'api',
   jsonb_build_object('itemId', item_id), 1, 'aceito', '1'
 FROM aplicacoes_sanitarias;
 
