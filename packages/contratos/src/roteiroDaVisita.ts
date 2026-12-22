@@ -6,7 +6,6 @@ import {
   type VersaoDoRoteiro,
 } from '@central/dominio';
 import { z } from 'zod';
-import { esquemaDoRoteiroDeVisita } from './padroesDocumentais.ts';
 
 const TAMANHO_DO_TITULO = 160;
 const TAMANHO_DO_TEXTO = 8000;
@@ -15,11 +14,12 @@ const MEIA_NOITE_EM_CUIABA = 'T00:00:00-04:00';
 
 const resposta = z.enum(RESPOSTAS_DO_ROTEIRO).nullable();
 const observacao = z.string().max(TAMANHO_DO_TEXTO);
-const origemNoCelular = z.strictObject({
+const camposDaOrigem = {
   itemId: z.string().min(1),
   fotoRef: z.string().nullable(),
   em: z.iso.datetime({ offset: true }),
-});
+};
+const origemNoCelular = z.strictObject(camposDaOrigem);
 
 const itemDoEscritorio = z.strictObject({
   item: z.string().trim().min(1).max(TAMANHO_DO_TITULO),
@@ -34,8 +34,8 @@ const itemDoCelularParaSalvar = z.strictObject({
   doCelular: origemNoCelular,
 });
 
-const itemGravadoPeloCelular = origemNoCelular
-  .extend({ situacao: resposta, observacao: z.string().default('') })
+const itemGravadoPeloCelular = z
+  .object({ ...camposDaOrigem, situacao: resposta, observacao: z.string().default('') })
   .transform(({ situacao, observacao: escrita, ...doCelular }): ItemDoRoteiro => ({
     item: PERGUNTA_SEM_TEXTO,
     resposta: situacao,
@@ -63,8 +63,13 @@ type LinhaDaVersao = {
 };
 type LinhaDoDocumento = { readonly padrao_versao_id: string; readonly conteudo: unknown };
 
+const perguntasPublicadas = z.object({
+  tipo: z.literal('roteiro_visita'),
+  secoes: z.array(z.object({ itens: z.array(z.object({ id: z.string(), pergunta: z.string() })) })),
+});
+
 function perguntasDoDocumento(conteudo: unknown): ReadonlyMap<string, string> {
-  const lido = esquemaDoRoteiroDeVisita.safeParse(conteudo);
+  const lido = perguntasPublicadas.safeParse(conteudo);
   if (!lido.success) return new Map();
   return new Map(lido.data.secoes.flatMap(({ itens }) => itens.map(({ id, pergunta }) => [id, pergunta])));
 }

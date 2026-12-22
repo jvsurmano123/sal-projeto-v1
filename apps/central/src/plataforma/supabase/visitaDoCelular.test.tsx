@@ -96,6 +96,15 @@ describe('SAA-263 · a visita do celular lida pelo escritório', () => {
     ]);
   });
 
+  it('campo novo gravado por um servidor mais novo não fecha a visita nem apaga a pergunta', async () => {
+    const roteiro = [{ ...DO_CELULAR, recebidoEm: '2026-12-02T12:00:05.000Z', medidas: [] }];
+    const itens = [{ ...ITEM_PUBLICADO, medida: null }];
+    const conteudo = { ...ROTEIRO_PUBLICADO, secoes: [{ id: 'cocho', titulo: 'Cocho', itens }] };
+    const documentos = [{ padrao_versao_id: VERSAO, conteudo }];
+    const lida = await leitorCom([{ ...LINHA, roteiro }], { padrao_documento: documentos }).lerVisita('v');
+    expect(lida.ok && lida.valor?.roteiro.map(({ item }) => item)).toEqual(['Cocho limpo e sem sobra velha']);
+  });
+
   it('mais de 80 respostas repetidas do celular ainda abrem', async () => {
     const lida = await leitorCom([{ ...LINHA, roteiro: Array.from({ length: 90 }, () => DO_CELULAR) }]).lerVisita('v');
     expect(lida.ok && lida.valor?.roteiro.length).toBe(1);
