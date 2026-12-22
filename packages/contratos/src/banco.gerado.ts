@@ -8165,6 +8165,10 @@ export type Database = {
         Returns: undefined;
       };
       ultima_entrega_do_relatorio: { Args: { p_visita_id: string }; Returns: Json };
+      ultima_visita_concluida: {
+        Args: { p_antes_de: string; p_exceto_id: string; p_fazenda_id: string };
+        Returns: Json;
+      };
       ultima_visita_entregue: {
         Args: { p_antes_de: string; p_exceto_id: string; p_fazenda_id: string };
         Returns: Json;
