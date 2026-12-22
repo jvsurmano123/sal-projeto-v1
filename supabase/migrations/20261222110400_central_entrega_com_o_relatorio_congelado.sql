@@ -1,13 +1,3 @@
-ALTER TABLE central.entrega ADD COLUMN relatorio jsonb;
-
-ALTER TABLE central.entrega ADD CONSTRAINT entrega_relatorio_ck CHECK (
-  relatorio IS NULL OR (
-    jsonb_typeof(relatorio) = 'object'
-    AND relatorio ?& ARRAY['dia', 'consultor', 'resumo', 'combinamos', 'marca', 'marcaDaEdicao']
-    AND jsonb_typeof(relatorio -> 'combinamos') = 'array'
-  )
-);
-
 CREATE FUNCTION central.entregar_relatorio_montado_da_visita(
   p_entrega_id uuid,
   p_visita_id uuid,
