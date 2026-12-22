@@ -1,4 +1,12 @@
-import type { DiaDaFazenda, Epoca, Fuso, Instante } from '@central/dominio';
+import type {
+  DiaDaFazenda,
+  Epoca,
+  Fuso,
+  Instante,
+  RelatorioCongelado,
+  RelatorioLido,
+  RelatorioParaOCliente,
+} from '@central/dominio';
 
 export type DocumentoEntregavel = 'carga_suporte' | 'planejamento_alimentar' | 'pan' | 'fechamento_consumo';
 
@@ -240,3 +248,25 @@ export type EntregaDoRelatorio = EntregaRegistrada & {
   readonly documentoId: string;
   readonly numero: number;
 };
+
+export type FontesDaEntrega = { readonly lido: RelatorioLido; readonly fazenda: FazendaDaEntrega };
+
+export type FotoAberta = {
+  readonly id: string;
+  readonly jpeg: Uint8Array;
+  readonly origem: 'reduzida' | 'original';
+};
+
+export type FotoNoPdf = Pick<FotoAberta, 'id' | 'jpeg'>;
+
+export type RelatorioMontadoNaEntrega = {
+  readonly relatorio: RelatorioParaOCliente;
+  readonly fazenda: FazendaDaEntrega;
+  readonly concluidaEm: Instante;
+  readonly numero: number;
+  readonly geradoEm: Instante;
+  readonly comentario: string | null;
+  readonly fotos: ReadonlyArray<FotoNoPdf>;
+};
+
+export type EntregaDoRelatorioMontado = EntregaDoRelatorioNova & { readonly relatorio: RelatorioCongelado };

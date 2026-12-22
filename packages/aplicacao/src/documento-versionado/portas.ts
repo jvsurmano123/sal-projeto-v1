@@ -1,17 +1,22 @@
 import type { DocumentoVersionado, Instante, Resultado } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
   DocumentoEntregavel,
   EntregaDoRelatorio,
+  EntregaDoRelatorioMontado,
   EntregaDoRelatorioNova,
   EntregaFeita,
   EntregaNova,
   EntregaRegistrada,
   FalhaDaEntrega,
+  FontesDaEntrega,
+  FotoAberta,
   PedidoComComentario,
   PedidoDeEntrega,
   PedidoDeEntregaComChave,
   RelatorioDaEntrega,
   RelatorioDaVisitaNaEntrega,
+  RelatorioMontadoNaEntrega,
   ResumoParaEntrega,
   VersaoLidaParaEntrega,
   VisitaLidaParaEntrega,
@@ -82,6 +87,40 @@ export type ArquivoDosRelatorios = {
   readonly ultima: (visitaId: string) => Promise<EntregaDoRelatorio | undefined>;
   readonly resumir: (pdf: Uint8Array) => Promise<string>;
   readonly registrar: (entrega: EntregaDoRelatorioNova, pdf: Uint8Array) => Promise<EntregaDoRelatorio>;
+};
+
+export type LeitorDasFontesDoRelatorio = {
+  readonly lerFontes: (chave: ChaveDaVisitaParaEntrega) => Promise<FontesDaEntrega | undefined>;
+};
+
+export type FotoParaAbrir = { readonly id: string; readonly caminho: string };
+
+export type FotosDoRelatorio = {
+  readonly abrir: (
+    chave: ChaveDaVisitaParaEntrega,
+    fotos: ReadonlyArray<FotoParaAbrir>,
+  ) => Promise<ReadonlyArray<FotoAberta>>;
+};
+
+export type CofreDasFotosDoRelatorio = {
+  readonly guardar: (
+    caminho: string,
+    jpeg: Uint8Array,
+  ) => Promise<Resultado<'primeira_vez' | 'ja_guardada', FalhaDeConexao>>;
+};
+
+export type GeradorDoPdfDoRelatorioMontado = {
+  readonly gerar: (relatorio: RelatorioMontadoNaEntrega) => Promise<Uint8Array>;
+};
+
+export type EntregaDesatualizada = { readonly codigo: 'registro_desatualizado' };
+
+export type ArquivoDosRelatoriosMontados = {
+  readonly ultima: (visitaId: string) => Promise<EntregaDoRelatorio | undefined>;
+  readonly registrar: (
+    entrega: EntregaDoRelatorioMontado,
+    pdf: Uint8Array,
+  ) => Promise<Resultado<EntregaDoRelatorio, EntregaDesatualizada>>;
 };
 
 export type LinkDaEntregaLido = {

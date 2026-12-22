@@ -8,6 +8,7 @@ export type CampoNoAparelho = {
   readonly naoRefletidos: ReadonlyArray<NaoRefletido>;
   readonly hoje: string;
   readonly baixadoEm: string;
+  readonly preparo?: unknown;
 };
 
 export type DependenciasDeLerCampo = { readonly cofre: CofreDoCampo; readonly relogio: Relogio };
@@ -22,6 +23,7 @@ export function criarLerCampo({ cofre, relogio }: DependenciasDeLerCampo) {
       fila,
       hoje: diaNaFazenda(relogio.agora(), pacote.fuso),
       baixadoEm: pacote.geradoEm,
+      preparo: pacote.preparo,
     };
   };
 }

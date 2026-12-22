@@ -12,6 +12,7 @@ export type VisitaDaTelaDeRotina = {
   readonly quem: string;
   readonly relatorio: RelatorioDaVisitaDaTelaDeRotina;
   readonly resultado: string | null;
+  readonly falha?: 'ilegivel';
 };
 
 export type DadosDasVisitasDaTelaDeRotina = { readonly visitas: readonly VisitaDaTelaDeRotina[] };

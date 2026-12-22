@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { UsuarioParaAutorizar } from '@central/dominio';
+import type { RelatorioLido, UsuarioParaAutorizar } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import { criarGeradorDeIdsFixosEmMemoria } from '../../testes/entregaEmMemoria.ts';
@@ -9,179 +9,259 @@ import {
   CONSULTOR_SECUNDARIO,
   FAZENDA_EXEMPLO,
 } from '../../testes/fazendaExemplo.ts';
+import type { FotoAberta } from '../entrega.ts';
 import {
-  criarArquivoDosRelatoriosEmMemoria,
-  criarGeradorDoPdfDoRelatorioEmMemoria,
-  criarLeitorDaVisitaParaEntregaEmMemoria,
-  VISITA_CONCLUIDA,
-} from '../../testes/relatorioDaVisitaEmMemoria.ts';
-import { criarEntregarRelatorioDaVisita } from './entregarRelatorioDaVisita.ts';
+  criarArquivoDosRelatoriosMontadosEmMemoria,
+  criarFotosEmMemoria,
+  criarGeradorDoRelatorioMontadoEmMemoria,
+  entregasCongeladas,
+  FAZENDA_DO_TESTE,
+  fotoDeTeste,
+  itemDeTeste,
+  jpegDeTeste,
+  lidoDeTeste,
+  VISITA,
+  VISITA_ID,
+} from '../relatorioMontadoDeTeste.ts';
+import { criarEntregarRelatorioDaVisita, MAXIMO_DE_BYTES_DO_RELATORIO } from './entregarRelatorioDaVisita.ts';
 
-const DONO_DA_FAZENDA: UsuarioParaAutorizar = {
-  id: 'usuario-dono-da-fazenda',
-  vinculos: [{ papel: 'dono_cliente', fazendaId: FAZENDA_EXEMPLO.id }],
-  equipeMaxima: [],
-};
+function comPapel(papel: 'dono_cliente' | 'gestor_regiao'): UsuarioParaAutorizar {
+  return { id: `usuario-${papel}`, vinculos: [{ papel, fazendaId: FAZENDA_EXEMPLO.id }], equipeMaxima: [] };
+}
 const AGORA = instanteDeTeste('2026-12-05T13:00:00Z');
-const VISITA_SEM_CHECKOUT = '0190f3a2-7c4e-7a10-9b1d-00000000b002';
-const VISITA_QUE_NAO_EXISTE = '0190f3a2-7c4e-7a10-9b1d-00000000b0ff';
 const ENTREGA_1 = '0190f3a2-7c4e-7a10-9b1d-00000000e101';
 const ENTREGA_2 = '0190f3a2-7c4e-7a10-9b1d-00000000e102';
-const IDS = [
-  '0190f3a2-7c4e-7a10-9b1d-00000000d101',
-  '0190f3a2-7c4e-7a10-9b1d-00000000d102',
-  '0190f3a2-7c4e-7a10-9b1d-00000000d103',
-  '0190f3a2-7c4e-7a10-9b1d-00000000d104',
-];
+const IDS = ['id-1', 'id-2', 'id-3', 'id-4'];
 
-function montarCenario() {
-  const pdf = criarGeradorDoPdfDoRelatorioEmMemoria();
-  const relatorios = criarArquivoDosRelatoriosEmMemoria();
+type Cenario = {
+  readonly lido?: RelatorioLido | undefined;
+  readonly fotos?: ReadonlyArray<FotoAberta>;
+  readonly bytesDoPdf?: number;
+  readonly conflito?: 'com_conflito';
+};
+
+function montarCenario({ lido = lidoDeTeste(), fotos = [], bytesDoPdf = 8, conflito }: Cenario = {}) {
+  const pdf = criarGeradorDoRelatorioMontadoEmMemoria(bytesDoPdf);
+  const relatorios = criarArquivoDosRelatoriosMontadosEmMemoria(conflito);
+  const atual = { lido };
   const entregar = criarEntregarRelatorioDaVisita({
-    visitas: criarLeitorDaVisitaParaEntregaEmMemoria([
-      {
-        chave: { fazendaId: FAZENDA_EXEMPLO.id, visitaId: VISITA_CONCLUIDA.id },
-        lida: { situacao: 'concluida', visita: VISITA_CONCLUIDA },
+    fontes: {
+      lerFontes: () => {
+        const entregas = [...atual.lido.entregas, ...entregasCongeladas(relatorios.registradas)];
+        return Promise.resolve({ lido: { ...atual.lido, entregas }, fazenda: FAZENDA_DO_TESTE });
       },
-      {
-        chave: { fazendaId: FAZENDA_EXEMPLO.id, visitaId: VISITA_SEM_CHECKOUT },
-        lida: { situacao: 'sem_checkout' },
-      },
-    ]),
+    },
+    fotos: criarFotosEmMemoria(fotos),
     pdf,
     relatorios,
     ids: criarGeradorDeIdsFixosEmMemoria(IDS),
     relogio: criarRelogioEmMemoria(AGORA),
   });
-  return { entregar, pdf, relatorios };
+  return { entregar, pdf, relatorios, atual };
 }
 
-type OpcoesDoPedido = {
+type Opcoes = {
   readonly entregaId?: string;
   readonly comentario?: string | null;
   readonly usuario?: UsuarioParaAutorizar;
+  readonly fazendaId?: string;
 };
 
-function pedido(visitaId: string, opcoes: OpcoesDoPedido = {}) {
-  const usuario = opcoes.usuario ?? CONSULTOR_RESPONSAVEL;
-  const comentario = opcoes.comentario === undefined ? 'Conferir o cocho da Mata 2.' : opcoes.comentario;
-  const base = { usuario, visita: { fazendaId: FAZENDA_EXEMPLO.id, visitaId }, comentario };
-  return opcoes.entregaId === undefined
+function pedido({
+  entregaId,
+  comentario = null,
+  usuario = CONSULTOR_RESPONSAVEL,
+  fazendaId = FAZENDA_EXEMPLO.id,
+}: Opcoes = {}) {
+  const base = { usuario, visita: { fazendaId, visitaId: VISITA_ID }, comentario };
+  return entregaId === undefined
     ? { ...base, modo: 'previa' as const }
-    : { ...base, modo: 'entrega' as const, entregaId: opcoes.entregaId };
+    : { ...base, modo: 'entrega' as const, entregaId };
 }
 
-describe('T-105 · D-317 · relatório da visita vira PDF entregável', () => {
-  it('a entrega gera o PDF da visita concluída na versão 1 e registra quem entregou', async () => {
+function codigo(resposta: Awaited<ReturnType<ReturnType<typeof montarCenario>['entregar']>>) {
+  return resposta.ok ? undefined : resposta.erro.codigo;
+}
+
+describe('SAA-267 · relatório da visita vira PDF entregável', () => {
+  it('a entrega gera a versão 1 e congela resumo, combinados e marca', async () => {
     const { entregar, pdf, relatorios } = montarCenario();
 
-    const entregue = await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_1 }));
+    const entregue = await entregar(pedido({ entregaId: ENTREGA_1, comentario: 'Conferir o cocho.' }));
 
     expect(entregue.ok && entregue.valor.modo).toBe('entrega');
-    expect(pdf.relatorios).toEqual([
+    expect(pdf.relatorios).toMatchObject([
       {
-        visita: VISITA_CONCLUIDA,
         numero: 1,
-        geradoEm: VISITA_CONCLUIDA.checkoutEm,
-        comentario: 'Conferir o cocho da Mata 2.',
+        geradoEm: AGORA,
+        concluidaEm: instanteDeTeste('2026-12-04T19:45:00Z'),
+        comentario: 'Conferir o cocho.',
+        relatorio: { resumo: 'Rever a cerca.', consultor: 'Consultora de Teste' },
       },
     ]);
-    expect(relatorios.registradas.map(({ entrega }) => entrega)).toEqual([
-      expect.objectContaining({
+    expect(relatorios.registradas).toMatchObject([
+      {
         id: ENTREGA_1,
         fazendaId: FAZENDA_EXEMPLO.id,
-        documentoId: IDS[0],
-        documentoVersaoId: IDS[1],
+        visitaId: VISITA_ID,
+        documentoId: 'id-1',
+        documentoVersaoId: 'id-2',
         numero: 1,
         entreguePor: CONSULTOR_RESPONSAVEL.id,
         entregueEm: AGORA,
-        comentario: 'Conferir o cocho da Mata 2.',
-      }),
+        relatorio: { dia: '2026-12-04', resumo: 'Rever a cerca.', combinamos: [] },
+      },
     ]);
   });
 
-  it('a prévia gera o PDF sem registrar entrega', async () => {
-    const { entregar, relatorios } = montarCenario();
+  it('a prévia desenha o mesmo relatório da entrega, sem registrar nada', async () => {
+    const { entregar, pdf, relatorios } = montarCenario();
 
-    const previa = await entregar(pedido(VISITA_CONCLUIDA.id, { comentario: null, usuario: CONSULTOR_SECUNDARIO }));
-
+    const previa = await entregar(pedido({ usuario: CONSULTOR_SECUNDARIO }));
     expect(previa.ok && previa.valor.modo).toBe('previa');
     expect(relatorios.registradas).toHaveLength(0);
+
+    await entregar(pedido({ entregaId: ENTREGA_1 }));
+    expect(pdf.relatorios[1]).toEqual(pdf.relatorios[0]);
   });
 
   it('recusa a visita sem check-out, nem como prévia', async () => {
-    const { entregar, pdf, relatorios } = montarCenario();
+    const visita = { ...VISITA, situacao: 'em_andamento' as const, checkoutEm: null };
+    const { entregar, pdf } = montarCenario({ lido: lidoDeTeste({ visita }) });
 
-    const entrega = await entregar(pedido(VISITA_SEM_CHECKOUT, { entregaId: ENTREGA_1 }));
-    const previa = await entregar(pedido(VISITA_SEM_CHECKOUT));
-
-    const erro = { ok: false, erro: { codigo: 'visita_sem_checkout', visitaId: VISITA_SEM_CHECKOUT } };
-    expect(entrega).toEqual(erro);
-    expect(previa).toEqual(erro);
+    const erro = { ok: false, erro: { codigo: 'visita_sem_checkout', visitaId: VISITA_ID } };
+    expect(await entregar(pedido({ entregaId: ENTREGA_1 }))).toEqual(erro);
+    expect(await entregar(pedido())).toEqual(erro);
     expect(pdf.relatorios).toHaveLength(0);
-    expect(relatorios.registradas).toHaveLength(0);
   });
 
-  it('recusa a visita que não existe', async () => {
+  it('a visita de outra fazenda é tratada como inexistente', async () => {
+    const { entregar } = montarCenario({ lido: lidoDeTeste({ visita: { ...VISITA, fazendaId: 'outra' } }) });
+
+    expect(codigo(await entregar(pedido({ entregaId: ENTREGA_1 })))).toBe('visita_inexistente');
+  });
+
+  it('sem resumo a prévia sai e a entrega é recusada', async () => {
+    const { entregar, relatorios } = montarCenario({ lido: lidoDeTeste({ visita: { ...VISITA, relatorio: ' ' } }) });
+
+    expect((await entregar(pedido())).ok).toBe(true);
+    expect(codigo(await entregar(pedido({ entregaId: ENTREGA_1 })))).toBe('resumo_obrigatorio');
+    expect(relatorios.registradas).toHaveLength(0);
+  });
+});
+
+describe('SAA-267 · quem entrega e quem só vê a prévia', () => {
+  it('o consultor secundário vê a prévia e não entrega', async () => {
     const { entregar } = montarCenario();
 
-    expect(await entregar(pedido(VISITA_QUE_NAO_EXISTE, { entregaId: ENTREGA_1 }))).toEqual({
-      ok: false,
-      erro: { codigo: 'visita_inexistente', visitaId: VISITA_QUE_NAO_EXISTE },
-    });
+    expect((await entregar(pedido({ usuario: CONSULTOR_SECUNDARIO }))).ok).toBe(true);
+    expect(codigo(await entregar(pedido({ usuario: CONSULTOR_SECUNDARIO, entregaId: ENTREGA_1 })))).toBe(
+      'acao_fora_do_perfil',
+    );
+  });
+
+  it('o gestor da região entrega', async () => {
+    const { entregar } = montarCenario();
+
+    expect((await entregar(pedido({ usuario: comPapel('gestor_regiao'), entregaId: ENTREGA_1 }))).ok).toBe(true);
+  });
+
+  it('o dono não entrega e o consultor de outra fazenda não vê nem a prévia', async () => {
+    const { entregar, pdf } = montarCenario();
+
+    expect(codigo(await entregar(pedido({ usuario: comPapel('dono_cliente'), entregaId: ENTREGA_1 })))).toBe(
+      'acao_fora_do_perfil',
+    );
+    expect(codigo(await entregar(pedido({ usuario: CONSULTOR_DE_OUTRA_FAZENDA })))).toBe('sem_vinculo_com_a_fazenda');
+    expect(pdf.relatorios).toHaveLength(0);
   });
 });
 
-describe('D-173 · ENG-090 · o mesmo relatório não vira outra versão', () => {
-  it('repetir a chave devolve a mesma entrega, sem outro registro', async () => {
-    const { entregar, relatorios } = montarCenario();
+describe('SAA-267 · o mesmo relatório não vira outra versão', () => {
+  it('repetir a chave devolve a mesma entrega, mesmo se o relatório mudou depois', async () => {
+    const { entregar, relatorios, atual } = montarCenario();
 
-    const primeira = await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_1 }));
-    const repetida = await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_1 }));
+    const primeira = await entregar(pedido({ entregaId: ENTREGA_1 }));
+    atual.lido = lidoDeTeste({ visita: { ...VISITA, relatorio: 'Outro texto.' } });
 
-    expect(repetida).toEqual(primeira);
+    expect(await entregar(pedido({ entregaId: ENTREGA_1 }))).toEqual(primeira);
     expect(relatorios.registradas).toHaveLength(1);
   });
 
-  it('outra chave com o mesmo conteúdo e o mesmo comentário devolve a última entrega', async () => {
-    const { entregar, relatorios } = montarCenario();
+  it('outra chave com o mesmo conteúdo devolve a última entrega sem gerar outro PDF', async () => {
+    const { entregar, pdf, relatorios } = montarCenario();
 
-    const primeira = await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_1 }));
-    const outraChave = await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_2 }));
+    const primeira = await entregar(pedido({ entregaId: ENTREGA_1 }));
 
-    expect(outraChave).toEqual(primeira);
+    expect(await entregar(pedido({ entregaId: ENTREGA_2 }))).toEqual(primeira);
+    expect(pdf.relatorios).toHaveLength(1);
     expect(relatorios.registradas).toHaveLength(1);
   });
 
-  it('outro comentário vira a versão 2 do mesmo documento', async () => {
-    const { entregar, relatorios } = montarCenario();
+  it.each([
+    ['uma observação nova do celular', { visita: { ...VISITA, relatorio: 'Rever a cerca.\nFalta sal.' } }, null],
+    ['uma foto que chegou depois', { fotos: [fotoDeTeste('f1')] }, null],
+    ['outro comentário', {}, 'Cerca refeita.'],
+  ])('%s vira a versão 2 do mesmo documento', async (_nome, troca, comentario) => {
+    const fotos = [{ id: 'f1', jpeg: jpegDeTeste(1200, 900), origem: 'reduzida' as const }];
+    const { entregar, relatorios, atual } = montarCenario({ fotos });
 
-    await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_1 }));
-    await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_2, comentario: 'Agora com a cerca refeita.' }));
+    await entregar(pedido({ entregaId: ENTREGA_1 }));
+    atual.lido = lidoDeTeste(troca);
+    await entregar(pedido({ entregaId: ENTREGA_2, comentario }));
 
-    expect(relatorios.registradas.map(({ entrega }) => [entrega.id, entrega.documentoId, entrega.numero])).toEqual([
-      [ENTREGA_1, IDS[0], 1],
-      [ENTREGA_2, IDS[0], 2],
+    expect(relatorios.registradas.map(({ id, documentoId, numero }) => [id, documentoId, numero])).toEqual([
+      [ENTREGA_1, 'id-1', 1],
+      [ENTREGA_2, 'id-1', 2],
     ]);
   });
+
+  it('outra entrega no meio do caminho volta como registro desatualizado', async () => {
+    const { entregar } = montarCenario({ conflito: 'com_conflito' });
+
+    expect(codigo(await entregar(pedido({ entregaId: ENTREGA_1 })))).toBe('registro_desatualizado');
+  });
 });
 
-describe('D-714 · quem entrega o relatório da visita', () => {
-  it('o dono da fazenda não entrega o relatório da visita', async () => {
-    const { entregar, relatorios } = montarCenario();
+describe('SAA-267 · as fotos do relatório', () => {
+  const roteiro = [itemDeTeste('limpo'), itemDeTeste('espaco', { resposta: 'ok' })];
+  const comFotos = lidoDeTeste({
+    visita: { ...VISITA, roteiro },
+    fotos: [
+      fotoDeTeste('problema'),
+      fotoDeTeste('ok', { itemId: 'espaco' }),
+      fotoDeTeste('painel', { tipoDoEvento: 'odometro_inicial', itemId: null }),
+    ],
+  });
+  const reduzida = { id: 'problema', jpeg: jpegDeTeste(1200, 900), origem: 'reduzida' as const };
 
-    const entregue = await entregar(pedido(VISITA_CONCLUIDA.id, { entregaId: ENTREGA_1, usuario: DONO_DA_FAZENDA }));
+  it('só vai a foto do item com problema; a do painel nunca entra', async () => {
+    const { entregar, pdf } = montarCenario({ lido: comFotos, fotos: [reduzida] });
 
-    expect(entregue.ok ? undefined : entregue.erro.codigo).toBe('acao_fora_do_perfil');
+    await entregar(pedido());
+
+    expect(pdf.relatorios[0]?.fotos.map(({ id }) => id)).toEqual(['problema']);
+  });
+
+  it.each([
+    ['ausente', []],
+    ['ilegível', [{ ...reduzida, jpeg: new Uint8Array([1, 2, 3]) }]],
+  ])('a foto %s recusa o relatório em vez de sumir calada', async (_nome, fotos) => {
+    const { entregar, relatorios } = montarCenario({ lido: comFotos, fotos });
+
+    expect(await entregar(pedido({ entregaId: ENTREGA_1 }))).toEqual({
+      ok: false,
+      erro: { codigo: 'foto_indisponivel', campo: 'problema' },
+    });
     expect(relatorios.registradas).toHaveLength(0);
   });
 
-  it('o consultor de outra fazenda não vê nem a prévia', async () => {
-    const { entregar, pdf } = montarCenario();
+  it('com foto original e PDF acima de 10 MB pede a redução', async () => {
+    const fotos = [{ ...reduzida, origem: 'original' as const }];
+    const grande = montarCenario({ lido: comFotos, fotos, bytesDoPdf: MAXIMO_DE_BYTES_DO_RELATORIO + 1 });
+    const cabe = montarCenario({ lido: comFotos, fotos, bytesDoPdf: MAXIMO_DE_BYTES_DO_RELATORIO });
 
-    const previa = await entregar(pedido(VISITA_CONCLUIDA.id, { usuario: CONSULTOR_DE_OUTRA_FAZENDA }));
-
-    expect(previa.ok ? undefined : previa.erro.codigo).toBe('sem_vinculo_com_a_fazenda');
-    expect(pdf.relatorios).toHaveLength(0);
+    expect(codigo(await grande.entregar(pedido()))).toBe('fotos_sem_reducao');
+    expect((await cabe.entregar(pedido())).ok).toBe(true);
   });
 });
