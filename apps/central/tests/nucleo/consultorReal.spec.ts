@@ -5,7 +5,6 @@ import { PAGINA_DA_SERRA_DOURADA } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
 const CONSULTORA_B = 'consultora-b@maxima.test';
-// Nome só deste arquivo: o teste de integração grava 'QA-CONSULTOR-…' no mesmo banco e esconderia uma falha daqui.
 const QA = 'QA-NUCLEO-20261222';
 
 test.describe.configure({ mode: 'serial' });
