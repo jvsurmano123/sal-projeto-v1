@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { prontidaoDoCampo, resumoDaProntidao, resumoDasPendencias } from './prontidao.ts';
 
 function campo(baixadoEm: string, hoje: string): CampoNoAparelho {
-  return { foto: pacoteDoCampoDeTeste({ geradoEm: baixadoEm }), fila: [], hoje, baixadoEm };
+  return { foto: pacoteDoCampoDeTeste({ geradoEm: baixadoEm }), fila: [], naoRefletidos: [], hoje, baixadoEm };
 }
 
 const QUEM = { retiroId: 'retiro', usuarioId: 'eu', protegido: 'sim' } as const;

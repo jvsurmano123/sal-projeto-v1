@@ -1,5 +1,5 @@
 import type { CofreDeFotos } from '@central/aplicacao';
-import { liveQuery } from 'dexie';
+import { Dexie } from 'dexie';
 import type { BancoDoAparelho } from './bancoDoAparelho.ts';
 
 export function criarCofreDeFotosDexie(banco: BancoDoAparelho): CofreDeFotos {
@@ -18,14 +18,23 @@ export function criarCofreDeFotosDexie(banco: BancoDoAparelho): CofreDeFotos {
     marcar: async (id, situacao, erro) => {
       await banco.fotos.update(id, { situacao, erro });
     },
-    observar: (aoMudar) => {
-      const assinatura = liveQuery(() => banco.fotos.count()).subscribe({
-        next: () => {
-          aoMudar();
-        },
+    trocar: async (idAntigo, nova) => {
+      await banco.transaction('rw', banco.fotos, async () => {
+        await banco.fotos.add(nova);
+        await banco.fotos.delete(idAntigo);
       });
+    },
+    completarLocalizacao: async (id, localizacao) => {
+      await banco.fotos.update(id, localizacao);
+    },
+    observar: (aoMudar) => {
+      const tabela = `idb://${banco.name}/fotos/`;
+      const aoGravar = (partes: object) => {
+        if (Object.keys(partes).some((parte) => parte.startsWith(tabela))) aoMudar();
+      };
+      Dexie.on.storagemutated.subscribe(aoGravar);
       return () => {
-        assinatura.unsubscribe();
+        Dexie.on.storagemutated.unsubscribe(aoGravar);
       };
     },
   };

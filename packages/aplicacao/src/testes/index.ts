@@ -138,7 +138,9 @@ export {
   type GeradorDoPdfDoRelatorioEmMemoria,
   type VisitaGuardadaParaEntrega,
 } from './relatorioDaVisitaEmMemoria.ts';
-export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
+export { criarCofreDoCampoEmMemoria } from './cofreDoCampoEmMemoria.ts';
+export { criarGuardaDoPerfilEmMemoria } from './guardaDoPerfilEmMemoria.ts';
+export { AGORA_NO_CAMPO, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
 export { criarSugestoesEmMemoria, type RegistroDoLivroEmMemoria } from './sugestoesEmMemoria.ts';
 
 export { criarAutoresDoCampoEmMemoria, type AutorEmMemoria, type ParEmMemoria } from './autoresEmMemoria.ts';

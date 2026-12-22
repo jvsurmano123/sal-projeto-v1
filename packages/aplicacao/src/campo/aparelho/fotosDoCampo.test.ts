@@ -4,19 +4,14 @@ import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo 
 import {
   AGORA_NO_CAMPO,
   criarAutoresDoCampoEmMemoria,
+  criarCofreDeFotosEmMemoria,
   criarCofreDoCampoEmMemoria,
   criarGeradorDeIdEmMemoria,
   criarLancamentosEmMemoria,
   criarRelogioEmMemoria,
 } from '../../testes/index.ts';
 import { criarRegistrarLancamento } from '../servidor/registrarLancamento.ts';
-import {
-  criarEnviarFotosDoCampo,
-  criarGuardarFotoNoCampo,
-  type CofreDeFotos,
-  type FotoPendente,
-  type ServidorDeFotos,
-} from './fotosDoCampo.ts';
+import { criarEnviarFotosDoCampo, criarGuardarFotoNoCampo, type ServidorDeFotos } from './fotosDoCampo.ts';
 import { criarLancarNoCampo } from './lancarNoCampo.ts';
 import type { ServidorDoCampo, ResultadoDoEnvio } from './portas.ts';
 import { criarSincronizarCampo } from './sincronizarCampo.ts';
@@ -34,26 +29,6 @@ const VENDA: FatoDoCampo = {
 };
 
 const usuario = usuarioDoCampo('capataz');
-
-function criarCofreDeFotosEmMemoria() {
-  let fotos: ReadonlyArray<FotoPendente> = [];
-  const cofre: CofreDeFotos = {
-    guardar: (foto) => {
-      fotos = [...fotos, foto];
-      return Promise.resolve();
-    },
-    lerDoEvento: (fazendaId, eventoId) =>
-      Promise.resolve(fotos.filter((foto) => foto.fazendaId === fazendaId && foto.eventoId === eventoId)),
-    lerPendentes: (fazendaId) =>
-      Promise.resolve(fotos.filter((foto) => foto.fazendaId === fazendaId && foto.situacao !== 'enviada')),
-    marcar: (id, situacao, erro) => {
-      fotos = fotos.map((foto) => (foto.id === id ? { ...foto, situacao, erro } : foto));
-      return Promise.resolve();
-    },
-    observar: () => () => undefined,
-  };
-  return { cofre, fotos: () => fotos };
-}
 
 function montar() {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
@@ -78,6 +53,7 @@ function montar() {
       return sucesso(resultados);
     },
     decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    lerSituacoes: () => Promise.resolve(sucesso([])),
     fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   const servidorFotos: ServidorDeFotos = {
@@ -146,10 +122,14 @@ describe('fotos do campo no aparelho', () => {
       longitude: null,
       precisaoM: null,
     });
-    expect(await enviarFotos({ fazendaId: I.fazenda })).toEqual(sucesso({ enviadas: 0, restantes: 1 }));
+    expect(await enviarFotos({ fazendaId: I.fazenda, usuarioId: usuario.id })).toEqual(
+      sucesso({ enviadas: 0, restantes: 1 }),
+    );
     expect((await cofreCampo.lerFila(I.fazenda))[0]?.situacao).toBe('aguardando_envio');
     await sincronizar();
-    expect(await enviarFotos({ fazendaId: I.fazenda })).toEqual(sucesso({ enviadas: 1, restantes: 0 }));
+    expect(await enviarFotos({ fazendaId: I.fazenda, usuarioId: usuario.id })).toEqual(
+      sucesso({ enviadas: 1, restantes: 0 }),
+    );
   });
 
   it('mantém a foto para tentar de novo quando a conexão cai', async () => {
@@ -167,10 +147,14 @@ describe('fotos do campo no aparelho', () => {
     });
     await sincronizar();
     desligarRede();
-    expect(await enviarFotos({ fazendaId: I.fazenda })).toEqual(falha({ codigo: 'sem_conexao' }));
+    expect(await enviarFotos({ fazendaId: I.fazenda, usuarioId: usuario.id })).toEqual(
+      falha({ codigo: 'sem_conexao' }),
+    );
     expect(cofreFotos.fotos()[0]?.situacao).toBe('falhou');
     religarRede();
-    expect(await enviarFotos({ fazendaId: I.fazenda })).toEqual(sucesso({ enviadas: 1, restantes: 0 }));
+    expect(await enviarFotos({ fazendaId: I.fazenda, usuarioId: usuario.id })).toEqual(
+      sucesso({ enviadas: 1, restantes: 0 }),
+    );
   });
 
   it('não envia a foto de um evento recusado', async () => {
@@ -190,6 +174,8 @@ describe('fotos do campo no aparelho', () => {
     await cofreCampo.marcar([
       { id: lancado.valor.id, situacao: 'recusado', erro: null, enviadoEm: new Date(AGORA_NO_CAMPO).toISOString() },
     ]);
-    expect(await enviarFotos({ fazendaId: I.fazenda })).toEqual(sucesso({ enviadas: 0, restantes: 1 }));
+    expect(await enviarFotos({ fazendaId: I.fazenda, usuarioId: usuario.id })).toEqual(
+      sucesso({ enviadas: 0, restantes: 1 }),
+    );
   });
 });

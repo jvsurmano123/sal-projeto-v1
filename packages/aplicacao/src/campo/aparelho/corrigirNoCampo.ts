@@ -3,10 +3,9 @@ import {
   autorizarLancamento,
   diaNaFazenda,
   falha,
-  fotoDoAparelho,
+  fotoComNaoRefletidos,
   sucesso,
   versoesConhecidas,
-  type DecisaoDeAutorizacao,
   type ErroDoCampo,
   type FatoDoCampo,
   type LancamentoDoCampo,
@@ -16,7 +15,8 @@ import {
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
-import { montarLancamento } from './lancarNoCampo.ts';
+import { fotoDoNovoLancamento } from './fotosDoCampo.ts';
+import { cochoJaGuardado, montarLancamento, type CochoJaGuardado } from './lancarNoCampo.ts';
 import type { CofreDoCampo, ItemDaFila } from './portas.ts';
 
 export type ComandoDeCorrigir = {
@@ -29,6 +29,7 @@ export type ComandoDeCorrigir = {
 export type ErroDeCorrigir =
   | ErroDoCampo
   | RecusaNaFazenda
+  | CochoJaGuardado
   | {
       readonly codigo:
         'nao_encontrado' | 'so_o_que_foi_recusado' | 'de_outra_pessoa' | 'tipo_diferente' | 'sem_pacote_no_aparelho';
@@ -40,8 +41,7 @@ export type DependenciasDeCorrigir = {
   readonly ids: GeradorDeId;
 };
 
-function conferirItem(item: ItemDaFila | undefined, { usuario, fato }: ComandoDeCorrigir): ErroDeCorrigir | null {
-  if (item === undefined) return { codigo: 'nao_encontrado' };
+function conferirItem(item: ItemDaFila, { usuario, fato }: ComandoDeCorrigir): ErroDeCorrigir | null {
   if (item.autorId !== usuario.id) return { codigo: 'de_outra_pessoa' };
   if (item.situacao !== 'recusado' && item.situacao !== 'rejeitado') return { codigo: 'so_o_que_foi_recusado' };
   return item.lancamento.tipo === fato.tipo ? null : { codigo: 'tipo_diferente' };
@@ -70,47 +70,51 @@ function mesmaVersaoCorrigida({ pacote, item, comando }: Correcao): LancamentoDo
   return { ...item.lancamento, versoesConhecidas: versoesConhecidas(pacote, comando.fato), ...comando.fato };
 }
 
+type Corrigido = Pick<ItemDaFila, 'lancamento' | 'hoje' | 'decisao'>;
+
 async function guardar(
-  cofre: CofreDoCampo,
-  {
-    item,
-    lancamento,
-    hoje,
-    decisao,
-  }: {
-    readonly item: ItemDaFila;
-    readonly lancamento: LancamentoDoCampo;
-    readonly hoje: string;
-    readonly decisao: DecisaoDeAutorizacao;
-  },
+  { cofre, ids }: Pick<DependenciasDeCorrigir, 'cofre' | 'ids'>,
+  item: ItemDaFila,
+  { lancamento, hoje, decisao }: Corrigido,
 ): Promise<void> {
   if (item.situacao === 'recusado') {
     await cofre.reabrir(item.lancamento.id, { lancamento, decisao });
     return;
   }
-  await cofre.substituir(item.lancamento.id, {
-    fazendaId: item.fazendaId,
-    lancamento,
-    autorId: item.autorId,
-    hoje,
-    decisao,
-    situacao: 'aguardando_envio',
-    erro: null,
-    enviadoEm: null,
-  });
+  const { fazendaId, autorId, autorNome = null } = item;
+  const parado = { situacao: 'aguardando_envio', erro: null, enviadoEm: null } as const;
+  await cofre.substituir(
+    item.lancamento.id,
+    { fazendaId, autorId, autorNome, lancamento, hoje, decisao, ...parado },
+    (foto) => fotoDoNovoLancamento(foto, lancamento.id, ids),
+  );
+}
+
+type AparelhoParaCorrigir = { readonly item: ItemDaFila; readonly pacote: PacoteDoCampo; readonly foto: PacoteDoCampo };
+
+async function lerParaCorrigir(
+  cofre: CofreDoCampo,
+  comando: ComandoDeCorrigir,
+): Promise<Resultado<AparelhoParaCorrigir, ErroDeCorrigir>> {
+  const fila = await cofre.lerFila(comando.fazendaId);
+  const item = fila.find(({ lancamento }) => lancamento.id === comando.id);
+  if (item === undefined) return falha({ codigo: 'nao_encontrado' });
+  const erro = conferirItem(item, comando);
+  if (erro !== null) return falha(erro);
+  const pacote = await cofre.lerPacote(comando.fazendaId);
+  if (pacote === null) return falha({ codigo: 'sem_pacote_no_aparelho' });
+  const { foto, naoRefletidos } = fotoComNaoRefletidos(pacote, fila);
+  const { diaFato } = item.lancamento;
+  const guardado = cochoJaGuardado(fila, naoRefletidos, { diaFato, fato: comando.fato });
+  return guardado === null ? sucesso({ item, pacote, foto }) : falha(guardado);
 }
 
 export function criarCorrigirNoCampo({ cofre, relogio, ids }: DependenciasDeCorrigir) {
   return async (comando: ComandoDeCorrigir): Promise<Resultado<null, ErroDeCorrigir>> => {
-    const { fazendaId, id, usuario, fato } = comando;
-    const fila = await cofre.lerFila(fazendaId);
-    const item = fila.find(({ lancamento }) => lancamento.id === id);
-    const erro = conferirItem(item, comando);
-    if (erro !== null || item === undefined) return falha(erro ?? { codigo: 'nao_encontrado' });
-    const pacote = await cofre.lerPacote(fazendaId);
-    if (pacote === null) return falha({ codigo: 'sem_pacote_no_aparelho' });
-    const foto = fotoDoAparelho(pacote, fila);
-    const autorizado = autorizarLancamento(foto, fato, usuario);
+    const lido = await lerParaCorrigir(cofre, comando);
+    if (!lido.ok) return lido;
+    const { item, pacote, foto } = lido.valor;
+    const autorizado = autorizarLancamento(foto, comando.fato, comando.usuario);
     if (!autorizado.ok) return autorizado;
     const correcao = { pacote, item, comando };
     const { lancamento, hoje } =
@@ -119,7 +123,7 @@ export function criarCorrigirNoCampo({ cofre, relogio, ids }: DependenciasDeCorr
         : { lancamento: mesmaVersaoCorrigida(correcao), hoje: item.hoje };
     const aplicado = aplicarLancamento(foto, lancamento, hoje);
     if (!aplicado.ok) return aplicado;
-    await guardar(cofre, { item, lancamento, hoje, decisao: autorizado.valor });
+    await guardar({ cofre, ids }, item, { lancamento, hoje, decisao: autorizado.valor });
     return sucesso(null);
   };
 }

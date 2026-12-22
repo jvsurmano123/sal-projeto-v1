@@ -19,6 +19,7 @@ function semConexaoComOServidor() {
 
 export const servidorDoCampoIndisponivel: ServidorDoCampo = {
   lerPacote: semConexaoComOServidor,
+  lerSituacoes: semConexaoComOServidor,
   registrar: semConexaoComOServidor,
   decidir: semConexaoComOServidor,
   fichaDaBatida: semConexaoComOServidor,

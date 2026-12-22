@@ -88,6 +88,7 @@ export type ComandoDeRegistrarLancamentos = {
   readonly aparelhoId: string;
   readonly segredoHash?: string | undefined;
   readonly lancamentos: ReadonlyArray<LancamentoDoCampo>;
+  readonly aoFalhar?: ((erro: unknown) => void) | undefined;
 };
 
 export type ResultadoDeUmLancamento = Resultado<LancamentoGravado, ErroDeRegistrarLancamento>;

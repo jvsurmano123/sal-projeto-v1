@@ -14,7 +14,7 @@ export type EstadoDoEnvio =
 const INTERVALO_DO_ENVIO_EM_MS = 60_000;
 
 export function useSincronizacao(fazendaId: string, pendentes: number, usuario: UsuarioParaAutorizar) {
-  const { sincronizarCampo, enviarFotosDoCampo, conexao, agora } = useCasosDoCampo();
+  const { sincronizarCampo, enviarFotosDoCampo, garantirRegistroDoAparelho, conexao, agora } = useCasosDoCampo();
   const [online, setOnline] = useState(conexao.estaOnline());
   const [semSinalDesde, setSemSinalDesde] = useState<number | null>(() => (conexao.estaOnline() ? null : agora()));
   const [envio, setEnvio] = useState<EstadoDoEnvio>({ tipo: 'parado', ultimoEnvioEm: null });
@@ -31,7 +31,11 @@ export function useSincronizacao(fazendaId: string, pendentes: number, usuario: 
     setEnvio((anterior) => ({ tipo: 'enviando', ultimoEnvioEm: anterior.ultimoEnvioEm, totalNoInicio }));
     try {
       const resultado = await sincronizarCampo({ fazendaId, usuario });
-      if (resultado.ok && conexao.estaEmWifi()) await enviarFotosDoCampo({ fazendaId });
+      const semConexao = !resultado.ok && resultado.erro.codigo === 'sem_conexao';
+      if (!semConexao) {
+        garantirRegistroDoAparelho(usuario.id).catch(() => undefined);
+        if (conexao.estaEmWifi()) await enviarFotosDoCampo({ fazendaId, usuarioId: usuario.id });
+      }
       setEnvio((anterior) =>
         resultado.ok
           ? { tipo: 'parado', ultimoEnvioEm: new Date(agora()).toISOString() }
@@ -46,7 +50,7 @@ export function useSincronizacao(fazendaId: string, pendentes: number, usuario: 
     } finally {
       emAndamento.current = false;
     }
-  }, [sincronizarCampo, enviarFotosDoCampo, conexao, fazendaId, usuario, agora]);
+  }, [sincronizarCampo, enviarFotosDoCampo, garantirRegistroDoAparelho, conexao, fazendaId, usuario, agora]);
 
   useEffect(
     () =>

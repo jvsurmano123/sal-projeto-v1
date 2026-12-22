@@ -6,13 +6,24 @@ import { criarCorrigirNoCampo } from './corrigirNoCampo.ts';
 import {
   criarEnviarFotosDoCampo,
   criarGuardarFotoNoCampo,
+  criarLerFotosDoCampo,
+  criarTrocarFotoNoCampo,
   type CofreDeFotos,
   type ServidorDeFotos,
 } from './fotosDoCampo.ts';
 import { criarLancarNoCampo } from './lancarNoCampo.ts';
 import { criarLerCampo } from './lerCampo.ts';
 import type { CofreDoCampo, LeitorDeGuias, ServidorDoCampo } from './portas.ts';
-import { criarAbrirCampo, criarSairDoCampo, type GuardaDoPerfil, type ServidorDoPerfil } from './sessaoDoCampo.ts';
+import {
+  criarAbrirCampo,
+  criarGarantirRegistroDoAparelho,
+  criarLerRegistroDoAparelho,
+  criarRegistrarAparelhoDoCampo,
+  criarSairDoCampo,
+  type Espera,
+  type GuardaDoPerfil,
+  type ServidorDoPerfil,
+} from './sessaoDoCampo.ts';
 import { criarSincronizarCampo } from './sincronizarCampo.ts';
 
 export type RascunhoDaVoz = {
@@ -54,28 +65,53 @@ export type AdaptadoresDoCampoNoAparelho = {
   readonly voz: TranscritorDaVoz;
   readonly guias: LeitorDeGuias;
   readonly conexao: ConexaoDoAparelho;
+  readonly esperar?: Espera;
 };
 
 function casosDaVisita(cofre: CofreDoCampo, ids: GeradorDeId) {
   return { prepararVisitaSemDados: criarPrepararVisitaSemDados({ cofre }), gerarId: () => ids.gerar() };
 }
 
-export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) {
-  const { cofre, servidor, cofreFotos, servidorDeFotos, guarda, perfil, relogio, ids, voz, guias, conexao } =
-    adaptadores;
+const esperarNoAparelho: Espera = (milissegundos) =>
+  new Promise((resolver) => {
+    setTimeout(resolver, milissegundos);
+  });
+
+function casosDaSessao({
+  guarda,
+  perfil: servidor,
+  esperar = esperarNoAparelho,
+}: Pick<AdaptadoresDoCampoNoAparelho, 'guarda' | 'perfil' | 'esperar'>) {
+  const registrarAparelhoDoCampo = criarRegistrarAparelhoDoCampo({ guarda, servidor, esperar });
   return {
-    abrirCampo: criarAbrirCampo({ guarda, servidor: perfil }),
-    sairDoCampo: criarSairDoCampo({ guarda, servidor: perfil }),
+    abrirCampo: criarAbrirCampo({ guarda, servidor, registrarAparelho: registrarAparelhoDoCampo }),
+    sairDoCampo: criarSairDoCampo({ guarda, servidor }),
+    registrarAparelhoDoCampo,
+    garantirRegistroDoAparelho: criarGarantirRegistroDoAparelho({
+      guarda,
+      registrarAparelho: registrarAparelhoDoCampo,
+    }),
+    lerRegistroDoAparelho: criarLerRegistroDoAparelho({ guarda }),
+    observarRegistroDoAparelho: guarda.observar,
+  };
+}
+
+export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) {
+  const { cofre, servidor, cofreFotos, servidorDeFotos, relogio, ids, voz, guias, conexao } = adaptadores;
+  return {
+    ...casosDaSessao(adaptadores),
     lerCampo: criarLerCampo({ cofre, relogio }),
     lancarNoCampo: criarLancarNoCampo({ cofre, relogio, ids }),
     sincronizarCampo: criarSincronizarCampo({ cofre, servidor, relogio }),
     descartarDoCampo: criarDescartarDoCampo({ cofre }),
     tentarDeNovoNoCampo: criarTentarDeNovoNoCampo({ cofre }),
     corrigirNoCampo: criarCorrigirNoCampo({ cofre, relogio, ids }),
+    trocarFotoNoCampo: criarTrocarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
+    completarLocalizacaoDaFoto: cofreFotos.completarLocalizacao,
+    lerFotosDoCampo: criarLerFotosDoCampo({ cofreFotos, cofreCampo: cofre }),
     guardarFotoNoCampo: criarGuardarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
     enviarFotosDoCampo: criarEnviarFotosDoCampo({ cofreFotos, cofreCampo: cofre, servidor: servidorDeFotos }),
     lerFotosDoEvento: cofreFotos.lerDoEvento,
-    lerFotosPendentes: cofreFotos.lerPendentes,
     observarFotos: cofreFotos.observar,
     observarCampo: cofre.observar,
     decidirLancamentoNoServidor: servidor.decidir,

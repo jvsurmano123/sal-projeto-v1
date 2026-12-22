@@ -1,0 +1,113 @@
+import {
+  filaDepoisDoPacote,
+  instanteDoAceite,
+  pacoteMaisNovo,
+  type ContextoDoPacote,
+  type PacoteDoCampo,
+} from '@central/dominio';
+import {
+  marcacaoDoResultado,
+  type CofreDoCampo,
+  type CorrecaoDoItem,
+  type ItemDaFila,
+  type MarcacaoDoItem,
+} from '../campo/index.ts';
+import type { FotosEmMemoria } from './fotosEmMemoria.ts';
+
+function marcarItem(item: ItemDaFila, marcacoes: ReadonlyArray<MarcacaoDoItem>): ItemDaFila {
+  const marcacao = marcacoes.find(({ id }) => id === item.lancamento.id);
+  if (marcacao === undefined || (marcacao.de !== undefined && marcacao.de !== item.situacao)) return item;
+  return { ...item, situacao: marcacao.situacao, erro: marcacao.erro, enviadoEm: marcacao.enviadoEm };
+}
+
+function criarOuvintes() {
+  const ouvintes = new Set<() => void>();
+  return {
+    avisar: () => {
+      for (const ouvinte of ouvintes) ouvinte();
+      return Promise.resolve();
+    },
+    observar: (aoMudar: () => void) => {
+      ouvintes.add(aoMudar);
+      return () => {
+        ouvintes.delete(aoMudar);
+      };
+    },
+  };
+}
+
+function reabrirItem(item: ItemDaFila, id: string, correcao?: CorrecaoDoItem): ItemDaFila {
+  return item.lancamento.id === id
+    ? { ...item, ...correcao, situacao: 'aguardando_envio', erro: null, enviadoEm: null }
+    : item;
+}
+
+function filaComPacote(
+  fila: ReadonlyArray<ItemDaFila>,
+  pacote: PacoteDoCampo,
+  contexto: ContextoDoPacote,
+): ReadonlyArray<ItemDaFila> {
+  const { mudancas, retirar } = filaDepoisDoPacote(
+    pacote,
+    fila.filter(({ fazendaId }) => fazendaId === pacote.fazendaId),
+    contexto,
+  );
+  const marcacoes = mudancas.map((mudanca) => ({ ...mudanca, erro: null }));
+  return fila.filter(({ lancamento }) => !retirar.includes(lancamento.id)).map((item) => marcarItem(item, marcacoes));
+}
+
+type EstadoDoCofre = {
+  readonly pacotes: Map<string, PacoteDoCampo>;
+  readonly lerFila: () => ReadonlyArray<ItemDaFila>;
+  readonly mudar: (nova: ReadonlyArray<ItemDaFila>) => Promise<void>;
+  readonly fotos: FotosEmMemoria | undefined;
+};
+
+function sincronizacaoEmMemoria({
+  pacotes,
+  lerFila,
+  mudar,
+  fotos,
+}: EstadoDoCofre): Pick<CofreDoCampo, 'guardarPacote' | 'marcar' | 'marcarEnviados'> {
+  const marcar: CofreDoCampo['marcar'] = (marcacoes) => mudar(lerFila().map((item) => marcarItem(item, marcacoes)));
+  return {
+    marcar,
+    guardarPacote: (pacote, aceitosAntes = []) => {
+      if (!pacoteMaisNovo(pacotes.get(pacote.fazendaId) ?? null, pacote)) return Promise.resolve();
+      pacotes.set(pacote.fazendaId, pacote);
+      const pendentes = (fotos?.fotos() ?? []).filter(({ situacao }) => situacao !== 'enviada');
+      const comFotoPendente = pendentes.map(({ eventoId }) => eventoId);
+      return mudar(filaComPacote(lerFila(), pacote, { aceitosAntes, comFotoPendente }));
+    },
+    marcarEnviados: (fazendaId, resultados, agora) => {
+      const aceitoEm = instanteDoAceite(pacotes.get(fazendaId) ?? null, agora);
+      return marcar(resultados.map((resultado) => marcacaoDoResultado(resultado, aceitoEm)));
+    },
+  };
+}
+
+export function criarCofreDoCampoEmMemoria(fotos?: FotosEmMemoria): CofreDoCampo {
+  const pacotes = new Map<string, PacoteDoCampo>();
+  let fila: ReadonlyArray<ItemDaFila> = [];
+  const { avisar, observar } = criarOuvintes();
+  const mudar = (nova: ReadonlyArray<ItemDaFila>) => {
+    fila = nova;
+    return avisar();
+  };
+  return {
+    ...sincronizacaoEmMemoria({ pacotes, lerFila: () => fila, mudar, fotos }),
+    lerPacote: (fazendaId) => Promise.resolve(pacotes.get(fazendaId) ?? null),
+    lerFila: (fazendaId) => Promise.resolve(fila.filter((item) => item.fazendaId === fazendaId)),
+    enfileirar: (item) => mudar([...fila, { ...item, ordem: fila.length + 1 }]),
+    descartar: (id) => mudar(fila.filter(({ lancamento }) => lancamento.id !== id)),
+    reabrir: (id, correcao) => mudar(fila.map((item) => reabrirItem(item, id, correcao))),
+    substituir: (idAntigo, novo, fotoDoNovo) => {
+      fotos?.acompanhar(idAntigo, fotoDoNovo);
+      return mudar([
+        ...fila.filter(({ lancamento }) => lancamento.id !== idAntigo),
+        { ...novo, ordem: fila.length + 1 },
+      ]);
+    },
+    observar,
+  };
+}

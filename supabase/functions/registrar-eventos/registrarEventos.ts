@@ -123,6 +123,14 @@ function resultadosDaFalha(
   );
 }
 
+function relatarDefeito(log: Remessa['log']) {
+  return (erro: unknown): void => {
+    log.relatarErro('lançamento do campo com defeito', {
+      erroTipo: erro instanceof Error ? erro.name : typeof erro,
+    });
+  };
+}
+
 async function executarRemessa(
   servidor: ServidorDosLancamentos,
   { fazendaId, aparelhoId, segredoDoAparelho, eventos }: RegistrarEventos,
@@ -144,12 +152,11 @@ async function executarRemessa(
       aparelhoId,
       segredoHash: segredoHash ?? undefined,
       lancamentos: validos.map(({ lancamento }) => lancamento),
+      aoFalhar: relatarDefeito(log),
     });
     return sucesso({ resultados: montarResposta(resultados, validos, gravados) });
   } catch (erro) {
-    remessa.log.relatarErro('lançamento do campo com defeito', {
-      erroTipo: erro instanceof Error ? erro.name : typeof erro,
-    });
+    relatarDefeito(log)(erro);
     return sucesso({ resultados: resultadosDaFalha(resultados, validos) });
   }
 }

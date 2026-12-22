@@ -113,7 +113,24 @@ export {
   type ACaminhoNosRetiros,
   type LoteACaminho,
 } from './transferenciasACaminho.ts';
-export { fotoDoAparelho, type LancamentoNaFila, type SituacaoNaFila } from './fotoDoAparelho.ts';
+export {
+  fotoComNaoRefletidos,
+  fotoDoAparelho,
+  type FotoComNaoRefletidos,
+  type LancamentoNaFila,
+  type NaoRefletido,
+  type SituacaoNaFila,
+} from './fotoDoAparelho.ts';
+export { distribuicoesForaDosNumeros, type CochoNoDia } from './distribuicaoForaDosNumeros.ts';
+export {
+  DIAS_DO_ACEITO_NA_FILA,
+  filaDepoisDoPacote,
+  instanteDoAceite,
+  pacoteMaisNovo,
+  type ContextoDoPacote,
+  type FilaDepoisDoPacote,
+  type MudancaNaFila,
+} from './filaDepoisDoPacote.ts';
 export { pacoteBaixado, pacoteSemDados } from './pacoteSemDados.ts';
 export { realizadaDoPasto, vedacaoPlanejadaDeHoje, type VedacaoPlanejadaDoCampo } from './vedacaoPlanejadaDoCampo.ts';
 export { MODULOS_DO_CAMPO, modulosDoCampo, retirosDoUsuario, type ModuloDoCampo } from './modulosDoCampo.ts';

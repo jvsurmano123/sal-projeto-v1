@@ -2,19 +2,19 @@ import { CloudUpload, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
-import { useFotosPendentes } from '../dados/useFotosPendentes.ts';
+import { useFotosAguardando } from '../dados/useFotosDoCampo.ts';
 import { ANEL_DE_FOCO } from '../modulos/rotina/compartilhado/classes.ts';
 
 export function FilaDeFotos() {
-  const { fazendaId, online } = useFazendaNoCampo();
+  const { fazendaId, online, perfil } = useFazendaNoCampo();
   const { enviarFotosDoCampo, conexao } = useCasosDoCampo();
-  const fotos = useFotosPendentes();
+  const fotos = useFotosAguardando();
   const [enviando, setEnviando] = useState(false);
   if (fotos.length === 0) return null;
   const emWifi = online && conexao.estaEmWifi();
   const enviarAgora = async () => {
     setEnviando(true);
-    await enviarFotosDoCampo({ fazendaId });
+    await enviarFotosDoCampo({ fazendaId, usuarioId: perfil.usuarioId }).catch(() => undefined);
     setEnviando(false);
   };
   return (
@@ -38,7 +38,7 @@ export function FilaDeFotos() {
           onClick={() => {
             void enviarAgora();
           }}
-          className={`min-h-11 shrink-0 border-2 border-input bg-card px-3 text-base leading-5 font-semibold text-foreground active:bg-secondary disabled:opacity-60 ${ANEL_DE_FOCO}`}
+          className={`min-h-12 shrink-0 border-2 border-input bg-card px-3 text-base leading-5 font-semibold text-foreground active:bg-secondary disabled:opacity-60 ${ANEL_DE_FOCO}`}
         >
           {enviando ? 'Enviando…' : 'Enviar agora'}
         </button>
