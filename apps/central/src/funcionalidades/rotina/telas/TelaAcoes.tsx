@@ -6,6 +6,7 @@ import { ConteudoDaLeitura, useFazendasDaCarteira } from '../../comum';
 import { FiltroDasAcoes, filtrarAcoes, type FiltroDeAcoes } from '../componentes/FiltroDasAcoes.tsx';
 import { FormularioDaAcao } from '../componentes/FormularioDaAcao.tsx';
 import { ListaDeAcoes, type PapelNaLista } from '../componentes/ListaDeAcoes.tsx';
+import { SoUmRegistro, useRegistroDoEndereco } from '../componentes/SoUmRegistro.tsx';
 import { useAcoes } from '../dados/leituras.ts';
 
 export const prancheta = 'T-107' as const;
@@ -17,14 +18,23 @@ function AcoesFiltradas(props: {
 }) {
   const { gestao } = useCasosDeUso();
   const [filtro, setFiltro] = useState<FiltroDeAcoes>('abertas');
+  const { id, verTodos } = useRegistroDoEndereco('acao');
   return (
     <>
       <ConteudoDaLeitura leitura={props.leitura} rotulo="Carregando as ações">
         {(acoes) => (
           <>
-            <FiltroDasAcoes ativo={filtro} acoes={acoes} hoje={gestao.hoje()} aoMudar={setFiltro} />
+            {id === null ? (
+              <FiltroDasAcoes ativo={filtro} acoes={acoes} hoje={gestao.hoje()} aoMudar={setFiltro} />
+            ) : (
+              <SoUmRegistro
+                texto="Mostrando só a ação que você abriu."
+                rotulo="Ver todas as ações"
+                aoVerTodos={verTodos}
+              />
+            )}
             <ListaDeAcoes
-              acoes={filtrarAcoes(acoes, filtro, gestao.hoje())}
+              acoes={id === null ? filtrarAcoes(acoes, filtro, gestao.hoje()) : acoes.filter((acao) => acao.id === id)}
               papel={props.papel}
               nomeDaFazenda={props.nomeDaFazenda}
               aoGravar={props.leitura.atualizar}

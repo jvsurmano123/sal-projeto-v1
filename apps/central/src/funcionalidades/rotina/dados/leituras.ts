@@ -26,11 +26,6 @@ export function useVisitas(inicio: string, fim: string) {
   return useLeitura(useCallback(() => gestao.lerVisitas({ inicio, fim }), [gestao, inicio, fim]));
 }
 
-export function useVisita(id: string) {
-  const { gestao } = useCasosDeUso();
-  return useLeitura(useCallback(() => gestao.lerVisita(id), [gestao, id]));
-}
-
 export function useMeuDia(hoje: string) {
   const { gestao } = useCasosDeUso();
   return useLeitura(

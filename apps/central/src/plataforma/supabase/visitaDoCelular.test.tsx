@@ -47,6 +47,8 @@ const ROTEIRO_PUBLICADO = {
   secoes: [{ id: 'cocho', titulo: 'Cocho', itens: [ITEM_PUBLICADO] }],
 };
 
+const AVISO_NA_LISTA = 'Não foi possível abrir esta visita. Os dados estão guardados. Avise a Máxima.';
+
 type Tabelas = Readonly<Record<string, unknown>>;
 
 function leitorCom(visitas: ReadonlyArray<unknown>, outras: Tabelas = {}) {
@@ -153,7 +155,7 @@ describe('SAA-263 · uma visita ilegível não esconde as outras', () => {
   it.each(['/agenda', '/agenda/roteiro', '/meu-dia'])('%s mostra a visita boa e o aviso da outra', async (caminho) => {
     await abrir(caminho, [LINHA, ILEGIVEL]);
     expect(await screen.findByText('Visita do celular')).toBeTruthy();
-    const aviso = (await screen.findByText('Esta visita não abriu')).closest('[role="alert"]');
+    const aviso = (await screen.findByText(AVISO_NA_LISTA)).closest('[role="alert"]');
     if (!(aviso instanceof HTMLElement)) throw new Error('o aviso sumiu');
     expect(await within(aviso).findByText(/Fazenda Exemplo · qua 02\/12 · 10:45/)).toBeTruthy();
   });
@@ -177,7 +179,7 @@ describe('SAA-263 · uma visita ilegível não esconde as outras', () => {
 
   it('só com a visita ilegível, a semana não diz que está vazia', async () => {
     await abrir('/agenda/roteiro', [ILEGIVEL]);
-    expect(await screen.findByText('Esta visita não abriu')).toBeTruthy();
+    expect(await screen.findByText(AVISO_NA_LISTA)).toBeTruthy();
     expect(screen.queryByText('Nenhuma visita na semana')).toBeNull();
   });
 });

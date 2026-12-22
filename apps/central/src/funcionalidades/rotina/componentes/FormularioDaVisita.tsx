@@ -3,7 +3,7 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, Entrada, Escolha, Gaveta, useEnvio, useFazendasDaCarteira } from '../../comum';
-import { ROTEIRO_INICIAL } from '../textos.ts';
+import { ROTEIRO_EM_BRANCO } from '../textos.ts';
 
 type Campos = {
   readonly id: string;
@@ -13,8 +13,10 @@ type Campos = {
   readonly objetivo: string;
 };
 
-function novaVisita(campos: Campos): Pick<Visita, 'id' | 'fazendaId' | 'dia' | 'hora' | 'objetivo' | 'roteiro'> {
-  const roteiro = ROTEIRO_INICIAL.map((item) => ({ item, resposta: null, observacao: '' }));
+function novaVisita(
+  campos: Campos,
+  roteiro: Visita['roteiro'],
+): Pick<Visita, 'id' | 'fazendaId' | 'dia' | 'hora' | 'objetivo' | 'roteiro'> {
   return { ...campos, objetivo: campos.objetivo.trim(), roteiro };
 }
 
@@ -45,7 +47,10 @@ function useFormularioDaVisita(dia: string, fazendaIdFixa: string | undefined, a
       setCampos((anterior) => ({ ...anterior, ...mudanca }));
     },
     agendar: () => {
-      const visita = novaVisita({ ...campos, fazendaId });
+      const visita = novaVisita(
+        { ...campos, fazendaId },
+        gestao.lerRoteirosPublicados === undefined ? ROTEIRO_EM_BRANCO : [],
+      );
       enviar(gestao.enviarVisita, { id: campos.id, comando: { tipo: 'agendar', visita } });
     },
   };

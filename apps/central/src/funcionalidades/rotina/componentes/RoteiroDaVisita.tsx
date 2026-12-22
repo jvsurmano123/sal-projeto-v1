@@ -2,6 +2,7 @@ import { RESPOSTAS_DO_ROTEIRO, roteiroAMostrar, type ItemDoRoteiro } from '@cent
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { TextoLongo } from '../../comum';
+import { ROTEIRO_EM_BRANCO } from '../textos.ts';
 import type { PropsDaVisita } from './PassosDaVisita.tsx';
 
 type Resposta = (typeof RESPOSTAS_DO_ROTEIRO)[number];
@@ -128,10 +129,11 @@ function useRoteiroEditado(lido: ReadonlyArray<ItemDoRoteiro>) {
 }
 
 export function RoteiroDaVisita(props: PropsDaVisita & { readonly aoGerarAcao: (titulo: string) => void }) {
-  const { roteiro, itens, mudarItem } = useRoteiroEditado(props.visita.roteiro);
+  const lido = props.visita.roteiro.length === 0 ? ROTEIRO_EM_BRANCO : props.visita.roteiro;
+  const { roteiro, itens, mudarItem } = useRoteiroEditado(lido);
   const [aberto, setAberto] = useState(() => itens.find(({ item }) => item.resposta === null)?.posicao);
   const feitos = itens.filter(({ item }) => item.resposta !== null).length;
-  const mudado = JSON.stringify(roteiro) !== JSON.stringify(props.visita.roteiro);
+  const mudado = JSON.stringify(roteiro) !== JSON.stringify(lido);
   return (
     <section className="flex max-w-[560px] flex-col gap-3">
       <div className="flex items-baseline justify-between">

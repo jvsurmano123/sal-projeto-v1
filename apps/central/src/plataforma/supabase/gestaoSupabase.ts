@@ -3,6 +3,7 @@ import { criarCanalDaGestaoSupabase } from './canalDaGestaoSupabase.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { lerDiasDoAvisoDeRenovacao } from './avisoDeRenovacaoSupabase.ts';
 import { criarLeitorDaGestaoSupabase } from './leitorDaGestaoSupabase.ts';
+import { criarLeitorDoRelatorioDaVisitaSupabase } from './leitorDoRelatorioDaVisitaSupabase.ts';
 import { lerSociosDaFazenda } from './sociosDaFazendaSupabase.ts';
 
 export function criarAdaptadoresDaGestaoSupabase(
@@ -17,6 +18,7 @@ export function criarAdaptadoresDaGestaoSupabase(
       ...criarLeitorDaGestaoSupabase(cliente, relogio),
       lerDiasDoAvisoDeRenovacao: lerDiasDoAvisoDeRenovacao(cliente),
       lerSociosDaFazenda: lerSociosDaFazenda(cliente),
+      ...criarLeitorDoRelatorioDaVisitaSupabase(cliente),
     },
     canal: criarCanalDaGestaoSupabase(cliente),
   };
