@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  issues: read
   checks: read
 
 concurrency:
@@ -19,7 +18,7 @@ jobs:
   pre-portao-rfr:
     name: pre-portao-rfr
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60 # a espera do CI leva até 50 min quando há fila
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -31,16 +30,13 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: for espera in 0 5 10 20 30; do sleep "$espera"; git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head" && git cat-file -e "$PR_HEAD_SHA" && exit 0; done; exit 1
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Avaliar pré-portão RfR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PRE_PORTAO_WAIT_SECONDS: '1500'
+          PRE_PORTAO_WAIT_SECONDS: '3000'
         run: node .github/scripts/pre-portao-rfr.mjs
