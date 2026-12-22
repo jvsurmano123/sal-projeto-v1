@@ -29,10 +29,19 @@ function partes(itens: ReadonlyArray<ItemDaFila>): ReadonlyArray<ReadonlyArray<I
   );
 }
 
+async function horaDoAceite({ cofre, relogio }: DependenciasDeSincronizarCampo, fazendaId: string): Promise<string> {
+  const pacote = await cofre.lerPacote(fazendaId);
+  const agora = relogio.agora();
+  const geradoEm = Date.parse(pacote?.geradoEm ?? '');
+  const instante = geradoEm >= agora ? geradoEm + 1 : agora;
+  return new Date(instante).toISOString();
+}
+
 async function enviarFila(
-  { cofre, servidor, relogio }: DependenciasDeSincronizarCampo,
+  dependencias: DependenciasDeSincronizarCampo,
   fazendaId: string,
 ): Promise<Resultado<null, FalhaDeConexao>> {
+  const { cofre, servidor } = dependencias;
   const fila = await cofre.lerFila(fazendaId);
   const aguardando = fila.filter((item) => item.situacao === 'aguardando_envio');
   for (const parte of partes(aguardando)) {
@@ -41,7 +50,7 @@ async function enviarFila(
       parte.map(({ lancamento, autorId }) => ({ ...lancamento, autorId })),
     );
     if (!enviado.ok) return enviado;
-    const enviadoEm = new Date(relogio.agora()).toISOString();
+    const enviadoEm = await horaDoAceite(dependencias, fazendaId);
     await cofre.marcar(enviado.valor.flatMap((resultado) => marcacaoDoResultado(resultado, enviadoEm)));
   }
   return sucesso(null);
