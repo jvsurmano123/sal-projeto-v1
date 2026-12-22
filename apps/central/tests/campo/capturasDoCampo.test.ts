@@ -68,7 +68,7 @@ function telasDoCampo({ cochoId, loteId }: CochoSemeado): ReadonlyArray<TelaCapt
       caminho: 'menu',
       provas: (page) => [
         page.getByRole('button', { name: 'Sair' }),
-        page.getByText('Você tem 2 lançamentos não enviados.'),
+        page.getByText(/^Você tem 2 lançamentos não enviados, 1 lançamento com problema e 2 fotos não enviadas\./),
       ],
     },
     {

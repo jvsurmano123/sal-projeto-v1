@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { ProvedorDoCampo } from '../dados/ProvedorDoCampo.tsx';
-import type { EstadoDoEnvio } from '../dados/useSincronizacao.ts';
+import type { EstadoDoEnvio } from '../dados/estadoDoEnvio.ts';
 import { TelaMenuDoCampo } from '../telas/TelaMenuDoCampo.tsx';
 import { TelaProntoParaOCampo } from '../telas/TelaProntoParaOCampo.tsx';
 import { criarCampoDeTeste, IDS_DO_CAMPO as I, perfilDeTeste } from './renderizarNoCampo.tsx';
