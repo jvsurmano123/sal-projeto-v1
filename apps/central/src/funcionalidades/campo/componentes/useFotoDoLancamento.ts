@@ -1,16 +1,19 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
-import { useGuardarFoto } from '../dados/fotosNaoGuardadas.tsx';
+import { useGuardarFoto, useGuardarFotoAntes } from '../dados/fotosNaoGuardadas.tsx';
 import { procurarLocalizacao, type BuscaDaLocalizacao } from './localizacaoDoAparelho.ts';
 
 export type FotoDoLancamento = {
   readonly foto: string | null;
   readonly escolher: (foto: string | null) => void;
   readonly anexarAoEvento: (eventoId: string) => Promise<void>;
+  readonly guardarPara: (eventoId: string) => Promise<boolean>;
+  readonly avisarQueNaoFicou: (eventoId: string, aoGuardar: () => void) => void;
 };
 
 export function useFotoDoLancamento(): FotoDoLancamento {
   const guardarFoto = useGuardarFoto();
+  const { gravar, avisar } = useGuardarFotoAntes();
   const { fazendaId } = useFazendaNoCampo();
   const [foto, setFoto] = useState<string | null>(null);
   const busca = useRef<BuscaDaLocalizacao | null>(null);
@@ -29,5 +32,14 @@ export function useFotoDoLancamento(): FotoDoLancamento {
     [foto, fazendaId, guardarFoto],
   );
 
-  return { foto, escolher, anexarAoEvento };
+  const tirada = (eventoId: string, jpegBase64: string) => ({
+    foto: { fazendaId, eventoId, jpegBase64 },
+    localizacao: busca.current ?? procurarLocalizacao(),
+  });
+  const guardarPara = (eventoId: string) => (foto === null ? Promise.resolve(false) : gravar(tirada(eventoId, foto)));
+  const avisarQueNaoFicou = (eventoId: string, aoGuardar: () => void) => {
+    if (foto !== null) avisar({ ...tirada(eventoId, foto), aoGuardar });
+  };
+
+  return { foto, escolher, anexarAoEvento, guardarPara, avisarQueNaoFicou };
 }

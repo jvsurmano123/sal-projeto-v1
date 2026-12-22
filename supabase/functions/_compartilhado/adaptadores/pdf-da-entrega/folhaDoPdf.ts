@@ -143,10 +143,13 @@ export function escreverAlinhadoADireita(
   escreverTexto(folha, texto, { ...ponto, x: ponto.x - larguraDoTexto(folha, texto, ponto.estilo) });
 }
 
+const LETRAS_DE_PALAVRA_LONGA = 20;
+
 type MedidaDaLinha = { readonly estilo: EstiloDoTexto; readonly largura: number };
 
 function partesQueCabem(folha: Folha, palavra: string, medida: MedidaDaLinha): ReadonlyArray<string> {
-  if (larguraDoTexto(folha, palavra, medida.estilo) <= medida.largura) return [palavra];
+  const curta = palavra.length <= LETRAS_DE_PALAVRA_LONGA;
+  if (curta || larguraDoTexto(folha, palavra, medida.estilo) <= medida.largura) return [palavra];
   const partes: string[] = [];
   let atual = '';
   for (const letra of palavra) {

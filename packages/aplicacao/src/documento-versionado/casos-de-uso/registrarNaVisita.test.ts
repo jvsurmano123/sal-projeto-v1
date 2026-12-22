@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import type { GravacaoDaGestao } from '../../gestao/portas.ts';
 import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import { CONSULTOR_RESPONSAVEL } from '../../testes/fazendaExemplo.ts';
-import { fotoDeTeste, itemDeTeste, ROTEIRO, VISITA, VISITA_ID } from '../relatorioMontadoDeTeste.ts';
+import { fotoDeTeste, itemDeTeste, ROTEIRO, VISITA, VISITA_ID } from '../testes/relatorioMontadoDeTeste.ts';
 import { criarRegistrarNaVisita } from './registrarNaVisita.ts';
 
 const NOVO = { ...ROTEIRO, versaoId: 'versao-2', numero: 2, valeDesde: Date.parse('2026-12-04T10:00:00Z') };
@@ -96,13 +96,16 @@ describe('SAA-267 · a medida é conferida na versão fixada', () => {
   });
 
   it.each([
-    ['a pergunta que não pede medida', 'limpo', MEDIDA, 'item_sem_medida'],
-    ['a pergunta fora do roteiro', 'desconhecida', MEDIDA, 'item_sem_medida'],
-    ['o número negativo', 'espaco', [{ pastoId: null, valor: -1 }], 'medida_invalida'],
-  ])('recusa %s e diz em qual item', async (_nome, itemId, medidas, codigo) => {
+    { nome: 'a pergunta que não pede medida', itemId: 'limpo', valor: 25, codigo: 'item_sem_medida' },
+    { nome: 'a pergunta fora do roteiro', itemId: 'desconhecida', valor: 25, codigo: 'item_sem_medida' },
+    { nome: 'o número negativo', itemId: 'espaco', valor: -1, codigo: 'medida_invalida' },
+  ])('recusa $nome e diz em qual item', async ({ itemId, valor, codigo }) => {
     const { enviar, naVisita } = montar(EM_ANDAMENTO);
 
-    expect(await enviar(resposta(itemId, medidas))).toMatchObject({ ok: false, erro: { codigo, campo: itemId } });
+    expect(await enviar(resposta(itemId, [{ pastoId: null, valor }]))).toMatchObject({
+      ok: false,
+      erro: { codigo, campo: itemId },
+    });
     expect(naVisita).toHaveLength(0);
   });
 

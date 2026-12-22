@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dimensaoDoJpeg } from './dimensaoDoJpeg.ts';
-import { jpegDeTeste } from './relatorioMontadoDeTeste.ts';
+import { jpegDeTeste } from './testes/relatorioMontadoDeTeste.ts';
 
 describe('SAA-267 · dimensão real do JPEG', () => {
   it('lê a largura e a altura do quadro', () => {

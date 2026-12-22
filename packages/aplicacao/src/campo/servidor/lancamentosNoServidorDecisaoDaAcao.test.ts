@@ -80,10 +80,20 @@ describe('SAA-267 · placar 10 · decidir a ação pelo campo no servidor', () =
   });
 
   it.each([
-    ['reabrir sem motivo', {}, reabrir(' '), 'motivo_obrigatorio'],
-    ['reabrir a já validada', { validadaEm: '2026-12-20' }, reabrir('Faltou'), 'acao_ja_validada'],
-    ['validar a que ninguém fez', { situacao: 'aberta' as const, feitaEm: null }, VALIDAR, 'acao_nao_feita'],
-  ])('%s vai para revisão com a causa, sem efeito e sem travar a fila', async (_nome, acao, fato, codigo) => {
+    { nome: 'reabrir sem motivo', acao: {}, fato: reabrir(' '), codigo: 'motivo_obrigatorio' },
+    {
+      nome: 'reabrir a já validada',
+      acao: { validadaEm: '2026-12-20' },
+      fato: reabrir('Faltou'),
+      codigo: 'acao_ja_validada',
+    },
+    {
+      nome: 'validar a que ninguém fez',
+      acao: { situacao: 'aberta' as const, feitaEm: null },
+      fato: VALIDAR,
+      codigo: 'acao_nao_feita',
+    },
+  ])('$nome vai para revisão com a causa, sem efeito e sem travar a fila', async ({ acao, fato, codigo }) => {
     const { enviar, gravacoes } = montar(acao);
 
     expect(await enviar(fato)).toMatchObject({

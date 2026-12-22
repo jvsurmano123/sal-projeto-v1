@@ -1,6 +1,7 @@
-import { falha, type AlertaDaFazenda, type Visita } from '@central/dominio';
+import type { LeitorDeVinculosNaFazenda } from '@central/aplicacao';
+import { falha, sucesso, type AlertaDaFazenda, type Visita } from '@central/dominio';
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { abrirRotina, CONCLUIDA, sairEVoltar } from '../testes/visitaDeTeste.ts';
 
 const ATRASADO: AlertaDaFazenda = {
@@ -77,6 +78,22 @@ describe('SAA-267 · Meu dia mostra os relatórios a entregar', () => {
       gestao: { visitas: [CONCLUIDA, visitaDe('2026-11-20', { consultorId: 'outra' })] },
     });
     expect(await (await cartao('Relatórios a entregar')).findAllByRole('link')).toHaveLength(1);
+  });
+
+  it('lê os vínculos num pedido só, mesmo com várias fazendas pendentes', async () => {
+    const vinculos = ['fazenda-exemplo', 'fazenda-aurora'].map((fazendaId) => ({
+      papel: 'consultor_responsavel' as const,
+      fazendaId,
+    }));
+    const lerUsuarioNaFazenda = vi.fn<LeitorDeVinculosNaFazenda['lerUsuarioNaFazenda']>((id) =>
+      Promise.resolve(sucesso({ id, vinculos, equipeMaxima: [] })),
+    );
+    const deOutra = ['fazenda-aurora', 'fazenda-sem-vinculo'].map((fazendaId) =>
+      visitaDe('2026-11-30', { id: fazendaId, fazendaId, consultorId: 'outra' }),
+    );
+    abrirRotina('/meu-dia', { gestao: { visitas: [CONCLUIDA, ...deOutra] }, vinculos: { lerUsuarioNaFazenda } });
+    expect(await (await cartao('Relatórios a entregar')).findAllByRole('link')).toHaveLength(2);
+    expect(lerUsuarioNaFazenda).toHaveBeenCalledTimes(1);
   });
 
   it('se a lista não abre, o resto do dia continua e dá para tentar de novo', async () => {

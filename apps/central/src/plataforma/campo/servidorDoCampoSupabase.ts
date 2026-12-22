@@ -16,9 +16,10 @@ import {
   esquemaDoPacoteDoCampo,
   esquemaDoPacoteDoConsultor,
   esquemaDosEventosRegistrados,
+  esquemaDoPreparoDaVisita,
   type EventoRegistradoNaResposta,
 } from '@central/contratos';
-import { falha, sucesso, type LancamentoDoCampo, type Resultado } from '@central/dominio';
+import { falha, sucesso, type LancamentoDoCampo, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
 import { FunctionsFetchError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { falhaDaConsulta } from '../supabase/respostaDaLeitura.ts';
@@ -26,6 +27,7 @@ import { falhaDaConsulta } from '../supabase/respostaDaLeitura.ts';
 const FUNCAO = 'registrar-eventos';
 const LIMITE_DO_ENVIO_EM_MS = 60_000;
 const LIMITE_DO_PACOTE_EM_MS = 120_000;
+const LIMITE_DO_PREPARO_EM_MS = 20_000;
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDosEventosRegistrados);
 
 function resultadoDoEvento(
@@ -102,9 +104,23 @@ async function fichaDaBatida(
 }
 
 export type RpcDoPacote = (
-  nome: 'pacote_do_campo' | 'pacote_do_consultor',
+  nome: 'pacote_do_campo' | 'pacote_do_consultor' | 'preparo_da_visita',
   args: { readonly p_fazenda_id: string },
 ) => Promise<{ readonly data: unknown; readonly error: { readonly message: string } | null; readonly status: number }>;
+
+function daMaximaNaFazenda(fazendaId: string, usuario: UsuarioParaAutorizar | undefined): boolean {
+  if (usuario === undefined || usuario.equipeMaxima.length === 0) return false;
+  return usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
+}
+
+export function criarLeitorDoPreparo(rpc: RpcDoPacote): NonNullable<ServidorDoCampo['lerPreparo']> {
+  return async (fazendaId, usuario) => {
+    if (!daMaximaNaFazenda(fazendaId, usuario)) return null;
+    const preparo = await rpc('preparo_da_visita', { p_fazenda_id: fazendaId });
+    if (preparo.error !== null) return null;
+    return esquemaDoPreparoDaVisita.safeParse(preparo.data).success ? preparo.data : null;
+  };
+}
 
 export function criarLeitorDePacote(rpc: RpcDoPacote): ServidorDoCampo['lerPacote'] {
   return async (fazendaId, usuario) => {
@@ -112,11 +128,7 @@ export function criarLeitorDePacote(rpc: RpcDoPacote): ServidorDoCampo['lerPacot
     if (pacote.error !== null) return falha(falhaDaConsulta(pacote.status));
     const lido = esquemaDoPacoteDoCampo.safeParse(pacote.data);
     if (!lido.success) return falha({ codigo: 'falha_no_servidor' });
-    const daMaxima =
-      usuario !== undefined &&
-      usuario.equipeMaxima.length > 0 &&
-      usuario.vinculos.some((vinculo) => vinculo.fazendaId === fazendaId);
-    if (!daMaxima) return sucesso(lido.data);
+    if (!daMaximaNaFazenda(fazendaId, usuario)) return sucesso(lido.data);
     const consultor = await rpc('pacote_do_consultor', { p_fazenda_id: fazendaId });
     if (consultor.error !== null || consultor.data === null) return falha(falhaDaConsulta(consultor.status));
     const consultorLido = esquemaDoPacoteDoConsultor.safeParse(consultor.data);
@@ -155,16 +167,21 @@ function lerSituacoes(cliente: ClienteSupabase): ServidorDoCampo['lerSituacoes']
   };
 }
 
+function rpcComPrazo(cliente: ClienteSupabase, prazoEmMs: number): RpcDoPacote {
+  return async (nome, args) => {
+    const resposta = await cliente.rpc(nome, args).abortSignal(AbortSignal.timeout(prazoEmMs));
+    return { data: resposta.data, error: resposta.error, status: resposta.status };
+  };
+}
+
 export function criarServidorDoCampoSupabase(
   cliente: ClienteSupabase,
   aparelhoId: () => string,
   segredo: () => string,
 ): ServidorDoCampo {
   return {
-    lerPacote: criarLeitorDePacote(async (nome, args) => {
-      const resposta = await cliente.rpc(nome, args).abortSignal(AbortSignal.timeout(LIMITE_DO_PACOTE_EM_MS));
-      return { data: resposta.data, error: resposta.error, status: resposta.status };
-    }),
+    lerPacote: criarLeitorDePacote(rpcComPrazo(cliente, LIMITE_DO_PACOTE_EM_MS)),
+    lerPreparo: criarLeitorDoPreparo(rpcComPrazo(cliente, LIMITE_DO_PREPARO_EM_MS)),
     lerSituacoes: lerSituacoes(cliente),
     registrar: (fazendaId, lancamentos) => registrar(cliente, { aparelhoId, segredo }, { fazendaId, lancamentos }),
     decidir: (comando) => decidir(cliente, comando),

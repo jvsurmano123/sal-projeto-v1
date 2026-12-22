@@ -92,6 +92,17 @@ export function CorrecaoDeTexto({
         fato={(texto) => ({ tipo: 'acao_comentada', payload: { ...lancamento.payload, texto } })}
       />
     );
+  if (lancamento.tipo === 'acao_reaberta')
+    return (
+      <FormularioDeTexto
+        item={item}
+        rotulo="Por que reabrir?"
+        inicial={lancamento.payload.motivo}
+        vazio="Escreva o motivo"
+        limite="do_contrato"
+        fato={(motivo) => ({ tipo: 'acao_reaberta', payload: { ...lancamento.payload, motivo } })}
+      />
+    );
   if (lancamento.tipo === 'observacao')
     return (
       <FormularioDeTexto

@@ -5,6 +5,7 @@ import {
   FOTOS_POR_LINHA_NO_RELATORIO,
   LADO_MINIMO_DA_FOTO_NO_RELATORIO,
 } from '@central/dominio';
+import { textosDasPaginas } from '../../testes/textoDoPdf.ts';
 import { paginasDesenhadas, type ImagemDesenhada, type PaginaDesenhada } from '../../testes/geometriaDoPdf.ts';
 import {
   fontesNoBanco,
@@ -85,4 +86,11 @@ Deno.test('SAA-267 · 20 fotos no maior tamanho aceito cabem em 10 MB sem perder
   for (const { pixels } of imagens) {
     assert.ok(Math.max(pixels.largura, pixels.altura) >= LADO_MINIMO_DA_FOTO_NO_RELATORIO);
   }
+});
+
+Deno.test('SAA-267 · o título do que vimos fica na mesma página do primeiro item', async () => {
+  const paginas = await textosDasPaginas(await gerarPdfDoRelatorioDaVisita(relatorioComFotos(64)));
+
+  const comTitulo = paginas.find((textos) => textos.includes('O que vimos')) ?? [];
+  assert.ok(comTitulo.includes('Cocho limpo e coberto'));
 });

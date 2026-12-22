@@ -23,7 +23,7 @@ function separar(
   const minhas = new Set(meus.map(({ visitaId }) => visitaId));
   const deOutros = visitas.filter(({ visitaId }) => !minhas.has(visitaId));
   return {
-    meus: meus.toSorted((um, outro) => um.diasRestantes - outro.diasRestantes),
+    meus,
     fazendasComAtrasoDeOutros: deOutros
       .filter((visita) => prazoDoRelatorio(visita, hoje)?.situacao === 'atrasado')
       .map(({ fazendaId }) => fazendaId),
@@ -36,23 +36,12 @@ export function useRelatoriosAEntregar(lerVisitas: LeitorDoRelatorioDaVisita['le
     useCallback(async () => {
       const visitas = await lerVisitas();
       if (!visitas.ok) return visitas;
+      const [primeira] = visitas.valor;
+      if (primeira === undefined) return sucesso({ meus: [], fazendasComAtrasoDeOutros: [] });
+      const usuario = await lerUsuarioNaFazenda(primeira.fazendaId);
+      if (!usuario.ok) return usuario;
       const hoje = gestao.hoje();
-      const fazendas = [...new Set(visitas.valor.map(({ fazendaId }) => fazendaId))];
-      const usuarios = await Promise.all(
-        fazendas.map(async (fazendaId) => ({ fazendaId, usuario: await lerUsuarioNaFazenda(fazendaId) })),
-      );
-      const falhas = usuarios.flatMap(({ usuario }) => (usuario.ok ? [] : [usuario]));
-      if (falhas[0] !== undefined) return falhas[0];
-      const meus = usuarios.flatMap(({ fazendaId, usuario }) =>
-        usuario.ok
-          ? relatoriosAEntregar(
-              visitas.valor.filter((visita) => visita.fazendaId === fazendaId),
-              usuario.valor,
-              hoje,
-            )
-          : [],
-      );
-      return sucesso(separar(visitas.valor, meus, hoje));
+      return sucesso(separar(visitas.valor, relatoriosAEntregar(visitas.valor, usuario.valor, hoje), hoje));
     }, [gestao, lerUsuarioNaFazenda, lerVisitas]),
   );
 }

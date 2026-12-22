@@ -1,91 +1,129 @@
-import type { AcaoDaVisita, ItemDoRoteiroDeVisita, RespostaDoRoteiro } from '@central/dominio';
+import {
+  medidaDoItem,
+  PALAVRA_DA_SITUACAO,
+  type AcaoDaVisita,
+  type ItemDoRoteiroDeVisita,
+  type RespostaDoItem,
+  type RespostaDoRoteiro,
+} from '@central/dominio';
 import { BotaoDeCampo, cn } from '@central/ui';
 import { useState } from 'react';
 import { FotoDoLancamento } from '../../componentes/FotoDoLancamento.tsx';
-import { useFotoDoLancamento } from '../../componentes/useFotoDoLancamento.ts';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
+import { CaixaDeTextoLongo } from '../rotina/compartilhado/CaixaDeTextoLongo.tsx';
 import { EscolhaEmBotoes } from '../rotina/compartilhado/EscolhaEmBotoes.tsx';
-import { useLancar } from '../rotina/compartilhado/useLancar.ts';
+import { SeloDaRotina, type TomDoSelo } from '../rotina/compartilhado/SeloDaRotina.tsx';
+import { AcoesDoItem } from './AcoesDoItem.tsx';
 import { AvisoDeEspaco } from './AvisoDeEspaco.tsx';
-import { GerarAcao } from './GerarAcao.tsx';
-import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
-import { diaCurto } from '../../componentes/formatos.ts';
+import { MedidaNoCelular } from './MedidaNoCelular.tsx';
+import { oQueFaltaNoItem, payloadDoItem, rascunhoInicial, type RascunhoDoItem } from './rascunhoDoItem.ts';
+import { SugestaoDoItem } from './SugestaoDoItem.tsx';
+import { useRespostaComFoto } from './useRespostaComFoto.ts';
 
 const RESPOSTAS: ReadonlyArray<{ readonly valor: RespostaDoRoteiro; readonly rotulo: string }> = [
-  { valor: 'ok', rotulo: 'Ok' },
-  { valor: 'atencao', rotulo: 'Atenção' },
-  { valor: 'problema', rotulo: 'Problema' },
+  { valor: 'ok', rotulo: PALAVRA_DA_SITUACAO.ok },
+  { valor: 'atencao', rotulo: PALAVRA_DA_SITUACAO.atencao },
+  { valor: 'problema', rotulo: PALAVRA_DA_SITUACAO.problema },
 ];
 
-const SELO: Readonly<Record<RespostaDoRoteiro, string>> = {
-  ok: 'bg-status-ok-soft text-status-ok',
-  atencao: 'bg-status-warning-soft text-status-warning',
-  problema: 'bg-status-danger-soft text-status-danger',
+export const TOM_DA_SITUACAO: Readonly<Record<RespostaDoRoteiro, TomDoSelo>> = {
+  ok: 'ok',
+  atencao: 'warning',
+  problema: 'danger',
 };
-
-const PALAVRA: Readonly<Record<RespostaDoRoteiro, string>> = { ok: 'Ok', atencao: 'Atenção', problema: 'Problema' };
 
 type Props = {
   readonly visitaId: string;
   readonly item: ItemDoRoteiroDeVisita;
-  readonly resposta: RespostaDoRoteiro | undefined;
+  readonly resposta: RespostaDoItem | undefined;
   readonly aberto: boolean;
   readonly acoes: ReadonlyArray<AcaoDaVisita>;
   readonly aoAbrir: () => void;
   readonly aoSalvar: () => void;
 };
 
-function SeloDaResposta({ resposta }: { readonly resposta: RespostaDoRoteiro | undefined }) {
-  if (resposta === undefined) return <span className="text-base text-muted-foreground">a fazer</span>;
+function SeloDaResposta({ resposta }: Pick<Props, 'resposta'>) {
+  const situacao = resposta?.situacao ?? null;
+  if (situacao === null) return <span className="shrink-0 text-base text-muted-foreground">a fazer</span>;
   return (
-    <span className={cn('rounded-[3px] px-2.5 py-1 text-sm font-semibold', SELO[resposta])}>{PALAVRA[resposta]}</span>
+    <span className="shrink-0">
+      <SeloDaRotina tom={TOM_DA_SITUACAO[situacao]} palavra={PALAVRA_DA_SITUACAO[situacao]} />
+    </span>
   );
 }
 
-function FormularioDoItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'aberto' | 'aoAbrir' | 'acoes'>) {
+function FotosGuardadas({ quantas }: { readonly quantas: number }) {
+  if (quantas === 0) return null;
+  const texto = quantas === 1 ? '1 foto já tirada neste item.' : `${String(quantas)} fotos já tiradas neste item.`;
+  return <p className="text-base leading-6">{texto}</p>;
+}
+
+function useResponderItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'aberto' | 'aoAbrir' | 'acoes'>) {
   const { agora } = useCasosDoCampo();
-  const { estado, enviar, reiniciar } = useLancar();
-  const foto = useFotoDoLancamento();
-  const [situacao, setSituacao] = useState<RespostaDoRoteiro | ''>(resposta ?? '');
-  const faltaFoto = item.fotoObrigatoria === 'sim' && situacao !== 'ok' && foto.foto === null;
-
+  const { estado, foto, salvando, reiniciar, responder } = useRespostaComFoto();
+  const [rascunho, setRascunho] = useState(() => rascunhoInicial(item, resposta));
+  const guardadas = resposta?.quantidadeDeFotos ?? 0;
+  const mudar = (campos: Partial<RascunhoDoItem>) => {
+    reiniciar();
+    setRascunho((atual) => ({ ...atual, ...campos }));
+  };
   async function salvar() {
-    if (situacao === '') return;
-    const id = await enviar({
-      tipo: 'roteiro_item',
-      payload: { visitaId, itemId: item.id, situacao, fotoRef: null, em: new Date(agora()).toISOString() },
-    });
-    if (id === null) return;
-    await foto.anexarAoEvento(id);
-    aoSalvar();
+    const payload = payloadDoItem({ visitaId, item, rascunho, anterior: resposta, agora: agora() });
+    if (payload !== null && (await responder(payload))) aoSalvar();
   }
+  const falta = oQueFaltaNoItem(item, rascunho, { nova: foto.foto, guardadas });
+  return { estado, foto, salvando, rascunho, guardadas, mudar, salvar, falta };
+}
 
+function FormularioDoItem(props: Omit<Props, 'aberto' | 'aoAbrir'>) {
+  const { visitaId, item, acoes } = props;
+  const { estado, foto, salvando, rascunho, guardadas, mudar, salvar, falta } = useResponderItem(props);
+  const medida = medidaDoItem(item);
   return (
-    <div className="flex flex-col gap-3 pt-3">
+    <div className="flex flex-col gap-4 pt-3">
+      {medida === null ? null : (
+        <MedidaNoCelular
+          medida={medida}
+          digitadas={rascunho.medidas}
+          aoMudar={(medidas) => {
+            mudar({ medidas });
+          }}
+        />
+      )}
+      <SugestaoDoItem
+        item={item}
+        rascunho={rascunho}
+        aoAceitar={() => {
+          mudar({ situacao: 'atencao' });
+        }}
+      />
       <EscolhaEmBotoes
         rotulo="Como está?"
         segmentada
         opcoes={RESPOSTAS}
-        valor={situacao}
-        aoEscolher={(valor) => {
-          reiniciar();
-          setSituacao(valor);
+        valor={rascunho.situacao}
+        aoEscolher={(situacao) => {
+          mudar({ situacao });
         }}
       />
-      {situacao === '' || situacao === 'ok' ? null : (
-        <>
-          <AvisoDeEspaco />
-          <FotoDoLancamento rotulo="Foto" foto={foto.foto} aoTrocar={foto.escolher} />
-        </>
-      )}
+      <CaixaDeTextoLongo
+        rotulo="O que você viu (opcional)"
+        valor={rascunho.observacao}
+        aoMudar={(observacao) => {
+          mudar({ observacao });
+        }}
+      />
+      <AvisoDeEspaco />
+      <FotosGuardadas quantas={guardadas} />
+      <FotoDoLancamento rotulo="Foto" foto={foto.foto} aoTrocar={foto.escolher} />
+      <AcoesDoItem visitaId={visitaId} item={item} acoes={acoes} />
       <BotaoDeCampo
         onClick={() => {
           void salvar();
         }}
-        {...(situacao === '' ? { oQueFalta: 'Escolha Ok, Atenção ou Problema' } : {})}
-        {...(situacao !== '' && faltaFoto ? { oQueFalta: 'Este item pede foto' } : {})}
-        {...(estado.tipo === 'salvando' ? { carregando: true } : {})}
+        {...(falta === undefined ? {} : { oQueFalta: falta })}
+        {...(salvando ? { carregando: true } : {})}
       >
         Salvar item
       </BotaoDeCampo>
@@ -94,47 +132,9 @@ function FormularioDoItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'a
   );
 }
 
-function AcoesDoItem({ visitaId, item, acoes }: Pick<Props, 'visitaId' | 'item' | 'acoes'>) {
-  const { campo } = useFazendaNoCampo();
-  const [gerando, setGerando] = useState<'sim' | 'nao'>('nao');
-  const nome = (id: string) => campo.foto.consultor?.pessoas.find(({ usuarioId }) => usuarioId === id)?.nome ?? '';
-  return (
-    <div className="flex flex-col gap-3 pt-3">
-      {acoes.map((acao) => (
-        <div key={acao.acaoId} className="flex flex-col gap-1 border border-status-ok bg-status-ok-soft p-3">
-          <p className="flex items-center justify-between text-base font-semibold text-status-ok">
-            Ação criada
-            <span className="rounded-[3px] bg-secondary px-2 py-0.5 text-sm text-foreground">Na fila</span>
-          </p>
-          <p className="text-base leading-6">{acao.titulo}</p>
-          <p className="text-base leading-6">{`${nome(acao.responsavelId)} · até ${diaCurto(acao.prazo)}`}</p>
-        </div>
-      ))}
-      {gerando === 'sim' ? (
-        <GerarAcao
-          visitaId={visitaId}
-          item={item}
-          aoGerar={() => {
-            setGerando('nao');
-          }}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setGerando('sim');
-          }}
-          className="flex h-12 items-center justify-center border-2 border-foreground bg-card text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-secondary"
-        >
-          Gerar ação
-        </button>
-      )}
-    </div>
-  );
-}
-
 export function ItemDoRoteiro(props: Props) {
-  const { item, resposta, aberto, aoAbrir } = props;
+  const { item, resposta, aberto, aoAbrir, aoSalvar } = props;
+  const [trocada, setTrocada] = useState<'sim' | 'nao'>('nao');
   return (
     <li className={cn('flex flex-col bg-card p-4', aberto ? 'border-2 border-foreground' : 'border border-border')}>
       <button
@@ -143,11 +143,21 @@ export function ItemDoRoteiro(props: Props) {
         onClick={aoAbrir}
         className="flex min-h-12 items-center justify-between gap-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
-        <span className="text-base leading-6 font-semibold">{item.pergunta}</span>
+        <span className="min-w-0 text-base leading-6 font-semibold break-words">{item.pergunta}</span>
         <SeloDaResposta resposta={resposta} />
       </button>
-      {aberto ? <FormularioDoItem {...props} /> : null}
-      {aberto ? <AcoesDoItem visitaId={props.visitaId} item={item} acoes={props.acoes} /> : null}
+      <p role="status" className="text-base leading-6">
+        {!aberto && trocada === 'sim' ? 'Resposta trocada. Vale a última.' : null}
+      </p>
+      {aberto ? (
+        <FormularioDoItem
+          {...props}
+          aoSalvar={() => {
+            setTrocada(resposta === undefined ? 'nao' : 'sim');
+            aoSalvar();
+          }}
+        />
+      ) : null}
     </li>
   );
 }

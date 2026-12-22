@@ -15,8 +15,6 @@ import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupab
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
 import { criarLeitorDasFontesDoRelatorioSupabase } from './adaptadores/fontesDoRelatorioDaVisitaSupabase.ts';
 import { criarFotosDoRelatorioSupabase } from './adaptadores/fotosDoRelatorioDaVisitaSupabase.ts';
-import { criarRepositorioDoRelatorioDaVisitaSupabase } from './adaptadores/repositorioDoRelatorioDaVisitaSupabase.ts';
-import { ligarFotosDoRelatorio, type ServidorDasFotosDoRelatorio } from './fotosDoRelatorio.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { geradorDoPdfDoRelatorioDaVisita } from './adaptadores/pdf-da-entrega/relatorioDaVisita.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
@@ -194,16 +192,6 @@ export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoS
   return ligarFotosDoCampo(criarLeitorDoUsuarioSupabase(cliente), criarFotosDoCampoSupabase(cliente));
 }
 
-export function comporFotosDoRelatorio(
-  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
-): ServidorDasFotosDoRelatorio {
-  const cliente = criarClienteDoServidor(ambiente);
-  return ligarFotosDoRelatorio(criarLeitorDoUsuarioSupabase(cliente), {
-    relatorios: criarRepositorioDoRelatorioDaVisitaSupabase(cliente),
-    cofre: criarFotosDoRelatorioSupabase(cliente),
-  });
-}
-
 export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
   return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
 }
@@ -259,6 +247,7 @@ export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
 export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
 export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
 export { comporEstoqueDaFazenda } from './adaptadores/estoqueDaFazendaSupabase.ts';
+export { comporFotosDoRelatorio } from './adaptadores/fotosDoRelatorioDoServidor.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporCapacidadeECustoHora } from './adaptadores/capacidadeECustoHoraSupabase.ts';
 export { comporPdfDosContratos } from './adaptadores/pdfDosContratosDoServidor.ts';

@@ -17,9 +17,9 @@ export function useLancar() {
   const [estado, setEstado] = useState<EstadoDoLancamento>(PARADO);
 
   const enviar = useCallback(
-    async (fato: FatoDoCampo): Promise<string | null> => {
+    async (fato: FatoDoCampo, idReservado?: string): Promise<string | null> => {
       setEstado({ tipo: 'salvando' });
-      const resultado = await lancar(fato).catch(() => null);
+      const resultado = await lancar(fato, idReservado).catch(() => null);
       if (resultado === null) {
         setEstado({ tipo: 'erro', mensagem: SEM_ESPACO_NO_APARELHO });
         return null;

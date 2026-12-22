@@ -22,7 +22,7 @@ import {
   lidoDeTeste,
   VISITA,
   VISITA_ID,
-} from '../relatorioMontadoDeTeste.ts';
+} from '../testes/relatorioMontadoDeTeste.ts';
 import { criarEntregarRelatorioDaVisita, MAXIMO_DE_BYTES_DO_RELATORIO } from './entregarRelatorioDaVisita.ts';
 
 function comPapel(papel: 'dono_cliente' | 'gestor_regiao'): UsuarioParaAutorizar {

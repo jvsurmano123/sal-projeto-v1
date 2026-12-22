@@ -6,6 +6,7 @@ import { criarCanalDaGestaoSupabase } from './canalDaGestaoSupabase.ts';
 import { base64DosBytes } from './canalDoRelatorioDaVisitaSupabase.ts';
 import { entregasPorVisita, visitasQueFaltamEntregar } from './entregasDasVisitasSupabase.ts';
 import { criarLeitorDoRelatorioDaVisitaSupabase } from './leitorDoRelatorioDaVisitaSupabase.ts';
+import { criarLeitorDoUsuarioSupabase } from './nucleo/leitorDoUsuario.ts';
 
 type Resposta = { readonly corpo: unknown; readonly status?: number };
 
@@ -26,6 +27,7 @@ function abrir(respostas: Readonly<Record<string, Resposta>>) {
     },
   });
   return {
+    cliente,
     pedidos,
     leitor: criarLeitorDoRelatorioDaVisitaSupabase(cliente),
     canal: criarCanalDaGestaoSupabase(cliente),
@@ -161,6 +163,21 @@ describe('SAA-267 · visitas sem relatório e entregas', () => {
       ['v1', 2, null],
       ['v1', 1, null],
     ]);
+  });
+});
+
+describe('SAA-267 · vínculos de quem abre o Meu dia', () => {
+  it('uma leitura por qualquer fazenda traz os vínculos de todas', async () => {
+    const { cliente } = abrir({
+      usuario: { corpo: { ativo: true } },
+      vinculo_fazenda: {
+        corpo: ['f1', 'f2'].map((fazenda_id) => ({ fazenda_id, papel_vinculo: 'consultor_responsavel' })),
+      },
+      usuario_fazenda: { corpo: [] },
+      equipe_maxima: { corpo: [{ papel: 'consultor' }] },
+    });
+    const lido = await criarLeitorDoUsuarioSupabase(cliente).lerUsuarioNaFazenda('consultor', 'f1');
+    expect(lido.ok && lido.valor.vinculos.map(({ fazendaId }) => fazendaId)).toEqual(['f1', 'f2']);
   });
 });
 

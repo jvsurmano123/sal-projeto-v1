@@ -25,7 +25,10 @@ function lerRelatorio(valor: unknown): RelatorioLido {
   const { fontes, entregas } = lido.data;
   const { visita } = fontes;
   const versoes = publicados.data.roteiros.map(versaoComPerguntas);
-  const roteiro = comPerguntasEscritas(visita.roteiro, versoes, visita.roteiroVersaoId ?? null);
+  const fixada = visita.roteiroVersaoId ?? null;
+  if (fixada !== null && !versoes.some(({ versaoId }) => versaoId === fixada))
+    throw new ErroInterno('roteiro da visita fora do formato');
+  const roteiro = comPerguntasEscritas(visita.roteiro, versoes, fixada);
   return { entregas, fontes: { ...fontes, visita: { ...visita, roteiro } } };
 }
 

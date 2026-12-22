@@ -32,8 +32,9 @@ export const MOTIVOS_DA_RECUSA: Readonly<Record<CodigoDaRecusa, string>> = {
   texto_obrigatorio: 'O texto ficou vazio. Toque em Corrigir e escreva.',
   acao_nao_encontrada: 'Esta ação não está mais na lista. Avise o gerente ou descarte este item.',
   acao_ja_feita: 'Esta ação já foi marcada como feita. Você pode descartar este item.',
-  acao_ja_validada: 'Esta ação já foi validada. Você pode descartar este item.',
-  acao_nao_feita: 'Esta ação não está mais marcada como feita. Descarte este item e confira a ação.',
+  acao_ja_validada: 'Esta ação já foi validada e não dá mais para reabrir. Descarte este item.',
+  acao_nao_feita:
+    'Esta ação não está mais marcada como feita. Descarte este item e decida de novo quando o responsável marcar.',
   cocho_ja_lancado_no_aparelho:
     'Este cocho já tem um lançamento guardado neste aparelho que ainda não entrou nos números. Veja em Pendências.',
   mes_fechado: 'Este mês já está fechado. Fale com o gerente ou descarte.',
@@ -112,8 +113,8 @@ export const CAUSAS_DA_REVISAO: Readonly<
 > = {
   acao_nao_encontrada: 'Esta ação não está mais na lista.',
   acao_ja_feita: 'Esta ação já foi marcada como feita.',
-  acao_ja_validada: 'Esta ação já foi validada.',
-  acao_nao_feita: 'Esta ação não está marcada como feita.',
+  acao_ja_validada: 'Esta ação já estava validada quando o pedido de reabrir chegou.',
+  acao_nao_feita: 'Esta ação não estava mais marcada como feita quando a sua decisão chegou.',
   altura_invalida: 'A altura do capim não vale.',
   area_maior_que_o_pasto: 'A área passa do que faltava fazer neste pasto.',
   autor_desativado: 'A conta de quem lançou foi desativada.',
@@ -209,6 +210,8 @@ const NOMES_DOS_CAMPOS: ReadonlyMap<string, string> = new Map([
   ['objetivo', 'Objetivo'],
   ['km', 'Quilometragem'],
   ['kmInicial', 'Quilometragem'],
+  ['medidas', 'Quanto mediu?'],
+  ['valor', 'Quanto mediu?'],
 ]);
 
 type ErroDaRecusa = { readonly codigo: string; readonly campo?: string | null };

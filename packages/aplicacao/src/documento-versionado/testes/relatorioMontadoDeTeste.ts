@@ -8,15 +8,15 @@ import {
   type RoteiroPublicado,
   type Visita,
 } from '@central/dominio';
-import { FAZENDA_DA_ENTREGA } from '../testes/entregaExemplo.ts';
-import { CONSULTOR_RESPONSAVEL, FAZENDA_EXEMPLO } from '../testes/fazendaExemplo.ts';
+import { FAZENDA_DA_ENTREGA } from '../../testes/entregaExemplo.ts';
+import { CONSULTOR_RESPONSAVEL, FAZENDA_EXEMPLO } from '../../testes/fazendaExemplo.ts';
 import type {
   EntregaDoRelatorio,
   EntregaDoRelatorioMontado,
   FotoAberta,
   RelatorioMontadoNaEntrega,
-} from './entrega.ts';
-import type { ArquivoDosRelatoriosMontados } from './portas.ts';
+} from '../entrega.ts';
+import type { ArquivoDosRelatoriosMontados } from '../portas.ts';
 
 const CHEGADA = '2026-12-04T12:00:00Z';
 
@@ -115,18 +115,28 @@ export function lidoDeTeste(
   };
 }
 
-function bytesDoPar(valor: number): ReadonlyArray<number> {
-  return [Math.floor(valor / 256), valor % 256];
+const BASE_HEXADECIMAL = 16;
+const DIGITOS_DO_LADO = 4;
+const BYTES_DO_JPEG = 64;
+const PDF_PEQUENO = 8;
+
+function bytesDoHexadecimal(texto: string): ReadonlyArray<number> {
+  return (texto.match(/../g) ?? []).map((par) => Number.parseInt(par, BASE_HEXADECIMAL));
 }
 
-export function jpegDeTeste(largura: number, altura: number, bytes = 64): Uint8Array {
+function lado(valor: number): string {
+  return valor.toString(BASE_HEXADECIMAL).padStart(DIGITOS_DO_LADO, '0');
+}
+
+export function jpegDeTeste(largura: number, altura: number, bytes = BYTES_DO_JPEG): Uint8Array {
   const jpeg = new Uint8Array(bytes);
-  jpeg.set([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, ...bytesDoPar(altura), ...bytesDoPar(largura), 3]);
-  jpeg.set([0xff, 0xd9], bytes - 2);
+  const fim = bytesDoHexadecimal('ffd9');
+  jpeg.set(bytesDoHexadecimal(`ffd8ffc0001108${lado(altura)}${lado(largura)}03`));
+  jpeg.set(fim, bytes - fim.length);
   return jpeg;
 }
 
-export function criarGeradorDoRelatorioMontadoEmMemoria(bytes = 8) {
+export function criarGeradorDoRelatorioMontadoEmMemoria(bytes = PDF_PEQUENO) {
   const relatorios: Array<RelatorioMontadoNaEntrega> = [];
   return {
     relatorios,
@@ -147,13 +157,9 @@ export function criarFotosEmMemoria(iniciais: ReadonlyArray<FotoAberta> = []) {
 
 export function criarArquivoDosRelatoriosMontadosEmMemoria(conflito: 'sem_conflito' | 'com_conflito' = 'sem_conflito') {
   const registradas: Array<EntregaDoRelatorioMontado> = [];
-  const comArquivo = ({
-    relatorio: _congelado,
-    visitaId: _visita,
-    ...entrega
-  }: EntregaDoRelatorioMontado): EntregaDoRelatorio => ({
+  const comArquivo = (entrega: EntregaDoRelatorioMontado): EntregaDoRelatorio => ({
     ...entrega,
-    arquivo: { caminho: `${entrega.fazendaId}/${entrega.id}.pdf`, sha256: 'resumo', bytes: 8 },
+    arquivo: { caminho: `${entrega.fazendaId}/${entrega.id}.pdf`, sha256: 'resumo', bytes: PDF_PEQUENO },
   });
   const arquivo: ArquivoDosRelatoriosMontados = {
     ultima: () => Promise.resolve(registradas.map(comArquivo).at(-1)),

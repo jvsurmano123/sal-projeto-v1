@@ -61,7 +61,7 @@ function Escala({ pergunta, edicao, aoMedir }: Props) {
   const atual = edicao.medidas[SEM_PASTO];
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Quanto mediu?" className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-6 gap-1">
         {NIVEIS.map((nivel) => (
           <button
             key={nivel}

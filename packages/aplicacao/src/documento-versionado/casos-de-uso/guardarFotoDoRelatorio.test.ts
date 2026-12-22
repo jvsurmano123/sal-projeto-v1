@@ -2,7 +2,7 @@ import { sucesso, type FotoDaVisita, type UsuarioParaAutorizar, type Visita } fr
 import { describe, expect, it } from 'vitest';
 import type { FotoReduzida } from '../../gestao/portasDoRelatorioDaVisita.ts';
 import { CONSULTOR_DE_OUTRA_FAZENDA, CONSULTOR_RESPONSAVEL, FAZENDA_EXEMPLO } from '../../testes/fazendaExemplo.ts';
-import { fotoDeTeste, jpegDeTeste, VISITA, VISITA_ID } from '../relatorioMontadoDeTeste.ts';
+import { fotoDeTeste, jpegDeTeste, VISITA, VISITA_ID } from '../testes/relatorioMontadoDeTeste.ts';
 import { criarGuardarFotoDoRelatorio } from './guardarFotoDoRelatorio.ts';
 
 const FOTO: FotoReduzida = {

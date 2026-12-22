@@ -107,7 +107,7 @@ Deno.test('SAA-267 · os itens ok sem observação ficam juntos em uma linha', a
 
   assert.deepEqual(
     textos.filter((texto) => /Bebedouro|Sombra/.test(texto)),
-    ['Sem problema: Bebedouro limpo, Sombra para o lote'],
+    ['Sem problema: Bebedouro limpo · Sombra para o lote'],
   );
 });
 
@@ -151,4 +151,13 @@ Deno.test('SAA-267 · visita vazia sai com as frases de vazio, sem quebrar', asy
     'Nenhuma ação combinada nesta visita.',
     'Esta é a primeira visita. Nada combinado antes.',
   ]);
+});
+
+Deno.test('SAA-267 · um endereço longo é partido e não sai da página', async () => {
+  const endereco = `https://exemplo.com/${'a'.repeat(300)}`;
+  const visita = { ...VISITA_NO_BANCO, relatorio: endereco };
+  const textos = await textosDo(relatorioNoPdf(fontesNoBanco({ visita })));
+
+  assert.ok(!textos.includes(endereco));
+  assert.ok(textos.join('').includes(endereco));
 });

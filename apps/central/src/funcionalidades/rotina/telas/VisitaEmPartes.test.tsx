@@ -115,9 +115,10 @@ describe('SAA-267 · preparar a visita', () => {
     expect(screen.queryByText('Cocho limpo')).toBeNull();
   });
 
-  it('na primeira visita diz que nada foi combinado antes', async () => {
+  it('sem visita entregue antes, diz só isso, sem afirmar que é a primeira', async () => {
     abrirRotina('/visitas/visita-2', { gestao: { visitas: [AGENDADA] } });
-    expect(await screen.findByText('Esta é a primeira visita. Nada combinado antes.')).toBeTruthy();
+    expect(await screen.findByText('Nenhuma visita entregue antes desta.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/primeira visita/i);
   });
 
   it('com tudo cumprido, diz que não ficou nada', async () => {

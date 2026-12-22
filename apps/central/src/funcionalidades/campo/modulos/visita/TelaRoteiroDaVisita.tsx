@@ -1,4 +1,4 @@
-import { resumoDaVisita, type VisitaNoAparelho } from '@central/dominio';
+import type { ItemDoRoteiroDeVisita, VisitaNoAparelho } from '@central/dominio';
 import { BotaoDeCampo } from '@central/ui';
 import { ClipboardList, SearchX } from 'lucide-react';
 import { useState } from 'react';
@@ -10,8 +10,10 @@ import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
 import { CaixaDeTexto } from '../rotina/compartilhado/CaixaDeTexto.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
+import { AntesDeEntrar } from './AntesDeEntrar.tsx';
 import { useVisita } from './dadosDaVisita.ts';
 import { ItemDoRoteiro } from './ItemDoRoteiro.tsx';
+import { respondidosNoRoteiro, useRoteiroDaVisita, type RespostasNoCelular } from './roteiroNoCelular.ts';
 
 export const prancheta = 'T-104' as const;
 
@@ -68,38 +70,63 @@ function Observacao({ visitaId }: { readonly visitaId: string }) {
   );
 }
 
-function Roteiro({ visita }: { readonly visita: VisitaNoAparelho }) {
-  const { campo } = useFazendaNoCampo();
-  const itens = (campo.foto.consultor?.roteiro.secoes ?? []).flatMap((secao) => secao.itens);
+type PropsDoRoteiro = {
+  readonly visita: VisitaNoAparelho;
+  readonly itens: ReadonlyArray<ItemDoRoteiroDeVisita>;
+  readonly respostas: RespostasNoCelular;
+};
+
+function ItensDoRoteiro({ visita, itens, respostas }: PropsDoRoteiro) {
   const [aberto, setAberto] = useState<string | null>(null);
-  if (itens.length === 0) {
-    return (
-      <EstadoDoCampo icone={ClipboardList} titulo="Roteiro ainda não baixado">
-        O roteiro aparece quando o celular sincronizar esta fazenda. GPS, fotos, observações e km já ficam no aparelho.
-      </EstadoDoCampo>
-    );
-  }
+  return (
+    <ul aria-label="Itens do roteiro" className="flex flex-col gap-2">
+      {itens.map((item) => (
+        <ItemDoRoteiro
+          key={item.id}
+          visitaId={visita.visitaId}
+          item={item}
+          resposta={respostas.get(item.id)}
+          acoes={visita.acoes.filter(({ itemId }) => itemId === item.id)}
+          aberto={aberto === item.id}
+          aoAbrir={() => {
+            setAberto(aberto === item.id ? null : item.id);
+          }}
+          aoSalvar={() => {
+            setAberto(null);
+          }}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function Roteiro({ visita }: { readonly visita: VisitaNoAparelho }) {
+  const { roteiro, respostas } = useRoteiroDaVisita(visita);
+  const { feitos, total } = respondidosNoRoteiro(roteiro, respostas);
   return (
     <>
-      <Progresso feitos={resumoDaVisita(visita).respondidos} total={itens.length} />
-      <ul aria-label="Itens do roteiro" className="flex flex-col gap-2">
-        {itens.map((item) => (
-          <ItemDoRoteiro
-            key={item.id}
-            visitaId={visita.visitaId}
-            item={item}
-            resposta={visita.respostas[item.id]}
-            acoes={visita.acoes.filter(({ itemId }) => itemId === item.id)}
-            aberto={aberto === item.id}
-            aoAbrir={() => {
-              setAberto(aberto === item.id ? null : item.id);
-            }}
-            aoSalvar={() => {
-              setAberto(null);
-            }}
-          />
-        ))}
-      </ul>
+      <AntesDeEntrar
+        visitaId={visita.visitaId}
+        geradasAgora={visita.acoes.map(({ acaoId }) => acaoId)}
+        inicio={respostas.size === 0 ? 'aberto' : 'recolhido'}
+      />
+      {roteiro.tipo === 'nao_baixado' ? (
+        <EstadoDoCampo icone={ClipboardList} titulo="Roteiro ainda não baixado">
+          O roteiro aparece quando o celular sincronizar esta fazenda. GPS, fotos, observações e km já ficam no
+          aparelho.
+        </EstadoDoCampo>
+      ) : null}
+      {roteiro.tipo === 'sem_roteiro' ? (
+        <EstadoDoCampo icone={ClipboardList} titulo="Sem roteiro">
+          Ainda não há roteiro publicado nos Padrões Máxima. Registre observações e fotos.
+        </EstadoDoCampo>
+      ) : null}
+      {roteiro.tipo === 'pronto' ? (
+        <>
+          <Progresso feitos={feitos} total={total} />
+          <ItensDoRoteiro visita={visita} itens={roteiro.itens} respostas={respostas} />
+        </>
+      ) : null}
     </>
   );
 }

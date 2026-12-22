@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
 import { consultar } from '../campo/apoio';
 import { entrarCompleto } from './entrarCompleto.ts';
+import { entregarAoCliente } from './entregarAoCliente.ts';
 
 const ENDERECO = `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`;
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
@@ -68,9 +69,10 @@ test('SAA-263 · a visita respondida no celular abre no computador com a pergunt
   await pagina.goto(`/visitas/${visita}/relatorio`);
   await expect(pagina.getByText(PERGUNTA, { exact: true })).toBeVisible({ timeout: ESPERA });
   await expect(pagina.getByText(CODIGO_DA_PERGUNTA)).toHaveCount(0);
-  await pagina.getByLabel('Texto do relatório').fill(TEXTO_DO_RELATORIO);
-  await pagina.getByRole('button', { name: 'Salvar relatório' }).click();
-  await pagina.getByRole('button', { name: 'Entregar relatório' }).click({ timeout: ESPERA });
-  await expect(pagina.getByText(/^Entregue \d{2}\/\d{2} · v1$/)).toBeVisible({ timeout: ESPERA_DO_PDF });
+  const resumo = pagina.getByRole('textbox', { name: 'Resumo para o cliente' });
+  await resumo.fill(TEXTO_DO_RELATORIO);
+  await resumo.blur();
+  await expect(pagina.getByText(/^Salvo às /)).toBeVisible({ timeout: ESPERA });
+  await entregarAoCliente(pagina);
   await contexto.close();
 });

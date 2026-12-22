@@ -17,7 +17,7 @@ import { contar, diaEMesDe, SELO_DA_GRAVIDADE, SELO_DO_ITEM } from '../textos.ts
 import { caminhoDaVisita } from './LinhaDaVisita.tsx';
 import { Chegada, type PropsDaVisita } from './PassosDaVisita.tsx';
 
-const PRIMEIRA_VISITA = 'Esta é a primeira visita. Nada combinado antes.';
+const SEM_VISITA_ENTREGUE = 'Nenhuma visita entregue antes desta.';
 const FIM_DO_DIA = 'T23:59:59-04:00';
 
 function LinhaDoPreparo(props: {
@@ -61,12 +61,12 @@ function SeloDaAcaoAnterior({ acao, hoje }: { readonly acao: AcaoNoPreparoComEst
 
 function Combinados({ preparo, hoje }: { readonly preparo: Preparo; readonly hoje: string }) {
   const acoes = acoesDoPreparo(preparo, hoje);
-  const primeira = preparo.ultima === null && acoes.length === 0;
+  const semHistorico = preparo.ultima === null && acoes.length === 0;
   const cumprido = acoes.every(({ estado }) => estado === 'cumprida');
   return (
     <Cartao titulo="O que ficou combinado">
       {cumprido ? (
-        <p className="text-sm">{primeira ? PRIMEIRA_VISITA : 'Tudo o que foi combinado está cumprido.'}</p>
+        <p className="text-sm">{semHistorico ? 'Nada combinado antes.' : 'Tudo o que foi combinado está cumprido.'}</p>
       ) : null}
       <ul>
         {acoes.map((acao) => (
@@ -87,7 +87,7 @@ function UltimaVisita({ ultima }: { readonly ultima: Preparo['ultima'] }) {
   if (ultima === null) {
     return (
       <Cartao titulo="Última visita">
-        <p className="text-sm text-muted-foreground">Nenhum relatório entregue nesta fazenda.</p>
+        <p className="text-sm text-muted-foreground">{SEM_VISITA_ENTREGUE}</p>
       </Cartao>
     );
   }

@@ -75,7 +75,7 @@ export const VISITA_NO_BANCO = {
     respostaDoCelular('espaco', 'atencao', { medidas: [{ pastoId: null, valor: 25 }] }),
     respostaDoCelular('bebedouro', 'ok'),
     respostaDoCelular('sombra', 'ok'),
-  ] as ReadonlyArray<object>,
+  ],
   km_inicial: 100,
   km_final: 180,
   checkin_em: '2026-12-04T12:30:00Z',

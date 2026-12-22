@@ -1,4 +1,4 @@
-import { minutosNaFazenda, resumoDaVisita, type FatoDoCampo, type VisitaNoAparelho } from '@central/dominio';
+import { minutosNaFazenda, type FatoDoCampo, type RespostaDoRoteiro, type VisitaNoAparelho } from '@central/dominio';
 import { BotaoDeCampo } from '@central/ui';
 import { CircleCheck, SearchX } from 'lucide-react';
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import { CaixaDeNumero } from '../rotina/compartilhado/CaixaDeNumero.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 import { AlertaDaVisita, AlertaSemGps } from './AlertaSemGps.tsx';
 import { duracao, lerKm, localDaVisita, useVisita } from './dadosDaVisita.ts';
+import { respondidosNoRoteiro, useRoteiroDaVisita } from './roteiroNoCelular.ts';
 
 export const prancheta = 'T-104' as const;
 
@@ -25,12 +26,13 @@ function oQueFaltaNoKm({ inicial, final }: Odometros): string | undefined {
 }
 
 function Resumo({ visita, minutos }: { readonly visita: VisitaNoAparelho; readonly minutos: number }) {
-  const { campo } = useFazendaNoCampo();
-  const total = (campo.foto.consultor?.roteiro.secoes ?? []).reduce((soma, secao) => soma + secao.itens.length, 0);
-  const { respondidos, problemas, atencoes } = resumoDaVisita(visita);
+  const { roteiro, respostas } = useRoteiroDaVisita(visita);
+  const { feitos, total } = respondidosNoRoteiro(roteiro, respostas);
+  const quantas = (situacao: RespostaDoRoteiro) =>
+    [...respostas.values()].filter((resposta) => resposta.situacao === situacao).length;
   const linhas = [
-    ['Roteiro', total === 0 ? String(respondidos) : `${String(respondidos)} de ${String(total)}`],
-    ['Problemas · atenção', `${String(problemas)} · ${String(atencoes)}`],
+    ['Roteiro', total === 0 ? String(feitos) : `${String(feitos)} de ${String(total)}`],
+    ['Problemas · atenção', `${String(quantas('problema'))} · ${String(quantas('atencao'))}`],
     ['Observações', String(visita.observacoes.length)],
     ['Ações geradas', String(visita.acoes.length)],
     ['Tempo na fazenda', duracao(minutos)],

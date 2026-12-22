@@ -67,9 +67,9 @@ const COLUNAS_DO_QUE_MUDOU: ReadonlyArray<Coluna> = [
   { titulo: 'Situação', largura: LARGURA_UTIL * 0.23, alinhamento: 'esquerda' },
 ];
 
-export function escreverSecao(folha: Folha, titulo: string): void {
+export function escreverSecao(folha: Folha, titulo: string, alturaDoComeco = 0): void {
   pular(folha, RESPIRO_DA_SECAO);
-  garantirEspaco(folha, TAMANHO_DO_TITULO + ENTRELINHA * LINHAS_COM_O_TITULO);
+  garantirEspaco(folha, TAMANHO_DO_TITULO + Math.max(alturaDoComeco, ENTRELINHA * LINHAS_COM_O_TITULO));
   folha.descer(TAMANHO_DO_TITULO);
   escreverTexto(folha, titulo, { x: MARGEM, y: folha.y(), estilo: estilo('titulo', TAMANHO_DO_TITULO) });
   folha.descer(ENTRELINHA / 2);
@@ -105,13 +105,18 @@ function escreverPergunta(folha: Folha, { pergunta, situacao }: ItemNoRelatorio)
   folha.descer(ENTRELINHA - TAMANHO_DA_PERGUNTA);
 }
 
+function fotosDo(item: ItemNoRelatorio, imagens: ImagensDoPdf): ReadonlyArray<PDFImage> {
+  return item.fotos.flatMap(({ id }) => imagens.get(id) ?? []);
+}
+
+function alturaDoComecoDoItem(fotos: ReadonlyArray<PDFImage>): number {
+  return ENTRELINHA * LINHAS_DE_TEXTO_ANTES_DA_FOTO + alturaDaPrimeiraLinhaDeFotos(fotos);
+}
+
 function escreverItem(folha: Folha, item: ItemNoRelatorio, imagens: ImagensDoPdf): void {
-  const fotos = item.fotos.flatMap(({ id }): ReadonlyArray<PDFImage> => {
-    const imagem = imagens.get(id);
-    return imagem === undefined ? [] : [imagem];
-  });
+  const fotos = fotosDo(item, imagens);
   pular(folha, RESPIRO_DO_ITEM);
-  garantirEspaco(folha, ENTRELINHA * LINHAS_DE_TEXTO_ANTES_DA_FOTO + alturaDaPrimeiraLinhaDeFotos(fotos));
+  garantirEspaco(folha, alturaDoComecoDoItem(fotos));
   escreverPergunta(folha, item);
   const medida = [textoDasMedidas(item), item.medidas.length === 0 ? '' : (item.alvo ?? '')];
   const medido = medida.filter((parte) => parte !== '').join(' · ');
@@ -128,7 +133,9 @@ function escreverSemProblema(folha: Folha, itens: ReadonlyArray<ItemNoRelatorio>
 
 export function escreverOQueVimos(folha: Folha, relatorio: RelatorioParaOCliente, imagens: ImagensDoPdf): void {
   const { vimos, semProblema } = relatorio;
-  escreverSecao(folha, TITULOS_DO_RELATORIO.vimos);
+  const [primeiro] = vimos;
+  const comeco = primeiro === undefined ? 0 : alturaDoComecoDoItem(fotosDo(primeiro, imagens));
+  escreverSecao(folha, TITULOS_DO_RELATORIO.vimos, ENTRELINHA + RESPIRO_DO_ITEM + comeco);
   if (vimos.length + semProblema.length === 0) escreverParagrafo(folha, 'Nenhum item respondido no roteiro.');
   for (const item of vimos) escreverItem(folha, item, imagens);
   escreverSemProblema(folha, semProblema);

@@ -9,7 +9,6 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDoEnvio, Vazio } from '../../comum';
-import { edicaoDaPergunta, mesmaResposta } from '../dados/respostasEmEdicao.ts';
 import { useRespostasDoRoteiro, type RespostasDoRoteiro } from '../dados/useRespostasDoRoteiro.ts';
 import type { VisitaAberta, VisitaComRelatorio } from '../dados/useVisitaAberta.ts';
 import { SEM_ROTEIRO_PUBLICADO } from '../textos.ts';
@@ -17,6 +16,7 @@ import { FormularioDaAcao } from './FormularioDaAcao.tsx';
 import { ItemAberto, ItemFechado } from './ItemDoRoteiroPublicado.tsx';
 import { Saida, type EnviarNaVisita } from './PassosDaVisita.tsx';
 import { LinhaDoQueVimos } from './relatorio/LinhaDoQueVimos.tsx';
+import { RespostaMaisNova } from './RespostaMaisNova.tsx';
 import { RoteiroDaVisita } from './RoteiroDaVisita.tsx';
 
 type Props = {
@@ -45,13 +45,27 @@ function PerguntasDoRoteiro(props: {
     <ul className="flex flex-col gap-3">
       {perguntas.map((pergunta, posicao) => {
         const edicao = respostas.edicaoDe(pergunta);
-        const mudado = mesmaResposta(edicao, edicaoDaPergunta(pergunta)) ? 'nao' : 'sim';
+        const mudado = respostas.situacaoDe(pergunta) === 'mudada' ? 'sim' : 'nao';
+        const superada = respostas.superadaDe(pergunta);
         return (
           <li key={pergunta.itemId} className="flex flex-col gap-2">
             {perguntas[posicao - 1]?.secao === pergunta.secao ? null : (
               <h3 className="pt-2 text-sm font-semibold text-muted-foreground">{pergunta.secao}</h3>
             )}
-            {aberto === pergunta.itemId ? (
+            {superada === null ? null : (
+              <RespostaMaisNova
+                pergunta={pergunta}
+                pastos={props.aberta.lido.fontes.pastos}
+                superada={superada}
+                aoFicarComANova={() => {
+                  respostas.ficarComANova(pergunta.itemId);
+                }}
+                aoFicarComAMinha={() => {
+                  respostas.ficarComAMinha(pergunta, superada.minha);
+                }}
+              />
+            )}
+            {superada !== null ? null : aberto === pergunta.itemId ? (
               <ItemAberto
                 pergunta={pergunta}
                 edicao={edicao}
@@ -113,7 +127,7 @@ function RoteiroEmAndamento({
 }: Props & { readonly respondido: RoteiroRespondido }) {
   const { visita } = aberta;
   const { perguntas } = respondido;
-  const respostas = useRespostasDoRoteiro(visita.id, perguntas, reler);
+  const respostas = useRespostasDoRoteiro({ visitaId: visita.id, usuarioId: aberta.usuario.id }, perguntas, reler);
   const [titulo, setTitulo] = useState<string | null>(null);
   const fechar = () => {
     setTitulo(null);
@@ -141,7 +155,7 @@ function RoteiroEmAndamento({
         visita={visita}
         aoEnviar={aoEnviar}
         perguntas={legado ? undefined : { feitas, total: perguntas.length }}
-        espera={respostas.mudadas > 0 ? 'Salve o roteiro antes de sair' : undefined}
+        espera={respostas.mudadas + respostas.superadas > 0 ? 'Salve o roteiro antes de sair' : undefined}
       />
       {titulo === null ? null : (
         <FormularioDaAcao

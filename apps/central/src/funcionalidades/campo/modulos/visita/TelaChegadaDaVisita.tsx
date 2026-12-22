@@ -1,3 +1,4 @@
+import { roteiroVigente } from '@central/dominio';
 import { BotaoDeCampo } from '@central/ui';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -11,11 +12,14 @@ import { CaixaDeNumero } from '../rotina/compartilhado/CaixaDeNumero.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 import { AvisoDeEspaco } from './AvisoDeEspaco.tsx';
 import { AlertaSemGps } from './AlertaSemGps.tsx';
+import { AntesDeEntrar } from './AntesDeEntrar.tsx';
 import { horaNaFazenda, lerKm, localDaVisita } from './dadosDaVisita.ts';
+import { usePreparo } from './preparoNoCelular.ts';
 
 export const prancheta = 'T-104' as const;
 
 const OBJETIVO_DA_AVULSA = 'Visita avulsa';
+const NENHUMA: ReadonlyArray<string> = [];
 
 function useVisitaDaAgenda() {
   const { campo } = useFazendaNoCampo();
@@ -38,6 +42,7 @@ function useCheckin() {
   const lancar = useLancar();
   const foto = useFotoDoLancamento();
   const visita = useVisitaDaAgenda();
+  const roteiros = usePreparo()?.roteiros ?? [];
   const [semGps, setSemGps] = useState(false);
   const [buscando, setBuscando] = useState(false);
 
@@ -48,6 +53,7 @@ function useCheckin() {
     setSemGps(local === null);
     if (local === null) return;
     const instante = agora();
+    const roteiro = roteiroVigente(roteiros, instante);
     const id = await lancar.enviar({
       tipo: 'visita_aberta',
       payload: {
@@ -57,6 +63,7 @@ function useCheckin() {
         local,
         em: new Date(instante).toISOString(),
         ...(kmInicial === null ? {} : { kmInicial }),
+        ...(roteiro === null ? {} : { roteiroVersaoId: roteiro.versaoId }),
       },
     });
     if (id === null) return;
@@ -113,6 +120,7 @@ export function TelaChegadaDaVisita() {
       <FotoDoLancamento rotulo="Foto do painel" foto={checkin.foto.foto} aoTrocar={checkin.foto.escolher} />
       {checkin.semGps ? <AlertaSemGps /> : null}
       <AvisoDeErro estado={checkin.estado} />
+      <AntesDeEntrar visitaId={null} geradasAgora={NENHUMA} inicio="aberto" />
     </TelaDoCampo>
   );
 }

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
 import { entrarCompleto } from './entrarCompleto.ts';
+import { entregarAoCliente } from './entregarAoCliente.ts';
 
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
 const VISITA_CONCLUIDA = '5eed0039-0000-4000-8000-000000000001';
-const SEGUNDOS_PARA_GERAR_O_PDF = 60;
 const CONTEXTO = {
   baseURL: `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`,
   viewport: { width: 1440, height: 900 },
@@ -17,10 +17,11 @@ test('E2 · D-173 · D-174 · D-317 · o consultor entrega o relatório da visit
   await entrarCompleto(consultor, 'consultor@maxima.test');
   await consultor.goto(`/visitas/${VISITA_CONCLUIDA}/relatorio`);
   await expect(consultor.getByText(/a entrega ao cliente em PDF ainda não está ligada/)).toHaveCount(0);
-  await consultor.getByRole('button', { name: 'Entregar relatório' }).click();
-  await expect(consultor.getByText(/^Entregue \d{2}\/\d{2} · v1$/)).toBeVisible({
-    timeout: SEGUNDOS_PARA_GERAR_O_PDF * 1000,
-  });
+  const resumo = consultor.getByRole('textbox', { name: 'Resumo para o cliente' });
+  await resumo.fill('Fazenda conferida com a equipe.');
+  await resumo.blur();
+  await expect(consultor.getByText(/^Salvo às /)).toBeVisible({ timeout: 15_000 });
+  await entregarAoCliente(consultor);
   await consultor.close();
 
   const dono = await browser.newPage(CONTEXTO);
