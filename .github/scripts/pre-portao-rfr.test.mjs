@@ -174,6 +174,10 @@ test('SAA-265 ADR alterado, renomeado ou na 2ª página de arquivos é conferido
   bloqueadoSemEsperar(await rodar({ adr: ADR_SEM_CHECKLIST, antes }), ADR);
   assert.equal((await rodar({ antes: [{ filename: 'docs/adr/0009-fora.md', status: 'removed' }] })).exit, 0);
 });
+test('SAA-265 ADR em subpasta, com extensão .MD ou binário também é conferido', async () => {
+  for (const arquivo of ['docs/adr/sub/x.md', 'docs/adr/X.MD']) bloqueadoSemEsperar(await rodar({ arquivo }), ADR);
+  bloqueadoSemEsperar(await rodar({ adr: '# ADR\0\n' }), /não é um arquivo de texto/);
+});
 test('SAA-265 seção ausente do checklist do ADR bloqueia', async () => {
   for (const falta of SECOES) {
     const itens = SECOES.filter((s) => s !== falta).map((s) => `- [x] ${s}`);
