@@ -2,7 +2,7 @@ import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js
 import { falha, sucesso } from '@central/dominio';
 import type { Autenticador, ErroDeEntrarComEmail } from '@central/aplicacao';
 import type { ClienteSupabase } from './clienteSupabase';
-import { CHAVE_DA_SESSAO_ABERTA, encerrarSessaoNoAparelho } from './sessaoGuardada.ts';
+import { CHAVE_DA_SESSAO_ABERTA, encerrarSessaoNoAparelho, pessoaDaSessaoGuardada } from './sessaoGuardada.ts';
 
 export { CHAVE_DA_SESSAO_ABERTA };
 
@@ -46,7 +46,8 @@ export function criarAutenticadorSupabase(cliente: ClienteSupabase, armazenament
     sair: () => encerrarSessaoNoAparelho(cliente.auth, armazenamento),
     observarFimDaSessao: (aoTerminar) => {
       const { data } = cliente.auth.onAuthStateChange((evento) => {
-        if (evento === 'SIGNED_OUT' && marcador.getItem(CHAVE_DA_SESSAO_ABERTA) !== null) aoTerminar();
+        if (evento !== 'SIGNED_OUT' || marcador.getItem(CHAVE_DA_SESSAO_ABERTA) === null) return;
+        if (pessoaDaSessaoGuardada(armazenamento) === null) aoTerminar();
       });
       return () => {
         data.subscription.unsubscribe();

@@ -96,10 +96,14 @@ describe.each(['campo', 'central'] as const)('SAA-263 · sair pela porta "%s"', 
 
   it('sair encerra só a sessão deste aparelho', async () => {
     guardarSessao(HORA_EM_SEGUNDOS);
+    const pedidos: string[] = [];
     const cliente = clienteCom(() => Promise.resolve(new Response(null, { status: 204 })));
-    const signOut = vi.spyOn(cliente.auth, 'signOut');
+    vi.mocked(fetch).mockImplementation((pedido) => {
+      pedidos.push(pedido instanceof Request ? pedido.url : pedido.toString());
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
     await SAIDAS[porta](cliente);
-    expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
+    expect(pedidos).toEqual(['https://projeto.supabase.co/auth/v1/logout?scope=local']);
   });
 
   it('sair com internet encerra a sessão no servidor e neste aparelho', async () => {
