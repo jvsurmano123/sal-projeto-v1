@@ -97,7 +97,11 @@ function sincronizacaoEmMemoria({
       if (!pacoteMaisNovo(pacotes.get(pacote.fazendaId) ?? null, pacote)) return Promise.resolve();
       pacotes.set(pacote.fazendaId, pacote);
       const pendentes = (fotos?.fotos() ?? []).filter(({ situacao }) => situacao !== 'enviada');
-      const comFotoPendente = pendentes.map(({ eventoId }) => eventoId);
+      const comFoto = new Set(pendentes.map(({ eventoId }) => eventoId));
+      const comFotoPendente = lerFila()
+        .map(({ lancamento }) => lancamento)
+        .filter(({ id, corrigeEventoId = id }) => comFoto.has(id) || comFoto.has(corrigeEventoId))
+        .map(({ id }) => id);
       return mudar(filaComPacote(lerFila(), pacote, { aceitosAntes, comFotoPendente }));
     },
     marcarEnviados: (fazendaId, resultados, agora) => {

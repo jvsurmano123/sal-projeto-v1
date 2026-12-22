@@ -102,6 +102,31 @@ describe('SAA-263 · dois envios ao mesmo tempo não duplicam a foto', () => {
   });
 });
 
+describe('SAA-263 · a limpeza não tira o lançamento corrigido que ainda tem foto para subir', () => {
+  it('aceito há mais de 7 dias, com a foto ligada ao original: fica na fila até a foto subir', async () => {
+    const { aparelho, novo } = await comFotoAtrasada();
+    await aparelho.sincronizar({
+      ...aparelho.rede.servidor,
+      registrar: (_, enviados) =>
+        Promise.resolve(sucesso(enviados.map(({ id }) => ({ id, situacao: 'aceito', erro: null })))),
+    });
+    await aparelho.banco.fila.update(novo, { enviadoEm: '2026-11-01T12:00:00.000Z' });
+    const [item] = await aparelho.cofre.lerFila(I.fazenda);
+    if (item === undefined) throw new Error('sem lançamento');
+    const { tipo, payload, diaFato, registradoEm } = item.lancamento;
+    const evento = { id: novo, tipo, diaFato, registradoEm, autorId: usuario.id, situacao: 'aceito' as const };
+    const comOEvento = () => ({
+      ...aparelho.rede.pacoteDeAgora(),
+      eventos: [{ ...evento, payload: { ...payload } }],
+    });
+    await aparelho.cofre.guardarPacote(comOEvento());
+    expect((await aparelho.lerFotos()).map(({ caso }) => caso)).toEqual(['aguardando']);
+    expect(await aparelho.enviarFotos()).toEqual(sucesso({ enviadas: 1, restantes: 0 }));
+    await aparelho.cofre.guardarPacote(comOEvento());
+    expect(await aparelho.cofre.lerFila(I.fazenda)).toEqual([]);
+  });
+});
+
 describe('SAA-263 · a foto segue o lançamento corrigido duas vezes', () => {
   it('a foto que ficou no primeiro vai para o terceiro, sem copiar a já enviada', async () => {
     const { aparelho, antigo, novo } = await comLancamentoCorrigido();
