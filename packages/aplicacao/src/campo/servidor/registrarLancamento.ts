@@ -1,9 +1,11 @@
 import {
   autorizar,
-  dependeDeAlgum,
   falha,
   hojeDoLancamento,
+  motivoParaEsperar,
+  semParados,
   type LancamentoDoCampo,
+  type MotivoDaParada,
   type PacoteDoCampo,
   type Resultado,
   type UsuarioParaAutorizar,
@@ -219,6 +221,12 @@ async function registrarSemDerrubarOLote(
   }
 }
 
+function paradaDaFalha(resultado: ResultadoDeUmLancamento): MotivoDaParada | null {
+  if (resultado.ok) return null;
+  const { codigo } = resultado.erro;
+  return codigo === 'falha_no_servidor' || codigo === 'sem_conexao' ? 'emEspera' : 'recusados';
+}
+
 export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarLancamento) {
   return async ({
     usuario,
@@ -229,13 +237,16 @@ export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarL
   }: ComandoDeRegistrarLancamentos): Promise<ReadonlyArray<ResultadoDeUmLancamento>> => {
     const pacotes: Pacotes = new Map();
     const resultados: ResultadoDeUmLancamento[] = [];
-    const parados = new Set<string>();
+    const parados = semParados();
     for (const lancamento of lancamentos) {
       const pedido = { dependencias, usuario, aparelhoId, segredoHash, lancamento, pacotes };
-      const resultado = dependeDeAlgum(lancamento, parados)
-        ? falha({ codigo: 'falha_no_servidor' as const })
-        : await registrarSemDerrubarOLote(pedido, aoFalhar);
-      if (!resultado.ok) parados.add(lancamento.id);
+      const espera = motivoParaEsperar(lancamento, parados);
+      const resultado =
+        espera === null
+          ? await registrarSemDerrubarOLote(pedido, aoFalhar)
+          : falha({ codigo: 'falha_no_servidor' as const });
+      const parada = espera ?? paradaDaFalha(resultado);
+      if (parada !== null) parados[parada].set(lancamento.id, lancamento);
       resultados.push(resultado);
     }
     return resultados;
