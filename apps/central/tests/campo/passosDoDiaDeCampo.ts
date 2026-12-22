@@ -92,7 +92,7 @@ async function deixarLancamentoDoValdir(page: Page, foto: string): Promise<void>
   await esperarGuardadosSemSinal(page, 1);
   await page.context().setOffline(false);
   await page.goto(`${BASE_DO_CAMPO}/menu`);
-  await expect(page.getByText('Você tem 1 lançamento não enviado.')).toBeVisible();
+  await expect(page.getByText('Você tem 1 lançamento não enviado e 1 foto não enviada.')).toBeVisible();
   await sairPeloMenu(page);
 }
 
