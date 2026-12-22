@@ -217,8 +217,10 @@ export async function lerEFazerComoDono(browser: Browser): Promise<void> {
   await pagina.goto(CAMPO);
   await esperarAGrade(pagina);
   await pagina.goto(`${CAMPO}/acoes`);
-  await pagina.getByRole('button', { name: new RegExp(`^${FEITA}`) }).click({ timeout: ESPERA });
-  await pagina.getByRole('button', { name: `Marcar feita: ${FEITA}` }).click();
+  const cartao = pagina.getByRole('button', { name: new RegExp(`^${FEITA}`) });
+  await expect(cartao).toBeVisible({ timeout: ESPERA });
+  if ((await cartao.getAttribute('aria-expanded')) === 'false') await cartao.click();
+  await pagina.getByRole('button', { name: `Marcar feita: ${FEITA}` }).click({ timeout: ESPERA });
   await expect
     .poll(() => consultar(`SELECT situacao FROM central.acao_do_plano WHERE titulo = '${FEITA}'`), {
       timeout: ESPERA_LONGA,
