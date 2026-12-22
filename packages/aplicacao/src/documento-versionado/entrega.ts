@@ -208,36 +208,6 @@ export type FalhaDaEntrega =
   | { readonly codigo: 'sem_conexao' }
   | { readonly codigo: 'falha_no_servidor' };
 
-export type RespostaDoRoteiro = 'ok' | 'atencao' | 'problema';
-
-export type ItemDoRoteiroNaEntrega = {
-  readonly item: string;
-  readonly resposta: RespostaDoRoteiro | null;
-  readonly observacao: string;
-};
-
-export type VisitaParaEntrega = {
-  readonly id: string;
-  readonly fazendaId: string;
-  readonly fazenda: FazendaDaEntrega;
-  readonly consultor: string;
-  readonly dia: DiaDaFazenda;
-  readonly objetivo: string;
-  readonly relatorio: string;
-  readonly roteiro: ReadonlyArray<ItemDoRoteiroNaEntrega>;
-  readonly checkoutEm: Instante;
-};
-
-export type VisitaLidaParaEntrega =
-  { readonly situacao: 'concluida'; readonly visita: VisitaParaEntrega } | { readonly situacao: 'sem_checkout' };
-
-export type RelatorioDaVisitaNaEntrega = {
-  readonly visita: VisitaParaEntrega;
-  readonly numero: number;
-  readonly geradoEm: Instante;
-  readonly comentario: string | null;
-};
-
 export type EntregaDoRelatorioNova = EntregaNova & {
   readonly visitaId: string;
   readonly documentoId: string;

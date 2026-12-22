@@ -4,7 +4,6 @@ import type {
   DocumentoEntregavel,
   EntregaDoRelatorio,
   EntregaDoRelatorioMontado,
-  EntregaDoRelatorioNova,
   EntregaFeita,
   EntregaNova,
   EntregaRegistrada,
@@ -15,11 +14,9 @@ import type {
   PedidoDeEntrega,
   PedidoDeEntregaComChave,
   RelatorioDaEntrega,
-  RelatorioDaVisitaNaEntrega,
   RelatorioMontadoNaEntrega,
   ResumoParaEntrega,
   VersaoLidaParaEntrega,
-  VisitaLidaParaEntrega,
 } from './entrega.ts';
 
 export const REVISAO_DE_DOCUMENTO_NOVO = 0;
@@ -73,20 +70,6 @@ export type ArquivoDeEntregas = {
 export type ChaveDaVisitaParaEntrega = {
   readonly fazendaId: string;
   readonly visitaId: string;
-};
-
-export type LeitorDaVisitaParaEntrega = {
-  readonly lerVisita: (chave: ChaveDaVisitaParaEntrega) => Promise<VisitaLidaParaEntrega | undefined>;
-};
-
-export type GeradorDoPdfDoRelatorioDaVisita = {
-  readonly gerar: (relatorio: RelatorioDaVisitaNaEntrega) => Promise<Uint8Array>;
-};
-
-export type ArquivoDosRelatorios = {
-  readonly ultima: (visitaId: string) => Promise<EntregaDoRelatorio | undefined>;
-  readonly resumir: (pdf: Uint8Array) => Promise<string>;
-  readonly registrar: (entrega: EntregaDoRelatorioNova, pdf: Uint8Array) => Promise<EntregaDoRelatorio>;
 };
 
 export type LeitorDasFontesDoRelatorio = {
