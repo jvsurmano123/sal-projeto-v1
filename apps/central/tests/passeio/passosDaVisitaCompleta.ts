@@ -259,6 +259,9 @@ export async function conferirDesdeAUltima(pagina: Page, visita: string): Promis
   await expect(desde.getByRole('listitem').filter({ hasText: ABERTA })).toContainText('Aberta');
   await capturarNoComputador(pagina, 'computador-segunda-visita');
   await pagina.goto('/meu-dia');
-  await expect(pagina.getByText('Relatórios a entregar')).toBeVisible({ timeout: ESPERA });
+  await expect(pagina.getByRole('heading', { name: 'Relatórios a entregar' })).toBeVisible({ timeout: ESPERA });
+  await expect(pagina.locator(`a[href="/visitas/${visita}/relatorio"]`)).toContainText('Vence em 7 dias', {
+    timeout: ESPERA,
+  });
   await capturarNoComputador(pagina, 'computador-meu-dia');
 }
