@@ -72,7 +72,7 @@ function itemDoRoteiro(pagina: Page, pergunta: string) {
 async function abrirItem(pagina: Page, pergunta: string) {
   const item = itemDoRoteiro(pagina, pergunta);
   await item.getByRole('button', { expanded: false }).first().click();
-  await expect(item.getByRole('button', { name: 'Salvar item' })).toBeVisible();
+  await expect(item.getByRole('radiogroup', { name: 'Como está?' })).toBeVisible();
   return item;
 }
 
