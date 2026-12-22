@@ -56,7 +56,7 @@ E2E, navegador e banco local de teste não rodam na VPS. O `testes-sob-demanda.y
 git push origin <SHA>:refs/heads/teste-remoto/passeio/saa-123  # ou .../passeio/<arquivo>/saa-123, nas suítes de navegador
 ```
 
-O commit precisa conter o workflow. Confira no resumo da execução o SHA e as contagens (teste pulado não é prova). QA e Revisor só aceitam execução com os hashes do workflow e do script iguais aos da `main`; se forem diferentes, o resumo diz "não vale como prova". Apague a branch ao terminar.
+O commit precisa conter o workflow. Confira no resumo da execução o SHA e as contagens (teste pulado não é prova). O validador só aceita execução com os hashes do workflow e do script iguais aos da `main`; se forem diferentes, o resumo diz "não vale como prova". Apague a branch ao terminar.
 
 ## Fazenda típica sintética (`pnpm banco:semear`)
 
