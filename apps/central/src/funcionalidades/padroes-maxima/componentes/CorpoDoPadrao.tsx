@@ -27,6 +27,7 @@ function BarraDoPadrao(props: {
   readonly modo: ModoDoPadrao;
   readonly alteracoes: number;
   readonly acao: AcaoNoPadrao;
+  readonly salvar: 'liberado' | 'bloqueado';
   readonly aoCriar: () => void;
   readonly aoSalvar: () => void;
 }) {
@@ -50,7 +51,11 @@ function BarraDoPadrao(props: {
       {documento.detalhe === '' ? null : <span className="text-muted-foreground">· {documento.detalhe}</span>}
       <span className="grow" />
       {emRascunho ? (
-        <Botao variante="secundario" disabled={props.acao !== 'nenhuma'} onClick={props.aoSalvar}>
+        <Botao
+          variante="secundario"
+          disabled={props.acao !== 'nenhuma' || props.salvar === 'bloqueado'}
+          onClick={props.aoSalvar}
+        >
           {props.acao === 'salvando' ? 'Salvando…' : 'Salvar rascunho'}
         </Botao>
       ) : (
@@ -93,7 +98,12 @@ function useAcoesDoCorpo(props: {
   };
 }
 
-function AvisoDeBloqueio(props: { readonly versao: number; readonly motivo: string }) {
+function AvisoDeBloqueio(props: {
+  readonly versao: number;
+  readonly motivo: string;
+  readonly salvar: 'liberado' | 'bloqueado';
+}) {
+  const publicar = `"Publicar v${String(props.versao)}"`;
   return (
     <p
       role="alert"
@@ -101,7 +111,10 @@ function AvisoDeBloqueio(props: { readonly versao: number; readonly motivo: stri
     >
       <CircleX aria-hidden="true" className="size-4 shrink-0 text-status-danger" />
       <span>
-        "Publicar v{props.versao}" fica desligado até corrigir <strong>{props.motivo}</strong>.
+        {props.salvar === 'bloqueado'
+          ? `${publicar} e "Salvar rascunho" ficam desligados`
+          : `${publicar} fica desligado`}{' '}
+        até corrigir <strong>{props.motivo}</strong>.
       </span>
     </p>
   );
@@ -113,6 +126,7 @@ export function CorpoDoPadrao(props: {
   readonly documento: DocumentoDoPadrao;
   readonly alteracoes: number;
   readonly motivoParaNaoPublicar?: string;
+  readonly motivoParaNaoSalvar?: string;
   readonly aoPublicar?: () => void;
   readonly gravacao?: GravacaoNaBarra;
   readonly children: (modo: ModoDoPadrao) => ReactNode;
@@ -120,7 +134,8 @@ export function CorpoDoPadrao(props: {
   const [modo, setModo] = useState<ModoDoPadrao>(props.documento.modoInicial);
   const versao = props.documento.versaoPublicada + 1;
   const acoes = useAcoesDoCorpo({ gravacao: props.gravacao, aoPublicar: props.aoPublicar, versao });
-  const motivo = props.motivoParaNaoPublicar;
+  const motivo = props.motivoParaNaoSalvar ?? props.motivoParaNaoPublicar;
+  const salvar = props.motivoParaNaoSalvar === undefined ? 'liberado' : 'bloqueado';
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -139,12 +154,15 @@ export function CorpoDoPadrao(props: {
         modo={modo}
         alteracoes={props.alteracoes}
         acao={acoes.acao}
+        salvar={salvar}
         aoCriar={() => {
           setModo('rascunho');
         }}
         aoSalvar={acoes.aoSalvar}
       />
-      {modo === 'rascunho' && motivo !== undefined ? <AvisoDeBloqueio versao={versao} motivo={motivo} /> : null}
+      {modo === 'rascunho' && motivo !== undefined ? (
+        <AvisoDeBloqueio versao={versao} motivo={motivo} salvar={salvar} />
+      ) : null}
       {acoes.aviso}
       {props.children(modo)}
     </>
