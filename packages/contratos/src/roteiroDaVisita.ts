@@ -1,17 +1,20 @@
 import {
   comUmaRespostaPorPergunta,
+  ORIGENS_DA_RESPOSTA,
   PERGUNTA_SEM_TEXTO,
   RESPOSTAS_DO_ROTEIRO,
   type ItemDoRoteiro,
   type VersaoDoRoteiro,
 } from '@central/dominio';
 import { z } from 'zod';
+import { medidasGravadas, medidasParaGravar } from './medidaDoRoteiro.ts';
 import { esquemaDoRoteiroDeVisita } from './padroesDocumentais.ts';
+import { valeDesdeQuando } from './roteirosPublicados.ts';
 
 const TAMANHO_DO_TITULO = 160;
 const TAMANHO_DO_TEXTO = 8000;
 const ITENS_NO_ROTEIRO = 80;
-const MEIA_NOITE_EM_CUIABA = 'T00:00:00-04:00';
+const RESPOSTAS_POR_PEDIDO = 300;
 
 const resposta = z.enum(RESPOSTAS_DO_ROTEIRO).nullable();
 const observacao = z.string().max(TAMANHO_DO_TEXTO);
@@ -19,7 +22,10 @@ const origemNoCelular = z.strictObject({
   itemId: z.string().min(1),
   fotoRef: z.string().nullable(),
   em: z.iso.datetime({ offset: true }),
+  recebidoEm: z.iso.datetime({ offset: true }).optional(),
+  origem: z.enum(ORIGENS_DA_RESPOSTA).optional(),
 });
+const quantidadeDeFotos = z.number().int().min(0).optional();
 
 const itemDoEscritorio = z.strictObject({
   item: z.string().trim().min(1).max(TAMANHO_DO_TITULO),
@@ -32,16 +38,39 @@ const itemDoCelularParaSalvar = z.strictObject({
   resposta,
   observacao,
   doCelular: origemNoCelular,
+  observacaoLimpa: z.literal(true).optional(),
+  medidas: medidasParaGravar.optional(),
+  quantidadeDeFotos,
 });
 
 const itemGravadoPeloCelular = origemNoCelular
-  .extend({ situacao: resposta, observacao: z.string().default('') })
-  .transform(({ situacao, observacao: escrita, ...doCelular }): ItemDoRoteiro => ({
+  .extend({
+    situacao: resposta,
+    observacao: z.string().optional(),
+    medidas: medidasGravadas.optional(),
+    quantidadeDeFotos,
+  })
+  .transform(({ situacao, observacao: escrita, medidas, quantidadeDeFotos: fotos, ...doCelular }): ItemDoRoteiro => ({
     item: PERGUNTA_SEM_TEXTO,
     resposta: situacao,
-    observacao: escrita,
+    observacao: escrita ?? '',
+    ...(escrita === '' ? { observacaoLimpa: true } : {}),
+    ...(medidas === undefined ? {} : { medidas }),
+    ...(fotos === undefined ? {} : { quantidadeDeFotos: fotos }),
     doCelular,
   }));
+
+export const respostasNoComputador = z
+  .array(
+    z.strictObject({
+      itemId: z.string().min(1),
+      situacao: z.enum(RESPOSTAS_DO_ROTEIRO),
+      medidas: medidasParaGravar,
+      observacao,
+    }),
+  )
+  .min(1)
+  .max(RESPOSTAS_POR_PEDIDO);
 
 export const roteiroDoAgendamento = z.array(itemDoEscritorio).max(ITENS_NO_ROTEIRO);
 export const roteiroParaSalvar = z.array(z.union([itemDoEscritorio, itemDoCelularParaSalvar])).max(ITENS_NO_ROTEIRO);
@@ -50,9 +79,10 @@ export const roteiroDaLinha = z
   .transform(comUmaRespostaPorPergunta);
 
 export function roteiroParaGravar(roteiro: ReadonlyArray<ItemDoRoteiro>): ReadonlyArray<object> {
-  return roteiro.map(({ doCelular, item, resposta: situacao, observacao: escrita }) => {
+  return roteiro.map(({ doCelular, item, resposta: situacao, observacao: escrita, observacaoLimpa, ...medido }) => {
     if (doCelular === undefined) return { item, resposta: situacao, observacao: escrita };
-    return { ...doCelular, situacao, ...(escrita === '' ? {} : { observacao: escrita }) };
+    const semObservacao = escrita === '' && observacaoLimpa !== true;
+    return { ...doCelular, situacao, ...medido, ...(semObservacao ? {} : { observacao: escrita }) };
   });
 }
 
@@ -76,10 +106,10 @@ export function versoesDoRoteiro(
   return versoes.flatMap((versao) => {
     if (versao.publicado_em === null || versao.vigente_desde === null) return [];
     const documento = documentos.find(({ padrao_versao_id }) => padrao_versao_id === versao.id);
-    const vigencia = Date.parse(`${versao.vigente_desde}${MEIA_NOITE_EM_CUIABA}`);
     return [
       {
-        valeDesde: Math.max(Date.parse(versao.publicado_em), vigencia),
+        versaoId: versao.id,
+        valeDesde: valeDesdeQuando(versao.publicado_em, versao.vigente_desde),
         perguntas: perguntasDoDocumento(documento?.conteudo),
       },
     ];

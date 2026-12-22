@@ -1,40 +1,86 @@
-export const RESPOSTAS_DO_ROTEIRO = ['ok', 'atencao', 'problema'] as const;
+import {
+  valeSobre,
+  type MedidaRespondida,
+  type OrigemDaResposta,
+  type RespostaDoItem,
+  type RespostaNoComputador,
+} from './respostaDoItem.ts';
+
+export { RESPOSTAS_DO_ROTEIRO } from './respostaDoItem.ts';
 export const PERGUNTA_SEM_TEXTO = 'Pergunta sem texto no roteiro publicado';
 
 export type OrigemNoCelular = {
   readonly itemId: string;
   readonly fotoRef: string | null;
   readonly em: string;
+  readonly recebidoEm?: string | undefined;
+  readonly origem?: OrigemDaResposta | undefined;
 };
 
 export type ItemDoRoteiro = {
   readonly item: string;
-  readonly resposta: (typeof RESPOSTAS_DO_ROTEIRO)[number] | null;
+  readonly resposta: RespostaDoItem['situacao'];
   readonly observacao: string;
   readonly doCelular?: OrigemNoCelular | undefined;
+  readonly observacaoLimpa?: true | undefined;
+  readonly medidas?: ReadonlyArray<MedidaRespondida> | undefined;
+  readonly quantidadeDeFotos?: number | undefined;
 };
 
 export type VersaoDoRoteiro = {
   readonly valeDesde: number;
   readonly perguntas: ReadonlyMap<string, string>;
+  readonly versaoId?: string | undefined;
 };
 
 type Roteiro = ReadonlyArray<ItemDoRoteiro>;
 
-function maisRecente(anterior: ItemDoRoteiro, chegou: ItemDoRoteiro): ItemDoRoteiro {
-  const chegouDepois = Date.parse(chegou.doCelular?.em ?? '') >= Date.parse(anterior.doCelular?.em ?? '');
-  const [antiga, nova] = chegouDepois ? [anterior, chegou] : [chegou, anterior];
-  return nova.observacao === '' ? { ...nova, observacao: antiga.observacao } : nova;
+function somaDasFotos(uma: ItemDoRoteiro, outra: ItemDoRoteiro): Pick<ItemDoRoteiro, 'quantidadeDeFotos'> {
+  if (uma.quantidadeDeFotos === undefined && outra.quantidadeDeFotos === undefined) return {};
+  return { quantidadeDeFotos: (uma.quantidadeDeFotos ?? 0) + (outra.quantidadeDeFotos ?? 0) };
+}
+
+function observacaoQueFica(antiga: ItemDoRoteiro, nova: ItemDoRoteiro): Partial<ItemDoRoteiro> {
+  if (nova.observacao !== '' || nova.observacaoLimpa === true || antiga.observacao === '') return {};
+  return { observacao: antiga.observacao };
+}
+
+function limpezaQueFica(antiga: ItemDoRoteiro, nova: ItemDoRoteiro): Partial<ItemDoRoteiro> {
+  return nova.observacao === '' && antiga.observacaoLimpa === true ? { observacaoLimpa: true } : {};
+}
+
+function comARespostaNova(antiga: ItemDoRoteiro, nova: ItemDoRoteiro): ItemDoRoteiro {
+  const medidas = nova.medidas ?? antiga.medidas;
+  return {
+    ...nova,
+    ...limpezaQueFica(antiga, nova),
+    ...observacaoQueFica(antiga, nova),
+    ...(medidas === undefined ? {} : { medidas }),
+    ...somaDasFotos(antiga, nova),
+  };
+}
+
+function daMaisAntigaParaAMaisNova(uma: ItemDoRoteiro, outra: ItemDoRoteiro): number {
+  if (!valeSobre(outra.doCelular, uma.doCelular)) return 1;
+  return valeSobre(uma.doCelular, outra.doCelular) ? 0 : -1;
 }
 
 export function comUmaRespostaPorPergunta(roteiro: Roteiro): Roteiro {
-  const doCelular = new Map<string, ItemDoRoteiro>();
+  const porPergunta = new Map<string, ReadonlyArray<ItemDoRoteiro>>();
   for (const item of roteiro) {
     if (item.doCelular === undefined) continue;
-    const anterior = doCelular.get(item.doCelular.itemId);
-    doCelular.set(item.doCelular.itemId, anterior === undefined ? item : maisRecente(anterior, item));
+    porPergunta.set(item.doCelular.itemId, [...(porPergunta.get(item.doCelular.itemId) ?? []), item]);
   }
-  return [...roteiro.filter((item) => item.doCelular === undefined), ...doCelular.values()];
+  const respondidos = [...porPergunta.values()].map((respostas) =>
+    respostas.toSorted(daMaisAntigaParaAMaisNova).reduce(comARespostaNova),
+  );
+  return [...roteiro.filter((item) => item.doCelular === undefined), ...respondidos];
+}
+
+function textoNaVersao(origem: OrigemNoCelular, versoes: ReadonlyArray<VersaoDoRoteiro>, versaoId: string | null) {
+  const fixada = versaoId === null ? undefined : versoes.find((versao) => versao.versaoId === versaoId);
+  const texto = fixada?.perguntas.get(origem.itemId) ?? '';
+  return texto.trim() === '' ? textoDaPergunta(origem, versoes) : texto;
 }
 
 function textoDaPergunta(origem: OrigemNoCelular, versoes: ReadonlyArray<VersaoDoRoteiro>): string {
@@ -46,9 +92,13 @@ function textoDaPergunta(origem: OrigemNoCelular, versoes: ReadonlyArray<VersaoD
   return versao?.perguntas.get(origem.itemId) ?? PERGUNTA_SEM_TEXTO;
 }
 
-export function comPerguntasEscritas(roteiro: Roteiro, versoes: ReadonlyArray<VersaoDoRoteiro>): Roteiro {
+export function comPerguntasEscritas(
+  roteiro: Roteiro,
+  versoes: ReadonlyArray<VersaoDoRoteiro>,
+  versaoFixada: string | null = null,
+): Roteiro {
   return roteiro.map((item) =>
-    item.doCelular === undefined ? item : { ...item, item: textoDaPergunta(item.doCelular, versoes) },
+    item.doCelular === undefined ? item : { ...item, item: textoNaVersao(item.doCelular, versoes, versaoFixada) },
   );
 }
 
@@ -74,7 +124,7 @@ function comOsDoisTextos(guardado: string, digitado: string): string {
 function comEdicaoDoEscritorio(guardado: ItemDoRoteiro, origem: OrigemNoCelular, enviado: Roteiro): ItemDoRoteiro {
   const editado = enviado.find(({ doCelular }) => doCelular?.itemId === origem.itemId);
   if (editado === undefined) return guardado;
-  if (editado.doCelular?.em === origem.em) return { ...editado, doCelular: origem };
+  if (editado.doCelular?.em === origem.em) return { ...guardado, ...editado, doCelular: origem };
   return { ...guardado, observacao: comOsDoisTextos(guardado.observacao, editado.observacao) };
 }
 
@@ -83,4 +133,42 @@ export function roteiroSalvo(guardado: Roteiro, enviado: Roteiro): Roteiro {
     item.doCelular === undefined ? [] : [comEdicaoDoEscritorio(item, item.doCelular, enviado)],
   );
   return [...enviado.filter((item) => item.doCelular === undefined), ...doCelular];
+}
+
+export function respostaDoItem(item: ItemDoRoteiro): RespostaDoItem | null {
+  const { doCelular } = item;
+  if (doCelular === undefined) return null;
+  const semObservacao = item.observacao === '' && item.observacaoLimpa !== true;
+  return {
+    itemId: doCelular.itemId,
+    situacao: item.resposta,
+    medidas: item.medidas ?? null,
+    observacao: semObservacao ? null : item.observacao,
+    quantidadeDeFotos: item.quantidadeDeFotos ?? null,
+    em: doCelular.em,
+    recebidoEm: doCelular.recebidoEm ?? null,
+    origem: doCelular.origem ?? 'celular',
+  };
+}
+
+function itemRespondidoNoComputador(resposta: RespostaNoComputador, em: string): ItemDoRoteiro {
+  return {
+    item: PERGUNTA_SEM_TEXTO,
+    resposta: resposta.situacao,
+    observacao: resposta.observacao.trim(),
+    ...(resposta.observacao.trim() === '' ? { observacaoLimpa: true } : {}),
+    medidas: resposta.medidas,
+    doCelular: { itemId: resposta.itemId, fotoRef: null, em, origem: 'computador' },
+  };
+}
+
+export function roteiroComRespostas(
+  guardado: Roteiro,
+  respostas: ReadonlyArray<RespostaNoComputador>,
+  em: string,
+): Roteiro {
+  return comUmaRespostaPorPergunta([
+    ...guardado,
+    ...respostas.map((resposta) => itemRespondidoNoComputador(resposta, em)),
+  ]);
 }

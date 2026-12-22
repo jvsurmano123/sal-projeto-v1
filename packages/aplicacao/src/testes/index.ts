@@ -159,6 +159,7 @@ export {
   type RepositorioDasFormulasEmMemoria,
 } from './repositorioDasFormulasEmMemoria.ts';
 export { criarCofreDeFotosEmMemoria, criarServidorDeFotosEmMemoria } from './fotosEmMemoria.ts';
+export type { RelatoriosEmMemoria } from './relatoriosDaGestaoEmMemoria.ts';
 export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';
 export {
   criarPadroesDocumentaisEmMemoria,

@@ -149,6 +149,7 @@ export {
   type AcaoDaVisita,
   type VisitaNoAparelho,
 } from './visitaNoAparelho.ts';
+export { itemDoPayload, respostasNoAparelho, roteiroVersaoNoAparelho } from './respostasNoAparelho.ts';
 export type { AreaDaAcaoGerada, LocalDoCampo, PayloadsDaVisita } from './payloadsDaVisita.ts';
 export type { PacoteDoConsultor, PessoaNaFazenda, VisitaDaAgendaDoConsultor } from './pacoteDoCampo.ts';
 export {

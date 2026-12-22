@@ -192,6 +192,8 @@ export type ErroDoCampo = { readonly codigo: CodigoDoErroDoCampo; readonly campo
 export type CodigoDoErroDoCampo =
   | 'acao_nao_encontrada'
   | 'acao_ja_feita'
+  | 'acao_ja_validada'
+  | 'acao_nao_feita'
   | 'altura_invalida'
   | 'area_maior_que_o_pasto'
   | 'cabecas_acima_do_lote'

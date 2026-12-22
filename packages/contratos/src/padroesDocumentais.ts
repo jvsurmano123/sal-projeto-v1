@@ -8,6 +8,7 @@ import {
 } from '@central/dominio';
 import { z } from 'zod';
 import { decimal } from './decimal.ts';
+import { medidaDoItemDoRoteiro } from './medidaDoRoteiro.ts';
 
 const TAMANHO_DO_TEXTO = 2000;
 const ITENS_POR_LISTA = 300;
@@ -89,6 +90,7 @@ const itemDoRoteiro = z.strictObject({
   sugereAcao: z.enum(SIM_OU_NAO),
   fotoObrigatoria: z.enum(SIM_OU_NAO),
   recomendacaoLigada: texto,
+  medida: medidaDoItemDoRoteiro.nullable().optional(),
 });
 
 const roteiro = z.strictObject({

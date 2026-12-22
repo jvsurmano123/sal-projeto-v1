@@ -1,3 +1,5 @@
+import type { MedidaRespondida } from '../gestao/respostaDoItem.ts';
+
 export type LocalDoCampo = {
   readonly latitude: number;
   readonly longitude: number;
@@ -12,6 +14,7 @@ export type PayloadsDaVisita = {
     readonly local: LocalDoCampo;
     readonly em: string;
     readonly kmInicial?: number | undefined;
+    readonly roteiroVersaoId?: string | undefined;
   };
   readonly roteiro_item: {
     readonly visitaId: string;
@@ -19,6 +22,9 @@ export type PayloadsDaVisita = {
     readonly situacao: 'ok' | 'atencao' | 'problema';
     readonly fotoRef: string | null;
     readonly em: string;
+    readonly medidas?: ReadonlyArray<MedidaRespondida> | undefined;
+    readonly observacao?: string | undefined;
+    readonly quantidadeDeFotos?: number | undefined;
   };
   readonly observacao: { readonly visitaId: string; readonly texto: string; readonly em: string };
   readonly odometro_inicial: {
@@ -49,6 +55,13 @@ export type PayloadsDaVisita = {
     readonly prioridade: 'baixa' | 'media' | 'alta';
     readonly prazo: string;
     readonly responsavelId: string;
+    readonly em: string;
+  };
+  readonly acao_validada: { readonly acaoId: string; readonly visitaId: string | null; readonly em: string };
+  readonly acao_reaberta: {
+    readonly acaoId: string;
+    readonly visitaId: string | null;
+    readonly motivo: string;
     readonly em: string;
   };
 };

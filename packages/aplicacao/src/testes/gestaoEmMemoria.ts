@@ -32,6 +32,7 @@ import type {
   VisitaIlegivel,
 } from '../gestao/portas.ts';
 import { criarContratosEmMemoria } from './contratosEmMemoria.ts';
+import { criarRelatoriosDaGestaoEmMemoria, type RelatoriosEmMemoria } from './relatoriosDaGestaoEmMemoria.ts';
 
 export type GestaoEmMemoria = {
   readonly autor: UsuarioParaAutorizar;
@@ -51,6 +52,7 @@ export type GestaoEmMemoria = {
   readonly retiros?: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
   readonly sugestoes?: ReadonlyArray<SugestaoParaAFazenda>;
   readonly diasDoAvisoDeRenovacao?: number | null;
+  readonly relatorios?: RelatoriosEmMemoria;
 };
 
 type Decidir<T, C> = (
@@ -156,6 +158,19 @@ function canalEmMemoria(
   };
 }
 
+function criarRelatorios(colecoes: Colecoes, gestao: GestaoEmMemoria) {
+  if (gestao.relatorios === undefined) return { leitor: {}, canal: {} };
+  return criarRelatoriosDaGestaoEmMemoria(gestao.relatorios, {
+    autor: gestao.autor,
+    agora: gestao.agora,
+    nomes: gestao.nomes ?? [],
+    visitas: colecoes.visitas.todos,
+    ilegiveis: gestao.visitasIlegiveis ?? [],
+    acoes: colecoes.acoes.todos,
+    alertas: colecoes.alertas.todos,
+  });
+}
+
 export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
   readonly leitor: LeitorDaGestao;
   readonly canal: CanalDaGestao;
@@ -166,12 +181,14 @@ export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
     agora: gestao.agora,
     contratos: colecoes.contratos,
   });
+  const relatorios = criarRelatorios(colecoes, gestao);
   return {
     leitor: {
       ...criarLeitor(colecoes, gestao),
       lerContratos: contratos.lerContratos,
       lerHistoricoDoContrato: contratos.lerHistoricoDoContrato,
+      ...relatorios.leitor,
     },
-    canal: canalEmMemoria(colecoes, contratos),
+    canal: { ...canalEmMemoria(colecoes, contratos), ...relatorios.canal },
   };
 }

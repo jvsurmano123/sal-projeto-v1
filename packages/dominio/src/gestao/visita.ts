@@ -6,7 +6,8 @@ import {
   type ContextoDoComando,
   type RecusaDoComando,
 } from './registro.ts';
-import { roteiroSalvo, type ItemDoRoteiro } from './roteiroDaVisita.ts';
+import type { RespostaNoComputador } from './respostaDoItem.ts';
+import { roteiroComRespostas, roteiroSalvo, type ItemDoRoteiro } from './roteiroDaVisita.ts';
 
 export const SITUACOES_DA_VISITA = ['agendada', 'em_andamento', 'concluida', 'cancelada'] as const;
 
@@ -26,6 +27,7 @@ export type Visita = {
   readonly checkoutEm: string | null;
   readonly relatorio: string;
   readonly motivo: string | null;
+  readonly roteiroVersaoId?: string | null | undefined;
 };
 
 export type NovaVisita = Pick<Visita, 'id' | 'fazendaId' | 'dia' | 'hora' | 'objetivo' | 'roteiro'>;
@@ -34,8 +36,9 @@ export type ComandoDaVisita =
   | { readonly tipo: 'agendar'; readonly visita: NovaVisita }
   | { readonly tipo: 'remarcar'; readonly dia: string; readonly hora: string }
   | { readonly tipo: 'cancelar'; readonly motivo: string }
-  | { readonly tipo: 'fazer_checkin'; readonly kmInicial: number }
+  | { readonly tipo: 'fazer_checkin'; readonly kmInicial: number; readonly roteiroVersaoId?: string | undefined }
   | { readonly tipo: 'salvar_roteiro'; readonly roteiro: ReadonlyArray<ItemDoRoteiro> }
+  | { readonly tipo: 'responder_itens'; readonly respostas: ReadonlyArray<RespostaNoComputador> }
   | { readonly tipo: 'fazer_checkout'; readonly kmFinal: number }
   | { readonly tipo: 'salvar_relatorio'; readonly relatorio: string };
 
@@ -52,6 +55,7 @@ const SITUACAO_ESPERADA: Readonly<Record<ComandoNaVisita['tipo'], Visita['situac
   cancelar: 'agendada',
   fazer_checkin: 'agendada',
   salvar_roteiro: 'em_andamento',
+  responder_itens: 'em_andamento',
   fazer_checkout: 'em_andamento',
   salvar_relatorio: 'concluida',
 };
@@ -73,6 +77,30 @@ function agendar(nova: NovaVisita, { autor }: ContextoDoComando): Decisao {
   });
 }
 
+export function versaoFixada(atual: Pick<Visita, 'roteiroVersaoId'>, candidata: string | null): string | null {
+  return atual.roteiroVersaoId ?? candidata;
+}
+
+function iniciar(
+  atual: Visita,
+  { kmInicial, roteiroVersaoId }: Extract<ComandoNaVisita, { tipo: 'fazer_checkin' }>,
+  agora: string,
+): Decisao {
+  const versao = versaoFixada(atual, roteiroVersaoId ?? null);
+  return sucesso({
+    ...atual,
+    situacao: 'em_andamento',
+    kmInicial,
+    checkinEm: agora,
+    ...(versao === null ? {} : { roteiroVersaoId: versao }),
+  });
+}
+
+function cancelar(atual: Visita, motivo: string): Decisao {
+  if (estaEmBranco(motivo)) return falha({ codigo: 'motivo_obrigatorio' });
+  return sucesso({ ...atual, situacao: 'cancelada', motivo: motivo.trim() });
+}
+
 function concluir(atual: Visita, kmFinal: number, agora: string): Decisao {
   if (atual.kmInicial !== null && kmFinal < atual.kmInicial) return falha({ codigo: 'km_final_menor_que_o_inicial' });
   return sucesso({ ...atual, situacao: 'concluida', kmFinal, checkoutEm: agora });
@@ -83,13 +111,13 @@ function aplicar(atual: Visita, comando: ComandoNaVisita, agora: string): Decisa
     case 'remarcar':
       return sucesso({ ...atual, dia: comando.dia, hora: comando.hora });
     case 'cancelar':
-      return estaEmBranco(comando.motivo)
-        ? falha({ codigo: 'motivo_obrigatorio' })
-        : sucesso({ ...atual, situacao: 'cancelada', motivo: comando.motivo.trim() });
+      return cancelar(atual, comando.motivo);
     case 'fazer_checkin':
-      return sucesso({ ...atual, situacao: 'em_andamento', kmInicial: comando.kmInicial, checkinEm: agora });
+      return iniciar(atual, comando, agora);
     case 'salvar_roteiro':
       return sucesso({ ...atual, roteiro: roteiroSalvo(atual.roteiro, comando.roteiro) });
+    case 'responder_itens':
+      return sucesso({ ...atual, roteiro: roteiroComRespostas(atual.roteiro, comando.respostas, agora) });
     case 'fazer_checkout':
       return concluir(atual, comando.kmFinal, agora);
     case 'salvar_relatorio':

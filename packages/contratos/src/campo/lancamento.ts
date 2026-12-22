@@ -57,6 +57,8 @@ const OUTROS_TIPOS = [
   lancamento('odometro_final', esquemasDaVisita.odometro_final),
   lancamento('visita_encerrada', esquemasDaVisita.visita_encerrada),
   lancamento('acao_gerada', esquemasDaVisita.acao_gerada),
+  lancamento('acao_validada', esquemasDaVisita.acao_validada),
+  lancamento('acao_reaberta', esquemasDaVisita.acao_reaberta),
 ];
 
 function lancamentos<Payload extends z.ZodType>(distribuicao: Payload) {

@@ -1,6 +1,7 @@
 import { criarDiaDaFazenda } from '../compartilhado/datas.ts';
 import { agregadosDoLancamento } from './agregadosDoLancamento.ts';
 import { sucesso } from '../compartilhado/resultado.ts';
+import { aplicarAcaoReaberta, aplicarAcaoValidada } from './aplicarDecisaoDaAcao.ts';
 import { aplicarDistribuicao } from './aplicarDistribuicao.ts';
 import { aplicarAjuste, aplicarBaixa, aplicarBatida, aplicarEntrada } from './aplicarEstoque.ts';
 import {
@@ -67,6 +68,8 @@ const REGRAS: Regras = {
   odometro_final: (pacote) => sucesso(pacote),
   visita_encerrada: (pacote) => sucesso(pacote),
   acao_gerada: aplicarAcaoGerada,
+  acao_validada: aplicarAcaoValidada,
+  acao_reaberta: aplicarAcaoReaberta,
 };
 
 const PREFIXO_DO_AGREGADO_DO_LOTE = 'lote:';

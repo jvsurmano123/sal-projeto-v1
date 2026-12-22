@@ -9,7 +9,7 @@ import {
 } from '@central/dominio';
 import { z } from 'zod';
 import { decimal } from './decimal.ts';
-import { roteiroDoAgendamento, roteiroParaSalvar } from './roteiroDaVisita.ts';
+import { respostasNoComputador, roteiroDoAgendamento, roteiroParaSalvar } from './roteiroDaVisita.ts';
 
 const TAMANHO_DO_TITULO = 160;
 const TAMANHO_DO_TEXTO = 8000;
@@ -94,8 +94,9 @@ export const esquemaDoPedidoDaVisita = pedidoCom(
     z.strictObject({ tipo: z.literal('agendar'), visita: z.strictObject(camposDaVisita) }),
     z.strictObject({ tipo: z.literal('remarcar'), dia, hora }),
     z.strictObject({ tipo: z.literal('cancelar'), motivo: texto }),
-    z.strictObject({ tipo: z.literal('fazer_checkin'), kmInicial: quilometros }),
+    z.strictObject({ tipo: z.literal('fazer_checkin'), kmInicial: quilometros, roteiroVersaoId: z.uuid().optional() }),
     z.strictObject({ tipo: z.literal('salvar_roteiro'), roteiro: roteiroParaSalvar }),
+    z.strictObject({ tipo: z.literal('responder_itens'), respostas: respostasNoComputador }),
     z.strictObject({ tipo: z.literal('fazer_checkout'), kmFinal: quilometros }),
     z.strictObject({ tipo: z.literal('salvar_relatorio'), relatorio: texto }),
   ]),
