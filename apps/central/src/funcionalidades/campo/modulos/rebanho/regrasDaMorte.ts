@@ -1,6 +1,7 @@
 import type { CausaDeMorte, FatoDoCampo, LinhaDoLote, LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { numero } from '../../componentes/formatos.ts';
 import { lerInteiro, textoOuNulo } from './apoioDoRebanho.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 export type ValoresDaMorte = {
   readonly loteId: string;
@@ -30,14 +31,19 @@ export type SituacaoDaMorte = {
   readonly oQueFalta: string | undefined;
 };
 
-function oQueFalta(situacao: Omit<SituacaoDaMorte, 'oQueFalta'>, descricao: string): string | undefined {
+function faltaNosTextos({ exigeDescricao }: CausaDeMorte, { descricao, observacao }: ValoresDaMorte) {
+  if (!exigeDescricao) return faltaEncurtar(observacao);
+  return descricao.trim() === '' ? 'Descreva a causa' : faltaEncurtar(descricao, observacao);
+}
+
+function oQueFalta(situacao: Omit<SituacaoDaMorte, 'oQueFalta'>, valores: ValoresDaMorte): string | undefined {
   const { lote, linha, causa, cabecas, acima } = situacao;
   if (lote === undefined) return 'Escolha o lote';
   if (linha === undefined) return 'Escolha a linha do lote';
   if (cabecas === null || cabecas <= 0) return 'Informe a quantidade';
   if (acima) return 'Quantidade acima do lote';
   if (causa === undefined) return 'Escolha a causa';
-  return causa.exigeDescricao && descricao.trim() === '' ? 'Descreva a causa' : undefined;
+  return faltaNosTextos(causa, valores);
 }
 
 export function situacaoDaMorte(
@@ -58,7 +64,7 @@ export function situacaoDaMorte(
     acima,
     erroDaQuantidade: acima ? `Passa dos ${numero(linha.cabecas)} animais da linha. Confira o número.` : undefined,
   };
-  return { ...base, oQueFalta: oQueFalta(base, valores.descricao) };
+  return { ...base, oQueFalta: oQueFalta(base, valores) };
 }
 
 export function fatoDaMorte(situacao: SituacaoDaMorte, valores: ValoresDaMorte): FatoDoCampo | null {

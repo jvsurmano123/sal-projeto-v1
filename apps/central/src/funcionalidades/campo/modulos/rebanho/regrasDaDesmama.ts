@@ -1,6 +1,7 @@
 import type { CategoriaDoCampo, FatoDoCampo, LinhaDoLote, LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { numero } from '../../componentes/formatos.ts';
 import { lerInteiro } from './apoioDoRebanho.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 export type ModoDaMudanca = 'desmama' | 'apartacao' | 'mudanca_categoria';
 
@@ -41,6 +42,11 @@ export function modoDoValor(valor: string): ModoDaMudanca {
   return 'mudanca_categoria';
 }
 
+function faltaNoNome({ modo, novoNome }: ValoresDaDesmama): string | undefined {
+  if (novoNome.trim() === '') return 'Informe o nome do lote novo';
+  return modo === 'mudanca_categoria' ? undefined : faltaEncurtar(novoNome);
+}
+
 function oQueFalta(situacao: Omit<SituacaoDaDesmama, 'oQueFalta'>, valores: ValoresDaDesmama): string | undefined {
   const { lote, linha, cabecas, acima } = situacao;
   if (lote === undefined) return 'Escolha o lote';
@@ -48,8 +54,7 @@ function oQueFalta(situacao: Omit<SituacaoDaDesmama, 'oQueFalta'>, valores: Valo
   if (cabecas === null || cabecas <= 0) return 'Informe a quantidade';
   if (acima) return 'Quantidade acima da linha';
   if (valores.paraId === '') return 'Escolha a categoria nova';
-  if (valores.destinoId === LOTE_NOVO && valores.novoNome.trim() === '') return 'Informe o nome do lote novo';
-  return undefined;
+  return valores.destinoId === LOTE_NOVO ? faltaNoNome(valores) : undefined;
 }
 
 export function situacaoDaDesmama(

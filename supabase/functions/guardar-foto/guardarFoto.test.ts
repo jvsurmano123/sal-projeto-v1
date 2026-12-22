@@ -36,7 +36,7 @@ function montar(autor: 'quem_chama' | 'outra_pessoa') {
     },
     {
       lerAutorDoEvento: () => Promise.resolve(sucesso(autor === 'quem_chama' ? quemChama : 'outra-pessoa')),
-      existeFoto: (id) => Promise.resolve(sucesso(gravadas.includes(id))),
+      lerEventoDaFoto: (id) => Promise.resolve(sucesso(gravadas.includes(id) ? EVENTO : null)),
       gravar: (foto) => {
         gravadas.push(foto.id);
         return Promise.resolve(sucesso(null));

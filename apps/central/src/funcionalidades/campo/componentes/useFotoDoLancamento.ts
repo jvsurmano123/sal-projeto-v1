@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
-import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
-import { localizacaoAtual } from './localizacaoDoAparelho.ts';
+import { useGuardarFoto } from '../dados/fotosNaoGuardadas.tsx';
+import { procurarLocalizacao, type BuscaDaLocalizacao } from './localizacaoDoAparelho.ts';
 
 export type FotoDoLancamento = {
   readonly foto: string | null;
@@ -10,31 +10,23 @@ export type FotoDoLancamento = {
 };
 
 export function useFotoDoLancamento(): FotoDoLancamento {
-  const { guardarFotoNoCampo } = useCasosDoCampo();
+  const guardarFoto = useGuardarFoto();
   const { fazendaId } = useFazendaNoCampo();
   const [foto, setFoto] = useState<string | null>(null);
+  const busca = useRef<BuscaDaLocalizacao | null>(null);
 
   const escolher = useCallback((nova: string | null) => {
+    busca.current = nova === null ? null : procurarLocalizacao();
     setFoto(nova);
   }, []);
 
   const anexarAoEvento = useCallback(
     async (eventoId: string) => {
       if (foto === null) return;
-      const { latitude, longitude, precisaoM } = await localizacaoAtual();
-      const gravou = await guardarFotoNoCampo({
-        fazendaId,
-        eventoId,
-        jpegBase64: foto,
-        latitude,
-        longitude,
-        precisaoM,
-      })
-        .then(() => true)
-        .catch(() => false);
-      if (gravou) setFoto(null);
+      setFoto(null);
+      await guardarFoto({ fazendaId, eventoId, jpegBase64: foto }, busca.current ?? procurarLocalizacao());
     },
-    [foto, fazendaId, guardarFotoNoCampo],
+    [foto, fazendaId, guardarFoto],
   );
 
   return { foto, escolher, anexarAoEvento };

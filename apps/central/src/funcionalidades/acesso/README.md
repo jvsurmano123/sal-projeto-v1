@@ -19,7 +19,8 @@ Entrar na Central com o e-mail e a senha do app atual (T-002), pedir o segundo f
 - O código confirmado vale 12 horas no aparelho; com "Confiar neste aparelho por 30 dias", vale 30 dias (guardado no aparelho, por pessoa). Sair e entrar de novo sempre pede o código, porque a sessão nova começa só com a senha.
 - Código errado mostra o que fazer e quantas tentativas restam; o 5º erro seguido (somando códigos do app e de reserva) encerra a sessão e leva a `/entrar?motivo=codigos_errados`.
 - Código de reserva (`central.usar_codigo_de_reserva`) vale uma vez, desliga o app autenticador perdido e leva ao QR code para ligar outro, com códigos novos.
-- Sair encerra a sessão no Supabase (e, sem rede, ao menos no aparelho) e volta para `/entrar`.
+- Sair encerra a sessão no Supabase e neste aparelho; sem resposta em 3 segundos, encerra no aparelho e volta para `/entrar` (`plataforma/supabase/sessaoGuardada.ts`). A fila e as fotos do campo ficam.
+- Sem internet para conferir o acesso (ou sem resposta em 5 segundos), o endereço do ícone (`/`) leva a `/campo` quando há perfil do campo guardado para a pessoa da sessão. Nas páginas internas, a falha oferece "Abrir o campo" e mantém o endereço. Nada além do campo abre sem conferência. O próprio `/campo` só usa o perfil guardado se for da pessoa da sessão deste aparelho; sem sessão, pede para entrar.
 
 ## Apps de IA (MCP, ADR 0011)
 

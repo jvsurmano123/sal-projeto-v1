@@ -2,7 +2,10 @@ import {
   autorizar,
   falha,
   hojeDoLancamento,
+  motivoParaEsperar,
+  semParados,
   type LancamentoDoCampo,
+  type MotivoDaParada,
   type PacoteDoCampo,
   type Resultado,
   type UsuarioParaAutorizar,
@@ -12,12 +15,14 @@ import {
   autorIdDoLancamento,
   autorParaGravacao,
   jaGravadoNoPacote,
+  jaRegistradoPeloAutor,
   resolverAutor,
   type Autor,
 } from './autorDoLancamento.ts';
-import { avaliar, emRevisao, type Avaliacao } from './avaliacaoDoLancamento.ts';
+import { avaliar, comACausaDaRevisao, emRevisao, type Avaliacao } from './avaliacaoDoLancamento.ts';
 import { comandoDaGravacao, type ResultadoDaTentativa, type Tentativa } from './comandoDaGravacao.ts';
 import { pacoteComGravacao } from './pacoteDoLancamento.ts';
+import { lerPacote, type Pacotes } from './lerPacoteDaFazenda.ts';
 import type {
   AutoresDoCampo,
   ComandoDeRegistrarLancamento,
@@ -27,7 +32,7 @@ import type {
   ResultadoDeUmLancamento,
 } from './portas.ts';
 import { TENTATIVAS_DE_GRAVACAO } from './tentativas.ts';
-import { marcarSuspeitasDoLancamento } from '../../sugestoes/marcarSuspeitas.ts';
+import { marcarSeSuspeito } from './suspeitasDoLancamento.ts';
 import type { MarcadorDeSuspeitas } from '../../sugestoes/portas.ts';
 
 export type {
@@ -48,25 +53,6 @@ export type DependenciasDeRegistrarLancamento = DependenciasDosLancamentos & {
   readonly suspeitas?: MarcadorDeSuspeitas | undefined;
 };
 
-async function marcarSeSuspeito({
-  dependencias,
-  pacote,
-  lancamento,
-  resultado,
-}: {
-  readonly dependencias: DependenciasDeRegistrarLancamento;
-  readonly pacote: PacoteDoCampo;
-  readonly lancamento: LancamentoDoCampo;
-  readonly resultado: ResultadoDeUmLancamento;
-}): Promise<void> {
-  if (!resultado.ok || resultado.valor.situacao !== 'aceito' || resultado.valor.repeticao !== 'primeira_vez') return;
-  try {
-    await marcarSuspeitasDoLancamento(dependencias.suspeitas, pacote, lancamento);
-  } catch {
-    return;
-  }
-}
-
 type PedidoDeGravacao = {
   readonly dependencias: DependenciasDeRegistrarLancamento;
   readonly comando: ComandoDeRegistrarLancamento;
@@ -74,8 +60,6 @@ type PedidoDeGravacao = {
   readonly autor: Resultado<Autor, ErroDeRegistrarLancamento>;
   readonly jaGravado: boolean;
 };
-
-type Pacotes = Map<string, PacoteDoCampo | null>;
 
 type PedidoDoEvento = {
   readonly dependencias: DependenciasDeRegistrarLancamento;
@@ -115,7 +99,8 @@ async function gravarAvaliacao({
     situacao: gravado.valor.situacao,
     agregados: avaliacao.agregados,
   });
-  return { tipo: 'gravado', resultado: { ok: true, valor: gravado.valor }, pacote: pacoteAtualizado };
+  const valor = comACausaDaRevisao(gravado.valor, avaliacao);
+  return { tipo: 'gravado', resultado: { ok: true, valor }, pacote: pacoteAtualizado };
 }
 
 async function tentarGravar({
@@ -164,6 +149,14 @@ type PedidoDeRecarga = {
   readonly recarregar: () => Promise<Resultado<PacoteDoCampo | null, ErroDeRegistrarLancamento>>;
 };
 
+async function tentarGravarUmaVez(pedido: PedidoDeGravacao): Promise<ResultadoDaTentativa> {
+  const tentado = await tentarGravar(pedido);
+  if (tentado.tipo !== 'erro' || pedido.jaGravado) return tentado;
+  const jaRegistrado = await jaRegistradoPeloAutor(pedido.dependencias.lancamentos, pedido.comando);
+  if (!jaRegistrado.ok) return { tipo: 'erro', resultado: jaRegistrado };
+  return jaRegistrado.valor ? tentarGravar({ ...pedido, jaGravado: true }) : tentado;
+}
+
 async function gravarComRetentativa({
   dependencias,
   comando,
@@ -173,7 +166,7 @@ async function gravarComRetentativa({
   const { autor, jaGravado } = await procurarAutor(dependencias, comando, pacoteInicial);
   let pacote = pacoteInicial;
   for (let tentativa = 0; tentativa < TENTATIVAS_DE_GRAVACAO; tentativa += 1) {
-    const tentado = await tentarGravar({ dependencias, comando, pacote, autor, jaGravado });
+    const tentado = await tentarGravarUmaVez({ dependencias, comando, pacote, autor, jaGravado });
     if (tentado.tipo === 'erro') return { resultado: tentado.resultado, pacote };
     if (tentado.tipo === 'gravado') return { resultado: tentado.resultado, pacote: tentado.pacote };
     const relido = await recarregar();
@@ -182,26 +175,6 @@ async function gravarComRetentativa({
     pacote = relido.valor;
   }
   return { resultado: falha({ codigo: 'falha_no_servidor' }), pacote };
-}
-
-type PedidoDePacote = {
-  readonly dependencias: DependenciasDeRegistrarLancamento;
-  readonly pacotes: Pacotes;
-  readonly fazendaId: string;
-  readonly origem: 'memoria' | 'servidor';
-};
-
-async function lerPacote({
-  dependencias,
-  pacotes,
-  fazendaId,
-  origem,
-}: PedidoDePacote): Promise<Resultado<PacoteDoCampo | null, ErroDeRegistrarLancamento>> {
-  const guardado = origem === 'servidor' ? undefined : pacotes.get(fazendaId);
-  if (guardado !== undefined) return { ok: true, valor: guardado };
-  const lido = await dependencias.lancamentos.lerPacote(fazendaId);
-  if (lido.ok) pacotes.set(fazendaId, lido.valor);
-  return lido;
 }
 
 async function registrarUmEvento({
@@ -226,8 +199,32 @@ async function registrarUmEvento({
     recarregar: () => lerPacote({ dependencias, pacotes, fazendaId: lancamento.fazendaId, origem: 'servidor' }),
   });
   pacotes.set(lancamento.fazendaId, tentado.pacote);
-  await marcarSeSuspeito({ dependencias, pacote: lido.valor, lancamento, resultado: tentado.resultado });
+  await marcarSeSuspeito({
+    suspeitas: dependencias.suspeitas,
+    pacote: lido.valor,
+    lancamento,
+    resultado: tentado.resultado,
+  });
   return tentado.resultado;
+}
+
+async function registrarSemDerrubarOLote(
+  pedido: PedidoDoEvento,
+  aoFalhar: ComandoDeRegistrarLancamentos['aoFalhar'],
+): Promise<ResultadoDeUmLancamento> {
+  try {
+    return await registrarUmEvento(pedido);
+  } catch (erro) {
+    pedido.pacotes.delete(pedido.lancamento.fazendaId);
+    aoFalhar?.(erro);
+    return falha({ codigo: 'falha_no_servidor' });
+  }
+}
+
+function paradaDaFalha(resultado: ResultadoDeUmLancamento): MotivoDaParada | null {
+  if (resultado.ok) return null;
+  const { codigo } = resultado.erro;
+  return codigo === 'falha_no_servidor' || codigo === 'sem_conexao' ? 'emEspera' : 'recusados';
 }
 
 export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarLancamento) {
@@ -236,11 +233,21 @@ export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarL
     aparelhoId,
     segredoHash,
     lancamentos,
+    aoFalhar,
   }: ComandoDeRegistrarLancamentos): Promise<ReadonlyArray<ResultadoDeUmLancamento>> => {
     const pacotes: Pacotes = new Map();
     const resultados: ResultadoDeUmLancamento[] = [];
+    const parados = semParados();
     for (const lancamento of lancamentos) {
-      resultados.push(await registrarUmEvento({ dependencias, usuario, aparelhoId, segredoHash, lancamento, pacotes }));
+      const pedido = { dependencias, usuario, aparelhoId, segredoHash, lancamento, pacotes };
+      const espera = motivoParaEsperar(lancamento, parados);
+      const resultado =
+        espera === null
+          ? await registrarSemDerrubarOLote(pedido, aoFalhar)
+          : falha({ codigo: 'falha_no_servidor' as const });
+      const parada = espera ?? paradaDaFalha(resultado);
+      if (parada !== null) parados[parada].set(lancamento.id, lancamento);
+      resultados.push(resultado);
     }
     return resultados;
   };

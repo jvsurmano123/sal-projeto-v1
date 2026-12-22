@@ -8,8 +8,9 @@ import type {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Leitura } from '../../compartilhado/portas.ts';
+import type { ErroNoEnvio, FotoPendente } from './fotoPendente.ts';
 
-export type ErroNoEnvio = { readonly codigo: string; readonly campo: string | null };
+export type { ErroNoEnvio } from './fotoPendente.ts';
 
 export type ItemDaFila = LancamentoNaFila & {
   readonly fazendaId: string;
@@ -17,21 +18,43 @@ export type ItemDaFila = LancamentoNaFila & {
   readonly erro: ErroNoEnvio | null;
   readonly enviadoEm: string | null;
   readonly autorNome?: string | null;
+  readonly recusadoEm?: string;
 };
 
 export type NovoItemDaFila = Omit<ItemDaFila, 'ordem'>;
 
 export type CofreDoCampo = {
   readonly lerPacote: (fazendaId: string) => Promise<PacoteDoCampo | null>;
-  readonly guardarPacote: (pacote: PacoteDoCampo) => Promise<void>;
+  readonly guardarPacote: (pacote: PacoteDoCampo, aceitosAntes?: ReadonlyArray<string>) => Promise<void>;
   readonly lerFila: (fazendaId: string) => Promise<ReadonlyArray<ItemDaFila>>;
   readonly enfileirar: (item: NovoItemDaFila) => Promise<void>;
   readonly marcar: (marcacoes: ReadonlyArray<MarcacaoDoItem>) => Promise<void>;
+  readonly marcarEnviados: (
+    fazendaId: string,
+    resultados: ReadonlyArray<ResultadoDoEnvio>,
+    agora: string,
+  ) => Promise<void>;
   readonly descartar: (id: string) => Promise<void>;
   readonly reabrir: (id: string, correcao?: CorrecaoDoItem) => Promise<void>;
-  readonly substituir: (idAntigo: string, novo: NovoItemDaFila) => Promise<void>;
+  readonly substituir: (
+    idAntigo: string,
+    novo: NovoItemDaFila,
+    fotoDoNovo: (foto: FotoPendente) => FotoPendente,
+  ) => Promise<boolean>;
   readonly observar: (aoMudar: () => void) => () => void;
 };
+
+export function marcacaoDoResultado(resultado: ResultadoDoEnvio, respondidoEm: string): MarcacaoDoItem {
+  const { id, situacao, erro } = resultado;
+  return {
+    id,
+    situacao: situacao === 'nao_processado' ? 'aguardando_envio' : situacao,
+    erro,
+    enviadoEm: situacao === 'aceito' ? respondidoEm : null,
+    ...(situacao === 'recusado' ? { recusadoEm: respondidoEm } : {}),
+    de: 'aguardando_envio',
+  };
+}
 
 export type CorrecaoDoItem = Pick<ItemDaFila, 'lancamento' | 'decisao'>;
 
@@ -39,7 +62,9 @@ export type MarcacaoDoItem = {
   readonly id: string;
   readonly situacao: SituacaoNaFila;
   readonly erro: ErroNoEnvio | null;
-  readonly enviadoEm: string;
+  readonly enviadoEm: string | null;
+  readonly recusadoEm?: string;
+  readonly de?: SituacaoNaFila;
 };
 
 export type ResultadoDoEnvio = {
@@ -84,7 +109,13 @@ export type FichaDaBatidaDoCampo = {
 
 export type FichaDaBatidaGerada = { readonly nome: string; readonly pdfEmBase64: string };
 
+export type SituacaoNoServidor = {
+  readonly id: string;
+  readonly situacao: Exclude<SituacaoNaFila, 'aguardando_envio' | 'recusado'>;
+};
+
 export type ServidorDoCampo = {
+  readonly lerSituacoes: (fazendaId: string, ids: ReadonlyArray<string>) => Leitura<ReadonlyArray<SituacaoNoServidor>>;
   readonly lerPacote: (
     fazendaId: string,
     usuario?: import('@central/dominio').UsuarioParaAutorizar,

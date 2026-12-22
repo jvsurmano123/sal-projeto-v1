@@ -1,5 +1,6 @@
 import type { PayloadsDoCampo } from '@central/dominio';
 import { lerNumero } from '../compartilhado/numeros.ts';
+import { faltaEncurtar } from '../../../componentes/limiteDoTexto.ts';
 
 type Avaliacao = PayloadsDoCampo['avaliacao_pasto'];
 
@@ -96,6 +97,11 @@ export const GRUPOS_DA_ESTRUTURA = [
 
 function textoOuNulo(texto: string): string | null {
   return texto.trim() === '' ? null : texto.trim();
+}
+
+export function oQueFaltaNaAvaliacao(avaliacao: RascunhoDaAvaliacao): string | undefined {
+  const { pastoId, capim, tipoInvasoras, invasoras, agricultura } = avaliacao;
+  return pastoId === '' ? 'Escolha o pasto' : faltaEncurtar(capim, tipoInvasoras, invasoras, agricultura);
 }
 
 export function epocaDoAno(dia: string): 'águas' | 'seca' {

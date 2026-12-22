@@ -8,7 +8,7 @@ import {
 } from '@central/dominio';
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
-import type { EstadoDoEnvio } from './useSincronizacao.ts';
+import type { EstadoDoEnvio } from './estadoDoEnvio.ts';
 
 export type FazendaNoCampo = {
   readonly perfil: PerfilDoCampo;

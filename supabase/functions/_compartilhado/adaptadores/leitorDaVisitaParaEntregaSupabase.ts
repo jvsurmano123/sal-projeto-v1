@@ -1,8 +1,9 @@
 import type { ChaveDaVisitaParaEntrega, LeitorDaVisitaParaEntrega, VisitaLidaParaEntrega } from '@central/aplicacao';
 import { esquemaDaLinhaDaVisita } from '@central/contratos';
-import { criarDiaDaFazenda, ErroInterno, paraInstante } from '@central/dominio';
+import { criarDiaDaFazenda, ErroInterno, paraInstante, roteiroAMostrar } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerFazendaDaEntrega } from './leitorDaVersaoParaEntregaSupabase.ts';
+import { roteiroComPerguntas } from './versoesDoRoteiroSupabase.ts';
 
 async function lerLinhaDaVisita(cliente: ClienteDoServidor, chave: ChaveDaVisitaParaEntrega) {
   const lida = await cliente
@@ -32,9 +33,10 @@ export function criarLeitorDaVisitaParaEntregaSupabase(cliente: ClienteDoServido
       if (visita.situacao !== 'concluida' || visita.checkoutEm === null) return { situacao: 'sem_checkout' };
       const dia = criarDiaDaFazenda(visita.dia);
       if (!dia.ok) throw new ErroInterno('visita com dia inválido');
-      const [fazenda, consultor] = await Promise.all([
+      const [fazenda, consultor, roteiro] = await Promise.all([
         lerFazendaDaEntrega(cliente, chave.fazendaId),
         lerNomeDoConsultor(cliente, visita.consultorId),
+        roteiroComPerguntas(cliente, visita.roteiro),
       ]);
       return {
         situacao: 'concluida',
@@ -46,7 +48,7 @@ export function criarLeitorDaVisitaParaEntregaSupabase(cliente: ClienteDoServido
           dia: dia.valor,
           objetivo: visita.objetivo,
           relatorio: visita.relatorio,
-          roteiro: visita.roteiro,
+          roteiro: roteiroAMostrar(roteiro).map(({ item, resposta, observacao }) => ({ item, resposta, observacao })),
           checkoutEm: paraInstante(Date.parse(visita.checkoutEm)),
         },
       };

@@ -1,6 +1,7 @@
 import type { FatoDoCampo } from '@central/dominio';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { SEM_ESPACO_NO_APARELHO } from '../../../componentes/motivosDaRecusa.ts';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { mensagemDoErro } from './mensagensDeErro.ts';
 
@@ -27,14 +28,21 @@ export function useSalvarLancamento(voltarPara: string) {
     };
   }, [situacao, navegar, voltarPara]);
 
-  const salvar = async (fato: FatoDoCampo, confirmacao: string) => {
+  const salvar = async (fato: FatoDoCampo | Promise<FatoDoCampo>, confirmacao: string) => {
     setSituacao({ tipo: 'salvando' });
-    const resultado = await lancar(fato);
+    const resultado = await lancar(await fato).catch(() => null);
+    if (resultado === null) {
+      setSituacao({ tipo: 'erro', mensagem: SEM_ESPACO_NO_APARELHO });
+      return;
+    }
     setSituacao(
       resultado.ok
         ? { tipo: 'salvo', texto: confirmacao }
         : { tipo: 'erro', mensagem: mensagemDoErro(resultado.erro.codigo) },
     );
   };
-  return { situacao, salvar };
+  const limparErro = useCallback(() => {
+    setSituacao((atual) => (atual.tipo === 'erro' ? { tipo: 'livre' } : atual));
+  }, []);
+  return { situacao, salvar, limparErro };
 }

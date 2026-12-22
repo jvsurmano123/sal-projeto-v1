@@ -10,7 +10,14 @@ import { geradorDeIdDoAparelho } from '../ids.ts';
 import { criarGravadorDaVozDoNavegador } from './gravadorDaVozDoNavegador.ts';
 import { relogioDoAparelho } from '../relogio.ts';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
+import {
+  encerrarSessaoNoAparelho,
+  lembrarPessoaDaSessao,
+  pessoaDoAparelho,
+  type SaidaDaSessao,
+} from '../supabase/sessaoGuardada.ts';
 import { abrirBancoDoAparelho } from './bancoDoAparelho.ts';
+import { guardaDaPessoaDaSessao } from './campoGuardadoDaSessao.ts';
 import { criarCofreDeFotosDexie } from './cofreDeFotosDexie.ts';
 import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
 import { criarConexaoDoNavegador } from './conexaoDoNavegador.ts';
@@ -38,15 +45,21 @@ function lerPerfilSeHouverSinal(cliente: ClienteSupabase, conexao: ConexaoDoApar
   return Promise.race([lerPerfilDoCampo(cliente, () => new Date(relogioDoAparelho.agora())), prazo]);
 }
 
-export type SaidaDaSessao = {
-  readonly signOut: (opcoes?: { readonly scope: 'local' }) => Promise<{ readonly error: unknown }>;
-};
+async function lerPerfilDaSessao(
+  cliente: ClienteSupabase,
+  conexao: ConexaoDoAparelho,
+  armazenamento: Storage,
+): Promise<Resultado<PerfilDoCampo, ErroDoPerfil>> {
+  lembrarPessoaDaSessao(armazenamento);
+  const lido = await lerPerfilSeHouverSinal(cliente, conexao);
+  if (lido.ok || pessoaDoAparelho(armazenamento) !== null) return lido;
+  return falha({ codigo: 'sem_sessao' });
+}
 
-export function sairDoCampoNoAparelho(sessao: SaidaDaSessao, antesDeSair: () => Promise<void>) {
+export function sairDoCampoNoAparelho(sessao: SaidaDaSessao, armazenamento: Storage, antesDeSair: () => Promise<void>) {
   return async (): Promise<void> => {
     await antesDeSair().catch(() => undefined);
-    const { error } = await sessao.signOut();
-    if (error !== null) await sessao.signOut({ scope: 'local' });
+    await encerrarSessaoNoAparelho(sessao, armazenamento);
   };
 }
 
@@ -64,10 +77,10 @@ export function comporCampoNoAparelho(
     servidor: criarServidorDoCampoSupabase(cliente, aparelhoId, segredo),
     cofreFotos: criarCofreDeFotosDexie(banco),
     servidorDeFotos: criarServidorDeFotosSupabase(cliente),
-    guarda: criarGuardaDoPerfilDexie(banco),
+    guarda: guardaDaPessoaDaSessao(criarGuardaDoPerfilDexie(banco), janela.localStorage),
     perfil: {
-      lerPerfil: () => lerPerfilSeHouverSinal(cliente, conexao),
-      sair: sairDoCampoNoAparelho(cliente.auth, antesDeSair),
+      lerPerfil: () => lerPerfilDaSessao(cliente, conexao, janela.localStorage),
+      sair: sairDoCampoNoAparelho(cliente.auth, janela.localStorage, antesDeSair),
       registrarAparelho: () => avaliarDepois(() => registrarAparelhoNaCentral(cliente, aparelhoId(), segredo())),
     },
     relogio: relogioDoAparelho,

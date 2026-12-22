@@ -1,4 +1,5 @@
-import type { AcaoDoPlano, AlertaDaFazenda, Visita } from '@central/dominio';
+import type { VisitasDoPeriodo } from '@central/aplicacao';
+import type { AcaoDoPlano, AlertaDaFazenda } from '@central/dominio';
 import { SeloDeStatus } from '@central/ui';
 import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -15,13 +16,13 @@ import {
 import { ClientesEmRisco } from '../componentes/ClientesEmRisco.tsx';
 import { EntregasAtrasadas } from '../componentes/EntregasAtrasadas.tsx';
 import { LinhaDaVisita } from '../componentes/LinhaDaVisita.tsx';
+import { VisitasComFalha } from '../componentes/VisitasComFalha.tsx';
 import { useMeuDia } from '../dados/leituras.ts';
 import { estaVencida, SELO_DA_GRAVIDADE, seloDaAcao } from '../textos.ts';
 
 export const prancheta = 'T-100' as const;
 
-type Dia = {
-  readonly visitas: ReadonlyArray<Visita>;
+type Dia = VisitasDoPeriodo & {
   readonly alertas: ReadonlyArray<AlertaDaFazenda>;
   readonly acoes: ReadonlyArray<AcaoDoPlano>;
 };
@@ -57,13 +58,14 @@ function AcoesDoCabecalho() {
 }
 
 function NumerosDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string }) {
-  const deHoje = dia.visitas.filter((visita) => visita.dia === hoje).length;
+  const visitas = [...dia.visitas, ...dia.ilegiveis];
+  const deHoje = visitas.filter((visita) => visita.dia === hoje).length;
   const criticos = dia.alertas.filter(({ gravidade }) => gravidade === 'critico').length;
   const vencidas = dia.acoes.filter((acao) => estaVencida(acao, hoje)).length;
   const aValidar = dia.acoes.filter(({ situacao }) => situacao === 'feita').length;
   return (
     <GradeDeNumeros>
-      <Numero rotulo="Visitas hoje" valor={String(deHoje)} detalhe={`${String(dia.visitas.length)} na semana`} />
+      <Numero rotulo="Visitas hoje" valor={String(deHoje)} detalhe={`${String(visitas.length)} na semana`} />
       <Numero
         rotulo="Alertas abertos"
         valor={String(dia.alertas.length)}
@@ -76,10 +78,13 @@ function NumerosDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string 
   );
 }
 
-function AgendaDeHoje({ visitas, nomeDaFazenda }: NomeDaFazenda & { readonly visitas: ReadonlyArray<Visita> }) {
+function AgendaDeHoje({ visitas, ilegiveis, nomeDaFazenda }: NomeDaFazenda & VisitasDoPeriodo) {
   return (
     <Cartao titulo="Agenda de hoje" acao={<LinkDoCartao para={C.agenda}>Ver semana</LinkDoCartao>}>
-      {visitas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma visita hoje.</p> : null}
+      {visitas.length + ilegiveis.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhuma visita hoje.</p>
+      ) : null}
+      <VisitasComFalha visitas={ilegiveis} nomeDaFazenda={nomeDaFazenda} />
       {visitas.map((visita) => (
         <LinhaDaVisita key={visita.id} visita={visita} fazenda={nomeDaFazenda(visita.fazendaId)} />
       ))}
@@ -140,7 +145,11 @@ function PainelDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string }
     <>
       <NumerosDoDia dia={{ ...dia, visitas: ativas, alertas: abertos }} hoje={hoje} />
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <AgendaDeHoje visitas={ativas.filter((visita) => visita.dia === hoje)} nomeDaFazenda={nomeDaFazenda} />
+        <AgendaDeHoje
+          visitas={ativas.filter((visita) => visita.dia === hoje)}
+          ilegiveis={dia.ilegiveis.filter((visita) => visita.dia === hoje)}
+          nomeDaFazenda={nomeDaFazenda}
+        />
         <div className="flex flex-col gap-6">
           <AlertasNovos alertas={abertos} nomeDaFazenda={nomeDaFazenda} />
           <AcoesDoDia acoes={pendentes} hoje={hoje} nomeDaFazenda={nomeDaFazenda} />

@@ -128,7 +128,7 @@ const esquemaBase = z.object({
   fazendaId: z.string(),
   nome: z.string(),
   fuso: z.string(),
-  geradoEm: z.string(),
+  geradoEm: z.iso.datetime({ offset: true }),
   sequencia: z.number(),
   versoes: z.record(z.string(), z.number()),
   ...cadastro,

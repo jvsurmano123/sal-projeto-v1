@@ -50,13 +50,15 @@ function Resumo({ visita, minutos }: { readonly visita: VisitaNoAparelho; readon
   );
 }
 
-function fatosDoKm(visita: VisitaNoAparelho, km: Odometros, em: string): ReadonlyArray<FatoDoCampo> {
+type Fechamento = { readonly km: Odometros; readonly em: string; readonly temFoto: boolean };
+
+function fatosDoKm(visita: VisitaNoAparelho, { km, em, temFoto }: Fechamento): ReadonlyArray<FatoDoCampo> {
   const { visitaId } = visita;
   return [
     ...(visita.kmInicial === null && km.inicial !== null
       ? [{ tipo: 'odometro_inicial' as const, payload: { visitaId, km: km.inicial, fotoRef: null, em } }]
       : []),
-    ...(km.final === null
+    ...(km.final === null || (km.final === visita.kmFinal && !temFoto)
       ? []
       : [{ tipo: 'odometro_final' as const, payload: { visitaId, km: km.final, fotoRef: null, em } }]),
   ];
@@ -79,7 +81,7 @@ function useEncerrar(visita: VisitaNoAparelho) {
     if (local === null) return;
     const instante = agora();
     const em = new Date(instante).toISOString();
-    for (const fato of fatosDoKm(visita, km, em)) {
+    for (const fato of fatosDoKm(visita, { km, em, temFoto: foto.foto !== null })) {
       const id = await lancar.enviar(fato);
       if (id === null) return;
       if (fato.tipo === 'odometro_final') await foto.anexarAoEvento(id);

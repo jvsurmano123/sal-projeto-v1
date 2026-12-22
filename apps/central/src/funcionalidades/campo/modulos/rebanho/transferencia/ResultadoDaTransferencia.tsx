@@ -25,7 +25,7 @@ type Caso = {
 const TEXTO_AGUARDANDO =
   'O pedido ficou salvo no aparelho. Os animais continuam na origem até o capataz do destino receber; depois de dois dias, o gerente ou o dono também pode receber.';
 const TEXTO_EM_REVISAO =
-  'Outro celular mexeu neste lote. O admin ou o consultor vai decidir; os animais mudam de pasto só depois disso.';
+  'O admin ou o consultor vai decidir. Os animais mudam de pasto só depois disso. Não precisa lançar de novo.';
 
 function casoDoResultado({
   salvo,

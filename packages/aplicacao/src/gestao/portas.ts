@@ -199,11 +199,20 @@ export type NomeNaFazenda = { readonly usuarioId: string; readonly nome: string;
 
 export type ContratoLido = Omit<Contrato, 'mensalidade'> & { readonly mensalidade: number | null };
 
+export type VisitaIlegivel = Pick<Visita, 'id' | 'fazendaId' | 'dia' | 'hora'>;
+
+export type FalhaAoLerVisita = FalhaDeConexao | { readonly codigo: 'visita_ilegivel' };
+
+export type VisitasDoPeriodo = {
+  readonly visitas: ReadonlyArray<Visita>;
+  readonly ilegiveis: ReadonlyArray<VisitaIlegivel>;
+};
+
 export type LeitorDaGestao = {
   readonly lerAcoes: (filtro: FiltroDaFazenda) => Leitura<ReadonlyArray<AcaoDoPlano>>;
   readonly lerAlertas: () => Leitura<ReadonlyArray<AlertaDaFazenda>>;
-  readonly lerVisitas: (periodo: PeriodoDasVisitas) => Leitura<ReadonlyArray<Visita>>;
-  readonly lerVisita: (id: string) => Leitura<Visita | null>;
+  readonly lerVisitas: (periodo: PeriodoDasVisitas) => Leitura<VisitasDoPeriodo>;
+  readonly lerVisita: (id: string) => Promise<Resultado<Visita | null, FalhaAoLerVisita>>;
   readonly lerPedidos: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
   readonly lerLancamentosAguardando?: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
   readonly lerSugestoesDaFazenda?: (fazendaId: string) => Leitura<ReadonlyArray<SugestaoParaAFazenda>>;

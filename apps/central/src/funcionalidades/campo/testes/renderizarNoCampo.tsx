@@ -3,6 +3,7 @@ import {
   AGORA_NO_CAMPO,
   criarCofreDeFotosEmMemoria,
   criarCofreDoCampoEmMemoria,
+  criarGuardaDoPerfilEmMemoria,
   criarRelogioEmMemoria,
   criarServidorDeFotosEmMemoria,
 } from '@central/aplicacao/testes';
@@ -100,13 +101,10 @@ export function criarCampoDeTeste({
         return Promise.resolve(sucesso(resultados));
       },
       decidir: () => Promise.resolve(falha({ codigo: erroDaDecisao ?? 'sem_conexao' })),
+      lerSituacoes: () => Promise.resolve(sucesso([])),
       fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
     },
-    guarda: {
-      lerUltimo: () => Promise.resolve(perfilDoCampo),
-      guardar: () => Promise.resolve(),
-      esquecer: () => Promise.resolve(),
-    },
+    guarda: criarGuardaDoPerfilEmMemoria(perfilDoCampo),
     perfil: {
       lerPerfil: () => Promise.resolve(online ? sucesso(perfilDoCampo) : falha({ codigo: 'sem_conexao' as const })),
       sair: () => Promise.resolve(),

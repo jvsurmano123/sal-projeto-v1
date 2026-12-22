@@ -13,9 +13,10 @@ function montar(falharPacote: 'falha' | 'sucesso') {
     lerFila: () => Promise.resolve([]),
     enfileirar: () => Promise.resolve(),
     marcar: () => Promise.resolve(),
+    marcarEnviados: () => Promise.resolve(),
     descartar: () => Promise.resolve(),
     reabrir: () => Promise.resolve(),
-    substituir: () => Promise.resolve(),
+    substituir: () => Promise.resolve(true),
     observar: () => () => undefined,
   };
   const servidor: ServidorDoCampo = {
@@ -27,6 +28,7 @@ function montar(falharPacote: 'falha' | 'sucesso') {
       ),
     registrar: () => Promise.resolve(sucesso([])),
     decidir: () => Promise.resolve(sucesso('aceito')),
+    lerSituacoes: () => Promise.resolve(sucesso([])),
     fichaDaBatida: () => Promise.resolve(sucesso({ nome: 'ficha', pdfEmBase64: '' })),
   };
   return {

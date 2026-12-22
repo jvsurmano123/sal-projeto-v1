@@ -5,6 +5,7 @@ import { CircleCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { CampoDeSelecao } from '../componentes/CampoDeSelecao.tsx';
+import { ConfirmarSegundaDistribuicao } from '../componentes/ConfirmarSegundaDistribuicao.tsx';
 import { descricaoDoLancamento } from '../componentes/descricaoDoLancamento.ts';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { NumeroDoCampo } from '../componentes/NumeroDoCampo.tsx';
@@ -12,7 +13,7 @@ import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { CorrecaoDaRotina } from './correcao/correcaoDaRotina.tsx';
 import { CorrecaoDoEstoque } from './correcao/correcaoDoEstoque.tsx';
 import { CorrecaoDoRebanho } from './correcao/correcaoDoRebanho.tsx';
-import { MotivoDaRecusa, Recusa, useSalvarCorrecao } from './correcao/correcaoComum.tsx';
+import { BotaoSalvar, MotivoDaRecusa, Recusa, useSalvarCorrecao } from './correcao/correcaoComum.tsx';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
 
 export const prancheta = 'T-592' as const;
@@ -23,10 +24,10 @@ type Distribuicao = PayloadsDoCampo['distribuicao'];
 
 function Cabecalho({ subtitulo, fecharPara }: { readonly subtitulo: string; readonly fecharPara: string }) {
   return (
-    <header className="flex h-15 shrink-0 items-center gap-2 border-b-2 border-foreground bg-card pr-2 pl-4">
+    <header className="flex min-h-15 shrink-0 items-center gap-2 border-b-2 border-foreground bg-card py-2 pr-2 pl-4">
       <div className="flex min-w-0 grow flex-col">
         <h1 className="font-body text-lg leading-5.5 font-semibold">Corrigir lançamento</h1>
-        <p className="truncate text-base leading-5">{subtitulo}</p>
+        <p className="text-base break-words leading-5">{subtitulo}</p>
       </div>
       <Link
         to={fecharPara}
@@ -58,6 +59,24 @@ function erroDoCocho(foto: PacoteDoCampo, payload: Distribuicao, cochoId: string
   return 'Escolha o pasto onde o lote está hoje.';
 }
 
+function SegundaNoCocho({
+  item,
+  correcao: { segunda, confirmarSegunda, cancelarSegunda },
+}: {
+  readonly item: ItemDaFila;
+  readonly correcao: ReturnType<typeof useSalvarCorrecao>;
+}) {
+  if (segunda === null) return null;
+  return (
+    <ConfirmarSegundaDistribuicao
+      lancamento={{ ...item.lancamento, ...segunda }}
+      rotulo="Salvar esta também"
+      aoCancelar={cancelarSegunda}
+      aoConfirmar={() => void confirmarSegunda(segunda)}
+    />
+  );
+}
+
 function FormularioDaDistribuicao({ item, payload }: { readonly item: ItemDaFila; readonly payload: Distribuicao }) {
   const { campo, nomeDaFazenda } = useFazendaNoCampo();
   const [cochoId, setCochoId] = useState(payload.cochoId);
@@ -81,22 +100,16 @@ function FormularioDaDistribuicao({ item, payload }: { readonly item: ItemDaFila
         <p>{`Lote: ${lote} · Fazenda: ${nomeDaFazenda} · Este aparelho`}</p>
       </div>
       <Recusa texto={correcao.recusa} />
-      <button
-        type="button"
-        onClick={() => {
+      <BotaoSalvar
+        estado={correcao.salvando ? 'salvando' : 'pronto'}
+        aoSalvar={() => {
           void correcao.salvar({
             tipo: 'distribuicao',
             payload: { ...payload, cochoId, sacos: Number(sacos.replace(',', '.')) },
           });
         }}
-        className={cn(
-          'flex h-18 items-center justify-center gap-2.5 bg-primary text-xl font-semibold text-primary-foreground active:bg-success',
-          FOCO,
-        )}
-      >
-        <CircleCheck aria-hidden="true" size={24} />
-        Salvar correção
-      </button>
+      />
+      <SegundaNoCocho item={item} correcao={correcao} />
     </div>
   );
 }

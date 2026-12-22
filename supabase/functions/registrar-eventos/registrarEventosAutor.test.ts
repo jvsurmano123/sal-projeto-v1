@@ -178,7 +178,7 @@ Deno.test('D-987 · D-986 · fila de outro autor no mesmo aparelho', async (t) =
       definirRegistrarEventos(servidor),
       remessa(lancamentoDeTeste(DISTRIBUICAO, { autorId: outro })),
     );
-    assert.deepEqual(resultados, [['em_revisao', 'primeira_vez', null]]);
+    assert.deepEqual(resultados, [['em_revisao', 'primeira_vez', 'autor_desativado']]);
     assert.equal(lancamentos.gravados()[0]?.motivoDaRevisao?.codigo, 'autor_desativado');
   });
 });

@@ -28,6 +28,7 @@ import {
   type SegundoFator,
   type ServidorDoCampo,
 } from '@central/aplicacao';
+import { criarCampoGuardadoDaSessao } from '../plataforma/campo/campoGuardadoDaSessao.ts';
 import { idDoAparelho } from '../plataforma/campo/idDoAparelho.ts';
 import { segredoDoAparelho } from '../plataforma/campo/segredoDoAparelho.ts';
 import { criarServidorDoCampoSupabase } from '../plataforma/campo/servidorDoCampoSupabase.ts';
@@ -136,6 +137,7 @@ export type AdaptadoresDaCentral = {
   readonly suporte?: typeof suporteIndisponivel;
   readonly reportarProblema?: ReturnType<typeof criarReportarProblemaNoNavegador>;
   readonly avisoNoAparelho?: ReturnType<typeof comporAvisoNoAparelho>;
+  readonly campoGuardado?: () => Promise<boolean>;
 };
 
 export type LeitoresDaRegiao = Partial<
@@ -147,6 +149,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
+    temCampoGuardado: adaptadores.campoGuardado ?? (() => Promise.resolve(false)),
     iniciarConfiguracaoDoSegundoFator: segundoFator.iniciarConfiguracao,
     confirmarConfiguracaoDoSegundoFator: criarConfirmarConfiguracaoDoSegundoFator({ autenticador, segundoFator }),
     gerarCodigosDeReserva: segundoFator.gerarCodigosDeReserva,
@@ -235,6 +238,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage): Ca
     suporte: criarSuporteSupabase(cliente),
     reportarProblema: criarReportarProblemaNoNavegador(cliente, window, ambiente.rastreio?.versao ?? 'local'),
     avisoNoAparelho: comporAvisoNoAparelho(cliente, ambiente),
+    campoGuardado: criarCampoGuardadoDaSessao(armazenamento),
   });
   return { ...casosDeUso, ...real.comandos };
 }

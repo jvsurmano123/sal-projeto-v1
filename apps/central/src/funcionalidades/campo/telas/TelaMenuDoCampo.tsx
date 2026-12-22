@@ -11,17 +11,33 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import seloDaMaxima from '../componentes/selo-maxima.png';
 import { PERFIL_POR_EXTENSO } from '../componentes/formatos.ts';
-import { prontidaoDoCampo, resumoDaProntidao, resumoDasPendencias } from '../componentes/prontidao.ts';
+import { EscolhaDoRetiro } from '../componentes/EscolhaDoRetiro.tsx';
+import {
+  avisoAntesDeSair,
+  resumoDaProntidao,
+  resumoDasPendencias,
+  type ProntidaoDoCampo,
+} from '../componentes/prontidao.ts';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
-import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
-import { useAparelhoDoCampo } from '../dados/useAparelhoDoCampo.ts';
+import { useFotosDoCampo } from '../dados/useFotosDoCampo.ts';
+import { useProntidaoDoCampo } from '../dados/useProntidaoDoCampo.ts';
+import { useSaidaDoCampo } from '../dados/useSaidaDoCampo.ts';
 import { useTemaDoCampo, type TemaDoCampo } from '../dados/useTemaDoCampo.ts';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 const LINHA = cn('flex min-h-16 items-center gap-3.5 border-b border-border px-4 py-2', FOCO);
+
+type Tom = 'neutro' | 'ok' | 'atencao';
+
+const TOM_DA_PRONTIDAO: Readonly<Record<ProntidaoDoCampo['situacao'], Tom>> = {
+  lendo: 'neutro',
+  pronto: 'ok',
+  pronto_com_aviso: 'ok',
+  falta: 'atencao',
+};
 
 function Textos({
   titulo,
@@ -30,7 +46,7 @@ function Textos({
 }: {
   readonly titulo: string;
   readonly detalhe: string;
-  readonly tom?: 'neutro' | 'ok' | 'atencao';
+  readonly tom?: Tom;
 }) {
   return (
     <span className="flex grow flex-col">
@@ -58,10 +74,10 @@ function CabecalhoDoMenu({ voltarPara }: { readonly voltarPara: string }) {
     <header className="flex shrink-0 items-center gap-3 border-b-2 border-foreground bg-card py-3 pr-2 pl-4">
       <img src={seloDaMaxima} alt="Máxima Agronegócios" className="size-12 shrink-0 object-contain" />
       <div className="flex min-w-0 grow flex-col">
-        <h1 className="font-body truncate text-[17px] leading-5.5 font-semibold">
+        <h1 className="font-body text-[17px] leading-5.5 font-semibold wrap-anywhere">
           {perfil.nome ?? perfil.email.split('@')[0]}
         </h1>
-        <p className="truncate text-base leading-5">
+        <p className="text-base leading-5 wrap-anywhere">
           {retiro === undefined ? papelPorExtenso : `${papelPorExtenso} · ${retiro}`}
         </p>
       </div>
@@ -73,32 +89,6 @@ function CabecalhoDoMenu({ voltarPara }: { readonly voltarPara: string }) {
         <X aria-hidden="true" size={24} strokeWidth={2.5} />
       </Link>
     </header>
-  );
-}
-
-function EscolhaDoRetiro({ aoEscolher }: { readonly aoEscolher: () => void }) {
-  const { campo, retiros, retiroId, escolherRetiro } = useFazendaNoCampo();
-  return (
-    <fieldset className="flex flex-col gap-2 border-b border-border bg-secondary px-4 py-3">
-      <legend className="sr-only">Retiro</legend>
-      {campo.foto.retiros
-        .filter(({ id }) => retiros.includes(id))
-        .map(({ id, nome }) => (
-          <label key={id} className="flex min-h-12 items-center gap-3 border-2 border-input bg-card px-3 text-base">
-            <input
-              type="radio"
-              name="retiro"
-              checked={retiroId === id}
-              onChange={() => {
-                escolherRetiro(id);
-                aoEscolher();
-              }}
-              className="size-5"
-            />
-            {nome}
-          </label>
-        ))}
-    </fieldset>
   );
 }
 
@@ -181,18 +171,18 @@ function ItemDeLink({
   );
 }
 
-function Sair({ naoEnviados }: { readonly naoEnviados: number }) {
-  const { sairDoCampo } = useCasosDoCampo();
-  const navegar = useNavigate();
-  const [saindo, setSaindo] = useState(false);
+function Sair({ pendentes, problemas }: Pick<ProntidaoDoCampo, 'pendentes' | 'problemas'>) {
+  const { saida, sair } = useSaidaDoCampo();
+  const minhas = useFotosDoCampo().filter(({ caso }) => caso === 'aguardando' || caso === 'arquivo_recusado');
+  const aviso = avisoAntesDeSair(pendentes, { problemas, fotos: minhas.length });
+  const saindo = saida === 'saindo';
   return (
     <section className="flex flex-col gap-2 border-t border-border bg-card p-4">
       <button
         type="button"
         disabled={saindo}
         onClick={() => {
-          setSaindo(true);
-          void sairDoCampo().then(() => navegar('/entrar?voltar=%2Fcampo'));
+          void sair();
         }}
         className={cn(
           'flex h-14 items-center justify-center gap-2.5 border-2 border-destructive text-[17px] leading-5.5 font-semibold text-destructive active:bg-status-danger-soft disabled:opacity-85',
@@ -206,28 +196,28 @@ function Sair({ naoEnviados }: { readonly naoEnviados: number }) {
         )}
         {saindo ? 'Saindo…' : 'Sair'}
       </button>
-      {naoEnviados > 0 ? (
-        <p className="text-base leading-4.5">
-          {`Você tem ${String(naoEnviados)} ${naoEnviados === 1 ? 'lançamento não enviado' : 'lançamentos não enviados'}. Se sair agora, eles ficam guardados neste aparelho e sobem no próximo envio feito nele, por quem entrar.`}
+      {saida === 'falhou' ? (
+        <p role="alert" className="text-base leading-5 text-destructive">
+          Não deu para sair. Tente de novo.
         </p>
       ) : null}
+      {aviso === null ? null : <p className="text-base leading-5">{aviso}</p>}
     </section>
   );
 }
 
 export function TelaMenuDoCampo() {
-  const { fazendaId, campo, perfil, retiroId } = useFazendaNoCampo();
+  const { fazendaId } = useFazendaNoCampo();
   const base = `/campo/${fazendaId}`;
-  const { aparelho } = useAparelhoDoCampo();
-  const prontidao = prontidaoDoCampo(campo, { retiroId, usuarioId: perfil.usuarioId, protegido: aparelho.protegido });
-  const pronto = prontidao.faltas.length === 0;
+  const { prontidao } = useProntidaoDoCampo();
+  const tom = TOM_DA_PRONTIDAO[prontidao.situacao];
   return (
     <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
       <CabecalhoDoMenu voltarPara={base} />
       <nav aria-label="Menu do campo" className="flex grow flex-col bg-card">
         <ItemDeLink para={`${base}/pronto`} icone={<ShieldCheck aria-hidden="true" size={24} />}>
-          <Textos titulo="Pronto para o campo" detalhe={resumoDaProntidao(prontidao)} tom={pronto ? 'ok' : 'atencao'} />
-          {pronto ? <CircleCheck aria-hidden="true" size={20} className="shrink-0 text-status-ok" /> : null}
+          <Textos titulo="Pronto para o campo" detalhe={resumoDaProntidao(prontidao)} tom={tom} />
+          {tom === 'ok' ? <CircleCheck aria-hidden="true" size={20} className="shrink-0 text-status-ok" /> : null}
         </ItemDeLink>
         <ItemDeLink para={`${base}/pendencias`} icone={<CloudUpload aria-hidden="true" size={24} />}>
           <Textos titulo="Pendências de envio" detalhe={resumoDasPendencias(prontidao)} />
@@ -243,7 +233,7 @@ export function TelaMenuDoCampo() {
           <Textos titulo="Como fazer" detalhe="Fotos e vídeos · precisa de sinal" />
         </ItemDeLink>
       </nav>
-      <Sair naoEnviados={prontidao.pendentes} />
+      <Sair pendentes={prontidao.pendentes} problemas={prontidao.problemas} />
     </div>
   );
 }
