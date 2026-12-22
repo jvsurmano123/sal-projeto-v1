@@ -56,7 +56,7 @@ export function CascaDoCampo() {
           icone={DatabaseZap}
           titulo="O aparelho ainda não tem os dados da fazenda"
           acao={{
-            rotulo: online ? 'Preparar para o campo' : 'Sem sinal: conecte para preparar',
+            rotulo: online ? 'Baixar dados de hoje' : 'Sem sinal: conecte para baixar',
             aoClicar: () => void sincronizar(),
             carregando: envio.tipo === 'enviando',
           }}

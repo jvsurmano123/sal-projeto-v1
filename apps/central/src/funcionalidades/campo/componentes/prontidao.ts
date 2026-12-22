@@ -2,6 +2,7 @@ import type { CampoNoAparelho } from '@central/aplicacao';
 import { diaNaFazenda, paraInstante } from '@central/dominio';
 import type { AparelhoDoCampo } from '../dados/useAparelhoDoCampo.ts';
 import type { RegistroLido } from '../dados/useRegistroDoAparelho.ts';
+import { pedeAcao } from './estadoDaFaixa.ts';
 
 export type FaltaDoCampo = {
   readonly tipo: 'dados' | 'retiro' | 'abrir_sem_sinal' | 'protecao';
@@ -89,7 +90,7 @@ export function prontidaoDoCampo(campo: CampoNoAparelho, condicoes: CondicoesDoC
     pacoteDeHoje: diaDoPacote(campo) === campo.hoje,
     horaDosDados: horaDosDados(campo),
     pendentes: meus.filter(({ situacao }) => situacao === 'aguardando_envio').length,
-    problemas: meus.filter(({ situacao }) => situacao === 'recusado').length,
+    problemas: meus.filter(pedeAcao).length,
   };
 }
 

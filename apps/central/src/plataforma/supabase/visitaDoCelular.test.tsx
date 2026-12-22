@@ -101,6 +101,12 @@ describe('SAA-263 · a visita do celular lida pelo escritório', () => {
     expect(lida.ok && lida.valor?.roteiro.length).toBe(1);
   });
 
+  it('observação que juntou dois textos longos ainda abre', async () => {
+    const observacao = 'a'.repeat(9000);
+    const lida = await leitorCom([{ ...LINHA, roteiro: [{ ...DO_CELULAR, observacao }] }]).lerVisita('v');
+    expect(lida.ok && lida.valor?.roteiro[0]?.observacao).toBe(observacao);
+  });
+
   it('sem conseguir ler as perguntas, a visita pede nova tentativa e a lista continua', async () => {
     const leitor = leitorCom([LINHA], { padrao_documento: undefined });
     expect((await leitor.lerVisita('visita-celular')).ok).toBe(false);
@@ -150,6 +156,18 @@ describe('SAA-263 · uma visita ilegível não esconde as outras', () => {
     const aviso = (await screen.findByText('Esta visita não abriu')).closest('[role="alert"]');
     if (!(aviso instanceof HTMLElement)) throw new Error('o aviso sumiu');
     expect(await within(aviso).findByText(/Fazenda Exemplo · qua 02\/12 · 10:45/)).toBeTruthy();
+  });
+
+  it('o link direto da visita ilegível diz por que ela não abriu', async () => {
+    expect(await leitorCom([ILEGIVEL]).lerVisita(ILEGIVEL.id)).toEqual({
+      ok: false,
+      erro: { codigo: 'visita_ilegivel' },
+    });
+    await abrir('/visitas/visita-ilegivel', [ILEGIVEL]);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toContain('Esta visita não abriu');
+    expect(aviso.textContent).toContain('Os dados dela têm um formato que a tela não entende.');
+    expect(screen.queryByText('O servidor não respondeu')).toBeNull();
   });
 
   it('a conta do mês avisa que uma visita ficou de fora', async () => {

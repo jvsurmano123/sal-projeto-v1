@@ -2,7 +2,7 @@ import type { CofreDoCampo, NovoItemDaFila } from '@central/aplicacao';
 import type { EventoDoPacote, PayloadsDoCampo } from '@central/dominio';
 import { HOJE_NO_CAMPO, lancamentoDeTeste, pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../../testes/renderizarNoCampo.tsx';
 import { mensagemDoErro } from './apoio/mensagensDeErro.ts';
 
@@ -110,7 +110,7 @@ describe('SAA-263 · placar 9 · cocho com lançamento fora dos números', () =>
     expect(screen.getByText('Próxima').closest('a')?.textContent).toContain('Cocho do Ipê');
   });
 
-  it('N3 · com o cocho bloqueado, nem o botão nem a voz gravam, e o aviso leva a Pendências', async () => {
+  it('N3 · com o cocho bloqueado, o botão não grava, a voz só abre a tela dela e o aviso leva a Pendências', async () => {
     const { cofre, roteador } = await abrirBloqueado();
     expect(avisoDoFormulario()).toBe(
       'Atenção: Este cocho já tem 500 sacos lançados às 07:12, por você. O lançamento está guardado neste aparelho e ainda não entrou nos números.',
@@ -161,6 +161,22 @@ describe('SAA-263 · placar 9 · cocho com lançamento fora dos números', () =>
     expect(await screen.findByRole('button', { name: 'Salvar · 5 sacos' })).toBeTruthy();
     expect(screen.getByLabelText('Quantos sacos colocou no cocho?')).toHaveProperty('value', '5');
     expect(avisoDoFormulario()).toBe('');
+  });
+
+  it('N4 · o erro antigo não volta quando o bloqueio termina', async () => {
+    const item = guardado();
+    const { cofre } = await renderizarNoCampo({ caminho: COCHO, ...CAPATAZ });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mais um saco' }));
+    vi.spyOn(cofre, 'enfileirar').mockRejectedValueOnce(new Error('sem espaço'));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar · 1 saco' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await guardar(cofre, item);
+    await screen.findByRole('button', { name: RODAPE });
+    await act(async () => {
+      await cofre.descartar(item.lancamento.id);
+    });
+    expect(await screen.findByRole('button', { name: 'Salvar · 1 saco' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('N4 e N5 · quando entra nos números, voltam as duas opções e a quantidade continua', async () => {

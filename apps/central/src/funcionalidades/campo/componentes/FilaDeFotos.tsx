@@ -1,22 +1,54 @@
+import type { FotoNoAparelho } from '@central/aplicacao';
 import { CloudUpload, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { useFotosAguardando } from '../dados/useFotosDoCampo.ts';
 import { ANEL_DE_FOCO } from '../modulos/rotina/compartilhado/classes.ts';
+import { esperaOLancamento } from './estadoDaFaixa.ts';
 
-export function FilaDeFotos() {
-  const { fazendaId, online, perfil } = useFazendaNoCampo();
-  const { enviarFotosDoCampo, conexao } = useCasosDoCampo();
-  const fotos = useFotosAguardando();
+function EnviarFotos() {
+  const { fazendaId, perfil } = useFazendaNoCampo();
+  const { enviarFotosDoCampo } = useCasosDoCampo();
   const [enviando, setEnviando] = useState(false);
-  if (fotos.length === 0) return null;
-  const emWifi = online && conexao.estaEmWifi();
   const enviarAgora = async () => {
     setEnviando(true);
     await enviarFotosDoCampo({ fazendaId, usuarioId: perfil.usuarioId }).catch(() => undefined);
     setEnviando(false);
   };
+  return (
+    <button
+      type="button"
+      disabled={enviando}
+      onClick={() => {
+        void enviarAgora();
+      }}
+      className={`min-h-12 shrink-0 border-2 border-input bg-card px-3 text-base leading-5 font-semibold text-foreground active:bg-secondary disabled:opacity-60 ${ANEL_DE_FOCO}`}
+    >
+      {enviando ? 'Enviando…' : 'Enviar agora'}
+    </button>
+  );
+}
+
+type PropsDeComoSobem = { readonly fotos: ReadonlyArray<FotoNoAparelho>; readonly rede: 'wifi' | 'sem_wifi' };
+
+function ComoSobem({ fotos, rede }: PropsDeComoSobem) {
+  if (rede === 'sem_wifi') return <span className="shrink-0 text-base leading-5">só no Wi-Fi</span>;
+  if (fotos.every(esperaOLancamento))
+    return (
+      <span className="text-base leading-5">
+        {fotos.length === 1 ? 'Sobe depois do lançamento' : 'Sobem depois do lançamento'}
+      </span>
+    );
+  return <EnviarFotos />;
+}
+
+export function FilaDeFotos() {
+  const { online } = useFazendaNoCampo();
+  const { conexao } = useCasosDoCampo();
+  const fotos = useFotosAguardando();
+  if (fotos.length === 0) return null;
+  const emWifi = online && conexao.estaEmWifi();
   return (
     <div
       role="status"
@@ -31,20 +63,7 @@ export function FilaDeFotos() {
       <span className="grow text-base leading-5 font-semibold">
         {String(fotos.length)} {fotos.length === 1 ? 'foto aguardando' : 'fotos aguardando'}
       </span>
-      {emWifi ? (
-        <button
-          type="button"
-          disabled={enviando}
-          onClick={() => {
-            void enviarAgora();
-          }}
-          className={`min-h-12 shrink-0 border-2 border-input bg-card px-3 text-base leading-5 font-semibold text-foreground active:bg-secondary disabled:opacity-60 ${ANEL_DE_FOCO}`}
-        >
-          {enviando ? 'Enviando…' : 'Enviar agora'}
-        </button>
-      ) : (
-        <span className="shrink-0 text-base leading-5">só no Wi-Fi</span>
-      )}
+      <ComoSobem fotos={fotos} rede={emWifi ? 'wifi' : 'sem_wifi'} />
     </div>
   );
 }

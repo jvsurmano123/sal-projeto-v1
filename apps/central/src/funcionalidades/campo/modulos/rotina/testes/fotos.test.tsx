@@ -28,7 +28,7 @@ describe('D-729 · fila de fotos no aparelho', () => {
       autorId: I.usuario,
       hoje: HOJE_NO_CAMPO,
       decisao: 'pode',
-      situacao: 'aguardando_envio',
+      situacao: 'aceito',
       erro: null,
       enviadoEm: null,
       lancamento: {

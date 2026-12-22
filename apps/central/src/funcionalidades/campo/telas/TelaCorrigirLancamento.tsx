@@ -12,7 +12,7 @@ import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { CorrecaoDaRotina } from './correcao/correcaoDaRotina.tsx';
 import { CorrecaoDoEstoque } from './correcao/correcaoDoEstoque.tsx';
 import { CorrecaoDoRebanho } from './correcao/correcaoDoRebanho.tsx';
-import { MotivoDaRecusa, Recusa, useSalvarCorrecao } from './correcao/correcaoComum.tsx';
+import { BotaoSalvar, MotivoDaRecusa, Recusa, useSalvarCorrecao } from './correcao/correcaoComum.tsx';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
 
 export const prancheta = 'T-592' as const;
@@ -23,10 +23,10 @@ type Distribuicao = PayloadsDoCampo['distribuicao'];
 
 function Cabecalho({ subtitulo, fecharPara }: { readonly subtitulo: string; readonly fecharPara: string }) {
   return (
-    <header className="flex h-15 shrink-0 items-center gap-2 border-b-2 border-foreground bg-card pr-2 pl-4">
+    <header className="flex min-h-15 shrink-0 items-center gap-2 border-b-2 border-foreground bg-card py-2 pr-2 pl-4">
       <div className="flex min-w-0 grow flex-col">
         <h1 className="font-body text-lg leading-5.5 font-semibold">Corrigir lançamento</h1>
-        <p className="truncate text-base leading-5">{subtitulo}</p>
+        <p className="text-base break-words leading-5">{subtitulo}</p>
       </div>
       <Link
         to={fecharPara}
@@ -81,22 +81,15 @@ function FormularioDaDistribuicao({ item, payload }: { readonly item: ItemDaFila
         <p>{`Lote: ${lote} · Fazenda: ${nomeDaFazenda} · Este aparelho`}</p>
       </div>
       <Recusa texto={correcao.recusa} />
-      <button
-        type="button"
-        onClick={() => {
+      <BotaoSalvar
+        estado={correcao.salvando ? 'salvando' : 'pronto'}
+        aoSalvar={() => {
           void correcao.salvar({
             tipo: 'distribuicao',
             payload: { ...payload, cochoId, sacos: Number(sacos.replace(',', '.')) },
           });
         }}
-        className={cn(
-          'flex h-18 items-center justify-center gap-2.5 bg-primary text-xl font-semibold text-primary-foreground active:bg-success',
-          FOCO,
-        )}
-      >
-        <CircleCheck aria-hidden="true" size={24} />
-        Salvar correção
-      </button>
+      />
     </div>
   );
 }

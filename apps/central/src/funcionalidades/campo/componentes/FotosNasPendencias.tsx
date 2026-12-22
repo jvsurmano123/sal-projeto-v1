@@ -1,10 +1,12 @@
 import type { FotoNoAparelho } from '@central/aplicacao';
 import { useState } from 'react';
 import { CartaoDaFoto } from './CartaoDaFoto.tsx';
+import { esperaOLancamento } from './estadoDaFaixa.ts';
 import { FilaDeFotos } from './FilaDeFotos.tsx';
 
-function aguardandoQueFalhou({ caso, foto }: FotoNoAparelho): boolean {
-  return caso === 'aguardando' && foto.situacao === 'falhou';
+function vaiTentarDeNovo(noAparelho: FotoNoAparelho): boolean {
+  const { caso, foto } = noAparelho;
+  return caso === 'aguardando' && foto.situacao === 'falhou' && !esperaOLancamento(noAparelho);
 }
 
 export function FotosNasPendencias({ fotos }: { readonly fotos: ReadonlyArray<FotoNoAparelho> }) {
@@ -25,7 +27,7 @@ export function FotosNasPendencias({ fotos }: { readonly fotos: ReadonlyArray<Fo
             Fotos
           </h2>
           <FilaDeFotos />
-          {fotos.some(aguardandoQueFalhou) ? (
+          {fotos.some(vaiTentarDeNovo) ? (
             <p className="text-base leading-5.5">A foto não subiu. Tenta de novo sozinho; você pode tentar agora.</p>
           ) : null}
           {comProblema.length === 0 ? null : (

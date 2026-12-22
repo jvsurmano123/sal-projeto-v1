@@ -15,8 +15,9 @@ import { fatoDaDistribuicao, type ValoresDoCocho } from './apoio/fatoDaDistribui
 import { lerLocal } from './apoio/lerLocal.ts';
 import { diferencaDeSacos, sacosPorExtenso } from './apoio/numeros.ts';
 import { FALTA_A_ESCOLHA, JA_LANCADO_NO_APARELHO } from './apoio/textosDoCochoJaLancado.ts';
-import { corrigeLancamentoId, useCochoNoDia, type CochoNoDia } from './apoio/useCochoNoDia.ts';
-import { useSalvarLancamento, type SituacaoDoSalvar } from './apoio/useSalvarLancamento.ts';
+import { corrigeLancamentoId, type CochoNoDia } from './apoio/useCochoNoDia.ts';
+import { useLancamentoDoCocho } from './apoio/useLancamentoDoCocho.ts';
+import type { SituacaoDoSalvar } from './apoio/useSalvarLancamento.ts';
 
 const VALORES_VAZIOS: ValoresDoCocho = {
   sacos: null,
@@ -154,8 +155,7 @@ export function FormularioDeDistribuicao({
   const { fazendaId, modoCorrecao } = useFazendaNoCampo();
   const navegar = useNavigate();
   const base = `/campo/${fazendaId}`;
-  const { situacao, salvar } = useSalvarLancamento(`${base}/distribuicao`);
-  const cocho = useCochoNoDia(parada, situacao);
+  const { situacao, salvar, cocho } = useLancamentoDoCocho(parada, `${base}/distribuicao`);
   const [valores, setDados] = useState<ValoresDoCocho>(VALORES_VAZIOS);
   const oQueFalta = faltaNoCocho(parada, valores.sacos, cocho);
   const aoSalvar = async () => {

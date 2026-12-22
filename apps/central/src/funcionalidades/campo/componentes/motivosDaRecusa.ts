@@ -1,3 +1,5 @@
+export const SEM_ESPACO_NO_APARELHO = 'Não deu para guardar no aparelho. Libere espaço e tente de novo.';
+
 export const CODIGO_DE_OUTRA_CONTA = 'autor_fora_do_aparelho';
 
 export const MOTIVOS_DA_RECUSA: Readonly<Record<string, string>> = {
@@ -36,8 +38,14 @@ export const MOTIVOS_DA_RECUSA: Readonly<Record<string, string>> = {
   sem_vinculo_com_a_fazenda: 'Você não tem vínculo com esta fazenda. Avise o gerente.',
 };
 
+const INCOMPLETO_QUE_DA_PARA_CORRIGIR = 'O lançamento veio incompleto. Corrija ou descarte.';
+
 export function motivoDaRecusa(codigo: string): string {
   return MOTIVOS_DA_RECUSA[codigo] ?? 'O servidor não aceitou este lançamento. Avise o gerente.';
+}
+
+export function motivoDoQueDaParaCorrigir(codigo: string): string {
+  return codigo === 'lancamento_invalido' ? INCOMPLETO_QUE_DA_PARA_CORRIGIR : motivoDaRecusa(codigo);
 }
 
 export function motivoDeNaoSalvar(codigo: string): string {

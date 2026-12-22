@@ -1,4 +1,4 @@
-import type { ItemDaFila } from '@central/aplicacao';
+import type { FotoNoAparelho, ItemDaFila } from '@central/aplicacao';
 import { CODIGO_DE_OUTRA_CONTA } from './motivosDaRecusa.ts';
 
 export type EstadoDaFaixa =
@@ -28,6 +28,16 @@ export type EntradaDaFaixa = {
   readonly agora: number;
 };
 
+const ESPERANDO_O_LANCAMENTO: ReadonlyArray<ItemDaFila['situacao']> = ['aguardando_envio', 'recusado', 'rejeitado'];
+
+export function pedeAcao({ situacao }: Pick<ItemDaFila, 'situacao'>): boolean {
+  return situacao === 'recusado' || situacao === 'rejeitado';
+}
+
+export function esperaOLancamento({ item }: Pick<FotoNoAparelho, 'item'>): boolean {
+  return item !== null && ESPERANDO_O_LANCAMENTO.includes(item.situacao);
+}
+
 function situacaoDoEnvio(
   pendentes: number,
   { online, enviando, envioFalhou = false, totalDoEnvio = 0 }: EntradaDaFaixa,
@@ -43,7 +53,7 @@ export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
   const { fila, autorId, ultimoEnvioEm, agora } = entrada;
   const meus = fila.filter((item) => item.autorId === autorId);
   const pendentes = meus.filter(({ situacao }) => situacao === 'aguardando_envio');
-  const problemas = meus.filter(({ situacao }) => situacao === 'recusado').length;
+  const problemas = meus.filter(pedeAcao).length;
   const conflitos = meus.filter(({ situacao }) => situacao === 'em_revisao').length;
   const maisAntigo = pendentes.reduce<number | null>((menor, { lancamento }) => {
     const instante = Date.parse(lancamento.registradoEm);

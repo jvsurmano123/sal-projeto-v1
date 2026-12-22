@@ -100,6 +100,10 @@ describe('T-501 · faixa de sincronização', () => {
     expect(estadoDaFaixa(entrada([item('em_revisao')])).tipo).toBe('conflito');
   });
 
+  it('D-206 · rejeitado por quem aprova também pede ação', () => {
+    expect(estadoDaFaixa(entrada([item('rejeitado')]))).toEqual({ tipo: 'com_problema', problemas: 1 });
+  });
+
   it('D-209 · cinco dias sem enviar mostra o aviso forte, mas deixa lançar', () => {
     const velho = item('aguardando_envio', '2026-11-27T11:00:00.000Z');
     expect(estadoDaFaixa(entrada([velho], { online: false }))).toEqual({ tipo: 'aviso_forte', dias: 6, pendentes: 1 });

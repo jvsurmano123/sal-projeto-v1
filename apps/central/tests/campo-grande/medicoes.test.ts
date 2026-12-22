@@ -64,7 +64,7 @@ async function entrarNoCampoGrande(page: Page, base: string): Promise<void> {
   await page.getByLabel('E-mail').fill(FAZENDA_GRANDE.email);
   await page.getByLabel('Senha').fill(FAZENDA_GRANDE.senha);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  const preparar = page.getByRole('button', { name: 'Preparar para o campo' });
+  const preparar = page.getByRole('button', { name: 'Baixar dados de hoje' });
   const grade = page.getByRole('heading', { name: 'O que vai lançar?' });
   await expect(preparar.or(grade)).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
   if (await preparar.isVisible()) await preparar.click();
@@ -94,7 +94,7 @@ async function medirAbertura(page: Page): Promise<AberturaMedida> {
 
   const inicioDaAbertura = performance.now();
   await page.getByRole('button', { name: 'Entrar' }).click();
-  const preparar = page.getByRole('button', { name: 'Preparar para o campo' });
+  const preparar = page.getByRole('button', { name: 'Baixar dados de hoje' });
   const grade = page.getByRole('heading', { name: 'O que vai lançar?' });
   await expect(preparar.or(grade)).toBeVisible({ timeout: LIMITE_DA_ABERTURA_EM_MS });
   if (await preparar.isVisible()) await preparar.click();

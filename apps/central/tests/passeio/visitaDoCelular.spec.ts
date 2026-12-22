@@ -3,6 +3,7 @@ import { PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
 import { consultar } from '../campo/apoio';
 import { entrarCompleto } from './entrarCompleto.ts';
 
+const ENDERECO = `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`;
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
 const PERGUNTA = 'Cocho limpo e sem sobra velha';
 const CODIGO_DA_PERGUNTA = 'cocho-limpo';
@@ -14,7 +15,7 @@ const COMPUTADOR = { width: 1440, height: 900 };
 
 async function prepararOCelular(pagina: Page) {
   await pagina.goto(`/campo/${SERRA}`);
-  const preparar = pagina.getByRole('button', { name: 'Preparar para o campo' });
+  const preparar = pagina.getByRole('button', { name: 'Baixar dados de hoje' });
   const grade = pagina.getByRole('heading', { name: 'O que vai lançar?' });
   await expect(preparar.or(grade)).toBeVisible({ timeout: ESPERA_DO_PDF });
   if (await preparar.isVisible()) await preparar.click();
@@ -46,7 +47,7 @@ test('SAA-263 · a visita respondida no celular abre no computador com a pergunt
   browser,
 }) => {
   const contexto = await browser.newContext({
-    baseURL: `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`,
+    baseURL: ENDERECO,
     viewport: CELULAR,
     geolocation: { latitude: -15.6, longitude: -56.1, accuracy: 10 },
     permissions: ['geolocation'],

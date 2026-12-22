@@ -9,7 +9,7 @@ type Props = {
 const AREA_DA_FOTO =
   'flex min-h-[104px] w-full max-w-[180px] flex-col items-center justify-center gap-1 border-2 border-dashed border-foreground bg-card text-base leading-5 font-semibold text-foreground active:bg-secondary';
 const BOTAO_SECUNDARIO =
-  'min-h-11 border-2 border-input bg-card px-3 text-base font-semibold text-foreground active:bg-secondary';
+  'min-h-12 border-2 border-input bg-card px-3 text-base font-semibold text-foreground active:bg-secondary';
 
 function BotaoDeTirarFoto({ aoClicar }: { readonly aoClicar: () => void }) {
   return (
@@ -41,7 +41,7 @@ function FotoPronta({
         <button type="button" onClick={aoClicar} className={BOTAO_SECUNDARIO}>
           Trocar foto
         </button>
-        <button type="button" onClick={aoRemover} className="min-h-11 px-3 text-base font-semibold text-primary">
+        <button type="button" onClick={aoRemover} className="min-h-12 px-3 text-base font-semibold text-primary">
           Remover
         </button>
       </div>

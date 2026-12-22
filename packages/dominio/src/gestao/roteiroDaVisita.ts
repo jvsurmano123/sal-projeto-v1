@@ -56,16 +56,22 @@ export function temRespostaDoCelular(roteiro: Roteiro): boolean {
   return roteiro.some((item) => item.doCelular !== undefined);
 }
 
-function mesmaResposta(uma: OrigemNoCelular, outra: OrigemNoCelular | undefined): boolean {
-  return uma.itemId === outra?.itemId && uma.em === outra.em;
+function comOsDoisTextos(guardado: string, digitado: string): string {
+  const linhas = guardado.split('\n').map((linha) => linha.trim());
+  const novas = digitado.split('\n').filter((linha) => linha.trim() !== '' && !linhas.includes(linha.trim()));
+  return [...(guardado.trim() === '' ? [] : [guardado]), ...novas].join('\n');
+}
+
+function comEdicaoDoEscritorio(guardado: ItemDoRoteiro, origem: OrigemNoCelular, enviado: Roteiro): ItemDoRoteiro {
+  const editado = enviado.find(({ doCelular }) => doCelular?.itemId === origem.itemId);
+  if (editado === undefined) return guardado;
+  if (editado.doCelular?.em === origem.em) return { ...editado, doCelular: origem };
+  return { ...guardado, observacao: comOsDoisTextos(guardado.observacao, editado.observacao) };
 }
 
 export function roteiroSalvo(guardado: Roteiro, enviado: Roteiro): Roteiro {
-  const doCelular = guardado.flatMap((item) => {
-    const origem = item.doCelular;
-    if (origem === undefined) return [];
-    const editado = enviado.find((candidato) => mesmaResposta(origem, candidato.doCelular));
-    return [editado === undefined ? item : { ...editado, doCelular: origem }];
-  });
+  const doCelular = guardado.flatMap((item) =>
+    item.doCelular === undefined ? [] : [comEdicaoDoEscritorio(item, item.doCelular, enviado)],
+  );
   return [...enviado.filter((item) => item.doCelular === undefined), ...doCelular];
 }

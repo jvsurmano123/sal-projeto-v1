@@ -20,8 +20,7 @@ async function lerVersoesDoRoteiro(cliente: ClienteSupabase): Leitura<ReadonlyAr
       .from('padrao_versao')
       .select('id, publicado_em, vigente_desde')
       .eq('tipo', 'roteiro_visita')
-      .eq('estado', 'publicada')
-      .order('numero', { ascending: false }),
+      .eq('estado', 'publicada'),
     cliente.from('padrao_documento').select('padrao_versao_id, conteudo').eq('padrao_tipo', 'roteiro_visita'),
   ]);
   if (versoes.error !== null) return falha(falhaDaConsulta(versoes.status));
@@ -71,7 +70,7 @@ export function leiturasDasVisitas(cliente: ClienteSupabase): Pick<LeitorDaGesta
       const resposta = await cliente.from('visita').select().eq('id', id);
       if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
       const { visitas, ilegiveis } = separarIlegiveis(resposta.data);
-      if (ilegiveis.length > 0) return falha({ codigo: 'falha_no_servidor' });
+      if (ilegiveis.length > 0) return falha({ codigo: 'visita_ilegivel' });
       const escritas = await comAsPerguntas(cliente, visitas);
       return escritas.ok ? sucesso(escritas.valor[0] ?? null) : escritas;
     },

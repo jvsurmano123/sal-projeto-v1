@@ -60,4 +60,31 @@ describe('T-104 · roteiro respondido no celular', () => {
       chegouDepois,
     ]);
   });
+
+  it('a resposta nova do celular na mesma pergunta fica junto da observação escrita no computador', () => {
+    const nova = doCelular('cocho', TARDE, { resposta: 'problema' });
+    const editada = doCelular('cocho', CEDO, { observacao: 'Limpar amanhã' });
+    expect(roteiroSalvo([nova], [editada])).toEqual([{ ...nova, observacao: 'Limpar amanhã' }]);
+  });
+
+  it('a observação do celular e a do computador ficam as duas, sem repetir ao salvar de novo', () => {
+    const nova = doCelular('cocho', TARDE, { resposta: 'problema', observacao: 'Cocho vazio' });
+    const editada = doCelular('cocho', CEDO, { observacao: 'Limpar amanhã' });
+    const juntas = [{ ...nova, observacao: 'Cocho vazio\nLimpar amanhã' }];
+    const salvo = roteiroSalvo([nova], [editada]);
+    expect(salvo).toEqual(juntas);
+    expect(roteiroSalvo(salvo, [editada])).toEqual(juntas);
+    expect(roteiroSalvo(salvo, salvo)).toEqual(juntas);
+  });
+
+  it('um texto contido em outro não é tomado por repetido', () => {
+    const nova = doCelular('cocho', TARDE, { observacao: 'Não limpar' });
+    const [salvo] = roteiroSalvo([nova], [doCelular('cocho', CEDO, { observacao: 'limpar' })]);
+    expect(salvo?.observacao).toBe('Não limpar\nlimpar');
+  });
+
+  it('sem observação escrita no computador, a resposta nova do celular fica como chegou', () => {
+    const nova = doCelular('cocho', TARDE, { resposta: 'problema', observacao: 'Já anotado' });
+    expect(roteiroSalvo([nova], [doCelular('cocho', CEDO)])).toEqual([nova]);
+  });
 });

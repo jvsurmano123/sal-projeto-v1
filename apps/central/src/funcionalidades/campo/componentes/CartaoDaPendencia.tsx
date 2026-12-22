@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { AvisoDoCocho } from '../modulos/distribuicao/apoio/AvisoDoCocho.tsx';
 import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
-import { CODIGO_DE_OUTRA_CONTA, motivoDaRecusa } from './motivosDaRecusa.ts';
+import { CODIGO_DE_OUTRA_CONTA, motivoDaRecusa, motivoDoQueDaParaCorrigir } from './motivosDaRecusa.ts';
 import { SeloDaFila } from './SeloDaFila.tsx';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
@@ -80,17 +80,18 @@ function textoDaRevisao(codigo: string | undefined): string {
   return codigo === 'vinculo_desativado' ? motivoDaRecusa(codigo) : TEXTO_DO_CONFLITO;
 }
 
-function mensagem({ situacao, erro }: ItemDaFila, motivo: string | null): ReactNode {
+function mensagem({ situacao, erro }: ItemDaFila, motivo: string | null, corrigirPara: string | null): ReactNode {
   if (situacao === 'em_revisao') return textoDaRevisao(erro?.codigo);
   if (situacao === 'rejeitado') return textoDaRejeicao(motivo);
-  if (situacao === 'recusado') return motivoDaRecusa(erro?.codigo ?? '');
+  if (situacao === 'recusado')
+    return (corrigirPara === null ? motivoDaRecusa : motivoDoQueDaParaCorrigir)(erro?.codigo ?? '');
   return erro?.codigo === CODIGO_DE_OUTRA_CONTA ? TEXTO_DO_REGISTRO : null;
 }
 
 export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; readonly acoes: AcoesDoCartao }) {
   const { campo } = useFazendaNoCampo();
   const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
-  const texto = mensagem(item, motivoDaRejeicao(campo.foto, item.lancamento.id));
+  const texto = mensagem(item, motivoDaRejeicao(campo.foto, item.lancamento.id), acoes.corrigirPara);
   const foraDosNumeros =
     item.situacao === 'aguardando_envio' && campo.naoRefletidos.some(({ id }) => id === item.lancamento.id);
   return (

@@ -7,7 +7,11 @@ import type { FatoDoCampo } from '@central/dominio';
 import { NumeroDoCampo } from '../../componentes/NumeroDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
-import { motivoDaRecusa, motivoDeNaoSalvar } from '../../componentes/motivosDaRecusa.ts';
+import {
+  motivoDeNaoSalvar,
+  motivoDoQueDaParaCorrigir,
+  SEM_ESPACO_NO_APARELHO,
+} from '../../componentes/motivosDaRecusa.ts';
 import { lerInteiro, lerNumero } from '../../modulos/rebanho/apoioDoRebanho.ts';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
@@ -16,7 +20,7 @@ export function MotivoDaRecusa({ erro }: { readonly erro: ErroNoEnvio | null }) 
   if (erro === null) return null;
   return (
     <p className="border-l-3 border-status-danger bg-status-danger-soft p-3 text-base leading-5.5">
-      <strong>Motivo:</strong> {motivoDaRecusa(erro.codigo)}
+      <strong>Motivo:</strong> {motivoDoQueDaParaCorrigir(erro.codigo)}
     </p>
   );
 }
@@ -35,8 +39,12 @@ export function useSalvarCorrecao(item: ItemDaFila) {
       fazendaId,
       id: item.lancamento.id,
       fato,
-    });
+    }).catch(() => null);
     setSalvando(false);
+    if (resultado === null) {
+      setRecusa(SEM_ESPACO_NO_APARELHO);
+      return;
+    }
     if (!resultado.ok) {
       setRecusa(motivoDeNaoSalvar(resultado.erro.codigo));
       return;

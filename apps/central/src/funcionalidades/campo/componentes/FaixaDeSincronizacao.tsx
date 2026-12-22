@@ -62,6 +62,10 @@ function textoDoEnvioFalho(pendentes: number): { readonly titulo: string; readon
     : { titulo: `Envio falhou · ${noAparelho(pendentes)}`, detalhe: 'Tenta de novo sozinho' };
 }
 
+function lancamentos(total: number): string {
+  return `${String(total)} ${total === 1 ? 'lançamento' : 'lançamentos'}`;
+}
+
 function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa): Visual {
   switch (estado.tipo) {
     case 'conflito':
@@ -113,7 +117,7 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
     case 'aviso_forte':
       return {
         icone: icone(CloudUpload),
-        titulo: `${String(estado.dias)} dias sem enviar · ${String(estado.pendentes)} lançamentos`,
+        titulo: `${String(estado.dias)} dias sem enviar · ${lancamentos(estado.pendentes)}`,
         detalhe: 'Leve o celular até o Wi-Fi da sede hoje. Pode continuar lançando.',
         cor: 'bg-destructive text-primary-foreground border-destructive',
       };

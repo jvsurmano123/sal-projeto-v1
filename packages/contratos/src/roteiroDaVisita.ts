@@ -35,7 +35,7 @@ const itemDoCelularParaSalvar = z.strictObject({
 });
 
 const itemGravadoPeloCelular = origemNoCelular
-  .extend({ situacao: resposta, observacao: observacao.default('') })
+  .extend({ situacao: resposta, observacao: z.string().default('') })
   .transform(({ situacao, observacao: escrita, ...doCelular }): ItemDoRoteiro => ({
     item: PERGUNTA_SEM_TEXTO,
     resposta: situacao,

@@ -1,6 +1,6 @@
 import { Navigate, Outlet, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR, CAMINHO_DO_CONSENTIMENTO } from '../funcionalidades/acesso';
-import { rotasDoCampo } from '../funcionalidades/campo';
+import { CAMINHO_DO_CAMPO, rotasDoCampo } from '../funcionalidades/campo';
 import { ABA_INICIAL, ContadorDaCarteira, PaginaDaFazenda, ProvedorDaCarteira } from '../funcionalidades/carteira';
 import {
   CAMINHO_DA_CARTEIRA,
@@ -151,7 +151,13 @@ export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas)
         ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
         {
           handle: { prancheta: 'T-009' },
-          element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+          element: (
+            <PortaoDeAcesso
+              enderecoDoAppAtual={enderecoDoAppAtual}
+              fazendaNaCentral={fazendaNaCentral}
+              caminhoDoCampo={flags.blocoCampo === 'ligada' ? CAMINHO_DO_CAMPO : undefined}
+            />
+          ),
           HydrateFallback: Carregando,
           children: [
             {

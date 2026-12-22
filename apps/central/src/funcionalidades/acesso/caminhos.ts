@@ -12,7 +12,7 @@ export type MotivoDeEntrar = 'sessao_expirada' | 'codigos_errados';
 
 const MOTIVOS: ReadonlyArray<MotivoDeEntrar> = ['sessao_expirada', 'codigos_errados'];
 
-const CAMINHO_INICIAL = '/';
+export const CAMINHO_INICIAL = '/';
 
 export function enderecoDeEntrar(voltarPara: string, motivo?: MotivoDeEntrar): string {
   const parametros = new URLSearchParams();

@@ -116,7 +116,10 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
         ilegiveis: (gestao.visitasIlegiveis ?? []).filter(noPeriodo),
       });
     },
-    lerVisita: (id) => pronto(colecoes.visitas.todos().find((visita) => visita.id === id) ?? null),
+    lerVisita: (id) =>
+      (gestao.visitasIlegiveis ?? []).some((visita) => visita.id === id)
+        ? Promise.resolve(falha({ codigo: 'visita_ilegivel' }))
+        : pronto(colecoes.visitas.todos().find((visita) => visita.id === id) ?? null),
     lerPedidos: (fazendaId) => pronto(colecoes.pedidos.todos().filter((pedido) => pedido.fazendaId === fazendaId)),
     lerEquipe: (fazendaId) => pronto(colecoes.equipe.todos().filter((pessoa) => pessoa.fazendaId === fazendaId)),
     ...(gestao.socios === undefined ? {} : { lerSociosDaFazenda: () => pronto(gestao.socios ?? []) }),

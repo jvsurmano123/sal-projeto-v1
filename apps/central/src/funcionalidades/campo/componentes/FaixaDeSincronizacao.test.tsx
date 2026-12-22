@@ -31,6 +31,15 @@ describe('G5 · faixa com internet e lançamentos parados', () => {
     expect(elemento.getAttribute('href')).toBe('/pendencias');
   });
 
+  it.each([
+    [1, '6 dias sem enviar · 1 lançamento'],
+    [2, '6 dias sem enviar · 2 lançamentos'],
+  ])('R8 · o aviso forte com %i usa o número certo', (pendentes, titulo) => {
+    expect(faixa({ tipo: 'aviso_forte', dias: 6, pendentes }).textContent).toBe(
+      `${titulo}Leve o celular até o Wi-Fi da sede hoje. Pode continuar lançando.`,
+    );
+  });
+
   it('sem internet continua dizendo sem sinal', () => {
     expect(faixa({ tipo: 'sem_sinal', pendentes: 1 }).textContent).toBe('Sem sinal · 1 no aparelho');
   });

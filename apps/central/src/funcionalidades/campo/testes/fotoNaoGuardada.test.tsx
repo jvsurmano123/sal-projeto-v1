@@ -69,4 +69,44 @@ describe('SAA-263 · a foto tirada é guardada na hora', () => {
     expect(guardar).toHaveBeenCalledTimes(2);
     expect(fotos.fotos()).toMatchObject([{ jpegBase64: 'AAAA' }]);
   });
+
+  it('dois toques em Tentar de novo gravam a foto uma vez só', async () => {
+    const fotos = abrir();
+    const guardarDeVerdade = fotos.cofre.guardar;
+    let liberar: () => void = () => undefined;
+    const espera = new Promise<void>((pronto) => {
+      liberar = pronto;
+    });
+    const guardar = vi
+      .spyOn(fotos.cofre, 'guardar')
+      .mockRejectedValueOnce(new Error('sem espaço'))
+      .mockImplementation((foto) => espera.then(() => guardarDeVerdade(foto)));
+    fireEvent.click(screen.getByText('Guardar'));
+    const tentar = await screen.findByRole('button', { name: 'Tentar de novo' });
+    fireEvent.click(tentar);
+    fireEvent.click(tentar);
+    const guardando = await screen.findByRole('button', { name: 'Guardando…' });
+    expect(guardando.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(guardando);
+    fireEvent.click(screen.getByRole('button', { name: 'Ficar sem a foto' }));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    liberar();
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+    expect(guardar).toHaveBeenCalledTimes(2);
+    expect(fotos.fotos()).toHaveLength(1);
+  });
+
+  it('quando falha de novo, libera o botão e anuncia outra vez', async () => {
+    const fotos = abrir();
+    vi.spyOn(fotos.cofre, 'guardar').mockRejectedValue(new Error('sem espaço'));
+    fireEvent.click(screen.getByText('Guardar'));
+    const primeiro = await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).not.toBe(primeiro);
+    });
+    expect(screen.getByRole('button', { name: 'Tentar de novo' }).getAttribute('aria-disabled')).toBe('false');
+  });
 });

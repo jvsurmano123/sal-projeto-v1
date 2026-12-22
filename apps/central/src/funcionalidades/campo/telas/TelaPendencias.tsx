@@ -8,6 +8,7 @@ import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { esperaOutraConta, filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
 import { FotosNasPendencias } from '../componentes/FotosNasPendencias.tsx';
+import { useFocoNoTitulo } from '../componentes/pronto/useFocoNoTitulo.ts';
 import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
@@ -135,41 +136,45 @@ export function TelaPendencias() {
   const aDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
   const fotos = useFotosDoCampo();
+  const { onFocus, onBlur } = useFocoNoTitulo();
   const naFila = campo.fila.filter(({ situacao }) => situacao === 'aguardando_envio');
-  const travados = naFila.filter((item) => item.autorId !== perfil.usuarioId && esperaOutraConta(item));
+  const sobeSozinho = naFila.some((item) => item.autorId === perfil.usuarioId || !esperaOutraConta(item));
   const temNoAparelho = meus.length > 0 || naFila.length > 0;
   return (
     <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
-      {temNoAparelho ? <AvisoDeEnvio sobeSozinho={naFila.length === 0 || travados.length < naFila.length} /> : null}
-      <p
-        role="status"
-        aria-live="polite"
-        className={descarte.anuncio.falhou ? 'text-base text-status-danger' : 'sr-only'}
-      >
-        <span key={descarte.anuncio.numero}>{descarte.anuncio.texto}</span>
-      </p>
-      {meus.length === 0 ? (
-        <EstadoDoCampo icone={Inbox} titulo={deOutros.length === 0 ? 'Nada para enviar' : 'Nada seu para enviar'}>
-          Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
-        </EstadoDoCampo>
-      ) : (
-        <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
-          {meus.map((item) => (
-            <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
-          ))}
-        </ul>
-      )}
-      {meus.length === 0 ? null : <ExportarNoRodape />}
-      <FotosNasPendencias fotos={fotos} />
-      <FilaDeOutrasPessoas pessoas={deOutros} />
-      {aDescartar === undefined ? null : (
-        <DialogoDeDescarte
-          item={aDescartar}
-          gatilho={descarte.gatilho}
-          aoCancelar={descarte.cancelar}
-          aoDescartar={() => void descarte.descartar(aDescartar.lancamento.id)}
-        />
-      )}
+      <div className="flex flex-col gap-4" onFocus={onFocus} onBlur={onBlur}>
+        {temNoAparelho ? <AvisoDeEnvio sobeSozinho={sobeSozinho} /> : null}
+        <p
+          role="status"
+          aria-live="polite"
+          className={descarte.anuncio.falhou ? 'text-base text-status-danger' : 'sr-only'}
+        >
+          <span key={descarte.anuncio.numero}>{descarte.anuncio.texto}</span>
+        </p>
+        {meus.length === 0 ? (
+          <EstadoDoCampo icone={Inbox} titulo={deOutros.length === 0 ? 'Nada para enviar' : 'Nada seu para enviar'}>
+            Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
+          </EstadoDoCampo>
+        ) : (
+          <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
+            {meus.map((item) => (
+              <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
+            ))}
+          </ul>
+        )}
+        {meus.length === 0 ? null : <ExportarNoRodape />}
+        <FotosNasPendencias fotos={fotos} />
+        <FilaDeOutrasPessoas pessoas={deOutros} />
+        {aDescartar === undefined ? null : (
+          <DialogoDeDescarte
+            item={aDescartar}
+            fotos={fotos.filter(({ item }) => item?.lancamento.id === aDescartar.lancamento.id).length}
+            gatilho={descarte.gatilho}
+            aoCancelar={descarte.cancelar}
+            aoDescartar={() => void descarte.descartar(aDescartar.lancamento.id)}
+          />
+        )}
+      </div>
     </TelaDoCampo>
   );
 }

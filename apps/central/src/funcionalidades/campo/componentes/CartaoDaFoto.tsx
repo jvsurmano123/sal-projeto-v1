@@ -1,4 +1,4 @@
-import type { FotoNoAparelho } from '@central/aplicacao';
+import { fotoComErroDefinitivo, type FotoNoAparelho } from '@central/aplicacao';
 import { cn } from '@central/ui';
 import { CircleX, TriangleAlert, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -21,18 +21,20 @@ function problemaDaFoto({ caso, foto, item }: FotoNoAparelho): FotoComProblema {
       texto: 'Ela continua guardada neste aparelho, mas não vai ser enviada.',
       icone: TriangleAlert,
     };
-  if (caso === 'de_outra_pessoa') {
-    const nome = quemLancou(item?.autorNome ?? null);
+  const nome = quemLancou(item?.autorNome ?? null);
+  if (caso === 'de_outra_pessoa' && !fotoComErroDefinitivo(foto))
     return {
       titulo: `Esta foto só sobe com a conta de ${nome}`,
       texto: `Continua guardada aqui. Com internet, peça para ${nome} entrar neste aparelho.`,
       icone: Users,
     };
-  }
   const defeito = foto.erro?.codigo === 'foto_grande_demais' ? 'ficou grande demais' : 'está com defeito';
   return {
     titulo: 'Esta foto não pode ser enviada',
-    texto: `O arquivo ${defeito}. Tire outra foto para este lançamento.`,
+    texto:
+      caso === 'de_outra_pessoa'
+        ? `O arquivo ${defeito}. Com internet, ${nome} precisa entrar neste aparelho e tirar outra foto.`
+        : `O arquivo ${defeito}. Tire outra foto para este lançamento.`,
     icone: CircleX,
   };
 }
@@ -87,7 +89,7 @@ export function CartaoDaFoto({
     item === null || caso === 'sem_lancamento'
       ? null
       : `Foto de ${descricaoDoLancamento(campo.foto, item.lancamento).titulo}`;
-  const definitivo = caso === 'arquivo_recusado';
+  const definitivo = caso !== 'sem_lancamento' && fotoComErroDefinitivo(foto);
   return (
     <li className={cn('flex flex-col gap-3 border-2 bg-card p-4 wrap-anywhere', definitivo ? PERIGO : ATENCAO)}>
       <div className="flex items-start gap-3">
@@ -110,7 +112,7 @@ export function CartaoDaFoto({
           <p>{texto}</p>
         </div>
       </div>
-      {definitivo ? <TirarOutraFoto foto={foto} aoTrocar={aoTrocar} /> : null}
+      {caso === 'arquivo_recusado' ? <TirarOutraFoto foto={foto} aoTrocar={aoTrocar} /> : null}
     </li>
   );
 }
