@@ -141,7 +141,6 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: pnpm verificar:migrations
       - name: Teste da trava da main
-        if: ${{ !cancelled() }}
         run: node --test .github/scripts/pre-portao-rfr.test.mjs
 
   qualidade:

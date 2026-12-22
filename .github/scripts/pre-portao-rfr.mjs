@@ -1,6 +1,5 @@
 /**
- * Trava da main: issue no corpo do PR, ADR completo e checks obrigatórios verdes no SHA atual.
- * O tamanho do PR não conta. Roda da main e lê o PR só como dado; nunca executa nada dele.
+ * Trava da main: issue no corpo, ADR completo e checks verdes no SHA, para PR de qualquer tamanho. Roda da main; o PR é só dado.
  */
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -119,6 +118,7 @@ async function main() {
   ]);
   const erros = [];
   if (pr.head?.sha !== HEAD) erros.push(`Head do PR mudou (${String(pr.head?.sha).slice(0, 8)}); resultado do SHA ${HEAD.slice(0, 8)} não vale para o SHA atual`);
+  if (arquivos.length !== pr.changed_files) erros.push(`A API listou ${arquivos.length} de ${pr.changed_files} arquivos; não dá para conferir ADR e E2E exigido`);
   if (!/\bSAA-\d+\b/.test(pr.body ?? "")) erros.push("Falta o identificador da issue (SAA-xxx) no corpo do PR");
   for (const a of arquivos) {
     if (!ADR_RE.test(a.filename) || a.status === "removed") continue;

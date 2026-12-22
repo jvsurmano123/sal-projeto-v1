@@ -52,11 +52,12 @@ async function rodar({
   corpo = 'Issue: SAA-1',
   checks = {},
   headAtual,
+  mudados,
 } = {}) {
   const { sha, nomes } = criarHead(linhas, adr, arquivo);
   const files = nomes.map((filename) => ({ filename, status: 'added' }));
   const rotas = {
-    [`/pulls/${PR}`]: { head: { sha: headAtual ?? sha }, base: { sha: BASE }, body: corpo },
+    [`/pulls/${PR}`]: { head: { sha: headAtual ?? sha }, base: { sha: BASE }, body: corpo, changed_files: mudados ?? files.length },
     [`/pulls/${PR}/files`]: files,
     [`/commits/${sha}/check-runs`]: {
       check_runs: [...CHECKS, ...CHECKS_E2E].map((name, id) => {
@@ -102,7 +103,7 @@ const CORPO = /Falta o identificador da issue \(SAA-xxx\)/;
 const ADR = /falta o bloco ## Checklist de seções/;
 
 test('C1 corpo inválido com CI pendente falha sem consultar checks', async () => {
-  bloqueadoSemEsperar(await rodar({ corpo: 'nada', checks: PENDENTE }), CORPO);
+  for (const corpo of ['nada', 'Closes #12', 'SAA-', null]) bloqueadoSemEsperar(await rodar({ corpo, checks: PENDENTE }), CORPO);
 });
 test('C3 ADR sem checklist com CI pendente falha sem consultar checks', async () => {
   bloqueadoSemEsperar(await rodar({ adr: ADR_SEM_CHECKLIST, checks: PENDENTE }), ADR);
@@ -125,22 +126,20 @@ test('SAA-265 PR de 5000 linhas passa sem exceção nem formato de corpo', async
   const r = await rodar({ linhas: 5000 });
   assert.deepEqual([r.exit, r.consultas], [0, 1], r.saida);
 });
-test('SAA-265 número de PR ou issue do GitHub não substitui SAA-xxx', async () => {
-  for (const corpo of ['Closes #12', 'SAA-', null]) bloqueadoSemEsperar(await rodar({ corpo }), CORPO);
-});
 test('SAA-265 seção de ADR sem marcar bloqueia; ADR completo passa', async () => {
-  const secoes = SECOES.map((s) => `- [x] ${s}`).join('\n');
-  const adr = `# ADR\n\n## Checklist de seções\n\n${secoes}\n`;
+  const adr = `# ADR\n\n## Checklist de seções\n\n${SECOES.map((s) => `- [x] ${s}`).join('\n')}\n`;
   assert.equal((await rodar({ adr })).exit, 0);
   bloqueadoSemEsperar(await rodar({ adr: adr.replace('[x] Dados', '[ ] Dados') }), /seção "Dados\/PII" sem/);
 });
-test('SAA-265 check ausente ou pendente no fim do prazo falha', async () => {
-  for (const c of [{ name: 'outro' }, PENDENTE.mudancas]) {
-    const r = await rodar({ checks: { mudancas: c } });
-    assert.match(r.saida, /CI obrigatório pendente\/ausente[^\n]*mudancas/);
-    assert.equal(r.exit, 1);
-  }
+test('SAA-265 cada check obrigatório ausente, pendente ou vermelho bloqueia', async () => {
+  for (const nome of [...CHECKS, ...CHECKS_E2E])
+    for (const estado of [{ name: 'outro' }, PENDENTE.mudancas, { conclusion: 'failure' }]) {
+      const { exit, saida } = await rodar({ checks: { [nome]: estado } });
+      assert.match(`${exit} ${saida}`, new RegExp(`^1 [^]*CI obrigatório (vermelho|pendente)[^\\n]*${nome}`));
+    }
 });
+test('SAA-265 lista de arquivos incompleta bloqueia', async () =>
+  bloqueadoSemEsperar(await rodar({ mudados: 3001 }), /A API listou 1 de 3001 arquivos/));
 test('SAA-265 o workflow roda o script da main e não o do PR', () => {
   const wf = readFileSync(new URL('../workflows/pre-portao-rfr.yml', import.meta.url), 'utf8');
   assert.match(wf, /actions\/checkout@[^\n]*\n\s+with:\n\s+ref: main\b/);
