@@ -29,6 +29,7 @@ import type {
   LeitorDaGestao,
   NomeNaFazenda,
   SugestaoParaAFazenda,
+  VisitaIlegivel,
 } from '../gestao/portas.ts';
 import { criarContratosEmMemoria } from './contratosEmMemoria.ts';
 
@@ -38,6 +39,7 @@ export type GestaoEmMemoria = {
   readonly acoes?: ReadonlyArray<AcaoDoPlano>;
   readonly alertas?: ReadonlyArray<AlertaDaFazenda>;
   readonly visitas?: ReadonlyArray<Visita>;
+  readonly visitasIlegiveis?: ReadonlyArray<VisitaIlegivel>;
   readonly pedidos?: ReadonlyArray<PedidoDeAprovacao>;
   readonly equipe?: ReadonlyArray<PessoaDaFazenda>;
   readonly socios?: ReadonlyArray<string>;
@@ -107,7 +109,13 @@ function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGesta
     lerAcoes: ({ fazendaId }) =>
       pronto(colecoes.acoes.todos().filter((acao) => fazendaId === null || acao.fazendaId === fazendaId)),
     lerAlertas: () => pronto(colecoes.alertas.todos()),
-    lerVisitas: ({ inicio, fim }) => pronto(colecoes.visitas.todos().filter(({ dia }) => dia >= inicio && dia <= fim)),
+    lerVisitas: ({ inicio, fim }) => {
+      const noPeriodo = ({ dia }: { readonly dia: string }) => dia >= inicio && dia <= fim;
+      return pronto({
+        visitas: colecoes.visitas.todos().filter(noPeriodo),
+        ilegiveis: (gestao.visitasIlegiveis ?? []).filter(noPeriodo),
+      });
+    },
     lerVisita: (id) => pronto(colecoes.visitas.todos().find((visita) => visita.id === id) ?? null),
     lerPedidos: (fazendaId) => pronto(colecoes.pedidos.todos().filter((pedido) => pedido.fazendaId === fazendaId)),
     lerEquipe: (fazendaId) => pronto(colecoes.equipe.todos().filter((pessoa) => pessoa.fazendaId === fazendaId)),

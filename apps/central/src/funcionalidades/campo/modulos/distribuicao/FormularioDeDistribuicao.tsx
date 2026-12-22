@@ -1,10 +1,11 @@
-import { cochoJaLancadoNoDia, type CochoJaLancado, type ParadaDaRota } from '@central/dominio';
+import type { ParadaDaRota } from '@central/dominio';
 import { RodapeDoFormulario } from '@central/ui';
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
+import { AvisoDoCochoGuardado } from './apoio/AvisoDoCochoGuardado.tsx';
 import { CabecalhoDaInstrucao } from './apoio/CabecalhoDaInstrucao.tsx';
 import { CamposDoCocho } from './apoio/CamposDoCocho.tsx';
 import { CAMPO_DE_SACOS, ContadorDeSacos } from './apoio/ContadorDeSacos.tsx';
@@ -13,19 +14,21 @@ import { EscolhaDoCochoJaLancado } from './apoio/EscolhaDoCochoJaLancado.tsx';
 import { fatoDaDistribuicao, type ValoresDoCocho } from './apoio/fatoDaDistribuicao.ts';
 import { lerLocal } from './apoio/lerLocal.ts';
 import { diferencaDeSacos, sacosPorExtenso } from './apoio/numeros.ts';
-import { FALTA_A_ESCOLHA, type EscolhaNoCocho } from './apoio/textosDoCochoJaLancado.ts';
-import { useSalvarLancamento } from './apoio/useSalvarLancamento.ts';
+import { FALTA_A_ESCOLHA, JA_LANCADO_NO_APARELHO } from './apoio/textosDoCochoJaLancado.ts';
+import { corrigeLancamentoId, useCochoNoDia, type CochoNoDia } from './apoio/useCochoNoDia.ts';
+import { useSalvarLancamento, type SituacaoDoSalvar } from './apoio/useSalvarLancamento.ts';
 
-type SituacaoDoSalvamento = ReturnType<typeof useSalvarLancamento>['situacao'];
-
-type CochoNoDia = {
-  readonly jaLancado: CochoJaLancado | null;
-  readonly fuso: string;
-  readonly escolha: EscolhaNoCocho | null;
-  readonly aoEscolher: (escolha: EscolhaNoCocho) => void;
+const VALORES_VAZIOS: ValoresDoCocho = {
+  sacos: null,
+  cochoRuim: false,
+  tem: false,
+  antes: '',
+  colocou: '',
+  observacao: '',
 };
 
 function faltaNoCocho({ instrucao }: ParadaDaRota, sacos: number | null, cocho: CochoNoDia): string | undefined {
+  if (cocho.avisoDoGuardado !== null) return JA_LANCADO_NO_APARELHO;
   if (instrucao.tipo === 'sem_peso_do_saco') return 'Falta o peso do saco do suplemento';
   if (sacos === null || sacos <= 0) return 'Informe a quantidade';
   return cocho.jaLancado !== null && cocho.escolha === null ? FALTA_A_ESCOLHA : undefined;
@@ -77,11 +80,13 @@ type PropsDoConteudo = {
   readonly parada: ParadaDaRota;
   readonly valores: ValoresDoCocho;
   readonly aoMudar: (valores: ValoresDoCocho) => void;
-  readonly situacao: SituacaoDoSalvamento;
+  readonly situacao: SituacaoDoSalvar;
   readonly cocho: CochoNoDia;
+  readonly pendencias: string;
 };
 
-function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho }: PropsDoConteudo) {
+function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho, pendencias }: PropsDoConteudo) {
+  const bloqueado = cocho.avisoDoGuardado !== null;
   const plano = parada.instrucao.tipo === 'sacos' ? parada.instrucao.sacos : null;
   const dicaId = useId();
   const [anuncio, setAnuncio] = useState('');
@@ -92,7 +97,7 @@ function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho }: Pro
   };
   return (
     <>
-      <CabecalhoDaInstrucao parada={parada} />
+      <CabecalhoDaInstrucao parada={parada} bloqueado={bloqueado} />
       <div className="flex flex-col gap-5 pt-1">
         <ContadorDeSacos
           rotulo="Quantos sacos colocou no cocho?"
@@ -121,7 +126,8 @@ function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho }: Pro
             aoMudar({ ...valores, ...parte });
           }}
         />
-        {cocho.jaLancado === null ? null : (
+        <AvisoDoCochoGuardado texto={cocho.avisoDoGuardado} pendencias={pendencias} />
+        {cocho.jaLancado === null || bloqueado ? null : (
           <EscolhaDoCochoJaLancado
             jaLancado={cocho.jaLancado}
             fuso={cocho.fuso}
@@ -130,28 +136,10 @@ function ConteudoDoFormulario({ parada, valores, aoMudar, situacao, cocho }: Pro
             aoEscolher={cocho.aoEscolher}
           />
         )}
-        <ErroDoLancamento situacao={situacao} />
+        {bloqueado ? null : <ErroDoLancamento situacao={situacao} />}
       </div>
     </>
   );
-}
-
-function useCochoNoDia(parada: ParadaDaRota): CochoNoDia {
-  const { campo, perfil, diaDoLancamento } = useFazendaNoCampo();
-  const [jaLancado] = useState(() =>
-    cochoJaLancadoNoDia(campo.foto, {
-      cochoId: parada.cocho.id,
-      suplementoId: parada.suplemento.id,
-      dia: diaDoLancamento,
-      usuario: perfil.usuario,
-    }),
-  );
-  const [escolha, setEscolha] = useState<EscolhaNoCocho | null>(null);
-  return { jaLancado, fuso: campo.foto.fuso, escolha, aoEscolher: setEscolha };
-}
-
-function corrigeLancamentoId({ jaLancado, escolha }: CochoNoDia): string | undefined {
-  return jaLancado !== null && escolha === 'corrigir' ? jaLancado.ultimo.id : undefined;
 }
 
 export function FormularioDeDistribuicao({
@@ -167,22 +155,17 @@ export function FormularioDeDistribuicao({
   const navegar = useNavigate();
   const base = `/campo/${fazendaId}`;
   const { situacao, salvar } = useSalvarLancamento(`${base}/distribuicao`);
-  const cocho = useCochoNoDia(parada);
-  const [valores, setDados] = useState<ValoresDoCocho>({
-    sacos: null,
-    cochoRuim: false,
-    tem: false,
-    antes: '',
-    colocou: '',
-    observacao: '',
-  });
+  const cocho = useCochoNoDia(parada, situacao);
+  const [valores, setDados] = useState<ValoresDoCocho>(VALORES_VAZIOS);
   const oQueFalta = faltaNoCocho(parada, valores.sacos, cocho);
   const aoSalvar = async () => {
-    const local = await lerLocal();
     const modoDoDia = modoCorrecao === null ? 'hoje' : 'retroativo';
     const corrige = corrigeLancamentoId(cocho);
+    cocho.fixarAoSalvar();
     await salvar(
-      fatoDaDistribuicao(parada, valores, { modo: modoDoDia, local, corrigeLancamentoId: corrige }),
+      lerLocal().then((local) =>
+        fatoDaDistribuicao(parada, valores, { modo: modoDoDia, local, corrigeLancamentoId: corrige }),
+      ),
       `${corrige === undefined ? 'Salvo' : 'Corrigido'} · ${sacosPorExtenso(valores.sacos ?? 0)}`,
     );
   };
@@ -197,7 +180,11 @@ export function FormularioDeDistribuicao({
     />
   );
   const conteudo = (
-    <ConteudoDoFormulario parada={parada} valores={valores} aoMudar={setDados} situacao={situacao} cocho={cocho} />
+    <ConteudoDoFormulario
+      {...{ parada, valores, situacao, cocho }}
+      aoMudar={setDados}
+      pendencias={`${base}/pendencias`}
+    />
   );
   if (modo === 'embutido') {
     return (

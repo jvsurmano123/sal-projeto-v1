@@ -9,6 +9,7 @@ export * from './equipeMaxima.ts';
 export * from './regiao.ts';
 export * from './excecoesParaAutorizar.ts';
 export * from './visita.ts';
+export * from './roteiroDaVisita.ts';
 export * from './despesa.ts';
 export * from './totaisDaDespesa.ts';
 export * from './hierarquiaDasAcoes.ts';

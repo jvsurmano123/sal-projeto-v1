@@ -129,7 +129,7 @@ export function RoteiroDaVisita(props: PropsDaVisita & { readonly aoGerarAcao: (
       <ul className="flex flex-col gap-3">
         {roteiro.map((item, posicao) => (
           <ItemDaVisita
-            key={item.item}
+            key={item.doCelular === undefined ? item.item : `celular:${item.doCelular.itemId}`}
             item={item}
             aberto={aberto === posicao}
             aoAbrir={() => {

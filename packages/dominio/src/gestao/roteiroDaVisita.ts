@@ -1,0 +1,71 @@
+export const RESPOSTAS_DO_ROTEIRO = ['ok', 'atencao', 'problema'] as const;
+export const PERGUNTA_SEM_TEXTO = 'Pergunta sem texto no roteiro publicado';
+
+export type OrigemNoCelular = {
+  readonly itemId: string;
+  readonly fotoRef: string | null;
+  readonly em: string;
+};
+
+export type ItemDoRoteiro = {
+  readonly item: string;
+  readonly resposta: (typeof RESPOSTAS_DO_ROTEIRO)[number] | null;
+  readonly observacao: string;
+  readonly doCelular?: OrigemNoCelular | undefined;
+};
+
+export type VersaoDoRoteiro = {
+  readonly valeDesde: number;
+  readonly perguntas: ReadonlyMap<string, string>;
+};
+
+type Roteiro = ReadonlyArray<ItemDoRoteiro>;
+
+function maisRecente(anterior: ItemDoRoteiro, chegou: ItemDoRoteiro): ItemDoRoteiro {
+  const chegouDepois = Date.parse(chegou.doCelular?.em ?? '') >= Date.parse(anterior.doCelular?.em ?? '');
+  const [antiga, nova] = chegouDepois ? [anterior, chegou] : [chegou, anterior];
+  return nova.observacao === '' ? { ...nova, observacao: antiga.observacao } : nova;
+}
+
+export function comUmaRespostaPorPergunta(roteiro: Roteiro): Roteiro {
+  const doCelular = new Map<string, ItemDoRoteiro>();
+  for (const item of roteiro) {
+    if (item.doCelular === undefined) continue;
+    const anterior = doCelular.get(item.doCelular.itemId);
+    doCelular.set(item.doCelular.itemId, anterior === undefined ? item : maisRecente(anterior, item));
+  }
+  return [...roteiro.filter((item) => item.doCelular === undefined), ...doCelular.values()];
+}
+
+function textoDaPergunta(origem: OrigemNoCelular, versoes: ReadonlyArray<VersaoDoRoteiro>): string {
+  const comTexto = versoes
+    .filter(({ perguntas }) => (perguntas.get(origem.itemId) ?? '').trim() !== '')
+    .toSorted((uma, outra) => outra.valeDesde - uma.valeDesde);
+  const respondidaEm = Date.parse(origem.em);
+  const versao = comTexto.find(({ valeDesde }) => valeDesde <= respondidaEm) ?? comTexto.at(-1);
+  return versao?.perguntas.get(origem.itemId) ?? PERGUNTA_SEM_TEXTO;
+}
+
+export function comPerguntasEscritas(roteiro: Roteiro, versoes: ReadonlyArray<VersaoDoRoteiro>): Roteiro {
+  return roteiro.map((item) =>
+    item.doCelular === undefined ? item : { ...item, item: textoDaPergunta(item.doCelular, versoes) },
+  );
+}
+
+export function temRespostaDoCelular(roteiro: Roteiro): boolean {
+  return roteiro.some((item) => item.doCelular !== undefined);
+}
+
+function mesmaResposta(uma: OrigemNoCelular, outra: OrigemNoCelular | undefined): boolean {
+  return uma.itemId === outra?.itemId && uma.em === outra.em;
+}
+
+export function roteiroSalvo(guardado: Roteiro, enviado: Roteiro): Roteiro {
+  const doCelular = guardado.flatMap((item) => {
+    const origem = item.doCelular;
+    if (origem === undefined) return [];
+    const editado = enviado.find((candidato) => mesmaResposta(origem, candidato.doCelular));
+    return [editado === undefined ? item : { ...editado, doCelular: origem }];
+  });
+  return [...enviado.filter((item) => item.doCelular === undefined), ...doCelular];
+}

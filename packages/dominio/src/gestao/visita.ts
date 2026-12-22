@@ -6,15 +6,9 @@ import {
   type ContextoDoComando,
   type RecusaDoComando,
 } from './registro.ts';
+import { roteiroSalvo, type ItemDoRoteiro } from './roteiroDaVisita.ts';
 
 export const SITUACOES_DA_VISITA = ['agendada', 'em_andamento', 'concluida', 'cancelada'] as const;
-export const RESPOSTAS_DO_ROTEIRO = ['ok', 'atencao', 'problema'] as const;
-
-export type ItemDoRoteiro = {
-  readonly item: string;
-  readonly resposta: (typeof RESPOSTAS_DO_ROTEIRO)[number] | null;
-  readonly observacao: string;
-};
 
 export type Visita = {
   readonly id: string;
@@ -95,7 +89,7 @@ function aplicar(atual: Visita, comando: ComandoNaVisita, agora: string): Decisa
     case 'fazer_checkin':
       return sucesso({ ...atual, situacao: 'em_andamento', kmInicial: comando.kmInicial, checkinEm: agora });
     case 'salvar_roteiro':
-      return sucesso({ ...atual, roteiro: comando.roteiro });
+      return sucesso({ ...atual, roteiro: roteiroSalvo(atual.roteiro, comando.roteiro) });
     case 'fazer_checkout':
       return concluir(atual, comando.kmFinal, agora);
     case 'salvar_relatorio':

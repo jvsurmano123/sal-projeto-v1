@@ -7,17 +7,16 @@ import type { FatoDoCampo } from '@central/dominio';
 import { NumeroDoCampo } from '../../componentes/NumeroDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
-import { ERROS } from '../../componentes/CartaoDaPendencia.tsx';
+import { motivoDaRecusa, motivoDeNaoSalvar } from '../../componentes/motivosDaRecusa.ts';
 import { lerInteiro, lerNumero } from '../../modulos/rebanho/apoioDoRebanho.ts';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
 export function MotivoDaRecusa({ erro }: { readonly erro: ErroNoEnvio | null }) {
   if (erro === null) return null;
-  const motivo = ERROS[erro.codigo] ?? erro.codigo;
   return (
     <p className="border-l-3 border-status-danger bg-status-danger-soft p-3 text-base leading-5.5">
-      <strong>Motivo:</strong> {motivo}
+      <strong>Motivo:</strong> {motivoDaRecusa(erro.codigo)}
     </p>
   );
 }
@@ -39,7 +38,7 @@ export function useSalvarCorrecao(item: ItemDaFila) {
     });
     setSalvando(false);
     if (!resultado.ok) {
-      setRecusa(ERROS[resultado.erro.codigo] ?? `Não deu para salvar (${resultado.erro.codigo}).`);
+      setRecusa(motivoDeNaoSalvar(resultado.erro.codigo));
       return;
     }
     if (online) void sincronizar();
@@ -51,14 +50,16 @@ export function useSalvarCorrecao(item: ItemDaFila) {
 export function BotaoSalvar({
   aoSalvar,
   estado,
+  oQueFalta,
 }: {
   readonly aoSalvar: () => void;
   readonly estado: 'salvando' | 'pronto';
+  readonly oQueFalta?: string | undefined;
 }) {
   return (
     <button
       type="button"
-      disabled={estado === 'salvando'}
+      disabled={estado === 'salvando' || oQueFalta !== undefined}
       onClick={aoSalvar}
       className={cn(
         'flex h-18 items-center justify-center gap-2.5 bg-primary text-xl font-semibold text-primary-foreground active:bg-success disabled:opacity-60',
@@ -66,7 +67,7 @@ export function BotaoSalvar({
       )}
     >
       <CircleCheck aria-hidden="true" size={24} />
-      Salvar correção
+      {oQueFalta ?? 'Salvar correção'}
     </button>
   );
 }
@@ -85,17 +86,19 @@ export function CampoDeTexto({
   valor,
   aoMudar,
   placeholder,
+  linhas = 2,
 }: {
   readonly rotulo: string;
   readonly valor: string;
   readonly aoMudar: (texto: string) => void;
   readonly placeholder?: string;
+  readonly linhas?: number;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-base leading-5 font-semibold">{rotulo}</span>
       <textarea
-        rows={2}
+        rows={linhas}
         value={valor}
         placeholder={placeholder}
         onChange={({ target }) => {

@@ -2,7 +2,6 @@ import type { ContratoLido, FalhaDeConexao, LeitorDaGestao, Relogio, SugestaoPar
 import {
   esquemaDaLinhaDaAcao,
   esquemaDaLinhaDaEquipe,
-  esquemaDaLinhaDaVisita,
   esquemaDaLinhaDoAlerta,
   esquemaDaLinhaDoComentario,
   esquemaDaLinhaDoContrato,
@@ -15,6 +14,7 @@ import { acoesDaHierarquia } from './acoesDaHierarquia.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { pedidoDoEvento } from './lancamentosAguardando.ts';
 import { valoresDoContrato } from './valoresDoContratoSupabase.ts';
+import { leiturasDasVisitas } from './visitasDaGestaoSupabase.ts';
 import { falhaDaConsulta, type RespostaDaConsulta } from './respostaDaLeitura.ts';
 
 type Esquema<T> = {
@@ -151,15 +151,7 @@ function leiturasDaAgenda(cliente: ClienteSupabase): Pick<LeitorDaGestao, DaAgen
     },
     lerAlertas: async () =>
       lerLinhasDosAlertas(await cliente.from('alerta_da_fazenda').select().order('aberto_em', { ascending: false })),
-    lerVisitas: async ({ inicio, fim }) =>
-      lerLinhas(
-        await cliente.from('visita').select().gte('dia', inicio).lte('dia', fim).order('dia').order('hora'),
-        esquemaDaLinhaDaVisita,
-      ),
-    lerVisita: async (id) => {
-      const lidas = lerLinhas(await cliente.from('visita').select().eq('id', id), esquemaDaLinhaDaVisita);
-      return lidas.ok ? sucesso(lidas.valor[0] ?? null) : lidas;
-    },
+    ...leiturasDasVisitas(cliente),
     lerComentarios: async (acaoId) =>
       lerLinhas(
         await cliente.from('acao_comentario').select().eq('acao_id', acaoId).order('criado_em'),

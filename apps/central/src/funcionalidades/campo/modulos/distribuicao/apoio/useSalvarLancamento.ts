@@ -27,9 +27,9 @@ export function useSalvarLancamento(voltarPara: string) {
     };
   }, [situacao, navegar, voltarPara]);
 
-  const salvar = async (fato: FatoDoCampo, confirmacao: string) => {
+  const salvar = async (fato: FatoDoCampo | Promise<FatoDoCampo>, confirmacao: string) => {
     setSituacao({ tipo: 'salvando' });
-    const resultado = await lancar(fato);
+    const resultado = await lancar(await fato);
     setSituacao(
       resultado.ok
         ? { tipo: 'salvo', texto: confirmacao }

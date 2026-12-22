@@ -5,30 +5,18 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
+import { AvisoDoCocho } from '../modulos/distribuicao/apoio/AvisoDoCocho.tsx';
 import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
+import { CODIGO_DE_OUTRA_CONTA, motivoDaRecusa } from './motivosDaRecusa.ts';
 import { SeloDaFila } from './SeloDaFila.tsx';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
-export const ERROS: Readonly<Record<string, string>> = {
-  produto_pronto_insuficiente:
-    'Não havia sacos prontos suficientes no estoque. Tente de novo depois da batida ou descarte.',
-  saldo_insuficiente: 'O saldo não era suficiente. Tente de novo depois da entrada ou descarte.',
-  retiro_fora_do_escopo: 'Esse retiro não é seu. Descarte e peça ao gerente.',
-  acao_fora_do_perfil: 'Seu perfil não pode fazer esse lançamento. Descarte e peça ao gerente.',
-  lancamento_invalido: 'O lançamento veio incompleto. Descarte e lance de novo.',
-  fora_da_janela_do_campo: 'Este dia já saiu da janela de 62 dias do aparelho. Descarte e lance no dia de hoje.',
-  reenvio_invalido: 'Esta recusa já foi reenviada ou não é mais sua. Descarte este item.',
-  autor_fora_do_aparelho: 'Este lançamento foi feito em outro aparelho. Peça para a pessoa entrar neste aparelho.',
-  autor_de_outra_fazenda: 'Este lançamento é de outra fazenda. Descarte e lance na fazenda certa.',
-  vinculo_desativado:
-    'O vínculo com esta fazenda foi desativado depois deste lançamento. Nada foi perdido: ele foi para a revisão.',
-  lancamento_apos_desativacao:
-    'Este lançamento é depois da desativação do vínculo. Descarte e lance com o vínculo ativo.',
-};
-
 const TEXTO_DO_CONFLITO =
   'Outro celular mexeu neste lote ao mesmo tempo. O gerente vai decidir. Não precisa lançar de novo.';
+
+const TEXTO_DO_REGISTRO =
+  'O servidor ainda não reconheceu este aparelho na sua conta. Com internet, tentamos de novo sozinhos.';
 
 export type AcoesDoCartao = {
   readonly aoTentarDeNovo: () => void;
@@ -88,19 +76,23 @@ function textoDaRejeicao(motivo: string | null): string {
     : `Quem aprova recusou: ${motivo}`;
 }
 
+function textoDaRevisao(codigo: string | undefined): string {
+  return codigo === 'vinculo_desativado' ? motivoDaRecusa(codigo) : TEXTO_DO_CONFLITO;
+}
+
 function mensagem({ situacao, erro }: ItemDaFila, motivo: string | null): ReactNode {
-  if (situacao === 'em_revisao')
-    return erro?.codigo === 'vinculo_desativado' ? ERROS['vinculo_desativado'] : TEXTO_DO_CONFLITO;
+  if (situacao === 'em_revisao') return textoDaRevisao(erro?.codigo);
   if (situacao === 'rejeitado') return textoDaRejeicao(motivo);
-  if (situacao !== 'recusado') return null;
-  if (erro === null) return 'O servidor não aceitou este lançamento.';
-  return ERROS[erro.codigo] ?? `O servidor não aceitou (${erro.codigo}).`;
+  if (situacao === 'recusado') return motivoDaRecusa(erro?.codigo ?? '');
+  return erro?.codigo === CODIGO_DE_OUTRA_CONTA ? TEXTO_DO_REGISTRO : null;
 }
 
 export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; readonly acoes: AcoesDoCartao }) {
   const { campo } = useFazendaNoCampo();
   const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
   const texto = mensagem(item, motivoDaRejeicao(campo.foto, item.lancamento.id));
+  const foraDosNumeros =
+    item.situacao === 'aguardando_envio' && campo.naoRefletidos.some(({ id }) => id === item.lancamento.id);
   return (
     <li className={cn('flex flex-col gap-3 p-4', moldura(item.situacao))}>
       <div className="flex items-start justify-between gap-2">
@@ -110,6 +102,9 @@ export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; 
         </span>
         <SeloDaFila situacao={item.situacao} />
       </div>
+      {foraDosNumeros ? (
+        <AvisoDoCocho>Guardado, mas ainda não entrou nos números. Não lance de novo.</AvisoDoCocho>
+      ) : null}
       {texto === null ? null : <p className="text-base leading-5.5">{texto}</p>}
       {item.situacao === 'recusado' ? <BotoesDoProblema {...acoes} /> : null}
       {item.situacao === 'rejeitado' && acoes.corrigirPara !== null ? (

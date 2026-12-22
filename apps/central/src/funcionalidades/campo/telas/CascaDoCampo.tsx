@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
+import { ProvedorDasFotos } from '../dados/fotosNaoGuardadas.tsx';
 import { useCampoNoAparelho } from '../dados/useCampoNoAparelho.ts';
 import { useSincronizacao } from '../dados/useSincronizacao.ts';
 import { aplicarTemaGuardado } from '../dados/useTemaDoCampo.ts';
@@ -37,7 +38,9 @@ export function CascaDoCampo() {
         envio={envio}
         sincronizar={sincronizar}
       >
-        <Outlet />
+        <ProvedorDasFotos>
+          <Outlet />
+        </ProvedorDasFotos>
       </ProvedorDaFazendaNoCampo>
     );
   }

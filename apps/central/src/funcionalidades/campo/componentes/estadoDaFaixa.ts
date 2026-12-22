@@ -1,9 +1,11 @@
 import type { ItemDaFila } from '@central/aplicacao';
+import { CODIGO_DE_OUTRA_CONTA } from './motivosDaRecusa.ts';
 
 export type EstadoDaFaixa =
   | { readonly tipo: 'tudo_enviado'; readonly ultimoEnvioEm: string | null }
   | { readonly tipo: 'enviando'; readonly pendentes: number; readonly total: number }
   | { readonly tipo: 'sem_sinal'; readonly pendentes: number }
+  | { readonly tipo: 'esperando_envio'; readonly pendentes: number }
   | { readonly tipo: 'envio_falhou'; readonly pendentes: number }
   | { readonly tipo: 'com_problema'; readonly problemas: number }
   | { readonly tipo: 'conflito'; readonly conflitos: number }
@@ -34,7 +36,7 @@ function situacaoDoEnvio(
   if (enviando) return { tipo: 'enviando', pendentes, total: Math.max(totalDoEnvio, pendentes) };
   if (envioFalhou) return { tipo: 'envio_falhou', pendentes };
   if (pendentes === 0) return null;
-  return { tipo: 'sem_sinal', pendentes };
+  return { tipo: 'esperando_envio', pendentes };
 }
 
 export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
@@ -59,9 +61,14 @@ export type FilaDeOutraPessoa = {
   readonly autorId: string;
   readonly nome: string | null;
   readonly aguardando: number;
+  readonly travados: number;
   readonly emRevisao: number;
   readonly itens: ReadonlyArray<ItemDaFila>;
 };
+
+export function esperaOutraConta({ situacao, erro }: Pick<ItemDaFila, 'situacao' | 'erro'>): boolean {
+  return situacao === 'aguardando_envio' && erro?.codigo === CODIGO_DE_OUTRA_CONTA;
+}
 
 function nomeGuardado(itens: ReadonlyArray<ItemDaFila>): string | null {
   const nomes = itens.map(({ autorNome }) => autorNome?.trim() ?? '').filter((nome) => nome !== '');
@@ -80,7 +87,8 @@ export function filaDeOutrasPessoas(
   return [...porPessoa].map(([outro, itens]) => ({
     autorId: outro,
     nome: nomeGuardado(itens),
-    aguardando: itens.filter(({ situacao }) => situacao === 'aguardando_envio').length,
+    aguardando: itens.filter((item) => item.situacao === 'aguardando_envio' && !esperaOutraConta(item)).length,
+    travados: itens.filter(esperaOutraConta).length,
     emRevisao: itens.filter(({ situacao }) => situacao === 'em_revisao').length,
     itens,
   }));

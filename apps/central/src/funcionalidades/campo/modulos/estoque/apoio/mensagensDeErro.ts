@@ -10,5 +10,5 @@ const MENSAGENS: Readonly<Record<string, string>> = {
 };
 
 export function mensagemDoErro(codigo: string): string {
-  return MENSAGENS[codigo] ?? `Não foi possível salvar (${codigo}).`;
+  return MENSAGENS[codigo] ?? 'Não foi possível salvar. Confira os dados e tente de novo.';
 }

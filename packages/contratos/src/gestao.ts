@@ -4,16 +4,15 @@ import {
   ORIGENS_DA_ACAO,
   PERMISSOES_DA_FAZENDA,
   PRIORIDADES_DA_ACAO,
-  RESPOSTAS_DO_ROTEIRO,
   TIPOS_DO_PEDIDO,
   type ExcecaoDePermissao,
 } from '@central/dominio';
 import { z } from 'zod';
 import { decimal } from './decimal.ts';
+import { roteiroDoAgendamento, roteiroParaSalvar } from './roteiroDaVisita.ts';
 
 const TAMANHO_DO_TITULO = 160;
 const TAMANHO_DO_TEXTO = 8000;
-const ITENS_NO_ROTEIRO = 80;
 const FAZENDAS_POR_CONTRATO = 200;
 
 const dia = z.iso.date();
@@ -22,9 +21,6 @@ const titulo = z.string().trim().min(1).max(TAMANHO_DO_TITULO);
 const texto = z.string().max(TAMANHO_DO_TEXTO);
 const quilometros = decimal(1, 10_000_000);
 const reais = decimal(2, 100_000_000);
-export const roteiroDaGestao = z
-  .array(z.strictObject({ item: titulo, resposta: z.enum(RESPOSTAS_DO_ROTEIRO).nullable(), observacao: texto }))
-  .max(ITENS_NO_ROTEIRO);
 export const perfilDaGestao = z.enum(['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura']);
 export const excecaoDaGestao = z.strictObject({
   permissao: z.enum(PERMISSOES_DA_FAZENDA),
@@ -84,7 +80,14 @@ export const esquemaDoPedidoDoComentario = pedidoCom(
 
 export const esquemaDoPedidoDoAlerta = pedidoCom(z.strictObject({ tipo: z.literal('tratar'), justificativa: texto }));
 
-const camposDaVisita = { id: z.uuid(), fazendaId: z.uuid(), dia, hora, objetivo: titulo, roteiro: roteiroDaGestao };
+const camposDaVisita = {
+  id: z.uuid(),
+  fazendaId: z.uuid(),
+  dia,
+  hora,
+  objetivo: titulo,
+  roteiro: roteiroDoAgendamento,
+};
 
 export const esquemaDoPedidoDaVisita = pedidoCom(
   z.discriminatedUnion('tipo', [
@@ -92,7 +95,7 @@ export const esquemaDoPedidoDaVisita = pedidoCom(
     z.strictObject({ tipo: z.literal('remarcar'), dia, hora }),
     z.strictObject({ tipo: z.literal('cancelar'), motivo: texto }),
     z.strictObject({ tipo: z.literal('fazer_checkin'), kmInicial: quilometros }),
-    z.strictObject({ tipo: z.literal('salvar_roteiro'), roteiro: roteiroDaGestao }),
+    z.strictObject({ tipo: z.literal('salvar_roteiro'), roteiro: roteiroParaSalvar }),
     z.strictObject({ tipo: z.literal('fazer_checkout'), kmFinal: quilometros }),
     z.strictObject({ tipo: z.literal('salvar_relatorio'), relatorio: texto }),
   ]),

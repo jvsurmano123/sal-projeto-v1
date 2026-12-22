@@ -69,6 +69,15 @@ describe('T-501 · faixa de sincronização', () => {
     });
   });
 
+  it('G5 · com internet, itens próprios parados esperam envio e não viram sem sinal', () => {
+    const um = [item('aguardando_envio')];
+    expect(estadoDaFaixa(entrada(um))).toEqual({ tipo: 'esperando_envio', pendentes: 1 });
+    expect(estadoDaFaixa(entrada([...um, item('aguardando_envio', '2026-12-03T11:01:00.000Z')]))).toEqual({
+      tipo: 'esperando_envio',
+      pendentes: 2,
+    });
+  });
+
   it('enviando quando há sinal e envio em andamento', () => {
     expect(estadoDaFaixa(entrada([item('aguardando_envio')], { enviando: true })).tipo).toBe('enviando');
   });
@@ -100,7 +109,7 @@ describe('T-501 · faixa de sincronização', () => {
     const fila = [item('em_revisao', undefined, { id: 'outro', nome: 'Antônio' })];
     expect(estadoDaFaixa(entrada(fila)).tipo).toBe('tudo_enviado');
     expect(filaDeOutrasPessoas(fila, 'eu')).toEqual([
-      { autorId: 'outro', nome: 'Antônio', aguardando: 0, emRevisao: 1, itens: fila },
+      { autorId: 'outro', nome: 'Antônio', aguardando: 0, travados: 0, emRevisao: 1, itens: fila },
     ]);
   });
 
@@ -118,8 +127,8 @@ describe('T-501 · faixa de sincronização', () => {
       ...daMaria,
     ];
     expect(filaDeOutrasPessoas(fila, 'eu')).toEqual([
-      { autorId: 'antonio', nome: 'Antônio', aguardando: 2, emRevisao: 1, itens: doAntonio },
-      { autorId: 'maria', nome: null, aguardando: 0, emRevisao: 0, itens: daMaria },
+      { autorId: 'antonio', nome: 'Antônio', aguardando: 2, travados: 0, emRevisao: 1, itens: doAntonio },
+      { autorId: 'maria', nome: null, aguardando: 0, travados: 0, emRevisao: 0, itens: daMaria },
     ]);
   });
 });

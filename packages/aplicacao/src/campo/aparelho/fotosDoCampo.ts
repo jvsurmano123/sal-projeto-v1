@@ -2,22 +2,10 @@ import type { SituacaoNaFila } from '@central/dominio';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
-import type { CofreDoCampo, ErroNoEnvio, ItemDaFila } from './portas.ts';
+import type { ErroNoEnvio, FotoPendente, SituacaoDaFoto } from './fotoPendente.ts';
+import type { CofreDoCampo, ItemDaFila } from './portas.ts';
 
-export type SituacaoDaFoto = 'aguardando_envio' | 'enviada' | 'falhou';
-
-export type FotoPendente = {
-  readonly id: string;
-  readonly fazendaId: string;
-  readonly eventoId: string;
-  readonly jpegBase64: string;
-  readonly tiradaEm: string;
-  readonly latitude: number | null;
-  readonly longitude: number | null;
-  readonly precisaoM: number | null;
-  readonly situacao: SituacaoDaFoto;
-  readonly erro: ErroNoEnvio | null;
-};
+export type { FotoPendente, SituacaoDaFoto } from './fotoPendente.ts';
 
 export type LocalizacaoDaFoto = Pick<FotoPendente, 'latitude' | 'longitude' | 'precisaoM'>;
 

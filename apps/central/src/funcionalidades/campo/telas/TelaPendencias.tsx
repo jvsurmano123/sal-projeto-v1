@@ -5,12 +5,14 @@ import { useRef, useState } from 'react';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
 import { DialogoDeDescarte } from '../componentes/DialogoDeDescarte.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
-import { filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
+import { esperaOutraConta, filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
 import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
+import { FotosNasPendencias } from '../componentes/FotosNasPendencias.tsx';
 import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
+import { useFotosDoCampo } from '../dados/useFotosDoCampo.ts';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
 
 export const prancheta = 'T-592' as const;
@@ -27,14 +29,16 @@ const ERRO_AO_DESCARTAR: Readonly<Record<ErroDeDescartar['codigo'], string>> = {
   so_o_que_foi_recusado: 'Só dá para descartar um lançamento recusado.',
 };
 
-function AvisoDeEnvio() {
+type PropsDoAviso = { readonly sobeSozinho: boolean };
+
+function AvisoDeEnvio({ sobeSozinho }: PropsDoAviso) {
   const { online, envio, sincronizar } = useFazendaNoCampo();
   const enviando = envio.tipo === 'enviando';
   if (!online)
     return (
       <p role="status" className={AVISO_OFFLINE}>
         <WifiOff aria-hidden="true" size={20} className="shrink-0" />
-        Tudo guardado. Enviamos sozinhos quando o sinal voltar.
+        {sobeSozinho ? 'Tudo guardado. Enviamos sozinhos quando o sinal voltar.' : 'Tudo guardado neste aparelho.'}
       </p>
     );
   return (
@@ -130,10 +134,13 @@ export function TelaPendencias() {
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
   const aDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
-  const temNoAparelho = meus.length > 0 || campo.fila.some(({ situacao }) => situacao === 'aguardando_envio');
+  const fotos = useFotosDoCampo();
+  const naFila = campo.fila.filter(({ situacao }) => situacao === 'aguardando_envio');
+  const travados = naFila.filter((item) => item.autorId !== perfil.usuarioId && esperaOutraConta(item));
+  const temNoAparelho = meus.length > 0 || naFila.length > 0;
   return (
     <TelaDoCampo titulo="Pendências de envio" subtitulo="Na ordem em que vão subir">
-      {temNoAparelho ? <AvisoDeEnvio /> : null}
+      {temNoAparelho ? <AvisoDeEnvio sobeSozinho={naFila.length === 0 || travados.length < naFila.length} /> : null}
       <p
         role="status"
         aria-live="polite"
@@ -142,7 +149,7 @@ export function TelaPendencias() {
         <span key={descarte.anuncio.numero}>{descarte.anuncio.texto}</span>
       </p>
       {meus.length === 0 ? (
-        <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
+        <EstadoDoCampo icone={Inbox} titulo={deOutros.length === 0 ? 'Nada para enviar' : 'Nada seu para enviar'}>
           Os lançamentos que você fizer aparecem aqui até o servidor confirmar.
         </EstadoDoCampo>
       ) : (
@@ -153,6 +160,7 @@ export function TelaPendencias() {
         </ul>
       )}
       {meus.length === 0 ? null : <ExportarNoRodape />}
+      <FotosNasPendencias fotos={fotos} />
       <FilaDeOutrasPessoas pessoas={deOutros} />
       {aDescartar === undefined ? null : (
         <DialogoDeDescarte

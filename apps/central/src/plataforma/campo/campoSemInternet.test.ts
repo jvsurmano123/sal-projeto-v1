@@ -459,7 +459,10 @@ describe('SAA-263 · o que já está guardado sobrevive à atualização do apli
     const id = await aparelho.lancar();
     const foto = await aparelho.fotografar(id);
     await aparelho.cofreFotos.marcar(foto.id, 'falhou', { codigo: 'falha_no_servidor', campo: null });
-    await aparelho.banco.fila.update(id, { autorNome: undefined, enviadoEm: undefined });
+    await aparelho.banco.fila.update(id, (linha) => {
+      Reflect.deleteProperty(linha, 'autorNome');
+      Reflect.deleteProperty(linha, 'enviadoEm');
+    });
     await aparelho.sincronizar();
     expect(await aparelho.situacoes()).toEqual(['aceito']);
     expect(await aparelho.enviarFotos()).toEqual(sucesso({ enviadas: 1, restantes: 0 }));

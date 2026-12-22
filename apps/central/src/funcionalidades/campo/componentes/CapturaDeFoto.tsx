@@ -1,6 +1,5 @@
 import { Camera } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { comprimirParaJpeg } from './fotoDoCelular.ts';
+import { useCapturaDeFoto } from './useCapturaDeFoto.tsx';
 
 type Props = {
   readonly foto: string | null;
@@ -51,19 +50,7 @@ function FotoPronta({
 }
 
 export function CapturaDeFoto({ foto, aoTrocar }: Props) {
-  const entrada = useRef<HTMLInputElement>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const abrirCamera = () => entrada.current?.click();
-  const escolher = async (arquivo: File | undefined) => {
-    if (arquivo === undefined) return;
-    const comprimida = await comprimirParaJpeg(arquivo).catch(() => null);
-    if (comprimida === null) {
-      setErro('Não foi possível preparar a foto. Tente de novo.');
-      return;
-    }
-    setErro(null);
-    aoTrocar(comprimida);
-  };
+  const { abrirCamera, entrada, erro } = useCapturaDeFoto(aoTrocar);
   return (
     <div className="flex flex-col gap-2">
       {foto === null ? (
@@ -77,19 +64,7 @@ export function CapturaDeFoto({ foto, aoTrocar }: Props) {
           }}
         />
       )}
-      <input
-        ref={entrada}
-        type="file"
-        accept="image/jpeg"
-        capture="environment"
-        className="hidden"
-        onChange={(evento) => {
-          const alvo = evento.currentTarget;
-          const arquivo = alvo.files?.[0];
-          alvo.value = '';
-          void escolher(arquivo);
-        }}
-      />
+      {entrada}
       {erro === null ? null : (
         <p role="alert" className="text-base leading-5 text-destructive">
           {erro}

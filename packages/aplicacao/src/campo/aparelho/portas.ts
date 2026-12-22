@@ -8,9 +8,9 @@ import type {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Leitura } from '../../compartilhado/portas.ts';
-import type { FotoPendente } from './fotosDoCampo.ts';
+import type { ErroNoEnvio, FotoPendente } from './fotoPendente.ts';
 
-export type ErroNoEnvio = { readonly codigo: string; readonly campo: string | null };
+export type { ErroNoEnvio } from './fotoPendente.ts';
 
 export type ItemDaFila = LancamentoNaFila & {
   readonly fazendaId: string;

@@ -45,6 +45,17 @@ function conflitosParaRevisao(quantidade: number): string {
   return `${String(quantidade)} ${quantidade === 1 ? 'conflito enviado' : 'conflitos enviados'} para revisão`;
 }
 
+function visualDaEspera(pendentes: number): Visual {
+  return {
+    icone: icone(CloudUpload),
+    titulo: `${String(pendentes)} ${pendentes === 1 ? 'lançamento' : 'lançamentos'} esperando envio`,
+    detalhe: null,
+    cor: 'bg-status-info-soft text-status-info border-status-info',
+  };
+}
+
+const ESTADOS_COM_FOTOS: ReadonlySet<EstadoDaFaixa['tipo']> = new Set(['tudo_enviado', 'sem_sinal', 'esperando_envio']);
+
 function textoDoEnvioFalho(pendentes: number): { readonly titulo: string; readonly detalhe: string } {
   return pendentes === 0
     ? { titulo: 'Roteiro não atualizado', detalhe: 'O último roteiro continua no aparelho' }
@@ -81,6 +92,8 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
         detalhe: desde(semSinalDesde),
         cor: 'bg-status-offline-soft text-status-offline border-status-offline',
       };
+    case 'esperando_envio':
+      return visualDaEspera(estado.pendentes);
     case 'envio_falhou':
       return { icone: icone(CircleX), ...textoDoEnvioFalho(estado.pendentes), cor: COR_DE_PERIGO };
     case 'com_problema':
@@ -108,7 +121,7 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
 }
 
 function detalheDaFaixa(estado: EstadoDaFaixa, detalhe: string | null, fotos: number): string | null {
-  if (fotos === 0 || (estado.tipo !== 'tudo_enviado' && estado.tipo !== 'sem_sinal')) return detalhe;
+  if (fotos === 0 || !ESTADOS_COM_FOTOS.has(estado.tipo)) return detalhe;
   const fotosNoWifi = `${String(fotos)} ${fotos === 1 ? 'foto no Wi-Fi' : 'fotos no Wi-Fi'}`;
   return detalhe === null ? fotosNoWifi : `${fotosNoWifi} · ${detalhe}`;
 }
