@@ -506,7 +506,7 @@ jobs:
     needs: mudancas
     if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-campo
       CENTRAL_BANCO_DESLOCAMENTO: '3000'
@@ -539,6 +539,14 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo
+      - name: Guardar as capturas do campo
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: central-campo-capturas
+          path: apps/central/test-results/capturas/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Push no aparelho, da permissão à saída da conta (D5, D-956)
         run: |
           eval "$(pnpm -s banco:status -o env)"

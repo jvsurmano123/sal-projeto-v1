@@ -14,8 +14,7 @@ async function lerVersoesDoRoteiro(cliente: ClienteDoServidor): Promise<Readonly
       .from('padrao_versao')
       .select('id, publicado_em, vigente_desde')
       .eq('tipo', 'roteiro_visita')
-      .eq('estado', 'publicada')
-      .order('numero', { ascending: false }),
+      .eq('estado', 'publicada'),
     cliente.from('padrao_documento').select('padrao_versao_id, conteudo').eq('padrao_tipo', 'roteiro_visita'),
   ]);
   if (versoes.error !== null) throw new ErroInterno(`falha ao ler as versões do roteiro: ${versoes.error.code}`);
