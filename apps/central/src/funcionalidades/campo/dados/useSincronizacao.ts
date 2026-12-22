@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UsuarioParaAutorizar } from '@central/dominio';
+import type { EstadoDoEnvio } from './estadoDoEnvio.ts';
 import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
 import { useEnvioDasFotos } from './useEnvioDasFotos.ts';
-
-export type EstadoDoEnvio =
-  | { readonly tipo: 'parado'; readonly ultimoEnvioEm: string | null }
-  | { readonly tipo: 'enviando'; readonly ultimoEnvioEm: string | null; readonly totalNoInicio: number }
-  | {
-      readonly tipo: 'falhou';
-      readonly ultimoEnvioEm: string | null;
-      readonly motivo: 'sem_conexao' | 'falha_no_servidor';
-    };
 
 const INTERVALO_DO_ENVIO_EM_MS = 60_000;
 

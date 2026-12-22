@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { diaDoPacote } from '../componentes/prontidao.ts';
 import { useFazendaNoCampo } from './fazendaNoCampo.tsx';
-import type { EstadoDoEnvio } from './useSincronizacao.ts';
+import type { EstadoDoEnvio } from './estadoDoEnvio.ts';
 
 type Tentativa = {
   readonly tipo: EstadoDoEnvio['tipo'];
