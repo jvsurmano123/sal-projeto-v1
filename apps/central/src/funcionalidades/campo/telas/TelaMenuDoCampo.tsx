@@ -172,7 +172,7 @@ function ItemDeLink({
 }
 
 function Sair({ pendentes, problemas }: Pick<ProntidaoDoCampo, 'pendentes' | 'problemas'>) {
-  const { saida, sair } = useSaidaDoCampo();
+  const { saida, sair, vaiPerder } = useSaidaDoCampo();
   const minhas = useFotosDoCampo().filter(({ caso }) => caso === 'aguardando' || caso === 'arquivo_recusado');
   const aviso = avisoAntesDeSair(pendentes, { problemas, fotos: minhas.length });
   const saindo = saida === 'saindo';
@@ -202,6 +202,11 @@ function Sair({ pendentes, problemas }: Pick<ProntidaoDoCampo, 'pendentes' | 'pr
         </p>
       ) : null}
       {aviso === null ? null : <p className="text-base leading-5">{aviso}</p>}
+      {vaiPerder ? (
+        <p className="text-base leading-5 font-semibold text-status-danger">
+          O que você digitou na visita e não salvou só está na memória. Se sair, isso se perde.
+        </p>
+      ) : null}
     </section>
   );
 }

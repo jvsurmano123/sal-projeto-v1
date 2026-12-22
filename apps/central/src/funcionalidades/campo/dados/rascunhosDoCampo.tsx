@@ -1,8 +1,9 @@
-import { createContext, use, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, use, useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { z } from 'zod';
 import type { GuardaDaFoto } from '../componentes/useFotoDoLancamento.ts';
 import { useFazendaNoCampo } from './fazendaNoCampo.tsx';
-import { criarGuardaDeRascunhos, type GuardaDeRascunhos } from './guardaDeRascunhos.ts';
+import type { GuardaDeRascunhos } from './guardaDeRascunhos.ts';
+import { useRascunhosDoAparelho } from './ProvedorDoCampo.tsx';
 
 const Contexto = createContext<GuardaDeRascunhos | null>(null);
 
@@ -24,16 +25,8 @@ function lerRascunho<T>(texto: string | null, esquema: z.ZodType<T>): T | null {
 
 export function ProvedorDosRascunhos({ children }: { readonly children: ReactNode }) {
   const { usuarioId } = useFazendaNoCampo().perfil;
-  const guarda = useMemo(() => criarGuardaDeRascunhos(usuarioId), [usuarioId]);
-  useEffect(() => {
-    const avisarAntesDePerder = (evento: BeforeUnloadEvent) => {
-      if (guarda.soNaMemoria().length > 0) evento.preventDefault();
-    };
-    window.addEventListener('beforeunload', avisarAntesDePerder);
-    return () => {
-      window.removeEventListener('beforeunload', avisarAntesDePerder);
-    };
-  }, [guarda]);
+  const { daPessoa } = useRascunhosDoAparelho();
+  const guarda = useMemo(() => daPessoa(usuarioId), [daPessoa, usuarioId]);
   return <Contexto value={guarda}>{children}</Contexto>;
 }
 

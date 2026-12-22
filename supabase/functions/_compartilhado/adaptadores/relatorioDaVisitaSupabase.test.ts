@@ -114,53 +114,68 @@ Deno.test('SAA-267 · a entrega grava o PDF e o relatório congelado', async (t)
   });
 });
 
-async function registrarComPdfNoLugar(gravadas: ReadonlyArray<object>, registrado: Uint8Array) {
+const CAMINHO_PROPRIO = `${FAZENDA_DO_RELATORIO}/${ENTREGA.documentoVersaoId}.pdf`;
+
+async function registrarComCaminhoOcupado(gravadas: ReadonlyArray<object>, responder?: () => Response) {
+  const noLugar = new TextEncoder().encode('%PDF-1.7 relatorio de outro toque');
+  const sha256 = await resumoSha256(PDF);
   const enviados: string[] = [];
-  const antigo = new TextEncoder().encode('%PDF-1.7 relatorio antigo');
-  const sha256 = await resumoSha256(registrado);
-  let usado: unknown;
-  let chamadas = 0;
-  const objeto = ({ corpo }: { readonly corpo: unknown }) => {
-    chamadas += 1;
-    if (chamadas === 1) return jaExiste();
-    if (corpo === undefined) return new Response(antigo);
-    enviados.push(typeof corpo === 'string' ? corpo : JSON.stringify(corpo));
-    return guardado();
-  };
-  const rotas = {
-    [OBJETO]: objeto,
+  const apagados: unknown[] = [];
+  let corpo: unknown;
+  const rotas: RespostasDoPostgrest = {
+    [OBJETO]: (pedido) => {
+      if (pedido.corpo === undefined) return new Response(noLugar);
+      enviados.push(CAMINHO);
+      return jaExiste();
+    },
+    [`${APAGAR}/${CAMINHO_PROPRIO}`]: () => {
+      enviados.push(CAMINHO_PROPRIO);
+      return guardado();
+    },
+    [APAGAR]: (pedido) => {
+      apagados.push(pedido.corpo);
+      return Response.json([]);
+    },
     entrega: () => Response.json(gravadas),
-    [RPC]: () => Response.json(linhaDaEntrega(sha256)),
+    [RPC]: responder ?? (() => Response.json(linhaDaEntrega(sha256))),
   };
   await comPostgrestFalso(rotas, async (url, pedidos) => {
-    const registrada = await criarArquivoDosRelatoriosSupabase(cliente(url)).registrar(ENTREGA, PDF);
-    assert.ok(registrada.ok);
-    const corpo = pedidos.find(({ caminho }) => caminho === RPC)?.corpo;
-    usado = typeof corpo === 'object' && corpo !== null ? Reflect.get(corpo, 'p_arquivo_sha256') : undefined;
+    await criarArquivoDosRelatoriosSupabase(cliente(url))
+      .registrar(ENTREGA, PDF)
+      .catch((erro: unknown) => erro);
+    corpo = pedidos.find(({ caminho }) => caminho === RPC)?.corpo;
   });
-  return { enviados, usado, antigo };
+  const enviado = (chave: string): unknown =>
+    typeof corpo === 'object' && corpo !== null ? Reflect.get(corpo, chave) : undefined;
+  const pedido = [enviado('p_entrega_id'), enviado('p_arquivo_caminho'), enviado('p_arquivo_sha256')];
+  return { enviados, apagados, pedido, sha256, shaNoLugar: await resumoSha256(noLugar) };
 }
 
-Deno.test('SAA-267 · o PDF que ficou sem entrega não é reaproveitado com o resumo novo', async (t) => {
-  await t.step('sem entrega gravada, o arquivo é trocado pelo novo', async () => {
-    const { enviados, usado } = await registrarComPdfNoLugar([], PDF);
-    assert.equal(enviados.length, 1);
-    assert.ok(enviados[0]?.includes('relatorio de teste'));
-    assert.equal(usado, await resumoSha256(PDF));
+Deno.test('SAA-267 · dois toques com o mesmo id nunca dividem o mesmo arquivo', async (t) => {
+  await t.step('caminho ocupado e sem entrega: esta tentativa usa um arquivo só dela', async () => {
+    const { enviados, apagados, pedido, sha256 } = await registrarComCaminhoOcupado([]);
+    assert.deepEqual(enviados, [CAMINHO, CAMINHO_PROPRIO]);
+    assert.deepEqual(pedido, [ENTREGA.documentoVersaoId, CAMINHO_PROPRIO, sha256]);
+    assert.deepEqual(apagados, [{ prefixes: [CAMINHO_PROPRIO] }]);
   });
 
-  await t.step('com entrega gravada, o arquivo nunca é tocado', async () => {
-    const { enviados, usado, antigo } = await registrarComPdfNoLugar([{ id: ENTREGA.id }], PDF);
-    assert.deepEqual(enviados, []);
-    assert.equal(usado, await resumoSha256(antigo));
+  await t.step('com entrega gravada, o arquivo dela nunca é tocado', async () => {
+    const { enviados, apagados, pedido, shaNoLugar } = await registrarComCaminhoOcupado([{ id: ENTREGA.id }]);
+    assert.deepEqual(enviados, [CAMINHO]);
+    assert.deepEqual(pedido, [ENTREGA.id, CAMINHO, shaNoLugar]);
+    assert.deepEqual(apagados, []);
   });
 
-  await t.step('se outro toque gravou primeiro com o arquivo antigo, ele volta para o lugar', async () => {
-    const antigo = new TextEncoder().encode('%PDF-1.7 relatorio antigo');
-    const { enviados } = await registrarComPdfNoLugar([], antigo);
-    assert.equal(enviados.length, 2);
-    assert.ok(enviados[1]?.includes('relatorio antigo'));
+  await t.step('recusada pelo banco, só o arquivo desta tentativa é apagado', async () => {
+    const recusa = () => Response.json({ code: '40001', message: 'x' }, { status: 500 });
+    const { apagados } = await registrarComCaminhoOcupado([], recusa);
+    assert.deepEqual(apagados, [{ prefixes: [CAMINHO_PROPRIO] }]);
   });
+});
+
+Deno.test('SAA-267 · sem a resposta do banco, o PDF fica: a entrega pode ter sido gravada', async () => {
+  const semResposta = () => new Response('<html>502</html>', { status: 502 });
+  assert.equal((await registrar(semResposta)).apagou, false);
 });
 
 Deno.test('SAA-267 · o resumo guarda pela função do banco e a base traz visita e fotos', async () => {

@@ -70,7 +70,7 @@ type Props = {
 export function AcoesDoPreparo({ preparo, visitaId, geradasAgora }: Props) {
   const { campo } = useFazendaNoCampo();
   const acoes = acoesDoPreparo(preparo, campo.hoje).filter(({ id }) => !geradasAgora.includes(id));
-  if (preparo.ultima === null && acoes.length === 0) return null;
+  if (!preparo.temVisitaAnterior && acoes.length === 0) return null;
   const tudoCumprido = acoes.every(({ estado }) => estado === 'cumprida');
   return (
     <section aria-label="O que ficou combinado" className="flex flex-col gap-3">

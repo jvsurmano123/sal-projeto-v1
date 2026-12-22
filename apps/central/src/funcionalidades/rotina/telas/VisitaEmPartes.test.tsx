@@ -122,6 +122,25 @@ describe('SAA-267 · preparar a visita', () => {
     expect(document.body.textContent).not.toMatch(/primeira visita/i);
   });
 
+  it('com a visita anterior concluída e não entregue, mostra o que foi validado', async () => {
+    const validada = { situacao: 'validada', validadaEm: '2026-12-01T18:00:00Z' } as const;
+    abrirRotina('/visitas/visita-2', {
+      gestao: {
+        visitas: [CONCLUIDA, AGENDADA],
+        acoes: [acaoDeTeste({ id: 'validada', titulo: 'Trocar a boia', ...validada })],
+      },
+    });
+    expect(await screen.findByRole('link', { name: /Trocar a boia.*Validada/ })).toBeTruthy();
+    expect(screen.getByText('Tudo o que foi combinado está cumprido.')).toBeTruthy();
+    expect(screen.getByText('Nenhuma visita entregue antes desta.')).toBeTruthy();
+  });
+
+  it('com a visita anterior não entregue e sem ação, não diz que nada foi combinado antes', async () => {
+    abrirRotina('/visitas/visita-2', { gestao: { visitas: [CONCLUIDA, AGENDADA], acoes: [] } });
+    expect(await screen.findByText('Tudo o que foi combinado está cumprido.')).toBeTruthy();
+    expect(screen.queryByText('Nada combinado antes.')).toBeNull();
+  });
+
   it('a visita já entregue não aparece como a própria última visita', async () => {
     const aberta = abrirRotina('/visitas/visita-1', {
       gestao: { visitas: [CONCLUIDA, AGENDADA] },

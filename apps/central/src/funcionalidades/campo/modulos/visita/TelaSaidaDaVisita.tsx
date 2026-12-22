@@ -16,7 +16,7 @@ import { CaixaDeNumero } from '../rotina/compartilhado/CaixaDeNumero.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 import { AlertaDaVisita, AlertaSemGps } from './AlertaSemGps.tsx';
 import { duracao, lerKm, localDaVisita, useVisita } from './dadosDaVisita.ts';
-import { chaveDaVisita, chaveDoKm, chaveDoPainel, useNaoSalvos } from './naoSalvos.ts';
+import { chaveDaVisita, chaveDoKm, chaveDoPainel, painelNaoSalvo, useNaoSalvos } from './naoSalvos.ts';
 import { AvisoSoNaMemoria, NaoSalvosDaVisita } from './NaoSalvosDaVisita.tsx';
 import { respondidosNoRoteiro, useRoteiroDaVisita } from './roteiroNoCelular.ts';
 
@@ -154,6 +154,10 @@ function KmInicialQueFaltou({ texto, aoMudar, vazio }: PropsDoKmInicial) {
   );
 }
 
+function painelSemKm({ visitaId }: VisitaNoAparelho, foto: string | null, { final }: Odometros) {
+  return foto !== null && final === null ? [painelNaoSalvo(visitaId)] : [];
+}
+
 function Saida({ visita }: { readonly visita: VisitaNoAparelho }) {
   const { agora } = useCasosDoCampo();
   const encerramento = useEncerrar(visita);
@@ -161,9 +165,10 @@ function Saida({ visita }: { readonly visita: VisitaNoAparelho }) {
   const digitado = useRascunho(chaveDoKm(visita.visitaId), KM_DIGITADO);
   const textos = digitado.valor ?? KM_VAZIO;
   const km: Odometros = { inicial: visita.kmInicial ?? lerKm(textos.inicial), final: lerKm(textos.final) };
+  const pendentes = [...naoSalvos, ...painelSemKm(visita, encerramento.foto.foto, km)];
   return (
     <>
-      <NaoSalvosDaVisita naoSalvos={naoSalvos} visitaId={visita.visitaId} />
+      <NaoSalvosDaVisita naoSalvos={pendentes} visitaId={visita.visitaId} />
       <Resumo visita={visita} minutos={minutosNaFazenda(visita.abertaEm, agora())} />
       {visita.kmInicial === null ? (
         <KmInicialQueFaltou
@@ -195,7 +200,7 @@ function Saida({ visita }: { readonly visita: VisitaNoAparelho }) {
       <RodapeDaSaida
         falta={naoSalvos.length > 0 ? 'Salve ou descarte o que falta' : oQueFaltaNoKm(km)}
         ocupado={encerramento.buscando || encerramento.estado.tipo === 'salvando'}
-        semKm={naoSalvos.length === 0 && (km.inicial === null || km.final === null)}
+        semKm={pendentes.length === 0 && (km.inicial === null || km.final === null)}
         aoEncerrar={() => {
           void encerramento.encerrar(km);
         }}

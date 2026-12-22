@@ -4,7 +4,9 @@ import type { AcaoDoPlano } from './acao.ts';
 import {
   contaDesdeAUltima,
   estadoDaAcaoNoRelatorio,
+  temVisitaAnterior,
   type EstadoDaAcaoNoRelatorio,
+  type VisitaAnterior,
   type VisitaEntregue,
 } from './acoesDoRelatorio.ts';
 import { itensDoRelatorio, type ItemNoRelatorio, type PastoDaVisita } from './itensDoRelatorio.ts';
@@ -27,6 +29,7 @@ export type PreparoDaVisita = {
   readonly fazendaId: string;
   readonly geradoEm: string;
   readonly ultima: UltimaVisita | null;
+  readonly temVisitaAnterior: boolean;
   readonly acoes: ReadonlyArray<AcaoNoPreparo>;
   readonly alertas: ReadonlyArray<AlertaNoPreparo>;
   readonly roteiros: ReadonlyArray<RoteiroPublicado>;
@@ -39,8 +42,9 @@ export type UltimaVisitaLida = VisitaEntregue & {
   readonly roteiro: ReadonlyArray<ItemDoRoteiro> | null;
 };
 
-export type PreparoLido = Omit<PreparoDaVisita, 'ultima'> & {
+export type PreparoLido = Omit<PreparoDaVisita, 'ultima' | 'temVisitaAnterior'> & {
   readonly ultima: UltimaVisitaLida | null;
+  readonly anterior: VisitaAnterior | null;
   readonly pastos: ReadonlyArray<PastoDaVisita>;
 };
 
@@ -65,11 +69,13 @@ function ultimaVisita(lido: PreparoLido): UltimaVisita | null {
 }
 
 export function montarPreparo(lido: PreparoLido): PreparoDaVisita {
+  const anteriores = { ultimaEntregue: lido.ultima, anterior: lido.anterior };
   return {
     fazendaId: lido.fazendaId,
     geradoEm: lido.geradoEm,
     ultima: ultimaVisita(lido),
-    acoes: lido.acoes.filter((acao) => contaDesdeAUltima(acao, lido.ultima)),
+    temVisitaAnterior: temVisitaAnterior(anteriores),
+    acoes: lido.acoes.filter((acao) => contaDesdeAUltima(acao, anteriores)),
     alertas: lido.alertas,
     roteiros: lido.roteiros,
   };

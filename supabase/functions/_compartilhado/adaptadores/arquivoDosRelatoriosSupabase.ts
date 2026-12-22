@@ -12,7 +12,6 @@ import {
   caminhoDaEntrega,
   guardarPdf,
   resumoSha256,
-  TIPO_DO_PDF,
   type Bucket,
   type PdfGuardado,
 } from './arquivoDeEntregasSupabase.ts';
@@ -36,6 +35,7 @@ function lerEntregaDoRelatorio(linha: unknown): EntregaDoRelatorio {
 }
 
 const OUTRA_ENTREGA_NO_MEIO = '40001';
+const CODIGO_DO_BANCO = /^[0-9A-Z]{5}$/;
 
 type Destino = { readonly cliente: ClienteDoServidor; readonly bucket: Bucket };
 
@@ -56,53 +56,40 @@ function parametrosDaEntrega(entrega: EntregaDoRelatorioMontado, arquivo: Arquiv
   };
 }
 
-type PdfNoLugar = PdfGuardado | { readonly pdf: Uint8Array; readonly origem: 'trocado'; readonly antes: Uint8Array };
+type Tentativa = { readonly entrega: EntregaDoRelatorioMontado; readonly guardado: PdfGuardado };
 
-async function trocarPdf(bucket: Bucket, caminho: string, pdf: Uint8Array): Promise<void> {
-  const trocado = await bucket.upload(caminho, pdf, { contentType: TIPO_DO_PDF, upsert: true });
-  if (trocado.error !== null) throw new ErroInterno(`falha ao trocar o PDF da entrega: ${trocado.error.message}`);
-}
-
-async function porNoLugar(
+async function guardarNoCaminhoDela(
   { cliente, bucket }: Destino,
   entrega: EntregaDoRelatorioMontado,
   pdf: Uint8Array,
-): Promise<PdfNoLugar> {
-  const caminho = caminhoDaEntrega(entrega);
-  const guardado = await guardarPdf(bucket, caminho, pdf);
-  if (guardado.origem === 'enviado_agora') return guardado;
-  if ((await resumoSha256(guardado.pdf)) === (await resumoSha256(pdf))) return guardado;
+): Promise<Tentativa> {
+  const guardado = await guardarPdf(bucket, caminhoDaEntrega(entrega), pdf);
+  if (guardado.origem === 'enviado_agora') return { entrega, guardado };
   const gravada = await cliente.from('entrega').select('id').eq('id', entrega.id).maybeSingle();
   if (gravada.error !== null) throw new ErroInterno(`falha ao procurar a entrega: ${gravada.error.code}`);
-  if (gravada.data !== null) return guardado;
-  await trocarPdf(bucket, caminho, pdf);
-  return { pdf, origem: 'trocado', antes: guardado.pdf };
-}
-
-async function desfazer(bucket: Bucket, caminho: string, noLugar: PdfNoLugar): Promise<void> {
-  if (noLugar.origem === 'enviado_agora') await bucket.remove([caminho]);
-  if (noLugar.origem === 'trocado') await trocarPdf(bucket, caminho, noLugar.antes);
+  if (gravada.data !== null) return { entrega, guardado };
+  const propria = { ...entrega, id: entrega.documentoVersaoId };
+  return { entrega: propria, guardado: await guardarPdf(bucket, caminhoDaEntrega(propria), pdf) };
 }
 
 async function registrarEntregaDoRelatorio(
   destino: Destino,
-  entrega: EntregaDoRelatorioMontado,
+  pedida: EntregaDoRelatorioMontado,
   pdf: Uint8Array,
 ): Promise<Resultado<EntregaDoRelatorio, EntregaDesatualizada>> {
   const { cliente, bucket } = destino;
+  const { entrega, guardado } = await guardarNoCaminhoDela(destino, pedida, pdf);
   const caminho = caminhoDaEntrega(entrega);
-  const guardado = await porNoLugar(destino, entrega, pdf);
   const arquivo = { caminho, sha256: await resumoSha256(guardado.pdf), bytes: guardado.pdf.length };
   const gravado = await cliente.rpc('entregar_relatorio_montado_da_visita', parametrosDaEntrega(entrega, arquivo));
   if (gravado.error !== null) {
-    const recusadaPeloBanco = gravado.error.code !== '';
-    if (recusadaPeloBanco) await desfazer(bucket, caminho, guardado);
+    const recusadaPeloBanco = CODIGO_DO_BANCO.test(gravado.error.code);
+    if (guardado.origem === 'enviado_agora' && recusadaPeloBanco) await bucket.remove([caminho]);
     if (gravado.error.code === OUTRA_ENTREGA_NO_MEIO) return falha({ codigo: 'registro_desatualizado' });
     throw new ErroInterno(`falha ao registrar a entrega do relatório: ${gravado.error.code}`);
   }
   const registrada = lerEntregaDoRelatorio(gravado.data);
-  const outroArquivoValeu = guardado.origem === 'trocado' && registrada.arquivo.sha256 !== arquivo.sha256;
-  if (registrada.id !== entrega.id || outroArquivoValeu) await desfazer(bucket, caminho, guardado);
+  if (registrada.id !== entrega.id && guardado.origem === 'enviado_agora') await bucket.remove([caminho]);
   return sucesso(registrada);
 }
 

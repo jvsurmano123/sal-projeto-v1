@@ -29,13 +29,15 @@ function CartaoNaoSalvo({ naoSalvo, visitaId }: { readonly naoSalvo: NaoSalvo; r
     <li className="flex flex-col gap-2 border-t border-border pt-3">
       <p className="text-base leading-6 font-semibold break-words">{titulo}</p>
       <p className="text-base leading-6">{falta}</p>
-      <Link
-        to={`/campo/${fazendaId}/visita/${visitaId}?${abrir}`}
-        aria-label={`Voltar e salvar: ${titulo}`}
-        className={BOTAO_SECUNDARIO}
-      >
-        Voltar e salvar
-      </Link>
+      {abrir === null ? null : (
+        <Link
+          to={`/campo/${fazendaId}/visita/${visitaId}?${abrir}`}
+          aria-label={`Voltar e salvar: ${titulo}`}
+          className={BOTAO_SECUNDARIO}
+        >
+          Voltar e salvar
+        </Link>
+      )}
       {passo === 'parado' ? (
         <button
           type="button"

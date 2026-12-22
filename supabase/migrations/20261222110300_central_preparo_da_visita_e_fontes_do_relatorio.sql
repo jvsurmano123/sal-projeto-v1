@@ -147,6 +147,7 @@ STABLE
 SET search_path = ''
 AS $$
 DECLARE
+  v_antes_de timestamptz;
   v_ultima jsonb;
   v_nomes jsonb;
 BEGIN
@@ -154,17 +155,17 @@ BEGIN
     RAISE EXCEPTION 'central.preparo_da_visita: só a Máxima com vínculo na fazenda lê o preparo'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  v_ultima := central.ultima_visita_entregue(p_fazenda_id, (
-    SELECT coalesce(vi.checkout_em, vi.checkin_em)
-    FROM central.visita vi
-    WHERE vi.id = p_visita_id AND vi.fazenda_id = p_fazenda_id
-  ), p_visita_id);
+  SELECT coalesce(vi.checkout_em, vi.checkin_em) INTO v_antes_de
+  FROM central.visita vi
+  WHERE vi.id = p_visita_id AND vi.fazenda_id = p_fazenda_id;
+  v_ultima := central.ultima_visita_entregue(p_fazenda_id, v_antes_de, p_visita_id);
   v_nomes := central.nomes_para_o_relatorio(p_fazenda_id);
 
   RETURN jsonb_build_object(
     'fazendaId', p_fazenda_id,
     'geradoEm', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'ultima', v_ultima,
+    'anterior', central.ultima_visita_concluida(p_fazenda_id, v_antes_de, p_visita_id),
     'acoes', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
         'id', a.id,

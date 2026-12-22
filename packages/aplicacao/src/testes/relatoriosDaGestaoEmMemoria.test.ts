@@ -94,8 +94,10 @@ describe('SAA-267 · relatório da visita em memória, do rascunho à visita seg
     const naoEntregue = await leitor.lerRelatorioDaVisita?.('v2');
     expect(naoEntregue).toMatchObject(sucesso({ fontes: { ultimaEntregue: null, anterior: { visitaId: 'v1' } } }));
     expect(await leitor.lerRelatorioDaVisita?.('v1')).toMatchObject(sucesso({ fontes: { anterior: null } }));
-    await entregar('e1');
     const preparo = (visitaId: string) => leitor.lerPreparoDaVisita?.({ fazendaId: 'f1', visitaId });
+    expect(await preparo('v2')).toMatchObject(sucesso({ ultima: null, temVisitaAnterior: true }));
+    expect(await preparo('v1')).toMatchObject(sucesso({ ultima: null, temVisitaAnterior: false }));
+    await entregar('e1');
     expect(await preparo('v1')).toMatchObject(sucesso({ ultima: null }));
     expect(await preparo('v2')).toMatchObject(sucesso({ ultima: { visitaId: 'v1' } }));
   });

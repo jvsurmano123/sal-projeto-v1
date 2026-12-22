@@ -40,11 +40,14 @@ export type VisitaAnterior = Pick<VisitaEntregue, 'visitaId' | 'encerradaEm'>;
 
 type VisitaDasAcoes = { readonly id: string; readonly checkoutEm: string | null };
 
-type Mudancas = {
-  readonly acoes: ReadonlyArray<AcaoDaFazenda>;
-  readonly visita: VisitaDasAcoes;
+export type VisitasAnteriores = {
   readonly ultimaEntregue: Pick<VisitaEntregue, 'encerradaEm'> | null;
   readonly anterior: VisitaAnterior | null;
+};
+
+type Mudancas = VisitasAnteriores & {
+  readonly acoes: ReadonlyArray<AcaoDaFazenda>;
+  readonly visita: VisitaDasAcoes;
 };
 
 export function estadoDaAcaoNoRelatorio(
@@ -87,21 +90,25 @@ function depoisDe(instante: string | null | undefined, referencia: string | null
   return Date.parse(instante ?? '') > Date.parse(referencia ?? '');
 }
 
-export function contaDesdeAUltima(
-  { situacao, validadaEm }: Pick<AcaoDaFazenda, 'situacao' | 'validadaEm'>,
-  ultimaEntregue: Pick<VisitaEntregue, 'encerradaEm'> | null,
-): boolean {
-  if (situacao === 'cancelada') return false;
-  return situacao !== 'validada' || depoisDe(validadaEm, ultimaEntregue?.encerradaEm);
+export function temVisitaAnterior({ ultimaEntregue, anterior }: VisitasAnteriores): boolean {
+  return ultimaEntregue !== null || anterior !== null;
 }
 
-export function acoesDesdeAUltima({ acoes, visita, ultimaEntregue, anterior }: Mudancas): ReadonlyArray<AcaoDaFazenda> {
-  const contaTodaValidada = ultimaEntregue === null && anterior !== null;
+export function contaDesdeAUltima(
+  { situacao, validadaEm }: Pick<AcaoDaFazenda, 'situacao' | 'validadaEm'>,
+  { ultimaEntregue, anterior }: VisitasAnteriores,
+): boolean {
+  if (situacao === 'cancelada') return false;
+  if (situacao !== 'validada') return true;
+  return ultimaEntregue === null ? anterior !== null : depoisDe(validadaEm, ultimaEntregue.encerradaEm);
+}
+
+export function acoesDesdeAUltima({ acoes, visita, ...anteriores }: Mudancas): ReadonlyArray<AcaoDaFazenda> {
   return acoes.filter(
     (acao) =>
       !ehDaVisita(acao, visita.id) &&
       !depoisDe(acao.criadaEm, visita.checkoutEm) &&
-      ((contaTodaValidada && acao.situacao === 'validada') || contaDesdeAUltima(acao, ultimaEntregue)),
+      contaDesdeAUltima(acao, anteriores),
   );
 }
 

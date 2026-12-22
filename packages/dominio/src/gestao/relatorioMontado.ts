@@ -4,6 +4,7 @@ import {
   acoesDesdeAUltima,
   nomeDaPessoa,
   porEstadoEPrazo,
+  temVisitaAnterior,
   type AcaoDaFazenda,
   type AcaoNoRelatorio,
   type NomeDaPessoa,
@@ -121,7 +122,7 @@ export function montarRelatorio(fontes: FontesDoRelatorio): RelatorioMontado {
     desdeAUltima: acoesDesdeAUltima({ acoes, visita, ultimaEntregue, anterior })
       .map((acao) => acaoNoRelatorio(acao, fontes))
       .toSorted(porEstadoEPrazo),
-    temVisitaAnterior: anterior !== null || ultimaEntregue !== null,
+    temVisitaAnterior: temVisitaAnterior({ ultimaEntregue, anterior }),
     fotosQueVao: vimos.flatMap(({ fotos }) => fotos).filter(({ vai }) => vai).length,
     fotosNoCelular: fotosNoCelular(visita.roteiro, fontes.fotos),
     marca: marcaDoConteudo(fontes),

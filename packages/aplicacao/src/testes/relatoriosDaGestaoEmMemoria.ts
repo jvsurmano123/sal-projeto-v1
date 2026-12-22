@@ -94,12 +94,12 @@ function entreguesAntesDe({ entregas, fazenda }: Memoria, fazendaId: string, vis
     .toSorted((uma, outra) => Date.parse(outra.entregue.encerradaEm) - Date.parse(uma.entregue.encerradaEm));
 }
 
-function anteriorDe({ fazenda }: Memoria, visita: Visita) {
-  const limite = Date.parse(visita.checkoutEm ?? visita.checkinEm ?? fazenda.agora);
+function anteriorDe({ fazenda }: Memoria, daFazenda: string, visita: Visita | null) {
+  const limite = Date.parse(visita?.checkoutEm ?? visita?.checkinEm ?? fazenda.agora);
   const [ultima] = fazenda
     .visitas()
     .filter(({ id, fazendaId, situacao }) => {
-      return id !== visita.id && fazendaId === visita.fazendaId && situacao === 'concluida';
+      return id !== visita?.id && fazendaId === daFazenda && situacao === 'concluida';
     })
     .flatMap(({ id, checkoutEm }) => (checkoutEm === null ? [] : [{ visitaId: id, encerradaEm: checkoutEm }]))
     .filter(({ encerradaEm }) => Date.parse(encerradaEm) < limite)
@@ -121,15 +121,14 @@ function lerRelatorio(memoria: Memoria, visitaId: string): RelatorioLido | null 
       pastos: relatorios.pastos ?? [],
       nomes: fazenda.nomes,
       ultimaEntregue: entreguesAntesDe(memoria, visita.fazendaId, visita)[0]?.entregue ?? null,
-      anterior: anteriorDe(memoria, visita),
+      anterior: anteriorDe(memoria, visita.fazendaId, visita),
     },
     entregas: doMaisNovo(entregas.filter((entrega) => entrega.visitaId === visitaId)),
   };
 }
 
-function ultimaDoPreparo(memoria: Memoria, { fazendaId, visitaId }: PedidoDoPreparo): UltimaVisitaLida | null {
-  const visita = memoria.fazenda.visitas().find((outra) => outra.id === visitaId && outra.fazendaId === fazendaId);
-  const ultima = entreguesAntesDe(memoria, fazendaId, visita ?? null)[0];
+function ultimaDoPreparo(memoria: Memoria, fazendaId: string, visita: Visita | null): UltimaVisitaLida | null {
+  const ultima = entreguesAntesDe(memoria, fazendaId, visita)[0];
   if (ultima === undefined) return null;
   return {
     ...ultima.entregue,
@@ -140,14 +139,15 @@ function ultimaDoPreparo(memoria: Memoria, { fazendaId, visitaId }: PedidoDoPrep
   };
 }
 
-function lerPreparo(memoria: Memoria, pedido: PedidoDoPreparo): PreparoDaVisita {
-  const { fazendaId } = pedido;
+function lerPreparo(memoria: Memoria, { fazendaId, visitaId }: PedidoDoPreparo): PreparoDaVisita {
   const { fazenda, relatorios } = memoria;
+  const visita = fazenda.visitas().find((outra) => outra.id === visitaId && outra.fazendaId === fazendaId) ?? null;
   const nomeDe = (usuarioId: string) => fazenda.nomes.find((pessoa) => pessoa.usuarioId === usuarioId)?.nome ?? '';
   return montarPreparo({
     fazendaId,
     geradoEm: fazenda.agora,
-    ultima: ultimaDoPreparo(memoria, pedido),
+    ultima: ultimaDoPreparo(memoria, fazendaId, visita),
+    anterior: anteriorDe(memoria, fazendaId, visita),
     acoes: fazenda
       .acoes()
       .filter((acao) => acao.fazendaId === fazendaId)

@@ -81,3 +81,23 @@ export function criarGuardaDeRascunhos(usuarioId: string): GuardaDeRascunhos {
     },
   };
 }
+
+export type RascunhosDoAparelho = {
+  readonly daPessoa: (usuarioId: string) => GuardaDeRascunhos;
+  readonly temSoNaMemoria: () => boolean;
+  readonly esquecer: () => void;
+};
+
+export function criarRascunhosDoAparelho(): RascunhosDoAparelho {
+  let atual: { readonly usuarioId: string; readonly guarda: GuardaDeRascunhos } | null = null;
+  return {
+    daPessoa: (usuarioId) => {
+      if (atual?.usuarioId !== usuarioId) atual = { usuarioId, guarda: criarGuardaDeRascunhos(usuarioId) };
+      return atual.guarda;
+    },
+    temSoNaMemoria: () => (atual?.guarda.soNaMemoria().length ?? 0) > 0,
+    esquecer: () => {
+      atual = null;
+    },
+  };
+}

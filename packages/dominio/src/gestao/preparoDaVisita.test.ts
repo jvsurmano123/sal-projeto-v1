@@ -36,6 +36,7 @@ const LIDO: PreparoLido = {
     acao('validada-antes', { situacao: 'validada', validadaEm: '2026-11-01T10:00:00Z' }),
     acao('cancelada', { situacao: 'cancelada' }),
   ],
+  anterior: null,
   alertas: [],
   pastos: [],
   roteiros: [ROTEIRO_DE_TESTE],
@@ -64,6 +65,15 @@ describe('SAA-267 · placar 8 · preparo da visita', () => {
     const preparo = montarPreparo({ ...LIDO, ultima: null });
     expect(preparo.ultima).toBeNull();
     expect(preparo.acoes.map(({ id }) => id)).toEqual(['aberta', 'feita', 'vencida']);
+  });
+
+  it('com visita anterior que não foi entregue, tudo o que foi validado aparece', () => {
+    const anterior = { visitaId: 'visita-sem-entrega', encerradaEm: '2026-11-21T15:00:00Z' };
+    const preparo = montarPreparo({ ...LIDO, ultima: null, anterior });
+    expect(preparo).toMatchObject({ ultima: null, temVisitaAnterior: true });
+    expect(preparo.acoes.map(({ id }) => id)).toEqual(['aberta', 'feita', 'vencida', 'validada', 'validada-antes']);
+    expect(montarPreparo({ ...LIDO, anterior }).acoes.map(({ id }) => id)).not.toContain('validada-antes');
+    expect(montarPreparo({ ...LIDO, ultima: null }).temVisitaAnterior).toBe(false);
   });
 
   it('respostas ilegíveis da última não derrubam o resto', () => {

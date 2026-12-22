@@ -1,4 +1,5 @@
 import type { VisitaNoAparelho } from '@central/dominio';
+import { useEffect } from 'react';
 import { useChavesDosRascunhos, useGuardaDeRascunhos } from '../../dados/rascunhosDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { decisaoGuardada, usePreparo } from './preparoNoCelular.ts';
@@ -25,10 +26,17 @@ export const chaveDoKm = (visitaId: string) => `${chaveDaVisita(visitaId)}km`;
 export const chaveDoPainel = (visitaId: string) => `${chaveDaVisita(visitaId)}painel`;
 export const chaveDaReabertura = (acaoId: string) => `reabrir:${acaoId}`;
 
+const chaveDasChegadas = (fazendaId: string) => `chegada:${fazendaId}:`;
+
+export type ChegadaPorFazer = { readonly fazendaId: string; readonly dia: string; readonly agendaId: string | null };
+
+export const chaveDaChegada = ({ fazendaId, dia, agendaId }: ChegadaPorFazer) =>
+  `${chaveDasChegadas(fazendaId)}${dia}:${agendaId ?? 'avulsa'}:`;
+
 export type NaoSalvo = {
   readonly titulo: string;
   readonly falta: string;
-  readonly abrir: string;
+  readonly abrir: string | null;
   readonly inicioDaChave: string;
 };
 
@@ -86,6 +94,24 @@ export function useNaoSalvos(visita: VisitaNoAparelho): ReadonlyArray<NaoSalvo> 
     inicioDaChave: chaveDaObservacao(visitaId),
   };
   return [...itens, ...(chaves.includes(observacao.inicioDaChave) ? [observacao] : []), ...reaberturas];
+}
+
+export function painelNaoSalvo(visitaId: string): NaoSalvo {
+  return {
+    titulo: 'Foto do painel',
+    falta: 'Escreva o km final para salvar a foto, ou descarte.',
+    abrir: null,
+    inicioDaChave: chaveDoPainel(visitaId),
+  };
+}
+
+export function useApagarChegadasAntigas(fazendaId: string, hoje: string): void {
+  const guarda = useGuardaDeRascunhos();
+  useEffect(() => {
+    const inicio = chaveDasChegadas(fazendaId);
+    for (const chave of guarda.chaves())
+      if (chave.startsWith(inicio) && !chave.startsWith(`${inicio}${hoje}:`)) guarda.escrever(chave, null);
+  }, [guarda, fazendaId, hoje]);
 }
 
 export function useDescartarRascunhos(): (inicioDaChave: string) => void {

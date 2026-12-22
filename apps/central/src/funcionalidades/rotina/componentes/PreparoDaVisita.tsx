@@ -62,7 +62,7 @@ function SeloDaAcaoAnterior({ acao, hoje }: { readonly acao: AcaoNoPreparoComEst
 
 function Combinados({ preparo, hoje }: { readonly preparo: Preparo; readonly hoje: string }) {
   const acoes = acoesDoPreparo(preparo, hoje);
-  const semHistorico = preparo.ultima === null && acoes.length === 0;
+  const semHistorico = !preparo.temVisitaAnterior && acoes.length === 0;
   const cumprido = acoes.every(({ estado }) => estado === 'cumprida');
   return (
     <Cartao titulo="O que ficou combinado">

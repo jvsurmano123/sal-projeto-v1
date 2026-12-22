@@ -150,6 +150,14 @@ describe('SAA-267 · preparo lido do banco ou guardado no aparelho', () => {
     expect(preparo.roteiros).toHaveLength(1);
   });
 
+  it('preparo guardado antes da visita anterior existir no contrato continua abrindo', () => {
+    const antigo = esquemaDoPreparoDaVisita.parse({ ...PREPARO, ultima: null });
+    expect(montarPreparo(antigo).temVisitaAnterior).toBe(false);
+    const anterior = { visitaId: 'v1', encerradaEm: EM };
+    const novo = esquemaDoPreparoDaVisita.parse({ ...PREPARO, ultima: null, anterior });
+    expect(montarPreparo(novo).temVisitaAnterior).toBe(true);
+  });
+
   it('resposta ilegível da última não derruba o preparo; chave nova é ignorada', () => {
     const lido = esquemaDoPreparoDaVisita.parse({
       ...PREPARO,

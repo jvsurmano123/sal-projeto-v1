@@ -26,6 +26,8 @@ const camposDaEntregue = {
   versao: z.number().int().min(1),
 };
 
+const anterior = z.object({ visitaId: z.string(), encerradaEm: z.string() }).nullable().default(null);
+
 const ultima = z.object({
   ...camposDaEntregue,
   resumo: z.string(),
@@ -59,6 +61,7 @@ export const esquemaDoPreparoDaVisita: z.ZodType<PreparoLido> = z.object({
   fazendaId: z.string(),
   geradoEm: z.string(),
   ultima: ultima.nullable(),
+  anterior,
   acoes: z.array(acaoDoPreparo),
   alertas: z.array(alerta),
   pastos,
@@ -94,7 +97,7 @@ export const esquemaDasFontesDoRelatorio = z
     pastos,
     nomes: z.array(z.object({ usuarioId: z.string(), nome: z.string() })),
     ultimaEntregue: z.object(camposDaEntregue).nullable(),
-    anterior: z.object({ visitaId: z.string(), encerradaEm: z.string() }).nullable().default(null),
+    anterior,
     roteiros: esquemaDosRoteirosPublicados,
     entregas: z.array(esquemaDaEntregaDaVisita),
   })

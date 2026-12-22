@@ -86,6 +86,13 @@ describe('SAA-267 · placar 9 · o preparo no celular, sem sinal', () => {
     expect(preparoNaTela().queryByText(/primeira visita|nada combinado/i)).toBeNull();
   });
 
+  it('com a visita anterior não entregue, diz que o combinado está cumprido', async () => {
+    const anterior = { visitaId: 'visita-anterior', encerradaEm: '2026-11-23T15:00:00Z' };
+    await chegar(preparoCru({ acoes: [], ultima: null, alertas: [], anterior }));
+    expect(combinado().getByText('Tudo o que foi combinado está cumprido.')).toBeDefined();
+    expect(screen.getByText('Nenhuma visita entregue antes desta.')).toBeDefined();
+  });
+
   it('nada pendente tem texto próprio', async () => {
     await chegar(preparoCru({ acoes: [] }));
     expect(screen.getByText('Tudo o que foi combinado está cumprido.')).toBeDefined();

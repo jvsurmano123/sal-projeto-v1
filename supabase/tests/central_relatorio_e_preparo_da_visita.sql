@@ -142,6 +142,9 @@ SELECT pg_temp.confere('8 · a visita anterior concluída e não entregue aparec
   (SELECT concat_ws('|', jsonb_typeof(f -> 'ultimaEntregue'), f -> 'anterior' ->> 'visitaId',
     (SELECT string_agg(k, ',' ORDER BY k COLLATE "C") FROM jsonb_object_keys(f -> 'anterior') AS k))
    FROM central.fontes_do_relatorio_da_visita(:'vis1') AS f));
+SELECT pg_temp.confere('8 · antes da primeira entrega o preparo já diz qual foi a visita anterior', 'null|' || :'vis0',
+  (SELECT concat_ws('|', jsonb_typeof(p -> 'ultima'), p -> 'anterior' ->> 'visitaId')
+   FROM central.preparo_da_visita(:'faz', :'vis1') AS p));
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('17 · a visita com check-out e sem entrega fica como não entregue', 'true|true',
   (SELECT concat_ws('|', (count(*) = 2)::text, bool_and(v ->> 'relatorio_entregue_em' IS NULL)::text)
@@ -260,6 +263,12 @@ SELECT pg_temp.confere('8 · com a visita, o preparo traz a entregue antes dela'
   concat_ws('|', jsonb_typeof(central.preparo_da_visita(:'faz', :'vis0') -> 'ultima'),
     central.preparo_da_visita(:'faz', :'vis1') -> 'ultima' ->> 'visitaId',
     central.preparo_da_visita(:'faz', :'visa') -> 'ultima' ->> 'visitaId'));
+SELECT pg_temp.confere('8 · com a visita, o preparo traz a concluída antes dela, e sem a visita a mais nova',
+  'null|' || :'vis0' || '|' || :'vis1' || '|' || :'vis1',
+  concat_ws('|', jsonb_typeof(central.preparo_da_visita(:'faz', :'vis0') -> 'anterior'),
+    central.preparo_da_visita(:'faz', :'vis1') -> 'anterior' ->> 'visitaId',
+    central.preparo_da_visita(:'faz', :'visa') -> 'anterior' ->> 'visitaId',
+    central.preparo_da_visita(:'faz') -> 'anterior' ->> 'visitaId'));
 SELECT pg_temp.confere('8 · o preparo tem uma assinatura só', '1',
   (SELECT count(*)::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
    WHERE n.nspname = 'central' AND p.proname = 'preparo_da_visita'));
