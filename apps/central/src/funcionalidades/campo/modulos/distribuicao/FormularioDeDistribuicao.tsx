@@ -18,6 +18,7 @@ import { FALTA_A_ESCOLHA, JA_LANCADO_NO_APARELHO } from './apoio/textosDoCochoJa
 import { corrigeLancamentoId, type CochoNoDia } from './apoio/useCochoNoDia.ts';
 import { useLancamentoDoCocho } from './apoio/useLancamentoDoCocho.ts';
 import type { SituacaoDoSalvar } from './apoio/useSalvarLancamento.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 const VALORES_VAZIOS: ValoresDoCocho = {
   sacos: null,
@@ -157,7 +158,7 @@ export function FormularioDeDistribuicao({
   const base = `/campo/${fazendaId}`;
   const { situacao, salvar, cocho } = useLancamentoDoCocho(parada, `${base}/distribuicao`);
   const [valores, setDados] = useState<ValoresDoCocho>(VALORES_VAZIOS);
-  const oQueFalta = faltaNoCocho(parada, valores.sacos, cocho);
+  const oQueFalta = faltaNoCocho(parada, valores.sacos, cocho) ?? faltaEncurtar(valores.observacao);
   const aoSalvar = async () => {
     const modoDoDia = modoCorrecao === null ? 'hoje' : 'retroativo';
     const corrige = corrigeLancamentoId(cocho);

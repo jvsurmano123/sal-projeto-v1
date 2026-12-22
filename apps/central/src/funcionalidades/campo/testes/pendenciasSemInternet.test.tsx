@@ -33,7 +33,7 @@ describe('SAA-263 · placar 3 · motivo real do item parado', () => {
     const secao = await secaoDe('Ana');
     const ordem = [
       '1 lançamento de Ana só sobe quando Ana entrar neste aparelho',
-      'Continuam guardados aqui. Para enviar: com internet, abra o Menu do campo, toque em Sair e peça para Ana entrar com a própria conta.',
+      'Continua guardado aqui. Para enviar: com internet, abra o Menu do campo, toque em Sair e peça para Ana entrar com a própria conta.',
       'Só Ana pode corrigir ou descartar.',
       'Espera Ana entrar',
     ].map((texto) => secao.textContent.indexOf(texto));
@@ -137,7 +137,9 @@ describe('SAA-263 · placar 5 · foto que não sobe diz o que fazer', () => {
   it('falha passageira continua aguardando, com aviso e sem cartão', async () => {
     const item = novoItem({ situacao: 'aceito' });
     await abrirPendencias({ itens: [item], fotos: [novaFoto(item.lancamento.id, 'evento_nao_encontrado')] });
-    expect(await screen.findByText('A foto não subiu. Tenta de novo sozinho; você pode tentar agora.')).toBeTruthy();
+    expect(await screen.findByText('A foto não subiu. Tenta de novo sozinho no Wi-Fi.')).toBeTruthy();
+    expect(screen.getByText('só no Wi-Fi')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enviar agora' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Fotos que não sobem agora' })).toBeNull();
   });
 });

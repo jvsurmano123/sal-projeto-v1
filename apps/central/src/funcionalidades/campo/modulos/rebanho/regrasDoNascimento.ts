@@ -1,5 +1,6 @@
 import type { FatoDoCampo, PacoteDoCampo, SexoDoAnimal } from '@central/dominio';
 import { lerInteiro, racaNoPayload, textoOuNulo } from './apoioDoRebanho.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 export type LinhaDeNascimento = {
   readonly chave: number;
@@ -33,7 +34,7 @@ export function totalDosNascidos(valores: ValoresDoNascimento): number {
 export function oQueFaltaNoNascimento(valores: ValoresDoNascimento): string | undefined {
   if (valores.loteId === '') return 'Escolha o lote das mães';
   const invalida = valores.linhas.some(({ cabecas }) => (lerInteiro(cabecas) ?? 0) <= 0);
-  return invalida ? 'Informe a quantidade' : undefined;
+  return invalida ? 'Informe a quantidade' : faltaEncurtar(valores.observacao);
 }
 
 export function fatoDoNascimento(foto: PacoteDoCampo, valores: ValoresDoNascimento): FatoDoCampo {

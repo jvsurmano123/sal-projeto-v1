@@ -1,7 +1,7 @@
 import type { ErroNoEnvio, ItemDaFila } from '@central/aplicacao';
 import { cn } from '@central/ui';
 import { CircleCheck } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { FatoDoCampo } from '@central/dominio';
 import { NumeroDoCampo } from '../../componentes/NumeroDoCampo.tsx';
@@ -13,6 +13,8 @@ import {
   SEM_ESPACO_NO_APARELHO,
 } from '../../componentes/motivosDaRecusa.ts';
 import { lerInteiro, lerNumero } from '../../modulos/rebanho/apoioDoRebanho.ts';
+import { AvisoDoLimite } from '../../componentes/AvisoDoLimite.tsx';
+import { marcasDoLimite } from '../../componentes/limiteDoTexto.ts';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
@@ -20,7 +22,7 @@ export function MotivoDaRecusa({ erro }: { readonly erro: ErroNoEnvio | null }) 
   if (erro === null) return null;
   return (
     <p className="border-l-3 border-status-danger bg-status-danger-soft p-3 text-base leading-5.5">
-      <strong>Motivo:</strong> {motivoDoQueDaParaCorrigir(erro.codigo)}
+      <strong>Motivo:</strong> {motivoDoQueDaParaCorrigir(erro)}
     </p>
   );
 }
@@ -95,26 +97,34 @@ export function CampoDeTexto({
   aoMudar,
   placeholder,
   linhas = 2,
+  limite = 'do_contrato',
 }: {
   readonly rotulo: string;
   readonly valor: string;
   readonly aoMudar: (texto: string) => void;
   readonly placeholder?: string;
   readonly linhas?: number;
+  readonly limite?: 'do_contrato' | 'sem_limite';
 }) {
+  const id = useId();
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-base leading-5 font-semibold">{rotulo}</span>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-base leading-5 font-semibold">
+        {rotulo}
+      </label>
       <textarea
+        id={id}
         rows={linhas}
         value={valor}
         placeholder={placeholder}
+        {...(limite === 'do_contrato' ? marcasDoLimite(id, valor) : {})}
         onChange={({ target }) => {
           aoMudar(target.value);
         }}
-        className="min-h-14 resize-none border-2 border-input bg-card px-3.5 py-3 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
+        className="min-h-14 resize-none border-2 border-input bg-card px-3.5 py-3 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none aria-invalid:border-destructive"
       />
-    </label>
+      {limite === 'do_contrato' ? <AvisoDoLimite campoId={id} texto={valor} /> : null}
+    </div>
   );
 }
 

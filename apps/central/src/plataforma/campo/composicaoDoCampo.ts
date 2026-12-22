@@ -10,7 +10,12 @@ import { geradorDeIdDoAparelho } from '../ids.ts';
 import { criarGravadorDaVozDoNavegador } from './gravadorDaVozDoNavegador.ts';
 import { relogioDoAparelho } from '../relogio.ts';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
-import { encerrarSessaoNoAparelho, pessoaDaSessaoGuardada, type SaidaDaSessao } from '../supabase/sessaoGuardada.ts';
+import {
+  encerrarSessaoNoAparelho,
+  lembrarPessoaDaSessao,
+  pessoaDoAparelho,
+  type SaidaDaSessao,
+} from '../supabase/sessaoGuardada.ts';
 import { abrirBancoDoAparelho } from './bancoDoAparelho.ts';
 import { guardaDaPessoaDaSessao } from './campoGuardadoDaSessao.ts';
 import { criarCofreDeFotosDexie } from './cofreDeFotosDexie.ts';
@@ -45,8 +50,9 @@ async function lerPerfilDaSessao(
   conexao: ConexaoDoAparelho,
   armazenamento: Storage,
 ): Promise<Resultado<PerfilDoCampo, ErroDoPerfil>> {
+  lembrarPessoaDaSessao(armazenamento);
   const lido = await lerPerfilSeHouverSinal(cliente, conexao);
-  if (lido.ok || pessoaDaSessaoGuardada(armazenamento) !== null) return lido;
+  if (lido.ok || pessoaDoAparelho(armazenamento) !== null) return lido;
   return falha({ codigo: 'sem_sessao' });
 }
 

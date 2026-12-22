@@ -6,7 +6,13 @@ import {
   type NovoItemDaFila,
   type ResultadoDoEnvio,
 } from '@central/aplicacao';
-import { filaDepoisDoPacote, instanteDoAceite, pacoteMaisNovo, type PacoteDoCampo } from '@central/dominio';
+import {
+  filaDepoisDoPacote,
+  instanteDoAceite,
+  pacoteMaisNovo,
+  type LancamentoDoCampo,
+  type PacoteDoCampo,
+} from '@central/dominio';
 import { liveQuery } from 'dexie';
 import type { BancoDoAparelho, LinhaDaFila } from './bancoDoAparelho.ts';
 
@@ -19,6 +25,58 @@ async function enfileirarUmaVez(banco: BancoDoAparelho, item: NovoItemDaFila): P
   });
 }
 
+const ERRO_SEM_O_ORIGINAL = { codigo: 'lancamento_anterior_nao_encontrado', campo: 'corrigeLancamentoId' } as const;
+
+function correcaoReligada(
+  lancamento: LancamentoDoCampo,
+  idAntigo: string,
+  idNovo: string | null,
+): LancamentoDoCampo | null {
+  if (lancamento.tipo !== 'distribuicao') return null;
+  const { corrigeLancamentoId, ...payload } = lancamento.payload;
+  if (corrigeLancamentoId !== idAntigo) return null;
+  return { ...lancamento, payload: idNovo === null ? payload : { ...payload, corrigeLancamentoId: idNovo } };
+}
+
+async function correcoesNoAparelho(banco: BancoDoAparelho, antigo: LinhaDaFila, idNovo: string | null) {
+  const fila = await lerFila(banco, antigo.fazendaId);
+  return fila.flatMap(({ id, situacao, lancamento }) => {
+    const religado = correcaoReligada(lancamento, antigo.id, idNovo);
+    const soNoAparelho = situacao === 'aguardando_envio' || situacao === 'recusado' || situacao === 'rejeitado';
+    return religado !== null && soNoAparelho ? [{ id, lancamento: religado }] : [];
+  });
+}
+
+async function descartarItem(banco: BancoDoAparelho, id: string): Promise<void> {
+  await banco.transaction('rw', banco.fila, async () => {
+    const antigo = await banco.fila.get(id);
+    if (antigo === undefined) return;
+    for (const { id: dependente, lancamento } of await correcoesNoAparelho(banco, antigo, null)) {
+      await banco.fila.update(dependente, {
+        lancamento,
+        situacao: 'recusado',
+        erro: ERRO_SEM_O_ORIGINAL,
+        enviadoEm: null,
+      });
+    }
+    await banco.fila.delete(id);
+  });
+}
+
+async function levarCorrecoes(banco: BancoDoAparelho, antigo: LinhaDaFila, idNovo: string): Promise<void> {
+  const ultima = (await banco.fila.orderBy('ordem').last())?.ordem ?? 0;
+  for (const [posicao, { id, lancamento }] of (await correcoesNoAparelho(banco, antigo, idNovo)).entries()) {
+    await banco.fila.update(id, { lancamento, ordem: ultima + posicao + 1 });
+  }
+}
+
+async function fotosDoSubstituido(banco: BancoDoAparelho, { id, lancamento }: LinhaDaFila): Promise<FotoPendente[]> {
+  const fotos = await banco.fotos.where('eventoId').equals(id).toArray();
+  if (lancamento.corrigeEventoId === undefined) return fotos;
+  const deAntes = await banco.fotos.where('eventoId').equals(lancamento.corrigeEventoId).toArray();
+  return [...fotos, ...deAntes.filter(({ situacao }) => situacao !== 'enviada')];
+}
+
 type Substituicao = {
   readonly idAntigo: string;
   readonly novo: NovoItemDaFila;
@@ -27,13 +85,15 @@ type Substituicao = {
 
 async function substituirItem(banco: BancoDoAparelho, { idAntigo, novo, fotoDoNovo }: Substituicao): Promise<boolean> {
   return banco.transaction('rw', banco.fila, banco.fotos, async () => {
-    if ((await banco.fila.get(idAntigo)) === undefined) return false;
+    const antigo = await banco.fila.get(idAntigo);
+    if (antigo === undefined) return false;
     const id = novo.lancamento.id;
     if ((await banco.fila.get(id)) === undefined) {
       const ultima = await banco.fila.orderBy('ordem').last();
       await banco.fila.add({ ...novo, id, ordem: (ultima?.ordem ?? 0) + 1 });
     }
-    const fotos = await banco.fotos.where('eventoId').equals(idAntigo).toArray();
+    await levarCorrecoes(banco, antigo, id);
+    const fotos = await fotosDoSubstituido(banco, antigo);
     await banco.fotos.bulkAdd(fotos.map(fotoDoNovo));
     await banco.fotos.bulkDelete(fotos.filter(({ situacao }) => situacao !== 'enviada').map((foto) => foto.id));
     await banco.fila.delete(idAntigo);
@@ -44,9 +104,9 @@ async function substituirItem(banco: BancoDoAparelho, { idAntigo, novo, fotoDoNo
 async function marcarItens(banco: BancoDoAparelho, marcacoes: ReadonlyArray<MarcacaoDoItem>): Promise<void> {
   if (marcacoes.length === 0) return;
   await banco.transaction('rw', banco.fila, async () => {
-    for (const { id, situacao, erro, enviadoEm, de } of marcacoes) {
+    for (const { id, de, ...marcacao } of marcacoes) {
       if (de !== undefined && (await banco.fila.get(id))?.situacao !== de) continue;
-      await banco.fila.update(id, { situacao, erro, enviadoEm });
+      await banco.fila.update(id, marcacao);
     }
   });
 }
@@ -108,9 +168,7 @@ export function criarCofreDoCampoDexie(banco: BancoDoAparelho): CofreDoCampo {
     enfileirar: (item) => enfileirarUmaVez(banco, item),
     marcar: (marcacoes) => marcarItens(banco, marcacoes),
     marcarEnviados: (fazendaId, resultados, agora) => marcarOsEnviados(banco, { fazendaId, resultados, agora }),
-    descartar: async (id) => {
-      await banco.fila.delete(id);
-    },
+    descartar: (id) => descartarItem(banco, id),
     reabrir: async (id, correcao) => {
       await banco.fila.update(id, { ...correcao, situacao: 'aguardando_envio', erro: null, enviadoEm: null });
     },

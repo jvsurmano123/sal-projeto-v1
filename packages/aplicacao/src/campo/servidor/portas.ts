@@ -35,6 +35,7 @@ export type GravacaoDoLancamento = {
 export type LancamentoGravado = {
   readonly situacao: SituacaoDoEvento;
   readonly repeticao: 'primeira_vez' | 'ja_gravado';
+  readonly causaDaRevisao?: { readonly codigo: string; readonly campo: string | null };
 };
 
 export type FalhaDaGravacaoDoLancamento =

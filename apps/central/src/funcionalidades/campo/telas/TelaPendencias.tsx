@@ -10,10 +10,13 @@ import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
 import { FotosNasPendencias } from '../componentes/FotosNasPendencias.tsx';
 import { useFocoNoTitulo } from '../componentes/pronto/useFocoNoTitulo.ts';
 import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
+import { descricaoDoLancamento } from '../componentes/descricaoDoLancamento.ts';
+import { Gaveta } from '../../comum/componentes/Gaveta.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
 import { useFotosDoCampo } from '../dados/useFotosDoCampo.ts';
+import { useTentarDeNovo, type TentativaDeEnvio } from '../dados/useTentarDeNovo.ts';
 import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
 
 export const prancheta = 'T-592' as const;
@@ -70,9 +73,9 @@ function AvisoDeEnvio({ sobeSozinho }: PropsDoAviso) {
   );
 }
 
-function useDescarte() {
+function useDescarte(aoTentarDeNovo: TentativaDeEnvio['tentar']) {
   const { perfil, fazendaId } = useFazendaNoCampo();
-  const { descartarDoCampo, tentarDeNovoNoCampo } = useCasosDoCampo();
+  const { descartarDoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const descartando = useRef(false);
   const [anuncio, setAnuncio] = useState({ numero: 0, texto: '', falhou: false });
@@ -84,7 +87,9 @@ function useDescarte() {
     gatilho,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
       corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
-      aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
+      aoTentarDeNovo: () => {
+        aoTentarDeNovo(lancamento.id);
+      },
       aoDescartar: ({ currentTarget }) => {
         gatilho.current = currentTarget;
         setConfirmar(lancamento.id);
@@ -129,9 +134,56 @@ function ExportarNoRodape() {
   );
 }
 
+const BOTAO_DA_CONFIRMACAO = cn('min-h-14 flex-1 px-4 text-base font-semibold', FOCO);
+
+function SegundaDistribuicao({ tentativa }: { readonly tentativa: TentativaDeEnvio }) {
+  const { campo } = useFazendaNoCampo();
+  const { aConfirmar, falhou, confirmar, cancelar } = tentativa;
+  const item = campo.fila.find(({ lancamento }) => lancamento.id === aConfirmar);
+  if (falhou)
+    return (
+      <p role="alert" className="text-base leading-5 text-status-danger">
+        Não deu para tentar de novo. Toque outra vez.
+      </p>
+    );
+  if (item === undefined) return null;
+  const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
+  const rodape = (
+    <>
+      <button
+        type="button"
+        onClick={cancelar}
+        className={cn(BOTAO_DA_CONFIRMACAO, 'border-2 border-foreground bg-card')}
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          confirmar(item.lancamento.id);
+        }}
+        className={cn(BOTAO_DA_CONFIRMACAO, 'bg-primary text-primary-foreground active:bg-success')}
+      >
+        Enviar esta também
+      </button>
+    </>
+  );
+  return (
+    <div className="[&_header_button]:size-12">
+      <Gaveta forma="modal" titulo="Este cocho já tem distribuição neste dia" aoFechar={cancelar} rodape={rodape}>
+        <p className="text-base leading-5.5 font-semibold">{`${titulo} · ${detalhe}`}</p>
+        <p className="text-base leading-5.5">
+          Já há outro lançamento para o mesmo cocho e o mesmo dia. Se enviar este também, os sacos dos dois somam.
+        </p>
+      </Gaveta>
+    </div>
+  );
+}
+
 export function TelaPendencias() {
   const { campo, perfil } = useFazendaNoCampo();
-  const descarte = useDescarte();
+  const tentativa = useTentarDeNovo();
+  const descarte = useDescarte(tentativa.tentar);
   const meus = campo.fila.filter(({ autorId, situacao }) => autorId === perfil.usuarioId && situacao !== 'aceito');
   const aDescartar = meus.find(({ lancamento }) => lancamento.id === descarte.confirmar);
   const deOutros = filaDeOutrasPessoas(campo.fila, perfil.usuarioId);
@@ -165,6 +217,7 @@ export function TelaPendencias() {
         {meus.length === 0 ? null : <ExportarNoRodape />}
         <FotosNasPendencias fotos={fotos} />
         <FilaDeOutrasPessoas pessoas={deOutros} />
+        <SegundaDistribuicao tentativa={tentativa} />
         {aDescartar === undefined ? null : (
           <DialogoDeDescarte
             item={aDescartar}

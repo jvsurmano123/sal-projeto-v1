@@ -1,4 +1,5 @@
 export const CHAVE_DA_SESSAO_ABERTA = 'central:sessao-aberta';
+const CHAVE_DA_PESSOA_DO_APARELHO = 'central:pessoa-do-aparelho';
 
 const CHAVE_DA_SESSAO = /^sb-.+-auth-token$/;
 const CHAVES_DA_SESSAO = /^sb-.+-auth-token(-user|-code-verifier)?$/;
@@ -31,6 +32,15 @@ export function pessoaDaSessaoGuardada(armazenamento: Storage): string | null {
   return chave === undefined ? null : pessoaDoTexto(armazenamento.getItem(chave));
 }
 
+export function lembrarPessoaDaSessao(armazenamento: Storage): void {
+  const pessoa = pessoaDaSessaoGuardada(armazenamento);
+  if (pessoa !== null) armazenamento.setItem(CHAVE_DA_PESSOA_DO_APARELHO, pessoa);
+}
+
+export function pessoaDoAparelho(armazenamento: Storage): string | null {
+  return pessoaDaSessaoGuardada(armazenamento) ?? armazenamento.getItem(CHAVE_DA_PESSOA_DO_APARELHO);
+}
+
 function apagarSessaoGuardada(armazenamento: Storage): void {
   for (const chave of chavesQueCombinam(armazenamento, CHAVES_DA_SESSAO)) armazenamento.removeItem(chave);
 }
@@ -52,7 +62,8 @@ async function terminarSaidaAtrasada(sessao: SaidaDaSessao, armazenamento: Stora
 
 export async function encerrarSessaoNoAparelho(sessao: SaidaDaSessao, armazenamento: Storage): Promise<void> {
   armazenamento.removeItem(CHAVE_DA_SESSAO_ABERTA);
-  const saida = saiuSemErro(sessao.signOut());
+  armazenamento.removeItem(CHAVE_DA_PESSOA_DO_APARELHO);
+  const saida = saiuSemErro(sessao.signOut({ scope: 'local' }));
   const prazo = new Promise<void>((resolver) => {
     setTimeout(resolver, PRAZO_DA_SAIDA_EM_MS);
   });

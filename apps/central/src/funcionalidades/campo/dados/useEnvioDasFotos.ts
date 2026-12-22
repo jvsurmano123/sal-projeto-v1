@@ -1,5 +1,12 @@
 import { useCallback, useRef } from 'react';
+import { useFazendaNoCampo } from './fazendaNoCampo.tsx';
 import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
+
+export function useWifiNoCampo(): boolean {
+  const { online } = useFazendaNoCampo();
+  const { conexao } = useCasosDoCampo();
+  return online && conexao.estaEmWifi();
+}
 
 export function useEnvioDasFotos(fazendaId: string, usuarioId: string) {
   const { enviarFotosDoCampo, conexao } = useCasosDoCampo();

@@ -130,6 +130,27 @@ describe.each([
   });
 });
 
+describe('SAA-263 · sessão encerrada em outro aparelho', () => {
+  it('sem sinal o campo abre com o perfil guardado, e com sinal pede para entrar', async () => {
+    guardarSessao();
+    await abrirNoPrazo(campoSemRede('sem_sinal').campo);
+    localStorage.removeItem(CHAVE_DA_SESSAO);
+
+    expect(await campoSemRede('sem_sinal').campo.abrirCampo()).toMatchObject({ tipo: 'pronto', origem: 'aparelho' });
+    expect(await campoSemRede('sem_rota').campo.abrirCampo()).toEqual({ tipo: 'sem_sessao' });
+  });
+
+  it('depois de sair neste aparelho, o campo pede para entrar mesmo sem sinal', async () => {
+    guardarSessao();
+    const { campo } = campoSemRede('sem_sinal');
+    await abrirNoPrazo(campo);
+    await campo.sairDoCampo();
+    await banco.perfis.put(PERFIL);
+
+    expect(await campo.abrirCampo()).toEqual({ tipo: 'sem_sessao' });
+  });
+});
+
 describe('SAA-263 · sessão vencida e rede que não responde', () => {
   it('o campo espera o prazo e abre com o perfil guardado', async () => {
     guardarSessao();

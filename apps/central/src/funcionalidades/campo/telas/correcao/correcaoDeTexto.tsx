@@ -2,6 +2,7 @@ import type { ItemDaFila } from '@central/aplicacao';
 import type { FatoDoCampo, LancamentoDoCampo } from '@central/dominio';
 import { useState } from 'react';
 import { BotaoSalvar, CampoDeTexto, MotivoDaRecusa, Recusa, useSalvarCorrecao } from './correcaoComum.tsx';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 type PayloadDe<T extends LancamentoDoCampo['tipo']> = Extract<LancamentoDoCampo, { tipo: T }>['payload'];
 
@@ -12,20 +13,22 @@ type PropsDoTexto = {
   readonly rotulo: string;
   readonly inicial: string;
   readonly vazio: string;
+  readonly limite: 'do_contrato' | 'sem_limite';
   readonly fato: (texto: string) => FatoDoCampo;
 };
 
-function FormularioDeTexto({ item, rotulo, inicial, vazio, fato }: PropsDoTexto) {
+function FormularioDeTexto({ item, rotulo, inicial, vazio, limite, fato }: PropsDoTexto) {
   const [texto, setTexto] = useState(inicial);
   const correcao = useSalvarCorrecao(item);
+  const longo = limite === 'do_contrato' ? faltaEncurtar(texto) : undefined;
   return (
     <div className="flex flex-col gap-4">
       <MotivoDaRecusa erro={item.erro} />
-      <CampoDeTexto rotulo={rotulo} valor={texto} aoMudar={setTexto} linhas={LINHAS_DO_TEXTO} />
+      <CampoDeTexto rotulo={rotulo} valor={texto} aoMudar={setTexto} linhas={LINHAS_DO_TEXTO} limite={limite} />
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
-        oQueFalta={texto.trim() === '' ? vazio : undefined}
+        oQueFalta={texto.trim() === '' ? vazio : longo}
         aoSalvar={() => {
           void correcao.salvar(fato(texto.trim()));
         }}
@@ -47,8 +50,14 @@ function FormularioDaAcao({
   return (
     <div className="flex flex-col gap-4">
       <MotivoDaRecusa erro={item.erro} />
-      <CampoDeTexto rotulo="O que fazer" valor={titulo} aoMudar={setTitulo} />
-      <CampoDeTexto rotulo="Detalhe" valor={detalhe} aoMudar={setDetalhe} linhas={LINHAS_DO_TEXTO} />
+      <CampoDeTexto rotulo="O que fazer" valor={titulo} aoMudar={setTitulo} limite="sem_limite" />
+      <CampoDeTexto
+        rotulo="Detalhe"
+        valor={detalhe}
+        aoMudar={setDetalhe}
+        linhas={LINHAS_DO_TEXTO}
+        limite="sem_limite"
+      />
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
@@ -79,6 +88,7 @@ export function CorrecaoDeTexto({
         rotulo="Comentário"
         inicial={lancamento.payload.texto}
         vazio="Escreva o comentário"
+        limite="do_contrato"
         fato={(texto) => ({ tipo: 'acao_comentada', payload: { ...lancamento.payload, texto } })}
       />
     );
@@ -89,6 +99,7 @@ export function CorrecaoDeTexto({
         rotulo="Observação"
         inicial={lancamento.payload.texto}
         vazio="Escreva a observação"
+        limite="sem_limite"
         fato={(texto) => ({ tipo: 'observacao', payload: { ...lancamento.payload, texto } })}
       />
     );

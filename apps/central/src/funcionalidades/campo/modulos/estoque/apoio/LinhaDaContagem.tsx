@@ -3,6 +3,8 @@ import { NumeroComUnidade, cn } from '@central/ui';
 import { numero } from '../../../componentes/formatos.ts';
 import { NUMERO_COMPACTO } from './classesDeCampo.ts';
 import { comSinal, diferencaDaContagem, type EntradaDaContagem } from './calculosDaContagem.ts';
+import { AvisoDoLimite } from '../../../componentes/AvisoDoLimite.tsx';
+import { marcasDoLimite } from '../../../componentes/limiteDoTexto.ts';
 
 export type PropsLinhaDaContagem = {
   readonly insumo: InsumoDoCampo;
@@ -12,20 +14,23 @@ export type PropsLinhaDaContagem = {
 };
 
 function MotivoDoAjuste({ insumo, entrada, aoMudar }: Omit<PropsLinhaDaContagem, 'contado'>) {
+  const id = `motivo-${insumo.id}`;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={`motivo-${insumo.id}`} className="text-base leading-5 font-semibold">
+      <label htmlFor={id} className="text-base leading-5 font-semibold">
         Motivo do ajuste
       </label>
       <input
-        id={`motivo-${insumo.id}`}
+        id={id}
+        {...marcasDoLimite(id, entrada.motivo)}
         value={entrada.motivo}
         onChange={({ target }) => {
           aoMudar({ motivo: target.value });
         }}
         placeholder="Ex.: 5 sacos molhados na chuva"
-        className="h-12 border-2 border-input bg-card px-3 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
+        className="h-12 border-2 border-input aria-invalid:border-destructive bg-card px-3 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
       />
+      <AvisoDoLimite campoId={id} texto={entrada.motivo} />
     </div>
   );
 }

@@ -84,6 +84,25 @@ describe('SAA-263 · o ícone instalado abre o campo sem internet', () => {
   });
 });
 
+describe('SAA-263 · sessão encerrada em outro aparelho', () => {
+  const semSessao = () => Promise.resolve(sucesso({ tipo: 'sessao_expirada' } as const));
+
+  it('sem sinal, o início abre o campo guardado', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const roteador = abrirCom(semSessao);
+    await vi.waitFor(() => {
+      expect(roteador.state.location.pathname).toMatch(/^\/campo/);
+    });
+  });
+
+  it('com sinal, o início pede para entrar', async () => {
+    const roteador = abrirCom(semSessao);
+    await vi.waitFor(() => {
+      expect(roteador.state.location.pathname).toBe('/entrar');
+    });
+  });
+});
+
 describe('SAA-263 · página interna sem internet', () => {
   it('não abre a página nem troca de endereço sozinha, e oferece abrir o campo', async () => {
     const roteador = abrir({ campoGuardado: guardado, caminho: '/carteira' });

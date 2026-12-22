@@ -94,6 +94,14 @@ describe.each(['campo', 'central'] as const)('SAA-263 · sair pela porta "%s"', 
     expect(pessoaDaSessaoGuardada(localStorage)).toBe(PESSOA);
   });
 
+  it('sair encerra só a sessão deste aparelho', async () => {
+    guardarSessao(HORA_EM_SEGUNDOS);
+    const cliente = clienteCom(() => Promise.resolve(new Response(null, { status: 204 })));
+    const signOut = vi.spyOn(cliente.auth, 'signOut');
+    await SAIDAS[porta](cliente);
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
+  });
+
   it('sair com internet encerra a sessão no servidor e neste aparelho', async () => {
     guardarSessao(HORA_EM_SEGUNDOS);
     await SAIDAS[porta](clienteCom(() => Promise.resolve(new Response(null, { status: 204 }))));

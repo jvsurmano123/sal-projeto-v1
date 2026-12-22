@@ -126,7 +126,7 @@ export function criarAbrirCampo({
 
 export function criarSairDoCampo({ guarda, servidor }: DependenciasDaSessaoDoCampo) {
   return async (): Promise<Resultado<null, never>> => {
-    await guarda.esquecer();
+    await guarda.esquecer().catch(() => undefined);
     await servidor.sair();
     return sucesso(null);
   };

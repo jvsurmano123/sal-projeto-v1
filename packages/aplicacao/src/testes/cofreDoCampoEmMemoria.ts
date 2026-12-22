@@ -3,6 +3,7 @@ import {
   instanteDoAceite,
   pacoteMaisNovo,
   type ContextoDoPacote,
+  type LancamentoDoCampo,
   type PacoteDoCampo,
 } from '@central/dominio';
 import {
@@ -17,7 +18,8 @@ import type { FotosEmMemoria } from './fotosEmMemoria.ts';
 function marcarItem(item: ItemDaFila, marcacoes: ReadonlyArray<MarcacaoDoItem>): ItemDaFila {
   const marcacao = marcacoes.find(({ id }) => id === item.lancamento.id);
   if (marcacao === undefined || (marcacao.de !== undefined && marcacao.de !== item.situacao)) return item;
-  return { ...item, situacao: marcacao.situacao, erro: marcacao.erro, enviadoEm: marcacao.enviadoEm };
+  const { situacao, erro, enviadoEm, recusadoEm } = marcacao;
+  return { ...item, situacao, erro, enviadoEm, ...(recusadoEm === undefined ? {} : { recusadoEm }) };
 }
 
 function criarOuvintes() {
@@ -54,6 +56,25 @@ function filaComPacote(
   );
   const marcacoes = mudancas.map((mudanca) => ({ ...mudanca, erro: null }));
   return fila.filter(({ lancamento }) => !retirar.includes(lancamento.id)).map((item) => marcarItem(item, marcacoes));
+}
+
+function correcaoReligada(lancamento: LancamentoDoCampo, idAntigo: string, idNovo: string | null) {
+  if (lancamento.tipo !== 'distribuicao') return null;
+  const { corrigeLancamentoId, ...payload } = lancamento.payload;
+  if (corrigeLancamentoId !== idAntigo) return null;
+  return { ...lancamento, payload: idNovo === null ? payload : { ...payload, corrigeLancamentoId: idNovo } };
+}
+
+function semOItem(fila: ReadonlyArray<ItemDaFila>, idAntigo: string, idNovo: string | null): ReadonlyArray<ItemDaFila> {
+  const erro = { codigo: 'lancamento_anterior_nao_encontrado', campo: 'corrigeLancamentoId' };
+  return fila
+    .filter(({ lancamento }) => lancamento.id !== idAntigo)
+    .map((item) => {
+      const soNoAparelho = ['aguardando_envio', 'recusado', 'rejeitado'].includes(item.situacao);
+      const lancamento = soNoAparelho ? correcaoReligada(item.lancamento, idAntigo, idNovo) : null;
+      if (lancamento === null) return item;
+      return idNovo === null ? { ...item, lancamento, situacao: 'recusado', erro } : { ...item, lancamento };
+    });
 }
 
 type EstadoDoCofre = {
@@ -99,15 +120,13 @@ export function criarCofreDoCampoEmMemoria(fotos?: FotosEmMemoria): CofreDoCampo
     lerPacote: (fazendaId) => Promise.resolve(pacotes.get(fazendaId) ?? null),
     lerFila: (fazendaId) => Promise.resolve(fila.filter((item) => item.fazendaId === fazendaId)),
     enfileirar: (item) => mudar([...fila, { ...item, ordem: fila.length + 1 }]),
-    descartar: (id) => mudar(fila.filter(({ lancamento }) => lancamento.id !== id)),
+    descartar: (id) => mudar(semOItem(fila, id, null)),
     reabrir: (id, correcao) => mudar(fila.map((item) => reabrirItem(item, id, correcao))),
     substituir: async (idAntigo, novo, fotoDoNovo) => {
-      if (!fila.some(({ lancamento }) => lancamento.id === idAntigo)) return false;
-      fotos?.acompanhar(idAntigo, fotoDoNovo);
-      await mudar([
-        ...fila.filter(({ lancamento }) => lancamento.id !== idAntigo),
-        { ...novo, ordem: fila.length + 1 },
-      ]);
+      const antigo = fila.find(({ lancamento }) => lancamento.id === idAntigo);
+      if (antigo === undefined) return false;
+      fotos?.acompanhar(antigo.lancamento, fotoDoNovo);
+      await mudar([...semOItem(fila, idAntigo, novo.lancamento.id), { ...novo, ordem: fila.length + 1 }]);
       return true;
     },
     observar,

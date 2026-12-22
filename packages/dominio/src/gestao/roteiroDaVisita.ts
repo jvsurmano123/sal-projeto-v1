@@ -56,6 +56,15 @@ export function temRespostaDoCelular(roteiro: Roteiro): boolean {
   return roteiro.some((item) => item.doCelular !== undefined);
 }
 
+function esperaResposta({ doCelular, resposta, observacao }: ItemDoRoteiro): boolean {
+  return doCelular === undefined && resposta === null && observacao.trim() === '';
+}
+
+export function roteiroAMostrar(roteiro: Roteiro): Roteiro {
+  const respondidoNoCelular = roteiro.some(({ doCelular, resposta }) => doCelular !== undefined && resposta !== null);
+  return respondidoNoCelular ? roteiro.filter((item) => !esperaResposta(item)) : roteiro;
+}
+
 function comOsDoisTextos(guardado: string, digitado: string): string {
   const linhas = guardado.split('\n').map((linha) => linha.trim());
   const novas = digitado.split('\n').filter((linha) => linha.trim() !== '' && !linhas.includes(linha.trim()));

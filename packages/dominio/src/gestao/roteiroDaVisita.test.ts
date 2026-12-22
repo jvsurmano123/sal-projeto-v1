@@ -3,6 +3,7 @@ import {
   comPerguntasEscritas,
   comUmaRespostaPorPergunta,
   PERGUNTA_SEM_TEXTO,
+  roteiroAMostrar,
   roteiroSalvo,
   type ItemDoRoteiro,
 } from './roteiroDaVisita.ts';
@@ -86,5 +87,27 @@ describe('T-104 · roteiro respondido no celular', () => {
   it('sem observação escrita no computador, a resposta nova do celular fica como chegou', () => {
     const nova = doCelular('cocho', TARDE, { resposta: 'problema', observacao: 'Já anotado' });
     expect(roteiroSalvo([nova], [doCelular('cocho', CEDO)])).toEqual([nova]);
+  });
+});
+
+describe('SAA-263 · o roteiro que aparece', () => {
+  it('com resposta do celular, some só o item do escritório sem resposta e sem observação', () => {
+    const respondido: ItemDoRoteiro = { ...DO_ESCRITORIO, item: 'Cercas', resposta: 'ok' };
+    const anotado: ItemDoRoteiro = { ...DO_ESCRITORIO, item: 'Estoque', observacao: 'Conferir' };
+    const emBranco: ItemDoRoteiro = { ...DO_ESCRITORIO, item: 'Sanitário', observacao: ' ' };
+    const noCelular = doCelular('cocho', CEDO);
+    const semResposta = doCelular('agua', CEDO, { resposta: null });
+    expect(roteiroAMostrar([DO_ESCRITORIO, respondido, anotado, emBranco, noCelular, semResposta])).toEqual([
+      respondido,
+      anotado,
+      noCelular,
+      semResposta,
+    ]);
+  });
+
+  it('sem resposta do celular nada muda', () => {
+    const semResposta = [DO_ESCRITORIO, doCelular('agua', CEDO, { resposta: null })];
+    expect(roteiroAMostrar([DO_ESCRITORIO])).toEqual([DO_ESCRITORIO]);
+    expect(roteiroAMostrar(semResposta)).toEqual(semResposta);
   });
 });

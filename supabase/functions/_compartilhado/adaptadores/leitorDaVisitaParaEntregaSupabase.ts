@@ -1,6 +1,6 @@
 import type { ChaveDaVisitaParaEntrega, LeitorDaVisitaParaEntrega, VisitaLidaParaEntrega } from '@central/aplicacao';
 import { esquemaDaLinhaDaVisita } from '@central/contratos';
-import { criarDiaDaFazenda, ErroInterno, paraInstante } from '@central/dominio';
+import { criarDiaDaFazenda, ErroInterno, paraInstante, roteiroAMostrar } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerFazendaDaEntrega } from './leitorDaVersaoParaEntregaSupabase.ts';
 import { roteiroComPerguntas } from './versoesDoRoteiroSupabase.ts';
@@ -48,7 +48,7 @@ export function criarLeitorDaVisitaParaEntregaSupabase(cliente: ClienteDoServido
           dia: dia.valor,
           objetivo: visita.objetivo,
           relatorio: visita.relatorio,
-          roteiro: roteiro.map(({ item, resposta, observacao }) => ({ item, resposta, observacao })),
+          roteiro: roteiroAMostrar(roteiro).map(({ item, resposta, observacao }) => ({ item, resposta, observacao })),
           checkoutEm: paraInstante(Date.parse(visita.checkoutEm)),
         },
       };

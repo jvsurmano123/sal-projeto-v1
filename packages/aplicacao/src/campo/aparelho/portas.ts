@@ -18,6 +18,7 @@ export type ItemDaFila = LancamentoNaFila & {
   readonly erro: ErroNoEnvio | null;
   readonly enviadoEm: string | null;
   readonly autorNome?: string | null;
+  readonly recusadoEm?: string;
 };
 
 export type NovoItemDaFila = Omit<ItemDaFila, 'ordem'>;
@@ -43,13 +44,14 @@ export type CofreDoCampo = {
   readonly observar: (aoMudar: () => void) => () => void;
 };
 
-export function marcacaoDoResultado(resultado: ResultadoDoEnvio, aceitoEm: string): MarcacaoDoItem {
+export function marcacaoDoResultado(resultado: ResultadoDoEnvio, respondidoEm: string): MarcacaoDoItem {
   const { id, situacao, erro } = resultado;
   return {
     id,
     situacao: situacao === 'nao_processado' ? 'aguardando_envio' : situacao,
     erro,
-    enviadoEm: situacao === 'aceito' ? aceitoEm : null,
+    enviadoEm: situacao === 'aceito' ? respondidoEm : null,
+    ...(situacao === 'recusado' ? { recusadoEm: respondidoEm } : {}),
     de: 'aguardando_envio',
   };
 }
@@ -61,6 +63,7 @@ export type MarcacaoDoItem = {
   readonly situacao: SituacaoNaFila;
   readonly erro: ErroNoEnvio | null;
   readonly enviadoEm: string | null;
+  readonly recusadoEm?: string;
   readonly de?: SituacaoNaFila;
 };
 

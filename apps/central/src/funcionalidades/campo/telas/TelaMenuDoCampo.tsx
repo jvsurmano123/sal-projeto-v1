@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import seloDaMaxima from '../componentes/selo-maxima.png';
 import { PERFIL_POR_EXTENSO } from '../componentes/formatos.ts';
 import { EscolhaDoRetiro } from '../componentes/EscolhaDoRetiro.tsx';
@@ -22,8 +22,9 @@ import {
   type ProntidaoDoCampo,
 } from '../componentes/prontidao.ts';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
-import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
+import { useFotosDoCampo } from '../dados/useFotosDoCampo.ts';
 import { useProntidaoDoCampo } from '../dados/useProntidaoDoCampo.ts';
+import { useSaidaDoCampo } from '../dados/useSaidaDoCampo.ts';
 import { useTemaDoCampo, type TemaDoCampo } from '../dados/useTemaDoCampo.ts';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
@@ -170,19 +171,18 @@ function ItemDeLink({
   );
 }
 
-function Sair({ naoEnviados }: { readonly naoEnviados: number }) {
-  const { sairDoCampo } = useCasosDoCampo();
-  const navegar = useNavigate();
-  const [saindo, setSaindo] = useState(false);
-  const aviso = avisoAntesDeSair(naoEnviados);
+function Sair({ pendentes, problemas }: Pick<ProntidaoDoCampo, 'pendentes' | 'problemas'>) {
+  const { saida, sair } = useSaidaDoCampo();
+  const minhas = useFotosDoCampo().filter(({ caso }) => caso === 'aguardando' || caso === 'arquivo_recusado');
+  const aviso = avisoAntesDeSair(pendentes, { problemas, fotos: minhas.length });
+  const saindo = saida === 'saindo';
   return (
     <section className="flex flex-col gap-2 border-t border-border bg-card p-4">
       <button
         type="button"
         disabled={saindo}
         onClick={() => {
-          setSaindo(true);
-          void sairDoCampo().then(() => navegar('/entrar?voltar=%2Fcampo'));
+          void sair();
         }}
         className={cn(
           'flex h-14 items-center justify-center gap-2.5 border-2 border-destructive text-[17px] leading-5.5 font-semibold text-destructive active:bg-status-danger-soft disabled:opacity-85',
@@ -196,6 +196,11 @@ function Sair({ naoEnviados }: { readonly naoEnviados: number }) {
         )}
         {saindo ? 'Saindo…' : 'Sair'}
       </button>
+      {saida === 'falhou' ? (
+        <p role="alert" className="text-base leading-5 text-destructive">
+          Não deu para sair. Tente de novo.
+        </p>
+      ) : null}
       {aviso === null ? null : <p className="text-base leading-5">{aviso}</p>}
     </section>
   );
@@ -228,7 +233,7 @@ export function TelaMenuDoCampo() {
           <Textos titulo="Como fazer" detalhe="Fotos e vídeos · precisa de sinal" />
         </ItemDeLink>
       </nav>
-      <Sair naoEnviados={prontidao.pendentes} />
+      <Sair pendentes={prontidao.pendentes} problemas={prontidao.problemas} />
     </div>
   );
 }

@@ -1,9 +1,11 @@
-import { falha, sucesso, type Resultado } from '@central/dominio';
+import { falha, sucesso, type EventoDoPacote, type Resultado } from '@central/dominio';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
-import type { ErroNoEnvio, FotoPendente, SituacaoDaFoto } from './fotoPendente.ts';
+import type { ErroNoEnvio, FotoPendente as FotoTirada, SituacaoDaFoto } from './fotoPendente.ts';
 import type { CofreDoCampo, ItemDaFila } from './portas.ts';
 
-export type { FotoPendente, SituacaoDaFoto } from './fotoPendente.ts';
+export type { SituacaoDaFoto } from './fotoPendente.ts';
+
+export type FotoPendente = FotoTirada & { readonly idsAnteriores?: ReadonlyArray<string> };
 
 export type LocalizacaoDaFoto = Pick<FotoPendente, 'latitude' | 'longitude' | 'precisaoM'>;
 
@@ -12,7 +14,7 @@ export type CofreDeFotos = {
   readonly lerDoEvento: (fazendaId: string, eventoId: string) => Promise<ReadonlyArray<FotoPendente>>;
   readonly lerPendentes: (fazendaId: string) => Promise<ReadonlyArray<FotoPendente>>;
   readonly marcar: (id: string, situacao: SituacaoDaFoto, erro: ErroNoEnvio | null) => Promise<void>;
-  readonly trocar: (idAntigo: string, nova: FotoPendente) => Promise<void>;
+  readonly trocar: (idAntigo: string, nova: FotoPendente) => Promise<boolean>;
   readonly completarLocalizacao: (id: string, localizacao: LocalizacaoDaFoto) => Promise<void>;
   readonly observar: (aoMudar: () => void) => () => void;
 };
@@ -66,7 +68,8 @@ export function fotoComErroDefinitivo({ situacao, erro }: Pick<FotoPendente, 'si
 }
 
 export function fotoDoNovoLancamento(foto: FotoPendente, eventoId: string, ids: GeradorDeId): FotoPendente {
-  return { ...foto, id: ids.gerar(), eventoId, situacao: 'aguardando_envio', erro: null };
+  const idsAnteriores = [...(foto.idsAnteriores ?? []), foto.id];
+  return { ...foto, id: ids.gerar(), eventoId, situacao: 'aguardando_envio', erro: null, idsAnteriores };
 }
 
 export type CasoDaFoto = 'aguardando' | 'arquivo_recusado' | 'de_outra_pessoa' | 'sem_lancamento';
@@ -77,21 +80,35 @@ export type FotoNoAparelho = {
   readonly item: ItemDaFila | null;
 };
 
-export type LeituraDasFotos = { readonly fila: ReadonlyArray<ItemDaFila>; readonly usuarioId: string };
+export type LeituraDasFotos = {
+  readonly fila: ReadonlyArray<ItemDaFila>;
+  readonly usuarioId: string;
+  readonly eventos: ReadonlyArray<Pick<EventoDoPacote, 'id' | 'autorId'>>;
+};
 
 function itemDaFoto(fila: ReadonlyArray<ItemDaFila>, { eventoId }: FotoPendente): ItemDaFila | null {
   const doLancamento = fila.find(({ lancamento }) => lancamento.id === eventoId);
   return doLancamento ?? fila.find(({ lancamento }) => lancamento.corrigeEventoId === eventoId) ?? null;
 }
 
+function esperaOutraPessoa(
+  { erro }: FotoPendente,
+  { autorId, lancamento }: ItemDaFila,
+  { usuarioId, eventos }: LeituraDasFotos,
+): boolean {
+  if (autorId === usuarioId) return false;
+  const gravadoNaSessao = eventos.some((evento) => evento.id === lancamento.id && evento.autorId === usuarioId);
+  return !gravadoNaSessao || erro?.codigo === 'foto_de_outra_pessoa';
+}
+
 export function classificarFotos(
   pendentes: ReadonlyArray<FotoPendente>,
-  { fila, usuarioId }: LeituraDasFotos,
+  leitura: LeituraDasFotos,
 ): ReadonlyArray<FotoNoAparelho> {
   return pendentes.map((foto) => {
-    const item = itemDaFoto(fila, foto);
+    const item = itemDaFoto(leitura.fila, foto);
     if (item === null || item.situacao === 'anulado') return { foto, item, caso: 'sem_lancamento' };
-    if (item.autorId !== usuarioId) return { foto, item, caso: 'de_outra_pessoa' };
+    if (esperaOutraPessoa(foto, item, leitura)) return { foto, item, caso: 'de_outra_pessoa' };
     return { foto, item, caso: fotoComErroDefinitivo(foto) ? 'arquivo_recusado' : 'aguardando' };
   });
 }
@@ -100,11 +117,18 @@ export type DependenciasDeLerFotos = { readonly cofreFotos: CofreDeFotos; readon
 
 export type ComandoDeLerFotos = { readonly fazendaId: string; readonly usuarioId: string };
 
-export function criarLerFotosDoCampo({ cofreFotos, cofreCampo }: DependenciasDeLerFotos) {
-  return async ({ fazendaId, usuarioId }: ComandoDeLerFotos): Promise<ReadonlyArray<FotoNoAparelho>> => {
-    const pendentes = await cofreFotos.lerPendentes(fazendaId);
-    return classificarFotos(pendentes, { fila: await cofreCampo.lerFila(fazendaId), usuarioId });
-  };
+export async function lerFotosClassificadas(
+  { cofreFotos, cofreCampo }: DependenciasDeLerFotos,
+  { fazendaId, usuarioId }: ComandoDeLerFotos,
+): Promise<ReadonlyArray<FotoNoAparelho>> {
+  const pendentes = await cofreFotos.lerPendentes(fazendaId);
+  const fila = await cofreCampo.lerFila(fazendaId);
+  const eventos = (await cofreCampo.lerPacote(fazendaId))?.eventos ?? [];
+  return classificarFotos(pendentes, { fila, usuarioId, eventos });
+}
+
+export function criarLerFotosDoCampo(dependencias: DependenciasDeLerFotos) {
+  return (comando: ComandoDeLerFotos) => lerFotosClassificadas(dependencias, comando);
 }
 
 export type ComandoDeTrocarFoto = Pick<
@@ -120,7 +144,6 @@ export function criarTrocarFotoNoCampo({ cofre, relogio, ids }: DependenciasDeGu
     if (!fotoComErroDefinitivo(antiga)) return falha({ codigo: 'foto_sem_defeito' });
     const { fazendaId, eventoId } = antiga;
     const foto = fotoTirada({ fazendaId, eventoId, ...nova }, { relogio, ids });
-    await cofre.trocar(antiga.id, foto);
-    return sucesso(foto);
+    return (await cofre.trocar(antiga.id, foto)) ? sucesso(foto) : falha({ codigo: 'foto_sem_defeito' });
   };
 }

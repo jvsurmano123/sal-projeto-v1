@@ -77,6 +77,18 @@ Deno.test('SAA-263 · T-105 · a visita respondida no celular gera o PDF com a p
   });
 });
 
+Deno.test('SAA-263 · visita agendada e respondida no celular não leva ao PDF o item que ficou vazio', async () => {
+  const vazio = { item: 'Cercas da divisa', resposta: null, observacao: '' };
+  const agendada = { ...VISITA, roteiro: [vazio, ...VISITA.roteiro] };
+  await comPostgrestFalso({ ...RESPOSTAS, visita: () => Response.json([agendada]) }, async (url) => {
+    const lida = await criarLeitorDaVisitaParaEntregaSupabase(cliente(url)).lerVisita({ fazendaId: ID, visitaId: ID });
+    assert.ok(lida?.situacao === 'concluida');
+    const itens = lida.visita.roteiro.map(({ item }) => item);
+    assert.equal(itens.length, VISITA.roteiro.length);
+    assert.ok(!itens.includes(vazio.item));
+  });
+});
+
 Deno.test('SAA-263 · sem ler o roteiro publicado, o PDF não sai com a pergunta errada', async () => {
   const falhou = () => Response.json({ code: 'XX000', message: 'defeito' }, { status: 400 });
   await comPostgrestFalso({ ...RESPOSTAS, padrao_documento: falhou }, async (url) => {

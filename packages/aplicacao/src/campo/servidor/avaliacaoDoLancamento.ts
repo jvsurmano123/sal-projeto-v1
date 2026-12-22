@@ -14,7 +14,13 @@ import {
   type Resultado,
 } from '@central/dominio';
 import type { Autor } from './autorDoLancamento.ts';
-import type { DecisaoDoServidor, ErroDeRegistrarLancamento, GravacaoDoLancamento, MotivoDaRevisao } from './portas.ts';
+import type {
+  DecisaoDoServidor,
+  ErroDeRegistrarLancamento,
+  GravacaoDoLancamento,
+  LancamentoGravado,
+  MotivoDaRevisao,
+} from './portas.ts';
 
 export type Avaliacao = Pick<GravacaoDoLancamento, 'decisao' | 'motivoDaRevisao' | 'agregados' | 'efeitos'> & {
   readonly pacoteAplicado: PacoteDoCampo | null;
@@ -59,6 +65,15 @@ export function emRevisao(
     efeitos: null,
     pacoteAplicado: null,
   };
+}
+
+export function comACausaDaRevisao(
+  gravado: LancamentoGravado,
+  { motivoDaRevisao }: Pick<Avaliacao, 'motivoDaRevisao'>,
+): LancamentoGravado {
+  if (gravado.situacao !== 'em_revisao' || motivoDaRevisao === null) return gravado;
+  const { codigo, campo = null } = motivoDaRevisao;
+  return { ...gravado, causaDaRevisao: { codigo, campo } };
 }
 
 function avaliacaoAceita({

@@ -17,7 +17,7 @@ import {
   resolverAutor,
   type Autor,
 } from './autorDoLancamento.ts';
-import { avaliar, emRevisao, type Avaliacao } from './avaliacaoDoLancamento.ts';
+import { avaliar, comACausaDaRevisao, emRevisao, type Avaliacao } from './avaliacaoDoLancamento.ts';
 import { comandoDaGravacao, type ResultadoDaTentativa, type Tentativa } from './comandoDaGravacao.ts';
 import { pacoteComGravacao } from './pacoteDoLancamento.ts';
 import { lerPacote, type Pacotes } from './lerPacoteDaFazenda.ts';
@@ -97,7 +97,8 @@ async function gravarAvaliacao({
     situacao: gravado.valor.situacao,
     agregados: avaliacao.agregados,
   });
-  return { tipo: 'gravado', resultado: { ok: true, valor: gravado.valor }, pacote: pacoteAtualizado };
+  const valor = comACausaDaRevisao(gravado.valor, avaliacao);
+  return { tipo: 'gravado', resultado: { ok: true, valor }, pacote: pacoteAtualizado };
 }
 
 async function tentarGravar({
@@ -218,12 +219,6 @@ async function registrarSemDerrubarOLote(
   }
 }
 
-const PARA_DEPOIS: ReadonlyArray<string> = ['sem_conexao', 'falha_no_servidor', 'autor_fora_do_aparelho'];
-
-function ficouParaDepois(resultado: ResultadoDeUmLancamento): boolean {
-  return !resultado.ok && PARA_DEPOIS.includes(resultado.erro.codigo);
-}
-
 export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarLancamento) {
   return async ({
     usuario,
@@ -240,7 +235,7 @@ export function criarRegistrarLancamentos(dependencias: DependenciasDeRegistrarL
       const resultado = dependeDeAlgum(lancamento, parados)
         ? falha({ codigo: 'falha_no_servidor' as const })
         : await registrarSemDerrubarOLote(pedido, aoFalhar);
-      if (ficouParaDepois(resultado)) parados.add(lancamento.id);
+      if (!resultado.ok) parados.add(lancamento.id);
       resultados.push(resultado);
     }
     return resultados;

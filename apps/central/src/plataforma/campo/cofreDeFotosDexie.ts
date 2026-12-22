@@ -1,6 +1,26 @@
-import type { CofreDeFotos } from '@central/aplicacao';
+import type { CofreDeFotos, FotoPendente } from '@central/aplicacao';
 import { Dexie } from 'dexie';
 import type { BancoDoAparelho } from './bancoDoAparelho.ts';
+
+type Localizacao = Pick<FotoPendente, 'latitude' | 'longitude' | 'precisaoM'>;
+
+function trocarFoto(banco: BancoDoAparelho, idAntigo: string, nova: FotoPendente): Promise<boolean> {
+  return banco.transaction('rw', banco.fotos, async () => {
+    if ((await banco.fotos.get(idAntigo)) === undefined) return false;
+    await banco.fotos.add(nova);
+    await banco.fotos.delete(idAntigo);
+    return true;
+  });
+}
+
+async function localizarFoto(banco: BancoDoAparelho, id: string, localizacao: Localizacao): Promise<void> {
+  await banco.transaction('rw', banco.fotos, async () => {
+    const foto = await banco.fotos.get(id);
+    if (foto !== undefined) await banco.fotos.update(id, localizacao);
+    if (foto !== undefined && foto.situacao !== 'enviada') return;
+    await banco.fotos.filter(({ idsAnteriores = [] }) => idsAnteriores.includes(id)).modify(localizacao);
+  });
+}
 
 export function criarCofreDeFotosDexie(banco: BancoDoAparelho): CofreDeFotos {
   return {
@@ -18,15 +38,8 @@ export function criarCofreDeFotosDexie(banco: BancoDoAparelho): CofreDeFotos {
     marcar: async (id, situacao, erro) => {
       await banco.fotos.update(id, { situacao, erro });
     },
-    trocar: async (idAntigo, nova) => {
-      await banco.transaction('rw', banco.fotos, async () => {
-        await banco.fotos.add(nova);
-        await banco.fotos.delete(idAntigo);
-      });
-    },
-    completarLocalizacao: async (id, localizacao) => {
-      await banco.fotos.update(id, localizacao);
-    },
+    trocar: (idAntigo, nova) => trocarFoto(banco, idAntigo, nova),
+    completarLocalizacao: (id, localizacao) => localizarFoto(banco, id, localizacao),
     observar: (aoMudar) => {
       const tabela = `idb://${banco.name}/fotos/`;
       const aoGravar = (partes: object) => {

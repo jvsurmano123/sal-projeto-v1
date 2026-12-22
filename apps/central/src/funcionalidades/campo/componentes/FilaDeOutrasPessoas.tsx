@@ -27,7 +27,7 @@ function OQueFazer({ pessoa }: { readonly pessoa: FilaDeOutraPessoa }) {
     <div className="flex flex-col gap-2 text-base leading-5.5">
       {pessoa.travados > 0 ? (
         <p>
-          {`Continuam guardados aqui. Para enviar: com internet, abra o Menu do campo, toque em Sair e peça para ${quemLancou(pessoa.nome)} entrar com a própria conta.`}
+          {`${pessoa.travados === 1 ? 'Continua guardado' : 'Continuam guardados'} aqui. Para enviar: com internet, abra o Menu do campo, toque em Sair e peça para ${quemLancou(pessoa.nome)} entrar com a própria conta.`}
         </p>
       ) : null}
       {frase === null ? null : <p>{frase}</p>}

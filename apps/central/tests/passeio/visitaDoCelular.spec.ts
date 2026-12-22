@@ -8,6 +8,7 @@ const SERRA = '5eed0003-0000-4000-8000-000000000001';
 const PERGUNTA = 'Cocho limpo e sem sobra velha';
 const CODIGO_DA_PERGUNTA = 'cocho-limpo';
 const OBJETIVO = 'Visita avulsa';
+const TEXTO_DO_RELATORIO = 'Cochos conferidos com a equipe.';
 const ESPERA = 30_000;
 const ESPERA_DO_PDF = 60_000;
 const CELULAR = { width: 412, height: 915 };
@@ -67,7 +68,9 @@ test('SAA-263 · a visita respondida no celular abre no computador com a pergunt
   await pagina.goto(`/visitas/${visita}/relatorio`);
   await expect(pagina.getByText(PERGUNTA, { exact: true })).toBeVisible({ timeout: ESPERA });
   await expect(pagina.getByText(CODIGO_DA_PERGUNTA)).toHaveCount(0);
-  await pagina.getByRole('button', { name: 'Entregar relatório' }).click();
+  await pagina.getByLabel('Texto do relatório').fill(TEXTO_DO_RELATORIO);
+  await pagina.getByRole('button', { name: 'Salvar relatório' }).click();
+  await pagina.getByRole('button', { name: 'Entregar relatório' }).click({ timeout: ESPERA });
   await expect(pagina.getByText(/^Entregue \d{2}\/\d{2} · v1$/)).toBeVisible({ timeout: ESPERA_DO_PDF });
   await contexto.close();
 });

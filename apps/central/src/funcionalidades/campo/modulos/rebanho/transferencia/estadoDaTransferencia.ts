@@ -1,6 +1,7 @@
 import type { DestinoDaTransferencia, LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { cabecasDoLote, pastosBloqueadosPorTransferencia, repartirLinhas, retiroDoPasto } from '@central/dominio';
 import { lerInteiro } from '../apoioDoRebanho.ts';
+import { faltaEncurtar } from '../../../componentes/limiteDoTexto.ts';
 
 export type PassoDaTransferencia = 'origem' | 'destino' | 'revisao' | 'resultado';
 
@@ -101,7 +102,8 @@ export function pendenciaDaTransferencia(
   if (quantidades.some((valor) => valor === null || valor <= 0)) return 'Informe a quantidade de cada pasto';
   const soma = somaDosDestinos(estado, total);
   if (soma > total) return 'A soma passa do lote';
-  return foto.pastos.some(({ id }) => id === lote.pastoId) ? undefined : 'O lote está sem pasto';
+  if (!foto.pastos.some(({ id }) => id === lote.pastoId)) return 'O lote está sem pasto';
+  return faltaEncurtar(...destinosDoPayload(foto, lote, estado).map(({ novoNome }) => novoNome ?? ''));
 }
 
 export function oQueFaltaNoPasso(

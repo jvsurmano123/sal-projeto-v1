@@ -1,3 +1,4 @@
+import type { LancamentoDoCampo } from '@central/dominio';
 import type { CofreDeFotos, EnvioDeFoto, FotoPendente, ServidorDeFotos } from '../campo/aparelho/fotosDoCampo.ts';
 
 export type FotosEmMemoria = ReturnType<typeof criarCofreDeFotosEmMemoria>;
@@ -21,6 +22,16 @@ function criarEstadoDasFotos() {
   };
 }
 
+function ehAFoto({ id, idsAnteriores = [] }: FotoPendente, procurada: string): boolean {
+  return id === procurada || idsAnteriores.includes(procurada);
+}
+
+type Corrigido = Pick<LancamentoDoCampo, 'id' | 'corrigeEventoId'>;
+
+function vaiComACorrecao({ eventoId, situacao }: FotoPendente, { id, corrigeEventoId }: Corrigido): boolean {
+  return eventoId === id || (eventoId === corrigeEventoId && situacao !== 'enviada');
+}
+
 export function criarCofreDeFotosEmMemoria() {
   const { ler, mudar, observar } = criarEstadoDasFotos();
   const alterar = (id: string, mudanca: Partial<FotoPendente>) =>
@@ -32,13 +43,18 @@ export function criarCofreDeFotosEmMemoria() {
     lerPendentes: (fazendaId) =>
       Promise.resolve(ler().filter((foto) => foto.fazendaId === fazendaId && foto.situacao !== 'enviada')),
     marcar: (id, situacao, erro) => alterar(id, { situacao, erro }),
-    trocar: (idAntigo, nova) => mudar([...ler().filter(({ id }) => id !== idAntigo), nova]),
-    completarLocalizacao: alterar,
+    trocar: async (idAntigo, nova) => {
+      if (!ler().some(({ id }) => id === idAntigo)) return false;
+      await mudar([...ler().filter(({ id }) => id !== idAntigo), nova]);
+      return true;
+    },
+    completarLocalizacao: (id, localizacao) =>
+      mudar(ler().map((foto) => (ehAFoto(foto, id) ? { ...foto, ...localizacao } : foto))),
     observar,
   };
-  const acompanhar = (eventoId: string, fotoDoNovo: (foto: FotoPendente) => FotoPendente) => {
-    const doAntigo = ler().filter((foto) => foto.eventoId === eventoId);
-    const ficam = ler().filter((foto) => foto.eventoId !== eventoId || foto.situacao === 'enviada');
+  const acompanhar = (antigo: Corrigido, fotoDoNovo: (foto: FotoPendente) => FotoPendente) => {
+    const doAntigo = ler().filter((foto) => vaiComACorrecao(foto, antigo));
+    const ficam = ler().filter((foto) => !vaiComACorrecao(foto, antigo) || foto.situacao === 'enviada');
     void mudar([...ficam, ...doAntigo.map(fotoDoNovo)]);
   };
   return { cofre, acompanhar, fotos: ler };

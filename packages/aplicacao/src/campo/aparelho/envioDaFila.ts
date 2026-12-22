@@ -28,6 +28,8 @@ type Envio = {
 const LANCAMENTOS_POR_ENVIO = 25;
 const FALHAS_SOZINHAS_PARA_ADIAR = 3;
 const METADES = 2;
+const DIAS_ESPERANDO_O_RECUSADO = 7;
+const UM_DIA_EM_MS = 86_400_000;
 
 function partes(itens: Parte): ReadonlyArray<Parte> {
   const total = Math.ceil(itens.length / LANCAMENTOS_POR_ENVIO);
@@ -55,7 +57,7 @@ async function enviarParte(envio: Envio, parte: Parte): Promise<Resultado<null, 
   if (!enviado.ok) return enviado;
   await cofre.marcarEnviados(envio.fazendaId, enviado.valor, new Date(relogio.agora()).toISOString());
   for (const { id, situacao } of enviado.valor) {
-    if (situacao === 'nao_processado') envio.andamento.parados.add(id);
+    if (situacao === 'nao_processado' || situacao === 'recusado') envio.andamento.parados.add(id);
   }
   return sucesso(null);
 }
@@ -108,6 +110,16 @@ async function voltarNasAdiadas(envio: Envio): Promise<void> {
   }
 }
 
+function recusadosEsperandoAcao(fila: Parte, agora: number): Set<string> {
+  const reenviados = new Set(fila.map(({ lancamento }) => lancamento.corrigeEventoId));
+  const esperando = fila.filter(({ lancamento, situacao, recusadoEm = lancamento.registradoEm }) => {
+    if (situacao !== 'recusado' && situacao !== 'rejeitado') return false;
+    const espera = agora - Date.parse(recusadoEm);
+    return espera < DIAS_ESPERANDO_O_RECUSADO * UM_DIA_EM_MS && !reenviados.has(lancamento.id);
+  });
+  return new Set(esperando.map(idDe));
+}
+
 export async function enviarFila(
   dependencias: DependenciasDoEnvioDaFila,
   fazendaId: string,
@@ -115,7 +127,7 @@ export async function enviarFila(
   const fila = await dependencias.cofre.lerFila(fazendaId);
   const aguardando = fila.filter(({ situacao }) => situacao === 'aguardando_envio');
   const andamento: Andamento = {
-    parados: new Set(),
+    parados: recusadosEsperandoAcao(fila, dependencias.relogio.agora()),
     adiadas: [],
     seguidas: 0,
     houveSucesso: false,

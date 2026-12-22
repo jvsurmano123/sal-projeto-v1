@@ -121,10 +121,36 @@ export function resumoDasPendencias({ pendentes, problemas }: ProntidaoDoCampo):
   return partes.join(' · ');
 }
 
-export function avisoAntesDeSair(pendentes: number): string | null {
-  if (pendentes === 0) return null;
-  const entrada = 'Para enviar, entre de novo aqui com a sua conta.';
-  return pendentes === 1
-    ? `Você tem 1 lançamento não enviado. Ele fica guardado neste aparelho. ${entrada}`
-    : `Você tem ${String(pendentes)} lançamentos não enviados. Eles ficam guardados neste aparelho. ${entrada}`;
+export type GuardadosAoSair = { readonly problemas: number; readonly fotos: number };
+
+const SO_LANCAMENTOS: GuardadosAoSair = { problemas: 0, fotos: 0 };
+
+function contar(quantos: number, um: string, varios: string): ReadonlyArray<string> {
+  if (quantos === 0) return [];
+  return [`${String(quantos)} ${quantos === 1 ? um : varios}`];
+}
+
+function guardadosNoAparelho(pendentes: number, { problemas, fotos }: GuardadosAoSair): string {
+  const partes = [
+    ...contar(pendentes, 'lançamento não enviado', 'lançamentos não enviados'),
+    ...contar(problemas, 'lançamento com problema', 'lançamentos com problema'),
+    ...contar(fotos, 'foto não enviada', 'fotos não enviadas'),
+  ];
+  return new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(partes);
+}
+
+function ondeFicam(pendentes: number, { problemas, fotos }: GuardadosAoSair): string {
+  const lancamentos = pendentes + problemas;
+  if (lancamentos + fotos > 1) return lancamentos === 0 ? 'Elas ficam guardadas' : 'Eles ficam guardados';
+  return fotos === 1 ? 'Ela fica guardada' : 'Ele fica guardado';
+}
+
+export function avisoAntesDeSair(pendentes: number, outros: GuardadosAoSair = SO_LANCAMENTOS): string | null {
+  const alemDosPendentes = outros.problemas + outros.fotos;
+  if (pendentes + alemDosPendentes === 0) return null;
+  const entrada =
+    alemDosPendentes === 0
+      ? 'Para enviar, entre de novo aqui com a sua conta.'
+      : `Só esta conta, ao entrar de novo neste aparelho, envia${outros.problemas > 0 ? ' ou corrige' : ''}.`;
+  return `Você tem ${guardadosNoAparelho(pendentes, outros)}. ${ondeFicam(pendentes, outros)} neste aparelho. ${entrada}`;
 }

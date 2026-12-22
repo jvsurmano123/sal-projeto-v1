@@ -1,5 +1,5 @@
 import type { ItemDaFila } from '@central/aplicacao';
-import { motivoDaRejeicao } from '@central/dominio';
+import { dependeDeAlgum, motivoDaRejeicao } from '@central/dominio';
 import { cn } from '@central/ui';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
@@ -7,13 +7,14 @@ import { Link } from 'react-router';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { AvisoDoCocho } from '../modulos/distribuicao/apoio/AvisoDoCocho.tsx';
 import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
-import { CODIGO_DE_OUTRA_CONTA, motivoDaRecusa, motivoDoQueDaParaCorrigir } from './motivosDaRecusa.ts';
+import { pedeAcao } from './estadoDaFaixa.ts';
+import { CODIGO_DE_OUTRA_CONTA, motivoDaRecusa, motivoDoQueDaParaCorrigir, textoDaRevisao } from './motivosDaRecusa.ts';
 import { SeloDaFila } from './SeloDaFila.tsx';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
-const TEXTO_DO_CONFLITO =
-  'Outro celular mexeu neste lote ao mesmo tempo. O gerente vai decidir. Não precisa lançar de novo.';
+const TEXTO_DA_ESPERA =
+  'Está esperando a correção do lançamento anterior, que foi recusado. Quando ele for corrigido, este sobe sozinho.';
 
 const TEXTO_DO_REGISTRO =
   'O servidor ainda não reconheceu este aparelho na sua conta. Com internet, tentamos de novo sozinhos.';
@@ -76,22 +77,25 @@ function textoDaRejeicao(motivo: string | null): string {
     : `Quem aprova recusou: ${motivo}`;
 }
 
-function textoDaRevisao(codigo: string | undefined): string {
-  return codigo === 'vinculo_desativado' ? motivoDaRecusa(codigo) : TEXTO_DO_CONFLITO;
+function esperaOAnterior({ situacao, lancamento }: ItemDaFila, fila: ReadonlyArray<ItemDaFila>): boolean {
+  const recusados = new Set(fila.filter(pedeAcao).map((item) => item.lancamento.id));
+  return situacao === 'aguardando_envio' && dependeDeAlgum(lancamento, recusados);
 }
 
 function mensagem({ situacao, erro }: ItemDaFila, motivo: string | null, corrigirPara: string | null): ReactNode {
   if (situacao === 'em_revisao') return textoDaRevisao(erro?.codigo);
   if (situacao === 'rejeitado') return textoDaRejeicao(motivo);
   if (situacao === 'recusado')
-    return (corrigirPara === null ? motivoDaRecusa : motivoDoQueDaParaCorrigir)(erro?.codigo ?? '');
+    return (corrigirPara === null ? motivoDaRecusa : motivoDoQueDaParaCorrigir)(erro ?? { codigo: '' });
   return erro?.codigo === CODIGO_DE_OUTRA_CONTA ? TEXTO_DO_REGISTRO : null;
 }
 
 export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; readonly acoes: AcoesDoCartao }) {
   const { campo } = useFazendaNoCampo();
   const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
-  const texto = mensagem(item, motivoDaRejeicao(campo.foto, item.lancamento.id), acoes.corrigirPara);
+  const texto = esperaOAnterior(item, campo.fila)
+    ? TEXTO_DA_ESPERA
+    : mensagem(item, motivoDaRejeicao(campo.foto, item.lancamento.id), acoes.corrigirPara);
   const foraDosNumeros =
     item.situacao === 'aguardando_envio' && campo.naoRefletidos.some(({ id }) => id === item.lancamento.id);
   return (

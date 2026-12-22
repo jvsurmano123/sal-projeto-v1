@@ -3,6 +3,7 @@ import { CloudUpload, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
+import { useWifiNoCampo } from '../dados/useEnvioDasFotos.ts';
 import { useFotosAguardando } from '../dados/useFotosDoCampo.ts';
 import { ANEL_DE_FOCO } from '../modulos/rotina/compartilhado/classes.ts';
 import { esperaOLancamento } from './estadoDaFaixa.ts';
@@ -44,11 +45,9 @@ function ComoSobem({ fotos, rede }: PropsDeComoSobem) {
 }
 
 export function FilaDeFotos() {
-  const { online } = useFazendaNoCampo();
-  const { conexao } = useCasosDoCampo();
+  const emWifi = useWifiNoCampo();
   const fotos = useFotosAguardando();
   if (fotos.length === 0) return null;
-  const emWifi = online && conexao.estaEmWifi();
   return (
     <div
       role="status"

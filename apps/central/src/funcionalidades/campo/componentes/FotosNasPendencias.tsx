@@ -1,5 +1,6 @@
 import type { FotoNoAparelho } from '@central/aplicacao';
 import { useState } from 'react';
+import { useWifiNoCampo } from '../dados/useEnvioDasFotos.ts';
 import { CartaoDaFoto } from './CartaoDaFoto.tsx';
 import { esperaOLancamento } from './estadoDaFaixa.ts';
 import { FilaDeFotos } from './FilaDeFotos.tsx';
@@ -10,6 +11,7 @@ function vaiTentarDeNovo(noAparelho: FotoNoAparelho): boolean {
 }
 
 export function FotosNasPendencias({ fotos }: { readonly fotos: ReadonlyArray<FotoNoAparelho> }) {
+  const emWifi = useWifiNoCampo();
   const [trocas, setTrocas] = useState(0);
   const comProblema = fotos.filter(({ caso }) => caso !== 'aguardando');
   const aoTrocar = () => {
@@ -28,7 +30,11 @@ export function FotosNasPendencias({ fotos }: { readonly fotos: ReadonlyArray<Fo
           </h2>
           <FilaDeFotos />
           {fotos.some(vaiTentarDeNovo) ? (
-            <p className="text-base leading-5.5">A foto não subiu. Tenta de novo sozinho; você pode tentar agora.</p>
+            <p className="text-base leading-5.5">
+              {emWifi
+                ? 'A foto não subiu. Tenta de novo sozinho; você pode tentar agora.'
+                : 'A foto não subiu. Tenta de novo sozinho no Wi-Fi.'}
+            </p>
           ) : null}
           {comProblema.length === 0 ? null : (
             <ul aria-label="Fotos que não sobem agora" className="flex flex-col gap-3">

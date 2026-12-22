@@ -139,6 +139,22 @@ async function sobraLateral(page: Page): Promise<number> {
   });
 }
 
+async function botoesSobreOTitulo(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const topo = document.querySelector('header');
+    const titulo = topo?.querySelector('h1')?.parentElement;
+    if (topo === null || titulo === null || titulo === undefined) return 0;
+    const escrito = document.createRange();
+    escrito.selectNodeContents(titulo);
+    const texto = escrito.getBoundingClientRect();
+    return [...topo.querySelectorAll('button, a')].filter((botao) => {
+      const caixa = botao.getBoundingClientRect();
+      const cruzaNaLargura = caixa.left < texto.right && caixa.right > texto.left;
+      return caixa.width > 0 && cruzaNaLargura && caixa.top < texto.bottom && caixa.bottom > texto.top;
+    }).length;
+  });
+}
+
 async function capturar(page: Page, tela: TelaCapturada, vista: string): Promise<void> {
   await page.goto(`${BASE_DO_CAMPO}/${tela.caminho}`);
   for (const prova of tela.provas(page)) await expect(prova, `${tela.nome} em ${vista}`).toBeVisible();
@@ -163,6 +179,7 @@ for (const { nome, tema, aparelho } of VISTAS) {
       for (const tela of telasDoCampo(cocho)) {
         await capturar(page, tela, nome);
         expect(await sobraLateral(page), `${tela.nome} em ${nome} não rola para o lado`).toBeLessThanOrEqual(0);
+        expect(await botoesSobreOTitulo(page), `${tela.nome} em ${nome} mostra o título inteiro`).toBe(0);
         await expect(page.locator('html')).toHaveClass(tema === 'escuro' ? /\bdark\b/ : /^(?!.*\bdark\b)/);
       }
       await page.goto(BASE_DO_CAMPO);
