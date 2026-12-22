@@ -1,4 +1,11 @@
-import { criarExecutarComando, type Relogio, type RepositorioDaGestao, type RegistroGravado } from '@central/aplicacao';
+import {
+  criarExecutarComando,
+  criarRegistrarNaVisita,
+  type DependenciasDeRegistrarNaVisita,
+  type RegistroGravado,
+  type Relogio,
+  type RepositorioDaGestao,
+} from '@central/aplicacao';
 import { esquemaDoRegistroGravado, type EsquemaDeEntrada } from '@central/contratos';
 import {
   decidirAcao,
@@ -9,7 +16,6 @@ import {
   decidirEquipe,
   decidirPedido,
   decidirSatisfacao,
-  decidirVisita,
   falha,
   sucesso,
   type AcaoDoPlano,
@@ -38,6 +44,8 @@ export type RepositoriosDaGestao = {
   readonly satisfacao: RepositorioDaGestao<RespostaDeSatisfacao>;
   readonly carteiras: RepositorioDaGestao<CarteiraDoCliente>;
   readonly comentarios: RepositorioDaGestao<ComentarioDaAcao>;
+  readonly relatorios: DependenciasDeRegistrarNaVisita['relatorios'];
+  readonly lerRoteiros: DependenciasDeRegistrarNaVisita['lerRoteiros'];
 };
 
 export type DependenciasDaGestao = RepositoriosDaGestao & {
@@ -51,7 +59,7 @@ export function ligarGestao(dependencias: DependenciasDaGestao) {
     lerUsuarioParaAutorizar,
     executarAcao: criarExecutarComando({ repositorio: dependencias.acoes, decidir: decidirAcao, relogio }),
     executarAlerta: criarExecutarComando({ repositorio: dependencias.alertas, decidir: decidirAlerta, relogio }),
-    executarVisita: criarExecutarComando({ repositorio: dependencias.visitas, decidir: decidirVisita, relogio }),
+    executarVisita: criarRegistrarNaVisita(dependencias),
     executarPedido: criarExecutarComando({ repositorio: dependencias.pedidos, decidir: decidirPedido, relogio }),
     executarEquipe: criarExecutarComando({ repositorio: dependencias.equipe, decidir: decidirEquipe, relogio }),
     executarContrato: criarExecutarComando({ repositorio: dependencias.contratos, decidir: decidirContrato, relogio }),

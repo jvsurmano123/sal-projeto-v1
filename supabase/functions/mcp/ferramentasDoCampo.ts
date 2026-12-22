@@ -43,7 +43,7 @@ export const FERRAMENTAS_DO_CAMPO: ReadonlyArray<FerramentaDaFuncao> = [
   {
     nome: 'registrar_visita',
     titulo: 'Registrar visita',
-    descricao: 'Agenda, inicia, conclui ou cancela uma visita do consultor à fazenda.',
+    descricao: 'Agenda, inicia, responde, conclui ou cancela uma visita e guarda o resumo e as fotos do relatório.',
     visivel: visivelPara.naMaxima('rotina'),
     ligar: comFuncao(() => definirRegistrarVisita(comporGestao())),
   },

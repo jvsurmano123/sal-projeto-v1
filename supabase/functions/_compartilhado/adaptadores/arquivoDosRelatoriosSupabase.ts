@@ -1,11 +1,12 @@
 import type {
   ArquivoDaEntrega,
-  ArquivoDosRelatorios,
+  ArquivoDosRelatoriosMontados,
+  EntregaDesatualizada,
   EntregaDoRelatorio,
-  EntregaDoRelatorioNova,
+  EntregaDoRelatorioMontado,
 } from '@central/aplicacao';
 import { esquemaDaEntregaDoRelatorio } from '@central/contratos';
-import { ErroInterno, paraInstante } from '@central/dominio';
+import { ErroInterno, falha, paraInstante, sucesso, type Resultado } from '@central/dominio';
 import {
   BUCKET_DAS_ENTREGAS,
   caminhoDaEntrega,
@@ -32,9 +33,11 @@ function lerEntregaDoRelatorio(linha: unknown): EntregaDoRelatorio {
   };
 }
 
+const OUTRA_ENTREGA_NO_MEIO = '40001';
+
 type Destino = { readonly cliente: ClienteDoServidor; readonly bucket: Bucket };
 
-function parametrosDaEntrega(entrega: EntregaDoRelatorioNova, arquivo: ArquivoDaEntrega) {
+function parametrosDaEntrega(entrega: EntregaDoRelatorioMontado, arquivo: ArquivoDaEntrega) {
   return {
     p_entrega_id: entrega.id,
     p_visita_id: entrega.visitaId,
@@ -46,29 +49,32 @@ function parametrosDaEntrega(entrega: EntregaDoRelatorioNova, arquivo: ArquivoDa
     p_arquivo_bytes: arquivo.bytes,
     p_autor_id: entrega.entreguePor,
     p_entregue_em: new Date(entrega.entregueEm).toISOString(),
+    p_relatorio: { ...entrega.relatorio, combinamos: entrega.relatorio.combinamos.map((acao) => ({ ...acao })) },
     ...(entrega.comentario === null ? {} : { p_comentario: entrega.comentario }),
   };
 }
 
 async function registrarEntregaDoRelatorio(
   { cliente, bucket }: Destino,
-  entrega: EntregaDoRelatorioNova,
+  entrega: EntregaDoRelatorioMontado,
   pdf: Uint8Array,
-): Promise<EntregaDoRelatorio> {
+): Promise<Resultado<EntregaDoRelatorio, EntregaDesatualizada>> {
   const caminho = caminhoDaEntrega(entrega);
   const guardado = await guardarPdf(bucket, caminho, pdf);
   const arquivo = { caminho, sha256: await resumoSha256(guardado.pdf), bytes: guardado.pdf.length };
-  const gravado = await cliente.rpc('entregar_relatorio_da_visita', parametrosDaEntrega(entrega, arquivo));
+  const gravado = await cliente.rpc('entregar_relatorio_montado_da_visita', parametrosDaEntrega(entrega, arquivo));
   if (gravado.error !== null) {
-    if (guardado.origem === 'enviado_agora') await bucket.remove([caminho]);
+    const recusadaPeloBanco = gravado.error.code !== '';
+    if (guardado.origem === 'enviado_agora' && recusadaPeloBanco) await bucket.remove([caminho]);
+    if (gravado.error.code === OUTRA_ENTREGA_NO_MEIO) return falha({ codigo: 'registro_desatualizado' });
     throw new ErroInterno(`falha ao registrar a entrega do relatório: ${gravado.error.code}`);
   }
   const registrada = lerEntregaDoRelatorio(gravado.data);
   if (registrada.id !== entrega.id && guardado.origem === 'enviado_agora') await bucket.remove([caminho]);
-  return registrada;
+  return sucesso(registrada);
 }
 
-export function criarArquivoDosRelatoriosSupabase(cliente: ClienteDoServidor): ArquivoDosRelatorios {
+export function criarArquivoDosRelatoriosSupabase(cliente: ClienteDoServidor): ArquivoDosRelatoriosMontados {
   const destino = { cliente, bucket: cliente.storage.from(BUCKET_DAS_ENTREGAS) };
   return {
     ultima: async (visitaId) => {
@@ -76,7 +82,6 @@ export function criarArquivoDosRelatoriosSupabase(cliente: ClienteDoServidor): A
       if (lida.error !== null) throw new ErroInterno(`falha ao ler a última entrega do relatório: ${lida.error.code}`);
       return lida.data === null ? undefined : lerEntregaDoRelatorio(lida.data);
     },
-    resumir: resumoSha256,
     registrar: (entrega, pdf) => registrarEntregaDoRelatorio(destino, entrega, pdf),
   };
 }

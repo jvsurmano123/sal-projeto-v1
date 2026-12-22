@@ -23,7 +23,7 @@ export async function resumoSha256(pdf: Uint8Array): Promise<string> {
   return [...resumo].map((byte) => byte.toString(BASE_HEXADECIMAL).padStart(2, '0')).join('');
 }
 
-function jaExiste(erro: object): boolean {
+export function jaExiste(erro: object): boolean {
   return String(Reflect.get(erro, 'statusCode')) === JA_EXISTE || String(Reflect.get(erro, 'status')) === JA_EXISTE;
 }
 

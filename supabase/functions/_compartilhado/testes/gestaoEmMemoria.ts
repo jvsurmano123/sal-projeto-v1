@@ -1,6 +1,14 @@
-import type { RepositorioDaGestao } from '@central/aplicacao';
+import type { RepositorioDaGestao, RepositorioDoRelatorioDaVisita } from '@central/aplicacao';
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
-import { falha, sucesso, type CarteiraDoCliente } from '@central/dominio';
+import {
+  falha,
+  sucesso,
+  type CarteiraDoCliente,
+  type FotoDaVisita,
+  type RelatorioDaVisita,
+  type RoteiroPublicado,
+  type Visita,
+} from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { ligarGestao } from '../gestao.ts';
 import { AGORA, type PerfilDeTeste } from './padroesEmMemoria.ts';
@@ -26,12 +34,41 @@ export function criarRepositorioEmMemoria<T extends Registro>(iniciais: Readonly
   };
 }
 
-export function montarGestaoEmMemoria(perfilInicial: PerfilDeTeste, carteiras: ReadonlyArray<CarteiraDoCliente> = []) {
+export type VisitaNaGestao = {
+  readonly visitas?: ReadonlyArray<Visita>;
+  readonly fotos?: ReadonlyArray<FotoDaVisita>;
+  readonly roteiros?: ReadonlyArray<RoteiroPublicado>;
+};
+
+export function criarRelatoriosEmMemoria(
+  visitas: RepositorioDaGestao<Visita>,
+  fotos: ReadonlyArray<FotoDaVisita>,
+): RepositorioDoRelatorioDaVisita {
+  const guardados = criarRepositorioEmMemoria<RelatorioDaVisita & Registro>();
+  return {
+    ...guardados,
+    guardar: (gravacao) =>
+      guardados.guardar({ ...gravacao, registro: { ...gravacao.registro, id: gravacao.registro.id } }),
+    lerBase: async (visitaId) => {
+      const visita = await visitas.ler(visitaId);
+      return visita.ok ? sucesso({ visita: visita.valor, fotos }) : visita;
+    },
+  };
+}
+
+export function montarGestaoEmMemoria(
+  perfilInicial: PerfilDeTeste,
+  carteiras: ReadonlyArray<CarteiraDoCliente> = [],
+  naVisita: VisitaNaGestao = {},
+) {
   let perfil = perfilInicial;
+  const visitas = criarRepositorioEmMemoria(naVisita.visitas);
   const repositorios: Omit<Parameters<typeof ligarGestao>[0], 'lerUsuarioParaAutorizar' | 'relogio'> = {
     acoes: criarRepositorioEmMemoria(),
     alertas: criarRepositorioEmMemoria(),
-    visitas: criarRepositorioEmMemoria(),
+    visitas,
+    relatorios: criarRelatoriosEmMemoria(visitas, naVisita.fotos ?? []),
+    lerRoteiros: () => Promise.resolve(sucesso(naVisita.roteiros ?? [])),
     pedidos: criarRepositorioEmMemoria(),
     equipe: criarRepositorioEmMemoria(),
     contratos: criarRepositorioEmMemoria(),

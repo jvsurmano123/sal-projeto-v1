@@ -13,7 +13,10 @@ import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts'
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
-import { criarLeitorDaVisitaParaEntregaSupabase } from './adaptadores/leitorDaVisitaParaEntregaSupabase.ts';
+import { criarLeitorDasFontesDoRelatorioSupabase } from './adaptadores/fontesDoRelatorioDaVisitaSupabase.ts';
+import { criarFotosDoRelatorioSupabase } from './adaptadores/fotosDoRelatorioDaVisitaSupabase.ts';
+import { criarRepositorioDoRelatorioDaVisitaSupabase } from './adaptadores/repositorioDoRelatorioDaVisitaSupabase.ts';
+import { ligarFotosDoRelatorio, type ServidorDasFotosDoRelatorio } from './fotosDoRelatorio.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { geradorDoPdfDoRelatorioDaVisita } from './adaptadores/pdf-da-entrega/relatorioDaVisita.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
@@ -162,7 +165,8 @@ export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServi
       relogio: relogioDoServidor,
     },
     {
-      visitas: criarLeitorDaVisitaParaEntregaSupabase(cliente),
+      fontes: criarLeitorDasFontesDoRelatorioSupabase(cliente),
+      fotos: criarFotosDoRelatorioSupabase(cliente),
       pdf: geradorDoPdfDoRelatorioDaVisita,
       relatorios: criarArquivoDosRelatoriosSupabase(cliente),
       ids: geradorDeIdDoServidor,
@@ -188,6 +192,16 @@ export function comporLancamentosDoCampo(
 export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFotos {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarFotosDoCampo(criarLeitorDoUsuarioSupabase(cliente), criarFotosDoCampoSupabase(cliente));
+}
+
+export function comporFotosDoRelatorio(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDasFotosDoRelatorio {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarFotosDoRelatorio(criarLeitorDoUsuarioSupabase(cliente), {
+    relatorios: criarRepositorioDoRelatorioDaVisitaSupabase(cliente),
+    cofre: criarFotosDoRelatorioSupabase(cliente),
+  });
 }
 
 export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
