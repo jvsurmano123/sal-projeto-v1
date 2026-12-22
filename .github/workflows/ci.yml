@@ -140,6 +140,8 @@ jobs:
       - name: Ordem das migrations contra a main
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: pnpm verificar:migrations
+      - name: Teste da trava da main
+        run: node --test .github/scripts/pre-portao-rfr.test.mjs
 
   qualidade:
     needs: mudancas
