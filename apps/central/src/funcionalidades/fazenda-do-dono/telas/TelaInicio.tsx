@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { caminhoNaFazenda } from '../../casca';
 import { CartaoComoFoi } from '../componentes/CartaoComoFoi.tsx';
+import { CartaoDaUltimaVisita } from '../componentes/CartaoDaUltimaVisita.tsx';
 import { CartaoDeSecao } from '../componentes/CartaoDeSecao.tsx';
 import { BarrasDeChuva, CartaoDoIndicador, QuadroDeCotacoes } from '../componentes/BlocosDoInicio.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
@@ -95,6 +96,7 @@ function CorpoDoInicio({ inicio }: { readonly inicio: InicioDaFazenda }) {
   return (
     <>
       <ParaVoce inicio={inicio} />
+      <CartaoDaUltimaVisita visita={inicio.ultimaVisita} />
       <CartaoComoFoi />
       <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
         <BarrasDeChuva />
@@ -109,33 +111,23 @@ function CorpoDoInicio({ inicio }: { readonly inicio: InicioDaFazenda }) {
           <CartaoDoIndicador key={indicador.id} indicador={indicador} fazendaId={fazenda.fazendaId} />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
-        <CartaoDeSecao titulo="Comentários da consultora">
-          <div className="flex flex-col gap-0.5">
-            <p className="text-sm leading-5">{inicio.comentario.texto}</p>
-            <p className="text-xs leading-4 text-muted-foreground">
-              {inicio.comentario.autor} · {inicio.comentario.quando}
-            </p>
-          </div>
-        </CartaoDeSecao>
-        <CartaoDeSecao
-          titulo="Entregas recebidas"
-          acao={
-            <Link to={caminhoNaFazenda(fazenda.fazendaId, 'entregas')} className="text-[13px] font-medium text-primary">
-              Ver todas →
-            </Link>
-          }
-        >
-          <ul className="flex flex-col gap-2 text-sm leading-5">
-            {inicio.entregas.map((entrega) => (
-              <li key={entrega.id} className="flex items-center justify-between gap-2">
-                <span>{entrega.titulo}</span>
-                <EstadoDaEntrega estado={entrega.estado} />
-              </li>
-            ))}
-          </ul>
-        </CartaoDeSecao>
-      </div>
+      <CartaoDeSecao
+        titulo="Entregas recebidas"
+        acao={
+          <Link to={caminhoNaFazenda(fazenda.fazendaId, 'entregas')} className="text-[13px] font-medium text-primary">
+            Ver todas →
+          </Link>
+        }
+      >
+        <ul className="flex flex-col gap-2 text-sm leading-5">
+          {inicio.entregas.map((entrega) => (
+            <li key={entrega.id} className="flex items-center justify-between gap-2">
+              <span>{entrega.titulo}</span>
+              <EstadoDaEntrega estado={entrega.estado} />
+            </li>
+          ))}
+        </ul>
+      </CartaoDeSecao>
     </>
   );
 }

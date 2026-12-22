@@ -76,11 +76,25 @@ export const INICIO: InicioDaFazenda = {
     { produto: 'Milho', preco: 61.5, unidade: 'sc', variacao: -0.8 },
     { produto: 'Ureia', preco: 3120, unidade: 't', variacao: 0 },
   ],
-  comentario: {
-    texto:
-      'Consumo × PAN: retiro Mata abaixo do alvo desde a troca de cocho em outubro. Combinado reforçar a distribuição às terças.',
-    autor: 'Renata Alves',
-    quando: '22/11/2026',
+  ultimaVisita: {
+    entregaId: 'e3',
+    quando: '22/11',
+    consultor: 'Renata Alves',
+    entregue: 'Entregue em 23/11 às 17:10 · versão 1',
+    versao: 1,
+    arquivo: 'fazenda-exemplo/relatorio-da-visita.pdf',
+    relatorio: {
+      resumo: 'Consumo × PAN: retiro Mata abaixo do alvo desde a troca de cocho em outubro.',
+      combinamos: [
+        {
+          id: 'reforco-da-distribuicao',
+          titulo: 'Reforçar a distribuição às terças no retiro Mata',
+          responsavel: 'Gerente',
+          prazo: '08/12',
+          situacao: 'aberta',
+        },
+      ],
+    },
   },
   entregas: [
     { id: 'e1', titulo: 'Fechamento de consumo · outubro', estado: 'Entregue 08/11' },

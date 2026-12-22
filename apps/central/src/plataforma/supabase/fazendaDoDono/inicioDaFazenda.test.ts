@@ -74,7 +74,7 @@ const LIDO: LidoDoInicio = {
     { prazo: '2026-11-01', situacao: 'feita' },
   ],
   aprovacoesPendentes: 2,
-  visita: { relatorio: 'Ajustar a seca.', consultor: 'Renata', dia: '2026-12-01' },
+  ultimaVisita: null,
 };
 
 describe('T-400 · início da fazenda lido do banco', () => {
@@ -85,7 +85,6 @@ describe('T-400 · início da fazenda lido do banco', () => {
     expect(inicio.acoesVencidas).toBe(1);
     expect(inicio.entregaNova).toBe('PAN 2026');
     expect(inicio.entregas).toEqual([{ id: 'e1', titulo: 'PAN 2026', estado: 'Nova' }]);
-    expect(inicio.comentario).toEqual({ texto: 'Ajustar a seca.', autor: 'Renata', quando: '2026-12-01' });
   });
 
   it('usa os números do PBC como indicadores e não inventa clima nem cotação', () => {
@@ -97,11 +96,11 @@ describe('T-400 · início da fazenda lido do banco', () => {
     expect(inicio.cotacoes).toEqual([]);
   });
 
-  it('sem PBC, sem entrega e sem visita mostra o vazio real', () => {
-    const inicio = montarInicio({ ...LIDO, pbc: null, entregas: [], visita: null });
+  it('sem PBC e sem entrega mostra o vazio real', () => {
+    const inicio = montarInicio({ ...LIDO, pbc: null, entregas: [] });
     expect(inicio.indicadores).toEqual([]);
     expect(inicio.entregaNova).toBe('Nenhuma entrega nova');
     expect(inicio.entregas).toEqual([]);
-    expect(inicio.comentario.texto).toBe('Nenhum comentário recente da consultoria.');
+    expect(inicio.ultimaVisita).toBeNull();
   });
 });

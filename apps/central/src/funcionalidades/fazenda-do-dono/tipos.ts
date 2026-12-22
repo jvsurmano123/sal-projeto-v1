@@ -1,3 +1,5 @@
+import type { UltimaVisitaDaFazenda } from './tiposDaUltimaVisita.ts';
+
 export type SituacaoDoIndicador = 'ok' | 'warning' | 'danger' | 'estimado' | 'sem_base';
 
 export type MapaBase = {
@@ -34,7 +36,7 @@ export type InicioDaFazenda = {
   readonly chuvaMediaMm: number;
   readonly indicadores: ReadonlyArray<IndicadorDoInicio>;
   readonly cotacoes: ReadonlyArray<CotacaoDoDia>;
-  readonly comentario: { readonly texto: string; readonly autor: string; readonly quando: string };
+  readonly ultimaVisita: UltimaVisitaDaFazenda | null;
   readonly entregas: ReadonlyArray<{ readonly id: string; readonly titulo: string; readonly estado: string }>;
 };
 
