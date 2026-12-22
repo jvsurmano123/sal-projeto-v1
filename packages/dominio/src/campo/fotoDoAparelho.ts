@@ -20,6 +20,7 @@ export type LancamentoNaFila = {
   readonly enviadoEm?: string | null;
 };
 
+const ESPERANDO_OS_NUMEROS: ReadonlyArray<SituacaoNaFila> = ['aguardando_envio', 'aceito'];
 const FORA_DA_FOTO: ReadonlyArray<SituacaoNaFila> = ['recusado', 'rejeitado', 'anulado'];
 
 function situacaoSoNoHistorico({ situacao, decisao }: LancamentoNaFila): SituacaoDoEvento | undefined {
@@ -63,7 +64,7 @@ export function fotoComNaoRefletidos(
   return fila.reduce<FotoComNaoRefletidos>(
     ({ foto, naoRefletidos }, item) => {
       const soma = somarNaFoto(foto, item);
-      const ficouDeFora = soma.erro !== null && item.situacao === 'aguardando_envio';
+      const ficouDeFora = soma.erro !== null && ESPERANDO_OS_NUMEROS.includes(item.situacao);
       return {
         foto: soma.foto,
         naoRefletidos: ficouDeFora

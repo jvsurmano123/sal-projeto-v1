@@ -258,6 +258,24 @@ describe('SAA-263 · placar 9 · mesmo cocho duas vezes no dia', () => {
     expect(await aparelho.tentarLancar(distribuicao(1))).toEqual(falha({ codigo: 'cocho_ja_lancado_no_aparelho' }));
     expect(await aparelho.cofre.lerFila(I.fazenda)).toHaveLength(1);
   });
+
+  it('aceito pelo servidor antes de o pacote novo chegar, o cocho continua marcado e não grava outro', async () => {
+    const aparelho = montar();
+    await aparelho.sincronizar();
+    const id = await aparelho.lancar(distribuicao(10));
+    await aparelho.cofre.guardarPacote({
+      ...aparelho.rede.pacoteDeAgora(),
+      suplementos: pacoteDoCampoDeTeste().suplementos.map((suplemento) => ({ ...suplemento, sacos: 2 })),
+    });
+    const semPacoteNovo = { lerPacote: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })) };
+    const registrar: ServidorDoCampo['registrar'] = (_, enviados) =>
+      Promise.resolve(sucesso(enviados.map((enviado) => ({ id: enviado.id, situacao: 'aceito', erro: null }))));
+    await aparelho.sincronizar({ ...aparelho.rede.servidor, ...semPacoteNovo, registrar });
+    expect(await aparelho.situacoes()).toEqual(['aceito']);
+    expect((await aparelho.ler()).naoRefletidos.map((item) => item.id)).toEqual([id]);
+    expect(await aparelho.tentarLancar(distribuicao(1))).toEqual(falha({ codigo: 'cocho_ja_lancado_no_aparelho' }));
+    expect(await aparelho.cofre.lerFila(I.fazenda)).toHaveLength(1);
+  });
 });
 
 const LANCAMENTO_ANTIGO = '01900000-0000-7000-8000-00000000a001';

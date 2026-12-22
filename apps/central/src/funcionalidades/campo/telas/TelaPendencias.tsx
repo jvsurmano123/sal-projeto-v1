@@ -3,6 +3,7 @@ import { cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CartaoDaPendencia, type AcoesDoCartao } from '../componentes/CartaoDaPendencia.tsx';
+import { ConfirmarSegundaDistribuicao } from '../componentes/ConfirmarSegundaDistribuicao.tsx';
 import { DialogoDeDescarte } from '../componentes/DialogoDeDescarte.tsx';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { esperaOutraConta, filaDeOutrasPessoas } from '../componentes/estadoDaFaixa.ts';
@@ -10,8 +11,6 @@ import { FilaDeOutrasPessoas } from '../componentes/FilaDeOutrasPessoas.tsx';
 import { FotosNasPendencias } from '../componentes/FotosNasPendencias.tsx';
 import { useFocoNoTitulo } from '../componentes/pronto/useFocoNoTitulo.ts';
 import { TelaDoCampo } from '../componentes/TelaDoCampo.tsx';
-import { descricaoDoLancamento } from '../componentes/descricaoDoLancamento.ts';
-import { Gaveta } from '../../comum/componentes/Gaveta.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
@@ -134,8 +133,6 @@ function ExportarNoRodape() {
   );
 }
 
-const BOTAO_DA_CONFIRMACAO = cn('min-h-14 flex-1 px-4 text-base font-semibold', FOCO);
-
 function SegundaDistribuicao({ tentativa }: { readonly tentativa: TentativaDeEnvio }) {
   const { campo } = useFazendaNoCampo();
   const { aConfirmar, falhou, confirmar, cancelar } = tentativa;
@@ -147,36 +144,15 @@ function SegundaDistribuicao({ tentativa }: { readonly tentativa: TentativaDeEnv
       </p>
     );
   if (item === undefined) return null;
-  const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
-  const rodape = (
-    <>
-      <button
-        type="button"
-        onClick={cancelar}
-        className={cn(BOTAO_DA_CONFIRMACAO, 'border-2 border-foreground bg-card')}
-      >
-        Cancelar
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          confirmar(item.lancamento.id);
-        }}
-        className={cn(BOTAO_DA_CONFIRMACAO, 'bg-primary text-primary-foreground active:bg-success')}
-      >
-        Enviar esta também
-      </button>
-    </>
-  );
   return (
-    <div className="[&_header_button]:size-12">
-      <Gaveta forma="modal" titulo="Este cocho já tem distribuição neste dia" aoFechar={cancelar} rodape={rodape}>
-        <p className="text-base leading-5.5 font-semibold">{`${titulo} · ${detalhe}`}</p>
-        <p className="text-base leading-5.5">
-          Já há outro lançamento para o mesmo cocho e o mesmo dia. Se enviar este também, os sacos dos dois somam.
-        </p>
-      </Gaveta>
-    </div>
+    <ConfirmarSegundaDistribuicao
+      lancamento={item.lancamento}
+      rotulo="Enviar esta também"
+      aoCancelar={cancelar}
+      aoConfirmar={() => {
+        confirmar(item.lancamento.id);
+      }}
+    />
   );
 }
 

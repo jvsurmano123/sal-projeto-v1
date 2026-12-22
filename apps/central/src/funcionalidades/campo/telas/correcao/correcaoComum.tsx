@@ -33,18 +33,25 @@ export function useSalvarCorrecao(item: ItemDaFila) {
   const navegar = useNavigate();
   const [recusa, setRecusa] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const salvar = async (fato: FatoDoCampo) => {
+  const [segunda, setSegunda] = useState<FatoDoCampo | null>(null);
+  const enviar = async (fato: FatoDoCampo, confirmacao: { readonly segundaDistribuicao?: 'confirmada' }) => {
     setRecusa(null);
+    setSegunda(null);
     setSalvando(true);
     const resultado = await corrigirNoCampo({
       usuario: perfil.usuario,
       fazendaId,
       id: item.lancamento.id,
       fato,
+      ...confirmacao,
     }).catch(() => null);
     setSalvando(false);
     if (resultado === null) {
       setRecusa(SEM_ESPACO_NO_APARELHO);
+      return;
+    }
+    if (!resultado.ok && resultado.erro.codigo === 'cocho_ja_lancado_no_aparelho') {
+      setSegunda(fato);
       return;
     }
     if (!resultado.ok) {
@@ -54,7 +61,16 @@ export function useSalvarCorrecao(item: ItemDaFila) {
     if (online) void sincronizar();
     void navegar(`/campo/${fazendaId}/pendencias`);
   };
-  return { salvar, recusa, salvando };
+  return {
+    salvar: (fato: FatoDoCampo) => enviar(fato, {}),
+    recusa,
+    salvando,
+    segunda,
+    confirmarSegunda: (fato: FatoDoCampo) => enviar(fato, { segundaDistribuicao: 'confirmada' }),
+    cancelarSegunda: () => {
+      setSegunda(null);
+    },
+  };
 }
 
 export function BotaoSalvar({
