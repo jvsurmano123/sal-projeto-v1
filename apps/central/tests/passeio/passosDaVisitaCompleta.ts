@@ -12,6 +12,7 @@ const CAMPO = `/campo/${SERRA}`;
 const ESPACO_DE_COCHO = 'Espaço de cocho por cabeça (cm)';
 const COCHO_LIMPO = 'Cocho limpo e sem sobra velha';
 const OBSERVACAO = 'Cocho curto no piquete da sede.';
+const OBSERVACAO_GERAL = 'Equipe nova no cocho desde segunda.';
 const RESUMO = 'Fazenda em ordem. O mais urgente é aumentar o cocho da sede.';
 const FEITA = 'Aumentar o cocho da sede';
 const ABERTA = 'Conferir a linha do cocho da mata';
@@ -122,6 +123,9 @@ export async function fazerAPrimeiraVisitaSemSinal(pagina: Page): Promise<void> 
   await capturarNoCampo(pagina, 'celular-item-com-medida');
   await pagina.getByRole('button', { name: 'Salvar item' }).click();
   await expect(item.getByText('Resposta trocada. Vale a última.')).toBeVisible();
+  await pagina.getByRole('textbox', { name: 'Observação', exact: true }).fill(OBSERVACAO_GERAL);
+  await pagina.getByRole('button', { name: 'Salvar observação' }).click();
+  await expect(pagina.getByText('Observação salva')).toBeVisible();
   await sair(pagina, '1080');
 }
 
@@ -181,7 +185,7 @@ export async function entregarNoComputador(pagina: Page, visita: string): Promis
     await expect(relatorio.getByRole('region', { name: 'O que combinamos' }).getByText(titulo)).toBeVisible();
 
   const resumo = relatorio.getByRole('textbox', { name: 'Resumo para o cliente' });
-  await expect(resumo, 'a observação do celular já vem no resumo').toHaveValue(new RegExp(OBSERVACAO));
+  await expect(resumo, 'a observação do celular já vem no resumo').toHaveValue(new RegExp(OBSERVACAO_GERAL));
   await resumo.fill(RESUMO);
   await resumo.blur();
   await expect(relatorio.getByText(/^Salvo às /)).toBeVisible({ timeout: ESPERA });
