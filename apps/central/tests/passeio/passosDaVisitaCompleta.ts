@@ -1,7 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-import { PORTA_DA_PREVIA } from '../../vite.config';
 import { agoraDoProcesso, consultar, diaNaFazenda } from '../campo/apoio';
-import { CAMINHO_DO_LEITOR, desenharFotos } from '../campo/apoioDoDiaDeCampo';
+import { CAMINHO_DO_LEITOR, PREVIA, desenharFotos } from '../campo/apoioDoDiaDeCampo';
 import { entrarCompleto } from './entrarCompleto.ts';
 import { entregarAoCliente } from './entregarAoCliente.ts';
 
@@ -24,7 +23,7 @@ const UM_DIA_EM_MS = 86_400_000;
 
 export async function abrirAparelho(browser: Browser): Promise<Page> {
   const contexto = await browser.newContext({
-    baseURL: `http://localhost:${String(PORTA_DA_PREVIA)}`,
+    baseURL: PREVIA,
     viewport: CELULAR,
     geolocation: { latitude: -15.6, longitude: -56.1, accuracy: 10 },
     permissions: ['geolocation'],
