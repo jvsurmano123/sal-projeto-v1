@@ -1,9 +1,10 @@
 import type { PacoteDoCampo, Resultado, UsuarioParaAutorizar } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import { enviarFila, type DependenciasDoEnvioDaFila } from './envioDaFila.ts';
+import type { ServidorDoCampo } from './portas.ts';
 import { comPreparo, lerPreparoSeDer } from './preparoNoAparelho.ts';
 
-export type DependenciasDeSincronizarCampo = DependenciasDoEnvioDaFila;
+export type DependenciasDeSincronizarCampo = DependenciasDoEnvioDaFila & { readonly servidor: ServidorDoCampo };
 
 export type ComandoDeSincronizarCampo = {
   readonly fazendaId: string;

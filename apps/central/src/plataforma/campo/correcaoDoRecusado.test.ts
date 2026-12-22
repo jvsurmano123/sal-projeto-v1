@@ -10,6 +10,7 @@ afterEach(fecharAparelhos);
 
 const RECUSA = { situacao: 'recusado', erro: { codigo: 'saldo_insuficiente', campo: null } } as const;
 const ESPERA = { situacao: 'nao_processado', erro: { codigo: 'falha_no_servidor', campo: null } } as const;
+const POR_ENVIO = 40;
 const OITO_DIAS_EM_MS = 691_200_000;
 
 async function comRecusadoECorrecao() {
@@ -50,11 +51,11 @@ describe('SAA-263 · a correção de um lançamento recusado espera no aparelho'
     await aparelho.sincronizar();
     const recusado = await aparelho.lancar();
     aparelho.rede.respostas.set(recusado, RECUSA);
-    for (let vez = 0; vez < 24; vez += 1) await aparelho.lancar();
+    for (let vez = 0; vez < POR_ENVIO - 1; vez += 1) await aparelho.lancar();
     const correcao = await aparelho.lancar(correcaoDe(recusado));
     const { servidor, enviados } = comEspia(aparelho);
     await aparelho.sincronizar(servidor);
-    expect(enviados()).toHaveLength(25);
+    expect(enviados()).toHaveLength(POR_ENVIO);
     expect(enviados()).not.toContain(correcao);
   });
 
