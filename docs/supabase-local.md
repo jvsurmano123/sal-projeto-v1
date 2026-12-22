@@ -48,6 +48,16 @@ O script repassa os valores à CLI do Supabase (`SUPABASE_PROJECT_ID`, `SUPABASE
 
 No CI, o job `banco` usa `sal-ci-banco` com deslocamento `1000` (API 55321, banco 55322) e o `central-acesso` usa `sal-ci-acesso` com `2000` (API 56321, banco 56322). Cada job derruba sobra de execução anterior antes de subir e derruba o banco no fim, mesmo com falha (`if: always()`). Sem variáveis, nada muda para quem roda local.
 
+## Prova pesada no GitHub Actions
+
+E2E, navegador e banco local de teste não rodam na VPS. O `testes-sob-demanda.yml` roda uma suíte (`banco`, `integracao`, `acesso`, `nucleo`, `passeio`, `campo`, `push` ou `tudo`) num SHA, com Supabase próprio, sem segredo e só com os dados falsos do seed:
+
+```bash
+git push origin <SHA>:refs/heads/teste-remoto/passeio/saa-123  # ou .../passeio/<arquivo>/saa-123, nas suítes de navegador
+```
+
+O commit precisa conter o workflow. Confira no resumo da execução o SHA e as contagens (teste pulado não é prova). O validador só aceita execução com os hashes do workflow e do script iguais aos da `main`; se forem diferentes, o resumo diz "não vale como prova". Apague a branch ao terminar.
+
 ## Fazenda típica sintética (`pnpm banco:semear`)
 
 Dado de desenvolvimento e de e2e (ENG-081, ENG-108; issue #207). Fica em `supabase/seed/fazenda_tipica.sql` e é **fictício**: nenhum nome, CNPJ ou e-mail de cliente real (ENG-176).

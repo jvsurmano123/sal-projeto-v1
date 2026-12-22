@@ -5,7 +5,7 @@ import { PAGINA_DA_SERRA_DOURADA } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
 const CONSULTORA_B = 'consultora-b@maxima.test';
-const QA = 'QA-CONSULTOR-20261204';
+const QA = 'QA-NUCLEO-20261222';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -41,7 +41,14 @@ test('consultor valida rebanho, nutrição, projeção, dieta e confinamento no 
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/dieta-planejada`);
   await page.getByRole('button', { name: '+ Sistema' }).click();
   await page.getByLabel('Nome', { exact: true }).last().fill(QA);
+  await page.getByLabel('Ingredientes (separados por vírgula)').last().fill('Milho');
+  await page.getByLabel('kg/cab/dia').last().fill('10');
+  await page.getByLabel('Milho · %').last().fill('100');
+  const gravacao = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/functions/v1/guardar-dieta-planejada'),
+  );
   await page.getByRole('button', { name: 'Salvar dieta' }).click();
+  expect((await gravacao).ok()).toBe(true);
   await expect(page.getByLabel('Nome', { exact: true }).last()).toHaveValue(QA);
   await page.reload();
   await expect(page.getByLabel('Nome', { exact: true }).last()).toHaveValue(QA);

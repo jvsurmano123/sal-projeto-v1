@@ -1,0 +1,104 @@
+name: Prova pesada
+
+on:
+  push:
+    branches: ['teste-remoto/**']
+  workflow_dispatch:
+    inputs:
+      suite:
+        type: choice
+        options: [banco, integracao, acesso, nucleo, passeio, campo, push, tudo]
+      alvo: { type: string, description: SHA completo ou branch (vazio = a branch escolhida acima) }
+      arquivo: { type: string, description: 'Um arquivo da suíte, sem pasta e sem extensão (vazio = todos)' }
+
+concurrency:
+  group: prova-pesada-${{ github.ref }}-${{ inputs.suite }}-${{ inputs.alvo }}-${{ inputs.arquivo }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CENTRAL_PORTA_DESENVOLVIMENTO: '5280'
+  CENTRAL_PORTA_PREVIA: '5281'
+  VITE_SUPABASE_URL: https://example.supabase.co
+  VITE_SUPABASE_ANON_KEY: dummy
+  VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
+  VITE_AMBIENTE: producao
+
+jobs:
+  remoto-alvo:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.alvo.outputs.sha }}
+      caminho: ${{ steps.alvo.outputs.caminho }}
+      partes: ${{ steps.alvo.outputs.partes }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Validar o pedido e resolver o SHA
+        id: alvo
+        env:
+          EVENTO: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          SHA_DO_EVENTO: ${{ github.sha }}
+          SUITE_PEDIDA: ${{ inputs.suite }}
+          ALVO_PEDIDO: ${{ inputs.alvo }}
+          ARQUIVO_PEDIDO: ${{ inputs.arquivo }}
+        run: .github/scripts/alvo-da-prova-pesada.sh
+
+  remoto-suite:
+    name: remoto-${{ matrix.suite }}-${{ matrix.parte }}
+    needs: remoto-alvo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.remoto-alvo.outputs.partes) }}
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-remoto
+      SHA: ${{ needs.remoto-alvo.outputs.sha }}
+      CAMINHO: ${{ needs.remoto-alvo.outputs.caminho }}
+      SUITE: ${{ matrix.suite }}
+      PARTE: ${{ matrix.parte }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: '${{ needs.remoto-alvo.outputs.sha }}', persist-credentials: false }
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Conferir o SHA e instalar sem cache compartilhado
+        run: test "$(git rev-parse HEAD)" = "$SHA" && pnpm install --frozen-lockfile
+      - name: Subir o Supabase local deste job, com migrations e seed de dados falsos
+        run: pnpm banco:subir && pnpm banco:testar && pnpm banco:semear
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      - name: Rodar a suíte
+        shell: bash
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          export API_URL ANON_KEY SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          case "$SUITE" in
+            banco) pnpm banco:tipos:conferir ;;
+            integracao) pnpm --filter @central/app test:integracao ;;
+            *) pnpm --filter @central/app "test:e2e:$SUITE" ${CAMINHO:+"$CAMINHO"} "--shard=$PARTE" ;;
+          esac 2>&1 | tee "$RUNNER_TEMP/prova.log"
+      - name: Publicar o resultado no resumo
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p apps/central/test-results && cp "$RUNNER_TEMP/prova.log" apps/central/test-results/
+          {
+            printf '### %s %s, SHA `%s`\n\n```text\n' "$SUITE" "$PARTE" "$SHA"
+            grep -E '^ +(✓|✘|-) |^ +[0-9]+ (passed|failed|skipped|flaky|did not run)|^ +Tests +' "$RUNNER_TEMP/prova.log" || echo 'sem contagem de testes: veja o log'
+            printf '```\n'
+          } >>"$GITHUB_STEP_SUMMARY"
+      - name: Guardar o relatório
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: remoto-${{ matrix.suite }}-${{ strategy.job-index }}
+          path: apps/central/test-results/
+          retention-days: 7
