@@ -89,7 +89,7 @@ export function criarServidor(inicial: PacoteDoCampo = pacoteDoCampoDeTeste({ ve
   return { servidor, lancamentos, respostas, pacoteDeAgora };
 }
 
-export function montar(rede = criarServidor(), agora = AGORA_NO_CAMPO) {
+export function montar(rede = criarServidor(), agora = AGORA_NO_CAMPO, pessoa = usuario) {
   sequencia += 1;
   const banco = abrirBancoDoAparelho(`sem-internet-${String(sequencia)}`);
   abertos.push(banco);
@@ -116,11 +116,11 @@ export function montar(rede = criarServidor(), agora = AGORA_NO_CAMPO) {
     fotos,
     rede,
     lancar: async (fato = distribuicao()) => {
-      const lancado = await lancar({ usuario, ...fazenda, diaFato: HOJE_NO_CAMPO, fato });
+      const lancado = await lancar({ usuario: pessoa, ...fazenda, diaFato: HOJE_NO_CAMPO, fato });
       if (!lancado.ok) throw new Error(lancado.erro.codigo);
       return lancado.valor.id;
     },
-    tentarLancar: (fato = distribuicao()) => lancar({ usuario, ...fazenda, diaFato: HOJE_NO_CAMPO, fato }),
+    tentarLancar: (fato = distribuicao()) => lancar({ usuario: pessoa, ...fazenda, diaFato: HOJE_NO_CAMPO, fato }),
     fotografar: async (eventoId: string) => {
       const foto = await guardar({ ...fazenda, eventoId, jpegBase64: '/9j/4AAQ', ...SEM_LOCAL });
       if (!foto.ok) throw new Error('sem foto');
@@ -128,7 +128,7 @@ export function montar(rede = criarServidor(), agora = AGORA_NO_CAMPO) {
     },
     sincronizar: (servidor = rede.servidor) => criarSincronizarCampo({ cofre, servidor, relogio })(fazenda),
     corrigir: (id: string, fato: FatoDoCampo) =>
-      criarCorrigirNoCampo({ cofre, relogio, ids })({ usuario, ...fazenda, id, fato }),
+      criarCorrigirNoCampo({ cofre, relogio, ids })({ usuario: pessoa, ...fazenda, id, fato }),
     descartar: (id: string) => criarDescartarDoCampo({ cofre })({ ...fazenda, id, autorId: usuario.id }),
     enviarFotos: (usuarioId: string = usuario.id) => enviarFotosDoCampo({ ...fazenda, usuarioId }),
     passarMinutos: (minutos: number) => {

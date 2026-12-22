@@ -1,7 +1,15 @@
-import { dependeDeAlgum, falha, sucesso, type Resultado } from '@central/dominio';
+import {
+  falha,
+  motivoParaEsperar,
+  semParados,
+  sucesso,
+  type LancamentosParados,
+  type MotivoDaParada,
+  type Resultado,
+} from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Relogio } from '../../compartilhado/portas.ts';
-import type { CofreDoCampo, ItemDaFila, ServidorDoCampo } from './portas.ts';
+import type { CofreDoCampo, ItemDaFila, ResultadoDoEnvio, ServidorDoCampo } from './portas.ts';
 
 export type DependenciasDoEnvioDaFila = {
   readonly cofre: CofreDoCampo;
@@ -12,7 +20,8 @@ export type DependenciasDoEnvioDaFila = {
 type Parte = ReadonlyArray<ItemDaFila>;
 
 type Andamento = {
-  readonly parados: Set<string>;
+  readonly parados: LancamentosParados;
+  readonly posicoes: ReadonlyMap<string, number>;
   readonly adiadas: Parte[];
   seguidas: number;
   houveSucesso: boolean;
@@ -28,6 +37,7 @@ type Envio = {
 const LANCAMENTOS_POR_ENVIO = 40;
 const FALHAS_SOZINHAS_PARA_ADIAR = 3;
 const METADES = 2;
+const AUTOR_FORA_DO_APARELHO = 'autor_fora_do_aparelho';
 const DIAS_ESPERANDO_O_RECUSADO = 7;
 const UM_DIA_EM_MS = 86_400_000;
 
@@ -40,12 +50,38 @@ function partes(itens: Parte): ReadonlyArray<Parte> {
 
 const idDe = ({ lancamento }: ItemDaFila): string => lancamento.id;
 
-function semOsDependentes(parte: Parte, parados: Set<string>): Parte {
+function paradosAntesDe(item: ItemDaFila, { parados, posicoes }: Andamento): LancamentosParados {
+  const posicao = posicoes.get(idDe(item)) ?? 0;
+  const anteriores = [...parados.emEspera].filter(([id]) => (posicoes.get(id) ?? 0) < posicao);
+  return { recusados: parados.recusados, emEspera: new Map(anteriores) };
+}
+
+function semOsDependentes(parte: Parte, andamento: Andamento): Parte {
   return parte.filter((item) => {
-    if (!dependeDeAlgum(item.lancamento, parados)) return true;
-    parados.add(idDe(item));
-    return false;
+    const espera = motivoParaEsperar(item.lancamento, paradosAntesDe(item, andamento));
+    if (espera !== null) andamento.parados[espera].set(idDe(item), item.lancamento);
+    return espera === null;
   });
+}
+
+function motivoDaResposta(
+  item: ItemDaFila,
+  { situacao, erro }: ResultadoDoEnvio,
+  andamento: Andamento,
+): MotivoDaParada | null {
+  if (situacao === 'recusado') return 'recusados';
+  if (situacao !== 'nao_processado') return null;
+  if (erro?.codigo === AUTOR_FORA_DO_APARELHO) return 'recusados';
+  return motivoParaEsperar(item.lancamento, paradosAntesDe(item, andamento)) ?? 'emEspera';
+}
+
+function anotarParados(parte: Parte, resultados: ReadonlyArray<ResultadoDoEnvio>, andamento: Andamento): void {
+  const porId = new Map(resultados.map((resultado) => [resultado.id, resultado]));
+  for (const item of parte) {
+    const resultado = porId.get(idDe(item));
+    const parada = resultado === undefined ? null : motivoDaResposta(item, resultado, andamento);
+    if (parada !== null) andamento.parados[parada].set(idDe(item), item.lancamento);
+  }
 }
 
 async function enviarParte(envio: Envio, parte: Parte): Promise<Resultado<null, FalhaDeConexao>> {
@@ -56,16 +92,14 @@ async function enviarParte(envio: Envio, parte: Parte): Promise<Resultado<null, 
   );
   if (!enviado.ok) return enviado;
   await cofre.marcarEnviados(envio.fazendaId, enviado.valor, new Date(relogio.agora()).toISOString());
-  for (const { id, situacao } of enviado.valor) {
-    if (situacao === 'nao_processado' || situacao === 'recusado') envio.andamento.parados.add(id);
-  }
+  anotarParados(parte, enviado.valor, envio.andamento);
   return sucesso(null);
 }
 
 function parar(envio: Envio, parte: Parte, erro: FalhaDeConexao): void {
   const { andamento } = envio;
   andamento.falhou ??= erro;
-  for (const item of parte) andamento.parados.add(idDe(item));
+  for (const item of parte) andamento.parados.emEspera.set(idDe(item), item.lancamento);
 }
 
 async function separarODefeituoso(envio: Envio, parte: Parte, erro: FalhaDeConexao): Promise<void> {
@@ -88,7 +122,7 @@ async function separarODefeituoso(envio: Envio, parte: Parte, erro: FalhaDeConex
 async function enviarSeparando(envio: Envio, itens: Parte): Promise<void> {
   const { andamento } = envio;
   if (andamento.falhou?.codigo === 'sem_conexao') return;
-  const parte = semOsDependentes(itens, andamento.parados);
+  const parte = semOsDependentes(itens, andamento);
   if (parte.length === 0) return;
   const enviada = await enviarParte(envio, parte);
   if (enviada.ok) {
@@ -104,20 +138,19 @@ async function voltarNasAdiadas(envio: Envio): Promise<void> {
   const { andamento } = envio;
   if (!andamento.houveSucesso) return;
   for (const parte of andamento.adiadas.splice(0)) {
-    for (const item of parte) andamento.parados.delete(idDe(item));
+    for (const item of parte) andamento.parados.emEspera.delete(idDe(item));
     andamento.seguidas = 0;
     await enviarSeparando(envio, parte);
   }
 }
 
-function recusadosEsperandoAcao(fila: Parte, agora: number): Set<string> {
+function recusadosEsperandoAcao(fila: Parte, agora: number): Parte {
   const reenviados = new Set(fila.map(({ lancamento }) => lancamento.corrigeEventoId));
-  const esperando = fila.filter(({ lancamento, situacao, recusadoEm = lancamento.registradoEm }) => {
+  return fila.filter(({ lancamento, situacao, recusadoEm = lancamento.registradoEm }) => {
     if (situacao !== 'recusado' && situacao !== 'rejeitado') return false;
     const espera = agora - Date.parse(recusadoEm);
     return espera < DIAS_ESPERANDO_O_RECUSADO * UM_DIA_EM_MS && !reenviados.has(lancamento.id);
   });
-  return new Set(esperando.map(idDe));
 }
 
 export async function enviarFila(
@@ -126,8 +159,12 @@ export async function enviarFila(
 ): Promise<Resultado<null, FalhaDeConexao>> {
   const fila = await dependencias.cofre.lerFila(fazendaId);
   const aguardando = fila.filter(({ situacao }) => situacao === 'aguardando_envio');
+  const parados = semParados();
+  for (const item of recusadosEsperandoAcao(fila, dependencias.relogio.agora()))
+    parados.recusados.set(idDe(item), item.lancamento);
   const andamento: Andamento = {
-    parados: recusadosEsperandoAcao(fila, dependencias.relogio.agora()),
+    parados,
+    posicoes: new Map(aguardando.map((item, posicao) => [idDe(item), posicao])),
     adiadas: [],
     seguidas: 0,
     houveSucesso: false,

@@ -128,6 +128,7 @@ export {
   type GeradorDoPdfEmMemoria,
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
+export { batida, compra, distribuicao, morte, SEM_PRODUTO_PRONTO } from './fatosEmOrdem.ts';
 export { criarCofreDoCampoEmMemoria } from './cofreDoCampoEmMemoria.ts';
 export { criarGuardaDoPerfilEmMemoria } from './guardaDoPerfilEmMemoria.ts';
 export { AGORA_NO_CAMPO, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';

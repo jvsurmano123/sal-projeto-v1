@@ -9,6 +9,14 @@ export type SaidaDaSessao = {
   readonly signOut: (opcoes?: { readonly scope: 'local' }) => Promise<{ readonly error: unknown }>;
 };
 
+type CriadorDaSaida = (sessaoGuardada: string) => SaidaDaSessao;
+
+const saidasSeparadas = new WeakMap<SaidaDaSessao, CriadorDaSaida>();
+
+export function sairEmSeparado(sessao: SaidaDaSessao, criar: CriadorDaSaida): void {
+  saidasSeparadas.set(sessao, criar);
+}
+
 function chavesQueCombinam(armazenamento: Storage, padrao: RegExp): ReadonlyArray<string> {
   return Array.from({ length: armazenamento.length }, (_, posicao) => armazenamento.key(posicao) ?? '').filter(
     (chave) => padrao.test(chave),
@@ -45,29 +53,26 @@ function apagarSessaoGuardada(armazenamento: Storage): void {
   for (const chave of chavesQueCombinam(armazenamento, CHAVES_DA_SESSAO)) armazenamento.removeItem(chave);
 }
 
-function saiuSemErro(saida: ReturnType<SaidaDaSessao['signOut']>): Promise<boolean> {
-  return saida.then(
-    ({ error }) => error === null,
-    () => false,
-  );
-}
-
-async function terminarSaidaAtrasada(sessao: SaidaDaSessao, armazenamento: Storage): Promise<void> {
-  const alguemEntrou = () => armazenamento.getItem(CHAVE_DA_SESSAO_ABERTA) !== null;
-  if (alguemEntrou()) return;
-  apagarSessaoGuardada(armazenamento);
-  await saiuSemErro(sessao.signOut({ scope: 'local' }));
-  if (!alguemEntrou()) apagarSessaoGuardada(armazenamento);
+function saidaDaSessaoGuardada(sessao: SaidaDaSessao, armazenamento: Storage): SaidaDaSessao | null {
+  const criar = saidasSeparadas.get(sessao);
+  if (criar === undefined) return sessao;
+  const [chave] = chavesQueCombinam(armazenamento, CHAVE_DA_SESSAO);
+  const guardada = chave === undefined ? null : armazenamento.getItem(chave);
+  return guardada === null ? null : criar(guardada);
 }
 
 export async function encerrarSessaoNoAparelho(sessao: SaidaDaSessao, armazenamento: Storage): Promise<void> {
+  const saida = saidaDaSessaoGuardada(sessao, armazenamento);
   armazenamento.removeItem(CHAVE_DA_SESSAO_ABERTA);
   armazenamento.removeItem(CHAVE_DA_PESSOA_DO_APARELHO);
-  const saida = saiuSemErro(sessao.signOut({ scope: 'local' }));
+  apagarSessaoGuardada(armazenamento);
+  if (saida === null) return;
   const prazo = new Promise<void>((resolver) => {
     setTimeout(resolver, PRAZO_DA_SAIDA_EM_MS);
   });
-  await Promise.race([saida, prazo]);
-  apagarSessaoGuardada(armazenamento);
-  void saida.then((saiu) => (saiu ? undefined : terminarSaidaAtrasada(sessao, armazenamento)));
+  const encerrada = saida.signOut({ scope: 'local' }).then(
+    () => undefined,
+    () => undefined,
+  );
+  await Promise.race([encerrada, prazo]);
 }

@@ -115,16 +115,13 @@ function lerFila(banco: BancoDoAparelho, fazendaId: string): Promise<LinhaDaFila
   return banco.fila.where('[fazendaId+ordem]').between([fazendaId, 0], [fazendaId, Infinity]).toArray();
 }
 
-async function eventosComFotoPendente(
-  banco: BancoDoAparelho,
-  eventos: ReadonlyArray<string>,
-): Promise<ReadonlyArray<string>> {
-  if (eventos.length === 0) return [];
-  const fotos = await banco.fotos
-    .where('eventoId')
-    .anyOf([...eventos])
-    .toArray();
-  return fotos.filter(({ situacao }) => situacao !== 'enviada').map(({ eventoId }) => eventoId);
+async function comFotoPendente(banco: BancoDoAparelho, linhas: ReadonlyArray<LinhaDaFila>): Promise<string[]> {
+  if (linhas.length === 0) return [];
+  const eventosDaLinha = ({ id, lancamento: { corrigeEventoId } }: LinhaDaFila) =>
+    corrigeEventoId === undefined ? [id] : [id, corrigeEventoId];
+  const fotos = await banco.fotos.where('eventoId').anyOf(linhas.flatMap(eventosDaLinha)).toArray();
+  const pendentes = new Set(fotos.filter(({ situacao }) => situacao !== 'enviada').map(({ eventoId }) => eventoId));
+  return linhas.filter((linha) => eventosDaLinha(linha).some((evento) => pendentes.has(evento))).map(({ id }) => id);
 }
 
 async function guardarPacoteEConferirFila(
@@ -136,9 +133,10 @@ async function guardarPacoteEConferirFila(
     if (!pacoteMaisNovo((await banco.pacotes.get(pacote.fazendaId)) ?? null, pacote)) return;
     await banco.pacotes.put(pacote);
     const fila = await lerFila(banco, pacote.fazendaId);
-    const candidatos = filaDepoisDoPacote(pacote, fila, { aceitosAntes, comFotoPendente: [] }).retirar;
-    const comFotoPendente = await eventosComFotoPendente(banco, candidatos);
-    const { mudancas, retirar } = filaDepoisDoPacote(pacote, fila, { aceitosAntes, comFotoPendente });
+    const candidatos = new Set(filaDepoisDoPacote(pacote, fila, { aceitosAntes, comFotoPendente: [] }).retirar);
+    const linhas = fila.filter(({ id }) => candidatos.has(id));
+    const contexto = { aceitosAntes, comFotoPendente: await comFotoPendente(banco, linhas) };
+    const { mudancas, retirar } = filaDepoisDoPacote(pacote, fila, contexto);
     for (const { id, ...mudanca } of mudancas) await banco.fila.update(id, { ...mudanca, erro: null });
     await banco.fila.bulkDelete([...retirar]);
   });

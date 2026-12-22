@@ -5,6 +5,7 @@ import { CircleCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { CampoDeSelecao } from '../componentes/CampoDeSelecao.tsx';
+import { ConfirmarSegundaDistribuicao } from '../componentes/ConfirmarSegundaDistribuicao.tsx';
 import { descricaoDoLancamento } from '../componentes/descricaoDoLancamento.ts';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { NumeroDoCampo } from '../componentes/NumeroDoCampo.tsx';
@@ -58,6 +59,24 @@ function erroDoCocho(foto: PacoteDoCampo, payload: Distribuicao, cochoId: string
   return 'Escolha o pasto onde o lote está hoje.';
 }
 
+function SegundaNoCocho({
+  item,
+  correcao: { segunda, confirmarSegunda, cancelarSegunda },
+}: {
+  readonly item: ItemDaFila;
+  readonly correcao: ReturnType<typeof useSalvarCorrecao>;
+}) {
+  if (segunda === null) return null;
+  return (
+    <ConfirmarSegundaDistribuicao
+      lancamento={{ ...item.lancamento, ...segunda }}
+      rotulo="Salvar esta também"
+      aoCancelar={cancelarSegunda}
+      aoConfirmar={() => void confirmarSegunda(segunda)}
+    />
+  );
+}
+
 function FormularioDaDistribuicao({ item, payload }: { readonly item: ItemDaFila; readonly payload: Distribuicao }) {
   const { campo, nomeDaFazenda } = useFazendaNoCampo();
   const [cochoId, setCochoId] = useState(payload.cochoId);
@@ -90,6 +109,7 @@ function FormularioDaDistribuicao({ item, payload }: { readonly item: ItemDaFila
           });
         }}
       />
+      <SegundaNoCocho item={item} correcao={correcao} />
     </div>
   );
 }

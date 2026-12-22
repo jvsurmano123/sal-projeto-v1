@@ -79,6 +79,13 @@ export {
   type PedidoDoCocho,
 } from './cochoJaLancado.ts';
 export { dependeDeAlgum } from './dependenciaDoLancamento.ts';
+export {
+  motivoParaEsperar,
+  precisaVirDepois,
+  semParados,
+  type LancamentosParados,
+  type MotivoDaParada,
+} from './ordemDoLancamento.ts';
 export { anteriorDaCorrecao, eventoJaNoPacote } from './correcaoNoCampo.ts';
 export { quemLancou, type PessoaDoCampo, type QuemLancou } from './pessoaDoCampo.ts';
 export {

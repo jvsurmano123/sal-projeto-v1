@@ -3,7 +3,7 @@ import {
   autorizarLancamento,
   diaNaFazenda,
   falha,
-  fotoComNaoRefletidos,
+  fotoDoAparelho,
   sucesso,
   versoesConhecidas,
   type ErroDoCampo,
@@ -16,10 +16,11 @@ import {
 } from '@central/dominio';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import { fotoDoNovoLancamento } from './fotosDoCampo.ts';
-import { cochoJaGuardado, montarLancamento, type CochoJaGuardado } from './lancarNoCampo.ts';
+import { montarLancamento, type CochoJaGuardado } from './lancarNoCampo.ts';
+import { temOutraNoCocho, type ConfirmacaoDaSegunda } from './outraNoCocho.ts';
 import type { CofreDoCampo, ItemDaFila } from './portas.ts';
 
-export type ComandoDeCorrigir = {
+export type ComandoDeCorrigir = ConfirmacaoDaSegunda & {
   readonly usuario: UsuarioParaAutorizar;
   readonly fazendaId: string;
   readonly id: string;
@@ -109,10 +110,11 @@ async function lerParaCorrigir(
   if (erro !== null) return falha(erro);
   const pacote = await cofre.lerPacote(comando.fazendaId);
   if (pacote === null) return falha({ codigo: 'sem_pacote_no_aparelho' });
-  const { foto, naoRefletidos } = fotoComNaoRefletidos(pacote, fila);
-  const { diaFato } = item.lancamento;
-  const guardado = cochoJaGuardado(fila, naoRefletidos, { diaFato, fato: comando.fato });
-  return guardado === null ? sucesso({ item, pacote, foto }) : falha(guardado);
+  const { id, fazendaId, fato, segundaDistribuicao } = comando;
+  const noCocho = { id, fazendaId, diaFato: item.lancamento.diaFato, fato };
+  if (segundaDistribuicao !== 'confirmada' && (await temOutraNoCocho(cofre, fila, noCocho)))
+    return falha({ codigo: 'cocho_ja_lancado_no_aparelho' });
+  return sucesso({ item, pacote, foto: fotoDoAparelho(pacote, fila) });
 }
 
 export function criarCorrigirNoCampo({ cofre, relogio, ids }: DependenciasDeCorrigir) {

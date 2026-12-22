@@ -1,11 +1,12 @@
-import { DatabaseZap, LoaderCircle } from 'lucide-react';
+import { autorizar } from '@central/dominio';
+import { DatabaseZap, LoaderCircle, Tractor } from 'lucide-react';
 import { lazy, Suspense, useEffect } from 'react';
-import { Outlet, useParams } from 'react-router';
+import { Outlet, useNavigate, useParams } from 'react-router';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { ProvedorDasFotos } from '../dados/fotosNaoGuardadas.tsx';
 import { ProvedorDosRascunhos } from '../dados/rascunhosDoCampo.tsx';
-import { useCampoNoAparelho } from '../dados/useCampoNoAparelho.ts';
+import { useCampoNoAparelho, type LeituraDoAparelho } from '../dados/useCampoNoAparelho.ts';
 import { useSincronizacao } from '../dados/useSincronizacao.ts';
 import { aplicarTemaGuardado } from '../dados/useTemaDoCampo.ts';
 import { usePerfilDoCampo } from './PortaoDoCampo.tsx';
@@ -26,18 +27,38 @@ function TelasDaFazenda() {
   );
 }
 
+function pendentesDe(leitura: LeituraDoAparelho, usuarioId: string): number {
+  if (leitura.tipo !== 'pronta') return 0;
+  return leitura.campo.fila.filter(({ situacao, autorId }) => situacao === 'aguardando_envio' && autorId === usuarioId)
+    .length;
+}
+
+function FazendaForaDaConta({ pendentes }: { readonly pendentes: number }) {
+  const navegar = useNavigate();
+  return (
+    <main className="flex min-h-dvh flex-col gap-4 bg-background p-4 font-body text-foreground">
+      <EstadoDoCampo
+        icone={Tractor}
+        titulo="Esta fazenda não está na sua conta"
+        acao={{ rotulo: 'Ver minhas fazendas', aoClicar: () => void navegar('/campo') }}
+      >
+        {pendentes === 0
+          ? 'Peça ao gerente para liberar o acesso.'
+          : 'Peça ao gerente para liberar o acesso. O que você lançou continua guardado neste aparelho e sobe com internet.'}
+      </EstadoDoCampo>
+    </main>
+  );
+}
+
 export function CascaDoCampo() {
   const { fazendaId = '' } = useParams();
   const perfil = usePerfilDoCampo();
   const leitura = useCampoNoAparelho(fazendaId);
-  const pendentes =
-    leitura.tipo === 'pronta'
-      ? leitura.campo.fila.filter(
-          ({ situacao, autorId }) => situacao === 'aguardando_envio' && autorId === perfil.usuarioId,
-        ).length
-      : 0;
+  const pendentes = pendentesDe(leitura, perfil.usuarioId);
   const { online, semSinalDesde, envio, sincronizar } = useSincronizacao(fazendaId, pendentes, perfil.usuario);
   useEffect(aplicarTemaGuardado, []);
+  const daConta = autorizar(perfil.usuario, { tipo: 'ver_a_fazenda' }, { id: fazendaId }).ok;
+  if (leitura.tipo !== 'lendo' && !daConta) return <FazendaForaDaConta pendentes={pendentes} />;
   if (leitura.tipo === 'pronta') {
     return (
       <ProvedorDaFazendaNoCampo

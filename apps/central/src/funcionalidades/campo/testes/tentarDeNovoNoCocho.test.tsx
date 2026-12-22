@@ -50,3 +50,28 @@ describe('SAA-263 · tentar de novo não lança o cocho duas vezes sem perguntar
     expect((await cofre.lerFila(I.fazenda))[0]?.situacao).toBe('recusado');
   });
 });
+
+describe('SAA-263 · corrigir não lança o cocho duas vezes sem perguntar', () => {
+  async function salvarCorrecao() {
+    const { cofre } = await abrirPendencias({ itens: [novoItem({ situacao: 'recusado' }), novoItem()] });
+    const situacoes = async () => (await cofre.lerFila(I.fazenda)).map(({ situacao }) => situacao);
+    fireEvent.click(await screen.findByRole('link', { name: 'Corrigir' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar correção' }));
+    return { situacoes, dialogo: await screen.findByRole('dialog', { name: TITULO }) };
+  }
+
+  it('cancelar volta para a correção e não muda nada', async () => {
+    const { situacoes, dialogo } = await salvarCorrecao();
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeTruthy();
+    expect(await situacoes()).toEqual(['recusado', 'aguardando_envio']);
+  });
+
+  it('confirmar guarda a correção na fila e volta para Pendências', async () => {
+    const { situacoes, dialogo } = await salvarCorrecao();
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar esta também' }));
+    expect(await screen.findByText('Pendências de envio')).toBeTruthy();
+    expect(await situacoes()).toEqual(['aguardando_envio', 'aguardando_envio']);
+  });
+});

@@ -76,3 +76,37 @@ describe('T-592 · corrigir o lançamento que o servidor recusou', () => {
     });
   });
 });
+
+describe('SAA-263 · corrigir com outra distribuição no mesmo cocho e dia', () => {
+  async function comOutra(situacao: 'recusado' | 'rejeitado') {
+    const montado = await montarComRecusado();
+    const { cofre, id } = montado;
+    await cofre.marcar([{ id, situacao, erro: null, enviadoEm: null }]);
+    const outra = await criarLancarNoCampo({
+      cofre,
+      relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
+      ids: { gerar: () => '01900000-0000-7000-9000-000000000002' },
+    })({ usuario, fazendaId: I.fazenda, diaFato: HOJE_NO_CAMPO, fato: distribuicao(1) });
+    if (!outra.ok) throw new Error(outra.erro.codigo);
+    const comando = { usuario, fazendaId: I.fazenda, id, fato: distribuicao(1) };
+    return { ...montado, comando, outra: outra.valor.id };
+  }
+
+  it.each(['recusado', 'rejeitado'] as const)('o %s pede confirmação e não muda nada', async (situacao) => {
+    const { cofre, corrigir, comando } = await comOutra(situacao);
+    expect(await corrigir(comando)).toEqual({ ok: false, erro: { codigo: 'cocho_ja_lancado_no_aparelho' } });
+    expect((await cofre.lerFila(I.fazenda)).map((item) => item.situacao)).toEqual([situacao, 'aguardando_envio']);
+  });
+
+  it('confirmada, a correção vai para a fila', async () => {
+    const { cofre, corrigir, comando } = await comOutra('recusado');
+    expect((await corrigir({ ...comando, segundaDistribuicao: 'confirmada' })).ok).toBe(true);
+    expect((await cofre.lerFila(I.fazenda)).every((item) => item.situacao === 'aguardando_envio')).toBe(true);
+  });
+
+  it('a que o servidor já aceitou também conta, dentro ou fora do pacote', async () => {
+    const { cofre, corrigir, comando, outra } = await comOutra('recusado');
+    await cofre.marcar([{ id: outra, situacao: 'aceito', erro: null, enviadoEm: '2026-12-03T23:00:00.000Z' }]);
+    expect(await corrigir(comando)).toMatchObject({ erro: { codigo: 'cocho_ja_lancado_no_aparelho' } });
+  });
+});
