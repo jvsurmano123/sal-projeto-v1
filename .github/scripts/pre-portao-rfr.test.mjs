@@ -51,11 +51,14 @@ async function rodar({
   arquivo = 'codigo.ts',
   corpo = 'Issue: SAA-1',
   checks = {},
+  maisChecks = [],
+  status = 'added',
+  antes = [],
   headAtual,
   mudados,
 } = {}) {
   const { sha, nomes } = criarHead(linhas, adr, arquivo);
-  const files = nomes.map((filename) => ({ filename, status: 'added' }));
+  const files = [...antes, ...nomes.map((filename) => ({ filename, status }))];
   const rotas = {
     [`/pulls/${PR}`]: { head: { sha: headAtual ?? sha }, base: { sha: BASE }, body: corpo, changed_files: mudados ?? files.length },
     [`/pulls/${PR}/files`]: files,
@@ -63,14 +66,18 @@ async function rodar({
       check_runs: [...CHECKS, ...CHECKS_E2E].map((name, id) => {
         const conclusion = CHECKS_E2E.includes(name) ? 'skipped' : 'success';
         return { id, name, status: 'completed', conclusion, ...checks[name] };
-      }),
+      }).concat(maisChecks),
     },
   };
   let consultas = 0;
   const api = createServer((req, res) => {
     const rota = req.url.split('?')[0].replace('/repos/dono/repo', '');
     if (rota.endsWith('/check-runs')) consultas += 1;
-    res.writeHead(rotas[rota] ? 200 : 404).end(JSON.stringify(rotas[rota] ?? {}));
+    const pagina = Number(new URL(req.url, 'http://x').searchParams.get('page') ?? 1);
+    const recorte = (lista) => lista.slice((pagina - 1) * 100, pagina * 100);
+    const dados = rotas[rota] ?? {};
+    const resposta = dados.check_runs ? { check_runs: recorte(dados.check_runs) } : dados;
+    res.writeHead(rotas[rota] ? 200 : 404).end(JSON.stringify(Array.isArray(dados) ? recorte(dados) : resposta));
   });
   await new Promise((ok) => api.listen(0, '127.0.0.1', ok));
   const processo = spawn(process.execPath, [SCRIPT], {
@@ -137,6 +144,51 @@ test('SAA-265 cada check obrigatório ausente, pendente ou vermelho bloqueia', a
       const { exit, saida } = await rodar({ checks: { [nome]: estado } });
       assert.match(`${exit} ${saida}`, new RegExp(`^1 [^]*CI obrigatório (vermelho|pendente)[^\\n]*${nome}`));
     }
+});
+test('SAA-265 check cancelado, expirado ou que falhou ao iniciar bloqueia', async () => {
+  for (const conclusion of ['cancelled', 'timed_out', 'startup_failure', 'action_required']) {
+    const r = await rodar({ checks: { testes: { conclusion } } });
+    assert.match(r.saida, new RegExp(`CI obrigatório vermelho[^\\n]*testes \\(${conclusion}\\)`));
+    assert.equal(r.exit, 1);
+  }
+});
+test('SAA-265 vale a execução mais nova do check, em qualquer ordem da lista', async () => {
+  const run = (id, conclusion) => ({ id, name: 'testes', status: 'completed', conclusion });
+  for (const [velha, nova, exit] of [
+    ['success', 'failure', 1],
+    ['failure', 'success', 0],
+  ]) {
+    const pares = [run(50, velha), run(51, nova)];
+    for (const maisChecks of [pares, [...pares].reverse()])
+      assert.equal((await rodar({ checks: { testes: { name: 'outro' } }, maisChecks })).exit, exit);
+  }
+});
+test('SAA-265 check vermelho na 2ª página da API bloqueia', async () => {
+  const outros = Array.from({ length: 100 }, (_, i) => ({ id: 100 + i, name: `x${i}`, status: 'completed', conclusion: 'success' }));
+  const maisChecks = [...outros, { id: 999, name: 'testes', status: 'completed', conclusion: 'failure' }];
+  assert.match((await rodar({ maisChecks })).saida, /CI obrigatório vermelho[^\n]*testes \(failure\)/);
+});
+test('SAA-265 ADR alterado, renomeado ou na 2ª página de arquivos é conferido; removido não', async () => {
+  for (const status of ['modified', 'renamed']) bloqueadoSemEsperar(await rodar({ adr: ADR_SEM_CHECKLIST, status }), ADR);
+  const antes = Array.from({ length: 100 }, (_, i) => ({ filename: `a${i}.ts`, status: 'added' }));
+  bloqueadoSemEsperar(await rodar({ adr: ADR_SEM_CHECKLIST, antes }), ADR);
+  assert.equal((await rodar({ antes: [{ filename: 'docs/adr/0009-fora.md', status: 'removed' }] })).exit, 0);
+});
+test('SAA-265 ADR em subpasta, com extensão .MD ou binário também é conferido', async () => {
+  for (const arquivo of ['docs/adr/sub/x.md', 'docs/adr/X.MD']) bloqueadoSemEsperar(await rodar({ arquivo }), ADR);
+  bloqueadoSemEsperar(await rodar({ adr: '# ADR\0\n' }), /não é um arquivo de texto/);
+});
+test('SAA-265 seção ausente do checklist do ADR bloqueia', async () => {
+  for (const falta of SECOES) {
+    const itens = SECOES.filter((s) => s !== falta).map((s) => `- [x] ${s}`);
+    bloqueadoSemEsperar(await rodar({ adr: `# ADR\n\n## Checklist de seções\n\n${itens.join('\n')}\n` }), /falta a seção/);
+  }
+});
+test('SAA-265 o workflow mantém o nome do check, só o gatilho pull_request e só leitura', () => {
+  const wf = readFileSync(new URL('../workflows/pre-portao-rfr.yml', import.meta.url), 'utf8');
+  assert.match(wf, /\n {4}name: pre-portao-rfr\n/);
+  assert.match(wf, /\non:\n {2}pull_request:\n(?: {4}[^\n]*\n)+\npermissions:/);
+  assert.doesNotMatch(wf, /: write\b|write-all/);
 });
 test('SAA-265 lista de arquivos incompleta bloqueia', async () =>
   bloqueadoSemEsperar(await rodar({ mudados: 3001 }), /A API listou 1 de 3001 arquivos/));

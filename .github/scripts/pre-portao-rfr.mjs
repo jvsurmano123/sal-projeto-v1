@@ -16,7 +16,7 @@ const API = `${process.env.GITHUB_API_URL ?? "https://api.github.com"}/repos/${R
 const REQUIRED = ["mudancas", "verificacoes-rapidas", "qualidade", "testes", "build", "edge-functions", "banco", "backup", "central-acesso", "central-campo"];
 const E2E_COMUM = ["apps/central/**", "packages/dominio/**", "packages/aplicacao/**", "packages/contratos/**", "packages/ui/**", "supabase/config.toml", "supabase/migrations/**", "supabase/seed/**", "scripts/banco.sh", "scripts/semear-banco.mjs", ".github/workflows/**", ".github/actions/**", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig*.json"];
 const E2E_CAMPO = [...E2E_COMUM, "supabase/functions/**"];
-const ADR_RE = /^docs\/adr\/[^/]+\.md$/;
+const ADR_RE = /^docs\/adr\/.+\.md$/i;
 const SECOES = ["Contexto e problema", "Decisão", "Alternativas consideradas", "Consequências e riscos", "Dados/PII", "Acesso e permissões", "Retenção e expurgo", "Rollback/reversão", "Dependências e impacto", "Plano de migração/adoção"];
 
 const limpar = (t) => String(t).replace(/[\r\n\t\u0000-\u001f]+/g, " ").slice(0, 220);
@@ -123,7 +123,7 @@ async function main() {
   for (const a of arquivos) {
     if (!ADR_RE.test(a.filename) || a.status === "removed") continue;
     const conteudo = lerNoGit(HEAD, a.filename);
-    if (conteudo !== null) erros.push(...validarAdr(a.filename, conteudo));
+    erros.push(...(conteudo === null ? [`ADR ${a.filename}: não é um arquivo de texto`] : validarAdr(a.filename, conteudo)));
   }
   // Corpo e ADR não dependem do CI: com erro neles, avisa na hora, sem esperar os checks.
   if (!erros.length) erros.push(...(await esperarChecks(arquivos)));
