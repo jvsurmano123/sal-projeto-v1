@@ -18,6 +18,7 @@ async function sobraLateral(pagina: Page): Promise<number> {
 
 async function guardar(pagina: Page, nome: string): Promise<void> {
   await pagina.evaluate(async () => {
+    window.scrollTo(0, 0);
     await document.fonts.ready;
   });
   await pagina.screenshot({ path: arquivoDaCaptura(`${nome}.png`), fullPage: true, animations: 'disabled' });
