@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { agoraDoProcesso, consultar, diaNaFazenda } from '../campo/apoio';
 import { CAMINHO_DO_LEITOR, PREVIA, desenharFotos } from '../campo/apoioDoDiaDeCampo';
+import { arquivoDaCaptura, capturarNoCampo, capturarNoComputador } from './capturasDaVisita.ts';
 import { entrarCompleto } from './entrarCompleto.ts';
 import { entregarAoCliente } from './entregarAoCliente.ts';
 
@@ -118,6 +119,7 @@ export async function fazerAPrimeiraVisitaSemSinal(pagina: Page): Promise<void> 
   await pagina.getByLabel('Quanto mediu?').fill('28');
   await expect(pagina.getByLabel('O que você viu (opcional)')).toHaveValue(OBSERVACAO);
   await fotografar(pagina, segundaFoto);
+  await capturarNoCampo(pagina, 'celular-item-com-medida');
   await pagina.getByRole('button', { name: 'Salvar item' }).click();
   await expect(item.getByText('Resposta trocada. Vale a última.')).toBeVisible();
   await sair(pagina, '1080');
@@ -162,6 +164,7 @@ function entregasDa(visita: string): number {
 async function verAPrevia(pagina: Page, visita: string): Promise<void> {
   await pagina.getByRole('button', { name: 'Ver como o cliente recebe' }).click();
   await expect(pagina.getByText('Prévia. Nada foi entregue ainda.')).toBeVisible({ timeout: ESPERA_LONGA });
+  await capturarNoComputador(pagina, 'computador-previa');
   expect(entregasDa(visita), 'a prévia não entrega').toBe(0);
   await pagina.getByRole('button', { name: 'Fechar' }).click();
 }
@@ -185,6 +188,7 @@ export async function entregarNoComputador(pagina: Page, visita: string): Promis
   await relatorio.getByRole('checkbox', { name: /^Vai no relatório: foto 1 de/ }).click();
   await expect(pagina.getByText('1 foto · 2 ações', { exact: true })).toBeVisible({ timeout: ESPERA });
   await expect(relatorio.getByText('Fica só na Máxima')).toBeVisible();
+  await capturarNoComputador(pagina, 'computador-relatorio');
   await verAPrevia(pagina, visita);
 
   await entregarAoCliente(pagina);
@@ -199,9 +203,12 @@ export async function lerEFazerComoDono(browser: Browser): Promise<void> {
   const combinado = pagina.getByRole('list', { name: 'O que combinamos' });
   await expect(combinado.getByText(FEITA)).toBeVisible();
   await expect(combinado.getByText(ABERTA)).toBeVisible();
-  const arquivo = pagina.waitForEvent('download');
+  await capturarNoComputador(pagina, 'dono-inicio');
+  const espera = pagina.waitForEvent('download');
   await pagina.getByRole('button', { name: 'Ler relatório' }).click();
-  expect((await arquivo).suggestedFilename()).toBe('Relatório da visita v1.pdf');
+  const arquivo = await espera;
+  expect(arquivo.suggestedFilename()).toBe('Relatório da visita v1.pdf');
+  await arquivo.saveAs(arquivoDaCaptura('relatorio-entregue.pdf'));
 
   await pagina.goto(CAMPO);
   await esperarAGrade(pagina);
@@ -226,6 +233,7 @@ export async function fazerASegundaVisita(pagina: Page): Promise<void> {
   const combinado = antes.getByRole('region', { name: 'O que ficou combinado' });
   await expect(combinado.getByRole('listitem').filter({ hasText: FEITA })).toContainText('Feita, a conferir');
   await expect(combinado.getByRole('listitem').filter({ hasText: ABERTA })).toContainText('Aberta');
+  await capturarNoCampo(pagina, 'celular-antes-de-entrar');
   await abrirItem(pagina, COCHO_LIMPO);
   await pagina.getByRole('radio', { name: 'Ok', exact: true }).click();
   await pagina.getByRole('button', { name: 'Salvar item' }).click();
@@ -241,4 +249,8 @@ export async function conferirDesdeAUltima(pagina: Page, visita: string): Promis
     timeout: ESPERA,
   });
   await expect(desde.getByRole('listitem').filter({ hasText: ABERTA })).toContainText('Aberta');
+  await capturarNoComputador(pagina, 'computador-segunda-visita');
+  await pagina.goto('/meu-dia');
+  await expect(pagina.getByText('Relatórios a entregar')).toBeVisible({ timeout: ESPERA });
+  await capturarNoComputador(pagina, 'computador-meu-dia');
 }
