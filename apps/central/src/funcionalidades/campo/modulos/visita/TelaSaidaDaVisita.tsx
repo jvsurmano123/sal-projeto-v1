@@ -2,11 +2,13 @@ import { minutosNaFazenda, type FatoDoCampo, type RespostaDoRoteiro, type Visita
 import { BotaoDeCampo } from '@central/ui';
 import { CircleCheck, SearchX } from 'lucide-react';
 import { useState } from 'react';
+import { z } from 'zod';
 import { Link, useNavigate, useParams } from 'react-router';
 import { EstadoDoCampo } from '../../componentes/EstadoDoCampo.tsx';
 import { FotoDoLancamento } from '../../componentes/FotoDoLancamento.tsx';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
 import { useFotoDoLancamento } from '../../componentes/useFotoDoLancamento.ts';
+import { useFotoEmRascunho, useGuardaDeRascunhos, useRascunho } from '../../dados/rascunhosDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
@@ -14,9 +16,14 @@ import { CaixaDeNumero } from '../rotina/compartilhado/CaixaDeNumero.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 import { AlertaDaVisita, AlertaSemGps } from './AlertaSemGps.tsx';
 import { duracao, lerKm, localDaVisita, useVisita } from './dadosDaVisita.ts';
+import { chaveDaVisita, chaveDoKm, chaveDoPainel, useNaoSalvos } from './naoSalvos.ts';
+import { AvisoSoNaMemoria, NaoSalvosDaVisita } from './NaoSalvosDaVisita.tsx';
 import { respondidosNoRoteiro, useRoteiroDaVisita } from './roteiroNoCelular.ts';
 
 export const prancheta = 'T-104' as const;
+
+const KM_DIGITADO = z.object({ inicial: z.string(), final: z.string() });
+const KM_VAZIO = { inicial: '', final: '' };
 
 type Odometros = { readonly inicial: number | null; readonly final: number | null };
 
@@ -71,7 +78,8 @@ function useEncerrar(visita: VisitaNoAparelho) {
   const { fazendaId } = useFazendaNoCampo();
   const { agora } = useCasosDoCampo();
   const lancar = useLancar();
-  const foto = useFotoDoLancamento();
+  const foto = useFotoDoLancamento(useFotoEmRascunho(chaveDoPainel(visita.visitaId)));
+  const { limpar } = useGuardaDeRascunhos();
   const [semGps, setSemGps] = useState(false);
   const [buscando, setBuscando] = useState(false);
 
@@ -93,7 +101,9 @@ function useEncerrar(visita: VisitaNoAparelho) {
       tipo: 'visita_encerrada',
       payload: { visitaId: visita.visitaId, local, em, tempoNaFazendaMinutos },
     });
-    if (id !== null) void navegar(`/campo/${fazendaId}/visita`);
+    if (id === null) return;
+    limpar(chaveDaVisita(visita.visitaId));
+    void navegar(`/campo/${fazendaId}/visita`);
   }
 
   return { ...lancar, foto, semGps, buscando, encerrar };
@@ -147,16 +157,32 @@ function KmInicialQueFaltou({ texto, aoMudar, vazio }: PropsDoKmInicial) {
 function Saida({ visita }: { readonly visita: VisitaNoAparelho }) {
   const { agora } = useCasosDoCampo();
   const encerramento = useEncerrar(visita);
-  const [textoInicial, setTextoInicial] = useState('');
-  const [textoFinal, setTextoFinal] = useState('');
-  const km: Odometros = { inicial: visita.kmInicial ?? lerKm(textoInicial), final: lerKm(textoFinal) };
+  const naoSalvos = useNaoSalvos(visita);
+  const digitado = useRascunho(chaveDoKm(visita.visitaId), KM_DIGITADO);
+  const textos = digitado.valor ?? KM_VAZIO;
+  const km: Odometros = { inicial: visita.kmInicial ?? lerKm(textos.inicial), final: lerKm(textos.final) };
   return (
     <>
+      <NaoSalvosDaVisita naoSalvos={naoSalvos} visitaId={visita.visitaId} />
       <Resumo visita={visita} minutos={minutosNaFazenda(visita.abertaEm, agora())} />
       {visita.kmInicial === null ? (
-        <KmInicialQueFaltou texto={textoInicial} aoMudar={setTextoInicial} vazio={km.inicial === null} />
+        <KmInicialQueFaltou
+          texto={textos.inicial}
+          aoMudar={(inicial) => {
+            digitado.mudar({ ...textos, inicial });
+          }}
+          vazio={km.inicial === null}
+        />
       ) : null}
-      <CaixaDeNumero rotulo="Km final do veículo" unidade="km" valor={textoFinal} forte aoMudar={setTextoFinal} />
+      <CaixaDeNumero
+        rotulo="Km final do veículo"
+        unidade="km"
+        valor={textos.final}
+        forte
+        aoMudar={(final) => {
+          digitado.mudar({ ...textos, final });
+        }}
+      />
       <p className="text-base leading-6 font-semibold">O km da visita aparece quando os dois estiverem preenchidos.</p>
       <FotoDoLancamento rotulo="Foto do painel" foto={encerramento.foto.foto} aoTrocar={encerramento.foto.escolher} />
       <p className="text-base leading-6">
@@ -165,10 +191,11 @@ function Saida({ visita }: { readonly visita: VisitaNoAparelho }) {
       </p>
       {encerramento.semGps ? <AlertaSemGps /> : null}
       <AvisoDeErro estado={encerramento.estado} />
+      <AvisoSoNaMemoria inicioDaChave={chaveDoPainel(visita.visitaId)} />
       <RodapeDaSaida
-        falta={oQueFaltaNoKm(km)}
+        falta={naoSalvos.length > 0 ? 'Salve ou descarte o que falta' : oQueFaltaNoKm(km)}
         ocupado={encerramento.buscando || encerramento.estado.tipo === 'salvando'}
-        semKm={km.inicial === null || km.final === null}
+        semKm={naoSalvos.length === 0 && (km.inicial === null || km.final === null)}
         aoEncerrar={() => {
           void encerramento.encerrar(km);
         }}

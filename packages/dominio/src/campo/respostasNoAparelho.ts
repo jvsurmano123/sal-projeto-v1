@@ -20,7 +20,7 @@ function lancamentosDaVisita(fila: ReadonlyArray<LancamentoNaFila>, { visitaId, 
 }
 
 export function itemDoPayload(payload: PayloadsDaVisita['roteiro_item']): ItemDoRoteiro {
-  const { itemId, situacao, fotoRef, em, medidas, observacao, quantidadeDeFotos } = payload;
+  const { itemId, situacao, fotoRef, em, medidas, observacao, quantidadeDeFotos, fotosDescartadas } = payload;
   return {
     item: PERGUNTA_SEM_TEXTO,
     resposta: situacao,
@@ -28,6 +28,7 @@ export function itemDoPayload(payload: PayloadsDaVisita['roteiro_item']): ItemDo
     ...(observacao === '' ? { observacaoLimpa: true } : {}),
     ...(medidas === undefined ? {} : { medidas }),
     ...(quantidadeDeFotos === undefined ? {} : { quantidadeDeFotos }),
+    ...(fotosDescartadas === undefined ? {} : { fotosDescartadas }),
     doCelular: { itemId, fotoRef, em },
   };
 }

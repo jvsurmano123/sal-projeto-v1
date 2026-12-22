@@ -1,5 +1,6 @@
 import type { ItemNoRelatorio } from '@central/dominio';
 import { Botao } from '@central/ui';
+import { textoDaFotoRecusada } from '../../dados/textosDasRecusas.ts';
 import type { FotoNaTela } from '../../dados/fotosDaVisita.ts';
 import type { EdicaoDoRelatorio } from '../../dados/useEdicaoDoRelatorio.ts';
 
@@ -43,14 +44,16 @@ export function FotosDoItem(props: {
   const { item, edicao, escrita } = props;
   if (item.fotos.length === 0) return null;
   const cartao = (foto: Foto, posicao: number) => {
+    const naTela = edicao.fotosNaTela.get(foto.id);
     const descricao = `foto ${String(posicao + 1)} de ${item.pergunta}`;
     return (
       <li key={foto.id} className="flex min-w-0 flex-col border border-border">
-        <Imagem
-          foto={edicao.fotosNaTela.get(foto.id)}
-          descricao={descricao}
-          aoTentar={() => void edicao.fotos.abrir([foto])}
-        />
+        <Imagem foto={naTela} descricao={descricao} aoTentar={() => void edicao.fotos.abrir([foto])} />
+        {foto.vai && naTela?.recusa !== undefined ? (
+          <p role="alert" className="border-l-3 border-status-warning bg-status-warning-soft p-2 text-sm">
+            {textoDaFotoRecusada(naTela.recusa)}
+          </p>
+        ) : null}
         <label className="flex min-h-11 items-center gap-2 px-2 text-sm">
           <input
             type="checkbox"

@@ -17,6 +17,15 @@ function semOs(rascunhos: RascunhosDoRoteiro, fora: (itemId: string, rascunho: R
   return new Map([...rascunhos].filter(([itemId, rascunho]) => !fora(itemId, rascunho)));
 }
 
+function sobrasDosRascunhos(rascunhos: RascunhosDoRoteiro, perguntas: ReadonlyArray<PerguntaRespondida>) {
+  return [...rascunhos].flatMap(([itemId, rascunho]) => {
+    const pergunta = perguntas.find((outra) => outra.itemId === itemId);
+    const servidor = pergunta === undefined ? rascunho.bases[0] : edicaoDaPergunta(pergunta);
+    const situacao = situacaoDoRascunho(rascunho, servidor);
+    return situacao === 'mudada' || situacao === 'superada' ? [{ itemId, pergunta, edicao: rascunho.edicao }] : [];
+  });
+}
+
 export function useRascunhosDoRoteiro(chave: { readonly visitaId: string; readonly usuarioId: string }) {
   const [guarda] = useState(() => criarGuardaDoRoteiro(chave.visitaId, chave.usuarioId));
   const [rascunhos, setRascunhos] = useState(guarda.ler);
@@ -49,6 +58,10 @@ export function useRascunhosDoRoteiro(chave: { readonly visitaId: string; readon
       const rascunho = rascunhos.get(pergunta.itemId);
       if (rascunho === undefined || situacaoDe(pergunta) !== 'superada') return null;
       return { minha: rascunho.edicao, nova: edicaoDaPergunta(pergunta) };
+    },
+    sobras: (perguntas: ReadonlyArray<PerguntaRespondida>) => sobrasDosRascunhos(rascunhos, perguntas),
+    descartarTudo: () => {
+      setRascunhos(new Map());
     },
     descartar: (itemId: string) => {
       setRascunhos((antes) => semOs(antes, (outro) => outro === itemId));

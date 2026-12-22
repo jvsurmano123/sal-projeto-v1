@@ -48,7 +48,7 @@ function PartePreparar({ visita, aoEnviar }: { readonly visita: Visita; readonly
   return (
     <div className="flex flex-col gap-6">
       {visita.situacao === 'cancelada' ? <p className="text-sm">Motivo: {visita.motivo}</p> : null}
-      <PreparoDaVisita fazendaId={visita.fazendaId} />
+      <PreparoDaVisita id={visita.id} fazendaId={visita.fazendaId} />
       {visita.situacao === 'agendada' ? (
         <>
           <ChegadaComRoteiro visita={visita} aoEnviar={aoEnviar} />

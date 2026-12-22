@@ -1,6 +1,6 @@
 import type { PayloadsDoCampo } from '@central/dominio';
 import { useRef, useState } from 'react';
-import { useFotoDoLancamento } from '../../componentes/useFotoDoLancamento.ts';
+import { useFotoDoLancamento, type GuardaDaFoto } from '../../componentes/useFotoDoLancamento.ts';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 
@@ -12,10 +12,10 @@ function comAFotoGuardadaDepois(resposta: RespostaSemFoto): PayloadsDoCampo['rot
   return { ...resposta, em: new Date(Date.parse(resposta.em) + 1).toISOString(), quantidadeDeFotos: 1 };
 }
 
-export function useRespostaComFoto() {
+export function useRespostaComFoto(rascunho: GuardaDaFoto) {
   const { gerarId } = useCasosDoCampo();
   const { estado, enviar, reiniciar } = useLancar();
-  const foto = useFotoDoLancamento();
+  const foto = useFotoDoLancamento(rascunho);
   const reserva = useRef<Reserva | null>(null);
   const [guardando, setGuardando] = useState(false);
 

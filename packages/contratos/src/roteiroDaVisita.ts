@@ -25,7 +25,10 @@ const origemNoCelular = z.strictObject({
   recebidoEm: z.iso.datetime({ offset: true }).optional(),
   origem: z.enum(ORIGENS_DA_RESPOSTA).optional(),
 });
-const quantidadeDeFotos = z.number().int().min(0).optional();
+const contaDasFotos = {
+  quantidadeDeFotos: z.number().int().min(0).optional(),
+  fotosDescartadas: z.number().int().min(0).optional(),
+};
 
 const itemDoEscritorio = z.strictObject({
   item: z.string().trim().min(1).max(TAMANHO_DO_TITULO),
@@ -40,7 +43,7 @@ const itemDoCelularParaSalvar = z.strictObject({
   doCelular: origemNoCelular,
   observacaoLimpa: z.literal(true).optional(),
   medidas: medidasParaGravar.optional(),
-  quantidadeDeFotos,
+  ...contaDasFotos,
 });
 
 const itemGravadoPeloCelular = origemNoCelular
@@ -48,17 +51,20 @@ const itemGravadoPeloCelular = origemNoCelular
     situacao: resposta,
     observacao: z.string().optional(),
     medidas: medidasGravadas.optional(),
-    quantidadeDeFotos,
+    ...contaDasFotos,
   })
-  .transform(({ situacao, observacao: escrita, medidas, quantidadeDeFotos: fotos, ...doCelular }): ItemDoRoteiro => ({
-    item: PERGUNTA_SEM_TEXTO,
-    resposta: situacao,
-    observacao: escrita ?? '',
-    ...(escrita === '' ? { observacaoLimpa: true } : {}),
-    ...(medidas === undefined ? {} : { medidas }),
-    ...(fotos === undefined ? {} : { quantidadeDeFotos: fotos }),
-    doCelular,
-  }));
+  .transform(
+    ({ situacao, observacao: escrita, medidas, quantidadeDeFotos, fotosDescartadas, ...doCelular }): ItemDoRoteiro => ({
+      item: PERGUNTA_SEM_TEXTO,
+      resposta: situacao,
+      observacao: escrita ?? '',
+      ...(escrita === '' ? { observacaoLimpa: true } : {}),
+      ...(medidas === undefined ? {} : { medidas }),
+      ...(quantidadeDeFotos === undefined ? {} : { quantidadeDeFotos }),
+      ...(fotosDescartadas === undefined ? {} : { fotosDescartadas }),
+      doCelular,
+    }),
+  );
 
 export const respostasNoComputador = z
   .array(

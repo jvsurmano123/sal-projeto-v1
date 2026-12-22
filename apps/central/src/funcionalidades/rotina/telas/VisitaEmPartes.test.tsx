@@ -13,6 +13,7 @@ import {
   resposta,
   ROTEIRO,
   roteiroDeTeste,
+  sairEVoltar,
 } from '../testes/visitaDeTeste.ts';
 
 const ALERTA: AlertaDaFazenda = {
@@ -121,6 +122,17 @@ describe('SAA-267 · preparar a visita', () => {
     expect(document.body.textContent).not.toMatch(/primeira visita/i);
   });
 
+  it('a visita já entregue não aparece como a própria última visita', async () => {
+    const aberta = abrirRotina('/visitas/visita-1', {
+      gestao: { visitas: [CONCLUIDA, AGENDADA] },
+      relatorios: { entregas: [ENTREGA] },
+    });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Preparar' }));
+    expect(await screen.findByText('Nenhuma visita entregue antes desta.')).toBeTruthy();
+    await sairEVoltar(aberta, '/visitas/visita-2');
+    expect(await screen.findByText('Aumentar o cocho primeiro.')).toBeTruthy();
+  });
+
   it('com tudo cumprido, diz que não ficou nada', async () => {
     abrirRotina('/visitas/visita-2', {
       gestao: { visitas: [CONCLUIDA, AGENDADA] },
@@ -224,6 +236,14 @@ describe('SAA-267 · o roteiro publicado no computador', () => {
         { pastoId: 'p2', valor: 31 },
       ]);
     });
+  });
+
+  it('abrir um item leva o foco ao título dele, e a tela não rouba o foco ao carregar', async () => {
+    abrirRotina('/visitas/visita-1', { gestao: { visitas: [EM_ANDAMENTO] } });
+    const fechado = await screen.findByRole('button', { name: /Cocho limpo/ });
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(fechado);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Cocho limpo' }));
   });
 
   it('responder de novo troca a resposta e avisa; o que já estava nos outros itens não muda', async () => {

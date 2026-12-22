@@ -94,6 +94,7 @@ export const esquemaDasFontesDoRelatorio = z
     pastos,
     nomes: z.array(z.object({ usuarioId: z.string(), nome: z.string() })),
     ultimaEntregue: z.object(camposDaEntregue).nullable(),
+    anterior: z.object({ visitaId: z.string(), encerradaEm: z.string() }).nullable().default(null),
     roteiros: esquemaDosRoteirosPublicados,
     entregas: z.array(esquemaDaEntregaDaVisita),
   })

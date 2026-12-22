@@ -121,6 +121,19 @@ SELECT pg_temp.confere('21 · resposta do celular antigo só ganha a hora do rec
   (SELECT string_agg(k.chave, ',' ORDER BY k.chave COLLATE "C") FROM central.visita v
    CROSS JOIN LATERAL jsonb_object_keys(v.roteiro -> 1) AS k(chave) WHERE v.id = :'vis'));
 
+SELECT pg_temp.lanca('roteiro_item', '2026-12-09T17:00:00Z', jsonb_build_object('visitaId', :'vis3', 'itemId', 'pergunta-1',
+  'situacao', 'problema', 'fotoRef', NULL, 'em', '2026-12-09T10:00:00-04:00', 'quantidadeDeFotos', 0,
+  'fotosDescartadas', 1)) AS desconto \gset
+SELECT pg_temp.lanca('roteiro_item', '2026-12-09T18:00:00Z', jsonb_build_object('visitaId', :'vis3', 'itemId', 'pergunta-1',
+  'situacao', 'problema', 'fotoRef', NULL, 'em', '2026-12-09T10:01:00-04:00', 'quantidadeDeFotos', 1));
+SELECT pg_temp.confere('13 · o desconto que chega antes da foto fica guardado separado da quantidade', '0/1,1/-',
+  (SELECT string_agg(concat_ws('/', i.item ->> 'quantidadeDeFotos', coalesce(i.item ->> 'fotosDescartadas', '-')), ','
+     ORDER BY i.ordem) FROM central.visita v
+   CROSS JOIN LATERAL jsonb_array_elements(v.roteiro) WITH ORDINALITY AS i(item, ordem) WHERE v.id = :'vis3'));
+SELECT pg_temp.confere('13 · o mesmo desconto não entra duas vezes', '23505|2',
+  pg_temp.tenta(format('INSERT INTO central.evento SELECT * FROM central.evento WHERE id = %L', :'desconto')) || '|' ||
+  (SELECT jsonb_array_length(roteiro) FROM central.visita WHERE id = :'vis3'));
+
 UPDATE central.visita SET roteiro = (SELECT jsonb_agg(jsonb_build_object('item', 'Tema ' || n, 'resposta', 'ok',
   'observacao', 'texto ' || n) ORDER BY n) FROM generate_series(1, 8) n) WHERE id = :'vis2';
 SELECT md5(roteiro::text) AS antes FROM central.visita WHERE id = :'vis2' \gset

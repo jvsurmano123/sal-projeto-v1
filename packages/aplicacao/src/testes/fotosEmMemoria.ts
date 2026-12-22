@@ -43,6 +43,7 @@ export function criarCofreDeFotosEmMemoria() {
     lerPendentes: (fazendaId) =>
       Promise.resolve(ler().filter((foto) => foto.fazendaId === fazendaId && foto.situacao !== 'enviada')),
     marcar: (id, situacao, erro) => alterar(id, { situacao, erro }),
+    descartar: (id) => mudar(ler().filter((foto) => foto.id !== id)),
     trocar: async (idAntigo, nova) => {
       if (!ler().some(({ id }) => id === idAntigo)) return false;
       await mudar([...ler().filter(({ id }) => id !== idAntigo), nova]);

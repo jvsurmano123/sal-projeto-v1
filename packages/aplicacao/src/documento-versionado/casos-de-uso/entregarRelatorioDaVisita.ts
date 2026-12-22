@@ -44,7 +44,8 @@ export type ErroDeEntregarRelatorioDaVisita =
   | { readonly codigo: 'visita_sem_checkout'; readonly visitaId: string }
   | { readonly codigo: 'resumo_obrigatorio' }
   | { readonly codigo: 'foto_indisponivel'; readonly campo: string }
-  | { readonly codigo: 'fotos_sem_reducao' };
+  | { readonly codigo: 'fotos_sem_reducao' }
+  | { readonly codigo: 'relatorio_grande_demais' };
 
 export type RelatorioDaVisitaEntregue =
   | { readonly modo: 'previa'; readonly pdf: Uint8Array }
@@ -125,10 +126,9 @@ async function gerarPdf(
     comentario: pedido.comentario,
     fotos: abertas.valor.map(({ id, jpeg }) => ({ id, jpeg })),
   });
+  if (pdf.length <= MAXIMO_DE_BYTES_DO_RELATORIO) return sucesso(pdf);
   const semReducao = abertas.valor.some(({ origem }) => origem === 'original');
-  return semReducao && pdf.length > MAXIMO_DE_BYTES_DO_RELATORIO
-    ? falha({ codigo: 'fotos_sem_reducao' })
-    : sucesso(pdf);
+  return falha({ codigo: semReducao ? 'fotos_sem_reducao' : 'relatorio_grande_demais' });
 }
 
 type Repeticao = {

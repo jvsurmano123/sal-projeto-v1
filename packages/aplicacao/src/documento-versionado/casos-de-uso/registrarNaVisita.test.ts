@@ -116,6 +116,25 @@ describe('SAA-267 · a medida é conferida na versão fixada', () => {
     expect((await enviar({ tipo: 'salvar_roteiro', roteiro })).ok).toBe(true);
   });
 
+  it('o computador antigo, que não conhece os campos novos, não apaga os que estão guardados', async () => {
+    const guardado = itemDeTeste('espaco', {
+      medidas: MEDIDA,
+      quantidadeDeFotos: 2,
+      doCelular: {
+        itemId: 'espaco',
+        fotoRef: null,
+        em: '2026-12-04T12:00:00Z',
+        recebidoEm: '2026-12-04T12:05:00Z',
+        origem: 'computador',
+      },
+    });
+    const { enviar, naVisita } = montar({ ...EM_ANDAMENTO, roteiro: [guardado] });
+
+    const enviado = itemDeTeste('espaco', { observacao: 'Texto novo' });
+    expect((await enviar({ tipo: 'salvar_roteiro', roteiro: [enviado] })).ok).toBe(true);
+    expect(naVisita[0]?.registro.roteiro).toEqual([{ ...guardado, observacao: 'Texto novo' }]);
+  });
+
   it('o roteiro salvo com medida nova em pergunta que não pede é recusado', async () => {
     const { enviar } = montar(EM_ANDAMENTO);
     const roteiro = [itemDeTeste('limpo', { medidas: MEDIDA })];

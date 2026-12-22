@@ -2,12 +2,12 @@ import {
   acaoNoRelatorio,
   acoesCombinadas,
   acoesDesdeAUltima,
-  ehDaVisita,
   nomeDaPessoa,
   porEstadoEPrazo,
   type AcaoDaFazenda,
   type AcaoNoRelatorio,
   type NomeDaPessoa,
+  type VisitaAnterior,
   type VisitaEntregue,
 } from './acoesDoRelatorio.ts';
 import { fotosNoCelular, podeIrNoRelatorio } from './fotosDoRelatorio.ts';
@@ -23,6 +23,7 @@ export type FontesDoRelatorio = Omit<FontesDosItens, 'visita' | 'guardado'> & {
   readonly acoes: ReadonlyArray<AcaoDaFazenda>;
   readonly nomes: ReadonlyArray<NomeDaPessoa>;
   readonly ultimaEntregue: VisitaEntregue | null;
+  readonly anterior: VisitaAnterior | null;
   readonly hoje: string;
 };
 
@@ -94,7 +95,7 @@ export function marcaDoConteudo({
 }: Pick<FontesDoRelatorio, 'visita' | 'fotos' | 'acoes'>): string {
   const respostas = roteiroAMostrar(visita.roteiro).map((item) => JSON.stringify(respostaParaAMarca(item)));
   const idsDasFotos = fotos.filter(podeIrNoRelatorio).map(({ id }) => id);
-  const idsDasAcoes = acoes.filter((acao) => ehDaVisita(acao, visita.id)).map(({ id }) => id);
+  const idsDasAcoes = acoesCombinadas(acoes, visita.id).map(({ id }) => id);
   const partes = [
     respostas.toSorted(),
     idsDasFotos.toSorted(),
@@ -105,7 +106,7 @@ export function marcaDoConteudo({
 }
 
 export function montarRelatorio(fontes: FontesDoRelatorio): RelatorioMontado {
-  const { visita, guardado, acoes, nomes, ultimaEntregue } = fontes;
+  const { visita, guardado, acoes, nomes, ultimaEntregue, anterior } = fontes;
   const vimos = itensDoRelatorio(fontes);
   const texto = guardado?.resumo ?? visita.relatorio;
   return {
@@ -117,10 +118,10 @@ export function montarRelatorio(fontes: FontesDoRelatorio): RelatorioMontado {
     resumo: { texto, situacao: situacaoDoResumo(texto, visita.relatorio) },
     vimos,
     combinamos: acoesCombinadas(acoes, visita.id).map((acao) => acaoNoRelatorio(acao, fontes)),
-    desdeAUltima: acoesDesdeAUltima({ acoes, visita, ultimaEntregue })
+    desdeAUltima: acoesDesdeAUltima({ acoes, visita, ultimaEntregue, anterior })
       .map((acao) => acaoNoRelatorio(acao, fontes))
       .toSorted(porEstadoEPrazo),
-    temVisitaAnterior: ultimaEntregue !== null,
+    temVisitaAnterior: anterior !== null || ultimaEntregue !== null,
     fotosQueVao: vimos.flatMap(({ fotos }) => fotos).filter(({ vai }) => vai).length,
     fotosNoCelular: fotosNoCelular(visita.roteiro, fontes.fotos),
     marca: marcaDoConteudo(fontes),

@@ -1,6 +1,6 @@
-import { PALAVRA_DA_SITUACAO, textoDaMedida, type PastoDaVisita, type PerguntaRespondida } from '@central/dominio';
+import type { PastoDaVisita, PerguntaRespondida } from '@central/dominio';
 import { Botao } from '@central/ui';
-import { medidasDigitadas, type RespostaEmEdicao } from '../dados/respostasEmEdicao.ts';
+import { textoDaResposta } from '../dados/textoDaResposta.ts';
 import type { RespostaSuperada } from '../dados/useRascunhosDoRoteiro.ts';
 
 type Props = {
@@ -11,18 +11,8 @@ type Props = {
   readonly aoFicarComAMinha: () => void;
 };
 
-function textoDaResposta(edicao: RespostaEmEdicao, { pergunta, pastos }: Props): string {
-  const medidas = medidasDigitadas(edicao).map(({ pastoId, valor }) => {
-    const pasto = pastos.find(({ id }) => id === pastoId)?.nome;
-    const medida = textoDaMedida(pergunta.medida, valor);
-    return pasto === undefined ? medida : `${pasto}: ${medida}`;
-  });
-  const situacao = edicao.situacao === null ? 'Sem resposta' : PALAVRA_DA_SITUACAO[edicao.situacao];
-  return [situacao, ...medidas, edicao.observacao.trim()].filter((texto) => texto !== '').join(' · ');
-}
-
 export function RespostaMaisNova(props: Props) {
-  const { pergunta, superada } = props;
+  const { pergunta, superada, pastos } = props;
   return (
     <section
       aria-label={`Duas respostas de ${pergunta.pergunta}`}
@@ -30,8 +20,8 @@ export function RespostaMaisNova(props: Props) {
     >
       <p className="font-semibold break-words">{pergunta.pergunta}</p>
       <p>Chegou outra resposta depois da sua, que ainda não foi salva. Escolha qual vale.</p>
-      <p className="break-words">{`Chegou: ${textoDaResposta(superada.nova, props)}`}</p>
-      <p className="break-words">{`A sua: ${textoDaResposta(superada.minha, props)}`}</p>
+      <p className="break-words">{`Chegou: ${textoDaResposta(superada.nova, pergunta, pastos)}`}</p>
+      <p className="break-words">{`A sua: ${textoDaResposta(superada.minha, pergunta, pastos)}`}</p>
       <div className="flex flex-wrap gap-2">
         <Botao className="h-12" onClick={props.aoFicarComANova}>
           Ficar com a que chegou

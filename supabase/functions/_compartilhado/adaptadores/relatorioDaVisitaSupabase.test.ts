@@ -114,6 +114,55 @@ Deno.test('SAA-267 · a entrega grava o PDF e o relatório congelado', async (t)
   });
 });
 
+async function registrarComPdfNoLugar(gravadas: ReadonlyArray<object>, registrado: Uint8Array) {
+  const enviados: string[] = [];
+  const antigo = new TextEncoder().encode('%PDF-1.7 relatorio antigo');
+  const sha256 = await resumoSha256(registrado);
+  let usado: unknown;
+  let chamadas = 0;
+  const objeto = ({ corpo }: { readonly corpo: unknown }) => {
+    chamadas += 1;
+    if (chamadas === 1) return jaExiste();
+    if (corpo === undefined) return new Response(antigo);
+    enviados.push(typeof corpo === 'string' ? corpo : JSON.stringify(corpo));
+    return guardado();
+  };
+  const rotas = {
+    [OBJETO]: objeto,
+    entrega: () => Response.json(gravadas),
+    [RPC]: () => Response.json(linhaDaEntrega(sha256)),
+  };
+  await comPostgrestFalso(rotas, async (url, pedidos) => {
+    const registrada = await criarArquivoDosRelatoriosSupabase(cliente(url)).registrar(ENTREGA, PDF);
+    assert.ok(registrada.ok);
+    const corpo = pedidos.find(({ caminho }) => caminho === RPC)?.corpo;
+    usado = typeof corpo === 'object' && corpo !== null ? Reflect.get(corpo, 'p_arquivo_sha256') : undefined;
+  });
+  return { enviados, usado, antigo };
+}
+
+Deno.test('SAA-267 · o PDF que ficou sem entrega não é reaproveitado com o resumo novo', async (t) => {
+  await t.step('sem entrega gravada, o arquivo é trocado pelo novo', async () => {
+    const { enviados, usado } = await registrarComPdfNoLugar([], PDF);
+    assert.equal(enviados.length, 1);
+    assert.ok(enviados[0]?.includes('relatorio de teste'));
+    assert.equal(usado, await resumoSha256(PDF));
+  });
+
+  await t.step('com entrega gravada, o arquivo nunca é tocado', async () => {
+    const { enviados, usado, antigo } = await registrarComPdfNoLugar([{ id: ENTREGA.id }], PDF);
+    assert.deepEqual(enviados, []);
+    assert.equal(usado, await resumoSha256(antigo));
+  });
+
+  await t.step('se outro toque gravou primeiro com o arquivo antigo, ele volta para o lugar', async () => {
+    const antigo = new TextEncoder().encode('%PDF-1.7 relatorio antigo');
+    const { enviados } = await registrarComPdfNoLugar([], antigo);
+    assert.equal(enviados.length, 2);
+    assert.ok(enviados[1]?.includes('relatorio antigo'));
+  });
+});
+
 Deno.test('SAA-267 · o resumo guarda pela função do banco e a base traz visita e fotos', async () => {
   const rotas = {
     'rpc/guardar_relatorio_da_visita': () => Response.json(null),

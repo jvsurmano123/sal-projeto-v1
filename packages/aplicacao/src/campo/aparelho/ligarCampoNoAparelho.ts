@@ -4,6 +4,7 @@ import { criarDescartarDoCampo } from './descartarDoCampo.ts';
 import { criarTentarDeNovoNoCampo } from './tentarDeNovoNoCampo.ts';
 import { criarCorrigirNoCampo } from './corrigirNoCampo.ts';
 import { criarEnviarFotosDoCampo } from './enviarFotosDoCampo.ts';
+import { criarFicarSemAFoto } from './ficarSemAFoto.ts';
 import {
   criarGuardarFotoNoCampo,
   criarLerFotosDoCampo,
@@ -120,6 +121,7 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     ...casosDaSessao(adaptadores),
     lerCampo: criarLerCampo({ cofre, relogio }),
     lancarNoCampo: criarLancarNoCampo({ cofre, relogio, ids }),
+    ficarSemAFoto: criarFicarSemAFoto({ cofre, cofreFotos: adaptadores.cofreFotos, relogio, ids }),
     sincronizarCampo: criarSincronizarCampo({ cofre, servidor, relogio }),
     descartarDoCampo: criarDescartarDoCampo({ cofre }),
     tentarDeNovoNoCampo: criarTentarDeNovoNoCampo({ cofre }),

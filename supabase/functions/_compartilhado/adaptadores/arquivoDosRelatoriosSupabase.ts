@@ -12,7 +12,9 @@ import {
   caminhoDaEntrega,
   guardarPdf,
   resumoSha256,
+  TIPO_DO_PDF,
   type Bucket,
+  type PdfGuardado,
 } from './arquivoDeEntregasSupabase.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
@@ -54,23 +56,53 @@ function parametrosDaEntrega(entrega: EntregaDoRelatorioMontado, arquivo: Arquiv
   };
 }
 
-async function registrarEntregaDoRelatorio(
+type PdfNoLugar = PdfGuardado | { readonly pdf: Uint8Array; readonly origem: 'trocado'; readonly antes: Uint8Array };
+
+async function trocarPdf(bucket: Bucket, caminho: string, pdf: Uint8Array): Promise<void> {
+  const trocado = await bucket.upload(caminho, pdf, { contentType: TIPO_DO_PDF, upsert: true });
+  if (trocado.error !== null) throw new ErroInterno(`falha ao trocar o PDF da entrega: ${trocado.error.message}`);
+}
+
+async function porNoLugar(
   { cliente, bucket }: Destino,
   entrega: EntregaDoRelatorioMontado,
   pdf: Uint8Array,
-): Promise<Resultado<EntregaDoRelatorio, EntregaDesatualizada>> {
+): Promise<PdfNoLugar> {
   const caminho = caminhoDaEntrega(entrega);
   const guardado = await guardarPdf(bucket, caminho, pdf);
+  if (guardado.origem === 'enviado_agora') return guardado;
+  if ((await resumoSha256(guardado.pdf)) === (await resumoSha256(pdf))) return guardado;
+  const gravada = await cliente.from('entrega').select('id').eq('id', entrega.id).maybeSingle();
+  if (gravada.error !== null) throw new ErroInterno(`falha ao procurar a entrega: ${gravada.error.code}`);
+  if (gravada.data !== null) return guardado;
+  await trocarPdf(bucket, caminho, pdf);
+  return { pdf, origem: 'trocado', antes: guardado.pdf };
+}
+
+async function desfazer(bucket: Bucket, caminho: string, noLugar: PdfNoLugar): Promise<void> {
+  if (noLugar.origem === 'enviado_agora') await bucket.remove([caminho]);
+  if (noLugar.origem === 'trocado') await trocarPdf(bucket, caminho, noLugar.antes);
+}
+
+async function registrarEntregaDoRelatorio(
+  destino: Destino,
+  entrega: EntregaDoRelatorioMontado,
+  pdf: Uint8Array,
+): Promise<Resultado<EntregaDoRelatorio, EntregaDesatualizada>> {
+  const { cliente, bucket } = destino;
+  const caminho = caminhoDaEntrega(entrega);
+  const guardado = await porNoLugar(destino, entrega, pdf);
   const arquivo = { caminho, sha256: await resumoSha256(guardado.pdf), bytes: guardado.pdf.length };
   const gravado = await cliente.rpc('entregar_relatorio_montado_da_visita', parametrosDaEntrega(entrega, arquivo));
   if (gravado.error !== null) {
     const recusadaPeloBanco = gravado.error.code !== '';
-    if (guardado.origem === 'enviado_agora' && recusadaPeloBanco) await bucket.remove([caminho]);
+    if (recusadaPeloBanco) await desfazer(bucket, caminho, guardado);
     if (gravado.error.code === OUTRA_ENTREGA_NO_MEIO) return falha({ codigo: 'registro_desatualizado' });
     throw new ErroInterno(`falha ao registrar a entrega do relatório: ${gravado.error.code}`);
   }
   const registrada = lerEntregaDoRelatorio(gravado.data);
-  if (registrada.id !== entrega.id && guardado.origem === 'enviado_agora') await bucket.remove([caminho]);
+  const outroArquivoValeu = guardado.origem === 'trocado' && registrada.arquivo.sha256 !== arquivo.sha256;
+  if (registrada.id !== entrega.id || outroArquivoValeu) await desfazer(bucket, caminho, guardado);
   return sucesso(registrada);
 }
 

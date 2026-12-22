@@ -34,6 +34,7 @@ function guardar(cofre: CofreDoCampo, fato: FatoDoCampo, troca: Partial<ItemDaFi
 beforeEach(ligarGps);
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   desligarGps();
 });
 

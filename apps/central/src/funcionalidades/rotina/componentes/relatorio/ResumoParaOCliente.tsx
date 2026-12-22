@@ -1,6 +1,7 @@
 import { TITULOS_DO_RELATORIO } from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useId } from 'react';
+import { avisoDoLimiteDoResumo } from '../../dados/limiteDoResumo.ts';
 import type { EdicaoDoRelatorio } from '../../dados/useEdicaoDoRelatorio.ts';
 import { horaDe } from '../../textos.ts';
 
@@ -17,11 +18,11 @@ function DoisTextos({ edicao, outro }: { readonly edicao: EdicaoDoRelatorio; rea
       role="alert"
       className="flex flex-col gap-3 border-l-3 border-status-warning bg-status-warning-soft p-3 text-sm"
     >
-      <p className="font-semibold">Outra pessoa mudou este resumo. Nada foi apagado: escolha o texto que vale.</p>
+      <p className="font-semibold">Este resumo mudou em outro lugar. Nada foi apagado: escolha o texto que vale.</p>
       <div className="grid gap-3 md:grid-cols-2">
         {[
-          { titulo: 'O seu texto', texto: meu },
-          { titulo: 'O texto da outra pessoa', texto: outro },
+          { titulo: 'O texto desta tela', texto: meu },
+          { titulo: 'O texto do outro lugar', texto: outro },
         ].map(({ titulo, texto }) => (
           <section key={titulo} aria-label={titulo} className="min-w-0 border border-border bg-card p-3">
             <h3 className="font-semibold">{titulo}</h3>
@@ -36,7 +37,7 @@ function DoisTextos({ edicao, outro }: { readonly edicao: EdicaoDoRelatorio; rea
             ficarCom(meu);
           }}
         >
-          Ficar com o meu
+          Ficar com o desta tela
         </Botao>
         <Botao
           variante="secundario"
@@ -45,7 +46,7 @@ function DoisTextos({ edicao, outro }: { readonly edicao: EdicaoDoRelatorio; rea
             ficarCom(outro);
           }}
         >
-          Ficar com o outro
+          Ficar com o do outro lugar
         </Botao>
         <Botao
           variante="secundario"
@@ -63,7 +64,15 @@ function DoisTextos({ edicao, outro }: { readonly edicao: EdicaoDoRelatorio; rea
 
 function Salvamento({ edicao }: { readonly edicao: EdicaoDoRelatorio }) {
   const { envio, pendente, salvoEm, salvador } = edicao;
+  const { texto: resumo } = edicao.montado.resumo;
   if (envio.tipo === 'mudou') return <DoisTextos edicao={edicao} outro={envio.outro} />;
+  if (edicao.longoDemais) {
+    return (
+      <p role="status" className="border-l-3 border-destructive bg-status-danger-soft px-3 py-2 text-sm">
+        {avisoDoLimiteDoResumo(resumo)}
+      </p>
+    );
+  }
   if (envio.tipo === 'falhou') {
     return (
       <p role="alert" className="border-l-3 border-destructive bg-status-danger-soft px-3 py-1 text-sm">
@@ -143,6 +152,7 @@ export function ResumoParaOCliente(props: {
           <textarea
             aria-labelledby={id}
             aria-describedby={`${id}-ajuda`}
+            aria-invalid={edicao.longoDemais}
             rows={LINHAS_DO_RESUMO}
             value={texto}
             onChange={(evento) => {

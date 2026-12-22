@@ -1,5 +1,5 @@
 import type { FotoPendente, ItemDaFila } from '@central/aplicacao';
-import type { FatoDoCampo } from '@central/dominio';
+import type { FatoDoCampo, UsuarioParaAutorizar } from '@central/dominio';
 import { HOJE_NO_CAMPO, lancamentoDeTeste, type pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import { act, screen } from '@testing-library/react';
 import { IDS_DO_CAMPO as I, renderizarNoCampo } from './renderizarNoCampo.tsx';
@@ -59,6 +59,7 @@ type Aparelho = {
   readonly fotos?: ReadonlyArray<FotoPendente>;
   readonly online?: boolean;
   readonly pacote?: ReturnType<typeof pacoteDoCampoDeTeste>;
+  readonly usuario?: UsuarioParaAutorizar;
 };
 
 export async function abrirPendencias({ itens = [], fotos = [], ...resto }: Aparelho) {

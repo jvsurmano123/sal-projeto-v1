@@ -122,7 +122,26 @@ $$;
 REVOKE ALL ON FUNCTION central.ultima_visita_entregue(uuid, timestamptz, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION central.ultima_visita_entregue(uuid, timestamptz, uuid) TO authenticated, service_role;
 
-CREATE FUNCTION central.preparo_da_visita(p_fazenda_id uuid) RETURNS jsonb
+CREATE FUNCTION central.ultima_visita_concluida(p_fazenda_id uuid, p_antes_de timestamptz, p_exceto_id uuid) RETURNS jsonb
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT jsonb_build_object('visitaId', vi.id, 'encerradaEm', vi.checkout_em)
+  FROM central.visita vi
+  WHERE vi.fazenda_id = p_fazenda_id
+    AND vi.situacao = 'concluida'
+    AND vi.checkout_em IS NOT NULL
+    AND (p_antes_de IS NULL OR vi.checkout_em < p_antes_de)
+    AND vi.id IS DISTINCT FROM p_exceto_id
+  ORDER BY vi.checkout_em DESC, vi.id DESC
+  LIMIT 1
+$$;
+
+REVOKE ALL ON FUNCTION central.ultima_visita_concluida(uuid, timestamptz, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION central.ultima_visita_concluida(uuid, timestamptz, uuid) TO authenticated, service_role;
+
+CREATE FUNCTION central.preparo_da_visita(p_fazenda_id uuid, p_visita_id uuid DEFAULT NULL) RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SET search_path = ''
@@ -135,7 +154,11 @@ BEGIN
     RAISE EXCEPTION 'central.preparo_da_visita: só a Máxima com vínculo na fazenda lê o preparo'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  v_ultima := central.ultima_visita_entregue(p_fazenda_id, NULL, NULL);
+  v_ultima := central.ultima_visita_entregue(p_fazenda_id, (
+    SELECT coalesce(vi.checkout_em, vi.checkin_em)
+    FROM central.visita vi
+    WHERE vi.id = p_visita_id AND vi.fazenda_id = p_fazenda_id
+  ), p_visita_id);
   v_nomes := central.nomes_para_o_relatorio(p_fazenda_id);
 
   RETURN jsonb_build_object(
@@ -174,8 +197,8 @@ BEGIN
 END
 $$;
 
-REVOKE ALL ON FUNCTION central.preparo_da_visita(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION central.preparo_da_visita(uuid) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION central.preparo_da_visita(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION central.preparo_da_visita(uuid, uuid) TO authenticated, service_role;
 
 CREATE FUNCTION central.fontes_do_relatorio_da_visita(p_visita_id uuid) RETURNS jsonb
 LANGUAGE plpgsql
@@ -227,6 +250,8 @@ BEGIN
     'ultimaEntregue', central.ultima_visita_entregue(v_visita.fazenda_id,
       coalesce(v_visita.checkout_em, v_visita.checkin_em), p_visita_id)
       - ARRAY['resumo', 'checkinEm', 'roteiroVersaoId', 'roteiro'],
+    'anterior', central.ultima_visita_concluida(v_visita.fazenda_id,
+      coalesce(v_visita.checkout_em, v_visita.checkin_em), p_visita_id),
     'roteiros', central.roteiros_publicados(),
     'entregas', coalesce((
       SELECT jsonb_agg(jsonb_build_object(

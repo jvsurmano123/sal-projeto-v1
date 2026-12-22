@@ -9,6 +9,7 @@ const FOTOS_AO_MESMO_TEMPO = 3;
 export type FotoNaTela = {
   readonly endereco: string | null;
   readonly situacao: 'abrindo' | 'aberta' | 'falhou';
+  readonly recusa?: string;
 };
 type FotosNaTela = ReadonlyMap<string, FotoNaTela>;
 type Foto = Pick<FotoNoRelatorio, 'id' | 'caminho'>;
@@ -105,20 +106,28 @@ function criarArquivos(abrirEnderecos: Dependencias['abrirEnderecos']) {
     }
     await Promise.all(fotos.flatMap(({ id }) => emCurso.get(id) ?? []));
   };
-  return { tela, arquivos, abrir };
+  const recusar = (id: string, recusa: string | null) => {
+    const { endereco = null, situacao = 'falhou' } = tela.ler().get(id) ?? {};
+    mostrar(id, { endereco, situacao, ...(recusa === null ? {} : { recusa }) });
+  };
+  return { tela, arquivos, abrir, recusar };
 }
 
 export function criarFotosDaVisita({ chave, abrirEnderecos, guardar }: Dependencias): FotosDaVisita {
-  const { tela, arquivos, abrir } = criarArquivos(abrirEnderecos);
+  const { tela, arquivos, abrir, recusar } = criarArquivos(abrirEnderecos);
   const enviadas = criarMemoriaDasEnviadas(chave.visitaId);
   const fila: { ultima: Promise<unknown> } = { ultima: Promise.resolve() };
   const enviar = async ({ id }: Foto) => {
     const arquivo = arquivos.get(id);
     if (arquivo === undefined || enviadas.tem(id)) return;
-    const reduzida = await reduzirFoto(arquivo).catch(() => null);
-    if (reduzida === null) return;
+    const reduzida = await reduzirFoto(arquivo).catch(() => 'foto_invalida' as const);
+    if (reduzida === null || reduzida === 'foto_invalida') {
+      recusar(id, reduzida ?? 'foto_grande_demais');
+      return;
+    }
     const guardada = await guardar({ ...chave, fotoId: id, ...reduzida });
     if (guardada.ok) enviadas.marcar(id);
+    recusar(id, !guardada.ok && guardada.erro.codigo === 'recusado' ? guardada.erro.motivo : null);
   };
   const prepararTodas = async (fotos: ReadonlyArray<Foto>) => {
     const pendentes = fotos.filter(({ id }) => !enviadas.tem(id));

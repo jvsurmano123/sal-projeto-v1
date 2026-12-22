@@ -70,6 +70,11 @@ function rotuloDaEntrega(ultima: EntregaDaVisita | undefined, edicao: EdicaoDoRe
   return igual ? null : `Entregar versão ${String(ultima.versao + 1)}`;
 }
 
+function faltaNoResumo({ montado, longoDemais }: EdicaoDoRelatorio): string | null {
+  if (longoDemais) return 'Encurte o resumo para entregar';
+  return montado.resumo.situacao === 'vazio' ? 'Escreva o resumo para entregar' : null;
+}
+
 function BotoesDaEntrega(props: {
   readonly entrega: EntregaDaVisitaNaTela;
   readonly edicao: EdicaoDoRelatorio;
@@ -77,8 +82,8 @@ function BotoesDaEntrega(props: {
 }) {
   const { entrega, edicao, rotulo } = props;
   const { tipo } = entrega.passo;
+  const falta = faltaNoResumo(edicao);
   const ocupado = tipo === 'abrindo_previa' || tipo === 'conferindo' || edicao.salvandoFoto;
-  const semResumo = edicao.montado.resumo.situacao === 'vazio';
   return (
     <>
       <Botao
@@ -94,12 +99,12 @@ function BotoesDaEntrega(props: {
       {rotulo === null ? null : (
         <Botao
           className={LARGO}
-          disabled={semResumo || edicao.envio.tipo === 'mudou' || (ocupado && tipo !== 'conferindo')}
+          disabled={falta !== null || edicao.envio.tipo === 'mudou' || (ocupado && tipo !== 'conferindo')}
           carregando={tipo === 'conferindo'}
           textoCarregando="Preparando as fotos…"
           onClick={() => void entrega.conferir()}
         >
-          {semResumo ? 'Escreva o resumo para entregar' : rotulo}
+          {falta ?? rotulo}
         </Botao>
       )}
     </>
@@ -129,7 +134,12 @@ export function CartaoDaEntrega(props: Props) {
           {entrega.passo.texto}
         </p>
       ) : null}
-      <JanelasDaEntrega fazenda={props.fazenda} rotulo={rotulo ?? ''} entrega={entrega} />
+      <JanelasDaEntrega
+        fazenda={props.fazenda}
+        rotulo={rotulo ?? ''}
+        versaoEntregue={ultima?.versao}
+        entrega={entrega}
+      />
     </section>
   );
 }

@@ -14,6 +14,7 @@ export type CofreDeFotos = {
   readonly lerDoEvento: (fazendaId: string, eventoId: string) => Promise<ReadonlyArray<FotoPendente>>;
   readonly lerPendentes: (fazendaId: string) => Promise<ReadonlyArray<FotoPendente>>;
   readonly marcar: (id: string, situacao: SituacaoDaFoto, erro: ErroNoEnvio | null) => Promise<void>;
+  readonly descartar: (id: string) => Promise<void>;
   readonly trocar: (idAntigo: string, nova: FotoPendente) => Promise<boolean>;
   readonly completarLocalizacao: (id: string, localizacao: LocalizacaoDaFoto) => Promise<void>;
   readonly observar: (aoMudar: () => void) => () => void;

@@ -49,6 +49,16 @@ describe('SAA-267 · placares 4 e 6 · respostas guardadas no aparelho', () => {
     });
   });
 
+  it('a foto descartada sai da conta, mesmo com o desconto antes na fila', () => {
+    const foto = resposta({ quantidadeDeFotos: 1 });
+    const desconto = resposta({ em: '2026-12-21T11:59:00Z', quantidadeDeFotos: 0, fotosDescartadas: 1 });
+    for (const fila of [
+      [foto, desconto],
+      [desconto, foto],
+    ])
+      expect(respostasNoAparelho(fila, VISITA).get('limpo')?.quantidadeDeFotos).toBe(0);
+  });
+
   it('deixa de fora a recusada, a de outra pessoa e a de outra visita', () => {
     const fila = [
       resposta({}, { situacao: 'recusado' }),

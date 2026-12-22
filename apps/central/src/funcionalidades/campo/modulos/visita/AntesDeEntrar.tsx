@@ -13,6 +13,8 @@ import { SeloDaRotina } from '../rotina/compartilhado/SeloDaRotina.tsx';
 import { AcoesDoPreparo } from './AcoesDoPreparo.tsx';
 import { diaNoFuso, horaNaFazenda } from './dadosDaVisita.ts';
 import { TOM_DA_SITUACAO } from './ItemDoRoteiro.tsx';
+import { useReaberturasNaoSalvas } from './naoSalvos.ts';
+import { SeloNaoSalvo } from './NaoSalvosDaVisita.tsx';
 import { usePreparo } from './preparoNoCelular.ts';
 
 const TITULO = 'font-body text-lg leading-6 font-semibold';
@@ -94,6 +96,7 @@ function Preparo({ preparo, visitaId, geradasAgora, inicio }: Props & { readonly
   const conteudoId = useId();
   const [estado, setEstado] = useState(inicio);
   const aberto = estado === 'aberto';
+  const temNaoSalvo = useReaberturasNaoSalvas().length > 0;
   const Seta = aberto ? ChevronUp : ChevronDown;
   return (
     <>
@@ -108,6 +111,7 @@ function Preparo({ preparo, visitaId, geradasAgora, inicio }: Props & { readonly
           className="flex min-h-12 w-full items-center justify-between gap-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           Antes de entrar
+          {!aberto && temNaoSalvo ? <SeloNaoSalvo /> : null}
           <Seta aria-hidden="true" size={24} className="shrink-0" />
         </button>
       </h2>

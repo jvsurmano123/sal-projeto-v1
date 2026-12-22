@@ -96,8 +96,11 @@ export function criarLeitorDoRelatorioDaVisitaSupabase(cliente: ClienteSupabase)
       if (lido.ok) return relatorioLidoDaFuncao(lido.valor);
       return lido.erro.codigo === 'funcao_inexistente' ? sucesso(null) : falha(lido.erro);
     },
-    lerPreparoDaVisita: async (fazendaId) => {
-      const lido = await lerFuncaoNova(cliente, 'preparo_da_visita', { p_fazenda_id: fazendaId });
+    lerPreparoDaVisita: async ({ fazendaId, visitaId }) => {
+      const lido = await lerFuncaoNova(cliente, 'preparo_da_visita', {
+        p_fazenda_id: fazendaId,
+        ...(visitaId === undefined ? {} : { p_visita_id: visitaId }),
+      });
       if (!lido.ok) {
         return falha(lido.erro.codigo === 'funcao_inexistente' ? { codigo: 'falha_no_servidor' } : lido.erro);
       }

@@ -1,5 +1,6 @@
 import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
 import type { EnviarNoRelatorio } from './envioDoRelatorio.ts';
+import { resumoPassouDoLimite } from './limiteDoResumo.ts';
 import { criarObservavel, type Observavel } from './observavel.ts';
 import type { GuardaDoRascunho, Rascunho } from './rascunhoDoResumo.ts';
 
@@ -63,6 +64,10 @@ function criarGravacao({ enviar, reler, guarda }: Dependencias) {
     return 'pendente';
   };
   const gravarUmaVez = async (rascunho: Rascunho): Promise<'de_novo' | 'pendente'> => {
+    if (resumoPassouDoLimite(rascunho.texto)) {
+      mudar({ envio: { tipo: 'parado' } });
+      return 'pendente';
+    }
     mudar({ envio: { tipo: 'salvando' } });
     const enviado = await enviar({ tipo: 'salvar_resumo', resumo: rascunho.texto, lido: rascunho.lido });
     if (!enviado.ok && resumoMudou(enviado.erro)) return conferirOutroTexto(enviado.erro);

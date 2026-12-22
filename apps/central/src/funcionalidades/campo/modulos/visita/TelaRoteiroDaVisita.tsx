@@ -1,10 +1,12 @@
 import type { ItemDoRoteiroDeVisita, VisitaNoAparelho } from '@central/dominio';
 import { BotaoDeCampo } from '@central/ui';
 import { ClipboardList, SearchX } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { z } from 'zod';
 import { EstadoDoCampo } from '../../componentes/EstadoDoCampo.tsx';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
+import { useRascunho } from '../../dados/rascunhosDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
@@ -13,9 +15,21 @@ import { useLancar } from '../rotina/compartilhado/useLancar.ts';
 import { AntesDeEntrar } from './AntesDeEntrar.tsx';
 import { useVisita } from './dadosDaVisita.ts';
 import { ItemDoRoteiro } from './ItemDoRoteiro.tsx';
+import { chaveDaObservacao } from './naoSalvos.ts';
+import { AvisoSoNaMemoria, SeloNaoSalvo } from './NaoSalvosDaVisita.tsx';
 import { respondidosNoRoteiro, useRoteiroDaVisita, type RespostasNoCelular } from './roteiroNoCelular.ts';
 
 export const prancheta = 'T-104' as const;
+
+const TEXTO = z.string();
+
+function useFocoNaVolta<T extends HTMLElement>(seletor: string | null) {
+  const lugar = useRef<T>(null);
+  useEffect(() => {
+    if (seletor !== null) lugar.current?.querySelector<HTMLElement>(seletor)?.focus();
+  }, [seletor]);
+  return lugar;
+}
 
 function Progresso({ feitos, total }: { readonly feitos: number; readonly total: number }) {
   return (
@@ -37,9 +51,12 @@ function Progresso({ feitos, total }: { readonly feitos: number; readonly total:
 function Observacao({ visitaId }: { readonly visitaId: string }) {
   const { agora } = useCasosDoCampo();
   const { estado, enviar, reiniciar } = useLancar();
-  const [texto, setTexto] = useState('');
+  const { valor, mudar } = useRascunho(chaveDaObservacao(visitaId), TEXTO);
+  const texto = valor ?? '';
+  const [busca] = useSearchParams();
+  const lugar = useFocoNaVolta<HTMLElement>(busca.get('parte') === 'observacao' ? 'input' : null);
   return (
-    <section aria-label="Observação" className="flex flex-col gap-3">
+    <section ref={lugar} aria-label="Observação" className="flex flex-col gap-3">
       <CaixaDeTexto
         rotulo="Observação"
         limite="sem_limite"
@@ -47,7 +64,7 @@ function Observacao({ visitaId }: { readonly visitaId: string }) {
         valor={texto}
         aoMudar={(novo) => {
           reiniciar();
-          setTexto(novo);
+          mudar(novo === '' ? null : novo);
         }}
       />
       <BotaoDeCampo
@@ -56,7 +73,7 @@ function Observacao({ visitaId }: { readonly visitaId: string }) {
             tipo: 'observacao',
             payload: { visitaId, texto: texto.trim(), em: new Date(agora()).toISOString() },
           }).then((id) => {
-            if (id !== null) setTexto('');
+            if (id !== null) mudar(null);
           });
         }}
         {...(texto.trim() === '' ? { oQueFalta: 'Escreva a observação' } : {})}
@@ -66,6 +83,12 @@ function Observacao({ visitaId }: { readonly visitaId: string }) {
         Salvar observação
       </BotaoDeCampo>
       <AvisoDeErro estado={estado} />
+      {texto.trim() === '' ? null : (
+        <p>
+          <SeloNaoSalvo />
+        </p>
+      )}
+      <AvisoSoNaMemoria inicioDaChave={chaveDaObservacao(visitaId)} />
     </section>
   );
 }
@@ -77,9 +100,12 @@ type PropsDoRoteiro = {
 };
 
 function ItensDoRoteiro({ visita, itens, respostas }: PropsDoRoteiro) {
-  const [aberto, setAberto] = useState<string | null>(null);
+  const [busca] = useSearchParams();
+  const pedido = busca.get('item');
+  const [aberto, setAberto] = useState<string | null>(pedido);
+  const lista = useFocoNaVolta<HTMLUListElement>(pedido === null ? null : '[aria-expanded="true"]');
   return (
-    <ul aria-label="Itens do roteiro" className="flex flex-col gap-2">
+    <ul ref={lista} aria-label="Itens do roteiro" className="flex flex-col gap-2">
       {itens.map((item) => (
         <ItemDoRoteiro
           key={item.id}
@@ -103,12 +129,14 @@ function ItensDoRoteiro({ visita, itens, respostas }: PropsDoRoteiro) {
 function Roteiro({ visita }: { readonly visita: VisitaNoAparelho }) {
   const { roteiro, respostas } = useRoteiroDaVisita(visita);
   const { feitos, total } = respondidosNoRoteiro(roteiro, respostas);
+  const [busca] = useSearchParams();
+  const inicioAberto = respostas.size === 0 || busca.get('parte') === 'preparo';
   return (
     <>
       <AntesDeEntrar
         visitaId={visita.visitaId}
         geradasAgora={visita.acoes.map(({ acaoId }) => acaoId)}
-        inicio={respostas.size === 0 ? 'aberto' : 'recolhido'}
+        inicio={inicioAberto ? 'aberto' : 'recolhido'}
       />
       {roteiro.tipo === 'nao_baixado' ? (
         <EstadoDoCampo icone={ClipboardList} titulo="Roteiro ainda não baixado">

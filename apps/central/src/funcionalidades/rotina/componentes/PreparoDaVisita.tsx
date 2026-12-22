@@ -6,6 +6,7 @@ import {
   type AcaoNoPreparoComEstado,
   type PreparoDaVisita as Preparo,
   type RoteiroPublicado,
+  type Visita,
 } from '@central/dominio';
 import { SeloDeStatus } from '@central/ui';
 import { useCallback, type ReactNode } from 'react';
@@ -140,12 +141,13 @@ function AlertasDoPreparo({ alertas }: Pick<Preparo, 'alertas'>) {
   );
 }
 
-export function PreparoDaVisita({ fazendaId }: { readonly fazendaId: string }) {
+export function PreparoDaVisita({ id: visitaId, fazendaId }: Pick<Visita, 'id' | 'fazendaId'>) {
   const { gestao } = useCasosDeUso();
   const leitura = useLeitura(
     useCallback(
-      () => gestao.lerPreparoDaVisita?.(fazendaId) ?? Promise.resolve(falha({ codigo: 'falha_no_servidor' })),
-      [gestao, fazendaId],
+      () =>
+        gestao.lerPreparoDaVisita?.({ fazendaId, visitaId }) ?? Promise.resolve(falha({ codigo: 'falha_no_servidor' })),
+      [gestao, fazendaId, visitaId],
     ),
   );
   return (

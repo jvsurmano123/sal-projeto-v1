@@ -5,14 +5,14 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
 export const BUCKET_DAS_ENTREGAS = 'entrega';
 
-const TIPO_DO_PDF = 'application/pdf';
+export const TIPO_DO_PDF = 'application/pdf';
 const ALGORITMO = 'SHA-256';
 const BASE_HEXADECIMAL = 16;
 const JA_EXISTE = '409';
 
 export type Bucket = ReturnType<ClienteDoServidor['storage']['from']>;
 
-type PdfGuardado = { readonly pdf: Uint8Array; readonly origem: 'enviado_agora' | 'ja_estava_guardado' };
+export type PdfGuardado = { readonly pdf: Uint8Array; readonly origem: 'enviado_agora' | 'ja_estava_guardado' };
 
 export function caminhoDaEntrega(entrega: Pick<EntregaNova, 'fazendaId' | 'id'>): string {
   return `${entrega.fazendaId}/${entrega.id}.pdf`;

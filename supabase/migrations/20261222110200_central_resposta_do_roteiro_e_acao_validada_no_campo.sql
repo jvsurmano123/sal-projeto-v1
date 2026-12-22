@@ -91,7 +91,7 @@ BEGIN
       'recebidoEm', to_char(v_sincronizado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
       || coalesce((
         SELECT jsonb_object_agg(c.chave, v_payload -> c.chave)
-        FROM unnest(ARRAY['medidas', 'observacao', 'quantidadeDeFotos']) AS c(chave)
+        FROM unnest(ARRAY['medidas', 'observacao', 'quantidadeDeFotos', 'fotosDescartadas']) AS c(chave)
         WHERE jsonb_typeof(v_payload -> c.chave) <> 'null'
       ), '{}'::jsonb)), versao = versao + 1
     WHERE id = v_visita_id AND fazenda_id = p_fazenda_id AND consultor_id = p_autor_id;

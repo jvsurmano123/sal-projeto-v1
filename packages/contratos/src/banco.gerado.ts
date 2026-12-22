@@ -7859,7 +7859,7 @@ export type Database = {
         Args: { p_fazenda_id: string; p_responsavel_id: string; p_retiro_id: string };
         Returns: boolean;
       };
-      preparo_da_visita: { Args: { p_fazenda_id: string }; Returns: Json };
+      preparo_da_visita: { Args: { p_fazenda_id: string; p_visita_id?: string }; Returns: Json };
       projetar_visita_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;

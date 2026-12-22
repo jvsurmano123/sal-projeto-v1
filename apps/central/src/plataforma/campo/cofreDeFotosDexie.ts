@@ -38,6 +38,7 @@ export function criarCofreDeFotosDexie(banco: BancoDoAparelho): CofreDeFotos {
     marcar: async (id, situacao, erro) => {
       await banco.fotos.update(id, { situacao, erro });
     },
+    descartar: (id) => banco.fotos.delete(id),
     trocar: (idAntigo, nova) => trocarFoto(banco, idAntigo, nova),
     completarLocalizacao: (id, localizacao) => localizarFoto(banco, id, localizacao),
     observar: (aoMudar) => {

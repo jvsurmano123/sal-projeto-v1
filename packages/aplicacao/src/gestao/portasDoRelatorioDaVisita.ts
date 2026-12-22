@@ -19,9 +19,11 @@ import type {
 
 export type EnderecoDaFoto = { readonly caminho: string; readonly endereco: string };
 
+export type PedidoDoPreparo = { readonly fazendaId: string; readonly visitaId?: string };
+
 export type LeitorDoRelatorioDaVisita = {
   readonly lerRelatorioDaVisita: (visitaId: string) => Promise<Resultado<RelatorioLido | null, FalhaAoLerVisita>>;
-  readonly lerPreparoDaVisita: (fazendaId: string) => Leitura<PreparoDaVisita>;
+  readonly lerPreparoDaVisita: (pedido: PedidoDoPreparo) => Leitura<PreparoDaVisita>;
   readonly lerRoteirosPublicados: () => Leitura<ReadonlyArray<RoteiroPublicado>>;
   readonly lerEntregasDasVisitas: (fazendaId: string) => Leitura<ReadonlyArray<EntregaDaVisita>>;
   readonly lerVisitasSemRelatorio: () => Leitura<ReadonlyArray<VisitaSemRelatorio>>;

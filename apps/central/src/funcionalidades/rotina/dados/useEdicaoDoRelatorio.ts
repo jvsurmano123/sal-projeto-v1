@@ -10,9 +10,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { criarEnvioDoRelatorio } from './envioDoRelatorio.ts';
 import { criarFotosDaVisita } from './fotosDaVisita.ts';
+import { resumoPassouDoLimite } from './limiteDoResumo.ts';
 import { useObservavel } from './observavel.ts';
 import type { PortasDoRelatorio } from './portasDoRelatorio.ts';
-import { criarGuardaDoRascunho } from './rascunhoDoResumo.ts';
+import { criarGuardaDoRascunho, type Rascunho } from './rascunhoDoResumo.ts';
 import { criarSalvadorDoResumo } from './salvadorDoResumo.ts';
 import type { VisitaAberta, VisitaComRelatorio } from './useVisitaAberta.ts';
 
@@ -101,6 +102,11 @@ function useEscolhaDasFotos(enviar: ReturnType<typeof criarEnvioDoRelatorio>, re
   return { escolhas, falha, escolher };
 }
 
+function pendencia(rascunho: Rascunho | null) {
+  const pendente = rascunho !== null && rascunho.texto !== rascunho.lido;
+  return { pendente, longoDemais: pendente && resumoPassouDoLimite(rascunho.texto) };
+}
+
 export function useEdicaoDoRelatorio(props: Props) {
   const { aberta, reler } = props;
   const { gestao } = useCasosDeUso();
@@ -123,7 +129,7 @@ export function useEdicaoDoRelatorio(props: Props) {
     salvandoFoto: escolhas.size > 0,
     escolherFoto: escolher,
     salvoEm: rascunho === null && guardado !== null ? (aberta.lido.fontes.guardado?.atualizadoEm ?? null) : null,
-    pendente: rascunho !== null && rascunho.texto !== rascunho.lido,
+    ...pendencia(rascunho),
     escrever: (novo: string) => {
       salvador.escrever(novo, guardado);
     },

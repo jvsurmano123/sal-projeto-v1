@@ -163,6 +163,25 @@ describe('SAA-267 · placar 11 · combinado e desde a última visita', () => {
     expect(montado.temVisitaAnterior).toBe(false);
     expect(estados(montado.desdeAUltima)).not.toContain('cumprida:cumprida');
   });
+
+  it('a visita anterior que não foi entregue conta como anterior, e o que foi cumprido aparece', () => {
+    const anterior = { visitaId: 'visita-1', encerradaEm: '2026-11-21T15:00:00Z' };
+    const montado = montarRelatorio(fontesDeTeste([], { acoes, anterior }));
+    expect(montado.temVisitaAnterior).toBe(true);
+    expect(estados(montado.desdeAUltima)).toEqual([
+      'cumprida:cumprida',
+      'de-antes:cumprida',
+      'feita:feita_a_conferir',
+      'hoje:aberta',
+      'vencida:vencida',
+    ]);
+  });
+
+  it('com entrega anterior, o que foi cumprido antes dela não volta', () => {
+    const anterior = { visitaId: 'visita-sem-entrega', encerradaEm: '2026-12-01T15:00:00Z' };
+    const montado = montarRelatorio(fontesDeTeste([], { acoes, anterior, ultimaEntregue: ULTIMA_ENTREGUE }));
+    expect(estados(montado.desdeAUltima)).not.toContain('de-antes:cumprida');
+  });
 });
 
 describe('SAA-267 · placar 12 · resumo para o cliente', () => {
@@ -215,6 +234,13 @@ describe('SAA-267 · placar 16 · marca do conteúdo', () => {
     ['ação da visita', { acoes: [...fontes.acoes, acaoDeTeste('mais', DA_VISITA)] }],
   ])('muda quando chega %s', (_, troca) => {
     expect(marcaDoConteudo({ ...fontes, ...troca })).not.toBe(marca);
+  });
+
+  it('muda quando a ação combinada é cancelada, e a que já nasceu cancelada não conta', () => {
+    const cancelada = acaoDeTeste('nova', { ...DA_VISITA, situacao: 'cancelada' });
+    expect(marcaDoConteudo({ ...fontes, acoes: [cancelada] })).not.toBe(marca);
+    const outraCancelada = acaoDeTeste('outra', { ...DA_VISITA, situacao: 'cancelada' });
+    expect(marcaDoConteudo({ ...fontes, acoes: [...fontes.acoes, outraCancelada] })).toBe(marca);
   });
 
   it('foto do painel que chega depois não conta', () => {

@@ -89,6 +89,9 @@ describe('SAA-267 · placar 21 · o aparelho antigo continua enviando', () => {
     expect(lancamento('visita_aberta', { ...ABERTA, roteiroVersaoId: OUTRO_ID })).toBe(true);
     expect(lancamento('roteiro_item', RESPOSTA)).toBe(true);
     expect(lancamento('roteiro_item', { ...RESPOSTA, medidas, observacao: '', quantidadeDeFotos: 0 })).toBe(true);
+    expect(lancamento('roteiro_item', { ...RESPOSTA, quantidadeDeFotos: 0, fotosDescartadas: 1 })).toBe(true);
+    for (const fotosDescartadas of [-1, 0.5, '1'])
+      expect(lancamento('roteiro_item', { ...RESPOSTA, fotosDescartadas })).toBe(false);
     expect(lancamento('roteiro_item', { ...RESPOSTA, nota: 5 })).toBe(false);
     expect(lancamento('roteiro_item', { ...RESPOSTA, medidas: [{ pastoId: null, valor: 1.234 }] })).toBe(false);
   });
@@ -145,9 +148,10 @@ describe('SAA-267 · placar 21 · visitas gravadas em todos os formatos', () => 
       medidas: [{ pastoId: 'p1', valor: 22.5 }],
       observacao: '',
       quantidadeDeFotos: 2,
+      fotosDescartadas: 1,
     };
     const lido = lerRoteiro([completo]);
-    expect(lido).toMatchObject([{ observacao: '', observacaoLimpa: true, quantidadeDeFotos: 2 }]);
+    expect(lido).toMatchObject([{ observacao: '', observacaoLimpa: true, quantidadeDeFotos: 2, fotosDescartadas: 1 }]);
     expect(roteiroParaGravar(lido ?? [])).toEqual([completo]);
     expect(roteiroParaGravar(lerRoteiro([GRAVADA]) ?? [])).toEqual([GRAVADA]);
   });

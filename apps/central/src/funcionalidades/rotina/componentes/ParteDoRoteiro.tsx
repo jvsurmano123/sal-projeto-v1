@@ -13,10 +13,11 @@ import { useRespostasDoRoteiro, type RespostasDoRoteiro } from '../dados/useResp
 import type { VisitaAberta, VisitaComRelatorio } from '../dados/useVisitaAberta.ts';
 import { SEM_ROTEIRO_PUBLICADO } from '../textos.ts';
 import { FormularioDaAcao } from './FormularioDaAcao.tsx';
-import { ItemAberto, ItemFechado } from './ItemDoRoteiroPublicado.tsx';
+import { ItemAberto, ItemFechado, type Foco } from './ItemDoRoteiroPublicado.tsx';
 import { Saida, type EnviarNaVisita } from './PassosDaVisita.tsx';
 import { LinhaDoQueVimos } from './relatorio/LinhaDoQueVimos.tsx';
 import { RespostaMaisNova } from './RespostaMaisNova.tsx';
+import { RespostasQueSobraram } from './RespostasQueSobraram.tsx';
 import { RoteiroDaVisita } from './RoteiroDaVisita.tsx';
 
 type Props = {
@@ -33,19 +34,25 @@ function AvisoSemRoteiro() {
   );
 }
 
+type Aberto = { readonly itemId: string | undefined; readonly foco: Foco };
+
+function primeiroSemResposta(perguntas: ReadonlyArray<PerguntaRespondida>): Aberto {
+  return { itemId: perguntas.find(({ resposta }) => resposta === null)?.itemId, foco: 'onde_estava' };
+}
+
 function PerguntasDoRoteiro(props: {
   readonly aberta: VisitaComRelatorio;
   readonly perguntas: ReadonlyArray<PerguntaRespondida>;
   readonly respostas: RespostasDoRoteiro;
   readonly aoGerarAcao: (titulo: string) => void;
 }) {
-  const { perguntas, respostas } = props;
-  const [aberto, setAberto] = useState(() => perguntas.find(({ resposta }) => resposta === null)?.itemId);
+  const { perguntas, respostas, aoGerarAcao } = props;
+  const { pastos } = props.aberta.lido.fontes;
+  const [aberto, setAberto] = useState<Aberto>(() => primeiroSemResposta(perguntas));
   return (
     <ul className="flex flex-col gap-3">
       {perguntas.map((pergunta, posicao) => {
         const edicao = respostas.edicaoDe(pergunta);
-        const mudado = respostas.situacaoDe(pergunta) === 'mudada' ? 'sim' : 'nao';
         const superada = respostas.superadaDe(pergunta);
         return (
           <li key={pergunta.itemId} className="flex flex-col gap-2">
@@ -55,7 +62,7 @@ function PerguntasDoRoteiro(props: {
             {superada === null ? null : (
               <RespostaMaisNova
                 pergunta={pergunta}
-                pastos={props.aberta.lido.fontes.pastos}
+                pastos={pastos}
                 superada={superada}
                 aoFicarComANova={() => {
                   respostas.ficarComANova(pergunta.itemId);
@@ -65,12 +72,13 @@ function PerguntasDoRoteiro(props: {
                 }}
               />
             )}
-            {superada !== null ? null : aberto === pergunta.itemId ? (
+            {superada !== null ? null : aberto.itemId === pergunta.itemId ? (
               <ItemAberto
                 pergunta={pergunta}
+                foco={aberto.foco}
                 edicao={edicao}
-                pastos={props.aberta.lido.fontes.pastos}
-                aoGerarAcao={props.aoGerarAcao}
+                pastos={pastos}
+                aoGerarAcao={aoGerarAcao}
                 aoMudar={(mudanca) => {
                   respostas.mudar(pergunta, mudanca);
                 }}
@@ -79,9 +87,9 @@ function PerguntasDoRoteiro(props: {
               <ItemFechado
                 pergunta={pergunta}
                 edicao={edicao}
-                mudado={mudado}
+                mudado={respostas.situacaoDe(pergunta) === 'mudada' ? 'sim' : 'nao'}
                 aoAbrir={() => {
-                  setAberto(pergunta.itemId);
+                  setAberto({ itemId: pergunta.itemId, foco: 'no_titulo' });
                 }}
               />
             )}
@@ -220,7 +228,12 @@ export function ParteDoRoteiro(props: Props) {
         </>
       );
     case 'concluida':
-      return <RoteiroFeito aberta={props.aberta} />;
+      return (
+        <>
+          <RespostasQueSobraram aberta={props.aberta} />
+          <RoteiroFeito aberta={props.aberta} />
+        </>
+      );
     case 'em_andamento':
       return <RoteiroEmAndamento {...props} respondido={roteiroRespondido(visita.roteiro, lido.fontes.roteiro)} />;
   }

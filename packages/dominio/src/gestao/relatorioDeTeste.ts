@@ -124,6 +124,7 @@ export function fontesDeTeste(
       { usuarioId: 'consultor_responsavel', nome: 'Consultora de Teste' },
     ],
     ultimaEntregue: null,
+    anterior: null,
     hoje: '2026-12-21',
     ...troca,
   };

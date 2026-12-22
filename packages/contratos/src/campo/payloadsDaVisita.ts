@@ -33,6 +33,7 @@ export const esquemasDaVisita = {
     medidas: medidasParaGravar.optional(),
     observacao: z.string().max(TAMANHO_DO_TEXTO).optional(),
     quantidadeDeFotos: z.number().int().min(0).optional(),
+    fotosDescartadas: z.number().int().min(0).optional(),
   }),
   observacao: z.strictObject({ visitaId, texto: z.string().trim().min(1), em }),
   odometro_inicial: z.strictObject({ visitaId, km: z.number().nonnegative(), fotoRef, em }),

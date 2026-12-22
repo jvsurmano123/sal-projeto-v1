@@ -110,6 +110,7 @@ export function lidoDeTeste(
       pastos: [],
       nomes: [{ usuarioId: CONSULTOR_RESPONSAVEL.id, nome: 'Consultora de Teste' }],
       ultimaEntregue: null,
+      anterior: null,
       ...troca,
     },
   };

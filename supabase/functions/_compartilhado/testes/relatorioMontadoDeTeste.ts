@@ -113,6 +113,7 @@ export function fontesNoBanco(troca: object = {}) {
     pastos: [],
     nomes: [{ usuarioId: CONSULTORA, nome: 'Renata Alves' }],
     ultimaEntregue: null,
+    anterior: null,
     roteiros: [ROTEIRO_NO_BANCO],
     entregas: [],
     ...troca,

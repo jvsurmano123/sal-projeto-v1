@@ -30,6 +30,7 @@ import type {
   CanalDoRelatorioDaVisita,
   ChaveDoRelatorio,
   LeitorDoRelatorioDaVisita,
+  PedidoDoPreparo,
 } from '../gestao/portasDoRelatorioDaVisita.ts';
 
 export type RelatoriosEmMemoria = {
@@ -79,7 +80,7 @@ function doMaisNovo(entregas: ReadonlyArray<EntregaDaVisita>): ReadonlyArray<Ent
 }
 
 function entreguesAntesDe({ entregas, fazenda }: Memoria, fazendaId: string, visita: Visita | null) {
-  const limite = visita?.checkoutEm ?? fazenda.agora;
+  const limite = visita?.checkoutEm ?? visita?.checkinEm ?? fazenda.agora;
   return fazenda
     .visitas()
     .flatMap((outra) => {
@@ -91,6 +92,19 @@ function entreguesAntesDe({ entregas, fazenda }: Memoria, fazendaId: string, vis
       return [{ visita: outra, entrega, entregue: { visitaId, versao, entregueEm, encerradaEm, dia: outra.dia } }];
     })
     .toSorted((uma, outra) => Date.parse(outra.entregue.encerradaEm) - Date.parse(uma.entregue.encerradaEm));
+}
+
+function anteriorDe({ fazenda }: Memoria, visita: Visita) {
+  const limite = Date.parse(visita.checkoutEm ?? visita.checkinEm ?? fazenda.agora);
+  const [ultima] = fazenda
+    .visitas()
+    .filter(({ id, fazendaId, situacao }) => {
+      return id !== visita.id && fazendaId === visita.fazendaId && situacao === 'concluida';
+    })
+    .flatMap(({ id, checkoutEm }) => (checkoutEm === null ? [] : [{ visitaId: id, encerradaEm: checkoutEm }]))
+    .filter(({ encerradaEm }) => Date.parse(encerradaEm) < limite)
+    .toSorted((uma, outra) => Date.parse(outra.encerradaEm) - Date.parse(uma.encerradaEm));
+  return ultima ?? null;
 }
 
 function lerRelatorio(memoria: Memoria, visitaId: string): RelatorioLido | null {
@@ -107,13 +121,15 @@ function lerRelatorio(memoria: Memoria, visitaId: string): RelatorioLido | null 
       pastos: relatorios.pastos ?? [],
       nomes: fazenda.nomes,
       ultimaEntregue: entreguesAntesDe(memoria, visita.fazendaId, visita)[0]?.entregue ?? null,
+      anterior: anteriorDe(memoria, visita),
     },
     entregas: doMaisNovo(entregas.filter((entrega) => entrega.visitaId === visitaId)),
   };
 }
 
-function ultimaDoPreparo(memoria: Memoria, fazendaId: string): UltimaVisitaLida | null {
-  const ultima = entreguesAntesDe(memoria, fazendaId, null)[0];
+function ultimaDoPreparo(memoria: Memoria, { fazendaId, visitaId }: PedidoDoPreparo): UltimaVisitaLida | null {
+  const visita = memoria.fazenda.visitas().find((outra) => outra.id === visitaId && outra.fazendaId === fazendaId);
+  const ultima = entreguesAntesDe(memoria, fazendaId, visita ?? null)[0];
   if (ultima === undefined) return null;
   return {
     ...ultima.entregue,
@@ -124,13 +140,14 @@ function ultimaDoPreparo(memoria: Memoria, fazendaId: string): UltimaVisitaLida 
   };
 }
 
-function lerPreparo(memoria: Memoria, fazendaId: string): PreparoDaVisita {
+function lerPreparo(memoria: Memoria, pedido: PedidoDoPreparo): PreparoDaVisita {
+  const { fazendaId } = pedido;
   const { fazenda, relatorios } = memoria;
   const nomeDe = (usuarioId: string) => fazenda.nomes.find((pessoa) => pessoa.usuarioId === usuarioId)?.nome ?? '';
   return montarPreparo({
     fazendaId,
     geradoEm: fazenda.agora,
-    ultima: ultimaDoPreparo(memoria, fazendaId),
+    ultima: ultimaDoPreparo(memoria, pedido),
     acoes: fazenda
       .acoes()
       .filter((acao) => acao.fazendaId === fazendaId)
@@ -157,7 +174,7 @@ function criarLeitor(memoria: Memoria): LeitorDoRelatorioDaVisita {
       fazenda.ilegiveis.some(({ id }) => id === visitaId)
         ? Promise.resolve(falha({ codigo: 'visita_ilegivel' }))
         : pronto(lerRelatorio(memoria, visitaId)),
-    lerPreparoDaVisita: (fazendaId) => pronto(lerPreparo(memoria, fazendaId)),
+    lerPreparoDaVisita: (pedido) => pronto(lerPreparo(memoria, pedido)),
     lerRoteirosPublicados: () => pronto(relatorios.roteiros ?? []),
     lerEntregasDasVisitas: (fazendaId) =>
       pronto(doMaisNovo(entregas).filter(({ visitaId }) => fazendaDa(visitaId) === fazendaId)),

@@ -9,6 +9,7 @@ import {
   type RespostaDoItem,
   type RespostaDoRoteiro,
 } from '@central/dominio';
+import { z } from 'zod';
 import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 import type { RespostaSemFoto } from './useRespostaComFoto.ts';
 
@@ -19,6 +20,12 @@ export type RascunhoDoItem = {
   readonly medidas: ReadonlyArray<MedidaDigitada>;
   readonly observacao: string;
 };
+
+export const esquemaDoRascunho: z.ZodType<RascunhoDoItem> = z.object({
+  situacao: z.enum(['ok', 'atencao', 'problema', '']),
+  medidas: z.array(z.object({ pastoId: z.string().nullable(), texto: z.string() })),
+  observacao: z.string(),
+});
 
 type Fotos = { readonly nova: string | null; readonly guardadas: number };
 
@@ -40,6 +47,10 @@ export function rascunhoInicial(item: ItemDoRoteiroDeVisita, resposta: RespostaD
     medidas: medidasIniciais(medidaDoItem(item), resposta),
     observacao: resposta?.observacao ?? '',
   };
+}
+
+export function rascunhoSeMudou(novo: RascunhoDoItem, inicial: RascunhoDoItem): RascunhoDoItem | null {
+  return JSON.stringify(novo) === JSON.stringify(inicial) ? null : novo;
 }
 
 export function medidasLidas(medidas: ReadonlyArray<MedidaDigitada>): ReadonlyArray<MedidaRespondida> {

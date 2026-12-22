@@ -25,6 +25,7 @@ export type PayloadsDaVisita = {
     readonly medidas?: ReadonlyArray<MedidaRespondida> | undefined;
     readonly observacao?: string | undefined;
     readonly quantidadeDeFotos?: number | undefined;
+    readonly fotosDescartadas?: number | undefined;
   };
   readonly observacao: { readonly visitaId: string; readonly texto: string; readonly em: string };
   readonly odometro_inicial: {

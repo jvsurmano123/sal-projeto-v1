@@ -4,6 +4,7 @@ import { Outlet, useParams } from 'react-router';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { ProvedorDasFotos } from '../dados/fotosNaoGuardadas.tsx';
+import { ProvedorDosRascunhos } from '../dados/rascunhosDoCampo.tsx';
 import { useCampoNoAparelho } from '../dados/useCampoNoAparelho.ts';
 import { useSincronizacao } from '../dados/useSincronizacao.ts';
 import { aplicarTemaGuardado } from '../dados/useTemaDoCampo.ts';
@@ -14,6 +15,16 @@ export const prancheta = 'S-04' as const;
 const VisitaSemDados = lazy(() =>
   import('./semana/VisitaSemDados.tsx').then((modulo) => ({ default: modulo.VisitaSemDados })),
 );
+
+function TelasDaFazenda() {
+  return (
+    <ProvedorDasFotos>
+      <ProvedorDosRascunhos>
+        <Outlet />
+      </ProvedorDosRascunhos>
+    </ProvedorDasFotos>
+  );
+}
 
 export function CascaDoCampo() {
   const { fazendaId = '' } = useParams();
@@ -38,9 +49,7 @@ export function CascaDoCampo() {
         envio={envio}
         sincronizar={sincronizar}
       >
-        <ProvedorDasFotos>
-          <Outlet />
-        </ProvedorDasFotos>
+        <TelasDaFazenda />
       </ProvedorDaFazendaNoCampo>
     );
   }

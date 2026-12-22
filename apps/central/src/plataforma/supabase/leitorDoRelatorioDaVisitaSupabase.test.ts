@@ -106,10 +106,20 @@ describe('SAA-267 · as fontes do relatório lidas do servidor', () => {
     expect(montado.consultor).toBe('Renata Alves');
   });
 
+  it('o preparo diz qual visita está aberta, e sem visita pede só a fazenda', async () => {
+    const { leitor, pedidos } = abrir({ preparo_da_visita: SEM_FUNCAO });
+    await leitor.lerPreparoDaVisita({ fazendaId: 'fazenda-1', visitaId: 'visita-1' });
+    await leitor.lerPreparoDaVisita({ fazendaId: 'fazenda-1' });
+    expect(pedidos.map(({ corpo }) => corpo)).toEqual([
+      { p_fazenda_id: 'fazenda-1', p_visita_id: 'visita-1' },
+      { p_fazenda_id: 'fazenda-1' },
+    ]);
+  });
+
   it('servidor sem a função nova é o servidor antigo; qualquer outra falha é falha', async () => {
     const antigo = abrir({ fontes_do_relatorio_da_visita: SEM_FUNCAO, preparo_da_visita: SEM_FUNCAO });
     expect(await antigo.leitor.lerRelatorioDaVisita('visita-1')).toEqual(sucesso(null));
-    expect((await antigo.leitor.lerPreparoDaVisita('fazenda-1')).ok).toBe(false);
+    expect((await antigo.leitor.lerPreparoDaVisita({ fazendaId: 'fazenda-1' })).ok).toBe(false);
     const quebrado = abrir({ fontes_do_relatorio_da_visita: { corpo: { code: 'XX000' }, status: 500 } });
     expect(await quebrado.leitor.lerRelatorioDaVisita('visita-1')).toEqual(falha({ codigo: 'falha_no_servidor' }));
     const estranho = abrir({ fontes_do_relatorio_da_visita: { corpo: { visita: 'outra coisa' } } });

@@ -84,9 +84,20 @@ describe('SAA-267 · relatório da visita em memória, do rascunho à visita seg
     expect(montado).toMatchObject({ resumo: { texto: 'Cerca caída.' }, combinamos: [{ id: 'a1' }], fotosQueVao: 1 });
     expect(await entregar('e1')).toMatchObject(sucesso({ versao: 1 }));
     expect(await leitor.lerVisitasSemRelatorio?.()).toEqual(sucesso([]));
-    expect(await leitor.lerPreparoDaVisita?.('f1')).toMatchObject(
+    expect(await leitor.lerPreparoDaVisita?.({ fazendaId: 'f1' })).toMatchObject(
       sucesso({ ultima: { visitaId: 'v1', resumo: 'Cerca caída.' }, acoes: [{ responsavel: 'Gerente de Teste' }] }),
     );
+  });
+
+  it('o preparo da própria visita não a traz como última, e a seguinte a vê como anterior', async () => {
+    const { leitor, entregar } = abrir();
+    const naoEntregue = await leitor.lerRelatorioDaVisita?.('v2');
+    expect(naoEntregue).toMatchObject(sucesso({ fontes: { ultimaEntregue: null, anterior: { visitaId: 'v1' } } }));
+    expect(await leitor.lerRelatorioDaVisita?.('v1')).toMatchObject(sucesso({ fontes: { anterior: null } }));
+    await entregar('e1');
+    const preparo = (visitaId: string) => leitor.lerPreparoDaVisita?.({ fazendaId: 'f1', visitaId });
+    expect(await preparo('v1')).toMatchObject(sucesso({ ultima: null }));
+    expect(await preparo('v2')).toMatchObject(sucesso({ ultima: { visitaId: 'v1' } }));
   });
 
   it('entregar de novo sem mudança devolve a mesma versão; com texto novo, a versão 2', async () => {

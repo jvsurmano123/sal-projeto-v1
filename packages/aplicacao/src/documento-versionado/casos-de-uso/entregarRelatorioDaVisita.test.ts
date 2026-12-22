@@ -264,4 +264,13 @@ describe('SAA-267 · as fotos do relatório', () => {
     expect(codigo(await grande.entregar(pedido()))).toBe('fotos_sem_reducao');
     expect((await cabe.entregar(pedido())).ok).toBe(true);
   });
+
+  it('com todas as fotos reduzidas e PDF acima de 10 MB diz que ficou grande, antes de guardar', async () => {
+    const bytesDoPdf = MAXIMO_DE_BYTES_DO_RELATORIO + 1;
+    const { entregar, relatorios } = montarCenario({ lido: comFotos, fotos: [reduzida], bytesDoPdf });
+
+    expect(codigo(await entregar(pedido()))).toBe('relatorio_grande_demais');
+    expect(codigo(await entregar(pedido({ entregaId: ENTREGA_1 })))).toBe('relatorio_grande_demais');
+    expect(relatorios.registradas).toHaveLength(0);
+  });
 });

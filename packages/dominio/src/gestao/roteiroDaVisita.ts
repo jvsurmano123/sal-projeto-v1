@@ -25,6 +25,7 @@ export type ItemDoRoteiro = {
   readonly observacaoLimpa?: true | undefined;
   readonly medidas?: ReadonlyArray<MedidaRespondida> | undefined;
   readonly quantidadeDeFotos?: number | undefined;
+  readonly fotosDescartadas?: number | undefined;
 };
 
 export type VersaoDoRoteiro = {
@@ -35,9 +36,19 @@ export type VersaoDoRoteiro = {
 
 type Roteiro = ReadonlyArray<ItemDoRoteiro>;
 
-function somaDasFotos(uma: ItemDoRoteiro, outra: ItemDoRoteiro): Pick<ItemDoRoteiro, 'quantidadeDeFotos'> {
-  if (uma.quantidadeDeFotos === undefined && outra.quantidadeDeFotos === undefined) return {};
-  return { quantidadeDeFotos: (uma.quantidadeDeFotos ?? 0) + (outra.quantidadeDeFotos ?? 0) };
+type ContaDasFotos = Pick<ItemDoRoteiro, 'quantidadeDeFotos' | 'fotosDescartadas'>;
+
+function somaDe(chave: keyof ContaDasFotos, uma: ContaDasFotos, outra: ContaDasFotos): ContaDasFotos {
+  if (uma[chave] === undefined && outra[chave] === undefined) return {};
+  return { [chave]: (uma[chave] ?? 0) + (outra[chave] ?? 0) };
+}
+
+function somaDasFotos(uma: ContaDasFotos, outra: ContaDasFotos): ContaDasFotos {
+  return { ...somaDe('quantidadeDeFotos', uma, outra), ...somaDe('fotosDescartadas', uma, outra) };
+}
+
+export function fotosQueContam({ quantidadeDeFotos, fotosDescartadas = 0 }: ContaDasFotos): number | null {
+  return quantidadeDeFotos === undefined ? null : Math.max(0, quantidadeDeFotos - fotosDescartadas);
 }
 
 function observacaoQueFica(antiga: ItemDoRoteiro, nova: ItemDoRoteiro): Partial<ItemDoRoteiro> {
@@ -124,7 +135,8 @@ function comOsDoisTextos(guardado: string, digitado: string): string {
 function comEdicaoDoEscritorio(guardado: ItemDoRoteiro, origem: OrigemNoCelular, enviado: Roteiro): ItemDoRoteiro {
   const editado = enviado.find(({ doCelular }) => doCelular?.itemId === origem.itemId);
   if (editado === undefined) return guardado;
-  if (editado.doCelular?.em === origem.em) return { ...guardado, ...editado, doCelular: origem };
+  if (editado.doCelular?.em === origem.em)
+    return { ...guardado, ...editado, ...somaDasFotos(guardado, {}), doCelular: origem };
   return { ...guardado, observacao: comOsDoisTextos(guardado.observacao, editado.observacao) };
 }
 
@@ -144,7 +156,7 @@ export function respostaDoItem(item: ItemDoRoteiro): RespostaDoItem | null {
     situacao: item.resposta,
     medidas: item.medidas ?? null,
     observacao: semObservacao ? null : item.observacao,
-    quantidadeDeFotos: item.quantidadeDeFotos ?? null,
+    quantidadeDeFotos: fotosQueContam(item),
     em: doCelular.em,
     recebidoEm: doCelular.recebidoEm ?? null,
     origem: doCelular.origem ?? 'celular',

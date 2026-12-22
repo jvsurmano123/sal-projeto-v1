@@ -62,10 +62,19 @@ function Confirmacao(props: {
   );
 }
 
-function Previa({ endereco, aoFechar }: { readonly endereco: string; readonly aoFechar: () => void }) {
+function Previa(props: {
+  readonly endereco: string;
+  readonly versaoEntregue: number | undefined;
+  readonly aoFechar: () => void;
+}) {
+  const { endereco, versaoEntregue, aoFechar } = props;
+  const situacao =
+    versaoEntregue === undefined
+      ? 'Nada foi entregue ainda.'
+      : `O cliente ainda vê a versão ${String(versaoEntregue)}.`;
   return (
     <Gaveta titulo="Como o cliente recebe" aoFechar={aoFechar} forma="modal">
-      <p className="text-sm text-muted-foreground">Prévia. Nada foi entregue ainda.</p>
+      <p className="text-sm text-muted-foreground">{`Prévia. ${situacao}`}</p>
       <iframe title="Prévia do relatório" src={endereco} className="h-[60dvh] w-full border border-border bg-card" />
       <a
         href={endereco}
@@ -82,10 +91,12 @@ function Previa({ endereco, aoFechar }: { readonly endereco: string; readonly ao
 export function JanelasDaEntrega(props: {
   readonly fazenda: string;
   readonly rotulo: string;
+  readonly versaoEntregue: number | undefined;
   readonly entrega: EntregaDaVisitaNaTela;
 }) {
   const { passo, fechar } = props.entrega;
-  if (passo.tipo === 'previa') return <Previa endereco={passo.endereco} aoFechar={fechar} />;
+  if (passo.tipo === 'previa')
+    return <Previa endereco={passo.endereco} versaoEntregue={props.versaoEntregue} aoFechar={fechar} />;
   if (passo.tipo === 'confirmar' || passo.tipo === 'entregando')
     return <Confirmacao {...props} montado={passo.montado} />;
   return null;

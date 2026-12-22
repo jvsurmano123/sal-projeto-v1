@@ -39,6 +39,7 @@ async function ultimoDaFila(cofre: CofreDoCampo, quantidade: number) {
 beforeEach(ligarGps);
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   desligarGps();
 });
 

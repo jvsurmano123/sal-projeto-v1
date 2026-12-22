@@ -1,9 +1,11 @@
 import type { AcaoDaVisita, ItemDoRoteiroDeVisita } from '@central/dominio';
 import { useState } from 'react';
 import { diaCurto } from '../../componentes/formatos.ts';
+import { useChavesDosRascunhos } from '../../dados/rascunhosDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { BOTAO_SECUNDARIO } from './classesDaVisita.ts';
 import { GerarAcao } from './GerarAcao.tsx';
+import { chaveDaParte } from './naoSalvos.ts';
 
 type Props = {
   readonly visitaId: string;
@@ -14,6 +16,7 @@ type Props = {
 export function AcoesDoItem({ visitaId, item, acoes }: Props) {
   const { campo } = useFazendaNoCampo();
   const [gerando, setGerando] = useState<'sim' | 'nao'>('nao');
+  const comecada = useChavesDosRascunhos().includes(chaveDaParte(visitaId, item.id, 'acao'));
   const nome = (id: string) => campo.foto.consultor?.pessoas.find(({ usuarioId }) => usuarioId === id)?.nome ?? '';
   return (
     <div className="flex flex-col gap-3">
@@ -27,7 +30,7 @@ export function AcoesDoItem({ visitaId, item, acoes }: Props) {
           <p className="text-base leading-6">{`${nome(acao.responsavelId)} · até ${diaCurto(acao.prazo)}`}</p>
         </div>
       ))}
-      {gerando === 'sim' ? (
+      {gerando === 'sim' || comecada ? (
         <GerarAcao
           visitaId={visitaId}
           item={item}

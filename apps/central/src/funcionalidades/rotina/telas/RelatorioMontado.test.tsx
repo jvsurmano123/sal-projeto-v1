@@ -27,6 +27,15 @@ async function escrever(value: string) {
   fireEvent.blur(campo);
 }
 
+function comChavesDiferentes(aberta: Aberta) {
+  let ultima = 0;
+  vi.spyOn(aberta.casosDeUso.gestao, 'novoId').mockImplementation(() => {
+    ultima += 1;
+    return `chave-${String(ultima)}`;
+  });
+  return aberta;
+}
+
 async function confirmar() {
   fireEvent.click(await screen.findByRole('button', { name: 'Entregar ao cliente' }));
   return within(await screen.findByRole('dialog'));
@@ -62,6 +71,34 @@ describe('SAA-267 · o relatório abre montado', () => {
   it('sem ação combinada, diz isso', async () => {
     abrirRotina(CAMINHO);
     expect(await screen.findByText('Nenhuma ação combinada nesta visita.')).toBeTruthy();
+  });
+
+  it('sem visita anterior, diz o mesmo que o PDF', async () => {
+    abrirRotina(CAMINHO);
+    const desde = await screen.findByRole('region', { name: 'Desde a última visita' });
+    expect(desde.textContent).toContain('Esta é a primeira visita. Nada combinado antes.');
+  });
+
+  it('com visita anterior que não foi entregue, não diz que é a primeira e mostra o que foi cumprido', async () => {
+    const anterior = { ...CONCLUIDA, id: 'visita-0', dia: '2026-11-01', checkoutEm: '2026-11-01T19:00:00Z' };
+    const visitas = [CONCLUIDA, anterior];
+    const primeira = abrirRotina(CAMINHO, { gestao: { visitas } });
+    const nome = 'Desde a última visita';
+    expect((await screen.findByRole('region', { name: nome })).textContent).toContain(
+      'Tudo o que foi combinado está cumprido.',
+    );
+    await act(() => primeira.roteador.navigate('/agenda'));
+    const cumprida = acaoDeTeste({
+      id: 'antes',
+      titulo: 'Trocar a boia',
+      origemId: 'visita-0',
+      situacao: 'validada',
+      validadaEm: '2026-11-20T10:00:00Z',
+    });
+    abrirRotina(CAMINHO, { gestao: { visitas, acoes: [cumprida] } });
+    const desde = await screen.findByRole('region', { name: nome });
+    expect(desde.textContent).toMatch(/Trocar a boia.*Cumprida/);
+    expect(document.body.textContent).not.toMatch(/primeira visita/i);
   });
 
   it('a foto de Problema vem marcada, a de Ok não, e a do painel nunca aparece', async () => {
@@ -120,7 +157,7 @@ describe('SAA-267 · o resumo', () => {
     });
   });
 
-  it('se outra pessoa mudou, mostra os dois textos e não grava por cima', async () => {
+  it('se o resumo mudou em outro lugar, mostra os dois textos e não grava por cima', async () => {
     const aberta = abrirRotina(CAMINHO);
     await screen.findByRole('textbox', { name: RESUMO });
     await aberta.casosDeUso.gestao.enviarRelatorioDaVisita?.({
@@ -129,13 +166,33 @@ describe('SAA-267 · o resumo', () => {
       comando: { tipo: 'salvar_resumo', resumo: 'Texto da Ana.', lido: null },
     });
     await escrever('O meu texto.');
-    expect((await screen.findByRole('region', { name: 'O seu texto' })).textContent).toContain('O meu texto.');
-    expect(screen.getByRole('region', { name: 'O texto da outra pessoa' }).textContent).toContain('Texto da Ana.');
+    expect(await screen.findByText(/^Este resumo mudou em outro lugar\./)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/outra pessoa/i);
+    expect(screen.getByRole('region', { name: 'O texto desta tela' }).textContent).toContain('O meu texto.');
+    expect(screen.getByRole('region', { name: 'O texto do outro lugar' }).textContent).toContain('Texto da Ana.');
     expect((await relatorioDe(aberta)).fontes.guardado?.resumo).toBe('Texto da Ana.');
     fireEvent.click(screen.getByRole('button', { name: 'Juntar os dois' }));
     await waitFor(async () => {
       expect((await relatorioDe(aberta)).fontes.guardado?.resumo).toBe('Texto da Ana.\nO meu texto.');
     });
+  });
+});
+
+describe('SAA-267 · resumo acima do limite', () => {
+  it('diz quanto falta encurtar, não envia, não deixa entregar e salva quando cabe', async () => {
+    const aberta = abrirRotina(CAMINHO);
+    const enviar = vi.spyOn(aberta.casosDeUso.gestao, 'enviarRelatorioDaVisita');
+    await escrever('a'.repeat(8012));
+    expect(await screen.findByText('Passou 12 letras do limite de 8.000. Encurte para salvar.')).toBeTruthy();
+    expect(screen.queryByText(/Não salvou/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: RESUMO }).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Encurte o resumo para entregar' })).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver como o cliente recebe' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Encurte o resumo/);
+    expect(enviar).not.toHaveBeenCalled();
+    await escrever('a'.repeat(8000));
+    expect(await screen.findByText(/^Salvo às/)).toBeTruthy();
+    expect((await relatorioDe(aberta)).fontes.guardado?.resumo).toHaveLength(8000);
   });
 });
 
@@ -170,7 +227,7 @@ describe('SAA-267 · prévia e entrega', () => {
     const entregarRelatorioDaVisita = vi.fn<PortasDoRelatorio['entregarRelatorioDaVisita']>(() =>
       Promise.resolve(falha({ codigo: 'sem_conexao' })),
     );
-    abrirRotina(CAMINHO, { canal: { entregarRelatorioDaVisita } });
+    comChavesDiferentes(abrirRotina(CAMINHO, { canal: { entregarRelatorioDaVisita } }));
     for (const vez of [1, 2]) {
       const janela = await confirmar();
       fireEvent.click(janela.getByRole('button', { name: 'Entregar ao cliente' }));
@@ -178,6 +235,96 @@ describe('SAA-267 · prévia e entrega', () => {
       expect(entregarRelatorioDaVisita).toHaveBeenCalledTimes(vez);
     }
     expect(new Set(entregarRelatorioDaVisita.mock.calls.map(([{ entregaId }]) => entregaId)).size).toBe(1);
+  });
+
+  it('se a entrega valeu e só a resposta se perdeu, mostra a versão 1, e a versão 2 sai de verdade', async () => {
+    const { gestao } = comChavesDiferentes(abrirRotina(CAMINHO)).casosDeUso;
+    const entregar = gestao.entregarRelatorioDaVisita;
+    if (entregar === undefined) throw new Error('a gestão não entrega relatório');
+    const espia = vi.spyOn(gestao, 'entregarRelatorioDaVisita').mockImplementationOnce(async (pedido) => {
+      await entregar(pedido);
+      return falha({ codigo: 'sem_conexao' });
+    });
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    await screen.findByText(/O servidor não confirmou a entrega/);
+    fireEvent.click(screen.getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(/· versão 1$/)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText(/não confirmou a entrega/)).toBeNull();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await escrever('Texto da segunda versão.');
+    await screen.findByText(/^Salvo às/);
+    fireEvent.click(await screen.findByRole('button', { name: 'Entregar versão 2' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Entregar versão 2' }));
+    expect(await screen.findByText(/· versão 2$/)).toBeTruthy();
+    expect(new Set(espia.mock.calls.map(([{ entregaId }]) => entregaId)).size).toBe(2);
+  });
+
+  it('conteúdo mudado depois da resposta perdida é outra entrega, com outra chave', async () => {
+    const entregarRelatorioDaVisita = vi.fn<PortasDoRelatorio['entregarRelatorioDaVisita']>(() =>
+      Promise.resolve(falha({ codigo: 'sem_conexao' })),
+    );
+    comChavesDiferentes(abrirRotina(CAMINHO, { canal: { entregarRelatorioDaVisita } }));
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    await screen.findByText(/O servidor não confirmou a entrega/);
+    await escrever('Texto mudado.');
+    await screen.findByText(/^Salvo às/);
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    await waitFor(() => {
+      expect(entregarRelatorioDaVisita).toHaveBeenCalledTimes(2);
+    });
+    expect(new Set(entregarRelatorioDaVisita.mock.calls.map(([{ entregaId }]) => entregaId)).size).toBe(2);
+  });
+
+  it('PDF acima do tamanho permitido pede para desmarcar fotos', async () => {
+    const entregarRelatorioDaVisita = () =>
+      Promise.resolve(falha({ codigo: 'recusado' as const, motivo: 'relatorio_grande_demais' }));
+    abrirRotina(CAMINHO, { canal: { entregarRelatorioDaVisita } });
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText('O PDF passou do tamanho permitido. Desmarque algumas fotos.')).toBeTruthy();
+  });
+
+  it('a prévia de um relatório já entregue diz qual versão o cliente vê', async () => {
+    abrirRotina(CAMINHO);
+    const verPrevia = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver como o cliente recebe' }));
+      return within(await screen.findByRole('dialog', { name: 'Como o cliente recebe' }));
+    };
+    const antes = await verPrevia();
+    expect(antes.getByText('Prévia. Nada foi entregue ainda.')).toBeTruthy();
+    fireEvent.click(antes.getByRole('button', { name: /Fechar/ }));
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    await screen.findByText(/· versão 1$/);
+    expect((await verPrevia()).getByText('Prévia. O cliente ainda vê a versão 1.')).toBeTruthy();
+    expect(screen.queryByText(/Nada foi entregue/)).toBeNull();
+  });
+
+  it.each([
+    ['foto_invalida', /não serve para o relatório\. Desmarque esta foto ou tire outra/],
+    ['foto_grande_demais', /grande demais, mesmo reduzida\. Desmarque esta foto/],
+    ['dimensao_nao_confere', /não ficou no tamanho do relatório\. Atualize a página/],
+  ])('foto recusada por %s avisa na própria foto o que fazer', async (motivo, texto) => {
+    const guardarFotoDoRelatorio = () => Promise.resolve(falha({ codigo: 'recusado' as const, motivo }));
+    abrirRotina(CAMINHO, { relatorios: { fotos: FOTOS }, canal: { guardarFotoDoRelatorio } });
+    await confirmar();
+    const aviso = await screen.findByText(texto);
+    const cartao = aviso.closest('li');
+    if (cartao === null) throw new Error('o aviso saiu da foto');
+    fireEvent.click(within(cartao).getByRole('checkbox', { hidden: true }));
+    await waitFor(() => {
+      expect(screen.queryByText(texto)).toBeNull();
+    });
+  });
+
+  it('outra entrega ao mesmo tempo mostra a versão que valeu e pede para conferir', async () => {
+    const entregarRelatorioDaVisita = vi.fn<PortasDoRelatorio['entregarRelatorioDaVisita']>(() =>
+      Promise.resolve(falha({ codigo: 'registro_desatualizado' })),
+    );
+    abrirRotina(CAMINHO, { canal: { entregarRelatorioDaVisita } });
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(/^Outra entrega desta visita foi feita ao mesmo tempo\. Confira/)).toBeTruthy();
+    expect(screen.queryByText(/não confirmou a entrega/)).toBeNull();
   });
 
   it('dado que chega depois da entrega não apaga o resumo e oferece a versão 2', async () => {

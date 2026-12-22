@@ -161,3 +161,19 @@ Deno.test('SAA-267 · um endereço longo é partido e não sai da página', asyn
   assert.ok(!textos.includes(endereco));
   assert.ok(textos.join('').includes(endereco));
 });
+
+Deno.test('SAA-267 · com visita anterior sem entrega o PDF não diz que é a primeira', async () => {
+  const anterior = { visitaId: '0190f3a2-7c4e-7a10-9b1d-00000000b000', encerradaEm: '2026-11-04T19:45:00Z' };
+  const cumprida = acaoNoBanco('antiga', {
+    titulo: 'Consertar a cerca',
+    situacao: 'validada',
+    origem: 'avulsa',
+    origemId: null,
+    validadaEm: '2026-11-20T13:30:00Z',
+    criadaEm: '2026-11-04T13:00:00Z',
+  });
+  const textos = await textosDo(relatorioNoPdf(fontesNoBanco({ anterior, acoes: [cumprida] })));
+
+  exigirTrechos(textos, ['Consertar a cerca', 'Cumprida']);
+  assert.ok(!textos.join(' ').includes('Esta é a primeira visita'));
+});

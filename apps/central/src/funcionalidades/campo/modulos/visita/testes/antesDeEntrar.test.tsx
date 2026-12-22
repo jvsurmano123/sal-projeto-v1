@@ -23,6 +23,7 @@ const combinado = () => within(screen.getByRole('region', { name: 'O que ficou c
 beforeEach(ligarGps);
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   desligarGps();
 });
 

@@ -138,6 +138,10 @@ SELECT pg_temp.como(:'sec');
 SELECT pg_temp.confere('8 · antes da primeira entrega o preparo não tem última visita e traz o resto', 'null|2|1|Aroeira',
   (SELECT concat_ws('|', jsonb_typeof(p -> 'ultima'), jsonb_array_length(p -> 'acoes'), jsonb_array_length(p -> 'alertas'),
     p -> 'pastos' -> 0 ->> 'nome') FROM central.preparo_da_visita(:'faz') AS p));
+SELECT pg_temp.confere('8 · a visita anterior concluída e não entregue aparece como anterior', 'null|' || :'vis0' || '|encerradaEm,visitaId',
+  (SELECT concat_ws('|', jsonb_typeof(f -> 'ultimaEntregue'), f -> 'anterior' ->> 'visitaId',
+    (SELECT string_agg(k, ',' ORDER BY k COLLATE "C") FROM jsonb_object_keys(f -> 'anterior') AS k))
+   FROM central.fontes_do_relatorio_da_visita(:'vis1') AS f));
 SELECT pg_temp.como(:'gest');
 SELECT pg_temp.confere('17 · a visita com check-out e sem entrega fica como não entregue', 'true|true',
   (SELECT concat_ws('|', (count(*) = 2)::text, bool_and(v ->> 'relatorio_entregue_em' IS NULL)::text)
@@ -236,7 +240,7 @@ SELECT pg_temp.confere('9 · o preparo diz quando foi gerado e de qual fazenda �
   (SELECT (p ->> 'fazendaId') || '|' || ((p ->> 'geradoEm') ~ '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$')::text
    FROM central.preparo_da_visita(:'faz') AS p));
 SELECT pg_temp.confere('8 · as fontes do relatório têm todas as chaves do contrato',
-  'acoes,entregas,fotos,nomes,pastos,relatorio,roteiros,ultimaEntregue,visita',
+  'acoes,anterior,entregas,fotos,nomes,pastos,relatorio,roteiros,ultimaEntregue,visita',
   (SELECT string_agg(k, ',' ORDER BY k COLLATE "C") FROM jsonb_object_keys(central.fontes_do_relatorio_da_visita(:'vis1')) AS k));
 SELECT pg_temp.confere('8 · as fontes trazem o texto guardado, a anterior, as entregas e a ação cancelada',
   'Segundo texto|' || :'vis0' || '|dia,encerradaEm,entregueEm,versao,visitaId|2,1|3',
@@ -247,8 +251,18 @@ SELECT pg_temp.confere('8 · as fontes trazem o texto guardado, a anterior, as e
 SELECT pg_temp.confere('8 · pasto inativo só entra quando a visita mediu nele', 'Aroeira,Buriti|Aroeira',
   (SELECT string_agg(p ->> 'nome', ',') FROM jsonb_array_elements(central.fontes_do_relatorio_da_visita(:'vis0') -> 'pastos') AS p)
   || '|' || (SELECT string_agg(p ->> 'nome', ',') FROM jsonb_array_elements(central.fontes_do_relatorio_da_visita(:'vis1') -> 'pastos') AS p));
-SELECT pg_temp.confere('8 · a primeira visita não tem entregue anterior', 'null',
-  jsonb_typeof(central.fontes_do_relatorio_da_visita(:'vis0') -> 'ultimaEntregue'));
+SELECT pg_temp.confere('8 · a primeira visita não tem entregue nem concluída anterior', 'null|null',
+  (SELECT concat_ws('|', jsonb_typeof(f -> 'ultimaEntregue'), jsonb_typeof(f -> 'anterior'))
+   FROM central.fontes_do_relatorio_da_visita(:'vis0') AS f));
+SELECT pg_temp.confere('8 · a visita agendada tem como anterior a última concluída', :'vis1',
+  central.fontes_do_relatorio_da_visita(:'visa') -> 'anterior' ->> 'visitaId');
+SELECT pg_temp.confere('8 · com a visita, o preparo traz a entregue antes dela', 'null|' || :'vis0' || '|' || :'vis1',
+  concat_ws('|', jsonb_typeof(central.preparo_da_visita(:'faz', :'vis0') -> 'ultima'),
+    central.preparo_da_visita(:'faz', :'vis1') -> 'ultima' ->> 'visitaId',
+    central.preparo_da_visita(:'faz', :'visa') -> 'ultima' ->> 'visitaId'));
+SELECT pg_temp.confere('8 · o preparo tem uma assinatura só', '1',
+  (SELECT count(*)::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'central' AND p.proname = 'preparo_da_visita'));
 SELECT pg_temp.como(:'sec', 'aal1');
 SELECT pg_temp.confere('9 · sem o segundo fator não há preparo nem fontes', '42501|true',
   pg_temp.tenta(format('SELECT central.preparo_da_visita(%L)', :'faz')) || '|'

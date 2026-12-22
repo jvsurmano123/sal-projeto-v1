@@ -36,12 +36,15 @@ export type AcaoNoRelatorio = {
   readonly estado: EstadoDaAcaoNoRelatorio;
 };
 
+export type VisitaAnterior = Pick<VisitaEntregue, 'visitaId' | 'encerradaEm'>;
+
 type VisitaDasAcoes = { readonly id: string; readonly checkoutEm: string | null };
 
 type Mudancas = {
   readonly acoes: ReadonlyArray<AcaoDaFazenda>;
   readonly visita: VisitaDasAcoes;
   readonly ultimaEntregue: Pick<VisitaEntregue, 'encerradaEm'> | null;
+  readonly anterior: VisitaAnterior | null;
 };
 
 export function estadoDaAcaoNoRelatorio(
@@ -92,12 +95,13 @@ export function contaDesdeAUltima(
   return situacao !== 'validada' || depoisDe(validadaEm, ultimaEntregue?.encerradaEm);
 }
 
-export function acoesDesdeAUltima({ acoes, visita, ultimaEntregue }: Mudancas): ReadonlyArray<AcaoDaFazenda> {
+export function acoesDesdeAUltima({ acoes, visita, ultimaEntregue, anterior }: Mudancas): ReadonlyArray<AcaoDaFazenda> {
+  const contaTodaValidada = ultimaEntregue === null && anterior !== null;
   return acoes.filter(
     (acao) =>
       !ehDaVisita(acao, visita.id) &&
       !depoisDe(acao.criadaEm, visita.checkoutEm) &&
-      contaDesdeAUltima(acao, ultimaEntregue),
+      ((contaTodaValidada && acao.situacao === 'validada') || contaDesdeAUltima(acao, ultimaEntregue)),
   );
 }
 

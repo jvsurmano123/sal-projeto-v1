@@ -3,6 +3,9 @@ import { SeloDeStatus } from '@central/ui';
 import { textoDoDia } from '../../../comum';
 import { seloDoCombinado } from '../../textos.ts';
 
+const TUDO_CUMPRIDO = 'Tudo o que foi combinado está cumprido.';
+const SEM_VISITA_ANTERIOR = 'Esta é a primeira visita. Nada combinado antes.';
+
 function Linhas(props: { readonly acoes: ReadonlyArray<AcaoNoRelatorio>; readonly estado: 'mostra' | 'esconde' }) {
   return (
     <ul>
@@ -36,16 +39,14 @@ export function AcoesNoRelatorio({ montado }: { readonly montado: RelatorioMonta
           <Linhas acoes={combinamos} estado="esconde" />
         )}
       </section>
-      {desdeAUltima.length === 0 && !temVisitaAnterior ? null : (
-        <section aria-label={TITULOS_DO_RELATORIO.desdeAUltima} className="border-t border-border p-4">
-          <h2 className="pb-2 font-body text-titulo-3 font-semibold">{TITULOS_DO_RELATORIO.desdeAUltima}</h2>
-          {desdeAUltima.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Tudo o que foi combinado está cumprido.</p>
-          ) : (
-            <Linhas acoes={desdeAUltima} estado="mostra" />
-          )}
-        </section>
-      )}
+      <section aria-label={TITULOS_DO_RELATORIO.desdeAUltima} className="border-t border-border p-4">
+        <h2 className="pb-2 font-body text-titulo-3 font-semibold">{TITULOS_DO_RELATORIO.desdeAUltima}</h2>
+        {desdeAUltima.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{temVisitaAnterior ? TUDO_CUMPRIDO : SEM_VISITA_ANTERIOR}</p>
+        ) : (
+          <Linhas acoes={desdeAUltima} estado="mostra" />
+        )}
+      </section>
     </>
   );
 }

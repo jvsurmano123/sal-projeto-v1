@@ -1,6 +1,7 @@
-import type { Visita } from '@central/dominio';
+import type { CanalDaGestao } from '@central/aplicacao';
+import { falha, type Visita } from '@central/dominio';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirRotina, CM_POR_CABECA, EM_ANDAMENTO, resposta, roteiroDeTeste } from '../testes/visitaDeTeste.ts';
 
 const EM_BRANCO: Visita = { ...EM_ANDAMENTO, roteiro: [] };
@@ -17,10 +18,22 @@ const ESCALA = {
   medida: { forma: 'escala', unidade: '', alvo: { sentido: 'maximo', valor: 2 } },
 } as const;
 
-function abrir(visita: Visita, id = EM_ANDAMENTO.consultorId, item: typeof CM_POR_CABECA = CM_POR_CABECA) {
+function abrir(
+  visita: Visita,
+  {
+    id = EM_ANDAMENTO.consultorId,
+    item = CM_POR_CABECA,
+    canal = {},
+  }: {
+    readonly id?: string;
+    readonly item?: typeof CM_POR_CABECA;
+    readonly canal?: Partial<CanalDaGestao>;
+  } = {},
+) {
   const vinculos = [{ papel: 'consultor_responsavel' as const, fazendaId: 'fazenda-exemplo' }];
   return abrirRotina('/visitas/visita-1', {
     gestao: { visitas: [visita] },
+    canal,
     relatorios: { roteiros: [roteiroDeTeste('roteiro-1', [item])] },
     vinculos: { lerUsuarioNaFazenda: () => Promise.resolve({ ok: true, valor: { id, vinculos, equipeMaxima: [] } }) },
   });
@@ -61,7 +74,7 @@ describe('SAA-267 · resposta do roteiro ainda não salva', () => {
     abrir(EM_BRANCO);
     await digitarSemSalvar();
     cleanup();
-    abrir(EM_BRANCO, 'outra-pessoa');
+    abrir(EM_BRANCO, { id: 'outra-pessoa' });
     expect(await screen.findByLabelText('Valor (cm)')).toHaveProperty('value', '');
   });
 
@@ -94,9 +107,72 @@ describe('SAA-267 · resposta do roteiro ainda não salva', () => {
   });
 });
 
+describe('SAA-267 · check-out feito no celular com resposta ainda no computador', () => {
+  const FECHADA: Visita = { ...EM_BRANCO, situacao: 'concluida', checkoutEm: '2026-12-01T19:00:00Z', kmFinal: 160 };
+  const FRASE = 'Espaço de cocho: Problema · 22,5 cm · Cocho curto';
+
+  async function sobras() {
+    return within(await screen.findByRole('region', { name: 'Respostas que não foram salvas' }));
+  }
+
+  it('mostra o que sobrou nas duas partes e leva para o resumo', async () => {
+    abrir(EM_BRANCO);
+    await digitarSemSalvar();
+    cleanup();
+    const aberta = abrir(FECHADA);
+    expect((await sobras()).getByText(FRASE)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Roteiro' }));
+    expect((await sobras()).getByText(FRASE)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Relatório' }));
+    fireEvent.click((await sobras()).getByRole('button', { name: 'Levar ao resumo' }));
+    expect(screen.getByRole('textbox', { name: 'Resumo para o cliente' })).toHaveProperty(
+      'value',
+      `Aguadas boas.\n${FRASE}`,
+    );
+    expect(screen.queryByRole('region', { name: 'Respostas que não foram salvas' })).toBeNull();
+    await waitFor(async () => {
+      const lido = await aberta.casosDeUso.gestao.lerRelatorioDaVisita?.('visita-1');
+      expect(lido?.ok === true && lido.valor?.fontes.guardado?.resumo).toBe(`Aguadas boas.\n${FRASE}`);
+    });
+  });
+
+  it('copia o texto, e descartar tira da tela e do navegador', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText } });
+    abrir(EM_BRANCO);
+    await digitarSemSalvar();
+    cleanup();
+    abrir(FECHADA);
+    fireEvent.click((await sobras()).getByRole('button', { name: 'Copiar' }));
+    expect(await screen.findByText('Copiado.')).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(FRASE);
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.queryByRole('region', { name: 'Respostas que não foram salvas' })).toBeNull();
+    expect(window.localStorage.length).toBe(0);
+  });
+});
+
+describe('SAA-267 · medida recusada pelo servidor', () => {
+  it.each([
+    ['medida_invalida', /Use um número de 0 a 99\.999/],
+    ['medida_fora_da_escala', /Escolha de 0 a 5/],
+    ['item_sem_medida', /não pede medida\. Atualize a página/],
+    ['medida_repetida', /Deixe uma medida por pasto/],
+    ['pasto_obrigatorio', /Escolha o pasto/],
+  ])('%s diz o que fazer e mantém o que foi digitado', async (motivo, texto) => {
+    abrir(EM_BRANCO, {
+      canal: { enviarVisita: () => Promise.resolve(falha({ codigo: 'recusado', motivo })) },
+    });
+    await digitarSemSalvar();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar roteiro' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(texto);
+    expect(screen.getByLabelText('Valor (cm)')).toHaveProperty('value', '22,5');
+  });
+});
+
 describe('SAA-267 · medida em escala', () => {
   it('oferece de 0 a 5, avisa acima do alvo, deixa desmarcar e guarda o nível, inclusive zero', async () => {
-    const aberta = abrir(EM_BRANCO, EM_ANDAMENTO.consultorId, ESCALA);
+    const aberta = abrir(EM_BRANCO, { item: ESCALA });
     const escala = within((await screen.findByRole('button', { name: 'Nível 0' })).parentElement ?? document.body);
     expect(escala.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(['0', '1', '2', '3', '4', '5']);
     expect(screen.getByText('Alvo: nível 2 ou menos')).toBeTruthy();

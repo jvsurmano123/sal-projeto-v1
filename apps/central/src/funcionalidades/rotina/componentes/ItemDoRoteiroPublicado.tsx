@@ -7,6 +7,7 @@ import {
 } from '@central/dominio';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { CircleCheck, CircleX, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { TextoLongo } from '../../comum';
 import { medidasDigitadas, type RespostaEmEdicao } from '../dados/respostasEmEdicao.ts';
 import { contar, SELO_DO_ITEM } from '../textos.ts';
@@ -19,6 +20,8 @@ type Props = {
   readonly aoMudar: (mudanca: Partial<RespostaEmEdicao>) => void;
   readonly aoGerarAcao: (titulo: string) => void;
 };
+
+export type Foco = 'no_titulo' | 'onde_estava';
 
 const ICONE: Readonly<Record<SituacaoDoItem, LucideIcon>> = {
   ok: CircleCheck,
@@ -89,13 +92,25 @@ function FotosDoItem({ pergunta }: Pick<Props, 'pergunta'>) {
   return <p className="text-sm text-muted-foreground">Este item pede foto. Tire pelo celular.</p>;
 }
 
-export function ItemAberto(props: Props) {
+function TituloDoItem({ texto, foco }: { readonly texto: string; readonly foco: Foco }) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (foco === 'no_titulo') titulo.current?.focus();
+  }, [foco]);
+  return (
+    <h4 ref={titulo} tabIndex={-1} className="font-body text-base leading-5 font-semibold break-words">
+      {texto}
+    </h4>
+  );
+}
+
+export function ItemAberto(props: Props & { readonly foco: Foco }) {
   const { pergunta, edicao, aoMudar, aoGerarAcao } = props;
   const { sugestao } = avaliarMedidas(pergunta, medidasDigitadas(edicao));
   const comAtencao = edicao.situacao === 'atencao' || edicao.situacao === 'problema';
   return (
     <div className="flex flex-col gap-4 border-2 border-foreground bg-card p-3">
-      <p className="text-base leading-5 font-semibold break-words">{pergunta.pergunta}</p>
+      <TituloDoItem texto={pergunta.pergunta} foco={props.foco} />
       <MedidasDoItem
         pergunta={pergunta}
         edicao={edicao}

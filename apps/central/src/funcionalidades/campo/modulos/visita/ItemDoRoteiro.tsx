@@ -9,6 +9,7 @@ import {
 import { BotaoDeCampo, cn } from '@central/ui';
 import { useState } from 'react';
 import { FotoDoLancamento } from '../../componentes/FotoDoLancamento.tsx';
+import { useFotoEmRascunho, useRascunho } from '../../dados/rascunhosDoCampo.tsx';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
 import { CaixaDeTextoLongo } from '../rotina/compartilhado/CaixaDeTextoLongo.tsx';
@@ -17,7 +18,16 @@ import { SeloDaRotina, type TomDoSelo } from '../rotina/compartilhado/SeloDaRoti
 import { AcoesDoItem } from './AcoesDoItem.tsx';
 import { AvisoDeEspaco } from './AvisoDeEspaco.tsx';
 import { MedidaNoCelular } from './MedidaNoCelular.tsx';
-import { oQueFaltaNoItem, payloadDoItem, rascunhoInicial, type RascunhoDoItem } from './rascunhoDoItem.ts';
+import { chaveDaParte, chaveDoItem, useFaltaSalvarNoItem } from './naoSalvos.ts';
+import { AvisoSoNaMemoria, SeloNaoSalvo } from './NaoSalvosDaVisita.tsx';
+import {
+  esquemaDoRascunho,
+  oQueFaltaNoItem,
+  payloadDoItem,
+  rascunhoInicial,
+  rascunhoSeMudou,
+  type RascunhoDoItem,
+} from './rascunhoDoItem.ts';
 import { SugestaoDoItem } from './SugestaoDoItem.tsx';
 import { useRespostaComFoto } from './useRespostaComFoto.ts';
 
@@ -61,16 +71,22 @@ function FotosGuardadas({ quantas }: { readonly quantas: number }) {
 
 function useResponderItem({ visitaId, item, resposta, aoSalvar }: Omit<Props, 'aberto' | 'aoAbrir' | 'acoes'>) {
   const { agora } = useCasosDoCampo();
-  const { estado, foto, salvando, reiniciar, responder } = useRespostaComFoto();
-  const [rascunho, setRascunho] = useState(() => rascunhoInicial(item, resposta));
+  const { estado, foto, salvando, reiniciar, responder } = useRespostaComFoto(
+    useFotoEmRascunho(chaveDaParte(visitaId, item.id, 'foto')),
+  );
+  const guardado = useRascunho(chaveDaParte(visitaId, item.id, 'resposta'), esquemaDoRascunho);
+  const inicial = rascunhoInicial(item, resposta);
+  const rascunho = guardado.valor ?? inicial;
   const guardadas = resposta?.quantidadeDeFotos ?? 0;
   const mudar = (campos: Partial<RascunhoDoItem>) => {
     reiniciar();
-    setRascunho((atual) => ({ ...atual, ...campos }));
+    guardado.mudar(rascunhoSeMudou({ ...rascunho, ...campos }, inicial));
   };
   async function salvar() {
     const payload = payloadDoItem({ visitaId, item, rascunho, anterior: resposta, agora: agora() });
-    if (payload !== null && (await responder(payload))) aoSalvar();
+    if (payload === null || !(await responder(payload))) return;
+    guardado.mudar(null);
+    aoSalvar();
   }
   const falta = oQueFaltaNoItem(item, rascunho, { nova: foto.foto, guardadas });
   return { estado, foto, salvando, rascunho, guardadas, mudar, salvar, falta };
@@ -117,6 +133,7 @@ function FormularioDoItem(props: Omit<Props, 'aberto' | 'aoAbrir'>) {
       <AvisoDeEspaco />
       <FotosGuardadas quantas={guardadas} />
       <FotoDoLancamento rotulo="Foto" foto={foto.foto} aoTrocar={foto.escolher} />
+      <AvisoSoNaMemoria inicioDaChave={chaveDoItem(visitaId, item.id)} />
       <AcoesDoItem visitaId={visitaId} item={item} acoes={acoes} />
       <BotaoDeCampo
         onClick={() => {
@@ -133,7 +150,8 @@ function FormularioDoItem(props: Omit<Props, 'aberto' | 'aoAbrir'>) {
 }
 
 export function ItemDoRoteiro(props: Props) {
-  const { item, resposta, aberto, aoAbrir, aoSalvar } = props;
+  const { visitaId, item, resposta, aberto, aoAbrir, aoSalvar } = props;
+  const falta = useFaltaSalvarNoItem(visitaId, item.id);
   const [trocada, setTrocada] = useState<'sim' | 'nao'>('nao');
   return (
     <li className={cn('flex flex-col bg-card p-4', aberto ? 'border-2 border-foreground' : 'border border-border')}>
@@ -144,11 +162,15 @@ export function ItemDoRoteiro(props: Props) {
         className="flex min-h-12 items-center justify-between gap-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="min-w-0 text-base leading-6 font-semibold break-words">{item.pergunta}</span>
-        <SeloDaResposta resposta={resposta} />
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <SeloDaResposta resposta={resposta} />
+          {!aberto && falta !== null ? <SeloNaoSalvo /> : null}
+        </span>
       </button>
       <p role="status" className="text-base leading-6">
         {!aberto && trocada === 'sim' ? 'Resposta trocada. Vale a última.' : null}
       </p>
+      {!aberto && falta !== null ? <p className="text-base leading-6">{falta}</p> : null}
       {aberto ? (
         <FormularioDoItem
           {...props}
