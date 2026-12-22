@@ -201,6 +201,7 @@ describe('SAA-263 · placar 2 · registro do aparelho é tentado de novo e fica 
     await campo.garantir(PERFIL.usuarioId);
     expect(await campo.lerRegistro()).toBe('registrado');
     expect(campo.registros()).toBe(6);
+    expect(campo.estados).toEqual(['tentando', 'falhou', 'registrado']);
   });
 
   it('quem abriu sem sinal registra o aparelho quando o sinal volta', async () => {

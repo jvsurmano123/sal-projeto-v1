@@ -5,6 +5,7 @@ import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 
 const FUNCAO = 'guardar-foto';
+const LIMITE_DO_ENVIO_EM_MS = 120_000;
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDaFotoGuardada);
 
 async function erroDaChamada(erro: unknown): Promise<ErroDaFoto> {
@@ -19,7 +20,7 @@ async function erroDaChamada(erro: unknown): Promise<ErroDaFoto> {
 export function criarServidorDeFotosSupabase(cliente: Pick<ClienteSupabase, 'functions'>): ServidorDeFotos {
   return {
     guardarFoto: async (foto: EnvioDeFoto) => {
-      const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: foto });
+      const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: foto, timeout: LIMITE_DO_ENVIO_EM_MS });
       if (chamada.error !== null) return falha(await erroDaChamada(chamada.error));
       const lida = esquemaDaResposta.safeParse(chamada.data);
       return lida.success && lida.data.ok ? sucesso(null) : falha({ codigo: 'falha_no_servidor' });

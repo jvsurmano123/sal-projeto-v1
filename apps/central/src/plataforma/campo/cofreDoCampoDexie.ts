@@ -25,16 +25,19 @@ type Substituicao = {
   readonly fotoDoNovo: (foto: FotoPendente) => FotoPendente;
 };
 
-async function substituirItem(banco: BancoDoAparelho, { idAntigo, novo, fotoDoNovo }: Substituicao): Promise<void> {
-  await banco.transaction('rw', banco.fila, banco.fotos, async () => {
+async function substituirItem(banco: BancoDoAparelho, { idAntigo, novo, fotoDoNovo }: Substituicao): Promise<boolean> {
+  return banco.transaction('rw', banco.fila, banco.fotos, async () => {
+    if ((await banco.fila.get(idAntigo)) === undefined) return false;
     const id = novo.lancamento.id;
     if ((await banco.fila.get(id)) === undefined) {
       const ultima = await banco.fila.orderBy('ordem').last();
       await banco.fila.add({ ...novo, id, ordem: (ultima?.ordem ?? 0) + 1 });
     }
     const fotos = await banco.fotos.where('eventoId').equals(idAntigo).toArray();
-    await banco.fotos.bulkPut(fotos.map(fotoDoNovo));
+    await banco.fotos.bulkAdd(fotos.map(fotoDoNovo));
+    await banco.fotos.bulkDelete(fotos.filter(({ situacao }) => situacao !== 'enviada').map((foto) => foto.id));
     await banco.fila.delete(idAntigo);
+    return true;
   });
 }
 
@@ -52,14 +55,16 @@ function lerFila(banco: BancoDoAparelho, fazendaId: string): Promise<LinhaDaFila
   return banco.fila.where('[fazendaId+ordem]').between([fazendaId, 0], [fazendaId, Infinity]).toArray();
 }
 
-async function eventosComFotoPendente(banco: BancoDoAparelho, fazendaId: string): Promise<ReadonlyArray<string>> {
-  const pendentes = banco.fotos
-    .where('fazendaId')
-    .equals(fazendaId)
-    .filter(({ situacao }) => situacao !== 'enviada');
-  const eventos: string[] = [];
-  await pendentes.each(({ eventoId }) => eventos.push(eventoId));
-  return eventos;
+async function eventosComFotoPendente(
+  banco: BancoDoAparelho,
+  eventos: ReadonlyArray<string>,
+): Promise<ReadonlyArray<string>> {
+  if (eventos.length === 0) return [];
+  const fotos = await banco.fotos
+    .where('eventoId')
+    .anyOf([...eventos])
+    .toArray();
+  return fotos.filter(({ situacao }) => situacao !== 'enviada').map(({ eventoId }) => eventoId);
 }
 
 async function guardarPacoteEConferirFila(
@@ -71,7 +76,8 @@ async function guardarPacoteEConferirFila(
     if (!pacoteMaisNovo((await banco.pacotes.get(pacote.fazendaId)) ?? null, pacote)) return;
     await banco.pacotes.put(pacote);
     const fila = await lerFila(banco, pacote.fazendaId);
-    const comFotoPendente = await eventosComFotoPendente(banco, pacote.fazendaId);
+    const candidatos = filaDepoisDoPacote(pacote, fila, { aceitosAntes, comFotoPendente: [] }).retirar;
+    const comFotoPendente = await eventosComFotoPendente(banco, candidatos);
     const { mudancas, retirar } = filaDepoisDoPacote(pacote, fila, { aceitosAntes, comFotoPendente });
     for (const { id, ...mudanca } of mudancas) await banco.fila.update(id, { ...mudanca, erro: null });
     await banco.fila.bulkDelete([...retirar]);

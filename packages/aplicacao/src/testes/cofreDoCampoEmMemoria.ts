@@ -101,12 +101,14 @@ export function criarCofreDoCampoEmMemoria(fotos?: FotosEmMemoria): CofreDoCampo
     enfileirar: (item) => mudar([...fila, { ...item, ordem: fila.length + 1 }]),
     descartar: (id) => mudar(fila.filter(({ lancamento }) => lancamento.id !== id)),
     reabrir: (id, correcao) => mudar(fila.map((item) => reabrirItem(item, id, correcao))),
-    substituir: (idAntigo, novo, fotoDoNovo) => {
+    substituir: async (idAntigo, novo, fotoDoNovo) => {
+      if (!fila.some(({ lancamento }) => lancamento.id === idAntigo)) return false;
       fotos?.acompanhar(idAntigo, fotoDoNovo);
-      return mudar([
+      await mudar([
         ...fila.filter(({ lancamento }) => lancamento.id !== idAntigo),
         { ...novo, ordem: fila.length + 1 },
       ]);
+      return true;
     },
     observar,
   };

@@ -47,6 +47,11 @@ function aceitoDepoisDe(pacote: Gerado, { enviadoEm }: Pick<LancamentoNaFila, 'e
   return Date.parse(enviadoEm ?? '') > Date.parse(pacote.geradoEm);
 }
 
+function situacaoNoPacote(pacote: PacoteDoCampo, id: string): SituacaoNaFila | undefined {
+  const juntadaAoOriginal = eventoJaNoPacote(pacote, id) ? 'aceito' : undefined;
+  return situacaoParaQuemLancou(pacote, id) ?? juntadaAoOriginal;
+}
+
 function mudancaDoItem(
   pacote: PacoteDoCampo,
   item: LancamentoNaFila,
@@ -54,7 +59,7 @@ function mudancaDoItem(
 ): MudancaNaFila | null {
   const { id } = item.lancamento;
   const { situacao } = item;
-  const noServidor = situacaoParaQuemLancou(pacote, id);
+  const noServidor = situacaoNoPacote(pacote, id);
   if (noServidor !== undefined && noServidor !== situacao) {
     return { id, situacao: noServidor, enviadoEm: noServidor === 'aceito' ? logoDepoisDe(pacote) : null };
   }

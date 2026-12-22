@@ -24,6 +24,8 @@ import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { falhaDaConsulta } from '../supabase/respostaDaLeitura.ts';
 
 const FUNCAO = 'registrar-eventos';
+const LIMITE_DO_ENVIO_EM_MS = 60_000;
+const LIMITE_DO_PACOTE_EM_MS = 120_000;
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDosEventosRegistrados);
 
 function resultadoDoEvento(
@@ -47,7 +49,7 @@ async function registrar(
   { fazendaId, lancamentos }: Remessa,
 ): Promise<Resultado<ReadonlyArray<ResultadoDoEnvio>, FalhaDeConexao>> {
   const corpo = { fazendaId, aparelhoId: aparelhoId(), segredoDoAparelho: segredo(), eventos: lancamentos };
-  const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: corpo });
+  const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: corpo, timeout: LIMITE_DO_ENVIO_EM_MS });
   if (chamada.error !== null) {
     return falha(
       chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
@@ -144,7 +146,8 @@ function lerSituacoes(cliente: ClienteSupabase): ServidorDoCampo['lerSituacoes']
         .from('evento')
         .select('id, situacao')
         .eq('fazenda_id', fazendaId)
-        .in('id', ids.slice(inicio, inicio + EVENTOS_POR_CONSULTA));
+        .in('id', ids.slice(inicio, inicio + EVENTOS_POR_CONSULTA))
+        .abortSignal(AbortSignal.timeout(LIMITE_DO_ENVIO_EM_MS));
       if (lidas.error !== null) return falha(falhaDaConsulta(lidas.status));
       linhas.push(...lidas.data);
     }
@@ -159,7 +162,7 @@ export function criarServidorDoCampoSupabase(
 ): ServidorDoCampo {
   return {
     lerPacote: criarLeitorDePacote(async (nome, args) => {
-      const resposta = await cliente.rpc(nome, args);
+      const resposta = await cliente.rpc(nome, args).abortSignal(AbortSignal.timeout(LIMITE_DO_PACOTE_EM_MS));
       return { data: resposta.data, error: resposta.error, status: resposta.status };
     }),
     lerSituacoes: lerSituacoes(cliente),

@@ -39,7 +39,7 @@ export type CofreDoCampo = {
     idAntigo: string,
     novo: NovoItemDaFila,
     fotoDoNovo: (foto: FotoPendente) => FotoPendente,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   readonly observar: (aoMudar: () => void) => () => void;
 };
 

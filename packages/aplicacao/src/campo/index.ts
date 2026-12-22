@@ -111,7 +111,6 @@ export {
 } from './aparelho/tentarDeNovoNoCampo.ts';
 export { criarCorrigirNoCampo, type ComandoDeCorrigir, type ErroDeCorrigir } from './aparelho/corrigirNoCampo.ts';
 export {
-  criarEnviarFotosDoCampo,
   criarGuardarFotoNoCampo,
   criarLerFotosDoCampo,
   criarTrocarFotoNoCampo,
@@ -123,9 +122,9 @@ export {
   type EnvioDeFoto,
   type ErroDaFoto,
   type FotoNoAparelho,
-  type FotosEnviadas,
   type FotoPendente,
   type LocalizacaoDaFoto,
   type ServidorDeFotos,
   type SituacaoDaFoto,
 } from './aparelho/fotosDoCampo.ts';
+export { criarEnviarFotosDoCampo, type FotosEnviadas } from './aparelho/enviarFotosDoCampo.ts';

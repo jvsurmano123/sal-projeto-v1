@@ -37,10 +37,9 @@ export function criarCofreDeFotosEmMemoria() {
     observar,
   };
   const acompanhar = (eventoId: string, fotoDoNovo: (foto: FotoPendente) => FotoPendente) => {
-    const doNovo = ler()
-      .filter((foto) => foto.eventoId === eventoId)
-      .map(fotoDoNovo);
-    void mudar([...ler().filter(({ id }) => !doNovo.some((nova) => nova.id === id)), ...doNovo]);
+    const doAntigo = ler().filter((foto) => foto.eventoId === eventoId);
+    const ficam = ler().filter((foto) => foto.eventoId !== eventoId || foto.situacao === 'enviada');
+    void mudar([...ficam, ...doAntigo.map(fotoDoNovo)]);
   };
   return { cofre, acompanhar, fotos: ler };
 }

@@ -51,9 +51,10 @@ export function jaGravadoNoPacote(pacote: PacoteDoCampo, lancamento: LancamentoD
 export async function jaRegistradoPeloAutor(
   lancamentos: Pick<RepositorioDosLancamentos, 'lerParaDecidir'>,
   { usuario, lancamento }: Pick<ComandoDeRegistrarLancamento, 'usuario' | 'lancamento'>,
-): Promise<boolean> {
+): Promise<Resultado<boolean, ErroDeRegistrarLancamento>> {
   const lido = await lancamentos.lerParaDecidir(lancamento.fazendaId, lancamento.id);
-  return lido.ok && lido.valor !== null && lido.valor.autorId === autorIdDoLancamento(lancamento, usuario);
+  if (!lido.ok) return lido;
+  return { ok: true, valor: lido.valor?.autorId === autorIdDoLancamento(lancamento, usuario) };
 }
 
 export function autorParaGravacao(

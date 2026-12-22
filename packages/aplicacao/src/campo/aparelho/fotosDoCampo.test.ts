@@ -11,7 +11,8 @@ import {
   criarRelogioEmMemoria,
 } from '../../testes/index.ts';
 import { criarRegistrarLancamento } from '../servidor/registrarLancamento.ts';
-import { criarEnviarFotosDoCampo, criarGuardarFotoNoCampo, type ServidorDeFotos } from './fotosDoCampo.ts';
+import { criarEnviarFotosDoCampo } from './enviarFotosDoCampo.ts';
+import { criarGuardarFotoNoCampo, type ServidorDeFotos } from './fotosDoCampo.ts';
 import { criarLancarNoCampo } from './lancarNoCampo.ts';
 import type { ServidorDoCampo, ResultadoDoEnvio } from './portas.ts';
 import { criarSincronizarCampo } from './sincronizarCampo.ts';
@@ -65,6 +66,8 @@ function montar() {
     cofreFotos: cofreFotos.cofre,
     cofreCampo,
     servidor: servidorFotos,
+    relogio,
+    ids,
   });
   const lancar = (fato: FatoDoCampo) =>
     criarLancarNoCampo({ cofre: cofreCampo, relogio, ids: criarGeradorDeIdEmMemoria('evento') })({

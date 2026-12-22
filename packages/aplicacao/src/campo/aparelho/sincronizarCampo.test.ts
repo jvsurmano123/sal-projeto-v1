@@ -16,7 +16,7 @@ function montar(falharPacote: 'falha' | 'sucesso') {
     marcarEnviados: () => Promise.resolve(),
     descartar: () => Promise.resolve(),
     reabrir: () => Promise.resolve(),
-    substituir: () => Promise.resolve(),
+    substituir: () => Promise.resolve(true),
     observar: () => () => undefined,
   };
   const servidor: ServidorDoCampo = {

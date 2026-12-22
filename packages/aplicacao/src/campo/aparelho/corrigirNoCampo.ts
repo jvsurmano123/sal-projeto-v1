@@ -53,6 +53,10 @@ type Correcao = {
   readonly comando: ComandoDeCorrigir;
 };
 
+function corrigeOutro(fato: FatoDoCampo): boolean {
+  return fato.tipo === 'distribuicao' && fato.payload.corrigeLancamentoId !== undefined;
+}
+
 function versaoReenviada(
   { pacote, item, comando }: Correcao,
   { ids, relogio }: Pick<DependenciasDeCorrigir, 'ids' | 'relogio'>,
@@ -63,7 +67,8 @@ function versaoReenviada(
     { fazendaId: comando.fazendaId, diaFato: item.lancamento.diaFato, fato: comando.fato },
     { id: ids.gerar(), registradoEm: new Date(agora).toISOString(), autorId: comando.usuario.id },
   );
-  return { lancamento: { ...novo, corrigeEventoId: item.lancamento.id }, hoje: diaNaFazenda(agora, pacote.fuso) };
+  const lancamento = corrigeOutro(comando.fato) ? novo : { ...novo, corrigeEventoId: item.lancamento.id };
+  return { lancamento, hoje: diaNaFazenda(agora, pacote.fuso) };
 }
 
 function mesmaVersaoCorrigida({ pacote, item, comando }: Correcao): LancamentoDoCampo {
@@ -76,18 +81,19 @@ async function guardar(
   { cofre, ids }: Pick<DependenciasDeCorrigir, 'cofre' | 'ids'>,
   item: ItemDaFila,
   { lancamento, hoje, decisao }: Corrigido,
-): Promise<void> {
+): Promise<Resultado<null, ErroDeCorrigir>> {
   if (item.situacao === 'recusado') {
     await cofre.reabrir(item.lancamento.id, { lancamento, decisao });
-    return;
+    return sucesso(null);
   }
   const { fazendaId, autorId, autorNome = null } = item;
   const parado = { situacao: 'aguardando_envio', erro: null, enviadoEm: null } as const;
-  await cofre.substituir(
+  const trocado = await cofre.substituir(
     item.lancamento.id,
     { fazendaId, autorId, autorNome, lancamento, hoje, decisao, ...parado },
     (foto) => fotoDoNovoLancamento(foto, lancamento.id, ids),
   );
+  return trocado ? sucesso(null) : falha({ codigo: 'nao_encontrado' });
 }
 
 type AparelhoParaCorrigir = { readonly item: ItemDaFila; readonly pacote: PacoteDoCampo; readonly foto: PacoteDoCampo };
@@ -123,7 +129,6 @@ export function criarCorrigirNoCampo({ cofre, relogio, ids }: DependenciasDeCorr
         : { lancamento: mesmaVersaoCorrigida(correcao), hoje: item.hoje };
     const aplicado = aplicarLancamento(foto, lancamento, hoje);
     if (!aplicado.ok) return aplicado;
-    await guardar({ cofre, ids }, item, { lancamento, hoje, decisao: autorizado.valor });
-    return sucesso(null);
+    return guardar({ cofre, ids }, item, { lancamento, hoje, decisao: autorizado.valor });
   };
 }

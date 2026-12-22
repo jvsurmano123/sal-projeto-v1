@@ -1,6 +1,4 @@
-import type { SituacaoNaFila } from '@central/dominio';
 import { falha, sucesso, type Resultado } from '@central/dominio';
-import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import type { ErroNoEnvio, FotoPendente, SituacaoDaFoto } from './fotoPendente.ts';
 import type { CofreDoCampo, ItemDaFila } from './portas.ts';
@@ -68,7 +66,6 @@ export function fotoComErroDefinitivo({ situacao, erro }: Pick<FotoPendente, 'si
 }
 
 export function fotoDoNovoLancamento(foto: FotoPendente, eventoId: string, ids: GeradorDeId): FotoPendente {
-  if (foto.situacao !== 'enviada') return { ...foto, eventoId };
   return { ...foto, id: ids.gerar(), eventoId, situacao: 'aguardando_envio', erro: null };
 }
 
@@ -82,95 +79,28 @@ export type FotoNoAparelho = {
 
 export type LeituraDasFotos = { readonly fila: ReadonlyArray<ItemDaFila>; readonly usuarioId: string };
 
+function itemDaFoto(fila: ReadonlyArray<ItemDaFila>, { eventoId }: FotoPendente): ItemDaFila | null {
+  const doLancamento = fila.find(({ lancamento }) => lancamento.id === eventoId);
+  return doLancamento ?? fila.find(({ lancamento }) => lancamento.corrigeEventoId === eventoId) ?? null;
+}
+
 export function classificarFotos(
   pendentes: ReadonlyArray<FotoPendente>,
   { fila, usuarioId }: LeituraDasFotos,
 ): ReadonlyArray<FotoNoAparelho> {
   return pendentes.map((foto) => {
-    const item = fila.find(({ lancamento }) => lancamento.id === foto.eventoId) ?? null;
+    const item = itemDaFoto(fila, foto);
     if (item === null || item.situacao === 'anulado') return { foto, item, caso: 'sem_lancamento' };
     if (item.autorId !== usuarioId) return { foto, item, caso: 'de_outra_pessoa' };
     return { foto, item, caso: fotoComErroDefinitivo(foto) ? 'arquivo_recusado' : 'aguardando' };
   });
 }
 
-const ESPERANDO_O_LANCAMENTO: ReadonlyArray<SituacaoNaFila> = ['aguardando_envio', 'recusado', 'rejeitado'];
-
-function podeSubir({ caso, item }: FotoNoAparelho): boolean {
-  return caso === 'aguardando' && item !== null && !ESPERANDO_O_LANCAMENTO.includes(item.situacao);
-}
-
-function novasPrimeiro(um: FotoNoAparelho, outro: FotoNoAparelho): number {
-  return Number(um.foto.situacao === 'falhou') - Number(outro.foto.situacao === 'falhou');
-}
-
-export type DependenciasDeEnviarFotos = {
-  readonly cofreFotos: CofreDeFotos;
-  readonly cofreCampo: CofreDoCampo;
-  readonly servidor: ServidorDeFotos;
-};
-
-export type ComandoDeEnviarFotos = { readonly fazendaId: string; readonly usuarioId: string };
-
-export type FotosEnviadas = { readonly enviadas: number; readonly restantes: number };
-
-const FALHAS_SEGUIDAS_PARA_PARAR = 3;
-
-async function enviarUma(
-  { cofreFotos, servidor }: Pick<DependenciasDeEnviarFotos, 'cofreFotos' | 'servidor'>,
-  { id, fazendaId, eventoId, jpegBase64, tiradaEm, latitude, longitude, precisaoM }: FotoPendente,
-): Promise<Resultado<null, ErroDaFoto>> {
-  const envio = { id, fazendaId, eventoId, jpegBase64, tiradaEm, latitude, longitude, precisaoM };
-  const resultado = await servidor.guardarFoto(envio);
-  if (resultado.ok) await cofreFotos.marcar(id, 'enviada', null);
-  else await cofreFotos.marcar(id, 'falhou', { codigo: resultado.erro.codigo, campo: null });
-  return resultado;
-}
-
-function falhaDoEnvio(erro: ErroDaFoto): FalhaDeConexao | null {
-  return erro.codigo === 'sem_conexao' || erro.codigo === 'falha_no_servidor' ? { codigo: erro.codigo } : null;
-}
-
-type AndamentoDoEnvio = {
-  readonly enviadas: number;
-  readonly seguidas: number;
-  readonly falhou: FalhaDeConexao | null;
-  readonly parou: boolean;
-};
-
-const INICIO_DO_ENVIO: AndamentoDoEnvio = { enviadas: 0, seguidas: 0, falhou: null, parou: false };
-
-function depoisDeUmaFoto(andamento: AndamentoDoEnvio, resultado: Resultado<null, ErroDaFoto>): AndamentoDoEnvio {
-  if (resultado.ok) return { ...andamento, enviadas: andamento.enviadas + 1, seguidas: 0 };
-  const passageira = falhaDoEnvio(resultado.erro);
-  if (passageira === null) return { ...andamento, seguidas: 0 };
-  const seguidas = andamento.seguidas + 1;
-  return {
-    enviadas: andamento.enviadas,
-    seguidas,
-    falhou: andamento.falhou ?? passageira,
-    parou: passageira.codigo === 'sem_conexao' || seguidas === FALHAS_SEGUIDAS_PARA_PARAR,
-  };
-}
-
-export function criarEnviarFotosDoCampo({ cofreFotos, cofreCampo, servidor }: DependenciasDeEnviarFotos) {
-  return async ({ fazendaId, usuarioId }: ComandoDeEnviarFotos): Promise<Resultado<FotosEnviadas, FalhaDeConexao>> => {
-    const fila = await cofreCampo.lerFila(fazendaId);
-    const pendentes = await cofreFotos.lerPendentes(fazendaId);
-    const elegiveis = classificarFotos(pendentes, { fila, usuarioId }).filter(podeSubir).sort(novasPrimeiro);
-    let andamento = INICIO_DO_ENVIO;
-    for (const { foto } of elegiveis) {
-      andamento = depoisDeUmaFoto(andamento, await enviarUma({ cofreFotos, servidor }, foto));
-      if (andamento.parou) break;
-    }
-    const { enviadas, falhou } = andamento;
-    return falhou === null ? sucesso({ enviadas, restantes: pendentes.length - enviadas }) : falha(falhou);
-  };
-}
+export type DependenciasDeLerFotos = { readonly cofreFotos: CofreDeFotos; readonly cofreCampo: CofreDoCampo };
 
 export type ComandoDeLerFotos = { readonly fazendaId: string; readonly usuarioId: string };
 
-export function criarLerFotosDoCampo({ cofreFotos, cofreCampo }: Omit<DependenciasDeEnviarFotos, 'servidor'>) {
+export function criarLerFotosDoCampo({ cofreFotos, cofreCampo }: DependenciasDeLerFotos) {
   return async ({ fazendaId, usuarioId }: ComandoDeLerFotos): Promise<ReadonlyArray<FotoNoAparelho>> => {
     const pendentes = await cofreFotos.lerPendentes(fazendaId);
     return classificarFotos(pendentes, { fila: await cofreCampo.lerFila(fazendaId), usuarioId });

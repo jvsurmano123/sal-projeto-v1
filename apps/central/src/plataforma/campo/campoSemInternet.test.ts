@@ -1,151 +1,25 @@
 import 'fake-indexeddb/auto';
-import {
-  criarCorrigirNoCampo,
-  criarDescartarDoCampo,
-  criarEnviarFotosDoCampo,
-  criarGuardarFotoNoCampo,
-  criarLancarNoCampo,
-  criarLerCampo,
-  criarLerFotosDoCampo,
-  criarRegistrarLancamentos,
-  criarSincronizarCampo,
-  criarTrocarFotoNoCampo,
-  type FotoPendente,
-  type ResultadoDoEnvio,
-  type ServidorDoCampo,
-} from '@central/aplicacao';
-import {
-  AGORA_NO_CAMPO,
-  criarAutoresDoCampoEmMemoria,
-  criarGeradorDeIdEmMemoria,
-  criarLancamentosEmMemoria,
-  criarRelogioEmMemoria,
-  criarServidorDeFotosEmMemoria,
-} from '@central/aplicacao/testes';
-import { falha, paraInstante, sucesso, type FatoDoCampo, type PacoteDoCampo } from '@central/dominio';
-import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
+import { type ServidorDoCampo } from '@central/aplicacao';
+import { AGORA_NO_CAMPO } from '@central/aplicacao/testes';
+import { falha, paraInstante, sucesso } from '@central/dominio';
+import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste } from '@central/dominio/testes';
+import { Dexie } from 'dexie';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { abrirBancoDoAparelho, type BancoDoAparelho } from './bancoDoAparelho.ts';
-import { criarCofreDeFotosDexie } from './cofreDeFotosDexie.ts';
-import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
+import { criarGuardaDoPerfilDexie } from './guardaDoPerfilDexie.ts';
 
-const usuario = usuarioDoCampo('capataz');
-const COLEGA = '00000000-0000-4000-8018-000000000077';
-const SEM_LOCAL = { latitude: null, longitude: null, precisaoM: null };
-const abertos: BancoDoAparelho[] = [];
-let sequencia = 0;
-
-function distribuicao(sacos = 1, cochoId: string = I.cochoBuriti): FatoDoCampo {
-  return {
-    tipo: 'distribuicao',
-    payload: {
-      cochoId,
-      loteId: I.loteGarrotes,
-      suplementoId: I.mineral,
-      sacos,
-      instrucaoSacos: 1,
-      modo: 'hoje',
-      detalhes: { cochoRuim: false, reservatorio: null, observacao: null, local: null },
-    },
-  };
-}
-
-function criarServidor(inicial: PacoteDoCampo = pacoteDoCampoDeTeste({ versoes: {} })) {
-  const lancamentos = criarLancamentosEmMemoria(inicial);
-  const registrarVarios = criarRegistrarLancamentos({
-    lancamentos,
-    autores: criarAutoresDoCampoEmMemoria({}),
-    relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
-    ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
-  });
-  const respostas = new Map<string, Pick<ResultadoDoEnvio, 'situacao' | 'erro'>>();
-  let geracao = Date.parse(inicial.geradoEm);
-  const pacoteDeAgora = (): PacoteDoCampo => {
-    geracao += 1000;
-    return { ...lancamentos.pacoteAtual(), geradoEm: new Date(geracao).toISOString() };
-  };
-  const servidor: ServidorDoCampo = {
-    lerPacote: () => Promise.resolve(sucesso(pacoteDeAgora())),
-    lerSituacoes: () => Promise.resolve(sucesso([])),
-    registrar: async (_, enviados) => {
-      const resultados: ResultadoDoEnvio[] = [];
-      for (const lancamento of enviados) {
-        const forcada = respostas.get(lancamento.id);
-        if (forcada !== undefined) {
-          resultados.push({ id: lancamento.id, ...forcada });
-          continue;
-        }
-        const [gravado] = await registrarVarios({ usuario, aparelhoId: 'celular', lancamentos: [lancamento] });
-        resultados.push(
-          gravado?.ok === true
-            ? { id: lancamento.id, situacao: gravado.valor.situacao, erro: null }
-            : { id: lancamento.id, situacao: 'recusado', erro: { codigo: gravado?.erro.codigo ?? 'x', campo: null } },
-        );
-      }
-      return sucesso(resultados);
-    },
-    decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
-    fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
-  };
-  return { servidor, lancamentos, respostas, pacoteDeAgora };
-}
-
-function montar(rede = criarServidor(), agora = AGORA_NO_CAMPO) {
-  sequencia += 1;
-  const banco = abrirBancoDoAparelho(`sem-internet-${String(sequencia)}`);
-  abertos.push(banco);
-  const cofre = criarCofreDoCampoDexie(banco);
-  const cofreFotos = criarCofreDeFotosDexie(banco);
-  const fotos = criarServidorDeFotosEmMemoria();
-  const relogio = criarRelogioEmMemoria(agora);
-  const ids = criarGeradorDeIdEmMemoria(`01900000-0000-7000-${String(9000 + sequencia)}`);
-  const fazenda = { fazendaId: I.fazenda };
-  const lancar = criarLancarNoCampo({ cofre, relogio, ids });
-  const guardar = criarGuardarFotoNoCampo({ cofre: cofreFotos, relogio, ids });
-  const dosFotos = { cofreFotos, cofreCampo: cofre };
-  return {
-    banco,
-    cofre,
-    cofreFotos,
-    fotos,
-    rede,
-    lancar: async (fato = distribuicao()) => {
-      const lancado = await lancar({ usuario, ...fazenda, diaFato: HOJE_NO_CAMPO, fato });
-      if (!lancado.ok) throw new Error(lancado.erro.codigo);
-      return lancado.valor.id;
-    },
-    tentarLancar: (fato = distribuicao()) => lancar({ usuario, ...fazenda, diaFato: HOJE_NO_CAMPO, fato }),
-    fotografar: async (eventoId: string) => {
-      const foto = await guardar({ ...fazenda, eventoId, jpegBase64: '/9j/4AAQ', ...SEM_LOCAL });
-      if (!foto.ok) throw new Error('sem foto');
-      return foto.valor;
-    },
-    sincronizar: (servidor = rede.servidor) => criarSincronizarCampo({ cofre, servidor, relogio })(fazenda),
-    corrigir: (id: string, fato: FatoDoCampo) =>
-      criarCorrigirNoCampo({ cofre, relogio, ids })({ usuario, ...fazenda, id, fato }),
-    descartar: (id: string) => criarDescartarDoCampo({ cofre })({ ...fazenda, id, autorId: usuario.id }),
-    enviarFotos: (usuarioId: string = usuario.id) =>
-      criarEnviarFotosDoCampo({ ...dosFotos, servidor: fotos.servidor })({ ...fazenda, usuarioId }),
-    lerFotos: (usuarioId: string = usuario.id) => criarLerFotosDoCampo(dosFotos)({ ...fazenda, usuarioId }),
-    trocar: (foto: FotoPendente) =>
-      criarTrocarFotoNoCampo({ cofre: cofreFotos, relogio, ids })({ foto, jpegBase64: '/9j/NOVA', ...SEM_LOCAL }),
-    ler: async () => {
-      const campo = await criarLerCampo({ cofre, relogio })(I.fazenda);
-      if (campo === null) throw new Error('sem pacote');
-      return campo;
-    },
-    situacoes: async () => (await cofre.lerFila(I.fazenda)).map(({ situacao }) => situacao),
-  };
-}
-
-type Aparelho = ReturnType<typeof montar>;
-
-const sacosNaFoto = async (aparelho: Aparelho) =>
-  (await aparelho.ler()).foto.suplementos.find(({ id }) => id === I.mineral)?.sacos;
+import {
+  usuario,
+  distribuicao,
+  criarServidor,
+  montar,
+  sacosNaFoto,
+  fecharAparelhos,
+  correcaoDe,
+} from './aparelhoDeTeste.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const banco of abertos.splice(0)) banco.close();
+  fecharAparelhos();
 });
 
 describe('SAA-263 · placar 1 · um item parado não segura os outros nem os dados novos', () => {
@@ -194,150 +68,64 @@ describe('SAA-263 · placar 1 · um item parado não segura os outros nem os dad
           : rede.servidor.registrar(fazendaId, enviados);
       },
     });
-    expect(resultado).toEqual(falha({ codigo: 'falha_no_servidor' }));
-    expect(rede.lancamentos.gravados()).toHaveLength(5);
-    expect(((await aparelho.cofre.lerPacote(I.fazenda))?.geradoEm ?? '') > antes).toBe(true);
-    expect(await aparelho.sincronizar()).toEqual(sucesso(null));
+    expect(resultado).toEqual(sucesso(null));
     expect(rede.lancamentos.gravados()).toHaveLength(30);
-  });
-});
-
-describe('SAA-263 · placar 4 · a foto segue o lançamento corrigido', () => {
-  it('rejeitado e corrigido: a foto pendente e a já enviada vão para o lançamento novo', async () => {
-    const aparelho = montar();
-    await aparelho.sincronizar();
-    const id = await aparelho.lancar();
-    const enviada = await aparelho.fotografar(id);
-    const pendente = await aparelho.fotografar(id);
-    await aparelho.cofreFotos.marcar(enviada.id, 'enviada', null);
-    await aparelho.cofre.marcar([{ id, situacao: 'rejeitado', erro: null, enviadoEm: null }]);
-    expect(await aparelho.corrigir(id, distribuicao(2))).toEqual(sucesso(null));
-    const [item] = await aparelho.cofre.lerFila(I.fazenda);
-    const novoId = item?.lancamento.id ?? '';
-    expect(novoId).not.toBe(id);
-    const doNovo = await aparelho.cofreFotos.lerDoEvento(I.fazenda, novoId);
-    expect(doNovo).toHaveLength(2);
-    expect(doNovo.map(({ id: foto }) => foto)).toContain(pendente.id);
-    expect(doNovo.every(({ situacao }) => situacao === 'aguardando_envio')).toBe(true);
-    expect((await aparelho.cofreFotos.lerDoEvento(I.fazenda, id)).map(({ id: foto }) => foto)).toEqual([enviada.id]);
+    expect(((await aparelho.cofre.lerPacote(I.fazenda))?.geradoEm ?? '') > antes).toBe(true);
   });
 
-  it('se o aplicativo falhar no meio da correção, o lançamento antigo e a foto ficam como estavam', async () => {
-    const aparelho = montar();
-    await aparelho.sincronizar();
-    const id = await aparelho.lancar();
-    const foto = await aparelho.fotografar(id);
-    await aparelho.cofre.marcar([{ id, situacao: 'rejeitado', erro: null, enviadoEm: null }]);
-    vi.spyOn(aparelho.banco.fila, 'delete').mockRejectedValueOnce(new Error('fechou no meio'));
-    await expect(aparelho.corrigir(id, distribuicao(2))).rejects.toThrow('fechou no meio');
-    const fila = await aparelho.cofre.lerFila(I.fazenda);
-    expect(fila.map(({ lancamento, situacao }) => [lancamento.id, situacao])).toEqual([[id, 'rejeitado']]);
-    expect(await aparelho.cofreFotos.lerDoEvento(I.fazenda, id)).toEqual([foto]);
-  });
-
-  it('descartado: a foto não fica pendente, não é enviada e não é apagada', async () => {
-    const aparelho = montar();
-    await aparelho.sincronizar();
-    const id = await aparelho.lancar();
-    await aparelho.fotografar(id);
-    await aparelho.cofre.marcar([{ id, situacao: 'recusado', erro: null, enviadoEm: null }]);
-    await aparelho.descartar(id);
-    expect((await aparelho.lerFotos()).map(({ caso }) => caso)).toEqual(['sem_lancamento']);
-    await aparelho.enviarFotos();
-    expect(aparelho.fotos.recebidas()).toEqual([]);
-    expect(await aparelho.banco.fotos.count()).toBe(1);
-  });
-});
-
-describe('SAA-263 · placar 5 · foto com erro definitivo', () => {
-  async function comTresFotos() {
-    const aparelho = montar();
-    await aparelho.sincronizar();
-    const fotos: FotoPendente[] = [];
-    for (let vez = 0; vez < 3; vez += 1) fotos.push(await aparelho.fotografar(await aparelho.lancar()));
-    await aparelho.sincronizar();
-    return { aparelho, fotos };
+  function comDefeitoEm(rede: ReturnType<typeof criarServidor>, defeituosos: ReadonlyArray<string>) {
+    const registrar = vi.fn<ServidorDoCampo['registrar']>((fazendaId, enviados) =>
+      enviados.some(({ id }) => defeituosos.includes(id))
+        ? Promise.resolve(falha({ codigo: 'falha_no_servidor' }))
+        : rede.servidor.registrar(fazendaId, enviados),
+    );
+    return { ...rede.servidor, registrar };
   }
 
-  it.each(['foto_grande_demais', 'foto_invalida', 'campo_invalido'])(
-    '%s não segura as outras e não é reenviada sozinha',
-    async (codigo) => {
-      const { aparelho, fotos } = await comTresFotos();
-      const primeira = fotos[0]?.id ?? '';
-      aparelho.fotos.recusar(primeira, codigo);
-      const enviar = vi.spyOn(aparelho.fotos.servidor, 'guardarFoto');
-      expect(await aparelho.enviarFotos()).toEqual(sucesso({ enviadas: 2, restantes: 1 }));
-      expect((await aparelho.lerFotos()).map(({ foto, caso }) => [foto.id, caso])).toEqual([
-        [primeira, 'arquivo_recusado'],
-      ]);
-      enviar.mockClear();
-      await aparelho.enviarFotos();
-      expect(enviar).not.toHaveBeenCalled();
-    },
-  );
-
-  it('evento ainda não encontrado continua aguardando e é tentado de novo', async () => {
-    const { aparelho, fotos } = await comTresFotos();
-    const primeira = fotos[0]?.id ?? '';
-    aparelho.fotos.recusar(primeira, 'evento_nao_encontrado');
-    await aparelho.enviarFotos();
-    expect((await aparelho.lerFotos()).map(({ caso }) => caso)).toEqual(['aguardando']);
-    const enviar = vi.spyOn(aparelho.fotos.servidor, 'guardarFoto');
-    await aparelho.enviarFotos();
-    expect(enviar).toHaveBeenCalledOnce();
-  });
-
-  it('foto de outra pessoa espera quem lançou entrar neste aparelho', async () => {
-    const { aparelho } = await comTresFotos();
-    expect(await aparelho.enviarFotos(COLEGA)).toEqual(sucesso({ enviadas: 0, restantes: 3 }));
-    expect((await aparelho.lerFotos(COLEGA)).map(({ caso }) => caso)).toEqual(Array(3).fill('de_outra_pessoa'));
-    expect(await aparelho.enviarFotos()).toEqual(sucesso({ enviadas: 3, restantes: 0 }));
-  });
-
-  it('avisa quem observa quando só a situação da foto muda', async () => {
-    const { aparelho, fotos } = await comTresFotos();
-    const avisar = vi.fn();
-    const parar = aparelho.cofreFotos.observar(avisar);
-    await aparelho.cofreFotos.marcar(fotos[0]?.id ?? '', 'falhou', { codigo: 'foto_invalida', campo: null });
-    await vi.waitFor(() => {
-      expect(avisar).toHaveBeenCalled();
-    });
-    parar();
-  });
-});
-
-describe('SAA-263 · placar 6 · troca de foto', () => {
-  async function comFotoRecusada() {
+  it('um lançamento que derruba o lote é separado, e a correção que depende dele espera na ordem', async () => {
     const aparelho = montar();
     await aparelho.sincronizar();
-    const eventoId = await aparelho.lancar();
-    const foto = await aparelho.fotografar(eventoId);
-    await aparelho.cofreFotos.marcar(foto.id, 'falhou', { codigo: 'foto_grande_demais', campo: null });
-    const [lida] = await aparelho.cofreFotos.lerDoEvento(I.fazenda, eventoId);
-    if (lida === undefined) throw new Error('sem foto');
-    return { aparelho, eventoId, lida };
-  }
-
-  it('a nova entra no mesmo lançamento e a antiga sai', async () => {
-    const { aparelho, eventoId, lida } = await comFotoRecusada();
-    expect((await aparelho.trocar(lida)).ok).toBe(true);
-    const fotos = await aparelho.cofreFotos.lerDoEvento(I.fazenda, eventoId);
-    expect(fotos.map(({ jpegBase64, situacao }) => [jpegBase64, situacao])).toEqual([['/9j/NOVA', 'aguardando_envio']]);
-    expect(await aparelho.cofre.lerFila(I.fazenda)).toHaveLength(1);
+    const [antes, defeituoso, depois] = [await aparelho.lancar(), await aparelho.lancar(), await aparelho.lancar()];
+    const correcao = await aparelho.lancar(correcaoDe(defeituoso));
+    const servidor = comDefeitoEm(aparelho.rede, [defeituoso]);
+    expect(await aparelho.sincronizar(servidor)).toEqual(falha({ codigo: 'falha_no_servidor' }));
+    const situacoes = new Map(
+      (await aparelho.cofre.lerFila(I.fazenda)).map(({ lancamento, situacao }) => [lancamento.id, situacao]),
+    );
+    expect([antes, defeituoso, depois, correcao].map((id) => situacoes.get(id))).toEqual([
+      'aceito',
+      'aguardando_envio',
+      'aceito',
+      'aguardando_envio',
+    ]);
+    expect(await aparelho.sincronizar()).toEqual(sucesso(null));
+    expect(new Set(await aparelho.situacoes())).toEqual(new Set(['aceito']));
   });
 
-  it.each(['add', 'delete'] as const)('se falhar em "%s", a antiga continua guardada e a nova não', async (passo) => {
-    const { aparelho, eventoId, lida } = await comFotoRecusada();
-    vi.spyOn(aparelho.banco.fotos, passo).mockRejectedValueOnce(new Error('sem espaço'));
-    await expect(aparelho.trocar(lida)).rejects.toThrow('sem espaço');
-    expect(await aparelho.cofreFotos.lerDoEvento(I.fazenda, eventoId)).toEqual([lida]);
-  });
-
-  it('não troca foto que ainda pode subir', async () => {
+  it('com vários defeituosos no começo da fila, todos os bons sobem', async () => {
     const aparelho = montar();
     await aparelho.sincronizar();
-    const foto = await aparelho.fotografar(await aparelho.lancar());
-    expect(await aparelho.trocar(foto)).toEqual(falha({ codigo: 'foto_sem_defeito' }));
+    const ids: string[] = [];
+    for (let vez = 0; vez < 10; vez += 1) ids.push(await aparelho.lancar());
+    const defeituosos = ids.filter((_, posicao) => posicao < 3 || posicao === 5);
+    await aparelho.sincronizar(comDefeitoEm(aparelho.rede, defeituosos));
+    expect(
+      aparelho.rede.lancamentos
+        .gravados()
+        .map(({ lancamento }) => lancamento.id)
+        .toSorted(),
+    ).toEqual(ids.filter((id) => !defeituosos.includes(id)).toSorted());
+  });
+
+  it('com o servidor fora do ar, o aparelho não repete a fila inteira um por um', async () => {
+    const aparelho = montar();
+    await aparelho.sincronizar();
+    for (let vez = 0; vez < 10; vez += 1) await aparelho.lancar();
+    const ids = (await aparelho.cofre.lerFila(I.fazenda)).map(({ lancamento }) => lancamento.id);
+    const servidor = comDefeitoEm(aparelho.rede, ids);
+    await aparelho.sincronizar(servidor);
+    expect(servidor.registrar.mock.calls.length).toBeLessThan(10);
+    expect(new Set(await aparelho.situacoes())).toEqual(new Set(['aguardando_envio']));
   });
 });
 
@@ -396,12 +184,32 @@ describe('SAA-263 · placar 7 · aceito não soma duas vezes nem some', () => {
     const aparelho = montar();
     await aparelho.sincronizar();
     const id = await aparelho.lancar();
+    await aparelho.banco.fila
+      .where('id')
+      .equals(id)
+      .modify((linha) => {
+        Object.assign(linha.lancamento, { diaFato: '2026-09-01', registradoEm: '2026-09-01T12:00:00.000Z' });
+        Object.assign(linha, { hoje: '2026-09-01' });
+      });
     await aparelho.cofre.marcar([{ id, situacao: 'aguardando_aprovacao', erro: null, enviadoEm: null }]);
     const lerSituacoes = vi.fn(() => Promise.resolve(sucesso([{ id, situacao: 'aceito' as const }])));
     await aparelho.sincronizar({ ...aparelho.rede.servidor, lerSituacoes });
     expect(lerSituacoes).toHaveBeenCalledWith(I.fazenda, [id]);
     expect(await aparelho.situacoes()).toEqual(['aceito']);
     expect(await sacosNaFoto(aparelho)).toBe(12);
+  });
+
+  it('correção aprovada que o pacote já juntou ao original deixa de esperar aprovação', async () => {
+    const aparelho = montar();
+    await aparelho.sincronizar();
+    const original = await aparelho.lancar();
+    await aparelho.sincronizar();
+    const correcao = await aparelho.lancar(correcaoDe(original));
+    await aparelho.sincronizar();
+    await aparelho.cofre.marcar([{ id: correcao, situacao: 'aguardando_aprovacao', erro: null, enviadoEm: null }]);
+    await aparelho.sincronizar();
+    expect(new Set(await aparelho.situacoes())).toEqual(new Set(['aceito']));
+    expect(await sacosNaFoto(aparelho)).toBe(10);
   });
 
   it('resposta atrasada de "não processado" não desfaz o aceito', async () => {
@@ -452,19 +260,71 @@ describe('SAA-263 · placar 9 · mesmo cocho duas vezes no dia', () => {
   });
 });
 
+const LANCAMENTO_ANTIGO = '01900000-0000-7000-8000-00000000a001';
+const FOTO_ANTIGA = '01900000-0000-7000-8000-00000000f001';
+const LINHA_DA_FILA_ANTIGA = {
+  id: LANCAMENTO_ANTIGO,
+  fazendaId: I.fazenda,
+  ordem: 1,
+  autorId: usuario.id,
+  hoje: HOJE_NO_CAMPO,
+  decisao: 'pode',
+  situacao: 'aguardando_envio',
+  erro: { codigo: 'falha_no_servidor', campo: null },
+  lancamento: {
+    id: LANCAMENTO_ANTIGO,
+    fazendaId: I.fazenda,
+    diaFato: HOJE_NO_CAMPO,
+    registradoEm: new Date(AGORA_NO_CAMPO).toISOString(),
+    versoesConhecidas: {},
+    regraVersao: '2',
+    payloadVersao: 3,
+    ...distribuicao(),
+  },
+};
+const LINHA_DA_FOTO_ANTIGA = {
+  id: FOTO_ANTIGA,
+  fazendaId: I.fazenda,
+  eventoId: LANCAMENTO_ANTIGO,
+  jpegBase64: '/9j/4AAQ',
+  tiradaEm: new Date(AGORA_NO_CAMPO).toISOString(),
+  latitude: null,
+  longitude: null,
+  precisaoM: null,
+  situacao: 'falhou',
+  erro: { codigo: 'falha_no_servidor', campo: null },
+};
+const LINHA_DO_PERFIL_ANTIGO = {
+  usuarioId: usuario.id,
+  email: 'capataz@exemplo.test',
+  usuario,
+  fazendas: [{ id: I.fazenda, nome: 'Fazenda de teste' }],
+  guardadoEm: new Date(AGORA_NO_CAMPO).toISOString(),
+};
+
 describe('SAA-263 · o que já está guardado sobrevive à atualização do aplicativo', () => {
   it('fila, foto e perfil gravados pela versão anterior continuam e sobem', async () => {
     const aparelho = montar();
-    await aparelho.sincronizar();
-    const id = await aparelho.lancar();
-    const foto = await aparelho.fotografar(id);
-    await aparelho.cofreFotos.marcar(foto.id, 'falhou', { codigo: 'falha_no_servidor', campo: null });
-    await aparelho.banco.fila.update(id, (linha) => {
-      Reflect.deleteProperty(linha, 'autorNome');
-      Reflect.deleteProperty(linha, 'enviadoEm');
+    aparelho.banco.close();
+    const anterior = new Dexie(aparelho.banco.name);
+    anterior.version(1).stores({
+      pacotes: 'fazendaId',
+      fila: 'id, fazendaId, ordem, [fazendaId+ordem]',
+      perfis: 'usuarioId',
+      audios: 'id, fazendaId',
     });
+    anterior.version(2).stores({ fotos: 'id, fazendaId, eventoId, [fazendaId+eventoId]' });
+    await anterior.table('fila').add(LINHA_DA_FILA_ANTIGA);
+    await anterior.table('fotos').add(LINHA_DA_FOTO_ANTIGA);
+    await anterior.table('perfis').add(LINHA_DO_PERFIL_ANTIGO);
+    anterior.close();
+    await aparelho.banco.open();
+    expect(await criarGuardaDoPerfilDexie(aparelho.banco).lerUltimo()).toEqual(LINHA_DO_PERFIL_ANTIGO);
     await aparelho.sincronizar();
-    expect(await aparelho.situacoes()).toEqual(['aceito']);
+    expect(
+      (await aparelho.cofre.lerFila(I.fazenda)).map(({ lancamento, situacao }) => [lancamento.id, situacao]),
+    ).toEqual([[LANCAMENTO_ANTIGO, 'aceito']]);
     expect(await aparelho.enviarFotos()).toEqual(sucesso({ enviadas: 1, restantes: 0 }));
+    expect(aparelho.fotos.recebidas().map(({ id }) => id)).toEqual([FOTO_ANTIGA]);
   });
 });

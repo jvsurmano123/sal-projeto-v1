@@ -3,8 +3,8 @@ import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import { criarDescartarDoCampo } from './descartarDoCampo.ts';
 import { criarTentarDeNovoNoCampo } from './tentarDeNovoNoCampo.ts';
 import { criarCorrigirNoCampo } from './corrigirNoCampo.ts';
+import { criarEnviarFotosDoCampo } from './enviarFotosDoCampo.ts';
 import {
-  criarEnviarFotosDoCampo,
   criarGuardarFotoNoCampo,
   criarLerFotosDoCampo,
   criarTrocarFotoNoCampo,
@@ -96,8 +96,26 @@ function casosDaSessao({
   };
 }
 
+function casosDasFotos({
+  cofre: cofreCampo,
+  cofreFotos,
+  servidorDeFotos: servidor,
+  relogio,
+  ids,
+}: Pick<AdaptadoresDoCampoNoAparelho, 'cofre' | 'cofreFotos' | 'servidorDeFotos' | 'relogio' | 'ids'>) {
+  return {
+    trocarFotoNoCampo: criarTrocarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
+    completarLocalizacaoDaFoto: cofreFotos.completarLocalizacao,
+    lerFotosDoCampo: criarLerFotosDoCampo({ cofreFotos, cofreCampo }),
+    guardarFotoNoCampo: criarGuardarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
+    enviarFotosDoCampo: criarEnviarFotosDoCampo({ cofreFotos, cofreCampo, servidor, relogio, ids }),
+    lerFotosDoEvento: cofreFotos.lerDoEvento,
+    observarFotos: cofreFotos.observar,
+  };
+}
+
 export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) {
-  const { cofre, servidor, cofreFotos, servidorDeFotos, relogio, ids, voz, guias, conexao } = adaptadores;
+  const { cofre, servidor, relogio, ids, voz, guias, conexao } = adaptadores;
   return {
     ...casosDaSessao(adaptadores),
     lerCampo: criarLerCampo({ cofre, relogio }),
@@ -106,13 +124,7 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     descartarDoCampo: criarDescartarDoCampo({ cofre }),
     tentarDeNovoNoCampo: criarTentarDeNovoNoCampo({ cofre }),
     corrigirNoCampo: criarCorrigirNoCampo({ cofre, relogio, ids }),
-    trocarFotoNoCampo: criarTrocarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
-    completarLocalizacaoDaFoto: cofreFotos.completarLocalizacao,
-    lerFotosDoCampo: criarLerFotosDoCampo({ cofreFotos, cofreCampo: cofre }),
-    guardarFotoNoCampo: criarGuardarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
-    enviarFotosDoCampo: criarEnviarFotosDoCampo({ cofreFotos, cofreCampo: cofre, servidor: servidorDeFotos }),
-    lerFotosDoEvento: cofreFotos.lerDoEvento,
-    observarFotos: cofreFotos.observar,
+    ...casosDasFotos(adaptadores),
     observarCampo: cofre.observar,
     decidirLancamentoNoServidor: servidor.decidir,
     baixarFichaDaBatida: servidor.fichaDaBatida,

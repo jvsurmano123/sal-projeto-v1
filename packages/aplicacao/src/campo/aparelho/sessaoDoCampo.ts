@@ -64,8 +64,9 @@ export function criarRegistrarAparelhoDoCampo(dependencias: DependenciasDoRegist
   const emAndamento = new Map<string, Promise<EstadoDoRegistro>>();
   const registrar = async (usuarioId: string): Promise<EstadoDoRegistro> => {
     const perfil = await guarda.lerUltimo();
-    const jaRegistrado = perfil?.usuarioId === usuarioId && perfil.registroDoAparelho === 'registrado';
-    if (!jaRegistrado) await guarda.marcarRegistro(usuarioId, 'tentando');
+    const anterior = perfil?.usuarioId === usuarioId ? perfil.registroDoAparelho : undefined;
+    const jaRegistrado = anterior === 'registrado';
+    if (anterior === undefined) await guarda.marcarRegistro(usuarioId, 'tentando');
     const estado = (await tentarRegistrar(dependencias)) || jaRegistrado ? 'registrado' : 'falhou';
     await guarda.marcarRegistro(usuarioId, estado);
     return estado;
