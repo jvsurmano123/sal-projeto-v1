@@ -37,12 +37,12 @@ const PASTO_DA_SEDE = 6;
 const PRIMEIRO_PASTO_DA_MATA = 9;
 const PASTOS_DA_MATA = 8;
 
-const DO_JOAQUIM = 31;
+const DO_JOAQUIM = 46;
 export const TOTAL = DO_JOAQUIM + 1;
 const NA_SEDE = 5;
-const ANTES_DE_FECHAR = 15;
-const ALTURA_DO_VALDIR = 50;
-const ALTURA_CORRIGIDA = 55;
+const ANTES_DE_FECHAR = 23;
+const ALTURA_DO_VALDIR = 60;
+const ALTURA_CORRIGIDA = 65;
 const ALTURA_DA_PRIMEIRA = 11;
 const LOTE_PERDIDO = 2;
 const FOTO_PERDIDA = 6;

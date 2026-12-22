@@ -26,7 +26,7 @@ test.describe('SAA-263 · dia de campo inteiro: nada se perde e nada se repete',
     darRetirosAoJoaquim('so_a_mata');
   });
 
-  test('32 lançamentos com foto, um recusado e um de outra pessoa, sobem uma vez só depois de duas quedas', async ({
+  test('47 lançamentos com foto, um recusado e um de outra pessoa, sobem uma vez só depois de duas quedas', async ({
     page: primeira,
     context,
   }) => {
@@ -36,7 +36,7 @@ test.describe('SAA-263 · dia de campo inteiro: nada se perde e nada se repete',
 
     const fotos = await test.step('Valdir lança sem sinal e sai; Joaquim entra no mesmo aparelho', () =>
       trocarDePessoaNoAparelho(primeira, dia));
-    const aberto = await test.step('Joaquim abre sem sinal, lança 31, fecha e reabre no meio', () =>
+    const aberto = await test.step('Joaquim abre sem sinal, lança 46, fecha e reabre no meio', () =>
       trabalharSemSinal(dia, fotos));
     const { page, guardados } = aberto;
     const lote = await test.step('o sinal volta e cai depois que o servidor gravou o segundo lote', () =>
