@@ -1,9 +1,10 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
-import { agoraDoProcesso, diaNaFazenda } from '../campo/apoio';
+import { agoraDoProcesso, consultar, diaNaFazenda } from '../campo/apoio';
 import { entrarCompleto } from './entrarCompleto.ts';
 
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
+const VISITA_CONCLUIDA = '5eed0039-0000-4000-8000-000000000001';
 const FAZENDA = 'Fazenda Serra Dourada';
 const CLIENTE = 'Agropecuária Serra Dourada Ltda';
 const CONSULTOR = 'Rafael Moreira Castro';
@@ -11,8 +12,6 @@ const DETALHE = 'Almoço na estrada da visita mensal';
 const MOTIVO = 'Restaurante de beira de estrada sem nota fiscal';
 const VALOR_DIGITADO = '47,30';
 const VALOR_EM_REAIS = /R\$\s47,30/;
-const DIAS_DA_VISITA_DA_SEMENTE_ATE_HOJE = 2;
-const MILISSEGUNDOS_POR_DIA = 86_400_000;
 const ESPERA = 15_000;
 const CONTEXTO = {
   baseURL: `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`,
@@ -21,11 +20,10 @@ const CONTEXTO = {
 
 type DiaDaVisita = { readonly iso: string; readonly curto: string };
 
-function diasDoCenario(): { readonly hoje: string; readonly visita: DiaDaVisita } {
-  const hoje = diaNaFazenda(agoraDoProcesso());
-  const meioDia = Date.parse(`${hoje}T12:00:00Z`);
-  const iso = new Date(meioDia - DIAS_DA_VISITA_DA_SEMENTE_ATE_HOJE * MILISSEGUNDOS_POR_DIA).toISOString().slice(0, 10);
-  return { hoje, visita: { iso, curto: `${iso.slice(8, 10)}/${iso.slice(5, 7)}` } };
+function visitaDaSemente(): DiaDaVisita {
+  const iso = consultar(`SELECT dia::text FROM central.visita WHERE id = '${VISITA_CONCLUIDA}'`);
+  expect(iso, 'o banco não devolveu o dia da visita concluída da semente').toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  return { iso, curto: `${iso.slice(8, 10)}/${iso.slice(5, 7)}` };
 }
 
 async function comoPessoa(navegador: Browser, email: string, passos: (pagina: Page) => Promise<void>) {
@@ -94,10 +92,10 @@ async function conferirOExtratoDoDono(pagina: Page, visita: DiaDaVisita) {
 test('E3 · T-108 · T-303 · T-412 · D-976 · D-636 · a despesa sem comprovante vai do consultor ao extrato do dono', async ({
   browser,
 }) => {
-  const { hoje, visita } = diasDoCenario();
+  const visita = visitaDaSemente();
   test.skip(
-    visita.iso.slice(0, 7) !== hoje.slice(0, 7),
-    'A visita concluída da semente (hoje − 2) caiu no mês anterior e a tela do consultor só oferece as visitas do mês.',
+    visita.iso.slice(0, 7) !== diaNaFazenda(agoraDoProcesso()).slice(0, 7),
+    'A visita concluída da semente caiu no mês anterior e a tela do consultor só oferece as visitas do mês.',
   );
   await comoPessoa(browser, 'consultor@maxima.test', async (pagina) => {
     await lancarDespesaSemComprovante(pagina, visita);
