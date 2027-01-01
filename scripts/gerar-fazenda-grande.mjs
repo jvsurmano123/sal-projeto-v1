@@ -482,10 +482,14 @@ function eventosDoCampo() {
   };
 }
 
+const SEM_COLETA_DE_ESTATISTICAS_NO_MEIO_DA_CARGA =
+  'LOCK TABLE central.evento, central.evento_agregado IN SHARE UPDATE EXCLUSIVE MODE;';
+
 export function gerarFazendaGrande(dia = agora) {
   const eventos = eventosDoCampo();
   const sql = [
     'SET LOCAL search_path = public, extensions, pg_temp;',
+    SEM_COLETA_DE_ESTATISTICAS_NO_MEIO_DA_CARGA,
     limpeza(),
     cadastros(),
     eventosDosLotes(),
