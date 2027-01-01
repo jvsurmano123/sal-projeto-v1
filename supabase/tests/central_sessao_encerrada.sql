@@ -69,6 +69,22 @@ SELECT pg_temp.confere('o servidor, sem pessoa no token, continua lendo', '1',
   (SELECT count(*)::text FROM central.fazenda WHERE id = :'faz'));
 RESET ROLE;
 
+INSERT INTO auth.sessions (id, user_id) VALUES (:'dir', :'dir') ON CONFLICT (id) DO NOTHING;
+INSERT INTO auth.refresh_tokens (token, user_id, session_id) VALUES ('renova-dir', :'dir', :'dir');
+UPDATE central.usuario SET nome = 'Diretoria da prova' WHERE id = :'dir';
+SELECT pg_temp.confere('mudar outro dado da pessoa não encerra a sessão', '2',
+  (SELECT count(*)::text FROM auth.sessions WHERE user_id = :'dir'));
+UPDATE central.usuario SET ativo = false WHERE id = :'dir';
+SELECT pg_temp.confere('desativar encerra as sessões da pessoa, e só as dela', '0|0|1',
+  (SELECT count(*) FROM auth.sessions WHERE user_id = :'dir') || '|' ||
+  (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'dir') || '|' ||
+  (SELECT count(*) FROM auth.sessions WHERE user_id = :'vaq'));
+UPDATE central.usuario SET ativo = true WHERE id = :'dir';
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'dir', :'dir');
+SELECT pg_temp.confere('depois de reativar, o token antigo continua sem valer', '0|f|t', pg_temp.ve(:'faz', :'dir'));
+RESET ROLE;
+
 WITH RECURSIVE funcao AS (
   SELECT p.oid, p.proname::text AS nome, p.prosrc, p.prosecdef,
     has_function_privilege('authenticated', p.oid, 'EXECUTE') AS exposta

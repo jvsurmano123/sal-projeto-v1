@@ -135,6 +135,7 @@ SELECT pg_temp.confere('a última diretoria ativa não é desativada nem troca d
     (SELECT ativo FROM central.usuario WHERE id = :'dire')));
 SELECT pg_temp.gerir(:'dire', :'dire_2', '{"tipo":"reativar"}');
 
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at) VALUES (:'cons', :'cons', now(), now());
 SELECT pg_temp.como(:'cons');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('RLS · a pessoa ativa lê os próprios dados', '1',

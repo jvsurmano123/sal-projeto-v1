@@ -139,4 +139,5 @@ O teste `src/__tests__/migrationsReadme.test.ts` confere que o README existe e q
 20261223100100_central_auditoria_pela_linha_original.sql
 20261223100200_central_vinculos_so_de_fazenda_ativa.sql
 20261223100300_central_formula_so_com_insumo_de_nutricao.sql
+20261223100400_central_desativar_encerra_as_sessoes.sql
 ```

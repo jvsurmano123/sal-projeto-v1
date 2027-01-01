@@ -101,13 +101,14 @@ export async function lerPerfilDoCampo(
   const [vinculos, perfis, equipe, cadastro] = await lerAcessosDoUsuario(cliente, usuario.id);
   const comErro = [vinculos, perfis, equipe, cadastro].find((resposta) => resposta.error !== null);
   if (comErro !== undefined) return falha(falhaDaConsulta(comErro.status));
+  if (cadastro.data === null) return falha({ codigo: 'falha_no_servidor' });
   const vinculosLidos = vinculosDasLinhas(vinculos.data ?? [], perfis.data ?? []);
   const fazendas = await lerNomesDasFazendas(cliente, [...new Set(vinculosLidos.map(({ fazendaId }) => fazendaId))]);
   if (fazendas.error !== null) return falha(falhaDaConsulta(fazendas.status));
   return sucesso({
     usuarioId: usuario.id,
     email: usuario.email ?? '',
-    nome: cadastro.data?.nome ?? null,
+    nome: cadastro.data.nome,
     usuario: {
       id: usuario.id,
       vinculos: vinculosLidos,
