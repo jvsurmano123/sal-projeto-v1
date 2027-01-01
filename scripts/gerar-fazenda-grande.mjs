@@ -489,6 +489,7 @@ export function gerarFazendaGrande(dia = agora) {
   const sql = [
     'SET LOCAL search_path = public, extensions, pg_temp;',
     CHAVES_CONFERIDAS_SEMPRE_PELO_INDICE,
+    'ANALYZE central.evento, central.evento_agregado, central.lote;',
     limpeza(),
     cadastros(),
     eventosDosLotes(),
