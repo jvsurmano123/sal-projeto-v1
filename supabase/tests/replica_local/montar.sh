@@ -252,6 +252,9 @@ for m in $(cd "$MIG" && ls -1 *_central_*.sql *_migracao_*.sql | sort); do
   aplica "$MIG/$m"
 done
 
+echo ">> Sessão de login para as pessoas criadas pelos testes"
+aplica "$AQUI/sessoes_de_teste.sql"
+
 echo ">> Testes (estado final: 0031 → 0048 + remove_schemas_backup + plano_tatico)"
 for t in "${TESTES_ESTADO_FINAL[@]}"; do
   echo "   - $t"
@@ -280,5 +283,7 @@ done
 
 echo ">> Concorrência (duas sessões no banco com dados comitados)"
 "$AQUI/concorrencia.sh" "${PSQLD[@]}"
+
+"${PSQLD[@]}" -c "DROP TRIGGER abrir_sessao_da_pessoa_de_teste ON auth.users" -c "DROP SCHEMA apoio_de_teste CASCADE" >/dev/null
 
 echo ">> Tudo certo"

@@ -21,7 +21,7 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
   INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
 $$;
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
@@ -90,7 +90,7 @@ SELECT pg_temp.confere('E1 · a agenda do consultor tem a visita dele', '1',
 SELECT pg_temp.confere('E1 · as ações do consultor na fazenda entram', '1',
   (SELECT count(*)::text FROM jsonb_array_elements(central.pacote_do_consultor(:'faz') -> 'acoes')));
 
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'max', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'max', 'session_id', :'max', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 SELECT pg_temp.confere('E1 · sessão da Máxima sem 2º fator não lê as pessoas da fazenda', '42501',
   pg_temp.tenta(format('SELECT central.pessoas_ativas_para_o_consultor(%L)', :'faz')));
 SELECT pg_temp.confere('E1 · sessão da Máxima sem 2º fator não lê o pacote do consultor', '42501',

@@ -31,7 +31,7 @@ EXCEPTION WHEN others THEN
 END $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text, p_aal text DEFAULT 'aal2') RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.o_que_ve(p_fazenda uuid) RETURNS text LANGUAGE sql AS $$

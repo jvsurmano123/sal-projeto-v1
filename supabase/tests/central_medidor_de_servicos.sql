@@ -20,7 +20,7 @@ EXCEPTION WHEN others THEN
   RETURN SQLSTATE;
 END $$;
 CREATE FUNCTION pg_temp.como(p_uid text, p_nivel text DEFAULT 'aal2') RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
 $$;
 CREATE FUNCTION pg_temp.reserva(p_servico text, p_valor numeric, p_pessoa uuid DEFAULT NULL) RETURNS text LANGUAGE sql AS $$
   SELECT r.liberado::text || '|' || coalesce(r.motivo, '') || '|' || coalesce(r.reserva_id::text, '')

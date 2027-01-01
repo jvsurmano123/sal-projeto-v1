@@ -27,7 +27,7 @@ EXCEPTION WHEN others THEN
   RETURN SQLSTATE;
 END $$;
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 CREATE FUNCTION pg_temp.o_que_le_pela_api() RETURNS text LANGUAGE sql AS $$
   SELECT concat_ws('|',
@@ -119,7 +119,7 @@ SELECT pg_temp.confere('B4.1 · D-054 · o sócio dono sem usuário na fazenda c
 SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('B4.1 · D-054 · a equipe Máxima não muda: a consultora continua vendo R$', 'true|true',
   concat_ws('|', central.ve_valores_em_reais(:'faz')::text, central.ve_valores_em_reais_do_cliente(:'cli')::text));
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'session_id', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 SELECT pg_temp.confere('D-740 · sem segundo fator a consultora não vê R$', 'false',
   central.ve_valores_em_reais(:'faz')::text);
 RESET ROLE;

@@ -82,7 +82,7 @@ SELECT pg_temp.confere('D-896 · o rascunho guarda os itens da v91 inteiros enqu
 RESET ROLE;
 
 SELECT set_config('request.jwt.claims',
-  json_build_object('sub', :'max', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  json_build_object('sub', :'max', 'session_id', :'max', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('E14.1.1 · o consultor lê o código das categorias da v91 pelo id, para remapear o rascunho',
   'garrote|vaca',

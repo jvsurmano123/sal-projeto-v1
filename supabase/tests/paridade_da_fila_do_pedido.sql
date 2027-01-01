@@ -108,7 +108,7 @@ BEGIN
     v_usuario := pg_temp.id_do_caso(v_caso ->> 'perfil', v_caso ->> 'excecao');
     PERFORM set_config(
       'request.jwt.claims',
-      json_build_object('sub', v_usuario, 'role', 'authenticated', 'aal', 'aal2')::text,
+      json_build_object('sub', v_usuario, 'session_id', v_usuario, 'role', 'authenticated', 'aal', 'aal2')::text,
       true
     );
     SELECT count(*) INTO v_quantos

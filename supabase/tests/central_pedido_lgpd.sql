@@ -98,7 +98,7 @@ SELECT pg_temp.confere('D-739 · atender exige data de atendimento junto com a s
     'ba000000-0000-0000-0000-0000000000e1')));
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'vaq', 'aal', 'aal1')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'vaq', 'session_id', :'vaq', 'aal', 'aal1')::text, true);
 
 SELECT pg_temp.confere('D-738 · o titular vê o próprio pedido', '1',
   (SELECT count(*)::text FROM central.pedido_lgpd WHERE titular_id = :'vaq'));
@@ -106,11 +106,11 @@ SELECT pg_temp.confere('D-738 · o titular vê o próprio pedido', '1',
 SELECT pg_temp.confere('D-738 · o vaqueiro não vê o pedido de outra pessoa da fazenda', '0',
   (SELECT count(*)::text FROM central.pedido_lgpd WHERE titular_id = :'admin'));
 
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'admin', 'aal', 'aal1')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'admin', 'session_id', :'admin', 'aal', 'aal1')::text, true);
 SELECT pg_temp.confere('D-738 · o admin da fazenda vê o pedido de quem é da fazenda', '1',
   (SELECT count(*)::text FROM central.pedido_lgpd WHERE titular_id = :'vaq'));
 
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'dt', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'dt', 'session_id', :'dt', 'aal', 'aal2')::text, true);
 SELECT pg_temp.confere('D-738 · a diretoria sem vínculo com a fazenda não vê o pedido', '0',
   (SELECT count(*)::text FROM central.pedido_lgpd));
 
