@@ -1,6 +1,6 @@
 import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
 import {
-  congelarRelatorio,
+  marcaDaConferencia,
   montarRelatorio,
   novidadeDepoisDaEntrega,
   type RelatorioLido,
@@ -33,6 +33,8 @@ const SEM_CONFIRMACAO =
   'O servidor não confirmou a entrega. Tente de novo: se ela já foi feita, não sai uma segunda versão.';
 const OUTRA_ENTREGA =
   'Outra entrega desta visita foi feita ao mesmo tempo. Confira a versão que aparece aqui antes de entregar de novo.';
+const RELATORIO_MUDOU =
+  'O relatório mudou enquanto você conferia. Nada foi entregue. Confira o que aparece aqui e entregue de novo.';
 const FALHAS_DAS_FOTOS = ['foto_indisponivel', 'fotos_sem_reducao'];
 const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   foto_indisponivel: 'Uma das fotos marcadas não abriu. Tente de novo ou desmarque a foto.',
@@ -49,17 +51,17 @@ function textoDaRecusa(falha: FalhaDoPedidoDeGestao, semResposta: string): strin
   return semResposta;
 }
 
+function avisoParaConferirDeNovo(falha: FalhaDoPedidoDeGestao): string | null {
+  if (falha.codigo === 'registro_desatualizado') return OUTRA_ENTREGA;
+  return falha.codigo === 'recusado' && falha.motivo === 'relatorio_mudou' ? RELATORIO_MUDOU : null;
+}
+
 function fotosMarcadas({ vimos }: RelatorioMontado) {
   return vimos.flatMap(({ fotos }) => fotos).filter(({ vai }) => vai);
 }
 
 type Pronto = { readonly montado: RelatorioMontado; readonly entregas: RelatorioLido['entregas'] };
 type Tentativa = { readonly entregaId: string; readonly marca: string };
-
-function marcaDaTentativa(montado: RelatorioMontado): string {
-  const { marca, marcaDaEdicao } = congelarRelatorio(montado);
-  return `${marca}:${marcaDaEdicao}`;
-}
 
 function jaEntregue({ montado, entregas: [ultima] }: Pronto): boolean {
   return ultima !== undefined && ultima.relatorio !== null && novidadeDepoisDaEntrega(ultima, montado) === null;
@@ -71,11 +73,11 @@ function useChaveDaEntrega(novoId: () => string) {
     conferir: ({ montado, entregas }: Pronto) => {
       const { current: atual } = tentativa;
       const chegou = entregas.some(({ entregaId }) => entregaId === atual?.entregaId);
-      if (chegou || atual?.marca !== marcaDaTentativa(montado)) tentativa.current = null;
+      if (chegou || atual?.marca !== marcaDaConferencia(montado)) tentativa.current = null;
     },
-    para: (montado: RelatorioMontado): string => {
-      tentativa.current ??= { entregaId: novoId(), marca: marcaDaTentativa(montado) };
-      return tentativa.current.entregaId;
+    para: (montado: RelatorioMontado) => {
+      tentativa.current ??= { entregaId: novoId(), marca: marcaDaConferencia(montado) };
+      return { entregaId: tentativa.current.entregaId, conferido: tentativa.current.marca };
     },
     esquecer: () => {
       tentativa.current = null;
@@ -140,10 +142,11 @@ export function useEntregaDaVisita({ aberta, portas, edicao, reler }: Dependenci
   };
   const entregar = async (montado: RelatorioMontado) => {
     setPasso({ tipo: 'entregando', montado });
-    const entregue = await portas.entregarRelatorioDaVisita({ fazendaId, visitaId, entregaId: chave.para(montado) });
-    if (!entregue.ok && entregue.erro.codigo === 'registro_desatualizado') {
+    const entregue = await portas.entregarRelatorioDaVisita({ fazendaId, visitaId, ...chave.para(montado) });
+    const aviso = entregue.ok ? null : avisoParaConferirDeNovo(entregue.erro);
+    if (aviso !== null) {
       await reler();
-      falhar(OUTRA_ENTREGA);
+      falhar(aviso);
       return;
     }
     if (!entregue.ok) {
@@ -154,13 +157,7 @@ export function useEntregaDaVisita({ aberta, portas, edicao, reler }: Dependenci
     await reler();
     fechar();
   };
-  return {
-    passo,
-    verPrevia,
-    conferir,
-    entregar,
-    fechar,
-  };
+  return { passo, verPrevia, conferir, entregar, fechar };
 }
 
 export type EntregaDaVisitaNaTela = ReturnType<typeof useEntregaDaVisita>;

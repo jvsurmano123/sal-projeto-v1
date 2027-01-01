@@ -3,6 +3,7 @@ import {
   congelarRelatorio,
   decidirRelatorio,
   falha,
+  marcaDaConferencia,
   montarPreparo,
   montarRelatorio,
   novidadeDepoisDaEntrega,
@@ -193,13 +194,14 @@ function montado(memoria: Memoria, { visitaId, fazendaId }: ChaveDoRelatorio) {
 
 function registrarEntrega(
   { entregas, fazenda }: Memoria,
-  entregaId: string,
+  { entregaId, conferido }: { readonly entregaId: string; readonly conferido?: string | undefined },
   { lido, relatorio }: { readonly lido: RelatorioLido; readonly relatorio: RelatorioMontado },
 ): Resultado<EntregaDaVisita, FalhaDoPedidoDeGestao> {
   const conferida = conferirEntregaDoRelatorio(fazenda.autor, lido.fontes.visita, relatorio);
   if (!conferida.ok) return falha(recusa(conferida.erro.codigo));
   const [ultima] = lido.entregas;
   if (ultima !== undefined && novidadeDepoisDaEntrega(ultima, relatorio) === null) return sucesso(ultima);
+  if (conferido !== undefined && conferido !== marcaDaConferencia(relatorio)) return falha(recusa('relatorio_mudou'));
   const entrega = {
     entregaId,
     visitaId: relatorio.visitaId,
@@ -230,9 +232,11 @@ function criarCanal(memoria: Memoria): CanalDoRelatorioDaVisita {
       if (pedido === null) return inexistente();
       return pronto(new TextEncoder().encode(`%PDF ${JSON.stringify(congelarRelatorio(pedido.relatorio))}`));
     },
-    entregarRelatorioDaVisita: ({ entregaId, ...chave }) => {
+    entregarRelatorioDaVisita: ({ entregaId, conferido, ...chave }) => {
       const pedido = montado(memoria, chave);
-      return pedido === null ? inexistente() : Promise.resolve(registrarEntrega(memoria, entregaId, pedido));
+      return pedido === null
+        ? inexistente()
+        : Promise.resolve(registrarEntrega(memoria, { entregaId, conferido }, pedido));
     },
     guardarFotoDoRelatorio: ({ visitaId, fotoId }) => {
       const permitida = fotosDa(visitaId).some((foto) => foto.id === fotoId && podeIrNoRelatorio(foto));

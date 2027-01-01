@@ -3,6 +3,7 @@ import {
   conferirEntregaDoRelatorio,
   congelarRelatorio,
   falha,
+  marcaDaConferencia,
   montarRelatorio,
   novidadeDepoisDaEntrega,
   paraDiaDaFazenda,
@@ -35,6 +36,7 @@ export type ComandoDeEntregarRelatorioDaVisita = {
   readonly usuario: UsuarioParaAutorizar;
   readonly visita: ChaveDaVisitaParaEntrega;
   readonly comentario: string | null;
+  readonly conferido?: string;
 } & ModoDoPedido;
 
 export type ErroDeEntregarRelatorioDaVisita =
@@ -43,6 +45,7 @@ export type ErroDeEntregarRelatorioDaVisita =
   | { readonly codigo: 'visita_inexistente'; readonly visitaId: string }
   | { readonly codigo: 'visita_sem_checkout'; readonly visitaId: string }
   | { readonly codigo: 'resumo_obrigatorio' }
+  | { readonly codigo: 'relatorio_mudou' }
   | { readonly codigo: 'foto_indisponivel'; readonly campo: string }
   | { readonly codigo: 'fotos_sem_reducao' }
   | { readonly codigo: 'relatorio_grande_demais' };
@@ -184,7 +187,7 @@ async function entregar(
   visita: VisitaMontada,
 ): Decisao {
   const { montado, lido } = visita;
-  const { entregaId, comentario, usuario } = comando;
+  const { entregaId, comentario, usuario, conferido } = comando;
   const ultima = await dependencias.relatorios.ultima(montado.visitaId);
   const repetida = entregaRepetida({ ultima, lido, montado, entregaId, comentario });
   if (repetida !== undefined) return sucesso({ modo: 'entrega', entrega: repetida });
@@ -193,6 +196,7 @@ async function entregar(
     return conferida.erro.codigo === 'visita_sem_checkout'
       ? falha({ codigo: 'visita_sem_checkout', visitaId: montado.visitaId })
       : falha(conferida.erro);
+  if (conferido !== undefined && conferido !== marcaDaConferencia(montado)) return falha({ codigo: 'relatorio_mudou' });
   const { numero, documentoId } = proximaVersao(ultima, dependencias.ids);
   return registrarEntrega(dependencias, comando, { pedido: { ...visita, numero, comentario }, documentoId });
 }

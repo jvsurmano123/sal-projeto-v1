@@ -327,6 +327,24 @@ describe('SAA-267 · prévia e entrega', () => {
     expect(screen.queryByText(/não confirmou a entrega/)).toBeNull();
   });
 
+  it('dado que chega com a confirmação aberta não vai sem conferir de novo', async () => {
+    const aberta = abrirRotina(CAMINHO);
+    await escrever('Aumentar o cocho primeiro.');
+    await screen.findByText(/^Salvo às/);
+    const janela = await confirmar();
+    await aberta.casosDeUso.gestao.enviarVisita({
+      chave: 'durante',
+      id: 'visita-1',
+      comando: { tipo: 'salvar_relatorio', relatorio: 'Aguadas boas.\nCerca caída.' },
+    });
+    fireEvent.click(janela.getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(/^O relatório mudou enquanto você conferia\. Nada foi entregue/)).toBeTruthy();
+    expect((await relatorioDe(aberta)).entregas).toEqual([]);
+    expect(screen.getByText('Observações da visita fora do resumo')).toBeTruthy();
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(/· versão 1$/)).toBeTruthy();
+  });
+
   it('dado que chega depois da entrega não apaga o resumo e oferece a versão 2', async () => {
     const aberta = abrirRotina(CAMINHO);
     await escrever('Aumentar o cocho primeiro.');
