@@ -32,6 +32,10 @@ diretório temporário novo e é apagado no fim.
 Todo `supabase/tests/*.sql` precisa estar em `TESTES_ESTADO_FINAL` ou `TESTES_COM_DADOS` no `montar.sh`;
 se não estiver, o script falha antes de montar o banco (para nenhum teste ficar fora do CI).
 
+As políticas da Central conferem se a sessão existe em `auth.sessions`. Por isso o JWT de mentira dos testes leva
+`session_id` igual ao `sub`, e o `sessoes_de_teste.sql` cria essa sessão junto com cada pessoa de teste. O `montar.sh`
+aplica esse gatilho só durante os testes e o remove no fim.
+
 ## O que o script faz
 
 1. `00_bootstrap.sql`: roles `anon`/`authenticated`/`service_role`, `pgcrypto`, `uuid-ossp`,

@@ -121,9 +121,9 @@ export function mapearFormulas({
     insumosDaFazenda: insumos
       .filter(({ tipo }) => insumoEntraNaFormula(tipo))
       .map((insumo) => ({
-      id: insumo.id,
-      nome: insumo.nome,
-      origem: insumo.insumo_catalogo_id === null ? 'estoque' : 'catalogo',
-    })),
+        id: insumo.id,
+        nome: insumo.nome,
+        origem: insumo.insumo_catalogo_id === null ? 'estoque' : 'catalogo',
+      })),
   };
 }

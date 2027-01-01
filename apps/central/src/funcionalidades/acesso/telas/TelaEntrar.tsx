@@ -29,8 +29,8 @@ function CabecalhoDeEntrar({ motivo }: { readonly motivo: MotivoDeEntrar | undef
     case undefined:
       return (
         <CabecalhoDeAcesso titulo="Entrar na Central">
-          Use o e-mail e a senha que você criou na Central. Quem não tem e-mail entra com o nome de usuário que o dono da
-          fazenda passou.
+          Use o e-mail e a senha que você criou na Central. Quem não tem e-mail entra com o nome de usuário que o dono
+          da fazenda passou.
         </CabecalhoDeAcesso>
       );
   }

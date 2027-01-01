@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '@central/contratos';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const SENHA_DA_PROVA = 'senha-da-prova-de-sessao-1';
 const SENHA_NOVA = 'senha-da-prova-de-sessao-2';
-const email = `sessao-${crypto.randomUUID()}@maxima.test`;
+const email = `sessao-${randomUUID()}@maxima.test`;
 
 type Cliente = SupabaseClient<Database, 'central'>;
 

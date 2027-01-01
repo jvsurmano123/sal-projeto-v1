@@ -258,6 +258,14 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
 | Expor o `central` deixou a API pior | `PATCH` na Management API tirando o `central` da lista; a API deixa de servir o núcleo na hora, sem apagar dado |
 | Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos schemas expostos |
 
+### Conferir o que está publicado (SAA-255)
+
+O workflow `Conferir o que está publicado` compara as funções e as pastas de arquivos do projeto de produção da Central
+com o que o repositório declara. Ele só lê, roda só à mão na `main` e fica vermelho quando algo sobra, falta ou tem
+exigência de login ou acesso público diferente. O log mostra só os totais. Para ver os nomes, rode
+`node scripts/conferir-publicado.mjs` no seu computador com `SUPABASE_PROJECT_REF` e `SUPABASE_ACCESS_TOKEN`.
+Função sem login precisa de um motivo em `FUNCOES_SEM_LOGIN`, no próprio script; o teste do CI cobra isso.
+
 ### Backup diário cifrado (A4, D-1005, D-1034)
 
 O plano gratuito não tem backup. O workflow `Backup diário` copia todo dia o banco (`pg_dump`, com os logins) e todos os buckets

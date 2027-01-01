@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Database } from '@central/contratos';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -10,9 +11,9 @@ import { criarLeitorDaGestaoSupabase } from './leitorDaGestaoSupabase';
 
 const FAZENDA_DO_CONSULTOR = '5eed0003-0000-4000-8000-000000000001';
 const CONSULTOR = 'consultor@maxima.test';
-const RELATORIO = crypto.randomUUID();
-const FECHAMENTO = crypto.randomUUID();
-const VISITA_DO_TESTE = crypto.randomUUID();
+const RELATORIO = randomUUID();
+const FECHAMENTO = randomUUID();
+const VISITA_DO_TESTE = randomUUID();
 
 type Servico = SupabaseClient<Database, 'central'>;
 

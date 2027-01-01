@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Database } from '@central/contratos';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,7 +19,7 @@ const CABECAS_REAIS = 40;
 const CONSULTOR = 'consultor@maxima.test';
 
 function prefixoDaRodada(): string {
-  return crypto.randomUUID().slice(0, TAMANHO_DO_PREFIXO);
+  return randomUUID().slice(0, TAMANHO_DO_PREFIXO);
 }
 
 function idDa(fazenda: FazendaDaProva, numero: number): string {

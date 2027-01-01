@@ -78,8 +78,7 @@ function ingredientesDisponiveis(
   const mapa = new Map<string, LinhaDaFormula>();
   for (const insumo of conteudo.insumosDaFazenda)
     mapa.set(insumo.nome, { insumoFazendaId: insumo.id, nome: insumo.nome, origem: insumo.origem, kgPorT: 0 });
-  for (const item of selecionado?.ingredientes ?? [])
-    if (!mapa.has(item.nome)) mapa.set(item.nome, item);
+  for (const item of selecionado?.ingredientes ?? []) if (!mapa.has(item.nome)) mapa.set(item.nome, item);
   return mapa;
 }
 
