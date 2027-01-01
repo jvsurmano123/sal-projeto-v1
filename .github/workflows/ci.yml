@@ -570,6 +570,9 @@ jobs:
       CENTRAL_BANCO_PROJETO: sal-ci-${{ matrix.parte }}
       CENTRAL_BANCO_DESLOCAMENTO: ${{ matrix.deslocamento }}
     steps:
+      - name: Prova temporária (sai no próximo commit)
+        if: matrix.parte == 'passeio-telas'
+        run: exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
       - name: Derrubar sobra de execução anterior do banco do CI
