@@ -23,8 +23,9 @@ falhar() {
 [[ "$IDADE_MAXIMA_EM_DIAS" =~ ^[0-9]{1,4}$ ]] || falhar "IDADE_MAXIMA_EM_DIAS precisa ser um número."
 [[ "$DESTINO_URL" =~ ^postgres(ql)?://[^/?]+/[^/?]+$ ]] || falhar "DESTINO_URL precisa terminar no nome do banco."
 DATA="$(basename "$PASTA_DA_COPIA")"
-[[ "$DATA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -d "$DATA" +%F >/dev/null 2>&1 ||
+if ! [[ "$DATA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! date -d "$DATA" +%F >/dev/null 2>&1; then
   falhar "a pasta da cópia precisa se chamar AAAA-MM-DD."
+fi
 [[ ! "$DATA" < "$(date -d "$HOJE -$IDADE_MAXIMA_EM_DIAS days" +%F)" ]] ||
   falhar "a cópia mais recente é de $DATA, mais velha que $IDADE_MAXIMA_EM_DIAS dia(s): o backup diário parou."
 

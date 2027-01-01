@@ -52,7 +52,10 @@ GRANT EXECUTE ON FUNCTION central.sou_da_diretoria_geral() TO authenticated, ser
 GRANT EXECUTE ON FUNCTION central.linha_auditada_existe(text, uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION central.pode_ler_auditoria(text, uuid) TO authenticated, service_role;
 
-ALTER POLICY auditoria_le_pela_equipe_maxima ON central.auditoria USING (
+DROP POLICY auditoria_le_pela_equipe_maxima ON central.auditoria;
+CREATE POLICY auditoria_le_pela_equipe_maxima ON central.auditoria
+  FOR SELECT TO authenticated
+  USING (
   EXISTS (
     SELECT 1 FROM central.equipe_maxima e
     WHERE e.usuario_id = (SELECT auth.uid()) AND e.ativo
