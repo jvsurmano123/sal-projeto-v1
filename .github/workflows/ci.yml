@@ -150,9 +150,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
-      - name: Lint do legado (informativo, D-735)
-        run: pnpm lint
-        continue-on-error: true
       - name: Lint da Central (bloqueia)
         run: pnpm lint:central
       - name: Formato da Central (bloqueia)
@@ -160,10 +157,21 @@ jobs:
       - name: Checagem de tipos
         run: pnpm exec tsc -b
 
-  testes:
+  lint-legado:
     needs: mudancas
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/preparo
+      - name: Lint do legado (informativo, D-735)
+        run: pnpm lint
+        continue-on-error: true
+
+  testes-base:
+    needs: mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
@@ -175,9 +183,30 @@ jobs:
       - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
         if: ${{ !cancelled() }}
         run: pnpm test:aplicacao
+
+  testes-central:
+    needs: mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/preparo
       - name: Testes do app da Central
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @central/app test
+        run: pnpm --filter @central/app test --shard=${{ matrix.parte }}/${{ strategy.job-total }}
+
+  # Check obrigatório da main: só fica verde se todas as partes passarem (SAA-266).
+  testes:
+    needs: [testes-base, testes-central]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Exigir todas as partes verdes
+        run: test "${{ needs.testes-base.result }} ${{ needs.testes-central.result }}" = "success success"
 
   build:
     needs: mudancas
@@ -487,18 +516,6 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:nucleo
-      - name: Passeio dos cinco papéis, com as três flags ligadas (D-963, #470, #473)
-        run: |
-          eval "$(pnpm -s banco:status -o env)"
-          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:passeio
-      - name: Guardar as capturas da visita
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: central-visita-capturas
-          path: apps/central/test-results/capturas/
-          if-no-files-found: warn
-          retention-days: 7
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
@@ -510,14 +527,47 @@ jobs:
           path: apps/central/test-results/
           retention-days: 7
 
-  central-campo:
+  # Os E2E lentos em partes, com tempos medidos por arquivo (SAA-266). `partesDosE2e.test.ts` acusa arquivo
+  # fora de todas as partes ou em duas. As partes do passeio seguem o filtro do campo, que contém o do acesso.
+  central-e2e:
     needs: mudancas
     if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: campo-sinal
+            suite: campo
+            deslocamento: '3000'
+            arquivos: sinalCaindo
+            push: true
+          - parte: campo-dias
+            suite: campo
+            deslocamento: '3100'
+            arquivos: seteDias modoAviao abrirPeloIcone reservatorioDesktop
+          - parte: campo-recusa
+            suite: campo
+            deslocamento: '3200'
+            arquivos: recusaEReenvio diaDeCampo atualizacao capturasDoCampo
+          - parte: campo-aparelhos
+            suite: campo
+            deslocamento: '3300'
+            arquivos: doisAparelhos filaDeOutraPessoa
+          - parte: passeio-telas
+            suite: passeio
+            deslocamento: '3400'
+            arquivos: passeioDaArea
+          - parte: passeio-fluxos
+            suite: passeio
+            deslocamento: '3500'
+            arquivos: >-
+              despesaAteOExtrato entregaDoRelatorio esperaDoPasseio painelSemPbc pessoaSemEmail previaDoPdf
+              visitaDoCelular visitaDoPreparoAoRelatorio
     env:
-      CENTRAL_BANCO_PROJETO: sal-ci-campo
-      CENTRAL_BANCO_DESLOCAMENTO: '3000'
+      CENTRAL_BANCO_PROJETO: sal-ci-${{ matrix.parte }}
+      CENTRAL_BANCO_DESLOCAMENTO: ${{ matrix.deslocamento }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/preparo
@@ -543,19 +593,25 @@ jobs:
         run: pnpm banco:semear
       - name: Instalar o Chromium do Playwright
         run: pnpm --filter @central/app exec playwright install --with-deps chromium
-      - name: Prova offline do campo no navegador (D-990, #223, #238)
+      - name: Rodar os arquivos da parte (campo D-990, #223, #238; passeio D-963, #470, #473)
+        env:
+          SUITE: ${{ matrix.suite }}
+          ARQUIVOS: ${{ matrix.arquivos }}
         run: |
           eval "$(pnpm -s banco:status -o env)"
-          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:campo
-      - name: Guardar as capturas do campo
+          caminhos=()
+          for arquivo in $ARQUIVOS; do caminhos+=("/$SUITE/$arquivo\\."); done
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app "test:e2e:$SUITE" "${caminhos[@]}"
+      - name: Guardar as capturas
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: central-campo-capturas
+          name: central-capturas-${{ matrix.parte }}
           path: apps/central/test-results/capturas/
-          if-no-files-found: warn
+          if-no-files-found: ignore
           retention-days: 7
       - name: Push no aparelho, da permissão à saída da conta (D5, D-956)
+        if: ${{ matrix.push }}
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:push
@@ -566,6 +622,17 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: central-campo-relatorio
+          name: central-e2e-relatorio-${{ matrix.parte }}
           path: apps/central/test-results/
           retention-days: 7
+
+  # Check obrigatório da main. Sem `always()`: se uma parte falha ou é cancelada, este job sai `skipped`, e o
+  # pré-portão recusa `skipped` quando a mudança exige o E2E do campo (SAA-266).
+  central-campo:
+    needs: [mudancas, central-e2e]
+    if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Todas as partes do campo e do passeio passaram
+        run: test "${{ needs.central-e2e.result }}" = "success"

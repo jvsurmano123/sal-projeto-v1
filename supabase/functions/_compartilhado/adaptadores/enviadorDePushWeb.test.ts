@@ -57,7 +57,7 @@ async function comServicoDePushFalso(
       ttl: requisicao.headers.get('ttl'),
       bytes: corpo.length,
     });
-    return new Response(null, { status: situacaoDe(caminho) });
+    return new Response(null, { status: situacaoDe(caminho), headers: { connection: 'close' } });
   });
   try {
     await executar(`http://127.0.0.1:${String(servidor.addr.port)}`, pedidos);
