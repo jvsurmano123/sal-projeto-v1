@@ -12,6 +12,8 @@ const OBJETIVO = 'Visita avulsa';
 const TEXTO_DO_RELATORIO = 'Cochos conferidos com a equipe.';
 const ESPERA = 30_000;
 const ESPERA_DO_PDF = 60_000;
+const INTERVALO_DO_ENVIO_DO_APARELHO = 60_000;
+const ESPERA_DO_ENVIO = INTERVALO_DO_ENVIO_DO_APARELHO + ESPERA;
 const CELULAR = { width: 412, height: 915 };
 const COMPUTADOR = { width: 1440, height: 900 };
 
@@ -58,7 +60,7 @@ test('SAA-263 · a visita respondida no celular abre no computador com a pergunt
   await entrarCompleto(pagina, 'consultor@maxima.test');
   await prepararOCelular(pagina);
   await responderNoCelular(pagina);
-  await expect.poll(visitaRespondida, { timeout: ESPERA_DO_PDF }).not.toBe('');
+  await expect.poll(visitaRespondida, { timeout: ESPERA_DO_ENVIO }).not.toBe('');
   const visita = visitaRespondida();
 
   await pagina.setViewportSize(COMPUTADOR);

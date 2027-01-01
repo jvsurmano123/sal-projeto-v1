@@ -46,7 +46,7 @@ O CI roda no `ubuntu-24.04` do GitHub (cada job numa máquina limpa); os agentes
 
 O script repassa os valores à CLI do Supabase (`SUPABASE_PROJECT_ID`, `SUPABASE_API_PORT`, `SUPABASE_DB_PORT`…), sem copiar nem alterar o `config.toml`. `pnpm banco:status` já mostra os endereços certos; `bash scripts/banco.sh url` imprime a URL do banco e `bash scripts/banco.sh portas` as portas em uso. Os scripts de seed, importação e conferência (`banco:semear`, `banco:semear-app-atual`, `banco:testar-importacao`, `importar:*`, `equipe:*`) seguem o deslocamento quando não há `BANCO_URL`.
 
-No CI, o job `banco` usa `sal-ci-banco` com deslocamento `1000` (API 55321, banco 55322) e o `central-acesso` usa `sal-ci-acesso` com `2000` (API 56321, banco 56322). Cada job derruba sobra de execução anterior antes de subir e derruba o banco no fim, mesmo com falha (`if: always()`). Sem variáveis, nada muda para quem roda local.
+No CI, o job `banco` usa `sal-ci-banco` com deslocamento `1000` (API 55321, banco 55322) e o `central-acesso` usa `sal-ci-acesso` com `2000` (API 56321, banco 56322). O campo e o passeio rodam divididos em partes no job `central-e2e`, cada uma com projeto `sal-ci-<parte>` e deslocamento próprio a partir de `3000`; o `central-campo` só fica verde quando todas passam. Arquivo novo em `tests/campo/` ou `tests/passeio/` precisa entrar em uma parte no `ci.yml`: o `partesDosE2e.test.ts` acusa o que faltar. Cada job derruba sobra de execução anterior antes de subir e derruba o banco no fim, mesmo com falha (`if: always()`). Sem variáveis, nada muda para quem roda local.
 
 ## Prova pesada no GitHub Actions
 
