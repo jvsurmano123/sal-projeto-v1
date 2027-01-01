@@ -13,7 +13,7 @@ async function preencherEEntrar(email: string, senha: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 }
 
-describe('D-832 · D-924 · T-002 · entrar com o e-mail e a senha do app atual', () => {
+describe('D-832 · D-924 · T-002 · entrar com o e-mail e a senha da Central', () => {
   it('sem sessão, qualquer página leva à tela de entrar, que pede e-mail ou usuário e senha (sem celular, D-314 · D-927)', async () => {
     abrirCentral();
 
@@ -38,6 +38,8 @@ describe('D-832 · D-924 · T-002 · entrar com o e-mail e a senha do app atual'
     await preencherEEntrar(CONSULTOR_DE_TESTE.email, 'senha-errada');
 
     expect((await screen.findByRole('alert')).textContent).toContain('Usuário, e-mail ou senha errados');
+    expect(screen.getByRole('alert').textContent).toContain('A senha do app atual não vale na Central.');
+    expect(screen.getByRole('alert').textContent).toContain('use o link do convite ou o código provisório');
     expect(screen.getByRole('heading', { name: 'Entrar na Central' })).toBeTruthy();
   });
 

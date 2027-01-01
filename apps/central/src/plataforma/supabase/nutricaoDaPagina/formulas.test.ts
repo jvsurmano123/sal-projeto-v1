@@ -39,8 +39,10 @@ const LOTES = [
 ];
 
 const INSUMOS = [
-  { id: 'insumo-1', nome: 'Núcleo Recria 40', insumo_catalogo_id: 'catalogo-1' },
-  { id: 'insumo-2', nome: 'Milho moído', insumo_catalogo_id: null },
+  { id: 'insumo-1', nome: 'Núcleo Recria 40', tipo: 'nucleo', insumo_catalogo_id: 'catalogo-1' },
+  { id: 'insumo-2', nome: 'Milho moído', tipo: 'ingrediente', insumo_catalogo_id: null },
+  { id: 'insumo-3', nome: 'Vacina', tipo: 'sanidade', insumo_catalogo_id: null },
+  { id: 'insumo-4', nome: 'Semente', tipo: 'pastagem', insumo_catalogo_id: null },
 ];
 
 const CABECAS = criarCabecas(100);

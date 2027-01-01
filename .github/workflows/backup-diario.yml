@@ -58,7 +58,7 @@ jobs:
           echo "ok: segredos do backup presentes."
       - name: Instalar o age e o cliente do Postgres 17
         run: bash scripts/backup/instalar-ferramentas.sh
-      - name: Copiar os objetos dos buckets privados
+      - name: Copiar os objetos de todos os buckets
         env:
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

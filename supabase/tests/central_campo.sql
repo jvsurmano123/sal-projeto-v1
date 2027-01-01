@@ -46,7 +46,7 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
 $$;
 
 CREATE FUNCTION pg_temp.como(p_uid uuid) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated')::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
@@ -312,6 +312,11 @@ SELECT pg_temp.confere('D-986 · autor desativado vai para revisão mesmo com o 
   || '|' || (SELECT count(*)::text FROM central.evento WHERE id = :'ev_13')
   || '|' || (SELECT coalesce(motivo, '-') || '|' || coalesce(detalhe ->> 'motivo', '-') FROM central.evento_revisao WHERE evento_id = :'ev_13'));
 UPDATE central.usuario SET ativo = true WHERE id = :'outro';
+-- Quem foi desativado e voltou entra de novo: a sessão antiga não volta.
+RESET ROLE;
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at)
+VALUES (:'outro', :'outro', now(), now()), (:'adm_b', :'adm_b', now(), now());
+SET LOCAL ROLE service_role;
 
 SELECT pg_temp.confere('D-987 · autor com par no aparelho mas de outra fazenda é recusado',
   'recusado|autor_de_outra_fazenda',

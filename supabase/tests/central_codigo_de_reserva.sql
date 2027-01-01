@@ -19,7 +19,7 @@ $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text, p_aal text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
-    json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+    json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.como_sessao(p_uid text, p_aal text, p_sessao text) RETURNS void LANGUAGE sql AS $$
@@ -159,10 +159,10 @@ SELECT pg_temp.confere('uso do código preserva a sessão atual, encerra só a o
     (SELECT count(*) FROM auth.sessions WHERE id = 'd7400000-0000-0000-0000-0000000000a3' AND user_id = :'cons'),
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'cons' AND session_id = 'd7400000-0000-0000-0000-0000000000a1'),
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'cons' AND session_id = 'd7400000-0000-0000-0000-0000000000a3'),
-    (SELECT count(*) FROM auth.sessions WHERE user_id = :'outro'),
+    (SELECT count(*) FROM auth.sessions WHERE id = 'd7400000-0000-0000-0000-0000000000a2' AND user_id = :'outro'),
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'outro'))));
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.como(:'cons', 'aal1');
+SELECT pg_temp.como_sessao(:'cons', 'aal1', 'd7400000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.confere('T-004 · o mesmo código de reserva não serve duas vezes',
   'false', central.usar_codigo_de_reserva((SELECT codigo FROM codigos WHERE geracao = 2 OFFSET 1 LIMIT 1))::text);
 
@@ -189,7 +189,7 @@ SELECT pg_temp.confere('pessoa inativa não é tratada como diretoria', 'false',
   (SELECT central.sou_da_diretoria())::text);
 SELECT pg_temp.confere('pessoa inativa não lê a situação dos serviços', '0',
   (SELECT count(*)::text FROM central.situacao_dos_servicos()));
-SELECT pg_temp.como(:'cons', 'aal2');
+SELECT pg_temp.como_sessao(:'cons', 'aal2', 'd7400000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.confere('RPC interna regioes_que_gerencio não é executável pelo authenticated', '42501',
   pg_temp.tenta('SELECT * FROM central.regioes_que_gerencio()'));
 
@@ -228,12 +228,16 @@ SELECT pg_temp.confere('limite · código válido não foi usado durante o bloqu
     (SELECT count(*) FROM seguranca.codigo_de_reserva WHERE usuario_id = :'limite' AND usado_em IS NOT NULL)::text));
 UPDATE seguranca.tentativa_do_codigo_de_reserva SET espera_ate = now() - interval '1 second' WHERE usuario_id = :'limite';
 SET LOCAL ROLE authenticated;
+SELECT pg_temp.como_sessao(:'limite', 'aal2', NULL);
+SELECT pg_temp.confere('sem session_id no JWT, o código não é aceito', '42501',
+  pg_temp.tenta('SELECT central.usar_codigo_de_reserva(''AAAAA-BBBBB'')'));
 SELECT pg_temp.como(:'limite', 'aal2');
 SELECT pg_temp.confere('limite · após cumprir a espera, código válido é aceito', 'true',
   central.usar_codigo_de_reserva((SELECT codigo FROM codigos WHERE geracao = 4 LIMIT 1))::text);
 RESET ROLE;
-SELECT pg_temp.confere('sem session_id no JWT, uso do código encerra todas as sessões da pessoa (fail-closed)', '0|0',
+SELECT pg_temp.confere('uso do código mantém só a sessão que o usou', '1|1|0',
   (SELECT (SELECT count(*) FROM auth.sessions WHERE user_id = :'limite')::text || '|' ||
+    (SELECT count(*) FROM auth.sessions WHERE id = :'limite')::text || '|' ||
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'limite')::text));
 SELECT pg_temp.confere('limite · sucesso zera erros e remove fator', '0|true|0',
   (SELECT erros || '|' || (espera_ate IS NULL)::text || '|' ||

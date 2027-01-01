@@ -84,9 +84,14 @@ Deno.test('D-942 · reativar devolve a entrada sem devolver clientes', async () 
     usuarioId: consultor.id,
     comando: { tipo },
   });
+  const antiga = await entrar(consultor.email, senha);
+  exigir(antiga.error);
+  const tokenAntigo = antiga.data.session?.access_token ?? '';
+  assert.equal((await clienteDeLogin().auth.getUser(tokenAntigo)).data.user?.id, consultor.id);
   assert.equal((await gerir(diretoria.id, pedido('desativar'))).ok, true);
   const reativado = await gerir(diretoria.id, pedido('reativar'));
   assert.deepEqual(reativado, { ok: true, valor: { clientes: 0, paraGestor: 0, paraDiretoria: 0 } });
+  assert.equal((await clienteDeLogin().auth.getUser(tokenAntigo)).data.user, null);
   exigir((await entrar(consultor.email, senha)).error);
   assert.equal(await criarConsultaDaPessoaAtivaSupabase(cliente)(consultor.id), true);
 });

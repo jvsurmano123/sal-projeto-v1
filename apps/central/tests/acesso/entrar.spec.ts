@@ -17,7 +17,7 @@ async function vencerASessao(pagina: Page) {
 test.describe.configure({ mode: 'serial' });
 
 test.describe('D-832 · D-910 · D-740 · T-002 · T-004 · T-009 · entrar na Central com o Supabase local semeado', () => {
-  test('o consultor entra com o e-mail e a senha do app atual e Sair encerra a sessão', async ({ page }) => {
+  test('o consultor entra com o e-mail e a senha e Sair encerra a sessão', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Entrar na Central' })).toBeVisible();
 

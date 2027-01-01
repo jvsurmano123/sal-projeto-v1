@@ -75,9 +75,11 @@ export async function listarObjetos(cliente, bucket, prefixo = '') {
 export async function copiarStorage({ cliente, destino, agora = new Date(), completaPedida = false }) {
   const completa = copiaCompleta({ agora, pedida: completaPedida });
   const desde = inicioDaJanela(agora);
-  const buckets = (await cliente.listarBuckets()).filter((bucket) => bucket.public !== true).map((bucket) => bucket.id);
+  const publicos = new Map((await cliente.listarBuckets()).map((bucket) => [bucket.id, bucket.public === true]));
+  const buckets = [...publicos.keys()];
+  if (buckets.length === 0) throw new Error('o Storage não devolveu nenhum bucket');
   const manifesto = { gerado_em: agora.toISOString(), completa, desde: completa ? null : desde.toISOString(), buckets: [] };
-  const totais = { buckets: buckets.length, objetos: 0, copiados: 0, bytes: 0 };
+  const totais = { buckets: buckets.length, publicos: buckets.filter((bucket) => publicos.get(bucket)).length, objetos: 0, copiados: 0, bytes: 0 };
   mkdirSync(destino, { recursive: true });
   for (const bucket of buckets.sort()) {
     const objetos = await listarObjetos(cliente, bucket);
@@ -95,6 +97,7 @@ export async function copiarStorage({ cliente, destino, agora = new Date(), comp
     }
     manifesto.buckets.push({
       bucket,
+      publico: publicos.get(bucket),
       objetos: objetos.map(({ nome, tamanho, atualizado_em }) => ({ nome, tamanho, atualizado_em })),
       copiados,
     });
@@ -144,7 +147,7 @@ export function clienteHttpDoStorage({ url, chave, buscar = fetch }) {
 
 export function formatarTotais(totais) {
   const tipo = totais.completa ? 'completa' : 'incremental';
-  return `cópia ${tipo} do Storage: ${totais.buckets} bucket(s) privado(s), ${totais.objetos} objeto(s) listado(s), ${totais.copiados} copiado(s), ${totais.bytes} bytes`;
+  return `cópia ${tipo} do Storage: ${totais.buckets} bucket(s), ${totais.publicos} público(s), ${totais.objetos} objeto(s) listado(s), ${totais.copiados} copiado(s), ${totais.bytes} bytes`;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

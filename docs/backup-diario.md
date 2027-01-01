@@ -11,12 +11,12 @@ agentes que rodam na VPS, nem o GitHub, nem quem tiver a chave SSH de envio cons
 
 | Etapa | Onde roda | O que faz |
 | --- | --- | --- |
-| 1. Storage | GitHub (`backup-diario.yml`, environment `producao`) | Lista todos os buckets **privados** e baixa os objetos alterados desde o dia 1 do mês (com 48 horas de folga): cada cópia diária acumula o mês inteiro, então um dia sem backup não perde nada. Nos dias 1 e 2 do mês (fuso de São Paulo) ou no disparo com "completa", baixa todos e marca a cópia com `STORAGE_COMPLETO`. Um `manifesto.json` lista todos os objetos que existem |
-| 2. Banco | GitHub | Abre uma transação de leitura, conta as linhas de cada tabela dos esquemas `public`, `central`, `seguranca` e `migracao` e faz o `pg_dump` (formato custom) **na mesma foto** do banco |
+| 1. Storage | GitHub (`backup-diario.yml`, environment `producao`) | Lista **todos** os buckets, privados e públicos, e baixa os objetos alterados desde o dia 1 do mês (com 48 horas de folga): cada cópia diária acumula o mês inteiro, então um dia sem backup não perde nada. Nos dias 1 e 2 do mês (fuso de São Paulo) ou no disparo com "completa", baixa todos e marca a cópia com `STORAGE_COMPLETO`. Um `manifesto.json` lista todos os objetos que existem |
+| 2. Banco | GitHub | Abre uma transação de leitura, conta as linhas de cada tabela dos esquemas `public`, `central`, `seguranca`, `migracao` e `auth` (os logins) e faz o `pg_dump` (formato custom) **na mesma foto** do banco |
 | 3. Cifragem | GitHub | `age` com a chave pública do dono. Saem `banco.dump.age`, `contagens.tsv.age`, `storage.tar.age` e o `SHA256SUMS`. Nada em claro sai do runner |
 | 4. Envio | GitHub → VPS | `rsync` por SSH com o usuário `backup-escrita`, preso pelo `rrsync -wo -no-del` na pasta `entrada`: **só grava**, não lê nem apaga |
 | 5. Guarda e rotação | VPS (cron do dono, D-1034) | Move a cópia completa e conferida da `entrada` para `copias` (que o usuário de envio não alcança) e aplica a rotação: **30 diárias + 12 mensais** (a primeira cópia completa de cada mês; sem completa no mês, a primeira cópia) |
-| 6. Teste de restauração | GitHub (`backup-restauracao.yml`, environment `backup-restauracao`, com aprovação) | Todo dia 1, às 9h de Brasília, baixa a cópia mais recente com o usuário `backup-leitura` (`rrsync -ro`), decifra no runner, restaura num Postgres temporário igual ao da Supabase e confere as contagens por tabela |
+| 6. Teste de restauração | GitHub (`backup-restauracao.yml`, environment `backup-restauracao`, com aprovação) | Todo dia 1, às 9h de Brasília, baixa a cópia mais recente com o usuário `backup-leitura` (`rrsync -ro`), decifra no runner, restaura num Postgres temporário igual ao da Supabase e confere as contagens por tabela, inclusive as dos logins, num banco temporário separado |
 
 O log e o resumo dos dois workflows mostram **só tamanhos e totais** (quantas tabelas, quantas linhas, quantos
 objetos), nunca nome de objeto nem dado do banco.
@@ -26,9 +26,13 @@ de outro dono. A VPS **nunca substitui** uma cópia já guardada, recusa cópia 
 amanhã e recusa link simbólico ou arquivo especial.
 
 **O que o teste mensal prova:** a cópia baixa, a soma confere, o `age` decifra (o `age` autentica: arquivo
-corrompido não decifra), o `pg_restore` recria as tabelas dos quatro esquemas e as contagens batem uma a uma com as
-da hora do backup. Erros do `pg_restore` fora das tabelas (por exemplo, a chave estrangeira para `auth.users`, que
-não é restaurado no teste) só aparecem como total.
+corrompido não decifra), o `pg_restore` recria as tabelas dos cinco esquemas, com os logins, e as contagens batem uma a uma com as
+da hora do backup. Erros do `pg_restore` fora das tabelas (por exemplo, a chave estrangeira para `auth.users`,
+que é restaurado num banco separado) só aparecem como total.
+
+**O que deixa a execução vermelha em vez de guardar uma cópia ruim:** Storage sem nenhum bucket, banco sem tabela nos
+esquemas conferidos, `auth.users` ausente ou vazia, soma que não confere, contagem diferente depois da restauração e,
+no teste mensal, a cópia mais recente com mais de 2 dias (`IDADE_MAXIMA_EM_DIAS`).
 
 ## O que o CI prova sem tocar a produção
 
@@ -40,7 +44,7 @@ O job `backup` do `ci.yml` roda em todo PR que mexe em `scripts/backup/**` ou no
   cópia com data antiga, restaura e confere as contagens, e falha com arquivo corrompido e com a chave errada. No fim,
   confere que nenhum log tem o dado falso;
 - os testes do vitest `src/__tests__/backupRotacao.test.ts` (exatamente 30 diárias e 12 mensais),
-  `backupStorage.test.ts` (cópia incremental e completa, só buckets privados) e `backupWorkflows.test.ts`.
+  `backupStorage.test.ts` (cópia incremental e completa, de todos os buckets) e `backupWorkflows.test.ts`.
 
 ## Passo a passo do dono
 
@@ -240,8 +244,9 @@ Faça no seu computador (onde está a chave privada), nunca na VPS. Ensaie antes
    ```
 
    Confira as contagens com
-   `psql "$URL_DESTINO" -X -At -v esquemas="public central seguranca migracao" -f scripts/backup/contagens.sql`
-   contra o `contagens.tsv`.
+   `psql "$URL_DESTINO" -X -At -v esquemas="public central seguranca migracao auth" -f scripts/backup/contagens.sql`
+   contra o `contagens.tsv`. No `auth`, só `auth.users` e `auth.identities` precisam bater: as sessões não voltam, e cada
+   pessoa entra de novo com a mesma senha.
 7. **Arquivos**: suba cada pasta de `storage/objetos/<bucket>` para o bucket de mesmo nome, por exemplo com a CLI da
    Supabase: `npx supabase@2.122.1 --experimental storage cp -r storage/objetos/campo-fotos ss:///campo-fotos`.
    Comece pela última cópia **completa** (a que tem `STORAGE_COMPLETO`, dos dias 1 ou 2) e aplique por cima a cópia

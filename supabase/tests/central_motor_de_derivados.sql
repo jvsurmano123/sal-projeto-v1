@@ -124,13 +124,13 @@ SELECT pg_temp.confere('D-964 · o lembrete do NPS é único por cliente e trime
   (SELECT count(*)::text FROM central.fato_de_aviso WHERE tipo = 'nps_sem_resposta'));
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'session_id', :'cons', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SELECT pg_temp.confere('D-993 · o consultor com segundo fator lê o fato da fazenda', '1',
   (SELECT count(*)::text FROM central.fato_de_aviso WHERE fazenda_id = :'faz_a'));
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'session_id', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 SELECT pg_temp.confere('D-740 · sem o segundo fator o fato não aparece', '0',
   (SELECT count(*)::text FROM central.fato_de_aviso WHERE fazenda_id = :'faz_a'));
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'dono', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'dono', 'session_id', :'dono', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SELECT pg_temp.confere('D-993 · o dono não lê a tabela interna de fatos', '0',
   (SELECT count(*)::text FROM central.fato_de_aviso WHERE fazenda_id = :'faz_a'));
 RESET ROLE;

@@ -112,8 +112,10 @@ sql "INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_da
      ON CONFLICT (id) DO UPDATE SET farm_id = NULL, role = 'controller', full_name = EXCLUDED.full_name;" >/dev/null
 
 fazendas_que_ve() {
+  sql "INSERT INTO auth.sessions (id, user_id, created_at, updated_at) VALUES ('$1', '$1', now(), now())
+       ON CONFLICT (id) DO NOTHING;" >/dev/null
   sql "SET ROLE authenticated;
-       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\", \"aal\": \"aal2\"}';
+       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\", \"aal\": \"aal2\", \"session_id\": \"$1\"}';
        SELECT coalesce(string_agg(nome, ',' ORDER BY nome), 'nenhuma') FROM central.fazenda;"
 }
 

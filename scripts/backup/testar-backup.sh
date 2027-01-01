@@ -35,11 +35,16 @@ for BANCO in "$ORIGEM" "$DESTINO" "$DESTINO_2" "$DESTINO_3"; do
 done
 psql "$SERVIDOR/$ORIGEM" -X -q -v ON_ERROR_STOP=1 >/dev/null <<SQL
 CREATE SCHEMA central;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users (id bigint PRIMARY KEY, email text NOT NULL);
+CREATE TABLE auth.identities (id bigint PRIMARY KEY, user_id bigint NOT NULL REFERENCES auth.users (id));
 CREATE SCHEMA fora_da_conferencia;
 CREATE TABLE central.fazenda (id bigint PRIMARY KEY, nome text NOT NULL);
 CREATE TABLE central.lote (id bigint PRIMARY KEY, fazenda_id bigint REFERENCES central.fazenda (id), observacao text);
 CREATE TABLE public.vazia (id bigint);
 CREATE TABLE fora_da_conferencia.registro (id bigint);
+INSERT INTO auth.users SELECT g, '$SENTINELA' || g FROM generate_series(1, 11) g;
+INSERT INTO auth.identities SELECT g, g FROM generate_series(1, 11) g;
 INSERT INTO central.fazenda SELECT g, 'Fazenda $SENTINELA ' || g FROM generate_series(1, 7) g;
 INSERT INTO central.lote SELECT g, 1 + g % 7, '$SENTINELA' FROM generate_series(1, 250) g;
 INSERT INTO fora_da_conferencia.registro SELECT g FROM generate_series(1, 3) g;
@@ -52,12 +57,14 @@ DESTINATARIO="$(age-keygen -y "$RAIZ/chave-do-dono.txt")"
 mkdir -p "$RAIZ/storage/objetos/campo-fotos/fazenda-1"
 printf '%s' "$SENTINELA" >"$RAIZ/storage/objetos/campo-fotos/fazenda-1/foto.jpg"
 printf '%s' "$SENTINELA" >"$RAIZ/storage/objetos/campo-fotos/fazenda-1/outra.jpg"
-printf '{"completa":true,"buckets":[{"bucket":"campo-fotos","objetos":[],"copiados":["fazenda-1/foto.jpg","fazenda-1/outra.jpg"]}]}' \
+mkdir -p "$RAIZ/storage/objetos/marca"
+printf '%s' "$SENTINELA" >"$RAIZ/storage/objetos/marca/logo.png"
+printf '{"completa":true,"buckets":[{"bucket":"campo-fotos","publico":false,"objetos":[],"copiados":["fazenda-1/foto.jpg","fazenda-1/outra.jpg"]},{"bucket":"marca","publico":true,"objetos":[],"copiados":["logo.png"]}]}' \
   >"$RAIZ/storage/manifesto.json"
 
 HOJE="$(TZ=America/Sao_Paulo date +%F)"
 BANCO_URL="$SERVIDOR/$ORIGEM" AGE_DESTINATARIO="$DESTINATARIO" PASTA_DAS_COPIAS="$RAIZ/runner" \
-  PASTA_DO_STORAGE="$RAIZ/storage" ESQUEMAS_CONFERIDOS="public central" \
+  PASTA_DO_STORAGE="$RAIZ/storage" ESQUEMAS_CONFERIDOS="public central auth" \
   bash "$PASTA_DOS_SCRIPTS/fazer-backup.sh" >"$LOGS/backup.log" 2>&1 || {
   cat "$LOGS/backup.log" >&2
   falhou "o backup não terminou"
@@ -69,8 +76,8 @@ done
 for ARQUIVO in banco.dump.age contagens.tsv.age storage.tar.age SHA256SUMS; do
   [ -s "$COPIA/$ARQUIVO" ] || falhou "o backup não gerou $ARQUIVO"
 done
-grep -q "3 tabela(s) e 257 linha(s)" "$LOGS/backup.log" || falhou "o resumo do backup não traz os totais esperados"
-grep -q "2 objeto(s)" "$LOGS/backup.log" || falhou "o resumo do backup não traz o total de objetos"
+grep -q "5 tabela(s) e 279 linha(s)" "$LOGS/backup.log" || falhou "o resumo do backup não traz os totais esperados"
+grep -q "3 objeto(s)" "$LOGS/backup.log" || falhou "o resumo do backup não traz o total de objetos"
 passou "o backup gera os três arquivos .age e o SHA256SUMS, com totais no log"
 
 for ARQUIVO in banco.dump.age contagens.tsv.age storage.tar.age; do
@@ -129,32 +136,65 @@ cmp -s "$COPIA/storage.tar.age" "$RAIZ/vps/copias/$HOJE/storage.tar.age" || falh
 passou "a VPS recusa link simbólico e nunca substitui uma cópia já guardada"
 
 DESTINO_URL="$SERVIDOR/$DESTINO" PASTA_DA_COPIA="$RAIZ/vps/copias/$HOJE" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
-  ESQUEMAS_CONFERIDOS="public central" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/restauracao.log" 2>&1 || {
+  ESQUEMAS_CONFERIDOS="public central auth" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/restauracao.log" 2>&1 || {
   cat "$LOGS/restauracao.log" >&2
   falhou "a restauração da cópia boa falhou"
 }
-grep -q "tabelas conferidas: 3; iguais: 3; diferentes: 0; linhas: 257" "$LOGS/restauracao.log" ||
+grep -q "tabelas conferidas: 5; iguais: 5; diferentes: 0; linhas: 279" "$LOGS/restauracao.log" ||
   falhou "a restauração não conferiu as contagens por tabela"
-grep -q "objetos do Storage no arquivo: 2 de 2" "$LOGS/restauracao.log" || falhou "a restauração não conferiu o Storage"
-passou "a cópia boa restaura num Postgres vazio e as contagens por tabela batem"
+grep -q "objetos do Storage no arquivo: 3 de 3" "$LOGS/restauracao.log" || falhou "a restauração não conferiu o Storage"
+grep -q "logins restaurados: 11" "$LOGS/restauracao.log" || falhou "a restauração não conferiu os logins"
+SOBRAS="$(psql "$SERVIDOR/postgres" -X -At -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'conferencia_logins_%'")"
+[ "$SOBRAS" = "0" ] || falhou "a restauração deixou o banco temporário dos logins"
+passou "a cópia boa restaura num Postgres vazio, com os logins, e as contagens por tabela batem"
+
+ANTIGA="$RAIZ/antiga/$(date -d "$HOJE -3 days" +%F)"
+mkdir -p "$RAIZ/antiga"
+cp -r "$RAIZ/vps/copias/$HOJE" "$ANTIGA"
+if DESTINO_URL="$SERVIDOR/$DESTINO_2" PASTA_DA_COPIA="$ANTIGA" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
+  ESQUEMAS_CONFERIDOS="public central auth" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/antiga.log" 2>&1; then
+  falhou "a restauração passou com uma cópia de três dias atrás"
+fi
+grep -q "o backup diário parou" "$LOGS/antiga.log" || falhou "a restauração não disse que a cópia é antiga"
+passou "a restauração falha quando a cópia mais recente é antiga"
+
+SEM_LOGINS="$RAIZ/sem-logins/$HOJE"
+mkdir -p "$RAIZ/sem-logins"
+cp -r "$RAIZ/vps/copias/$HOJE" "$SEM_LOGINS"
+printf 'central.fazenda\t7\n' | age -r "$DESTINATARIO" -o "$SEM_LOGINS/contagens.tsv.age"
+(cd "$SEM_LOGINS" && sha256sum banco.dump.age contagens.tsv.age storage.tar.age >SHA256SUMS)
+if DESTINO_URL="$SERVIDOR/$DESTINO_2" PASTA_DA_COPIA="$SEM_LOGINS" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
+  ESQUEMAS_CONFERIDOS="public central auth" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/sem-logins.log" 2>&1; then
+  falhou "a restauração passou com uma cópia sem os logins"
+fi
+grep -q "a cópia não tem os logins" "$LOGS/sem-logins.log" || falhou "a restauração não apontou a falta dos logins"
+if BANCO_URL="$SERVIDOR/$DESTINO_2" AGE_DESTINATARIO="$DESTINATARIO" PASTA_DAS_COPIAS="$RAIZ/runner-vazio" \
+  PASTA_DO_STORAGE="$RAIZ/storage" ESQUEMAS_CONFERIDOS="public central auth" \
+  bash "$PASTA_DOS_SCRIPTS/fazer-backup.sh" >"$LOGS/vazio.log" 2>&1; then
+  falhou "o backup de um banco vazio passou"
+fi
+[ -z "$(find "$RAIZ/runner-vazio" -name SHA256SUMS -print -quit)" ] || falhou "o backup de um banco vazio foi fechado com SHA256SUMS"
+passou "cópia sem logins e banco vazio falham com o motivo"
 
 if DESTINO_URL="$SERVIDOR/$DESTINO_2" PASTA_DA_COPIA="$RAIZ/vps/copias/$HOJE" AGE_IDENTIDADE_ARQUIVO="$RAIZ/outra-chave.txt" \
-  ESQUEMAS_CONFERIDOS="public central" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/chave-errada.log" 2>&1; then
+  ESQUEMAS_CONFERIDOS="public central auth" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/chave-errada.log" 2>&1; then
   falhou "a restauração passou com a chave errada"
 fi
 passou "a restauração falha com uma chave que não é a do dono"
 
-cp -r "$RAIZ/vps/copias/$HOJE" "$RAIZ/corrompida"
-TAMANHO="$(stat -c %s "$RAIZ/corrompida/banco.dump.age")"
-printf '\x00\xff\x00\xff' | dd of="$RAIZ/corrompida/banco.dump.age" bs=1 seek=$((TAMANHO / 2)) conv=notrunc status=none
-if DESTINO_URL="$SERVIDOR/$DESTINO_2" PASTA_DA_COPIA="$RAIZ/corrompida" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
-  ESQUEMAS_CONFERIDOS="public central" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/corrompida.log" 2>&1; then
+CORROMPIDA="$RAIZ/corrompida/$HOJE"
+mkdir -p "$RAIZ/corrompida"
+cp -r "$RAIZ/vps/copias/$HOJE" "$CORROMPIDA"
+TAMANHO="$(stat -c %s "$CORROMPIDA/banco.dump.age")"
+printf '\x00\xff\x00\xff' | dd of="$CORROMPIDA/banco.dump.age" bs=1 seek=$((TAMANHO / 2)) conv=notrunc status=none
+if DESTINO_URL="$SERVIDOR/$DESTINO_2" PASTA_DA_COPIA="$CORROMPIDA" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
+  ESQUEMAS_CONFERIDOS="public central auth" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/corrompida.log" 2>&1; then
   falhou "a restauração passou com o arquivo corrompido"
 fi
 grep -q "soma de verificação" "$LOGS/corrompida.log" || falhou "a corrupção não foi apontada pela soma de verificação"
-(cd "$RAIZ/corrompida" && sha256sum banco.dump.age contagens.tsv.age storage.tar.age >SHA256SUMS)
-if DESTINO_URL="$SERVIDOR/$DESTINO_3" PASTA_DA_COPIA="$RAIZ/corrompida" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
-  ESQUEMAS_CONFERIDOS="public central" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/corrompida-2.log" 2>&1; then
+(cd "$CORROMPIDA" && sha256sum banco.dump.age contagens.tsv.age storage.tar.age >SHA256SUMS)
+if DESTINO_URL="$SERVIDOR/$DESTINO_3" PASTA_DA_COPIA="$CORROMPIDA" AGE_IDENTIDADE_ARQUIVO="$RAIZ/chave-do-dono.txt" \
+  ESQUEMAS_CONFERIDOS="public central auth" bash "$PASTA_DOS_SCRIPTS/restaurar-e-conferir.sh" >"$LOGS/corrompida-2.log" 2>&1; then
   falhou "a restauração passou com o arquivo corrompido e a soma refeita"
 fi
 grep -q "banco.dump.age não decifra" "$LOGS/corrompida-2.log" || falhou "o age não recusou o arquivo corrompido"

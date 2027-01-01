@@ -59,7 +59,7 @@ EXCEPTION WHEN others THEN
 END $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.contagem(p_tabela text, p_fazenda uuid) RETURNS text LANGUAGE plpgsql AS $$
@@ -393,7 +393,7 @@ SELECT pg_temp.confere('D-054 · admin de outra fazenda: a visão do custo do PA
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'session_id', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) não lê estoque, custo, preço nem catálogo', '0|0|0|0|0 · 0',
   pg_temp.o_que_le(:'faz_a') || ' · ' || (SELECT count(*)::text FROM central.insumo_catalogo));
 

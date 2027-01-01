@@ -103,7 +103,7 @@ SELECT pg_temp.confere('D-124 · o giro do lote na terminação é a fonte do re
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'session_id', :'cons', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 SELECT pg_temp.confere('D-357 · o consultor vinculado lê o rascunho do Plano Tático', 'rascunho',
   (SELECT v.estado FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'plano_tatico' AND v.estado <> 'publicada'));
@@ -111,7 +111,7 @@ SELECT pg_temp.confere('D-357 · o consultor vinculado lê o rascunho do Plano T
 SELECT pg_temp.confere('D-124 · o consultor logado recebe os giros do lote, que a tela marca como realizado',
   '2027-01-05|296', (SELECT g.data || '|' || g.cabecas FROM central.giros_do_plano_tatico(:'faz_a', 2027) g LIMIT 1));
 
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'leitor', 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'leitor', 'session_id', :'leitor', 'role', 'authenticated')::text, true);
 SELECT pg_temp.confere('D-124 · o leitor da fazenda logado também recebe os giros do Plano Tático', '1',
   (SELECT count(*)::text FROM central.giros_do_plano_tatico(:'faz_a', 2027)));
 SELECT pg_temp.confere('D-358 · a fazenda só vê: o leitor vinculado vê o rascunho', '1',

@@ -33,7 +33,7 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
 $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated')::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
@@ -163,6 +163,30 @@ SELECT pg_temp.confere('D-085 · D-308 · a v2 do ajuste do fechamento entra e a
   (SELECT fv.motivo FROM central.formula_versao fv JOIN central.formula f ON f.id = fv.formula_id
     WHERE f.suplemento_id = (SELECT (corpo ->> 'suplemento_id')::uuid FROM gravado WHERE rotulo = 'mineral')
     ORDER BY fv.numero DESC LIMIT 1));
+
+RESET ROLE;
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo) VALUES
+  ('d0850000-0000-0000-0000-0000000000f1', :'faz_a', 'Vacina', 'sanidade'),
+  ('d0850000-0000-0000-0000-0000000000f2', :'faz_a', 'Semente', 'pastagem'),
+  ('d0850000-0000-0000-0000-0000000000f3', :'faz_a', 'Dieta pronta', 'dieta');
+SET LOCAL ROLE service_role;
+CREATE FUNCTION pg_temp.versao_com(p_insumo text, p_versao int) RETURNS text LANGUAGE sql AS $f$
+  SELECT pg_temp.tenta(format($s$SELECT central.gravar_formula(%L, 'versao', %L, NULL,
+    '[{"insumoFazendaId": "%s", "inclusao": 1}]'::jsonb, '{}'::uuid[], %L, %s, 'manual')$s$,
+    f.fazenda_id, v.autor_id, p_insumo, f.suplemento_id, p_versao))
+  FROM gravado g JOIN central.formula f ON f.suplemento_id = (g.corpo ->> 'suplemento_id')::uuid
+  JOIN central.formula_versao v ON v.formula_id = f.id AND v.numero = 1
+  WHERE g.rotulo = 'mineral';
+$f$;
+SELECT pg_temp.confere('SAA-93 · sanidade e pastagem não entram em fórmula; dieta entra', '23514|23514|ok',
+  pg_temp.versao_com('d0850000-0000-0000-0000-0000000000f1', 3) || '|' ||
+  pg_temp.versao_com('d0850000-0000-0000-0000-0000000000f2', 3) || '|' ||
+  pg_temp.versao_com('d0850000-0000-0000-0000-0000000000f3', 3));
+RESET ROLE;
+UPDATE central.insumo_fazenda SET tipo = 'sanidade' WHERE id = 'd0850000-0000-0000-0000-0000000000f3';
+SET LOCAL ROLE service_role;
+SELECT pg_temp.confere('SAA-93 · o insumo que a fórmula já usava continua aceito nela', 'ok',
+  pg_temp.versao_com('d0850000-0000-0000-0000-0000000000f3', 4));
 
 SELECT pg_temp.confere('D-307 · o mês só fica fechado depois de o fechamento ser publicado', 'false|false',
   (SELECT central.mes_esta_fechado(:'faz_a', DATE '2026-11-15'))::text || '|' ||

@@ -2,7 +2,8 @@ import type { SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { Link } from 'react-router';
 import { Cartao, Seletor } from '../../cliente/index.ts';
-import { formatarKgPorT, inteiro, somaDaFormulaConfere, somar } from './formatar.ts';
+import { totalDaFormula } from './contaDaFormula.ts';
+import { formatarKgPorT, inteiro } from './formatar.ts';
 import type { LinhaDaFormula } from '../tiposDaFormula.ts';
 
 function LinhaDoIngrediente(props: {
@@ -56,9 +57,9 @@ function Ingredientes(props: {
   readonly aoMudar: (nome: string, kgPorT: number) => void;
   readonly aoRemover?: ((nome: string) => void) | undefined;
 }) {
-  const totalKg = somar(props.linhas.map((linha) => linha.kgPorT));
+  const { totalKg, confere } = totalDaFormula(props.linhas);
   const totalGramas = props.referenciaGramas === undefined ? null : (props.referenciaGramas * totalKg) / 1000;
-  const status = somaDaFormulaConfere(totalKg) ? '✓' : '≠ 1.000 kg/t';
+  const status = confere ? '✓' : '≠ 1.000 kg/t';
   return (
     <table aria-label="Ingredientes da fórmula" className="w-full border border-border text-left text-sm leading-5">
       <thead className="bg-secondary text-xs leading-4">
@@ -107,6 +108,26 @@ function Ingredientes(props: {
         </tr>
       </tfoot>
     </table>
+  );
+}
+
+function SeletorDeIngrediente(props: {
+  readonly candidatos: readonly string[];
+  readonly aoAdicionar: (nome: string) => void;
+}) {
+  if (props.candidatos.length === 0) return null;
+  return (
+    <Seletor
+      rotulo="+ Adicionar ingrediente do estoque"
+      valor=""
+      opcoes={[
+        { valor: '', rotulo: 'Escolha um ingrediente' },
+        ...props.candidatos.map((nome) => ({ valor: nome, rotulo: nome })),
+      ]}
+      aoMudar={(nome) => {
+        if (nome !== '') props.aoAdicionar(nome);
+      }}
+    />
   );
 }
 
@@ -169,19 +190,7 @@ export function PainelDaFormula(props: {
         <SeloDeStatus estado="ok" palavra={`v${String(suplemento.versao)} · vale desde ${suplemento.valeDesde}`} />
       </div>
       <Ingredientes linhas={props.linhas} referenciaGramas={suplemento.referenciaGramas} aoMudar={props.aoMudar} />
-      {props.candidatos.length === 0 ? null : (
-        <Seletor
-          rotulo="+ Adicionar ingrediente do estoque"
-          valor=""
-          opcoes={[
-            { valor: '', rotulo: 'Escolha um ingrediente' },
-            ...props.candidatos.map((nome) => ({ valor: nome, rotulo: nome })),
-          ]}
-          aoMudar={(nome) => {
-            if (nome !== '') props.aoAdicionar(nome);
-          }}
-        />
-      )}
+      <SeletorDeIngrediente candidatos={props.candidatos} aoAdicionar={props.aoAdicionar} />
       <VersoesDaFormula suplemento={suplemento} />
       <LotesDaFormula lotes={suplemento.lotes} aoEscolher={props.aoEscolherLotes} />
       <div className="flex flex-wrap justify-end gap-2">
@@ -221,17 +230,7 @@ export function PainelDaPrimeiraFormula(props: {
       ) : (
         <>
           <Ingredientes linhas={props.linhas} aoMudar={props.aoMudar} aoRemover={props.aoRemover} />
-          {props.candidatos.length === 0 ? null : (
-            <Seletor
-              rotulo="+ Adicionar ingrediente do estoque"
-              valor=""
-              opcoes={[
-                { valor: '', rotulo: 'Escolha um ingrediente' },
-                ...props.candidatos.map((nome) => ({ valor: nome, rotulo: nome })),
-              ]}
-              aoMudar={props.aoAdicionar}
-            />
-          )}
+          <SeletorDeIngrediente candidatos={props.candidatos} aoAdicionar={props.aoAdicionar} />
         </>
       )}
     </Cartao>

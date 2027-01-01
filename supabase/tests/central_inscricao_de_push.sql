@@ -25,7 +25,7 @@ EXCEPTION WHEN others THEN
   RETURN SQLSTATE;
 END $$;
 CREATE FUNCTION pg_temp.como(p_uid text, p_nivel text DEFAULT 'aal1') RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
 $$;
 CREATE FUNCTION pg_temp.registrar(p_endpoint text) RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.tenta(format('SELECT central.registrar_inscricao_de_push(%L, %L, %L)',
@@ -106,7 +106,7 @@ SELECT pg_temp.confere('D5 · sem pessoa na sessão não registra', '42501',
   pg_temp.registrar('https://push.teste/sem-pessoa'));
 RESET ROLE;
 
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'beto', 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'beto', 'session_id', :'beto', 'role', 'authenticated')::text, true);
 SELECT central.registrar_inscricao_de_push('https://push.teste/aparelho-' || n, repeat('B', 87), repeat('A', 22))
 FROM generate_series(1, 12) AS n;
 SELECT pg_temp.confere('D5 · cada pessoa guarda no máximo 10 aparelhos, os mais recentes', '10|false',

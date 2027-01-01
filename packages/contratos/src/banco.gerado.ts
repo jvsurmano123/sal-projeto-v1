@@ -7671,6 +7671,7 @@ export type Database = {
       };
       liberar_carteira_do_membro: { Args: { p_usuario_id: string }; Returns: Json };
       ligar_socio_do_cliente: { Args: { p_socio_id: string; p_usuario_id?: string }; Returns: undefined };
+      linha_auditada_existe: { Args: { p_registro_id: string; p_tabela: string }; Returns: boolean };
       link_pelo_hash: { Args: { p_token_hash: string }; Returns: Json };
       lotes_da_formula: {
         Args: { p_fazenda_id: string; p_lotes: string[]; p_suplemento_id: string };
@@ -7754,6 +7755,7 @@ export type Database = {
         Returns: boolean;
       };
       pode_criar_admin_da_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
+      pode_ler_auditoria: { Args: { p_registro_id: string; p_tabela: string }; Returns: boolean };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       pode_ser_socio_do_cliente: { Args: { p_cliente_id: string; p_usuario_id: string }; Returns: boolean };
       pode_ver_acao_do_plano: {
@@ -8037,6 +8039,7 @@ export type Database = {
       };
       socios_do_cliente_da_fazenda: { Args: { p_fazenda_id: string }; Returns: Json };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sou_da_diretoria_geral: { Args: Record<PropertyKey, never>; Returns: boolean };
       sou_do_suporte: { Args: Record<PropertyKey, never>; Returns: boolean };
       tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
       tem_outro_vinculo_ativo_de_fazenda: {

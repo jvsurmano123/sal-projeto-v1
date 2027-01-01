@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -63,7 +63,7 @@ afterEach(() => {
   pastas.splice(0).forEach((pasta) => rmSync(pasta, { recursive: true, force: true }));
 });
 
-describe('D-1005 · a cópia dos objetos dos buckets privados', () => {
+describe('D-1005 · a cópia dos objetos de todos os buckets', () => {
   const buckets = {
     'campo-fotos': {
       arquivos: {
@@ -75,19 +75,20 @@ describe('D-1005 · a cópia dos objetos dos buckets privados', () => {
     publico: { publico: true, arquivos: { 'logo.png': { conteudo: 'logo', atualizado: '2026-12-12T01:00:00Z' } } },
   };
 
-  it('a cópia diária é incremental e acumula desde o início do mês (com 48 horas de folga), de todos os buckets privados', async () => {
+  it('a cópia diária é incremental e acumula desde o início do mês (com 48 horas de folga), de todos os buckets, inclusive os públicos', async () => {
     const { cliente, baixados } = storageEmMemoria(buckets);
     const destino = novaPasta();
     const totais = await copiarStorage({ cliente, destino, agora });
 
-    expect(totais).toEqual({ completa: false, buckets: 2, objetos: 3, copiados: 2, bytes: 7 });
-    expect(baixados.sort()).toEqual(['campo-fotos/fazenda-1/2026-12-11/foto-nova.jpg', 'entrega/fazenda-2/entrega-v3.pdf']);
+    expect(totais).toEqual({ completa: false, buckets: 3, publicos: 1, objetos: 4, copiados: 3, bytes: 11 });
+    expect(baixados.sort()).toEqual(['campo-fotos/fazenda-1/2026-12-11/foto-nova.jpg', 'entrega/fazenda-2/entrega-v3.pdf', 'publico/logo.png']);
     expect(readFileSync(join(destino, 'objetos/campo-fotos/fazenda-1/2026-12-11/foto-nova.jpg'), 'utf8')).toBe('nova');
-    expect(existsSync(join(destino, 'objetos/publico'))).toBe(false);
+    expect(readFileSync(join(destino, 'objetos/publico/logo.png'), 'utf8')).toBe('logo');
 
     const manifesto = JSON.parse(readFileSync(join(destino, 'manifesto.json'), 'utf8'));
     expect(manifesto.completa).toBe(false);
-    expect(manifesto.buckets.map((bucket: { bucket: string }) => bucket.bucket)).toEqual(['campo-fotos', 'entrega']);
+    expect(manifesto.buckets.map((bucket: { bucket: string }) => bucket.bucket)).toEqual(['campo-fotos', 'entrega', 'publico']);
+    expect(manifesto.buckets.map((bucket: { publico: boolean }) => bucket.publico)).toEqual([false, false, true]);
     expect(manifesto.buckets[0].objetos).toHaveLength(2);
     expect(manifesto.buckets[0].copiados).toEqual(['fazenda-1/2026-12-11/foto-nova.jpg']);
   });
@@ -106,7 +107,12 @@ describe('D-1005 · a cópia dos objetos dos buckets privados', () => {
 
     const { cliente } = storageEmMemoria(buckets);
     const totais = await copiarStorage({ cliente, destino: novaPasta(), agora, completaPedida: true });
-    expect(totais).toMatchObject({ completa: true, objetos: 3, copiados: 3, bytes: 12 });
+    expect(totais).toMatchObject({ completa: true, objetos: 4, copiados: 4, bytes: 16 });
+  });
+
+  it('falha quando o Storage não devolve nenhum bucket, em vez de guardar uma cópia vazia', async () => {
+    const { cliente } = storageEmMemoria({});
+    await expect(copiarStorage({ cliente, destino: novaPasta(), agora })).rejects.toThrow('nenhum bucket');
   });
 
   it('percorre todas as páginas da listagem', async () => {
@@ -129,7 +135,7 @@ describe('D-1005 · a cópia dos objetos dos buckets privados', () => {
     const { cliente } = storageEmMemoria(buckets);
     const texto = formatarTotais(await copiarStorage({ cliente, destino: novaPasta(), agora }));
     expect(texto).toBe(
-      'cópia incremental do Storage: 2 bucket(s) privado(s), 3 objeto(s) listado(s), 2 copiado(s), 7 bytes',
+      'cópia incremental do Storage: 3 bucket(s), 1 público(s), 4 objeto(s) listado(s), 3 copiado(s), 11 bytes',
     );
     expect(texto).not.toMatch(/fazenda|foto|entrega/);
   });

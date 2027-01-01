@@ -25,7 +25,7 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
   INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
 $$;
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 CREATE FUNCTION pg_temp.quem_recebeu(p_origem text, p_origem_id text) RETURNS text LANGUAGE sql AS $$
   SELECT coalesce(string_agg(u.nome, ',' ORDER BY u.nome), '')

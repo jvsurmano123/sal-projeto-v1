@@ -26,7 +26,7 @@ EXCEPTION WHEN others THEN
   RETURN SQLSTATE;
 END $$;
 CREATE FUNCTION pg_temp.como(p_uid text, p_nivel text DEFAULT 'aal2') RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
 $$;
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
@@ -173,7 +173,7 @@ SELECT pg_temp.confere('B3 · somem as sessões e os tokens de renovação da pe
   (SELECT format('%s|%s|%s|%s',
     (SELECT count(*) FROM auth.sessions WHERE user_id = :'pes1'),
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'pes1'),
-    (SELECT count(*) FROM auth.sessions WHERE user_id = :'pes3'),
+    (SELECT count(*) FROM auth.sessions WHERE id = :'ses3' AND user_id = :'pes3'),
     (SELECT count(*) FROM auth.refresh_tokens WHERE user_id = :'pes3'))));
 
 SET ROLE authenticated;
@@ -192,6 +192,6 @@ SELECT pg_temp.confere('B3 · o cliente não encerra sessões de ninguém', '425
 RESET ROLE;
 
 SELECT pg_temp.confere('B3 · a tentativa do cliente não encerrou a sessão da outra pessoa', '1',
-  (SELECT count(*)::text FROM auth.sessions WHERE user_id = :'pes3'));
+  (SELECT count(*)::text FROM auth.sessions WHERE id = :'ses3' AND user_id = :'pes3'));
 
 \ir replica_local/fim.sql

@@ -19,6 +19,7 @@ const ERROS_DE_REGRA = new Set([
   'insumo_repetido',
   'inclusao_da_formula_nao_soma_um',
   'insumo_desconhecido',
+  'insumo_fora_da_formula',
   'suplemento_usado_em_pan_publicado',
   'suplemento_nao_encontrado',
   'sem_lotes',

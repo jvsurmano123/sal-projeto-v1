@@ -34,10 +34,16 @@ type ParametrosDaGravacao = Database['central']['Functions']['gravar_formula']['
 
 type Gravador = (parametros: ParametrosDaGravacao) => Promise<ResultadoDaGravacao>;
 
+function erroDaRegraDoBanco(mensagem: string): ErroDaGravacaoDaFormula {
+  if (mensagem.includes('PAN publicado')) return { codigo: 'suplemento_usado_em_pan_publicado' };
+  if (mensagem.includes('tipo do insumo')) return { codigo: 'insumo_fora_da_formula' };
+  return { codigo: 'falha_no_servidor' };
+}
+
 function erroDoCodigo(codigo: string | undefined, mensagem: string): ErroDaGravacaoDaFormula {
   if (codigo === '42501') return { codigo: 'sem_permissao' };
   if (codigo === '40001') return { codigo: 'versao_fora_de_ordem', esperada: 0 };
-  if (codigo === '23514' && mensagem.includes('PAN publicado')) return { codigo: 'suplemento_usado_em_pan_publicado' };
+  if (codigo === '23514') return erroDaRegraDoBanco(mensagem);
   if (codigo === '02000' || codigo === 'P0002') return { codigo: 'suplemento_nao_encontrado', suplementoId: '' };
   return { codigo: 'falha_no_servidor' };
 }

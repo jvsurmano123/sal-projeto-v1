@@ -1,6 +1,6 @@
 # Funcionalidade · acesso
 
-Entrar na Central com o e-mail e a senha do app atual (T-002), pedir o segundo fator da equipe Máxima (T-004), conferir o acesso antes de abrir qualquer página e mostrar os estados de acesso (T-009). Tarefas #345 e #346, épico #305.
+Entrar na Central com o e-mail e a senha criada na própria Central, ou com o nome de usuário (T-002), pedir o segundo fator da equipe Máxima (T-004), conferir o acesso antes de abrir qualquer página e mostrar os estados de acesso (T-009). Tarefas #345 e #346, épico #305.
 
 ## Telas e pranchetas (Paper, página 08 · Fazenda e acesso)
 

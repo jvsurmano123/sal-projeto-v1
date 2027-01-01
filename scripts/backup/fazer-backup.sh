@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PASTA_DOS_SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
-ESQUEMAS="${ESQUEMAS_CONFERIDOS:-public central seguranca migracao}"
+ESQUEMAS="${ESQUEMAS_CONFERIDOS:-public central seguranca migracao auth}"
 DATA="${DATA_DA_COPIA:-$(TZ=America/Sao_Paulo date +%F)}"
 
 falhar() {
@@ -34,6 +34,9 @@ IFS= read -r -t 120 FOTO <&"$SAIDA_DO_PSQL" || falhar "não abriu a transação 
 printf '\\o %s\n\\i %s\n\\o\n\\echo FIM\n' "$TEMPORARIA/contagens.tsv" "$PASTA_DOS_SCRIPTS/contagens.sql" >&"$ENTRADA_DO_PSQL"
 IFS= read -r -t 1800 FIM <&"$SAIDA_DO_PSQL" || falhar "as contagens por tabela não terminaram."
 [ "$FIM" = "FIM" ] || falhar "as contagens por tabela falharam."
+[ -s "$TEMPORARIA/contagens.tsv" ] || falhar "o banco não tem nenhuma tabela nos esquemas conferidos."
+LOGINS="$(awk -F '\t' '$1 == "auth.users" { print $2 }' "$TEMPORARIA/contagens.tsv")"
+[ "${LOGINS:-0}" -gt 0 ] || falhar "a cópia sairia sem os logins (auth.users ausente ou vazia)."
 
 pg_dump "$BANCO_URL" --format=custom --no-password --snapshot="$FOTO" | age -r "$AGE_DESTINATARIO" -o "$SAIDA/banco.dump.age"
 printf '%s\n' 'COMMIT;' '\q' >&"$ENTRADA_DO_PSQL"
@@ -56,6 +59,7 @@ LINHAS="$(awk -F '\t' '{ total += $2 } END { printf "%d", total }' "$TEMPORARIA/
 OBJETOS="$(tar -C "$PASTA_DO_STORAGE" -cf - . | tar -tf - | grep -c '^\./objetos/.*[^/]$' || true)"
 RESUMO=(
   "cópia $DATA"
+  "logins: $LOGINS"
   "banco: $(stat -c %s "$SAIDA/banco.dump.age") bytes cifrados; $TABELAS tabela(s) e $LINHAS linha(s) nos esquemas conferidos"
   "storage: $(stat -c %s "$SAIDA/storage.tar.age") bytes cifrados; $OBJETOS objeto(s) nesta cópia$([ -e "$SAIDA/STORAGE_COMPLETO" ] && echo ' (completa)')"
 )

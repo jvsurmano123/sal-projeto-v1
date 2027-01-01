@@ -51,6 +51,7 @@ export type ErroDaGravacaoDaFormula =
   | { readonly codigo: 'versao_fora_de_ordem'; readonly esperada: number }
   | { readonly codigo: 'suplemento_usado_em_pan_publicado' }
   | { readonly codigo: 'suplemento_nao_encontrado'; readonly suplementoId: string }
+  | { readonly codigo: 'insumo_fora_da_formula' }
   | { readonly codigo: 'falha_no_servidor' };
 
 export type RepositorioDasFormulas = {
@@ -90,5 +91,6 @@ export type ErroDoComandoDaFormula =
   | { readonly codigo: 'versao_fora_de_ordem'; readonly esperada: number }
   | { readonly codigo: 'suplemento_usado_em_pan_publicado' }
   | { readonly codigo: 'suplemento_nao_encontrado'; readonly suplementoId: string }
+  | { readonly codigo: 'insumo_fora_da_formula' }
   | { readonly codigo: 'sem_lotes' }
   | { readonly codigo: 'falha_no_servidor' };

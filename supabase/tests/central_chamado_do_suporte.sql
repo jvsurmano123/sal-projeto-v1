@@ -37,7 +37,7 @@ EXCEPTION WHEN others THEN
   RETURN SQLSTATE;
 END $$;
 CREATE FUNCTION pg_temp.como(p_uid text, p_nivel text DEFAULT 'aal2') RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', p_nivel)::text, true);
 $$;
 CREATE FUNCTION pg_temp.abrir(p_chave text, p_autor text, p_id text, p_dados jsonb DEFAULT
   '{"versao":"abc","aparelho":"Android","tela":"360x800","conexao":"online","ultimoErro":null}'::jsonb)

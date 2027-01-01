@@ -31,14 +31,14 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
   INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
 $$;
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 CREATE FUNCTION pg_temp.ve_e_recebe(p_uid text, p_origem text, p_id text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE
   v_ve boolean;
   v_recebe boolean;
 BEGIN
-  PERFORM set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', p_uid, 'session_id', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   IF p_origem = 'entrega' THEN
     SELECT EXISTS (SELECT 1 FROM central.entrega WHERE id = p_id::uuid) INTO v_ve;
   ELSE

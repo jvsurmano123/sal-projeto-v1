@@ -100,7 +100,7 @@ BEGIN
     v_usuario := pg_temp.id_do_caso(v_caso ->> 'papel', v_caso ->> 'excecao', v_caso ->> 'vinculo');
     PERFORM set_config(
       'request.jwt.claims',
-      json_build_object('sub', v_usuario, 'role', 'authenticated', 'aal', v_caso ->> 'aal')::text,
+      json_build_object('sub', v_usuario, 'session_id', v_usuario, 'role', 'authenticated', 'aal', v_caso ->> 'aal')::text,
       true
     );
     v_funcao := central.ve_pbc_e_entregas(v_fazenda);
