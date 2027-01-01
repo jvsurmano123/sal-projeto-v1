@@ -482,13 +482,10 @@ function eventosDoCampo() {
   };
 }
 
-const CHAVES_CONFERIDAS_SEMPRE_PELO_INDICE = 'SET LOCAL enable_seqscan = off;';
-
 export function gerarFazendaGrande(dia = agora) {
   const eventos = eventosDoCampo();
   const sql = [
     'SET LOCAL search_path = public, extensions, pg_temp;',
-    'ANALYZE central.evento, central.evento_agregado, central.lote;',
     limpeza(),
     cadastros(),
     eventosDosLotes(),
