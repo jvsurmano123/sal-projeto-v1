@@ -260,7 +260,7 @@ pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem 
 
 ### Backup diário cifrado (A4, D-1005, D-1034)
 
-O plano gratuito não tem backup. O workflow `Backup diário` copia todo dia o banco (`pg_dump`) e os buckets privados
+O plano gratuito não tem backup. O workflow `Backup diário` copia todo dia o banco (`pg_dump`, com os logins) e todos os buckets
 da produção, cifra com a chave pública `age` do dono e grava na VPS; um cron do dono na VPS guarda e rotaciona as
 cópias (30 diárias + 12 mensais). Todo dia 1, o `Teste de restauração do backup` decifra a cópia mais recente num
 Postgres temporário e confere as contagens por tabela, com aprovação do dono no environment `backup-restauracao`.

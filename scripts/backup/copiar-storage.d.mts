@@ -17,7 +17,14 @@ export type ClienteDoStorage = {
   baixar(bucket: string, nome: string): Promise<ReadableStream<Uint8Array>>;
 };
 
-export type TotaisDaCopia = { completa: boolean; buckets: number; objetos: number; copiados: number; bytes: number };
+export type TotaisDaCopia = {
+  completa: boolean;
+  buckets: number;
+  publicos: number;
+  objetos: number;
+  copiados: number;
+  bytes: number;
+};
 
 export function diaDoMes(agora: Date, fuso?: string): number;
 export function copiaCompleta(entrada: { agora: Date; pedida?: boolean }): boolean;
