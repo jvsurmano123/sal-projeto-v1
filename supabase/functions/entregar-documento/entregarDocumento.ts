@@ -61,6 +61,7 @@ async function entregarRelatorio(
     usuario: pedido.usuario,
     visita: { fazendaId: entrada.fazendaId, visitaId: entrada.visitaId },
     comentario: entrada.comentario,
+    ...(entrada.conferido === undefined ? {} : { conferido: entrada.conferido }),
     ...pedido.modo,
   });
   return entregue.ok ? sucesso(respostaDaEntrega(entregue.valor)) : falha(falhaDoCasoDeUso(entregue.erro));

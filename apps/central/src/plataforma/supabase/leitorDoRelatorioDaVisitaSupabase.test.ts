@@ -221,6 +221,17 @@ describe('SAA-267 · o que o relatório envia ao servidor', () => {
     expect(await entregar('nao_e_o_responsavel')).toEqual(falha({ codigo: 'sem_permissao' }));
   });
 
+  it('a entrega leva o que foi conferido, e a recusa por mudança chega com o motivo', async () => {
+    const { canal, pedidos } = abrir({
+      'entregar-documento': { corpo: { ok: false, erros: [{ codigo: 'relatorio_mudou' }] }, status: 409 },
+    });
+    const pedido = { ...CHAVE, entregaId: 'e1', conferido: 'a:b' };
+    expect(await canal.entregarRelatorioDaVisita?.(pedido)).toEqual(
+      falha({ codigo: 'recusado', motivo: 'relatorio_mudou' }),
+    );
+    expect(pedidos[0]?.corpo).toEqual({ ...pedido, tipo: 'relatorio_visita', modo: 'entrega', comentario: null });
+  });
+
   it('a foto reduzida vai em base64', async () => {
     const { canal, pedidos } = abrir({ 'guardar-foto-do-relatorio': { corpo: { ok: true, ['dados']: {} } } });
     const jpeg = new Uint8Array([255, 216, 255]);

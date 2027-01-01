@@ -9,7 +9,7 @@ import {
 } from '@central/aplicacao/testes/entregaEmMemoria.ts';
 import { VERSAO_DA_LOTACAO_PUBLICADA } from '@central/aplicacao/testes/entregaExemplo.ts';
 import type { EntregaDoRelatorioMontado } from '@central/aplicacao';
-import { sucesso } from '@central/dominio';
+import { marcaDaConferencia, montarRelatorio, sucesso } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { ligarEntregasDeDocumentos } from '../_compartilhado/entregasDeDocumentos.ts';
 import {
@@ -205,6 +205,21 @@ Deno.test('T-105 · D-317 · entregar-documento entrega o relatório da visita c
   assert.equal(registrada.numero, 1);
   assert.equal(registrada.comentario, 'Conferir o cocho da Mata 2.');
   assert.equal(registrada.relatorio.resumo, VISITA_NO_BANCO.relatorio);
+});
+
+Deno.test('SAA-267 · relatório diferente do conferido volta com 409 e não registra entrega', async () => {
+  const { funcao, registradas } = montarFuncao();
+  const conferido = marcaDaConferencia(
+    montarRelatorio({ ...esquemaDasFontesDoRelatorio.parse(fontesNoBanco()).fontes, hoje: '2026-12-05' }),
+  );
+
+  const { status, corpo } = await chamarFuncao(funcao, { ...RELATORIO, conferido: `${conferido}-antes` });
+  assert.equal(status, 409);
+  assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'relatorio_mudou' }] });
+  assert.equal(registradas.length, 0);
+
+  assert.equal((await chamarFuncao(funcao, { ...RELATORIO, conferido })).status, 200);
+  assert.equal(registradas.length, 1);
 });
 
 Deno.test('T-105 · entregar-documento recusa o relatório de visita sem check-out com 422', async () => {

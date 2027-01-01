@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RelatorioLido, UsuarioParaAutorizar } from '@central/dominio';
+import { marcaDaConferencia, montarRelatorio, type RelatorioLido, type UsuarioParaAutorizar } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import { criarGeradorDeIdsFixosEmMemoria } from '../../testes/entregaEmMemoria.ts';
@@ -65,6 +65,7 @@ type Opcoes = {
   readonly comentario?: string | null;
   readonly usuario?: UsuarioParaAutorizar;
   readonly fazendaId?: string;
+  readonly conferido?: string;
 };
 
 function pedido({
@@ -72,11 +73,12 @@ function pedido({
   comentario = null,
   usuario = CONSULTOR_RESPONSAVEL,
   fazendaId = FAZENDA_EXEMPLO.id,
+  conferido,
 }: Opcoes = {}) {
   const base = { usuario, visita: { fazendaId, visitaId: VISITA_ID }, comentario };
   return entregaId === undefined
     ? { ...base, modo: 'previa' as const }
-    : { ...base, modo: 'entrega' as const, entregaId };
+    : { ...base, modo: 'entrega' as const, entregaId, ...(conferido === undefined ? {} : { conferido }) };
 }
 
 function codigo(resposta: Awaited<ReturnType<ReturnType<typeof montarCenario>['entregar']>>) {
@@ -220,6 +222,38 @@ describe('SAA-267 · o mesmo relatório não vira outra versão', () => {
     const { entregar } = montarCenario({ conflito: 'com_conflito' });
 
     expect(codigo(await entregar(pedido({ entregaId: ENTREGA_1 })))).toBe('registro_desatualizado');
+  });
+});
+
+describe('SAA-267 · o cliente recebe o que o consultor conferiu', () => {
+  const fotos = [{ id: 'f1', jpeg: jpegDeTeste(1200, 900), origem: 'reduzida' as const }];
+  const conferido = marcaDaConferencia(montarRelatorio({ ...lidoDeTeste().fontes, hoje: '2026-12-04' }));
+
+  it('entrega quando nada mudou, mesmo que o dia tenha virado', async () => {
+    const { entregar, relatorios } = montarCenario();
+
+    expect((await entregar(pedido({ entregaId: ENTREGA_1, conferido }))).ok).toBe(true);
+    expect(relatorios.registradas).toHaveLength(1);
+  });
+
+  it.each([
+    ['uma observação', { visita: { ...VISITA, relatorio: 'Rever a cerca.\nFalta sal.' } }],
+    ['uma foto', { fotos: [fotoDeTeste('f1')] }],
+  ])('%s que chega com a confirmação aberta pede nova conferência', async (_nome, troca) => {
+    const { entregar, relatorios, atual } = montarCenario({ fotos });
+    atual.lido = lidoDeTeste(troca);
+
+    expect(codigo(await entregar(pedido({ entregaId: ENTREGA_1, conferido })))).toBe('relatorio_mudou');
+    expect(relatorios.registradas).toHaveLength(0);
+  });
+
+  it('repetir a chave de uma entrega já feita devolve a mesma, mesmo que o relatório tenha mudado', async () => {
+    const { entregar, relatorios, atual } = montarCenario({ fotos });
+    const primeira = await entregar(pedido({ entregaId: ENTREGA_1, conferido }));
+    atual.lido = lidoDeTeste({ fotos: [fotoDeTeste('f1')] });
+
+    expect(await entregar(pedido({ entregaId: ENTREGA_1, conferido }))).toEqual(primeira);
+    expect(relatorios.registradas).toHaveLength(1);
   });
 });
 

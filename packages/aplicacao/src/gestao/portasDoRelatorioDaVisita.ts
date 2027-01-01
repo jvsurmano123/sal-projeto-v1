@@ -49,7 +49,7 @@ export type CanalDoRelatorioDaVisita = {
   }) => EnvioDaGestao;
   readonly verPreviaDoRelatorio: (chave: ChaveDoRelatorio) => EnvioDoRelatorio<Uint8Array>;
   readonly entregarRelatorioDaVisita: (
-    pedido: ChaveDoRelatorio & { readonly entregaId: string },
+    pedido: ChaveDoRelatorio & { readonly entregaId: string; readonly conferido?: string },
   ) => EnvioDoRelatorio<Pick<EntregaDaVisita, 'versao' | 'entregueEm'>>;
   readonly guardarFotoDoRelatorio: (foto: FotoReduzida) => EnvioDaGestao;
 };

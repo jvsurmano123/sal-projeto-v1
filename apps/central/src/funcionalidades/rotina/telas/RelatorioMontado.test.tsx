@@ -12,6 +12,7 @@ const FOTOS = [
   fotoDeTeste('painel', { tipoDoEvento: 'checkin', itemId: null }),
 ];
 const RESUMO = 'Resumo para o cliente';
+const RELATORIO_MUDOU = /^O relatório mudou depois que esta tela abriu\. Nada foi entregue/;
 
 type Aberta = ReturnType<typeof abrirRotina>;
 
@@ -352,6 +353,79 @@ describe('SAA-267 · prévia e entrega', () => {
     expect(await screen.findByText(/· versão 2$/)).toBeTruthy();
     const { entregas } = await relatorioDe(aberta);
     expect(entregas.map(({ versao }) => versao)).toEqual([2, 1]);
+  });
+});
+
+describe('SAA-267 · só vai ao cliente o que a pessoa conferiu na tela', () => {
+  it('dado que chega com a confirmação aberta não vai sem conferir de novo', async () => {
+    const aberta = abrirRotina(CAMINHO);
+    await escrever('Aumentar o cocho primeiro.');
+    await screen.findByText(/^Salvo às/);
+    const janela = await confirmar();
+    await aberta.casosDeUso.gestao.enviarVisita({
+      chave: 'durante',
+      id: 'visita-1',
+      comando: { tipo: 'salvar_relatorio', relatorio: 'Aguadas boas.\nCerca caída.' },
+    });
+    fireEvent.click(janela.getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(RELATORIO_MUDOU)).toBeTruthy();
+    expect((await relatorioDe(aberta)).entregas).toEqual([]);
+    expect(screen.getByText('Observações da visita fora do resumo')).toBeTruthy();
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(/· versão 1$/)).toBeTruthy();
+  });
+
+  it.each([
+    {
+      nome: 'observação nova',
+      mudar: ({ casosDeUso }: Aberta) =>
+        casosDeUso.gestao.enviarVisita({
+          chave: 'antes',
+          id: 'visita-1',
+          comando: { tipo: 'salvar_relatorio', relatorio: 'Aguadas boas.\nCerca caída.' },
+        }),
+    },
+    {
+      nome: 'resumo escrito por outra pessoa',
+      mudar: ({ casosDeUso }: Aberta) =>
+        casosDeUso.gestao.enviarRelatorioDaVisita?.({
+          chave: 'antes',
+          id: 'visita-1',
+          comando: { tipo: 'salvar_resumo', resumo: 'Texto da Ana.', lido: null },
+        }),
+    },
+  ])('$nome que chega com a página aberta avisa antes de abrir a confirmação', async ({ mudar }) => {
+    const aberta = abrirRotina(CAMINHO);
+    const entregar = await screen.findByRole('button', { name: 'Entregar ao cliente' });
+    expect((await mudar(aberta))?.ok).toBe(true);
+    fireEvent.click(entregar);
+    expect(await screen.findByText(RELATORIO_MUDOU)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click((await confirmar()).getByRole('button', { name: 'Entregar ao cliente' }));
+    expect(await screen.findByText(/· versão 1$/)).toBeTruthy();
+  });
+
+  it('foto que chega com a página aberta avisa antes de abrir a confirmação', async () => {
+    const fotos = [fotoDeTeste('problema')];
+    abrirRotina(CAMINHO, { relatorios: { fotos } });
+    const entregar = await screen.findByRole('button', { name: 'Entregar ao cliente' });
+    fotos.push(fotoDeTeste('nova'));
+    fireEvent.click(entregar);
+    expect(await screen.findByText(RELATORIO_MUDOU)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findAllByRole('checkbox', { name: /^Vai no relatório: foto/ })).toHaveLength(2);
+    expect((await confirmar()).getByText(/PDF com 2 fotos/)).toBeTruthy();
+  });
+
+  it('o texto e a foto que a própria pessoa acabou de mudar não pedem nova conferência', async () => {
+    abrirRotina(CAMINHO, { relatorios: { fotos: FOTOS } });
+    fireEvent.click(await screen.findByRole('checkbox', { name: /foto 1 de Cocho limpo/ }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Entregar ao cliente' })).toHaveProperty('disabled', false);
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: RESUMO }), { target: { value: 'Escrito agora. ' } });
+    expect((await confirmar()).getByText(/PDF com 2 fotos/)).toBeTruthy();
+    expect(screen.queryByText(RELATORIO_MUDOU)).toBeNull();
   });
 });
 

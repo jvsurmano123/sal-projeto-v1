@@ -45,6 +45,7 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   foto_de_outra_pessoa: 'sem_permissao',
   nao_e_o_responsavel: 'sem_permissao',
   resumo_mudou: 'conflito_de_versao',
+  relatorio_mudou: 'conflito_de_versao',
   nao_muda_o_proprio_acesso: 'sem_permissao',
   fora_do_alcance_na_equipe_maxima: 'sem_permissao',
   rascunho_desatualizado: 'conflito_de_versao',

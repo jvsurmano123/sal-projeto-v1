@@ -50,6 +50,10 @@ export function congelarRelatorio(montado: RelatorioMontado): RelatorioCongelado
   };
 }
 
+export function marcaDaConferencia(montado: RelatorioMontado): string {
+  return `${montado.marca}:${marcaDaEdicao(montado)}`;
+}
+
 export function novidadeDepoisDaEntrega(
   entrega: Pick<EntregaDaVisita, 'relatorio'>,
   montado: RelatorioMontado,
