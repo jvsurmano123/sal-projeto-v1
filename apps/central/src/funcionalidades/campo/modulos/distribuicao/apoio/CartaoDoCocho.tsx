@@ -6,6 +6,7 @@ import { numero } from '../../../componentes/formatos.ts';
 import { SeloDaFila } from '../../../componentes/SeloDaFila.tsx';
 import { AvisoDoCocho, AvisoSemPlano } from './AvisoDoCocho.tsx';
 import { sacosPorExtenso } from './numeros.ts';
+import { FORA_DOS_NUMEROS } from './textosDoCochoJaLancado.ts';
 import { deuProblema, type ItemDaRota } from './useRotaDoRetiro.ts';
 
 const LINK =
@@ -36,10 +37,11 @@ function CartaoFeito({ item, para }: { readonly item: ItemDaRota; readonly para:
       )}
     >
       <span className="flex min-w-0 grow flex-col">
-        <span className="text-base leading-5 font-semibold">{`${parada.cocho.nome} · ${parada.lote.nome}`}</span>
+        <span className="text-base leading-5 font-semibold break-words">{`${parada.cocho.nome} · ${parada.lote.nome}`}</span>
         <span className="text-base leading-5">
           {`${sacosPorExtenso(parada.sacosLancados ?? 0)} · ${parada.suplemento.nome}`}
         </span>
+        {item.foraDosNumeros ? <span className="text-base leading-5 text-foreground">{FORA_DOS_NUMEROS}</span> : null}
       </span>
       <span className="shrink-0">
         <SeloDaFila situacao={situacao ?? 'aceito'} />

@@ -58,10 +58,12 @@ export type {
   ResultadoDoEnvio,
   ServidorDoCampo,
   SituacaoDecidida,
+  SituacaoNoServidor,
 } from './aparelho/portas.ts';
 export {
   criarLancarNoCampo,
   type ComandoDeLancarNoCampo,
+  type CochoJaGuardado,
   type ErroDeLancarNoCampo,
   type LancadoNoAparelho,
 } from './aparelho/lancarNoCampo.ts';
@@ -75,13 +77,17 @@ export {
   type LancadoDoEscritorio,
   type SituacaoDoLancamentoDoEscritorio,
 } from './escritorio/lancarEstoqueDoEscritorio.ts';
+export { marcacaoDoResultado } from './aparelho/portas.ts';
 export { criarSincronizarCampo, type ComandoDeSincronizarCampo } from './aparelho/sincronizarCampo.ts';
 export { criarLerCampo, type CampoNoAparelho } from './aparelho/lerCampo.ts';
 export {
   criarAbrirCampo,
+  criarRegistrarAparelhoDoCampo,
   criarSairDoCampo,
   type AberturaDoCampo,
   type ErroDoPerfil,
+  type Espera,
+  type EstadoDoRegistro,
   type FazendaDoPerfil,
   type GuardaDoPerfil,
   type PerfilDoCampo,
@@ -105,13 +111,20 @@ export {
 } from './aparelho/tentarDeNovoNoCampo.ts';
 export { criarCorrigirNoCampo, type ComandoDeCorrigir, type ErroDeCorrigir } from './aparelho/corrigirNoCampo.ts';
 export {
-  criarEnviarFotosDoCampo,
   criarGuardarFotoNoCampo,
+  criarLerFotosDoCampo,
+  criarTrocarFotoNoCampo,
+  fotoComErroDefinitivo,
+  type CasoDaFoto,
   type CofreDeFotos,
   type ComandoDeGuardarFotoNoCampo,
+  type ComandoDeTrocarFoto,
   type EnvioDeFoto,
-  type FotosEnviadas,
+  type ErroDaFoto,
+  type FotoNoAparelho,
   type FotoPendente,
+  type LocalizacaoDaFoto,
   type ServidorDeFotos,
   type SituacaoDaFoto,
 } from './aparelho/fotosDoCampo.ts';
+export { criarEnviarFotosDoCampo, type FotosEnviadas } from './aparelho/enviarFotosDoCampo.ts';

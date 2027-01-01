@@ -88,6 +88,7 @@ function CamposDaAcao({ rascunho, mudar }: PropsDosCampos) {
     <>
       <CaixaDeTexto
         rotulo="O que fazer"
+        limite="sem_limite"
         valor={rascunho.titulo}
         aoMudar={(titulo) => {
           mudar({ titulo });

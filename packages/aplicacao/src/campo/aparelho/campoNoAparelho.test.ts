@@ -86,6 +86,7 @@ function montar(relogioDoAparelho = criarRelogioEmMemoria(AGORA_NO_CAMPO)) {
       return rede === 'resposta_perdida' ? falha({ codigo: 'sem_conexao' }) : sucesso(resultados);
     },
     decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    lerSituacoes: () => Promise.resolve(sucesso([])),
     fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   const ids = {

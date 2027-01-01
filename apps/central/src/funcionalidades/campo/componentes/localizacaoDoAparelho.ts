@@ -4,7 +4,7 @@ export type LocalizacaoDaFoto = {
   readonly precisaoM: number | null;
 };
 
-const SEM_LOCALIZACAO: LocalizacaoDaFoto = { latitude: null, longitude: null, precisaoM: null };
+export const SEM_LOCALIZACAO: LocalizacaoDaFoto = { latitude: null, longitude: null, precisaoM: null };
 const ESPERA_MAXIMA_EM_MS = 3000;
 const IDADE_MAXIMA_EM_MS = 60_000;
 
@@ -30,4 +30,18 @@ export function localizacaoAtual(): Promise<LocalizacaoDaFoto> {
       { timeout: ESPERA_MAXIMA_EM_MS, maximumAge: IDADE_MAXIMA_EM_MS },
     );
   });
+}
+
+export type BuscaDaLocalizacao = {
+  readonly conhecida: () => LocalizacaoDaFoto | null;
+  readonly chegada: Promise<LocalizacaoDaFoto>;
+};
+
+export function procurarLocalizacao(): BuscaDaLocalizacao {
+  let conhecida: LocalizacaoDaFoto | null = null;
+  const chegada = localizacaoAtual().then((localizacao) => {
+    conhecida = localizacao;
+    return localizacao;
+  });
+  return { conhecida: () => conhecida, chegada };
 }

@@ -1,12 +1,14 @@
 import type { FatoDoCampo, FatoDoTipo, PayloadsDoCampo, TipoDeLancamento } from './lancamento.ts';
 import type { PacoteDoCampo } from './pacoteDoCampo.ts';
 
+export type FontesDosAgregados = Pick<PacoteDoCampo, 'formulas' | 'lotes' | 'calendarioSanitario' | 'tratos'>;
+
 const lote = (id: string) => `lote:${id}`;
 const pasto = (id: string) => `pasto:${id}`;
 const insumo = (id: string) => `insumo:${id}`;
 const suplemento = (id: string) => `suplemento:${id}`;
 
-function daBatida(pacote: PacoteDoCampo, payload: PayloadsDoCampo['batida']) {
+function daBatida(pacote: FontesDosAgregados, payload: PayloadsDoCampo['batida']) {
   const formula = pacote.formulas.find(({ id }) => id === payload.formulaVersaoId);
   return [
     suplemento(payload.suplementoId),
@@ -15,7 +17,7 @@ function daBatida(pacote: PacoteDoCampo, payload: PayloadsDoCampo['batida']) {
   ];
 }
 
-function daTransferencia(pacote: PacoteDoCampo, payload: PayloadsDoCampo['transferencia']) {
+function daTransferencia(pacote: FontesDosAgregados, payload: PayloadsDoCampo['transferencia']) {
   const origem = pacote.lotes.find(({ id }) => id === payload.loteId)?.pastoId;
   return [
     lote(payload.loteId),
@@ -27,23 +29,23 @@ function daTransferencia(pacote: PacoteDoCampo, payload: PayloadsDoCampo['transf
   ];
 }
 
-function doSanitario(pacote: PacoteDoCampo, payload: PayloadsDoCampo['aplicacao_sanitaria']) {
+function doSanitario(pacote: FontesDosAgregados, payload: PayloadsDoCampo['aplicacao_sanitaria']) {
   const item = pacote.calendarioSanitario.find(({ id }) => id === payload.itemId);
   return [lote(payload.loteId), ...(item?.unidade === 'g' ? [insumo(item.produtoId)] : [])];
 }
 
-function doTrato(pacote: PacoteDoCampo, payload: PayloadsDoCampo['trato_executado']) {
+function doTrato(pacote: FontesDosAgregados, payload: PayloadsDoCampo['trato_executado']) {
   const trato = pacote.tratos.find(({ operacaoId }) => operacaoId === payload.operacaoId);
   return [pasto(payload.pastoId), ...(trato === undefined ? [] : [insumo(trato.insumoId)])];
 }
 
 type Agregados = {
-  readonly [T in TipoDeLancamento]: (pacote: PacoteDoCampo, payload: PayloadsDoCampo[T]) => ReadonlyArray<string>;
+  readonly [T in TipoDeLancamento]: (pacote: FontesDosAgregados, payload: PayloadsDoCampo[T]) => ReadonlyArray<string>;
 };
 
-const doLote = (_: PacoteDoCampo, { loteId }: { readonly loteId: string }) => [lote(loteId)];
-const doPasto = (_: PacoteDoCampo, { pastoId }: { readonly pastoId: string }) => [pasto(pastoId)];
-const doInsumo = (_: PacoteDoCampo, { insumoId }: { readonly insumoId: string }) => [insumo(insumoId)];
+const doLote = (_: FontesDosAgregados, { loteId }: { readonly loteId: string }) => [lote(loteId)];
+const doPasto = (_: FontesDosAgregados, { pastoId }: { readonly pastoId: string }) => [pasto(pastoId)];
+const doInsumo = (_: FontesDosAgregados, { insumoId }: { readonly insumoId: string }) => [insumo(insumoId)];
 
 const AGREGADOS: Agregados = {
   distribuicao: (_, payload) => [lote(payload.loteId), suplemento(payload.suplementoId)],
@@ -76,11 +78,11 @@ const AGREGADOS: Agregados = {
   acao_gerada: () => [],
 };
 
-function agregadosDoFato<T extends TipoDeLancamento>(pacote: PacoteDoCampo, fato: FatoDoTipo<T>) {
+function agregadosDoFato<T extends TipoDeLancamento>(pacote: FontesDosAgregados, fato: FatoDoTipo<T>) {
   return AGREGADOS[fato.tipo](pacote, fato.payload);
 }
 
-export function agregadosDoLancamento(pacote: PacoteDoCampo, fato: FatoDoCampo): ReadonlyArray<string> {
+export function agregadosDoLancamento(pacote: FontesDosAgregados, fato: FatoDoCampo): ReadonlyArray<string> {
   return [...new Set(agregadosDoFato(pacote, fato))].sort();
 }
 

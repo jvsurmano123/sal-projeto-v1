@@ -1,6 +1,7 @@
 import type { FatoDoCampo, InsumoDoCampo } from '@central/dominio';
 import { numero } from '../../../componentes/formatos.ts';
 import { lerQuantidade } from './numeros.ts';
+import { faltaEncurtar } from '../../../componentes/limiteDoTexto.ts';
 
 export type EntradaDaContagem = { readonly contado: string; readonly motivo: string };
 
@@ -56,7 +57,8 @@ export function resumoDaContagem(
 
 function faltaNaContagem(ajustes: ReadonlyArray<LinhaCalculada>): string | undefined {
   if (ajustes.length === 0) return 'Conte e informe o que tem no depósito';
-  return ajustes.some(({ entrada }) => entrada.motivo.trim() === '') ? 'Escreva o motivo de cada ajuste' : undefined;
+  if (ajustes.some(({ entrada }) => entrada.motivo.trim() === '')) return 'Escreva o motivo de cada ajuste';
+  return faltaEncurtar(...ajustes.map(({ entrada }) => entrada.motivo));
 }
 
 export function fatosDaContagem(ajustes: ReadonlyArray<LinhaCalculada>): ReadonlyArray<FatoDoCampo> {

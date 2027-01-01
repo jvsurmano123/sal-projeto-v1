@@ -14,7 +14,7 @@ import {
 import type { DestinoDaTransferencia, PayloadsDoCampo } from './lancamento.ts';
 import type { LinhaDoLote, LoteDoCampo, PacoteDoCampo } from './pacoteDoCampo.ts';
 
-const PASSO_DOS_IDS = 100;
+export const PASSO_DOS_IDS = 100;
 
 function ehLoteInteiro(lote: LoteDoCampo, destino: DestinoDaTransferencia): boolean {
   const total = destino.linhas.reduce((soma, { cabecas }) => soma + cabecas, 0);

@@ -56,12 +56,22 @@ Deno.test('D-729 · a foto vai para o bucket privado e depois para a tabela', as
     });
   });
 
+  const linhaRepetidaDo = (evento: string) => {
+    const respostas = [
+      Response.json({ code: '23505', message: 'duplicada' }, { status: 409 }),
+      Response.json([{ evento_id: evento }]),
+    ];
+    return () => respostas.shift() ?? new Response(null, { status: 500 });
+  };
+
   await t.step('reenvio com o arquivo e a linha já guardados é sucesso', async () => {
-    const { resultado } = await gravar({
-      [OBJETO]: jaGuardado,
-      evento_foto: () => Response.json({ code: '23505', message: 'duplicada' }, { status: 409 }),
-    });
+    const { resultado } = await gravar({ [OBJETO]: jaGuardado, evento_foto: linhaRepetidaDo('evento') });
     assert.deepEqual(resultado, { ok: true, valor: null });
+  });
+
+  await t.step('SAA-263 · linha repetida de outro lançamento não vira sucesso', async () => {
+    const { resultado } = await gravar({ [OBJETO]: guardado, evento_foto: linhaRepetidaDo('outro') });
+    assert.deepEqual(resultado, { ok: false, erro: { codigo: 'falha_no_servidor' } });
   });
 
   await t.step('falha no storage não grava a linha', async () => {

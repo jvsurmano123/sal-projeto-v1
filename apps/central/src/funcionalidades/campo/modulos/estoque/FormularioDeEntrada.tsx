@@ -9,6 +9,7 @@ import { numero } from '../../componentes/formatos.ts';
 import { SemInsumos } from './apoio/SemInsumos.tsx';
 import { usePermissaoDaContagem } from './apoio/usePermissaoDaContagem.ts';
 import { useSalvarNoEstoque } from './apoio/useSalvarNoEstoque.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 export const prancheta = 'T-530' as const;
 
@@ -27,6 +28,7 @@ export function FormularioDeEntrada() {
   const calculo = calculoDaEntrada(foto, valores);
   if (calculo === undefined) return <SemInsumos titulo="Entrada de estoque" />;
   const fato = fatoDaEntrada(calculo, valores.observacao);
+  const oQueFalta = fato === undefined ? 'Informe a quantidade' : faltaEncurtar(valores.observacao);
 
   return (
     <MoldeDoEstoque
@@ -39,7 +41,7 @@ export function FormularioDeEntrada() {
             if (fato !== undefined) void salvar([fato], () => `Salvo · ${numero(calculo.quilos ?? 0, 1)} kg`);
           }}
           aoFalar={() => void navegar(`/campo/${fazendaId}/voz?tela=estoque`)}
-          {...(fato === undefined ? { oQueFalta: 'Informe a quantidade' } : {})}
+          {...(oQueFalta === undefined ? {} : { oQueFalta })}
           carregando={situacao.tipo === 'salvando'}
           {...(situacao.tipo === 'salvo' ? { confirmacao: situacao.texto } : {})}
         />

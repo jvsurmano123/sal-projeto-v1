@@ -11,6 +11,8 @@ import {
   Recusa,
   useSalvarCorrecao,
 } from './correcaoComum.tsx';
+import { CorrecaoDeTexto } from './correcaoDeTexto.tsx';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 type Sanitario = Extract<LancamentoDoCampo, { tipo: 'aplicacao_sanitaria' }>['payload'];
 type Trato = Extract<LancamentoDoCampo, { tipo: 'trato_executado' }>['payload'];
@@ -158,6 +160,7 @@ function FormularioDaVedacao({ item, payload }: { readonly item: ItemDaFila; rea
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
+        oQueFalta={motivo === 'outro' ? faltaEncurtar(motivoOutro) : undefined}
         aoSalvar={() => {
           void correcao.salvar({
             tipo: 'vedacao',
@@ -182,5 +185,5 @@ export function CorrecaoDaRotina({
   if (lancamento.tipo === 'avaliacao_pasto') return <FormularioDaAvaliacao item={item} payload={lancamento.payload} />;
   if (lancamento.tipo === 'chuva') return <FormularioDaChuva item={item} payload={lancamento.payload} />;
   if (lancamento.tipo === 'vedacao') return <FormularioDaVedacao item={item} payload={lancamento.payload} />;
-  return null;
+  return <CorrecaoDeTexto item={item} lancamento={lancamento} />;
 }

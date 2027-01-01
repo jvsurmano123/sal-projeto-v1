@@ -1,7 +1,7 @@
 import type { ItemDoRoteiroDeVisita, PacoteDoCampo, UsuarioParaAutorizar } from '@central/dominio';
 import { pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrir, esperarNaFila, I } from '../../rotina/testes/apoio.ts';
 
 const AGENDADA = '0a000000-0000-4000-8000-000000000001';
@@ -170,6 +170,31 @@ describe('E1 · T-104 · visita do consultor no celular, sem sinal', () => {
       'visita_encerrada',
     ]);
     expect(fila[3]).toMatchObject({ payload: { tempoNaFazendaMinutos: 0 } });
+  });
+
+  it('sem espaço para encerrar, avisa e a nova tentativa não repete o km já guardado', async () => {
+    const { cofre } = await abrirComoConsultor('visita/nova');
+    fireEvent.click(await screen.findByRole('button', { name: 'Fazer check-in' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ir para a saída' }));
+    fireEvent.change(await screen.findByLabelText('Km inicial do veículo'), { target: { value: '84212' } });
+    fireEvent.change(screen.getByLabelText('Km final do veículo'), { target: { value: '84384' } });
+    const guardar = cofre.enfileirar;
+    vi.spyOn(cofre, 'enfileirar')
+      .mockImplementationOnce(guardar)
+      .mockImplementationOnce(guardar)
+      .mockRejectedValueOnce(new Error('QuotaExceededError'));
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar visita' }));
+    const aviso = 'Não deu para guardar no aparelho. Libere espaço e tente de novo.';
+    expect(await screen.findByText(aviso)).toBeTruthy();
+    expect(screen.getByLabelText('Km final do veículo')).toHaveProperty('value', '84384');
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar visita' }));
+    const fila = await esperarNaFila(cofre, 4);
+    expect(fila.map(({ tipo }) => tipo)).toEqual([
+      'visita_aberta',
+      'odometro_inicial',
+      'odometro_final',
+      'visita_encerrada',
+    ]);
   });
 
   it('encerrar sem km deixa a visita incompleta e não inventa odômetro', async () => {

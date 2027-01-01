@@ -2,6 +2,8 @@ import { cn } from '@central/ui';
 import { MapPin, TriangleAlert } from 'lucide-react';
 import type { ValoresDoCocho } from './fatoDaDistribuicao.ts';
 import { ReservatorioDoCocho } from './ReservatorioDoCocho.tsx';
+import { AvisoDoLimite } from '../../../componentes/AvisoDoLimite.tsx';
+import { marcasDoLimite } from '../../../componentes/limiteDoTexto.ts';
 
 export type PropsCamposDoCocho = {
   readonly valores: ValoresDoCocho;
@@ -57,13 +59,15 @@ export function CamposDoCocho({ valores, aoMudar }: PropsCamposDoCocho) {
         <textarea
           id="observacao-do-cocho"
           rows={2}
+          {...marcasDoLimite('observacao-do-cocho', valores.observacao)}
           value={valores.observacao}
           onChange={({ target }) => {
             aoMudar({ observacao: target.value });
           }}
           placeholder="Ex.: falta de acesso, porteira fechada…"
-          className="min-h-18 resize-none border-2 border-input bg-card px-3.5 py-3 text-base leading-5.5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
+          className="min-h-18 resize-none border-2 border-input aria-invalid:border-destructive bg-card px-3.5 py-3 text-base leading-5.5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
         />
+        <AvisoDoLimite campoId="observacao-do-cocho" texto={valores.observacao} />
       </div>
       <p className="flex items-start gap-2 bg-secondary p-3 text-base leading-5">
         <MapPin aria-hidden="true" size={20} className="mt-0.5 shrink-0" />A localização é guardada ao salvar. Fique

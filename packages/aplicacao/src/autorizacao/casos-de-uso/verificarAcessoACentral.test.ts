@@ -78,6 +78,12 @@ describe('D-732 · D-910 · T-009 · conferir o acesso antes de abrir uma págin
     expect(await verificarAcessoACentral()).toEqual({ ok: true, valor: { tipo: 'sem_sessao' } });
   });
 
+  it('sessão que não dá para renovar por falta de conexão devolve a falha, sem pedir para entrar', async () => {
+    const { verificarAcessoACentral } = montarCenario({ tipo: 'sem_conexao' });
+
+    expect(await verificarAcessoACentral()).toEqual({ ok: false, erro: { codigo: 'sem_conexao' } });
+  });
+
   it('sem conexão para ler os papéis, devolve a falha', async () => {
     const { verificarAcessoACentral } = montarCenario(sessaoDe(DIRETORIA_TECNICA), {
       falhaAoLerPapeis: { codigo: 'sem_conexao' },

@@ -9,6 +9,7 @@ import {
   idsDosEventos,
   eventosDaFazenda,
 } from './apoio';
+import { PREVIA } from './apoioDoDiaDeCampo';
 
 const ANTONIO = 'suplementador@serradourada.test';
 const NOME_DO_ANTONIO = 'Antônio Batista Neves';
@@ -39,7 +40,7 @@ function paresDoAntonioDesde(instante: string): string {
 }
 
 async function lancarUmCocho(page: Page): Promise<void> {
-  await page.goto(`/campo/${FAZENDA_ID}/distribuicao`);
+  await page.goto(`${PREVIA}/campo/${FAZENDA_ID}/distribuicao`);
   await page.getByRole('button', { name: /Retiro do Brejão/ }).click();
   await page.getByRole('button', { name: 'Começar' }).click();
   const cocho = page.locator(CALHA_DO_COCHO).filter({ hasText: SUPLEMENTO_COM_SALDO }).first();
@@ -63,13 +64,13 @@ test.describe('C1.3.2 · D-956 · D-986 · a fila de quem foi desativado continu
     await emularAparelhoDeEntrada(page);
     await page.route(REGISTRAR_EVENTOS, (rota) => rota.abort('internetdisconnected'));
 
-    await page.goto('/entrar?voltar=%2Fcampo');
+    await page.goto(`${PREVIA}/entrar?voltar=%2Fcampo`);
     await entrarNoCampo(page, ANTONIO);
     await expect.poll(() => Number(paresDoAntonioDesde(inicio)), { timeout: 60_000 }).toBeGreaterThan(0);
     await lancarUmCocho(page);
     await expect(faixaDoCampo(page, /1 no aparelho/)).toBeVisible({ timeout: 60_000 });
 
-    await page.goto(`/campo/${FAZENDA_ID}/menu`);
+    await page.goto(`${PREVIA}/campo/${FAZENDA_ID}/menu`);
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/entrar/, { timeout: 60_000 });
     desativarVinculoDoAntonio();
@@ -80,7 +81,7 @@ test.describe('C1.3.2 · D-956 · D-986 · a fila de quem foi desativado continu
     });
 
     await page.unroute(REGISTRAR_EVENTOS);
-    await page.goto(`/campo/${FAZENDA_ID}/pendencias`);
+    await page.goto(`${PREVIA}/campo/${FAZENDA_ID}/pendencias`);
     const secao = page.getByRole('region', { name: `Lançamentos de ${NOME_DO_ANTONIO}` });
     await expect(secao).toBeVisible({ timeout: 60_000 });
     await expect(secao).toContainText(`1 lançamento de ${NOME_DO_ANTONIO} foi para a revisão do dono ou do consultor`, {
@@ -90,7 +91,7 @@ test.describe('C1.3.2 · D-956 · D-986 · a fila de quem foi desativado continu
     await expect(secao.getByRole('button')).toHaveCount(0);
     await expect(secao.getByRole('link')).toHaveCount(0);
 
-    await page.goto(`/campo/${FAZENDA_ID}`);
+    await page.goto(`${PREVIA}/campo/${FAZENDA_ID}`);
     await expect(
       faixaDoCampo(page, new RegExp(`1 lançamento de ${NOME_DO_ANTONIO} foi para a revisão do dono ou do consultor`)),
     ).toBeVisible({ timeout: 60_000 });

@@ -11,6 +11,15 @@ const DIALOGO =
   'm-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto border-0 border-t-2 border-foreground bg-card p-0 font-body text-base leading-5 text-foreground shadow-sobreposta backdrop:bg-veu sm:m-auto sm:w-[min(480px,calc(100vw-32px))] sm:border-2';
 const PAUSA_ENTRE_TOQUES_MS = 500;
 
+function impactoDoDescarte(fotos: number): string {
+  if (fotos === 0) return 'Sai do aparelho e não será enviado. Não dá para desfazer.';
+  const destino =
+    fotos === 1
+      ? 'A foto continua guardada aqui, mas também não será enviada.'
+      : 'As fotos continuam guardadas aqui, mas também não serão enviadas.';
+  return `O lançamento sai do aparelho e não será enviado. ${destino} Não dá para desfazer.`;
+}
+
 function ciclarFoco(evento: KeyboardEvent<HTMLDialogElement>) {
   if (evento.key !== 'Tab') return;
   evento.preventDefault();
@@ -51,11 +60,12 @@ function useDialogoModal(gatilho: RefObject<HTMLElement | null>, aoDescartar: ()
 
 export function DialogoDeDescarte(props: {
   readonly item: ItemDaFila;
+  readonly fotos: number;
   readonly gatilho: RefObject<HTMLElement | null>;
   readonly aoCancelar: () => void;
   readonly aoDescartar: () => void;
 }) {
-  const { item, gatilho, aoCancelar, aoDescartar } = props;
+  const { item, fotos, gatilho, aoCancelar, aoDescartar } = props;
   const { referencia, descartarComPausa } = useDialogoModal(gatilho, aoDescartar);
   const { campo } = useFazendaNoCampo();
   const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
@@ -85,7 +95,7 @@ export function DialogoDeDescarte(props: {
           Descartar este lançamento?
         </h2>
         <p>{`${titulo} · ${detalhe}`}</p>
-        <p id="impacto-descarte">Sai do aparelho e não será enviado. Não dá para desfazer.</p>
+        <p id="impacto-descarte">{impactoDoDescarte(fotos)}</p>
         <div className="flex flex-col gap-2 min-[380px]:flex-row">
           <button
             type="button"

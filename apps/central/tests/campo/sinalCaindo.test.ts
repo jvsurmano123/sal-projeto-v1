@@ -71,8 +71,8 @@ test.describe('D-990 · sinal caindo no meio de um lote de 50: o banco fica com 
       }
       chamadas += 1;
       if (chamadas === 2) {
-        segundaCortada = true;
         await route.abort('internetdisconnected');
+        segundaCortada = true;
         return;
       }
       await route.continue();
@@ -104,9 +104,9 @@ test.describe('D-990 · sinal caindo no meio de um lote de 50: o banco fica com 
       }
       chamadas += 1;
       if (chamadas === 2) {
-        respostaPerdida = true;
         await route.fetch();
         await route.abort('internetdisconnected');
+        respostaPerdida = true;
         return;
       }
       await route.continue();

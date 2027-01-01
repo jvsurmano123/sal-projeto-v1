@@ -12,8 +12,10 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   evento_de_outra_pessoa: 'Só o gerente ou o admin corrige o lançamento de outra pessoa.',
   lancamento_anterior_nao_encontrado: 'O lançamento anterior não está mais no aparelho. Volte e abra o cocho de novo.',
   lancamento_anterior_diferente: 'O lançamento anterior não é deste cocho, deste dia ou deste suplemento.',
+  cocho_ja_lancado_no_aparelho:
+    'Não foi salvo: este cocho já tinha um lançamento guardado neste aparelho. Veja em Pendências.',
 };
 
 export function mensagemDoErro(codigo: string): string {
-  return MENSAGENS[codigo] ?? `Não foi possível salvar (${codigo}).`;
+  return MENSAGENS[codigo] ?? 'Não foi possível salvar. Confira os dados e tente de novo.';
 }

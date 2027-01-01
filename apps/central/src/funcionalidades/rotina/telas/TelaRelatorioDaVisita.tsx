@@ -1,9 +1,8 @@
-import { RESPOSTAS_DO_ROTEIRO, type Visita } from '@central/dominio';
+import { RESPOSTAS_DO_ROTEIRO, roteiroAMostrar, type Visita } from '@central/dominio';
 import { Botao } from '@central/ui';
-import { useState } from 'react';
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { AvisoDoEnvio, diaEHora, TextoLongo, useEnvio, Vazio } from '../../comum';
+import { AvisoDoEnvio, diaEHora, TextoLongo, Vazio } from '../../comum';
 import { EntregaDoRelatorio } from '../componentes/EntregaDoRelatorio.tsx';
+import { useRelatorioDaVisita } from '../dados/useRelatorioDaVisita.ts';
 import { MolduraDaVisita } from './TelaVisita.tsx';
 
 export const prancheta = 'T-105' as const;
@@ -13,11 +12,12 @@ const COR = { ok: 'text-status-ok', atencao: 'text-status-warning', problema: 't
 const LINHAS_DO_TEXTO = 14;
 
 function ResumoDoRoteiro({ visita }: { readonly visita: Visita }) {
+  const roteiro = roteiroAMostrar(visita.roteiro);
   return (
     <section className="flex flex-col gap-2 p-4">
-      <h2 className="font-body text-titulo-3 font-semibold">Roteiro · {visita.roteiro.length} itens</h2>
+      <h2 className="font-body text-titulo-3 font-semibold">Roteiro · {roteiro.length} itens</h2>
       {RESPOSTAS_DO_ROTEIRO.map((resposta) => {
-        const itens = visita.roteiro.filter((item) => item.resposta === resposta);
+        const itens = roteiro.filter((item) => item.resposta === resposta);
         return (
           <p key={resposta} className="flex gap-6 text-sm leading-5">
             <span className={`w-28 shrink-0 font-semibold tabular-nums ${COR[resposta]}`}>
@@ -34,7 +34,7 @@ function ResumoDoRoteiro({ visita }: { readonly visita: Visita }) {
 function DadosDaVisita({ visita }: { readonly visita: Visita }) {
   const km = visita.kmInicial !== null && visita.kmFinal !== null ? visita.kmFinal - visita.kmInicial : null;
   const linhas: ReadonlyArray<readonly [string, string]> = [
-    ['Checklist do roteiro', `${String(visita.roteiro.length)} itens`],
+    ['Checklist do roteiro', `${String(roteiroAMostrar(visita.roteiro).length)} itens`],
     ...(km === null ? [] : [['Km na visita', `${km.toLocaleString('pt-BR')} km`] as const]),
     ...(visita.checkoutEm === null ? [] : [['Check-out', diaEHora(visita.checkoutEm)] as const]),
   ];
@@ -57,29 +57,20 @@ function DadosDaVisita({ visita }: { readonly visita: Visita }) {
 }
 
 function EditorDoRelatorio({ visita, aoGravar }: { readonly visita: Visita; readonly aoGravar: () => void }) {
-  const { gestao } = useCasosDeUso();
-  const [relatorio, setRelatorio] = useState(visita.relatorio);
-  const { situacao, enviar } = useEnvio(aoGravar);
+  const { texto, mudado, situacao, escrever, salvar } = useRelatorioDaVisita(visita, aoGravar);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
       <div className="flex flex-col border border-border bg-card">
         <ResumoDoRoteiro visita={visita} />
         <section className="flex flex-col gap-3 border-t border-border p-4">
           <h2 className="font-body text-titulo-3 font-semibold">Resumo e recomendações</h2>
-          <TextoLongo rotulo="Texto do relatório" valor={relatorio} linhas={LINHAS_DO_TEXTO} aoMudar={setRelatorio} />
+          <TextoLongo rotulo="Texto do relatório" valor={texto} linhas={LINHAS_DO_TEXTO} aoMudar={escrever} />
           <AvisoDoEnvio situacao={situacao} />
-          <Botao
-            className="self-start"
-            disabled={relatorio === visita.relatorio}
-            carregando={situacao.tipo === 'enviando'}
-            onClick={() => {
-              enviar(gestao.enviarVisita, { id: visita.id, comando: { tipo: 'salvar_relatorio', relatorio } });
-            }}
-          >
+          <Botao className="self-start" disabled={!mudado} carregando={situacao.tipo === 'enviando'} onClick={salvar}>
             Salvar relatório
           </Botao>
           <p className="text-sm text-muted-foreground">O rascunho por IA ainda não está ligado.</p>
-          <EntregaDoRelatorio visita={visita} salvo={relatorio === visita.relatorio ? 'sim' : 'nao'} />
+          <EntregaDoRelatorio visita={visita} salvo={mudado ? 'nao' : 'sim'} />
         </section>
       </div>
       <DadosDaVisita visita={visita} />

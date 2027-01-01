@@ -16,6 +16,7 @@ export type OpcoesDaComposicao = PortasDaEntrega &
     readonly suporte?: PortasDoSuporte;
     readonly reportarProblema?: AdaptadoresDoReportarProblema;
     readonly sociosDoCliente?: LigacaoDosSocios;
+    readonly campoGuardado?: () => Promise<boolean>;
   };
 
 export function composicaoDeExemploDoCenario(cenario: OpcoesDaComposicao) {
@@ -24,6 +25,7 @@ export function composicaoDeExemploDoCenario(cenario: OpcoesDaComposicao) {
     consultor: cenario.consultor ?? consultorDeExemplo,
     padroesDeTabela: padroesDeTabelaDeExemplo,
     sociosDoCliente: cenario.sociosDoCliente ?? criarSociosDoClienteEmMemoria(),
+    ...(cenario.campoGuardado === undefined ? {} : { campoGuardado: cenario.campoGuardado }),
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
     ...(cenario.suporte === undefined ? {} : { suporte: cenario.suporte }),
     ...(cenario.reportarProblema === undefined ? {} : { reportarProblema: cenario.reportarProblema }),

@@ -78,8 +78,8 @@ export function TelaAgenda() {
         </div>
       </div>
       <ConteudoDaLeitura leitura={leitura} rotulo="Carregando a agenda">
-        {(visitas) => (
-          <SemanaDaAgenda dias={dias} visitas={visitas} hoje={gestao.hoje()} nomeDaFazenda={nomeDaFazenda} />
+        {(periodo) => (
+          <SemanaDaAgenda dias={dias} periodo={periodo} hoje={gestao.hoje()} nomeDaFazenda={nomeDaFazenda} />
         )}
       </ConteudoDaLeitura>
       <FrequenciaDoMes hoje={gestao.hoje()} />

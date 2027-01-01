@@ -37,8 +37,8 @@ function quantoFoi(campos: Campos): string | null {
   return cabecas === null ? null : `${numero(cabecas)} cab`;
 }
 
-function horaCurta(iso: string): string {
-  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function horaCurta(iso: string, fuso: string): string {
+  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso });
 }
 
 export function descricaoDoLancamento(foto: PacoteDoCampo, lancamento: LancamentoDoCampo) {
@@ -46,7 +46,7 @@ export function descricaoDoLancamento(foto: PacoteDoCampo, lancamento: Lancament
   const local = localDoLancamento(foto, campos);
   const nome = NOME_DO_LANCAMENTO[lancamento.tipo];
   const quanto = quantoFoi(campos);
-  const lancado = `lançado ${diaCurto(lancamento.diaFato)} ${horaCurta(lancamento.registradoEm)}`;
+  const lancado = `lançado ${diaCurto(lancamento.diaFato)} ${horaCurta(lancamento.registradoEm, foto.fuso)}`;
   return {
     titulo: local === null ? nome : `${nome} · ${local}`,
     detalhe: quanto === null ? lancado : `${quanto} · ${lancado}`,

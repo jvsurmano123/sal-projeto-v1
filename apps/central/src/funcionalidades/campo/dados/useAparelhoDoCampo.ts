@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
+import {
+  conferirAberturaSemSinal,
+  observarAberturaSemSinal,
+  partesDoNavegador,
+  type ChecagemDoAparelho,
+} from './abreSemSinal.ts';
 
-export type ChecagemDoAparelho = 'sim' | 'nao' | 'sem_suporte';
+export type { ChecagemDoAparelho };
 
 export type AparelhoDoCampo = {
+  readonly leitura: 'lendo' | 'lido';
   readonly protegido: ChecagemDoAparelho;
   readonly instalado: ChecagemDoAparelho;
   readonly abreSemSinal: ChecagemDoAparelho;
@@ -10,7 +17,8 @@ export type AparelhoDoCampo = {
   readonly cotaEmBytes: number | null;
 };
 
-const INICIAL: AparelhoDoCampo = {
+const LENDO: AparelhoDoCampo = {
+  leitura: 'lendo',
   protegido: 'sem_suporte',
   instalado: 'sem_suporte',
   abreSemSinal: 'sem_suporte',
@@ -23,42 +31,66 @@ function instaladoNaTela(): ChecagemDoAparelho {
   return window.matchMedia('(display-mode: standalone)').matches ? 'sim' : 'nao';
 }
 
-function abreSemSinal(): ChecagemDoAparelho {
-  if (!('serviceWorker' in navigator)) return 'sem_suporte';
-  return navigator.serviceWorker.controller === null ? 'nao' : 'sim';
+async function lerProtecao(): Promise<ChecagemDoAparelho> {
+  try {
+    return (await navigator.storage.persisted()) ? 'sim' : 'nao';
+  } catch {
+    return 'sem_suporte';
+  }
+}
+
+async function lerEspaco(): Promise<Pick<AparelhoDoCampo, 'usoEmBytes' | 'cotaEmBytes'>> {
+  try {
+    const { usage, quota } = await navigator.storage.estimate();
+    return { usoEmBytes: usage ?? null, cotaEmBytes: quota ?? null };
+  } catch {
+    return { usoEmBytes: null, cotaEmBytes: null };
+  }
 }
 
 async function lerAparelho(): Promise<AparelhoDoCampo> {
-  const base = { ...INICIAL, instalado: instaladoNaTela(), abreSemSinal: abreSemSinal() };
-  if (!('storage' in navigator)) return base;
-  const [protegido, estimativa] = await Promise.all([navigator.storage.persisted(), navigator.storage.estimate()]);
-  return {
-    ...base,
-    protegido: protegido ? 'sim' : 'nao',
-    usoEmBytes: estimativa.usage ?? null,
-    cotaEmBytes: estimativa.quota ?? null,
-  };
+  const [protegido, espaco, abreSemSinal] = await Promise.all([
+    lerProtecao(),
+    lerEspaco(),
+    conferirAberturaSemSinal(partesDoNavegador()),
+  ]);
+  return { leitura: 'lido', protegido, instalado: instaladoNaTela(), abreSemSinal, ...espaco };
+}
+
+async function pedirProtecao(): Promise<ChecagemDoAparelho> {
+  try {
+    return (await navigator.storage.persist()) ? 'sim' : 'nao';
+  } catch {
+    return 'nao';
+  }
 }
 
 export function useAparelhoDoCampo() {
-  const [aparelho, setAparelho] = useState<AparelhoDoCampo>(INICIAL);
+  const [aparelho, setAparelho] = useState<AparelhoDoCampo>(LENDO);
+  const [pedidoDeProtecao, setPedidoDeProtecao] = useState<'nenhum' | 'recusado'>('nenhum');
   useEffect(() => {
-    let vivo = true;
-    void lerAparelho()
-      .catch(() => INICIAL)
-      .then((lido) => {
-        if (vivo) setAparelho(lido);
+    let leituraAtual = 0;
+    const reler = () => {
+      leituraAtual += 1;
+      const estaLeitura = leituraAtual;
+      void lerAparelho().then((lido) => {
+        if (estaLeitura === leituraAtual) setAparelho(lido);
       });
+    };
+    reler();
+    const parar = observarAberturaSemSinal(reler);
     return () => {
-      vivo = false;
+      leituraAtual += 1;
+      parar();
     };
   }, []);
   return {
     aparelho,
+    pedidoDeProtecao,
     proteger: async () => {
-      if (!('storage' in navigator)) return;
-      const protegido = await navigator.storage.persist().catch(() => false);
-      setAparelho((atual) => ({ ...atual, protegido: protegido ? 'sim' : 'nao' }));
+      const protegido = await pedirProtecao();
+      setPedidoDeProtecao(protegido === 'sim' ? 'nenhum' : 'recusado');
+      setAparelho((atual) => ({ ...atual, protegido }));
     },
   };
 }

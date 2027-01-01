@@ -67,6 +67,7 @@ function montar(perfil: 'gerente' | 'admin') {
       return sucesso(resultados);
     },
     decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    lerSituacoes: () => Promise.resolve(sucesso([])),
     fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   let proximo = 0;
@@ -145,6 +146,7 @@ describe('E5.2 · T-250 · o escritório lança o estoque pela mesma cadeia do c
           ),
         ),
       decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+      lerSituacoes: () => Promise.resolve(sucesso([])),
       fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
     };
     const lancar = criarLancarEstoqueDoEscritorio({

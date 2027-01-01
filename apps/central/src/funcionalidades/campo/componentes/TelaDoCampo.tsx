@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { ApoioDaTela } from '../../casca/componentes/ApoioDaTela.tsx';
 import { FaixaDoAmbienteDeValidacao } from '../../casca/componentes/FaixaDoAmbienteDeValidacao.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
-import { useFotosPendentes } from '../dados/useFotosPendentes.ts';
+import { useFotosAguardando } from '../dados/useFotosDoCampo.ts';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { estadoDaFaixa, filaDeOutrasPessoas } from './estadoDaFaixa.ts';
 import { FaixaDeOutrasPessoas } from './FaixaDeOutrasPessoas.tsx';
@@ -22,7 +22,7 @@ export type PropsTelaDoCampo = {
 
 export function FaixasDoCampo() {
   const { campo, perfil, online, semSinalDesde, envio, fazendaId, modoCorrecao } = useFazendaNoCampo();
-  const fotos = useFotosPendentes();
+  const fotos = useFotosAguardando();
   const { agora } = useCasosDoCampo();
   const estado = estadoDaFaixa({
     fila: campo.fila,

@@ -5,6 +5,8 @@ import { ROTULO_DE_CAMPO } from '../compartilhado/classes.ts';
 import { EscolhaEmBotoes } from '../compartilhado/EscolhaEmBotoes.tsx';
 import { GRUPOS_DA_ESTRUTURA, GRUPOS_DO_SOLO, type RascunhoDaAvaliacao } from './avaliacao.ts';
 import { CaixaDeEscolha, LinhaDeEscolha } from './EscolhasNativas.tsx';
+import { AvisoDoLimite } from '../../../componentes/AvisoDoLimite.tsx';
+import { marcasDoLimite } from '../../../componentes/limiteDoTexto.ts';
 
 type Props = {
   readonly avaliacao: RascunhoDaAvaliacao;
@@ -116,6 +118,28 @@ export function CamposDoCapim({ avaliacao, mudar }: Props) {
   );
 }
 
+const CULTURA = 'cultura-da-agricultura';
+
+function CampoDaAgricultura({ avaliacao, mudar }: Props) {
+  return (
+    <label className="flex min-h-13 items-center justify-between gap-3 px-3 text-base text-foreground">
+      Área de agricultura?
+      <input
+        id={CULTURA}
+        type="text"
+        {...marcasDoLimite(CULTURA, avaliacao.agricultura)}
+        placeholder="Não"
+        aria-label="Área de agricultura? Qual cultura"
+        value={avaliacao.agricultura}
+        onChange={(evento) => {
+          mudar({ agricultura: evento.target.value });
+        }}
+        className="h-13 min-w-0 flex-1 bg-transparent text-right font-semibold outline-none placeholder:text-foreground"
+      />
+    </label>
+  );
+}
+
 export function CamposDaEstrutura({ avaliacao, mudar }: Props) {
   return (
     <>
@@ -156,20 +180,9 @@ export function CamposDaEstrutura({ avaliacao, mudar }: Props) {
               }}
             />
           ))}
-          <label className="flex min-h-13 items-center justify-between gap-3 px-3 text-base text-foreground">
-            Área de agricultura?
-            <input
-              type="text"
-              placeholder="Não"
-              aria-label="Área de agricultura? Qual cultura"
-              value={avaliacao.agricultura}
-              onChange={(evento) => {
-                mudar({ agricultura: evento.target.value });
-              }}
-              className="h-13 min-w-0 flex-1 bg-transparent text-right font-semibold outline-none placeholder:text-foreground"
-            />
-          </label>
+          <CampoDaAgricultura avaliacao={avaliacao} mudar={mudar} />
         </div>
+        <AvisoDoLimite campoId={CULTURA} texto={avaliacao.agricultura} />
       </section>
     </>
   );

@@ -1,5 +1,6 @@
 import type { CategoriaDoCampo, FatoDoCampo, PacoteDoCampo } from '@central/dominio';
 import { eraDeIdade, lerInteiro, lerNumero, racaNoPayload, textoOuNulo } from './apoioDoRebanho.ts';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 export type ValoresDaCompra = {
   readonly pastoId: string;
@@ -35,7 +36,8 @@ export type SituacaoDaCompra = {
 
 function faltaDoDestino(valores: ValoresDaCompra): string | undefined {
   if (valores.pastoId === '') return 'Escolha o pasto de destino';
-  return valores.juntarId === '' && valores.novoNome.trim() === '' ? 'Dê um nome ao lote novo' : undefined;
+  if (valores.juntarId !== '') return undefined;
+  return valores.novoNome.trim() === '' ? 'Dê um nome ao lote novo' : faltaEncurtar(valores.novoNome);
 }
 
 function faltaDosAnimais(situacao: Omit<SituacaoDaCompra, 'oQueFalta'>, valores: ValoresDaCompra) {
@@ -58,7 +60,10 @@ export function situacaoDaCompra(foto: PacoteDoCampo, valores: ValoresDaCompra):
     meses: lerInteiro(valores.idade),
     pesoMedio: lerNumero(valores.peso),
   };
-  return { ...base, oQueFalta: faltaDoDestino(valores) ?? faltaDosAnimais(base, valores) };
+  return {
+    ...base,
+    oQueFalta: faltaDoDestino(valores) ?? faltaDosAnimais(base, valores) ?? faltaEncurtar(valores.gta),
+  };
 }
 
 export function fatoDaCompra(foto: PacoteDoCampo, hoje: string, valores: ValoresDaCompra): FatoDoCampo | null {

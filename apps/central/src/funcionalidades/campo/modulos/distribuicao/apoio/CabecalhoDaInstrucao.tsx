@@ -3,11 +3,13 @@ import { numero } from '../../../componentes/formatos.ts';
 import { AvisoDoCocho, AvisoSemPlano } from './AvisoDoCocho.tsx';
 import { sacosPorExtenso } from './numeros.ts';
 
-function AvisosDaInstrucao({ parada }: { readonly parada: ParadaDaRota }) {
+type PropsDoCabecalho = { readonly parada: ParadaDaRota; readonly bloqueado: boolean };
+
+function AvisosDaInstrucao({ parada, bloqueado }: PropsDoCabecalho) {
   const { instrucao, lancamentoId, sacosLancados } = parada;
   return (
     <>
-      {lancamentoId === null ? null : (
+      {lancamentoId === null || bloqueado ? null : (
         <p role="status" className="border-l-4 border-status-info bg-status-info-soft p-3 text-base leading-5">
           {`Este cocho já foi lançado: ${sacosPorExtenso(sacosLancados ?? 0)}. Se salvar, vira outro lançamento.`}
         </p>
@@ -22,7 +24,7 @@ function AvisosDaInstrucao({ parada }: { readonly parada: ParadaDaRota }) {
   );
 }
 
-export function CabecalhoDaInstrucao({ parada }: { readonly parada: ParadaDaRota }) {
+export function CabecalhoDaInstrucao({ parada, bloqueado }: PropsDoCabecalho) {
   const { instrucao, suplemento, lote, cabecas } = parada;
   return (
     <>
@@ -50,7 +52,7 @@ export function CabecalhoDaInstrucao({ parada }: { readonly parada: ParadaDaRota
           </p>
         ) : null}
       </section>
-      <AvisosDaInstrucao parada={parada} />
+      <AvisosDaInstrucao parada={parada} bloqueado={bloqueado} />
     </>
   );
 }

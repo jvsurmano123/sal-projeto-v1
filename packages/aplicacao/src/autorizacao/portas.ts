@@ -3,7 +3,10 @@ import type { Instante, PapelNaEquipeMaxima, Resultado, UsuarioParaAutorizar } f
 export type Sessao = { readonly usuarioId: string };
 
 export type EstadoDaSessao =
-  { readonly tipo: 'ativa'; readonly sessao: Sessao } | { readonly tipo: 'sem_sessao' } | { readonly tipo: 'expirada' };
+  | { readonly tipo: 'ativa'; readonly sessao: Sessao }
+  | { readonly tipo: 'sem_sessao' }
+  | { readonly tipo: 'expirada' }
+  | { readonly tipo: 'sem_conexao' };
 
 export type FalhaDeConexao = { readonly codigo: 'sem_conexao' } | { readonly codigo: 'falha_no_servidor' };
 

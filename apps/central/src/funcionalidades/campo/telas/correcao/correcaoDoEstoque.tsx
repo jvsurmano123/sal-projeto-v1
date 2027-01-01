@@ -11,6 +11,7 @@ import {
   Recusa,
   useSalvarCorrecao,
 } from './correcaoComum.tsx';
+import { faltaEncurtar } from '../../componentes/limiteDoTexto.ts';
 
 type Entrada = PayloadsDoCampo['estoque_entrada'];
 type Baixa = PayloadsDoCampo['estoque_baixa'];
@@ -29,6 +30,7 @@ function FormularioDaEntrada({ item, payload }: { readonly item: ItemDaFila; rea
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
+        oQueFalta={faltaEncurtar(observacao)}
         aoSalvar={() => {
           void correcao.salvar({
             tipo: 'estoque_entrada',
@@ -70,6 +72,7 @@ function FormularioDaBaixa({ item, payload }: { readonly item: ItemDaFila; reado
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
+        oQueFalta={faltaEncurtar(motivo)}
         aoSalvar={() => {
           void correcao.salvar({
             tipo: 'estoque_baixa',
@@ -99,6 +102,7 @@ function FormularioDoAjuste({ item, payload }: { readonly item: ItemDaFila; read
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
+        oQueFalta={faltaEncurtar(motivo)}
         aoSalvar={() => {
           void correcao.salvar({
             tipo: 'estoque_ajuste',
@@ -135,6 +139,7 @@ function FormularioDaBatida({ item, payload }: { readonly item: ItemDaFila; read
       <Recusa texto={correcao.recusa} />
       <BotaoSalvar
         estado={correcao.salvando ? 'salvando' : 'pronto'}
+        oQueFalta={faltaEncurtar(observacao)}
         aoSalvar={() => {
           void correcao.salvar({
             tipo: 'batida',

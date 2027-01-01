@@ -8,7 +8,13 @@ import { RodapeDaRotina } from '../compartilhado/RodapeDaRotina.tsx';
 import { SeletorNativo } from '../compartilhado/SeletorNativo.tsx';
 import { opcoesDePasto } from '../compartilhado/opcoesDePasto.ts';
 import { useLancar } from '../compartilhado/useLancar.ts';
-import { AVALIACAO_VAZIA, epocaDoAno, payloadDaAvaliacao, type RascunhoDaAvaliacao } from './avaliacao.ts';
+import {
+  AVALIACAO_VAZIA,
+  epocaDoAno,
+  oQueFaltaNaAvaliacao,
+  payloadDaAvaliacao,
+  type RascunhoDaAvaliacao,
+} from './avaliacao.ts';
 import { CamposDaEstrutura, CamposDoCapim, FotosDaAvaliacao } from './CamposDaAvaliacao.tsx';
 
 export const prancheta = 'T-550' as const;
@@ -36,7 +42,7 @@ export function TelaAvaliacaoDePasto() {
           rotulo="Salvar avaliação"
           confirmacao="Avaliação salva"
           estado={estado}
-          oQueFalta={avaliacao.pastoId === '' ? 'Escolha o pasto' : undefined}
+          oQueFalta={oQueFaltaNaAvaliacao(avaliacao)}
           aoSalvar={() => {
             void enviar({ tipo: 'avaliacao_pasto', payload: payloadDaAvaliacao(avaliacao) }).then((id) => {
               if (id !== null) void foto.anexarAoEvento(id);

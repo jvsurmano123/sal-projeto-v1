@@ -7,6 +7,7 @@ import type {
   ResultadoDoEnvio,
   ServidorDoCampo,
   SituacaoDecidida,
+  SituacaoNoServidor,
 } from '@central/aplicacao';
 import {
   esquemaDaFichaDaBatida,
@@ -23,6 +24,8 @@ import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { falhaDaConsulta } from '../supabase/respostaDaLeitura.ts';
 
 const FUNCAO = 'registrar-eventos';
+const LIMITE_DO_ENVIO_EM_MS = 60_000;
+const LIMITE_DO_PACOTE_EM_MS = 120_000;
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDosEventosRegistrados);
 
 function resultadoDoEvento(
@@ -46,7 +49,7 @@ async function registrar(
   { fazendaId, lancamentos }: Remessa,
 ): Promise<Resultado<ReadonlyArray<ResultadoDoEnvio>, FalhaDeConexao>> {
   const corpo = { fazendaId, aparelhoId: aparelhoId(), segredoDoAparelho: segredo(), eventos: lancamentos };
-  const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: corpo });
+  const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: corpo, timeout: LIMITE_DO_ENVIO_EM_MS });
   if (chamada.error !== null) {
     return falha(
       chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
@@ -122,6 +125,36 @@ export function criarLeitorDePacote(rpc: RpcDoPacote): ServidorDoCampo['lerPacot
   };
 }
 
+const SITUACOES_NO_SERVIDOR = ['aceito', 'em_revisao', 'aguardando_aprovacao', 'rejeitado', 'anulado'] as const;
+
+export type LinhaDaSituacao = { readonly id: string; readonly situacao: string };
+
+export function situacoesDasLinhas(linhas: ReadonlyArray<LinhaDaSituacao>): ReadonlyArray<SituacaoNoServidor> {
+  return linhas.flatMap(({ id, situacao: lida }) => {
+    const situacao = SITUACOES_NO_SERVIDOR.find((conhecida) => conhecida === lida);
+    return situacao === undefined ? [] : [{ id, situacao }];
+  });
+}
+
+const EVENTOS_POR_CONSULTA = 50;
+
+function lerSituacoes(cliente: ClienteSupabase): ServidorDoCampo['lerSituacoes'] {
+  return async (fazendaId, ids) => {
+    const linhas: LinhaDaSituacao[] = [];
+    for (let inicio = 0; inicio < ids.length; inicio += EVENTOS_POR_CONSULTA) {
+      const lidas = await cliente
+        .from('evento')
+        .select('id, situacao')
+        .eq('fazenda_id', fazendaId)
+        .in('id', ids.slice(inicio, inicio + EVENTOS_POR_CONSULTA))
+        .abortSignal(AbortSignal.timeout(LIMITE_DO_ENVIO_EM_MS));
+      if (lidas.error !== null) return falha(falhaDaConsulta(lidas.status));
+      linhas.push(...lidas.data);
+    }
+    return sucesso(situacoesDasLinhas(linhas));
+  };
+}
+
 export function criarServidorDoCampoSupabase(
   cliente: ClienteSupabase,
   aparelhoId: () => string,
@@ -129,9 +162,10 @@ export function criarServidorDoCampoSupabase(
 ): ServidorDoCampo {
   return {
     lerPacote: criarLeitorDePacote(async (nome, args) => {
-      const resposta = await cliente.rpc(nome, args);
+      const resposta = await cliente.rpc(nome, args).abortSignal(AbortSignal.timeout(LIMITE_DO_PACOTE_EM_MS));
       return { data: resposta.data, error: resposta.error, status: resposta.status };
     }),
+    lerSituacoes: lerSituacoes(cliente),
     registrar: (fazendaId, lancamentos) => registrar(cliente, { aparelhoId, segredo }, { fazendaId, lancamentos }),
     decidir: (comando) => decidir(cliente, comando),
     fichaDaBatida: (ficha) => fichaDaBatida(cliente, ficha),

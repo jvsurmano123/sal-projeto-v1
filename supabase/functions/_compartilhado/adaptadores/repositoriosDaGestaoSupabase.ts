@@ -8,6 +8,7 @@ import {
   esquemaDaLinhaDoContrato,
   esquemaDaLinhaDoPedido,
   linhaDoRegistro,
+  roteiroParaGravar,
   type Json,
 } from '@central/contratos';
 import {
@@ -110,7 +111,10 @@ export function criarRepositorioDasVisitasSupabase(cliente: ClienteDoServidor): 
       return converter(lida, (linha) => esquemaDaLinhaDaVisita.parse(linha));
     },
     jaGravou: criarConsultaDaChave(cliente),
-    guardar: async (gravacao) => resultadoDaGravacao(await cliente.rpc('guardar_visita', argumentos(gravacao))),
+    guardar: async (gravacao) => {
+      const registro = { ...gravacao.registro, roteiro: roteiroParaGravar(gravacao.registro.roteiro) };
+      return resultadoDaGravacao(await cliente.rpc('guardar_visita', argumentos({ ...gravacao, registro })));
+    },
   };
 }
 

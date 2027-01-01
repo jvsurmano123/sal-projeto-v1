@@ -40,6 +40,7 @@ function Observacao({ visitaId }: { readonly visitaId: string }) {
     <section aria-label="Observação" className="flex flex-col gap-3">
       <CaixaDeTexto
         rotulo="Observação"
+        limite="sem_limite"
         placeholder="O que você viu na fazenda"
         valor={texto}
         aoMudar={(novo) => {

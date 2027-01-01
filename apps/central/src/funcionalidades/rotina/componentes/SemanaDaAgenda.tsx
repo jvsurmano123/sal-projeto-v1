@@ -1,9 +1,11 @@
+import type { VisitaIlegivel, VisitasDoPeriodo } from '@central/aplicacao';
 import type { Visita } from '@central/dominio';
 import { SeloDeStatus } from '@central/ui';
 import { Link } from 'react-router';
 import { nomeDoDia, textoDoDia } from '../../comum';
 import { SELO_DA_VISITA } from '../textos.ts';
 import { caminhoDaVisita } from './LinhaDaVisita.tsx';
+import { VisitasComFalha } from './VisitasComFalha.tsx';
 
 type NomeDaFazenda = (id: string) => string;
 
@@ -26,6 +28,7 @@ function ColunaDoDia(props: {
   readonly titulo: string;
   readonly marca: 'hoje' | 'comum';
   readonly visitas: ReadonlyArray<Visita>;
+  readonly ilegiveis: ReadonlyArray<VisitaIlegivel>;
   readonly nomeDaFazenda: NomeDaFazenda;
 }) {
   return (
@@ -40,7 +43,10 @@ function ColunaDoDia(props: {
         {props.marca === 'hoje' ? ' · hoje' : ''}
       </h2>
       <div className="flex flex-col gap-2 p-2">
-        {props.visitas.length === 0 ? <p className="px-1 text-xs text-muted-foreground">livre</p> : null}
+        {props.visitas.length + props.ilegiveis.length === 0 ? (
+          <p className="px-1 text-xs text-muted-foreground">livre</p>
+        ) : null}
+        <VisitasComFalha visitas={props.ilegiveis} nomeDaFazenda={props.nomeDaFazenda} />
         {props.visitas.map((visita) => (
           <CartaoDaVisita key={visita.id} visita={visita} fazenda={props.nomeDaFazenda(visita.fazendaId)} />
         ))}
@@ -55,13 +61,16 @@ function tituloDoDia(dia: string): string {
 
 export function SemanaDaAgenda(props: {
   readonly dias: ReadonlyArray<string>;
-  readonly visitas: ReadonlyArray<Visita>;
+  readonly periodo: VisitasDoPeriodo;
   readonly hoje: string;
   readonly nomeDaFazenda: NomeDaFazenda;
 }) {
   const duteis = props.dias.slice(0, 5);
   const fimDeSemana = props.dias.slice(5);
-  const doDia = (lista: ReadonlyArray<string>) => props.visitas.filter((visita) => lista.includes(visita.dia));
+  const doDia = (lista: ReadonlyArray<string>) => ({
+    visitas: props.periodo.visitas.filter(({ dia }) => lista.includes(dia)),
+    ilegiveis: props.periodo.ilegiveis.filter(({ dia }) => lista.includes(dia)),
+  });
   return (
     <div className="grid grid-cols-1 border border-border md:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,0.7fr)]">
       {duteis.map((dia) => (
@@ -69,14 +78,14 @@ export function SemanaDaAgenda(props: {
           key={dia}
           titulo={tituloDoDia(dia)}
           marca={dia === props.hoje ? 'hoje' : 'comum'}
-          visitas={doDia([dia])}
+          {...doDia([dia])}
           nomeDaFazenda={props.nomeDaFazenda}
         />
       ))}
       <ColunaDoDia
         titulo={fimDeSemana.map((dia) => nomeDoDia(dia)).join(' · ')}
         marca={fimDeSemana.includes(props.hoje) ? 'hoje' : 'comum'}
-        visitas={doDia(fimDeSemana)}
+        {...doDia(fimDeSemana)}
         nomeDaFazenda={props.nomeDaFazenda}
       />
     </div>

@@ -1,6 +1,6 @@
-import type { ErroDeLancarNoCampo } from '@central/aplicacao';
 import type { FatoDoCampo } from '@central/dominio';
 import { useCallback, useState } from 'react';
+import { SEM_ESPACO_NO_APARELHO } from '../../../componentes/motivosDaRecusa.ts';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { mensagemDoErro } from './mensagemDoErro.ts';
 
@@ -8,7 +8,7 @@ export type EstadoDoLancamento =
   | { readonly tipo: 'parado' }
   | { readonly tipo: 'salvando' }
   | { readonly tipo: 'salvo' }
-  | { readonly tipo: 'erro'; readonly erro: ErroDeLancarNoCampo; readonly mensagem: string };
+  | { readonly tipo: 'erro'; readonly mensagem: string };
 
 const PARADO: EstadoDoLancamento = { tipo: 'parado' };
 
@@ -19,12 +19,16 @@ export function useLancar() {
   const enviar = useCallback(
     async (fato: FatoDoCampo): Promise<string | null> => {
       setEstado({ tipo: 'salvando' });
-      const resultado = await lancar(fato);
+      const resultado = await lancar(fato).catch(() => null);
+      if (resultado === null) {
+        setEstado({ tipo: 'erro', mensagem: SEM_ESPACO_NO_APARELHO });
+        return null;
+      }
       if (resultado.ok) {
         setEstado({ tipo: 'salvo' });
         return resultado.valor.id;
       }
-      setEstado({ tipo: 'erro', erro: resultado.erro, mensagem: mensagemDoErro(resultado.erro) });
+      setEstado({ tipo: 'erro', mensagem: mensagemDoErro(resultado.erro) });
       return null;
     },
     [lancar],

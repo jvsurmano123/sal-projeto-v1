@@ -3,7 +3,8 @@ import {
   autorizarLancamento,
   diaNaFazenda,
   falha,
-  fotoDoAparelho,
+  distribuicoesForaDosNumeros,
+  fotoComNaoRefletidos,
   sucesso,
   VERSAO_DA_REGRA_DO_CAMPO,
   VERSAO_DO_PAYLOAD_DO_CAMPO,
@@ -12,13 +13,14 @@ import {
   type ErroDoCampo,
   type FatoDoCampo,
   type LancamentoDoCampo,
+  type NaoRefletido,
   type PacoteDoCampo,
   type RecusaNaFazenda,
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
-import type { CofreDoCampo } from './portas.ts';
+import type { CofreDoCampo, ItemDaFila } from './portas.ts';
 
 export type DependenciasDeLancarNoCampo = {
   readonly cofre: CofreDoCampo;
@@ -34,7 +36,10 @@ export type ComandoDeLancarNoCampo = {
   readonly autorNome?: string | null;
 };
 
-export type ErroDeLancarNoCampo = ErroDoCampo | RecusaNaFazenda | { readonly codigo: 'sem_pacote_no_aparelho' };
+export type CochoJaGuardado = { readonly codigo: 'cocho_ja_lancado_no_aparelho' };
+
+export type ErroDeLancarNoCampo =
+  ErroDoCampo | RecusaNaFazenda | CochoJaGuardado | { readonly codigo: 'sem_pacote_no_aparelho' };
 
 export type LancadoNoAparelho = { readonly id: string; readonly decisao: DecisaoDeAutorizacao };
 
@@ -56,6 +61,18 @@ export function montarLancamento(
   };
 }
 
+export function cochoJaGuardado(
+  fila: ReadonlyArray<ItemDaFila>,
+  naoRefletidos: ReadonlyArray<NaoRefletido>,
+  { diaFato, fato }: Pick<ComandoDeLancarNoCampo, 'diaFato' | 'fato'>,
+): CochoJaGuardado | null {
+  if (fato.tipo !== 'distribuicao') return null;
+  const cocho = { cochoId: fato.payload.cochoId, dia: diaFato };
+  return distribuicoesForaDosNumeros(fila, naoRefletidos, cocho).length === 0
+    ? null
+    : { codigo: 'cocho_ja_lancado_no_aparelho' };
+}
+
 function identificacaoDoLancamento(ids: GeradorDeId, agora: number, autorId: string) {
   return { id: ids.gerar(), registradoEm: new Date(agora).toISOString(), autorId };
 }
@@ -65,7 +82,10 @@ export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancar
     const { usuario, fazendaId, fato } = comando;
     const pacote = await cofre.lerPacote(fazendaId);
     if (pacote === null) return falha({ codigo: 'sem_pacote_no_aparelho' });
-    const foto = fotoDoAparelho(pacote, await cofre.lerFila(fazendaId));
+    const fila = await cofre.lerFila(fazendaId);
+    const { foto, naoRefletidos } = fotoComNaoRefletidos(pacote, fila);
+    const guardado = cochoJaGuardado(fila, naoRefletidos, comando);
+    if (guardado !== null) return falha(guardado);
     const autorizado = autorizarLancamento(foto, fato, usuario);
     if (!autorizado.ok) return autorizado;
     const agora = relogio.agora();

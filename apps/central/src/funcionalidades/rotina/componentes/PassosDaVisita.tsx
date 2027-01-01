@@ -1,4 +1,4 @@
-import type { ComandoDaVisita, Visita } from '@central/dominio';
+import { roteiroAMostrar, type ComandoDaVisita, type Visita } from '@central/dominio';
 import { BotaoDeCampo } from '@central/ui';
 import { useState, type ReactNode } from 'react';
 import { lerDecimal } from '../../comum';
@@ -68,9 +68,10 @@ function LinhaDoResumo({ rotulo, valor }: { readonly rotulo: string; readonly va
 }
 
 function ResumoDaSaida({ visita }: { readonly visita: Visita }) {
-  const total = visita.roteiro.length;
-  const feitos = visita.roteiro.filter(({ resposta }) => resposta !== null).length;
-  const contar = (resposta: string) => visita.roteiro.filter((item) => item.resposta === resposta).length;
+  const roteiro = roteiroAMostrar(visita.roteiro);
+  const total = roteiro.length;
+  const feitos = roteiro.filter(({ resposta }) => resposta !== null).length;
+  const contar = (resposta: string) => roteiro.filter((item) => item.resposta === resposta).length;
   return (
     <dl className="flex flex-col border border-border bg-card">
       <LinhaDoResumo rotulo="Roteiro" valor={`${String(feitos)} de ${String(total)}`} />

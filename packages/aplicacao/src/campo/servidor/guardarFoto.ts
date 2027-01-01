@@ -22,7 +22,7 @@ export type FotoParaGravar = FotoDoCampo & {
 
 export type RepositorioDasFotos = {
   readonly lerAutorDoEvento: (fazendaId: string, eventoId: string) => Leitura<string | null>;
-  readonly existeFoto: (id: string) => Leitura<boolean>;
+  readonly lerEventoDaFoto: (id: string) => Leitura<string | null>;
   readonly gravar: (foto: FotoParaGravar) => Promise<Resultado<null, FalhaDeConexao>>;
 };
 
@@ -51,18 +51,36 @@ export function caminhoDaFoto({ fazendaId, eventoId, id }: Pick<FotoDoCampo, 'fa
   return `${fazendaId}/${eventoId}/${id}.jpg`;
 }
 
+async function conferirAutor(
+  fotos: RepositorioDasFotos,
+  { usuario, foto }: ComandoDeGuardarFoto,
+): Promise<Resultado<null, ErroDeGuardarFoto>> {
+  const autor = await fotos.lerAutorDoEvento(foto.fazendaId, foto.eventoId);
+  if (!autor.ok) return autor;
+  if (autor.valor === null) return falha({ codigo: 'evento_nao_encontrado' });
+  return autor.valor === usuario.id ? sucesso(null) : falha({ codigo: 'foto_de_outra_pessoa' });
+}
+
+async function jaGuardada(
+  fotos: RepositorioDasFotos,
+  { id, eventoId }: FotoDoCampo,
+): Promise<Resultado<boolean, ErroDeGuardarFoto>> {
+  const evento = await fotos.lerEventoDaFoto(id);
+  if (!evento.ok) return evento;
+  if (evento.valor === null) return sucesso(false);
+  return evento.valor === eventoId ? sucesso(true) : falha({ codigo: 'foto_invalida' });
+}
+
 export function criarGuardarFoto({ fotos }: { readonly fotos: RepositorioDasFotos }) {
   return async ({ usuario, foto }: ComandoDeGuardarFoto): Promise<Resultado<FotoGuardada, ErroDeGuardarFoto>> => {
     const caminho = caminhoDaFoto(foto);
     const erro = erroDoArquivo(foto.jpeg);
     if (erro !== null) return falha(erro);
-    const autor = await fotos.lerAutorDoEvento(foto.fazendaId, foto.eventoId);
-    if (!autor.ok) return autor;
-    if (autor.valor === null) return falha({ codigo: 'evento_nao_encontrado' });
-    if (autor.valor !== usuario.id) return falha({ codigo: 'foto_de_outra_pessoa' });
-    const existe = await fotos.existeFoto(foto.id);
-    if (!existe.ok) return existe;
-    if (existe.valor) return sucesso({ caminho, repeticao: 'ja_guardada' });
+    const doAutor = await conferirAutor(fotos, { usuario, foto });
+    if (!doAutor.ok) return doAutor;
+    const guardada = await jaGuardada(fotos, foto);
+    if (!guardada.ok) return guardada;
+    if (guardada.valor) return sucesso({ caminho, repeticao: 'ja_guardada' });
     const gravado = await fotos.gravar({ ...foto, caminho, enviadaPor: usuario.id });
     return gravado.ok ? sucesso({ caminho, repeticao: 'primeira_vez' }) : gravado;
   };

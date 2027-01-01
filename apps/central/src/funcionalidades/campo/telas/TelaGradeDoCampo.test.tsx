@@ -49,9 +49,13 @@ describe('T-500 · grade de módulos por perfil (D-058)', () => {
     expect(await screen.findByText('Sem sinal · nada para enviar')).toBeTruthy();
   });
 
-  it('aparelho sem dados leva a preparar para o campo', async () => {
-    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, pacote: null });
+  it.each([
+    [true, 'Baixar dados de hoje'],
+    [false, 'Sem sinal: conecte para baixar'],
+  ])('aparelho sem dados, com internet %s, oferece "%s"', async (online, name) => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, pacote: null, online });
     expect(await screen.findByText('O aparelho ainda não tem os dados da fazenda')).toBeTruthy();
+    expect(await screen.findByRole('button', { name })).toBeTruthy();
   });
 });
 

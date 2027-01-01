@@ -9,15 +9,7 @@ import {
   type PacoteDoCampo,
   type SituacaoDoEvento,
 } from '@central/dominio';
-import type {
-  CofreDoCampo,
-  CorrecaoDoItem,
-  GravacaoDoLancamento,
-  ItemDaFila,
-  LancamentoGravado,
-  MarcacaoDoItem,
-  RepositorioDosLancamentos,
-} from '../campo/index.ts';
+import type { GravacaoDoLancamento, LancamentoGravado, RepositorioDosLancamentos } from '../campo/index.ts';
 import { comDecisao } from './decisaoEmMemoria.ts';
 
 function trocarPeloId<T extends { readonly id: string }>(
@@ -205,59 +197,6 @@ export function criarLancamentosEmMemoria(inicial: PacoteDoCampo, opcoes: { read
     recusarPorCorrida: (vezes: number) => {
       estado.recusasPorCorrida = vezes;
     },
-  };
-}
-
-function marcarItem(item: ItemDaFila, marcacoes: ReadonlyArray<MarcacaoDoItem>): ItemDaFila {
-  const marcacao = marcacoes.find(({ id }) => id === item.lancamento.id);
-  if (marcacao === undefined) return item;
-  return { ...item, situacao: marcacao.situacao, erro: marcacao.erro, enviadoEm: marcacao.enviadoEm };
-}
-
-function criarOuvintes() {
-  const ouvintes = new Set<() => void>();
-  return {
-    avisar: () => {
-      for (const ouvinte of ouvintes) ouvinte();
-      return Promise.resolve();
-    },
-    observar: (aoMudar: () => void) => {
-      ouvintes.add(aoMudar);
-      return () => {
-        ouvintes.delete(aoMudar);
-      };
-    },
-  };
-}
-
-function reabrirItem(item: ItemDaFila, id: string, correcao?: CorrecaoDoItem): ItemDaFila {
-  return item.lancamento.id === id
-    ? { ...item, ...correcao, situacao: 'aguardando_envio', erro: null, enviadoEm: null }
-    : item;
-}
-
-export function criarCofreDoCampoEmMemoria(): CofreDoCampo {
-  const pacotes = new Map<string, PacoteDoCampo>();
-  let fila: ReadonlyArray<ItemDaFila> = [];
-  const { avisar, observar } = criarOuvintes();
-  const mudar = (nova: ReadonlyArray<ItemDaFila>) => {
-    fila = nova;
-    return avisar();
-  };
-  return {
-    lerPacote: (fazendaId) => Promise.resolve(pacotes.get(fazendaId) ?? null),
-    guardarPacote: (pacote) => {
-      pacotes.set(pacote.fazendaId, pacote);
-      return avisar();
-    },
-    lerFila: (fazendaId) => Promise.resolve(fila.filter((item) => item.fazendaId === fazendaId)),
-    enfileirar: (item) => mudar([...fila, { ...item, ordem: fila.length + 1 }]),
-    marcar: (marcacoes) => mudar(fila.map((item) => marcarItem(item, marcacoes))),
-    descartar: (id) => mudar(fila.filter(({ lancamento }) => lancamento.id !== id)),
-    reabrir: (id, correcao) => mudar(fila.map((item) => reabrirItem(item, id, correcao))),
-    substituir: (idAntigo, novo) =>
-      mudar([...fila.filter(({ lancamento }) => lancamento.id !== idAntigo), { ...novo, ordem: fila.length + 1 }]),
-    observar,
   };
 }
 

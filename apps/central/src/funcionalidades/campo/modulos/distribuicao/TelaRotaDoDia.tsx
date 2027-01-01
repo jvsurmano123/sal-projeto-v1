@@ -8,6 +8,7 @@ import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { ResumoDaRota } from './apoio/ResumoDaRota.tsx';
 import { deuProblema, estaNoAparelho, foiLancada, useRotaDoRetiro, type ItemDaRota } from './apoio/useRotaDoRetiro.ts';
 import { cn } from '@central/ui';
+import { FORA_DOS_NUMEROS } from './apoio/textosDoCochoJaLancado.ts';
 import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
 
 export const prancheta = 'T-512' as const;
@@ -81,6 +82,7 @@ function LinhaDaRota({ item, posicao, proxima, para }: PropsDaLinha) {
         <span className={cn('text-base leading-5', deuProblema(item) && 'font-semibold text-status-danger')}>
           {descricao(item)}
         </span>
+        {item.foraDosNumeros ? <span className="text-base leading-5 text-foreground">{FORA_DOS_NUMEROS}</span> : null}
       </span>
       {proxima ? (
         <ChevronRight aria-hidden="true" size={22} strokeWidth={2.5} className="shrink-0 text-primary" />

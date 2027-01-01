@@ -13,9 +13,12 @@ export function useCampoNoAparelho(fazendaId: string): LeituraDoAparelho {
   useEffect(() => {
     let ativo = true;
     const ler = () => {
-      void lerCampo(fazendaId).then((campo) => {
-        if (ativo) setLeitura(campo === null ? { tipo: 'sem_dados' } : { tipo: 'pronta', campo });
-      });
+      lerCampo(fazendaId).then(
+        (campo) => {
+          if (ativo) setLeitura(campo === null ? { tipo: 'sem_dados' } : { tipo: 'pronta', campo });
+        },
+        () => undefined,
+      );
     };
     ler();
     const parar = observarCampo(ler);

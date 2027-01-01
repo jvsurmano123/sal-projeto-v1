@@ -4,6 +4,7 @@ import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { AvisoDeErro } from '../compartilhado/AvisoDeErro.tsx';
 import { CampoDeData } from '../compartilhado/CampoDeData.tsx';
+import { CaixaDeTexto } from '../compartilhado/CaixaDeTexto.tsx';
 import { EscolhaEmBotoes } from '../compartilhado/EscolhaEmBotoes.tsx';
 import { RodapeDaRotina } from '../compartilhado/RodapeDaRotina.tsx';
 import { SeletorNativo } from '../compartilhado/SeletorNativo.tsx';
@@ -11,6 +12,7 @@ import { opcoesDePasto } from '../compartilhado/opcoesDePasto.ts';
 import { useLancar } from '../compartilhado/useLancar.ts';
 import { AvisosDaVedacao } from './AvisosDaVedacao.tsx';
 import { TelaVedadoHoje } from './TelaVedadoHoje.tsx';
+import { faltaEncurtar } from '../../../componentes/limiteDoTexto.ts';
 
 export const prancheta = 'T-552' as const;
 
@@ -31,7 +33,8 @@ function textoDoQueFalta(preenchimento: Preenchimento): string | undefined {
   if (pastoId === '') return 'Escolha o pasto';
   if (inicio === '') return 'Informe o início';
   if (fim === '') return 'Informe o fim';
-  return motivo === 'outro' && motivoOutro.trim() === '' ? 'Escreva o motivo' : undefined;
+  if (motivo !== 'outro') return undefined;
+  return motivoOutro.trim() === '' ? 'Escreva o motivo' : faltaEncurtar(motivoOutro);
 }
 
 type PropsCampos = {
@@ -65,18 +68,14 @@ function CamposDaVedacao({ preenchimento, opcoes, aoMudar }: PropsCampos) {
         ]}
       />
       {preenchimento.motivo === 'outro' ? (
-        <label className="flex flex-col gap-1.5">
-          <span className="text-base leading-5 font-semibold">Qual motivo?</span>
-          <input
-            type="text"
-            value={preenchimento.motivoOutro}
-            placeholder="Ex.: cerca quebrada"
-            onChange={({ target }) => {
-              aoMudar({ motivoOutro: target.value });
-            }}
-            className="h-14 border-2 border-input bg-card px-3.5 text-base focus-visible:border-foreground focus-visible:outline-none"
-          />
-        </label>
+        <CaixaDeTexto
+          rotulo="Qual motivo?"
+          valor={preenchimento.motivoOutro}
+          placeholder="Ex.: cerca quebrada"
+          aoMudar={(motivoOutro) => {
+            aoMudar({ motivoOutro });
+          }}
+        />
       ) : null}
       <div className="grid grid-cols-2 gap-2">
         <CampoDeData

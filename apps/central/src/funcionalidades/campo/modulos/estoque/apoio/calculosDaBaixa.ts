@@ -1,5 +1,6 @@
 import type { FatoDoCampo } from '@central/dominio';
 import { quantidadePositiva } from './numeros.ts';
+import { faltaEncurtar } from '../../../componentes/limiteDoTexto.ts';
 
 export type ItemDaBaixa = { readonly insumoId: string; readonly quilos: string };
 
@@ -14,7 +15,7 @@ export function itensValidos(itens: ReadonlyArray<ItemDaBaixa>) {
 
 export function faltaNaBaixa({ itens, motivo }: ValoresDaBaixa): string | undefined {
   if (itensValidos(itens).length === 0) return 'Informe a quantidade';
-  return motivo.trim() === '' ? 'Escreva o motivo da baixa' : undefined;
+  return motivo.trim() === '' ? 'Escreva o motivo da baixa' : faltaEncurtar(motivo);
 }
 
 export function fatoDaBaixa({ itens, motivo }: ValoresDaBaixa): FatoDoCampo {

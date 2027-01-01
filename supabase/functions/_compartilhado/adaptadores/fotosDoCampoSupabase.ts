@@ -26,11 +26,11 @@ function lerAutorDoEvento(cliente: ClienteDoServidor): RepositorioDasFotos['lerA
   };
 }
 
-function existeFoto(cliente: ClienteDoServidor): RepositorioDasFotos['existeFoto'] {
+function lerEventoDaFoto(cliente: ClienteDoServidor): RepositorioDasFotos['lerEventoDaFoto'] {
   return async (id) => {
-    const { data, error, status } = await cliente.from('evento_foto').select('id').eq('id', id).maybeSingle();
+    const { data, error, status } = await cliente.from('evento_foto').select('evento_id').eq('id', id).maybeSingle();
     if (error !== null) return falha(falhaDoSupabase(status));
-    return sucesso(data !== null);
+    return sucesso(data?.evento_id ?? null);
   };
 }
 
@@ -56,11 +56,18 @@ function gravar(cliente: ClienteDoServidor): RepositorioDasFotos['gravar'] {
       .upload(foto.caminho, foto.jpeg, { contentType: TIPO_DO_JPEG, upsert: false });
     if (enviado.error !== null && !jaExiste(enviado.error)) return falha({ codigo: 'falha_no_servidor' });
     const { error, status } = await cliente.from('evento_foto').insert(linhaDaFoto(foto));
-    if (error === null || error.code === LINHA_JA_EXISTE) return sucesso(null);
-    return falha(falhaDoSupabase(status));
+    if (error === null) return sucesso(null);
+    if (error.code !== LINHA_JA_EXISTE) return falha(falhaDoSupabase(status));
+    const guardada = await lerEventoDaFoto(cliente)(foto.id);
+    if (!guardada.ok) return guardada;
+    return guardada.valor === foto.eventoId ? sucesso(null) : falha({ codigo: 'falha_no_servidor' });
   };
 }
 
 export function criarFotosDoCampoSupabase(cliente: ClienteDoServidor): RepositorioDasFotos {
-  return { lerAutorDoEvento: lerAutorDoEvento(cliente), existeFoto: existeFoto(cliente), gravar: gravar(cliente) };
+  return {
+    lerAutorDoEvento: lerAutorDoEvento(cliente),
+    lerEventoDaFoto: lerEventoDaFoto(cliente),
+    gravar: gravar(cliente),
+  };
 }

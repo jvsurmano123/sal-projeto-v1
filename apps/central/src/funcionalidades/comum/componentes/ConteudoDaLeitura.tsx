@@ -21,6 +21,10 @@ function Espera({ rotulo }: { readonly rotulo: string }) {
 const TEXTO_DO_ERRO: Readonly<Record<string, { readonly titulo: string; readonly texto: string }>> = {
   sem_conexao: { titulo: 'Sem sinal', texto: 'Esta tela precisa de internet. Confira a conexão e tente de novo.' },
   sem_permissao: { titulo: 'Sem permissão', texto: 'O seu papel não abre estes dados.' },
+  visita_ilegivel: {
+    titulo: 'Esta visita não abriu',
+    texto: 'Os dados dela têm um formato que a tela não entende. Nada foi perdido. Avise o suporte.',
+  },
 };
 
 export function AvisoDeFalha({ erro, aoTentar }: { readonly erro: ErroDaLeitura; readonly aoTentar: () => void }) {

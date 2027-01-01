@@ -1,6 +1,7 @@
 import {
   decidirAcessoACentral,
   decidirSegundoFator,
+  falha,
   sucesso,
   type AcessoACentral,
   type EtapaDoSegundoFator,
@@ -54,6 +55,8 @@ export function criarVerificarAcessoACentral(dependencias: DependenciasDeVerific
         return sucesso({ tipo: 'sem_sessao' });
       case 'expirada':
         return sucesso({ tipo: 'sessao_expirada' });
+      case 'sem_conexao':
+        return falha({ codigo: 'sem_conexao' });
       case 'ativa': {
         const papeis = await dependencias.papeis.lerPapeisAtivos(estado.sessao.usuarioId);
         if (!papeis.ok) return papeis;

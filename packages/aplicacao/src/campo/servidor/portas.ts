@@ -35,6 +35,7 @@ export type GravacaoDoLancamento = {
 export type LancamentoGravado = {
   readonly situacao: SituacaoDoEvento;
   readonly repeticao: 'primeira_vez' | 'ja_gravado';
+  readonly causaDaRevisao?: { readonly codigo: string; readonly campo: string | null };
 };
 
 export type FalhaDaGravacaoDoLancamento =
@@ -88,6 +89,7 @@ export type ComandoDeRegistrarLancamentos = {
   readonly aparelhoId: string;
   readonly segredoHash?: string | undefined;
   readonly lancamentos: ReadonlyArray<LancamentoDoCampo>;
+  readonly aoFalhar?: ((erro: unknown) => void) | undefined;
 };
 
 export type ResultadoDeUmLancamento = Resultado<LancamentoGravado, ErroDeRegistrarLancamento>;

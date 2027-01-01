@@ -1,6 +1,7 @@
 import type { LancadoNoAparelho } from '@central/aplicacao';
 import type { FatoDoCampo } from '@central/dominio';
 import { useCallback, useState } from 'react';
+import { SEM_ESPACO_NO_APARELHO } from '../../componentes/motivosDaRecusa.ts';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { mensagemDoErro } from './apoioDoRebanho.ts';
 
@@ -18,7 +19,11 @@ export function useLancarNoRebanho() {
   const enviar = useCallback(
     async (fato: FatoDoCampo): Promise<LancadoNoAparelho | null> => {
       setEstado({ carregando: true, erro: null, salvo: null });
-      const resultado = await lancar(fato);
+      const resultado = await lancar(fato).catch(() => null);
+      if (resultado === null) {
+        setEstado({ carregando: false, erro: SEM_ESPACO_NO_APARELHO, salvo: null });
+        return null;
+      }
       if (resultado.ok) {
         setEstado({ carregando: false, erro: null, salvo: resultado.valor });
         return resultado.valor;

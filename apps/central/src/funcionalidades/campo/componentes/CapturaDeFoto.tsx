@@ -1,6 +1,5 @@
 import { Camera } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { comprimirParaJpeg } from './fotoDoCelular.ts';
+import { useCapturaDeFoto } from './useCapturaDeFoto.tsx';
 
 type Props = {
   readonly foto: string | null;
@@ -10,7 +9,7 @@ type Props = {
 const AREA_DA_FOTO =
   'flex min-h-[104px] w-full max-w-[180px] flex-col items-center justify-center gap-1 border-2 border-dashed border-foreground bg-card text-base leading-5 font-semibold text-foreground active:bg-secondary';
 const BOTAO_SECUNDARIO =
-  'min-h-11 border-2 border-input bg-card px-3 text-base font-semibold text-foreground active:bg-secondary';
+  'min-h-12 border-2 border-input bg-card px-3 text-base font-semibold text-foreground active:bg-secondary';
 
 function BotaoDeTirarFoto({ aoClicar }: { readonly aoClicar: () => void }) {
   return (
@@ -42,7 +41,7 @@ function FotoPronta({
         <button type="button" onClick={aoClicar} className={BOTAO_SECUNDARIO}>
           Trocar foto
         </button>
-        <button type="button" onClick={aoRemover} className="min-h-11 px-3 text-base font-semibold text-primary">
+        <button type="button" onClick={aoRemover} className="min-h-12 px-3 text-base font-semibold text-primary">
           Remover
         </button>
       </div>
@@ -51,19 +50,7 @@ function FotoPronta({
 }
 
 export function CapturaDeFoto({ foto, aoTrocar }: Props) {
-  const entrada = useRef<HTMLInputElement>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const abrirCamera = () => entrada.current?.click();
-  const escolher = async (arquivo: File | undefined) => {
-    if (arquivo === undefined) return;
-    const comprimida = await comprimirParaJpeg(arquivo).catch(() => null);
-    if (comprimida === null) {
-      setErro('Não foi possível preparar a foto. Tente de novo.');
-      return;
-    }
-    setErro(null);
-    aoTrocar(comprimida);
-  };
+  const { abrirCamera, entrada, erro } = useCapturaDeFoto(aoTrocar);
   return (
     <div className="flex flex-col gap-2">
       {foto === null ? (
@@ -77,19 +64,7 @@ export function CapturaDeFoto({ foto, aoTrocar }: Props) {
           }}
         />
       )}
-      <input
-        ref={entrada}
-        type="file"
-        accept="image/jpeg"
-        capture="environment"
-        className="hidden"
-        onChange={(evento) => {
-          const alvo = evento.currentTarget;
-          const arquivo = alvo.files?.[0];
-          alvo.value = '';
-          void escolher(arquivo);
-        }}
-      />
+      {entrada}
       {erro === null ? null : (
         <p role="alert" className="text-base leading-5 text-destructive">
           {erro}
