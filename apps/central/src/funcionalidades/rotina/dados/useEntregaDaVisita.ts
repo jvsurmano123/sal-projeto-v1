@@ -34,7 +34,7 @@ const SEM_CONFIRMACAO =
 const OUTRA_ENTREGA =
   'Outra entrega desta visita foi feita ao mesmo tempo. Confira a versão que aparece aqui antes de entregar de novo.';
 const RELATORIO_MUDOU =
-  'O relatório mudou enquanto você conferia. Nada foi entregue. Confira o que aparece aqui e entregue de novo.';
+  'O relatório mudou depois que esta tela abriu. Nada foi entregue. Confira o que aparece aqui e entregue de novo.';
 const FALHAS_DAS_FOTOS = ['foto_indisponivel', 'fotos_sem_reducao'];
 const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   foto_indisponivel: 'Uma das fotos marcadas não abriu. Tente de novo ou desmarque a foto.',
@@ -138,7 +138,9 @@ export function useEntregaDaVisita({ aberta, portas, edicao, reler }: Dependenci
     const pronto = await aprontar();
     if (pronto === null) return;
     chave.conferir(pronto);
-    setPasso(jaEntregue(pronto) ? { tipo: 'parado' } : { tipo: 'confirmar', montado: pronto.montado });
+    if (jaEntregue(pronto)) fechar();
+    else if (marcaDaConferencia(edicao.montado) !== marcaDaConferencia(pronto.montado)) falhar(RELATORIO_MUDOU);
+    else setPasso({ tipo: 'confirmar', montado: pronto.montado });
   };
   const entregar = async (montado: RelatorioMontado) => {
     setPasso({ tipo: 'entregando', montado });
