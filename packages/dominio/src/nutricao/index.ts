@@ -133,9 +133,11 @@ export {
   CONSUMO_MINIMO_DA_REFERENCIA,
   criarVersaoDaFormula,
   ingredientesDaSugestao,
+  insumoEntraNaFormula,
   MOTIVOS_DA_VERSAO_DA_FORMULA,
   podeExcluirSuplemento,
   proximaVersaoDaFormula,
+  TIPOS_DE_INSUMO_DA_FORMULA,
   TIPOS_DE_SUPLEMENTO,
   validarIngredientes,
   validarSuplemento,
@@ -148,3 +150,4 @@ export {
   type TipoDeSuplemento,
   type VersaoDaFormulaDaFazenda,
 } from './formula.ts';
+export { somaDaFormulaConfere } from './somaDaFormula.ts';

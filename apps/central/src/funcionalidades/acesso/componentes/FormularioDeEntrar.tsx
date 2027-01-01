@@ -19,7 +19,8 @@ export function AvisoDeEntrar({ erro }: { readonly erro: ErroDeEntrarComEmail })
     case 'credenciais_invalidas':
       return (
         <AvisoDeAcesso tom="perigo" titulo="Usuário, e-mail ou senha errados">
-          Confira e tente de novo. Com e-mail, a senha é a mesma do app atual.
+          A senha do app atual não vale na Central. Se é a sua primeira vez aqui, use o link do convite ou o código
+          provisório que o dono da fazenda passou.
         </AvisoDeAcesso>
       );
     case 'sem_conexao':

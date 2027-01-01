@@ -1,10 +1,10 @@
 import type { DadosDasFormulasDaTelaDeNutricao, SuplementoDaTelaDeNutricao } from '@central/aplicacao';
 import { useState } from 'react';
 import type { LinhaDaFormula, PedidoDeNovoSuplemento } from '../tiposDaFormula.ts';
-import { formatarKgPorT, somaDaFormulaConfere } from '../componentes/formatar.ts';
+import { inclusaoDaLinha, totalDaFormula } from '../componentes/contaDaFormula.ts';
+import { formatarKgPorT } from '../componentes/formatar.ts';
 import { useFormulaDaFazenda } from './useFormulaDaFazenda.ts';
 
-const GRAMAS_POR_QUILO = 1000;
 const TIPO_PADRAO_DO_SUPLEMENTO = 'mineral' as const;
 const CHAVE_NOVA_FORMULA = '__nova__';
 
@@ -22,7 +22,7 @@ function ingredientesDaFormula(linhas: readonly LinhaDaFormula[]) {
   return linhas.flatMap((linha) =>
     linha.insumoFazendaId === null
       ? []
-      : [{ insumoFazendaId: linha.insumoFazendaId, inclusao: linha.kgPorT / GRAMAS_POR_QUILO }],
+      : [{ insumoFazendaId: linha.insumoFazendaId, inclusao: inclusaoDaLinha(linha) }],
   );
 }
 
@@ -32,8 +32,8 @@ function validarIngredientes(contexto: ContextoDeGravacao) {
     contexto.avisar('Adicione pelo menos um ingrediente do estoque para montar a fórmula.');
     return null;
   }
-  const totalKg = contexto.linhas.reduce((soma, linha) => soma + linha.kgPorT, 0);
-  if (somaDaFormulaConfere(totalKg)) return ingredientes;
+  const { totalKg, confere } = totalDaFormula(contexto.linhas);
+  if (confere) return ingredientes;
   contexto.avisar(`A fórmula precisa somar 1.000 kg/t (soma atual: ${formatarKgPorT(totalKg)} kg/t).`);
   return null;
 }
@@ -71,11 +71,14 @@ async function salvarVersaoDaFormula(contexto: ContextoDeGravacao): Promise<bool
   });
 }
 
-function ingredientesDisponiveis(conteudo: DadosDasFormulasDaTelaDeNutricao) {
+function ingredientesDisponiveis(
+  conteudo: DadosDasFormulasDaTelaDeNutricao,
+  selecionado: SuplementoDaTelaDeNutricao | undefined,
+) {
   const mapa = new Map<string, LinhaDaFormula>();
   for (const insumo of conteudo.insumosDaFazenda)
     mapa.set(insumo.nome, { insumoFazendaId: insumo.id, nome: insumo.nome, origem: insumo.origem, kgPorT: 0 });
-  for (const item of conteudo.suplementos.flatMap(({ ingredientes }) => ingredientes))
+  for (const item of selecionado?.ingredientes ?? [])
     if (!mapa.has(item.nome)) mapa.set(item.nome, item);
   return mapa;
 }
@@ -90,7 +93,7 @@ function useLinhasDaFormula(conteudo: DadosDasFormulasDaTelaDeNutricao) {
   const definir = (novas: readonly LinhaDaFormula[]) => {
     setEdicoes((atuais) => ({ ...atuais, [chaveDasLinhas]: novas }));
   };
-  const ingredientesDaFazenda = ingredientesDisponiveis(conteudo);
+  const ingredientesDaFazenda = ingredientesDisponiveis(conteudo, selecionado);
   const candidatos = [...ingredientesDaFazenda.keys()].filter((nome) => !linhas.some((linha) => linha.nome === nome));
   return {
     selecionado,

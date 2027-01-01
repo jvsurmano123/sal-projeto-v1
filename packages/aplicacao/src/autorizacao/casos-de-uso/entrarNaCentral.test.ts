@@ -28,7 +28,7 @@ function montarCenario(cenario: Cenario = {}) {
   return { autenticador, entrarNaCentral };
 }
 
-describe('D-832 · D-910 · T-002 · entrar na Central com o e-mail e a senha do app atual', () => {
+describe('D-832 · D-910 · T-002 · entrar na Central com o e-mail e a senha', () => {
   it('o consultor entra com o e-mail e a senha que já usa e tem o acesso liberado', async () => {
     const { entrarNaCentral, autenticador } = montarCenario();
 

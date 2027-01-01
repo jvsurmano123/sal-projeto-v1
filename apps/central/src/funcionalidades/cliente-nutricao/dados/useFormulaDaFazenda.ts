@@ -15,6 +15,7 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   inclusao_da_formula_nao_soma_um: 'A fórmula precisa somar 1.000 kg/t.',
   insumo_repetido: 'Cada ingrediente aparece uma vez só na fórmula.',
   insumo_desconhecido: 'Um dos ingredientes não está mais no estoque da fazenda.',
+  insumo_fora_da_formula: 'A fórmula só aceita insumo do tipo núcleo, ingrediente ou dieta.',
   suplemento_usado_em_pan_publicado: 'Um PAN publicado usa este suplemento, então ele não pode ser excluído.',
   suplemento_nao_encontrado: 'Este suplemento não está mais nesta fazenda.',
   sem_lotes: 'Escolha pelo menos um lote que usa a fórmula.',

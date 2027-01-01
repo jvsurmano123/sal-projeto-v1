@@ -78,7 +78,7 @@ As pessoas da Máxima com papel ativo de Consultor, Gestor, Diretoria ou Diretor
 _Evite_: Staff, time interno
 
 **App atual**:
-O app que as fazendas usam hoje, em produção até o dia D; a Central entra com o mesmo e-mail e a mesma senha dele (D-832, ADR 0005).
+O app que as fazendas usam hoje, em produção até o dia D; a Central tem login próprio e não usa a senha dele (D-1002).
 _Evite_: App legado (na conversa com o cliente), sistema antigo
 
 **Dono do cliente / Admin da fazenda**:

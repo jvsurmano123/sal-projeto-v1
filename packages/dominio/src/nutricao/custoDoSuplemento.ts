@@ -3,8 +3,8 @@ import type { Fracao } from '../compartilhado/fracao.ts';
 import { marcar } from '../compartilhado/marca.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { GRAMAS_POR_QUILO } from './quilos.ts';
+import { somaDaFormulaConfere } from './somaDaFormula.ts';
 
-const TOLERANCIA_DA_SOMA_DAS_INCLUSOES = 1e-9;
 const QUILOS_POR_TONELADA = GRAMAS_POR_QUILO;
 
 export const SEM_PRECO = { tipo: 'sem_preco' } as const;
@@ -23,8 +23,8 @@ export function custoDoSuplementoPorKg(insumos: ReadonlyArray<InsumoNaFormula>):
   if (insumos.length === 0) {
     return falha({ codigo: 'formula_sem_insumos' });
   }
-  const soma = insumos.reduce((total, { inclusao }) => total + inclusao, 0);
-  if (Math.abs(soma - 1) > TOLERANCIA_DA_SOMA_DAS_INCLUSOES) {
+  if (!somaDaFormulaConfere(insumos.map(({ inclusao }) => inclusao))) {
+    const soma = insumos.reduce((total, { inclusao }) => total + inclusao, 0);
     return falha({ codigo: 'inclusao_da_formula_nao_soma_um', soma });
   }
   const parcelas = insumos.flatMap(({ inclusao, custo }) => (typeof custo === 'number' ? [inclusao * custo] : []));

@@ -18,7 +18,7 @@ A Máxima vende **produtos de consultoria**: PAN, fechamento de consumo, PBC, tr
 | **Dono do cliente** | Acompanha a própria fazenda: visão geral, rebanho, pastagem, estoque, nutrição, planos, metas e documentos. Aprova lançamentos sensíveis e vê os valores em R$. |
 | **Campo** (gerente, capataz, vaqueiro, suplementador) | Lança no celular o dia a dia da fazenda, de acordo com a permissão de cada perfil. |
 
-As fazendas que ainda não são clientes continuam no **app atual** (o legado, em `src/`). A Central entra com o mesmo e-mail e a mesma senha.
+As fazendas que ainda não são clientes continuam no **app atual** (o legado, em `src/`). A Central tem login próprio: cada pessoa cria a senha no primeiro acesso, pelo convite ou pelo código provisório. A senha do app atual não vale na Central.
 
 ## Como o trabalho flui
 

@@ -1,6 +1,7 @@
 import type { Resultado } from '../compartilhado/resultado.ts';
 import { falha, sucesso } from '../compartilhado/resultado.ts';
 import { GRAMAS_POR_QUILO } from './quilos.ts';
+import { somaDaFormulaConfere } from './somaDaFormula.ts';
 
 export const TIPOS_DE_SUPLEMENTO = ['mineral', 'proteinado', 'energetico', 'racao'] as const;
 
@@ -9,8 +10,13 @@ export const MOTIVOS_DA_VERSAO_DA_FORMULA = ['manual', 'ajuste_fechamento', 'imp
 export const CONSUMO_MINIMO_DA_REFERENCIA = 1;
 export const CONSUMO_MAXIMO_DA_REFERENCIA = 5000;
 
-const TOLERANCIA_DA_SOMA_DAS_INCLUSOES = 1e-9;
 const INCLUSAO_MAXIMA = 1;
+
+export const TIPOS_DE_INSUMO_DA_FORMULA = ['nucleo', 'ingrediente', 'dieta'] as const;
+
+export function insumoEntraNaFormula(tipo: string): boolean {
+  return TIPOS_DE_INSUMO_DA_FORMULA.some((permitido) => permitido === tipo);
+}
 
 export type TipoDeSuplemento = (typeof TIPOS_DE_SUPLEMENTO)[number];
 
@@ -97,8 +103,9 @@ export function validarIngredientes(
   }
   const repetido = erroDaRepeticao(ingredientes);
   if (repetido !== null) return falha(repetido);
-  const soma = ingredientes.reduce((total, { inclusao }) => total + inclusao, 0);
-  if (Math.abs(soma - INCLUSAO_MAXIMA) > TOLERANCIA_DA_SOMA_DAS_INCLUSOES) {
+  const inclusoes = ingredientes.map(({ inclusao }) => inclusao);
+  if (!somaDaFormulaConfere(inclusoes)) {
+    const soma = inclusoes.reduce((total, inclusao) => total + inclusao, 0);
     return falha({ codigo: 'inclusao_da_formula_nao_soma_um', soma });
   }
   return sucesso(ingredientes);

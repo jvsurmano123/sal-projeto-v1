@@ -10,11 +10,16 @@ import { criarLeitoresDaPaginaDoRebanho } from './index.ts';
 
 type FazendaDaProva = { readonly prefixo: string; readonly nome: string };
 
-const SEM_REBANHO: FazendaDaProva = { prefixo: 'a6e50000-0000-4000-8000-0000000', nome: 'Fazenda A6.3 sem rebanho' };
-const COM_REBANHO: FazendaDaProva = { prefixo: 'a6e50000-0000-4000-8000-0000001', nome: 'Fazenda A6.3 com rebanho' };
+const TAMANHO_DO_PREFIXO = 31;
+const SEM_REBANHO: FazendaDaProva = { prefixo: prefixoDaRodada(), nome: 'Fazenda A6.3 sem rebanho' };
+const COM_REBANHO: FazendaDaProva = { prefixo: prefixoDaRodada(), nome: 'Fazenda A6.3 com rebanho' };
 const CABECAS_DO_PLANO = 100;
 const CABECAS_REAIS = 40;
 const CONSULTOR = 'consultor@maxima.test';
+
+function prefixoDaRodada(): string {
+  return crypto.randomUUID().slice(0, TAMANHO_DO_PREFIXO);
+}
 
 function idDa(fazenda: FazendaDaProva, numero: number): string {
   return `${fazenda.prefixo}${String(numero).padStart(5, '0')}`;
@@ -206,7 +211,16 @@ async function lerProjecao(cliente: ClienteSupabase, fazenda: FazendaDaProva) {
   return valorOk(await leitores.projecao(idDa(fazenda, 1))).conteudo;
 }
 
+async function desativarFazendasDaProva(cliente: Servico): Promise<void> {
+  const { error } = await cliente
+    .from('fazenda')
+    .update({ ativa: false })
+    .in('id', [idDa(SEM_REBANHO, 1), idDa(COM_REBANHO, 1)]);
+  if (error !== null) throw new Error(`Fazendas da prova não desativadas: ${error.message}`);
+}
+
 afterAll(async () => {
+  await desativarFazendasDaProva(servico());
   await Promise.all(fatores.map(({ cliente, id }) => cliente.auth.mfa.unenroll({ factorId: id })));
 });
 

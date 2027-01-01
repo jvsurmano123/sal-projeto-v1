@@ -162,11 +162,26 @@ describe('SAA-83 · BLQ-01 · primeira fórmula com insumos do estoque (fazenda 
     adicionarIngrediente('Sal branco', 0.3);
     expect(screen.getByRole('table', { name: 'Ingredientes da fórmula' }).textContent).toContain('✓');
     fireEvent.click(within(formulario).getByRole('button', { name: '+ Criar' }));
-    await expect.poll(() => duplo.salvos.length).toBe(1);
+    await waitFor(() => {
+      expect(duplo.salvos).toHaveLength(1);
+    });
   });
-  it('C4 · candidatos incluem insumos ativos fora das fórmulas; sem insumos orienta Estoque', async () => {
+  it('C4 · candidatos incluem insumos ativos fora das fórmulas', async () => {
     abrirFormulas(conteudoDasFormulas());
     expect(await screen.findByRole('option', { name: 'Sal branco' })).toBeTruthy();
+  });
+
+  it('SAA-93 · o insumo que só outra fórmula usa não é oferecido nesta', async () => {
+    const conteudo = conteudoDasFormulas();
+    const outra: SuplementoDaTelaDeNutricao = {
+      ...SUPLEMENTO,
+      id: 'suplemento-antigo',
+      nome: 'Antigo 100 g',
+      ingredientes: [{ insumoFazendaId: 'insumo-vacina', nome: 'Vacina', origem: 'estoque', kgPorT: 1000 }],
+    };
+    abrirFormulas({ ...conteudo, suplementos: [...conteudo.suplementos, outra] });
+    expect(await screen.findByRole('option', { name: 'Sal branco' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'Vacina' })).toBeNull();
   });
 });
 

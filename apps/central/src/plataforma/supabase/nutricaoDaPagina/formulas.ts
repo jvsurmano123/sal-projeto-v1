@@ -1,4 +1,5 @@
 import type { DadosDasFormulasDaTelaDeNutricao, SuplementoDaTelaDeNutricao } from '@central/aplicacao';
+import { insumoEntraNaFormula } from '@central/dominio';
 import type { PanPublicado } from './pan.ts';
 import { formatarDia } from './datas.ts';
 
@@ -35,6 +36,7 @@ export type LinhaDoLoteComSuplemento = {
 export type LinhaDoInsumoDaFazenda = {
   readonly id: string;
   readonly nome: string;
+  readonly tipo: string;
   readonly insumo_catalogo_id: string | null;
 };
 
@@ -116,7 +118,9 @@ export function mapearFormulas({
       suplementoDaPagina({ suplemento, formula: porSuplemento.get(suplemento.id), lotes, usados }),
     ),
     lotesDaFazenda: lotes.map((lote) => ({ id: lote.id, nome: `${lote.codigo} ${lote.nome}` })),
-    insumosDaFazenda: insumos.map((insumo) => ({
+    insumosDaFazenda: insumos
+      .filter(({ tipo }) => insumoEntraNaFormula(tipo))
+      .map((insumo) => ({
       id: insumo.id,
       nome: insumo.nome,
       origem: insumo.insumo_catalogo_id === null ? 'estoque' : 'catalogo',

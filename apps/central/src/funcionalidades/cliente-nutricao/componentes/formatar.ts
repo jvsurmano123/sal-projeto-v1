@@ -18,8 +18,6 @@ export function formatarKgPorT(valor: number) {
   return Number(valor.toFixed(9)).toLocaleString('pt-BR', { maximumFractionDigits: 9 });
 }
 
-export const somaDaFormulaConfere = (totalKg: number) => Math.abs(totalKg - 1000) <= 1e-6;
-
 export function percentualComSinal(valor: number) {
   const arredondado = Math.round(valor);
   if (arredondado === 0) return '0%';

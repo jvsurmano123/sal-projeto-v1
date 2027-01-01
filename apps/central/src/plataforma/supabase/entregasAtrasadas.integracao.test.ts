@@ -10,9 +10,9 @@ import { criarLeitorDaGestaoSupabase } from './leitorDaGestaoSupabase';
 
 const FAZENDA_DO_CONSULTOR = '5eed0003-0000-4000-8000-000000000001';
 const CONSULTOR = 'consultor@maxima.test';
-const RELATORIO = 'd25a0000-0000-4000-8000-000000000001';
-const FECHAMENTO = 'd25a0000-0000-4000-8000-000000000002';
-const VISITA_DO_TESTE = 'd25a0000-0000-4000-8000-000000000003';
+const RELATORIO = crypto.randomUUID();
+const FECHAMENTO = crypto.randomUUID();
+const VISITA_DO_TESTE = crypto.randomUUID();
 
 type Servico = SupabaseClient<Database, 'central'>;
 

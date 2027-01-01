@@ -53,7 +53,7 @@ async function lerFormulasDaTela(
       .order('codigo'),
     cliente
       .from('insumo_fazenda')
-      .select('id, nome, insumo_catalogo_id')
+      .select('id, nome, tipo, insumo_catalogo_id')
       .eq('fazenda_id', fazendaId)
       .eq('ativo', true)
       .order('nome'),
