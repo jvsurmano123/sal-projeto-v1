@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const PASTA_DO_APP = dirname(fileURLToPath(import.meta.url));
 const CI = readFileSync(join(PASTA_DO_APP, '../../.github/workflows/ci.yml'), 'utf8');
-const ARQUIVO_DE_TESTE = /\.(test|spec)\.ts$/;
+const ARQUIVO_DE_TESTE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 
 type Parte = { readonly nome: string; readonly suite: string; readonly arquivos: ReadonlyArray<string> };
 
@@ -27,7 +27,8 @@ function partesDoE2e(): ReadonlyArray<Parte> {
 }
 
 function arquivosDaSuite(suite: string): ReadonlyArray<string> {
-  return readdirSync(join(PASTA_DO_APP, 'tests', suite))
+  return readdirSync(join(PASTA_DO_APP, 'tests', suite), { recursive: true, encoding: 'utf8' })
+    .map((arquivo) => arquivo.replaceAll('\\', '/'))
     .filter((arquivo) => ARQUIVO_DE_TESTE.test(arquivo))
     .map((arquivo) => arquivo.replace(ARQUIVO_DE_TESTE, ''))
     .sort();
@@ -58,11 +59,16 @@ describe('SAA-266 · os E2E divididos em partes no CI não perdem nem repetem te
     }
   });
 
-  it('o central-campo depende de todas as partes e não passa por cima de uma que falhou', () => {
-    expect(job('central-campo')).toContain('needs: [mudancas, central-e2e]');
-    expect(job('central-campo')).not.toMatch(/always\(\)|cancelled\(\)|continue-on-error/);
-    expect(job('central-campo')).toContain('run: test "${{ needs.central-e2e.result }}" = "success"');
-    expect(job('central-e2e')).not.toContain('continue-on-error');
+  it('o central-campo sempre roda e fica vermelho sem todas as partes verdes, salvo fora do escopo', () => {
+    const texto = job('central-campo');
+    const partesVerdes = 'test "${{ needs.central-e2e.result }}" = "success"';
+    const foraDoEscopo = 'test "${{ needs.mudancas.outputs.e2e_campo }}" = "false"';
+    const ultimoPasso = texto.split('      - name: ').at(-1) ?? '';
+    expect(texto).toContain('needs: [mudancas, central-e2e]');
+    expect(texto).toMatch(/\n {4}if: always\(\)\n/);
+    expect(ultimoPasso).toContain(`run: ${partesVerdes} || ${foraDoEscopo}\n`);
+    expect(ultimoPasso).not.toMatch(/\n {8}if:/);
+    expect(texto + job('central-e2e')).not.toContain('continue-on-error');
   });
 
   it('o testes só fica verde com todas as partes verdes', () => {

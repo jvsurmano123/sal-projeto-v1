@@ -627,13 +627,15 @@ jobs:
           path: apps/central/test-results/
           retention-days: 7
 
-  # Check obrigatório da main. Sem `always()`: se uma parte falha ou é cancelada, este job sai `skipped`, e o
-  # pré-portão recusa `skipped` quando a mudança exige o E2E do campo (SAA-266).
+  # Check obrigatório da main: sempre roda e só fica verde com todas as partes verdes ou fora do escopo (SAA-266).
   central-campo:
     needs: [mudancas, central-e2e]
-    if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Todas as partes do campo e do passeio passaram
+        if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
         run: test "${{ needs.central-e2e.result }}" = "success"
+      - name: Sem as partes verdes, só passa a mudança fora do escopo
+        run: test "${{ needs.central-e2e.result }}" = "success" || test "${{ needs.mudancas.outputs.e2e_campo }}" = "false"
+    if: always()
