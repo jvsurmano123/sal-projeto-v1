@@ -12,6 +12,8 @@ const OBJETIVO = 'Visita avulsa';
 const TEXTO_DO_RELATORIO = 'Cochos conferidos com a equipe.';
 const ESPERA = 30_000;
 const ESPERA_DO_PDF = 60_000;
+// O aparelho tenta enviar a cada 60 s: a espera precisa passar de um intervalo inteiro.
+const ESPERA_DO_ENVIO = 90_000;
 const CELULAR = { width: 412, height: 915 };
 const COMPUTADOR = { width: 1440, height: 900 };
 
@@ -58,7 +60,7 @@ test('SAA-263 · a visita respondida no celular abre no computador com a pergunt
   await entrarCompleto(pagina, 'consultor@maxima.test');
   await prepararOCelular(pagina);
   await responderNoCelular(pagina);
-  await expect.poll(visitaRespondida, { timeout: ESPERA_DO_PDF }).not.toBe('');
+  await expect.poll(visitaRespondida, { timeout: ESPERA_DO_ENVIO }).not.toBe('');
   const visita = visitaRespondida();
 
   await pagina.setViewportSize(COMPUTADOR);

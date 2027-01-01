@@ -530,6 +530,7 @@ jobs:
   # Os E2E lentos em partes, com tempos medidos por arquivo (SAA-266). `partesDosE2e.test.ts` acusa arquivo
   # fora de todas as partes ou em duas. As partes do passeio seguem o filtro do campo, que contém o do acesso.
   central-e2e:
+    name: central-e2e (${{ matrix.parte }})
     needs: mudancas
     if: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && needs.mudancas.outputs.e2e_campo == 'true' }}
     runs-on: ubuntu-24.04
