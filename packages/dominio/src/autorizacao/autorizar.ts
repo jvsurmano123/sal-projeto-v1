@@ -88,6 +88,7 @@ function ehProprioEventoNoMesAberto(usuarioId: string, acao: AcaoNaFazenda): boo
 }
 
 function ehResponsavel(usuarioId: string, acao: AcaoNaFazenda): boolean {
+  if (acao.tipo === 'escrever_relatorio_da_visita') return acao.consultorId === usuarioId;
   return acao.tipo === 'marcar_acao_como_feita' && acao.responsavelId === usuarioId;
 }
 

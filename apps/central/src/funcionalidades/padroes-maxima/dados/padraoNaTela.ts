@@ -142,6 +142,8 @@ function textoDoErro(erro: ErroDoPadraoDocumental): string {
       return `o indicador ${erro.id} sem faixa "na meta"`;
     case 'tela_invalida':
       return `a tela "${erro.tela}" (o caminho começa com "/")`;
+    case 'medida_incompleta':
+      return `a unidade ou o alvo da pergunta ${erro.id}`;
   }
 }
 

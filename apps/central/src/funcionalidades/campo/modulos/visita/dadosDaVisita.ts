@@ -27,6 +27,12 @@ export function horaNaFazenda(agora: number, fuso: string): string {
   }).format(new Date(agora));
 }
 
+export function diaNoFuso(instante: string, fuso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: fuso, day: '2-digit', month: '2-digit' }).format(
+    new Date(instante),
+  );
+}
+
 export function duracao(minutos: number): string {
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;

@@ -1,15 +1,17 @@
 import type { DadosDoPbcDaTelaDeVisao, TomDaTelaDeVisao } from '@central/aplicacao';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
-import { linhasDa, lerFuso, lerNomes, lerLinhasDasEntregas } from './consultasDaFazenda.ts';
+import { linhasDa, lerFuso, lerLinhasDasEntregas } from './consultasDaFazenda.ts';
 import { entregasDaFazenda } from './entregasDaFazenda.ts';
 import { diaNoFuso } from './formatos.ts';
+import { ultimaVisitaDaFazenda } from './ultimaVisitaDaFazenda.ts';
 import type {
   EntregaRecebida,
   InicioDaFazenda,
   IndicadorDoInicio,
   SituacaoDoIndicador,
 } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
+import type { UltimaVisitaDaFazenda } from '../../../funcionalidades/fazenda-do-dono/tiposDaUltimaVisita.ts';
 
 export type AcaoDoInicio = { readonly prazo: string; readonly situacao: string };
 
@@ -19,7 +21,7 @@ export type LidoDoInicio = {
   readonly entregas: readonly EntregaRecebida[];
   readonly acoes: readonly AcaoDoInicio[];
   readonly aprovacoesPendentes: number;
-  readonly visita: { readonly relatorio: string; readonly consultor: string; readonly dia: string } | null;
+  readonly ultimaVisita: UltimaVisitaDaFazenda | null;
 };
 
 function situacaoDoTom(tom: TomDaTelaDeVisao): SituacaoDoIndicador {
@@ -60,10 +62,7 @@ export function montarInicio(lido: LidoDoInicio): InicioDaFazenda {
     chuvaMediaMm: 0,
     indicadores: indicadoresDoPbc(lido.pbc),
     cotacoes: [],
-    comentario:
-      lido.visita === null
-        ? { texto: 'Nenhum comentário recente da consultoria.', autor: 'Equipe Máxima', quando: '' }
-        : { texto: lido.visita.relatorio, autor: lido.visita.consultor, quando: lido.visita.dia },
+    ultimaVisita: lido.ultimaVisita,
     entregas: entregas.map((entrega) => ({
       id: entrega.id,
       titulo: entrega.titulo,
@@ -79,18 +78,6 @@ type DependenciasDoInicio = {
   readonly pbc: () => Promise<Resultado<DadosDoPbcDaTelaDeVisao | null, { readonly codigo: string }>>;
 };
 
-function visitaDoInicio(
-  visita: { readonly relatorio: string; readonly dia: string; readonly consultor_id: string } | null,
-  nomes: ReadonlyArray<{ readonly usuarioId: string; readonly nome: string }>,
-): LidoDoInicio['visita'] {
-  if (visita === null || visita.relatorio.trim() === '') return null;
-  return {
-    relatorio: visita.relatorio,
-    consultor: nomes.find((nome) => nome.usuarioId === visita.consultor_id)?.nome ?? 'Equipe Máxima',
-    dia: visita.dia,
-  };
-}
-
 export async function lerInicioDaFazenda({
   cliente,
   fazendaId,
@@ -99,37 +86,28 @@ export async function lerInicioDaFazenda({
 }: DependenciasDoInicio): Promise<Resultado<InicioDaFazenda, { readonly codigo: string }>> {
   const fuso = await lerFuso(cliente, fazendaId);
   if (!fuso.ok) return fuso;
-  const [linhas, nomes, pedidos, eventos, acoes, visita, pbcLido] = await Promise.all([
+  const [linhas, pedidos, eventos, acoes, pbcLido] = await Promise.all([
     lerLinhasDasEntregas(cliente, fazendaId),
-    lerNomes(cliente, fazendaId),
     cliente.from('pedido_de_aprovacao').select('id').eq('fazenda_id', fazendaId).eq('situacao', 'pendente'),
     cliente.from('evento').select('id').eq('fazenda_id', fazendaId).eq('situacao', 'aguardando_aprovacao'),
-    cliente.from('acao_do_plano').select('prazo, situacao').eq('fazenda_id', fazendaId),
-    cliente
-      .from('visita')
-      .select('relatorio, dia, consultor_id')
-      .eq('fazenda_id', fazendaId)
-      .eq('situacao', 'concluida')
-      .order('dia', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    cliente.from('acao_do_plano').select('id, prazo, situacao').eq('fazenda_id', fazendaId),
     pbc(),
   ]);
   if (!linhas.ok) return linhas;
-  if (!nomes.ok) return nomes;
   const lidas = linhasDa(acoes);
   if (!lidas.ok) return lidas;
-  if (pedidos.error !== null || eventos.error !== null || visita.error !== null) {
+  if (pedidos.error !== null || eventos.error !== null) {
     return falha({ codigo: 'falha_no_servidor' });
   }
+  const hojeIso = diaNoFuso(agora, fuso.valor);
   return sucesso(
     montarInicio({
-      hojeIso: diaNoFuso(agora, fuso.valor),
+      hojeIso,
       pbc: pbcLido.ok ? pbcLido.valor : null,
       entregas: entregasDaFazenda(linhas.valor),
       acoes: lidas.valor,
       aprovacoesPendentes: pedidos.data.length + eventos.data.length,
-      visita: visitaDoInicio(visita.data, nomes.valor),
+      ultimaVisita: ultimaVisitaDaFazenda(linhas.valor, { acoes: lidas.valor, hoje: hojeIso }),
     }),
   );
 }

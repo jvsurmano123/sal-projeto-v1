@@ -12,16 +12,16 @@ function vaiTentarDeNovo(noAparelho: FotoNoAparelho): boolean {
 
 export function FotosNasPendencias({ fotos }: { readonly fotos: ReadonlyArray<FotoNoAparelho> }) {
   const emWifi = useWifiNoCampo();
-  const [trocas, setTrocas] = useState(0);
+  const [aviso, setAviso] = useState({ vez: 0, texto: '' });
   const comProblema = fotos.filter(({ caso }) => caso !== 'aguardando');
-  const aoTrocar = () => {
-    setTrocas((antes) => antes + 1);
+  const anunciar = (texto: string) => {
+    setAviso(({ vez }) => ({ vez: vez + 1, texto }));
     document.getElementById('titulo-tela')?.focus();
   };
   return (
     <>
       <p role="status" aria-live="polite" className="sr-only">
-        {trocas === 0 ? null : <span key={trocas}>Foto trocada. Ela sobe no Wi-Fi.</span>}
+        {aviso.vez === 0 ? null : <span key={aviso.vez}>{aviso.texto}</span>}
       </p>
       {fotos.length === 0 ? null : (
         <section aria-labelledby="titulo-das-fotos" className="flex flex-col gap-3">
@@ -39,7 +39,16 @@ export function FotosNasPendencias({ fotos }: { readonly fotos: ReadonlyArray<Fo
           {comProblema.length === 0 ? null : (
             <ul aria-label="Fotos que não sobem agora" className="flex flex-col gap-3">
               {comProblema.map((noAparelho) => (
-                <CartaoDaFoto key={noAparelho.foto.id} noAparelho={noAparelho} aoTrocar={aoTrocar} />
+                <CartaoDaFoto
+                  key={noAparelho.foto.id}
+                  noAparelho={noAparelho}
+                  aoTrocar={() => {
+                    anunciar('Foto trocada. Ela sobe no Wi-Fi.');
+                  }}
+                  aoFicarSem={() => {
+                    anunciar('A resposta ficou sem a foto.');
+                  }}
+                />
               ))}
             </ul>
           )}

@@ -5,6 +5,7 @@ import type {
   PacoteDoCampo,
   Resultado,
   SituacaoNaFila,
+  UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Leitura } from '../../compartilhado/portas.ts';
@@ -23,9 +24,11 @@ export type ItemDaFila = LancamentoNaFila & {
 
 export type NovoItemDaFila = Omit<ItemDaFila, 'ordem'>;
 
+export type PacoteNoAparelho = PacoteDoCampo & { readonly preparo?: unknown };
+
 export type CofreDoCampo = {
-  readonly lerPacote: (fazendaId: string) => Promise<PacoteDoCampo | null>;
-  readonly guardarPacote: (pacote: PacoteDoCampo, aceitosAntes?: ReadonlyArray<string>) => Promise<void>;
+  readonly lerPacote: (fazendaId: string) => Promise<PacoteNoAparelho | null>;
+  readonly guardarPacote: (pacote: PacoteNoAparelho, aceitosAntes?: ReadonlyArray<string>) => Promise<void>;
   readonly lerFila: (fazendaId: string) => Promise<ReadonlyArray<ItemDaFila>>;
   readonly enfileirar: (item: NovoItemDaFila) => Promise<void>;
   readonly marcar: (marcacoes: ReadonlyArray<MarcacaoDoItem>) => Promise<void>;
@@ -116,10 +119,8 @@ export type SituacaoNoServidor = {
 
 export type ServidorDoCampo = {
   readonly lerSituacoes: (fazendaId: string, ids: ReadonlyArray<string>) => Leitura<ReadonlyArray<SituacaoNoServidor>>;
-  readonly lerPacote: (
-    fazendaId: string,
-    usuario?: import('@central/dominio').UsuarioParaAutorizar,
-  ) => Leitura<PacoteDoCampo>;
+  readonly lerPacote: (fazendaId: string, usuario?: UsuarioParaAutorizar) => Leitura<PacoteDoCampo>;
+  readonly lerPreparo?: (fazendaId: string, usuario?: UsuarioParaAutorizar) => Promise<unknown>;
   readonly registrar: (
     fazendaId: string,
     lancamentos: ReadonlyArray<LancamentoDoCampo>,

@@ -14,12 +14,18 @@ import {
 import { falha, sucesso, type ComandoDaEquipeMaxima, type Resultado } from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { criarCanalDoRelatorioDaVisitaSupabase } from './canalDoRelatorioDaVisitaSupabase.ts';
 import { chamarFuncao } from './nucleo/chamarFuncao.ts';
 import { criarPdfDoContratoSupabase } from './pdfDoContratoSupabase.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
 const esquemaDaRespostaDaEquipeMaxima = esquemaDeRespostaDaFuncao(esquemaDaCarteiraLiberadaDaEquipeMaxima);
-const SEM_PERMISSAO = new Set(['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil', 'nao_autenticado']);
+const SEM_PERMISSAO = new Set([
+  'sem_vinculo_com_a_fazenda',
+  'acao_fora_do_perfil',
+  'nao_autenticado',
+  'nao_e_o_responsavel',
+]);
 const DESATUALIZADO = new Set(['registro_desatualizado', 'chave_reutilizada']);
 const DEFEITO = new Set(['defeito_interno', 'falha_no_servidor']);
 
@@ -78,11 +84,12 @@ async function gerirEquipeMaximaPelaFuncao(
   return carteiraLiberadaDaEquipeMaxima(chamada.data);
 }
 
-function canalDosCustosEContratos(cliente: ClienteSupabase) {
+function canalDosCustosContratosERelatorios(cliente: ClienteSupabase) {
   return {
     definirCapacidadeECustoHora: (pedido: Parameters<NonNullable<CanalDaGestao['definirCapacidadeECustoHora']>>[0]) =>
       invocar(cliente, 'definir-capacidade-e-custo-hora', pedido),
     ...criarPdfDoContratoSupabase(cliente, falhaDaChamada),
+    ...criarCanalDoRelatorioDaVisitaSupabase(cliente, { enviar: enviarParaFuncao, invocar, falhaDaChamada }),
   };
 }
 
@@ -122,7 +129,6 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
       }),
     agirNaSugestao: ({ id, comando }) =>
       enviarParaFuncao(cliente, 'enviar-sugestao', corpoDaAcaoNaSugestao(id, comando)),
-
     decidirDespesa: async ({ chave, despesaId, tipo, motivo }) => {
       const chamada = await chamarFuncao(cliente, 'decidir-despesa', {
         chave,
@@ -151,6 +157,6 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
       enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
     ...comandosDaEquipeMaxima(cliente),
     enviarComentario: ({ chave, id, comando }) => enviarParaFuncao(cliente, 'comentar-acao', { chave, id, comando }),
-    ...canalDosCustosEContratos(cliente),
+    ...canalDosCustosContratosERelatorios(cliente),
   };
 }

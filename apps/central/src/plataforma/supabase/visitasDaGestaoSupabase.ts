@@ -36,7 +36,10 @@ async function comAsPerguntas(
   const versoes = await lerVersoesDoRoteiro(cliente);
   if (!versoes.ok) return versoes;
   return sucesso(
-    visitas.map((visita) => ({ ...visita, roteiro: comPerguntasEscritas(visita.roteiro, versoes.valor) })),
+    visitas.map((visita) => ({
+      ...visita,
+      roteiro: comPerguntasEscritas(visita.roteiro, versoes.valor, visita.roteiroVersaoId ?? null),
+    })),
   );
 }
 

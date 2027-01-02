@@ -2,6 +2,7 @@ import {
   comporDespesas,
   comporFichasDoCampo,
   comporFotosDoCampo,
+  comporFotosDoRelatorio,
   comporGestao,
   comporPbcEmPdf,
   comporPdfDosContratos,
@@ -18,6 +19,7 @@ import { definirGerarDocumentoDeDespesas } from '../gerar-documento-de-despesas/
 import { definirGerarNovaSenhaProvisoria } from '../gerar-nova-senha-provisoria/gerarNovaSenhaProvisoria.ts';
 import { definirGuardarAnexo } from '../guardar-anexo/guardarAnexo.ts';
 import { definirGuardarFoto } from '../guardar-foto/guardarFoto.ts';
+import { definirGuardarFotoDoRelatorio } from '../guardar-foto-do-relatorio/guardarFotoDoRelatorio.ts';
 import { definirGuardarPdfDoContrato } from '../guardar-pdf-do-contrato/guardarPdfDoContrato.ts';
 import { comFuncao, type FerramentaDaFuncao } from './ferramentaDaFuncao.ts';
 import { visivelPara } from './ferramentas.ts';
@@ -60,6 +62,13 @@ export const FERRAMENTAS_DE_CONTAS_E_ARQUIVOS: ReadonlyArray<FerramentaDaFuncao>
     descricao: 'Guarda uma foto (JPEG em base64) ligada a um lançamento ou visita do campo.',
     visivel: visivelPara.algum(visivelPara.naFazenda('campo'), ROTINA),
     ligar: comFuncao(() => definirGuardarFoto(comporFotosDoCampo())),
+  },
+  {
+    nome: 'guardar_foto_do_relatorio',
+    titulo: 'Guardar foto do relatório da visita',
+    descricao: 'Guarda a versão reduzida (JPEG em base64) de uma foto da visita, para o PDF do relatório.',
+    visivel: ROTINA,
+    ligar: comFuncao(() => definirGuardarFotoDoRelatorio(comporFotosDoRelatorio())),
   },
   {
     nome: 'guardar_anexo',

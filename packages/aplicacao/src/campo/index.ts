@@ -127,4 +127,10 @@ export {
   type ServidorDeFotos,
   type SituacaoDaFoto,
 } from './aparelho/fotosDoCampo.ts';
+export {
+  criarFicarSemAFoto,
+  podeFicarSemAFoto,
+  type ComandoDeFicarSemAFoto,
+  type ErroDeFicarSemAFoto,
+} from './aparelho/ficarSemAFoto.ts';
 export { criarEnviarFotosDoCampo, type FotosEnviadas } from './aparelho/enviarFotosDoCampo.ts';

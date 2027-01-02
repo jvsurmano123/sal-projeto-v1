@@ -1,14 +1,22 @@
 import type { ComandoDeGuardarFotoNoCampo } from '@central/aplicacao';
 import { TriangleAlert } from 'lucide-react';
-import { createContext, use, useCallback, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SEM_LOCALIZACAO, type BuscaDaLocalizacao } from '../componentes/localizacaoDoAparelho.ts';
 import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
 
 type FotoTirada = Pick<ComandoDeGuardarFotoNoCampo, 'fazendaId' | 'eventoId' | 'jpegBase64'>;
 type GuardarFoto = (foto: FotoTirada, localizacao: BuscaDaLocalizacao) => Promise<void>;
-type NaoGuardada = { readonly foto: FotoTirada; readonly localizacao: BuscaDaLocalizacao };
+type NaoGuardada = {
+  readonly foto: FotoTirada;
+  readonly localizacao: BuscaDaLocalizacao;
+  readonly aoGuardar?: () => void;
+};
+type GuardarFotoAntes = {
+  readonly gravar: (tirada: NaoGuardada) => Promise<boolean>;
+  readonly avisar: (tirada: NaoGuardada) => void;
+};
 
-const Contexto = createContext<GuardarFoto | null>(null);
+const Contexto = createContext<(GuardarFotoAntes & { readonly guardar: GuardarFoto }) | null>(null);
 
 const BOTAO =
   'flex min-h-14 grow items-center justify-center px-4 text-base font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground aria-disabled:opacity-60';
@@ -78,12 +86,15 @@ function useNaoGuardadas() {
   const [guardando, setGuardando] = useState(false);
   const [anuncio, setAnuncio] = useState(0);
   const ocupado = useRef(false);
+  const avisar = useCallback((tirada: NaoGuardada) => {
+    setFila((atuais) => [...atuais, tirada]);
+  }, []);
   const guardar = useCallback<GuardarFoto>(
     async (foto, localizacao) => {
       const tirada = { foto, localizacao };
-      if (!(await gravar(tirada))) setFila((atuais) => [...atuais, tirada]);
+      if (!(await gravar(tirada))) avisar(tirada);
     },
-    [gravar],
+    [gravar, avisar],
   );
   const retirar = (tirada: NaoGuardada) => {
     setFila((atuais) => atuais.filter((atual) => atual !== tirada));
@@ -96,20 +107,23 @@ function useNaoGuardadas() {
     ocupado.current = false;
     setGuardando(false);
     setAnuncio((atual) => atual + 1);
-    if (guardou) retirar(tirada);
+    if (!guardou) return;
+    retirar(tirada);
+    tirada.aoGuardar?.();
   };
   const desistir = (tirada: NaoGuardada) => {
     if (ocupado.current) return;
     setAnuncio((atual) => atual + 1);
     retirar(tirada);
   };
-  return { guardar, primeira: fila[0], guardando, anuncio, tentar, desistir };
+  const acesso = useMemo(() => ({ guardar, gravar, avisar }), [guardar, gravar, avisar]);
+  return { acesso, primeira: fila[0], guardando, anuncio, tentar, desistir };
 }
 
 export function ProvedorDasFotos({ children }: { readonly children: ReactNode }) {
-  const { guardar, primeira, guardando, anuncio, tentar, desistir } = useNaoGuardadas();
+  const { acesso, primeira, guardando, anuncio, tentar, desistir } = useNaoGuardadas();
   return (
-    <Contexto value={guardar}>
+    <Contexto value={acesso}>
       {children}
       {primeira === undefined ? null : (
         <AvisoDeFotoNaoGuardada
@@ -125,8 +139,14 @@ export function ProvedorDasFotos({ children }: { readonly children: ReactNode })
   );
 }
 
+export function useGuardarFotoAntes(): GuardarFotoAntes {
+  const acesso = use(Contexto);
+  if (acesso === null) throw new Error('A foto precisa estar dentro do ProvedorDasFotos.');
+  return acesso;
+}
+
 export function useGuardarFoto(): GuardarFoto {
-  const guardar = use(Contexto);
-  if (guardar === null) throw new Error('useGuardarFoto precisa estar dentro do ProvedorDasFotos.');
-  return guardar;
+  const acesso = use(Contexto);
+  if (acesso === null) throw new Error('useGuardarFoto precisa estar dentro do ProvedorDasFotos.');
+  return acesso.guardar;
 }

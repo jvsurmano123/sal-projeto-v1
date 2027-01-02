@@ -45,6 +45,27 @@ const visita: FatoDoCampo = {
   payload: { visitaId: 'v1', objetivo: 'Rotina', hora: '08:00', local: LOCAL, em: EM },
 };
 const anotacao: FatoDoCampo = { tipo: 'observacao', payload: { visitaId: 'v1', texto: 'ok', em: EM } };
+const gerada: FatoDoCampo = {
+  tipo: 'acao_gerada',
+  payload: {
+    visitaId: 'v1',
+    acaoId: 'a1',
+    itemId: 'i1',
+    titulo: 'Consertar',
+    detalhe: null,
+    area: 'gestao',
+    prioridade: 'alta',
+    prazo: '2026-12-10',
+    responsavelId: 'p1',
+    em: EM,
+  },
+};
+const validada: FatoDoCampo = { tipo: 'acao_validada', payload: { acaoId: 'a1', visitaId: null, em: EM } };
+const reaberta: FatoDoCampo = {
+  tipo: 'acao_reaberta',
+  payload: { acaoId: 'a1', visitaId: 'v1', motivo: 'Faltou', em: EM },
+};
+const outraValidada: FatoDoCampo = { ...validada, payload: { ...validada.payload, acaoId: 'a2' } };
 
 describe('SAA-263 · quem precisa vir depois do lançamento que ainda não entrou', () => {
   it.each([
@@ -53,6 +74,10 @@ describe('SAA-263 · quem precisa vir depois do lançamento que ainda não entro
     { caso: 'a venda do lote espera a distribuição', anterior: distribuicao(), seguinte: venda, espera: true },
     { caso: 'a distribuição espera a venda do lote', anterior: venda, seguinte: distribuicao(), espera: true },
     { caso: 'a anotação espera a abertura da visita', anterior: visita, seguinte: anotacao, espera: true },
+    { caso: 'a validação espera a ação nascer', anterior: gerada, seguinte: validada, espera: true },
+    { caso: 'a reabertura espera a validação', anterior: validada, seguinte: reaberta, espera: true },
+    { caso: 'a decisão da visita espera a abertura', anterior: visita, seguinte: reaberta, espera: true },
+    { caso: 'a validação de outra ação não espera', anterior: validada, seguinte: outraValidada, espera: false },
     { caso: 'uma distribuição não espera a outra', anterior: distribuicao(), seguinte: distribuicao(), espera: false },
     { caso: 'a batida não espera a distribuição', anterior: distribuicao(), seguinte: batida, espera: false },
     { caso: 'a entrada não espera a baixa', anterior: baixa, seguinte: entrada, espera: false },

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
+import { FicarSemAFoto } from './FicarSemAFoto.tsx';
 import { quemLancou } from './FaixaDeOutrasPessoas.tsx';
 import { procurarLocalizacao, SEM_LOCALIZACAO } from './localizacaoDoAparelho.ts';
 import { useCapturaDeFoto } from './useCapturaDeFoto.tsx';
@@ -78,9 +79,11 @@ function TirarOutraFoto({ foto, aoTrocar }: Pick<FotoNoAparelho, 'foto'> & { rea
 export function CartaoDaFoto({
   noAparelho,
   aoTrocar,
+  aoFicarSem,
 }: {
   readonly noAparelho: FotoNoAparelho;
   readonly aoTrocar: () => void;
+  readonly aoFicarSem: () => void;
 }) {
   const { campo } = useFazendaNoCampo();
   const { titulo, texto, icone: Icone } = problemaDaFoto(noAparelho);
@@ -113,6 +116,7 @@ export function CartaoDaFoto({
         </div>
       </div>
       {caso === 'arquivo_recusado' ? <TirarOutraFoto foto={foto} aoTrocar={aoTrocar} /> : null}
+      <FicarSemAFoto noAparelho={noAparelho} aoFicarSem={aoFicarSem} />
     </li>
   );
 }

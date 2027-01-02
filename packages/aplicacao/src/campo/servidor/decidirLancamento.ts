@@ -109,6 +109,8 @@ const TIPOS_SEM_AJUSTE: ReadonlySet<string> = new Set([
   'odometro_inicial',
   'odometro_final',
   'visita_encerrada',
+  'acao_validada',
+  'acao_reaberta',
 ]);
 
 function mesmoEnvelope(ajustado: LancamentoDoCampo, original: LancamentoDoCampo): boolean {

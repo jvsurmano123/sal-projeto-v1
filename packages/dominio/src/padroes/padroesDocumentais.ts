@@ -1,5 +1,6 @@
 import type { ParametrosDaSaude, FaixasDaSaude } from '../derivados/saude.ts';
 import type { DocumentoVersionado } from '../documento-versionado/documentoVersionado.ts';
+import type { MedidaDoItem } from './medidaDoItem.ts';
 
 export const TIPOS_DE_PADRAO_DOCUMENTAL = [
   'fatores',
@@ -106,6 +107,7 @@ export type ItemDoRoteiroDeVisita = {
   readonly sugereAcao: SimOuNao;
   readonly fotoObrigatoria: SimOuNao;
   readonly recomendacaoLigada: string;
+  readonly medida?: MedidaDoItem | null | undefined;
 };
 
 export type SecaoDoRoteiroDeVisita = {

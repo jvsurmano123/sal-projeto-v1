@@ -55,6 +55,13 @@ describe('SAA-263 · dois envios ao mesmo tempo não duplicam a foto', () => {
     expect((await aparelho.banco.fotos.toArray()).map(({ id }) => id)).toEqual(['primeira']);
   });
 
+  it('descartar tira só a foto escolhida do banco do aparelho', async () => {
+    const { aparelho, foto } = await comFotoAtrasada();
+    await aparelho.cofreFotos.guardar({ ...foto, id: 'fica' });
+    await aparelho.cofreFotos.descartar(foto.id);
+    expect((await aparelho.banco.fotos.toArray()).map(({ id }) => id)).toEqual(['fica']);
+  });
+
   it('duas abas que leram a mesma foto mandam uma cópia só', async () => {
     const { aparelho } = await comFotoAtrasada();
     let chegaram = 0;

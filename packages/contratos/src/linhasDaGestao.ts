@@ -128,6 +128,7 @@ export const esquemaDaLinhaDaVisita = z
     checkout_em: instante,
     relatorio: z.string(),
     motivo: z.string().nullable(),
+    roteiro_versao_id: z.string().nullable().optional(),
   })
   .transform((linha) => ({
     id: linha.id,
@@ -145,6 +146,7 @@ export const esquemaDaLinhaDaVisita = z
     checkoutEm: linha.checkout_em,
     relatorio: linha.relatorio,
     motivo: linha.motivo,
+    ...(linha.roteiro_versao_id === undefined ? {} : { roteiroVersaoId: linha.roteiro_versao_id }),
   }));
 
 const VISITA_ILEGIVEL = { id: '', fazenda_id: '', dia: '', hora: '' };

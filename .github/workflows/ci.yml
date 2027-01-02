@@ -491,6 +491,14 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:passeio
+      - name: Guardar as capturas da visita
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: central-visita-capturas
+          path: apps/central/test-results/capturas/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

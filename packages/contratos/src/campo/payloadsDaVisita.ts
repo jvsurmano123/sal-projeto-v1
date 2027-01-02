@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { medidasParaGravar } from '../medidaDoRoteiro.ts';
+
+const TAMANHO_DO_TEXTO = 8000;
 
 const local = z.strictObject({
   latitude: z.number().min(-90).max(90),
@@ -19,6 +22,7 @@ export const esquemasDaVisita = {
     local,
     em,
     kmInicial: z.number().nonnegative().optional(),
+    roteiroVersaoId: z.uuid().optional(),
   }),
   roteiro_item: z.strictObject({
     visitaId,
@@ -26,6 +30,10 @@ export const esquemasDaVisita = {
     situacao: z.enum(['ok', 'atencao', 'problema']),
     fotoRef,
     em,
+    medidas: medidasParaGravar.optional(),
+    observacao: z.string().max(TAMANHO_DO_TEXTO).optional(),
+    quantidadeDeFotos: z.number().int().min(0).optional(),
+    fotosDescartadas: z.number().int().min(0).optional(),
   }),
   observacao: z.strictObject({ visitaId, texto: z.string().trim().min(1), em }),
   odometro_inicial: z.strictObject({ visitaId, km: z.number().nonnegative(), fotoRef, em }),
@@ -46,6 +54,13 @@ export const esquemasDaVisita = {
     prioridade: z.enum(['baixa', 'media', 'alta']),
     prazo: z.iso.date(),
     responsavelId: z.uuid(),
+    em,
+  }),
+  acao_validada: z.strictObject({ acaoId: z.uuid(), visitaId: visitaId.nullable(), em }),
+  acao_reaberta: z.strictObject({
+    acaoId: z.uuid(),
+    visitaId: visitaId.nullable(),
+    motivo: z.string().trim().min(1).max(TAMANHO_DO_TEXTO),
     em,
   }),
 } as const;

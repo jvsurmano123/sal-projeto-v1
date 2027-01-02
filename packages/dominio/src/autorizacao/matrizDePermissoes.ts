@@ -1,6 +1,11 @@
 import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 import type { Permissao } from './papeisDaMatriz.ts';
-import { VISITAR_FAZENDA } from './acoesDeVisita.ts';
+import {
+  ENTREGAR_RELATORIO_DA_VISITA,
+  ESCREVER_RELATORIO_DA_VISITA,
+  VALIDAR_ACAO,
+  VISITAR_FAZENDA,
+} from './acoesDeVisita.ts';
 import {
   CONFIRMACAO_NO_CAMPO,
   LANCAMENTO_DO_CAMPO,
@@ -62,7 +67,10 @@ export type TipoDeAcao =
   | 'marcar_acao_como_feita'
   | 'lancar_distribuicao_retroativa'
   | 'configurar_cocho'
-  | 'visitar_fazenda';
+  | 'visitar_fazenda'
+  | 'validar_acao'
+  | 'escrever_relatorio_da_visita'
+  | 'entregar_relatorio_da_visita';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -197,6 +205,9 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gerente: 'pode',
   },
   visitar_fazenda: VISITAR_FAZENDA,
+  validar_acao: VALIDAR_ACAO,
+  escrever_relatorio_da_visita: ESCREVER_RELATORIO_DA_VISITA,
+  entregar_relatorio_da_visita: ENTREGAR_RELATORIO_DA_VISITA,
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
 export const MATRIZ_DOS_PADROES_MAXIMA = {

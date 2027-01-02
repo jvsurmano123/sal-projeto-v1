@@ -8,25 +8,6 @@ export type PesoDaNota = {
 
 export type LinhaDeTempo = { readonly rotulo: string; readonly horas: string };
 
-export type ItemDoRoteiro = {
-  readonly id: string;
-  readonly pergunta: string;
-  readonly tipo: string;
-  readonly detalheDoTipo: string;
-  readonly marca: string;
-  readonly situacao: 'normal' | 'novo';
-  readonly sugereAcao: 'sim' | 'nao';
-  readonly fotoObrigatoria: 'sim' | 'nao';
-  readonly recomendacaoLigada: string;
-};
-
-export type SecaoDoRoteiro = {
-  readonly id: string;
-  readonly titulo: string;
-  readonly quantidade: number;
-  readonly itens: ReadonlyArray<ItemDoRoteiro>;
-};
-
 export type BlocoDoPop =
   | { readonly tipo: 'texto'; readonly texto: string }
   | { readonly tipo: 'passo'; readonly texto: string; readonly foto: string }

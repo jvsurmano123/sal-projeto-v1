@@ -72,6 +72,7 @@ function abrirComoConsultor(rota: string) {
 beforeEach(comGps);
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   semGps();
 });
 

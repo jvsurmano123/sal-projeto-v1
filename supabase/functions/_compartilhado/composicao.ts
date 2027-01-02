@@ -13,7 +13,8 @@ import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts'
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
-import { criarLeitorDaVisitaParaEntregaSupabase } from './adaptadores/leitorDaVisitaParaEntregaSupabase.ts';
+import { criarLeitorDasFontesDoRelatorioSupabase } from './adaptadores/fontesDoRelatorioDaVisitaSupabase.ts';
+import { criarFotosDoRelatorioSupabase } from './adaptadores/fotosDoRelatorioDaVisitaSupabase.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { geradorDoPdfDoRelatorioDaVisita } from './adaptadores/pdf-da-entrega/relatorioDaVisita.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
@@ -162,7 +163,8 @@ export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServi
       relogio: relogioDoServidor,
     },
     {
-      visitas: criarLeitorDaVisitaParaEntregaSupabase(cliente),
+      fontes: criarLeitorDasFontesDoRelatorioSupabase(cliente),
+      fotos: criarFotosDoRelatorioSupabase(cliente),
       pdf: geradorDoPdfDoRelatorioDaVisita,
       relatorios: criarArquivoDosRelatoriosSupabase(cliente),
       ids: geradorDeIdDoServidor,
@@ -245,6 +247,7 @@ export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
 export { comporEstrutura } from './adaptadores/estruturaDaFazendaDoServidor.ts';
 export { comporDietaPlanejada, comporGiroDeConfinamento } from './adaptadores/projecoesDoClienteSupabase.ts';
 export { comporEstoqueDaFazenda } from './adaptadores/estoqueDaFazendaSupabase.ts';
+export { comporFotosDoRelatorio } from './adaptadores/fotosDoRelatorioDoServidor.ts';
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporCapacidadeECustoHora } from './adaptadores/capacidadeECustoHoraSupabase.ts';
 export { comporPdfDosContratos } from './adaptadores/pdfDosContratosDoServidor.ts';

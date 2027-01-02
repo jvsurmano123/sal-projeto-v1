@@ -2,6 +2,7 @@ import type { PacoteDoCampo, Resultado, UsuarioParaAutorizar } from '@central/do
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import { enviarFila, type DependenciasDoEnvioDaFila } from './envioDaFila.ts';
 import type { ServidorDoCampo } from './portas.ts';
+import { comPreparo, lerPreparoSeDer } from './preparoNoAparelho.ts';
 
 export type DependenciasDeSincronizarCampo = DependenciasDoEnvioDaFila & { readonly servidor: ServidorDoCampo };
 
@@ -43,9 +44,12 @@ export function criarSincronizarCampo(dependencias: DependenciasDeSincronizarCam
     const aceitosAntes = (await cofre.lerFila(fazendaId))
       .filter(({ situacao }) => situacao === 'aceito')
       .map(({ lancamento }) => lancamento.id);
-    const pacote = await servidor.lerPacote(fazendaId, usuario);
+    const [pacote, preparo] = await Promise.all([
+      servidor.lerPacote(fazendaId, usuario),
+      lerPreparoSeDer(servidor, fazendaId, usuario),
+    ]);
     if (!pacote.ok) return enviado.ok ? pacote : enviado;
-    await cofre.guardarPacote(pacote.valor, aceitosAntes);
+    await cofre.guardarPacote(await comPreparo(cofre, pacote.valor, preparo), aceitosAntes);
     await conferirDecididos(dependencias, pacote.valor);
     return enviado;
   };

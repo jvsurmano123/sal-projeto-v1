@@ -49,12 +49,9 @@ export async function lerLinhasDasEntregas(
   const [fuso, nomes, entregas, versoes, documentos, leituras] = await Promise.all([
     lerFuso(cliente, fazendaId),
     lerNomes(cliente, fazendaId),
-    cliente
-      .from('entrega')
-      .select('id, documento_versao_id, arquivo_caminho, entregue_por, entregue_em, comentario_consultor')
-      .eq('fazenda_id', fazendaId),
+    cliente.from('entrega').select().eq('fazenda_id', fazendaId),
     cliente.from('documento_versao').select('id, documento_id, numero, resumo_impacto').eq('fazenda_id', fazendaId),
-    cliente.from('documento').select('id, tipo, ano, versao_publicada_id').eq('fazenda_id', fazendaId),
+    cliente.from('documento').select('id, tipo, ano, versao_publicada_id, visita_id').eq('fazenda_id', fazendaId),
     lerLeituras(cliente, fazendaId),
   ]);
   if (!fuso.ok) return fuso;

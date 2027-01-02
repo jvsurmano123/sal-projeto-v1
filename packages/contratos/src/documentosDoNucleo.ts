@@ -210,6 +210,7 @@ export const esquemaDeEntregarDocumento = z
       tipo: z.literal('relatorio_visita'),
       fazendaId: z.uuid(),
       visitaId: z.uuid(),
+      conferido: z.string().min(1).optional(),
       ...pedidoSemVersao,
     }),
   ])

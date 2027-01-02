@@ -14,7 +14,7 @@ import {
   useFazendasDaCarteira,
 } from '../../comum';
 import { ClientesEmRisco } from '../componentes/ClientesEmRisco.tsx';
-import { EntregasAtrasadas } from '../componentes/EntregasAtrasadas.tsx';
+import { EntregasDoDia } from '../componentes/EntregasDoDia.tsx';
 import { LinhaDaVisita } from '../componentes/LinhaDaVisita.tsx';
 import { VisitasComFalha } from '../componentes/VisitasComFalha.tsx';
 import { useMeuDia } from '../dados/leituras.ts';
@@ -153,7 +153,7 @@ function PainelDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string }
         <div className="flex flex-col gap-6">
           <AlertasNovos alertas={abertos} nomeDaFazenda={nomeDaFazenda} />
           <AcoesDoDia acoes={pendentes} hoje={hoje} nomeDaFazenda={nomeDaFazenda} />
-          <EntregasAtrasadas alertas={abertos} nomeDaFazenda={nomeDaFazenda} />
+          <EntregasDoDia alertas={abertos} nomeDaFazenda={nomeDaFazenda} />
           <ClientesEmRisco />
         </div>
       </div>

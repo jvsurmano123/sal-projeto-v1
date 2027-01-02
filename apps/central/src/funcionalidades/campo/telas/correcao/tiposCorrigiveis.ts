@@ -23,6 +23,7 @@ export const TIPOS_CORRIGIVEIS: ReadonlySet<TipoDeLancamento> = new Set<TipoDeLa
   'acao_comentada',
   'observacao',
   'acao_gerada',
+  'acao_reaberta',
 ]);
 
 export function podeCorrigir(tipo: TipoDeLancamento): boolean {

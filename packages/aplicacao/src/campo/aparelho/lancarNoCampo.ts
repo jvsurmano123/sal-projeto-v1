@@ -34,6 +34,7 @@ export type ComandoDeLancarNoCampo = {
   readonly diaFato: string;
   readonly fato: FatoDoCampo;
   readonly autorNome?: string | null;
+  readonly idReservado?: string;
 };
 
 export type CochoJaGuardado = { readonly codigo: 'cocho_ja_lancado_no_aparelho' };
@@ -73,8 +74,9 @@ export function cochoJaGuardado(
     : { codigo: 'cocho_ja_lancado_no_aparelho' };
 }
 
-function identificacaoDoLancamento(ids: GeradorDeId, agora: number, autorId: string) {
-  return { id: ids.gerar(), registradoEm: new Date(agora).toISOString(), autorId };
+function identificacaoDoLancamento(ids: GeradorDeId, agora: number, comando: ComandoDeLancarNoCampo) {
+  const id = comando.idReservado ?? ids.gerar();
+  return { id, registradoEm: new Date(agora).toISOString(), autorId: comando.usuario.id };
 }
 
 export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancarNoCampo) {
@@ -90,7 +92,7 @@ export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancar
     if (!autorizado.ok) return autorizado;
     const agora = relogio.agora();
     const hoje = diaNaFazenda(agora, pacote.fuso);
-    const lancamento = montarLancamento(pacote, comando, identificacaoDoLancamento(ids, agora, usuario.id));
+    const lancamento = montarLancamento(pacote, comando, identificacaoDoLancamento(ids, agora, comando));
     const aplicado = aplicarLancamento(foto, lancamento, hoje);
     if (!aplicado.ok) return aplicado;
     await cofre.enfileirar({

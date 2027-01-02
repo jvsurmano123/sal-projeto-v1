@@ -12,8 +12,8 @@ export type AvisoDaGravacao =
 export type GravacaoDoPadrao<C> = {
   readonly acao: AcaoNoPadrao;
   readonly aviso: AvisoDaGravacao | null;
-  readonly salvar: (conteudo: C) => void;
-  readonly publicar: (conteudo: C) => void;
+  readonly salvar: (conteudo: C, aoGuardar?: () => void) => void;
+  readonly publicar: (conteudo: C, aoGuardar?: () => void) => void;
 };
 
 const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
@@ -43,10 +43,15 @@ export function usePadraoDocumental<T extends TipoDePadraoDocumental>(tipo: T) {
   const [aviso, setAviso] = useState<AvisoDaGravacao | null>(null);
   const { atualizar } = leitura;
 
-  const executar = async (pedida: Exclude<AcaoNoPadrao, 'nenhuma'>, conteudo: ConteudoDoTipo<T>) => {
+  const executar = async (
+    pedida: Exclude<AcaoNoPadrao, 'nenhuma'>,
+    conteudo: ConteudoDoTipo<T>,
+    aoGuardar?: () => void,
+  ) => {
     setAcao(pedida);
     setAviso(null);
     const salvo = await padroesDocumentais.salvarRascunhoDoPadrao(conteudo);
+    if (salvo.ok) aoGuardar?.();
     const feito = !salvo.ok || pedida === 'salvando' ? salvo : await padroesDocumentais.publicarPadraoDocumental(tipo);
     setAcao('nenhuma');
     if (!feito.ok) {
@@ -60,8 +65,8 @@ export function usePadraoDocumental<T extends TipoDePadraoDocumental>(tipo: T) {
   const gravacao: GravacaoDoPadrao<ConteudoDoTipo<T>> = {
     acao,
     aviso,
-    salvar: (conteudo) => void executar('salvando', conteudo),
-    publicar: (conteudo) => void executar('publicando', conteudo),
+    salvar: (conteudo, aoGuardar) => void executar('salvando', conteudo, aoGuardar),
+    publicar: (conteudo, aoGuardar) => void executar('publicando', conteudo, aoGuardar),
   };
   return { leitura, gravacao };
 }

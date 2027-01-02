@@ -20,6 +20,8 @@ export type EfeitosDoLancamento = {
   readonly entradasSemPreco: ReadonlyArray<{ readonly insumoId: string; readonly quilos: number }>;
   readonly vedacoes: ReadonlyArray<VedacaoDoCampo>;
   readonly acoesFeitas: ReadonlyArray<Pick<AcaoDoCampo, 'id'>>;
+  readonly acoesValidadas: ReadonlyArray<Pick<AcaoDoCampo, 'id'>>;
+  readonly acoesReabertas: ReadonlyArray<{ readonly id: string; readonly motivo: string }>;
 };
 
 function mudados<T extends { readonly id: string }>(
@@ -47,6 +49,25 @@ function entradaSemPreco(
   });
 }
 
+function efeitosDasAcoes(
+  antes: PacoteDoCampo,
+  depois: PacoteDoCampo,
+): Pick<EfeitosDoLancamento, 'acoesFeitas' | 'acoesValidadas' | 'acoesReabertas'> {
+  const mudadas = mudados(antes.acoes, depois.acoes);
+  const estavaFeita = (id: string) => antes.acoes.some((acao) => acao.id === id && acao.situacao === 'feita');
+  return {
+    acoesFeitas: mudadas
+      .filter(({ id, situacao }) => situacao === 'feita' && !estavaFeita(id))
+      .map(({ id }) => ({ id })),
+    acoesValidadas: mudadas
+      .filter(({ id, validadaEm }) => estavaFeita(id) && (validadaEm ?? null) !== null)
+      .map(({ id }) => ({ id })),
+    acoesReabertas: mudadas
+      .filter(({ id, situacao }) => situacao === 'aberta' && estavaFeita(id))
+      .map(({ id, motivo }) => ({ id, motivo: motivo ?? '' })),
+  };
+}
+
 export function efeitosEntrePacotes(antes: PacoteDoCampo, depois: PacoteDoCampo): EfeitosDoLancamento {
   const lotes = mudados(antes.lotes, depois.lotes);
   return {
@@ -57,7 +78,7 @@ export function efeitosEntrePacotes(antes: PacoteDoCampo, depois: PacoteDoCampo)
     camadas: mudados(antes.camadas, depois.camadas),
     entradasSemPreco: [],
     vedacoes: depois.vedacoes.filter((vedacao) => !antes.vedacoes.includes(vedacao)),
-    acoesFeitas: mudados(antes.acoes, depois.acoes).map(({ id }) => ({ id })),
+    ...efeitosDasAcoes(antes, depois),
   };
 }
 

@@ -1,6 +1,7 @@
 import type { AreaDaAcaoGerada, ItemDoRoteiroDeVisita } from '@central/dominio';
 import { BotaoDeCampo } from '@central/ui';
-import { useState } from 'react';
+import { z } from 'zod';
+import { useRascunho } from '../../dados/rascunhosDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../../dados/ProvedorDoCampo.tsx';
 import { AvisoDeErro } from '../rotina/compartilhado/AvisoDeErro.tsx';
@@ -9,6 +10,7 @@ import { CampoDeData } from '../rotina/compartilhado/CampoDeData.tsx';
 import { EscolhaEmBotoes } from '../rotina/compartilhado/EscolhaEmBotoes.tsx';
 import { SeletorNativo } from '../rotina/compartilhado/SeletorNativo.tsx';
 import { useLancar } from '../rotina/compartilhado/useLancar.ts';
+import { chaveDaParte } from './naoSalvos.ts';
 
 const AREAS: ReadonlyArray<{ readonly valor: AreaDaAcaoGerada; readonly rotulo: string }> = [
   { valor: 'rebanho', rotulo: 'Rebanho' },
@@ -34,6 +36,14 @@ type Rascunho = {
   readonly prioridade: Prioridade;
 };
 
+const esquemaDaAcao: z.ZodType<Rascunho> = z.object({
+  titulo: z.string(),
+  responsavelId: z.string(),
+  prazo: z.string(),
+  area: z.string(),
+  prioridade: z.enum(['baixa', 'media', 'alta']),
+});
+
 function oQueFalta({ titulo, responsavelId, prazo, area }: Rascunho): string | undefined {
   if (titulo.trim() === '') return 'Escreva o que precisa ser feito';
   if (responsavelId === '') return 'Escolha o responsável';
@@ -54,6 +64,7 @@ type Props = {
 function useGerarAcao({ visitaId, item, aoGerar }: Props) {
   const { gerarId, agora } = useCasosDoCampo();
   const lancar = useLancar();
+  const guardado = useRascunho(chaveDaParte(visitaId, item.id, 'acao'), esquemaDaAcao);
   async function gerar(rascunho: Rascunho) {
     if (!ehArea(rascunho.area)) return;
     const id = await lancar.enviar({
@@ -71,9 +82,11 @@ function useGerarAcao({ visitaId, item, aoGerar }: Props) {
         em: new Date(agora()).toISOString(),
       },
     });
-    if (id !== null) aoGerar();
+    if (id === null) return;
+    guardado.mudar(null);
+    aoGerar();
   }
-  return { ...lancar, gerar };
+  return { ...lancar, gerar, guardado };
 }
 
 type PropsDosCampos = { readonly rascunho: Rascunho; readonly mudar: (campos: Partial<Rascunho>) => void };
@@ -136,7 +149,7 @@ const RASCUNHO_VAZIO: Rascunho = { titulo: '', responsavelId: '', prazo: '', are
 
 export function GerarAcao(props: Props) {
   const acao = useGerarAcao(props);
-  const [rascunho, setRascunho] = useState<Rascunho>(RASCUNHO_VAZIO);
+  const rascunho = acao.guardado.valor ?? RASCUNHO_VAZIO;
   const falta = oQueFalta(rascunho);
   return (
     <section aria-label="Gerar ação" className="flex flex-col gap-3 border-l-3 border-primary bg-secondary p-3">
@@ -144,7 +157,8 @@ export function GerarAcao(props: Props) {
         rascunho={rascunho}
         mudar={(campos) => {
           acao.reiniciar();
-          setRascunho((atual) => ({ ...atual, ...campos }));
+          const novo = { ...rascunho, ...campos };
+          acao.guardado.mudar(JSON.stringify(novo) === JSON.stringify(RASCUNHO_VAZIO) ? null : novo);
         }}
       />
       <BotaoDeCampo

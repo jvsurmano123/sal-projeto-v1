@@ -15,6 +15,8 @@ import {
   criarRepositorioDaCarteiraSupabase,
   criarRepositorioDaSatisfacaoSupabase,
 } from './repositoriosDaGestaoRegionalSupabase.ts';
+import { criarRepositorioDoRelatorioDaVisitaSupabase } from './repositorioDoRelatorioDaVisitaSupabase.ts';
+import { lerRoteirosPublicados } from './versoesDoRoteiroSupabase.ts';
 import { ligarGestao, type ServidorDaGestao } from '../gestao.ts';
 
 export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDaGestao {
@@ -31,5 +33,7 @@ export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServido
     satisfacao: criarRepositorioDaSatisfacaoSupabase(cliente),
     carteiras: criarRepositorioDaCarteiraSupabase(cliente, relogioDoServidor),
     comentarios: criarRepositorioDosComentariosSupabase(cliente),
+    relatorios: criarRepositorioDoRelatorioDaVisitaSupabase(cliente),
+    lerRoteiros: () => lerRoteirosPublicados(cliente),
   });
 }

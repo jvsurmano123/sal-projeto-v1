@@ -4,6 +4,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Filtros } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { PreviaDaEntrega } from '../componentes/PreviaDaEntrega.tsx';
+import { salvarPdf } from '../componentes/salvarPdf.ts';
 import { TelaDaFazenda } from '../componentes/TelaDaFazenda.tsx';
 import type { OrigemDaLeitura } from '../portas.ts';
 import type { EntregaRecebida, TipoDeEntrega } from '../tipos.ts';
@@ -51,15 +52,6 @@ function LinhaDaEntrega(props: {
       </button>
     </li>
   );
-}
-
-function salvarPdf(pdf: Uint8Array, nome: string): void {
-  const endereco = URL.createObjectURL(new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }));
-  const ancora = document.createElement('a');
-  ancora.href = endereco;
-  ancora.download = nome;
-  ancora.click();
-  URL.revokeObjectURL(endereco);
 }
 
 function useComandosDaEntrega(avisar: (mensagem: string | null) => void) {

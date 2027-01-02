@@ -43,7 +43,7 @@ function lotesCriados({ id, ...fato }: LancamentoDoCampo): ReadonlyArray<string>
 
 function efeitosDaVisita(lancamento: LancamentoDoCampo): ReadonlyArray<readonly [string, Efeito]> {
   if (lancamento.tipo === 'acao_comentada') return [[`acao:${lancamento.payload.acaoId}`, 'tira']];
-  if (!('visitaId' in lancamento.payload)) return [];
+  if (!('visitaId' in lancamento.payload) || lancamento.payload.visitaId === null) return [];
   const visita = `visita:${lancamento.payload.visitaId}`;
   if (lancamento.tipo === 'visita_aberta') return [[visita, 'poe']];
   if (lancamento.tipo === 'visita_encerrada') return [[visita, 'muda']];

@@ -6,6 +6,7 @@ import {
   criarDocumentoVersionado,
   type ErroDePublicacao,
 } from '../documento-versionado/documentoVersionado.ts';
+import { medidaCompleta } from './medidaDoItem.ts';
 import {
   VERSAO_REGRA_DOS_PADROES_DOCUMENTAIS,
   type ConteudoDaSaude,
@@ -32,7 +33,8 @@ export type ErroDoPadraoDocumental =
   | { readonly codigo: 'tela_invalida'; readonly tela: string }
   | { readonly codigo: 'limite_ilegivel_pelo_motor'; readonly id: string }
   | { readonly codigo: 'alerta_do_motor_faltando'; readonly id: string }
-  | { readonly codigo: 'secao_do_roteiro_vazia'; readonly id: string };
+  | { readonly codigo: 'secao_do_roteiro_vazia'; readonly id: string }
+  | { readonly codigo: 'medida_incompleta'; readonly id: string };
 
 type Erro = ErroDoPadraoDocumental | null;
 
@@ -156,6 +158,7 @@ function erroDoRoteiro({ secoes }: ConteudoDoRoteiroDeVisita): Erro {
     () => idRepetido([...secoes.map(({ id }) => id), ...itens.map(({ id }) => id)]),
     () => cadaUm(secoes, (secao) => semTexto({ secao: secao.titulo })),
     () => cadaUm(itens, (item) => semTexto({ pergunta: item.pergunta, tipo: item.tipo })),
+    () => cadaUm(itens, ({ id, medida }) => (medidaCompleta(medida) ? null : { codigo: 'medida_incompleta', id })),
   );
 }
 
